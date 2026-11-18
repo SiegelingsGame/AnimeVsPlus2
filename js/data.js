@@ -1,0 +1,304 @@
+/* ANIME VS+ Adventure — static game data.
+ * Element / enhancer rules are adapted from the Discord version of ANIME VS+
+ * (crown_utilities.element_mapping / enhancer_mapping), rescaled for this game.
+ */
+(function (root) {
+  'use strict';
+
+  // ---------- Stamina costs (the 80/30/10 system) ----------
+  const COST = { basic: 10, special: 30, ultimate: 80, enhancer: 20, block: 20 };
+  const MAX_STAMINA = 100;
+  const FOCUS_THRESHOLD = 10;   // focus when stamina drops below this
+  const FOCUS_RECOVERY = 90;    // stamina after focusing
+  const BLITZ_MAX = 50;         // can only blitz at or below this stamina
+  const RESOLVE_STAMINA = 60;
+
+  // Level at which each move slot unlocks.
+  const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 5, ultimate: 7 };
+  const SLOT_ORDER = ['basic', 'special', 'ultimate', 'enhancer'];
+  const SLOT_LABEL = { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' };
+
+  // ---------- Elements ----------
+  // weak = takes 1.6x from these, resist = takes 0.45x from these.
+  const ELEMENTS = {
+    PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 ST deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
+    FIRE:     { emoji: '🔥', color: '#ff5a36', desc: 'Burns for 50% of damage dealt at the start of the target\'s turns. Burn bypasses shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
+    ICE:      { emoji: '❄️', color: '#8fd8ff', desc: 'Every 3rd ice strike freezes the target (they lose a turn) and lowers their ATK & DEF.', weak: ['FIRE', 'PHYSICAL'], resist: ['WATER', 'WIND'] },
+    WATER:    { emoji: '💧', color: '#3d8bff', desc: 'Each strike raises all your Water AP. Every 3rd strike grants a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
+    EARTH:    { emoji: '⛰️', color: '#a0783c', desc: 'Penetrates Parry. Grants a Shield worth 50% of damage and raises DEF.', weak: ['WATER', 'NATURE', 'ICE'], resist: ['ELECTRIC', 'POISON'] },
+    ELECTRIC: { emoji: '🌩️', color: '#ffd93d', desc: 'Adds 35% of damage to Shock. Shock amplifies the AP of all your moves.', weak: ['EARTH', 'GRAVITY'], resist: ['WIND', 'GUN'] },
+    WIND:     { emoji: '🌪️', color: '#9be8c8', desc: 'Never misses. On a miss-roll or crit, boosts all wind damage this battle.', weak: ['ICE', 'ELECTRIC'], resist: ['EARTH', 'NATURE'] },
+    PSYCHIC:  { emoji: '🔮', color: '#c77dff', desc: 'Penetrates Barriers. Lowers target ATK & DEF. Every 3rd hit grants a Barrier.', weak: ['DARK', 'BLEED'], resist: ['PHYSICAL', 'PSYCHIC'] },
+    DEATH:    { emoji: '☠️', color: '#7a7a8c', desc: 'Cuts the target\'s max HP and gains ATK. Executes targets at or below 10% max HP.', weak: ['LIFE', 'LIGHT'], resist: ['POISON', 'DEATH'] },
+    LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', desc: 'Steals max HP and heals for 40% of damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
+    LIGHT:    { emoji: '🌕', color: '#fff2a8', desc: 'Raises ATK. 40% of damage is stored and detonates when the target Focuses.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
+    DARK:     { emoji: '🌑', color: '#5b4b8a', desc: 'Penetrates all protections and drains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
+    POISON:   { emoji: '🧪', color: '#7bd148', desc: 'Penetrates Shield & Parry. Stacks poison (up to 30% max HP) that hurts the target whenever they attack.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
+    RANGED:   { emoji: '🏹', color: '#c2b280', desc: 'Special and Ultimate ranged moves (30+ ST) deal 1.4x damage. Every 3rd ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
+    GUN:      { emoji: '🔫', color: '#9aa5b1', desc: 'Penetrates Shields. 40% chance to strike twice; a double strike shreds DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
+    NATURE:   { emoji: '🌿', color: '#4caf50', desc: 'Saps target ATK & DEF and heals HP and max HP for 35% of damage.', weak: ['FIRE', 'POISON'], resist: ['WATER', 'EARTH'] },
+    SLEEP:    { emoji: '💤', color: '#8ea6ff', desc: 'Penetrates Shield & Parry. Every 2nd hit adds Rest: the target must sleep through turns before it can Focus, taking sleep damage.', weak: ['ELECTRIC', 'RECKLESS'], resist: ['PSYCHIC'] },
+    BLEED:    { emoji: '🩸', color: '#b3001b', desc: 'Penetrates Parry. Every 2nd hit deals (10x turn + 5% target HP) bonus damage.', weak: ['LIFE', 'ICE'], resist: ['POISON'] },
+    SWORD:    { emoji: '⚔️', color: '#e0e0e0', desc: 'Every 3rd attack is a Critical Strike that also raises ATK.', weak: ['GUN', 'GRAVITY'], resist: ['PHYSICAL', 'BLEED'] },
+    GRAVITY:  { emoji: '🪐', color: '#6f5bd6', desc: 'Disables target Block, lowers DEF, and goes through Barrier & Parry.', weak: ['TIME', 'PSYCHIC'], resist: ['PHYSICAL', 'RANGED'] },
+    TIME:     { emoji: '⌛', color: '#e6c36a', desc: 'Goes through Barrier & Parry. After striking you brace (DEF x1.5 until your next turn). AP grows with the turn count.', weak: ['DARK', 'GRAVITY'], resist: ['TIME'] },
+    ENERGY:   { emoji: '🧿', color: '#3be8ff', desc: 'Much higher critical chance. Critical hits go through all protections.', weak: ['DARK', 'GRAVITY'], resist: ['ELECTRIC'] },
+    RECKLESS: { emoji: '♻️', color: '#ff9f1c', desc: 'Deals 2x damage (3x when resolved) but you take 40% as recoil and lose your next turn. Recoil cannot kill.', weak: ['SLEEP', 'GRAVITY'], resist: ['PHYSICAL'] },
+    DRACONIC: { emoji: '🐲', color: '#ff3d7f', desc: 'Ultimate-only. Penetrates all protections and adds your Basic and Special AP into one blow.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
+  };
+  const PLAYABLE_ELEMENTS = Object.keys(ELEMENTS).filter(e => e !== 'DRACONIC');
+  // Moves that are "physical" for the Mage bonus.
+  const NON_MAGIC = ['PHYSICAL', 'RANGED', 'RECKLESS', 'SWORD', 'GUN'];
+
+  const PROTECTION_EMOJI = { shield: '🌐', barrier: '💠', parry: '🔄' };
+
+  // Move names per element: [basic[], special[], ultimate[]]
+  const MOVE_NAMES = {
+    PHYSICAL: [['Iron Jab', 'Rising Knee', 'Palm Strike'], ['Hundred Fists', 'Meteor Drop', 'Crushing Hook'], ['Titan Breaker', 'World Splitting Fist', 'Final Impact']],
+    FIRE:     [['Ember Jab', 'Flame Palm', 'Cinder Kick'], ['Blazing Arc', 'Inferno Wheel', 'Searing Lance'], ['Phoenix Cataclysm', 'Hellfire Requiem', 'Solar Pyre']],
+    ICE:      [['Frost Bite', 'Chill Shard', 'Rime Kick'], ['Glacier Spear', 'Blizzard Fang', 'Frozen Lotus'], ['Absolute Zero', 'Eternal Winter', 'Crystal Coffin']],
+    WATER:    [['Splash Lash', 'Tide Palm', 'Ripple Shot'], ['Riptide Spiral', 'Hydro Lance', 'Torrent Blade'], ['Tsunami Requiem', 'Abyssal Maelstrom', 'Ocean\'s Wrath']],
+    EARTH:    [['Stone Fist', 'Pebble Burst', 'Quake Stomp'], ['Boulder Crash', 'Fault Line', 'Granite Spire'], ['Continental Drift', 'Tectonic Fury', 'Mountain King']],
+    ELECTRIC: [['Spark Tap', 'Static Jolt', 'Volt Kick'], ['Thunder Chain', 'Plasma Edge', 'Storm Rail'], ['Raijin\'s Judgment', 'Gigavolt Lance', 'Heaven\'s Thunderclap']],
+    WIND:     [['Gale Slice', 'Breeze Step', 'Air Palm'], ['Cyclone Edge', 'Vacuum Blade', 'Tempest Kick'], ['Heavenly Hurricane', 'Skyrender', 'Eye of the Storm']],
+    PSYCHIC:  [['Mind Flick', 'Psi Pulse', 'Thought Spike'], ['Mental Crush', 'Psionic Lance', 'Dream Shatter'], ['Cosmic Mind', 'Ego Collapse', 'Astral Annihilation']],
+    DEATH:    [['Grave Touch', 'Soul Nip', 'Bone Rattle'], ['Reaper\'s Cut', 'Wither Hex', 'Coffin Nail'], ['Requiem of Ends', 'Last Rites', 'Underworld Gate']],
+    LIFE:     [['Vital Tap', 'Pulse Palm', 'Bloom Strike'], ['Lifeblood Drain', 'Heartseeker', 'Verdant Pulse'], ['Genesis Bloom', 'Eternal Spring', 'Soul Harvest']],
+    LIGHT:    [['Glint Shot', 'Radiant Jab', 'Halo Kick'], ['Prism Lance', 'Dawnbreaker', 'Holy Arc'], ['Supernova', 'Judgment of Dawn', 'Celestial Ray']],
+    DARK:     [['Shade Claw', 'Umbral Jab', 'Night Slash'], ['Void Fang', 'Eclipse Edge', 'Abyss Grip'], ['Black Moon Requiem', 'Endless Night', 'Oblivion Gate']],
+    POISON:   [['Toxic Jab', 'Venom Spit', 'Acid Flick'], ['Miasma Wave', 'Viper Fang', 'Plague Lance'], ['Pandemic Bloom', 'Hydra Venom', 'Death Cap Storm']],
+    RANGED:   [['Quick Shot', 'Pin Arrow', 'Snap Volley'], ['Piercing Arrow', 'Arrow Rain', 'Hunter\'s Mark'], ['Starfall Barrage', 'Thousand Arrows', 'Skypiercer']],
+    GUN:      [['Snap Fire', 'Double Tap', 'Hip Shot'], ['Bullet Storm', 'Ricochet Round', 'Dead Eye'], ['Full Metal Barrage', 'Railgun Finale', 'Last Bullet']],
+    NATURE:   [['Vine Whip', 'Thorn Jab', 'Leaf Blade'], ['Bramble Snare', 'Root Crush', 'Petal Storm'], ['World Tree\'s Fury', 'Overgrowth', 'Gaia\'s Embrace']],
+    SLEEP:    [['Drowsy Tap', 'Yawn Pulse', 'Lull Strike'], ['Dream Eater', 'Slumber Wave', 'Nightmare Hook'], ['Eternal Slumber', 'Morpheus Gate', 'Lucid Nightmare']],
+    BLEED:    [['Nick', 'Paper Cut', 'Serrated Jab'], ['Crimson Rend', 'Hemorrhage', 'Blood Lance'], ['Scarlet Massacre', 'Crimson Requiem', 'Thousand Cuts']],
+    SWORD:    [['Quick Draw', 'Slash', 'Iai Cut'], ['Crescent Moon', 'Dragon Fang Slash', 'Twin Blade Dance'], ['Heaven Splitter', 'Thousand Blade Requiem', 'One Sword Style: Void']],
+    GRAVITY:  [['Weight Tap', 'Press Down', 'Mass Jab'], ['Gravity Well', 'Crushing Field', 'Orbit Slam'], ['Event Horizon', 'Singularity', 'Planet Fall']],
+    TIME:     [['Tick Strike', 'Second Hand', 'Rewind Jab'], ['Clockwork Arc', 'Chrono Lance', 'Paradox Kick'], ['Time Stop: Zero', 'Eternity\'s End', 'Epoch Collapse']],
+    ENERGY:   [['Ki Blast', 'Spirit Jab', 'Aura Pulse'], ['Spirit Cannon', 'Aura Burst', 'Chakra Lance'], ['Spirit Bomb Requiem', 'Limit Break Wave', 'Aura Overdrive']],
+    RECKLESS: [['Head Butt', 'Wild Swing', 'Body Slam'], ['Kamikaze Rush', 'Berserk Charge', 'Rampage'], ['Suicide Dive', 'All-or-Nothing', 'Mad Blood Finale']],
+    DRACONIC: [[], [], ['Dragon Emperor\'s Roar', 'Wyrm Cataclysm', 'Draconic Ascension']],
+  };
+
+  // ---------- Enhancers (20 stamina) ----------
+  // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
+  const ENHANCERS = {
+    ATK:      { emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { emoji: '💗', target: 'enemy', desc: 'Steal HP: flat AP + 9% of target\'s current HP.', ap: l => 150 + 18 * l },
+    DRAIN:    { emoji: '🔋', target: 'enemy', desc: 'Steal flat AP stamina from the target.', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { emoji: '🧱', target: 'self',  desc: 'Lose AP% ATK; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { emoji: '🩸', target: 'self',  desc: 'Lose AP% current HP; gain that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { emoji: '💎', target: 'self',  desc: 'Lose AP% current HP; gain that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { emoji: '🌱', target: 'self',  desc: 'Lose 10% max HP; gain flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
+    STANCE:   { emoji: '🔃', target: 'self',  desc: 'Swap your ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
+    CONFUSE:  { emoji: '😵', target: 'enemy', desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
+    FEAR:     { emoji: '😱', target: 'enemy', desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
+    WAVE:     { emoji: '🌊', target: 'enemy', desc: 'Deal flat AP damage that weakens as turns pass (full power on every 10th turn).', ap: l => 400 + 40 * l },
+    BLAST:    { emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
+    CREATION: { emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows every turn (capped).', ap: l => 25 + 3 * l },
+    SOULCHAIN: { emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
+    GAMBLE:   { emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+  };
+  const ENHANCER_NAMES = {
+    ATK: ['Battle Cry', 'Power Up', 'Warrior Spirit'], DEF: ['Iron Skin', 'Guard Up', 'Stone Wall'],
+    STAM: ['Second Wind', 'Deep Breath', 'Adrenaline'], HLT: ['First Aid', 'Healing Light', 'Mend'],
+    LIFE: ['Life Leech', 'Vampiric Touch', 'Soul Siphon'], DRAIN: ['Exhaust', 'Stamina Thief', 'Energy Sap'],
+    FLOG: ['Disarm', 'Power Steal', 'Break Will'], WITHER: ['Armor Break', 'Guard Steal', 'Corrode'],
+    RAGE: ['Berserker Rage', 'Bloodboil', 'Fury'], BRACE: ['Brace', 'Focus Strike', 'Steady Hand'],
+    BZRK: ['Berserk', 'Blood Pact', 'Pain to Power'], CRYSTAL: ['Crystallize', 'Diamond Body', 'Petrify Self'],
+    GROWTH: ['Growth Spurt', 'Awaken', 'Overgrow'], STANCE: ['Stance Swap', 'Counter Stance', 'Turtle Stance'],
+    CONFUSE: ['Confusion', 'Mind Twist', 'Disorient'], FEAR: ['Terror', 'Dread Aura', 'Killing Intent'],
+    WAVE: ['Shock Wave', 'Opening Wave', 'Sonic Boom'], BLAST: ['Charged Blast', 'Late Bloomer', 'Time Bomb'],
+    CREATION: ['Creation', 'Genesis', 'Rebirth'], DESTRUCTION: ['Destruction', 'Erase', 'Unmake'],
+    SOULCHAIN: ['Soul Chain', 'Bound Fate'], GAMBLE: ['All In', 'Coin Flip'],
+  };
+  // Enhancers available from level-ups / dojo (GAMBLE and SOULCHAIN are rare drops).
+  const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
+
+  // ---------- Classes ----------
+  // Stat multipliers & battle-start buffs (from card_class.set_class_buffs).
+  const CLASSES = {
+    FIGHTER:    { emoji: '🥊', hp: 1.05, atk: 1.05, def: 1.0, spd: 50, desc: 'Starts every battle with Parries (reflect 25% damage).' },
+    MAGE:       { emoji: '🔅', hp: 0.9, atk: 1.1, def: 0.9, spd: 50, desc: 'Elemental (non-physical) moves deal +35% damage, rising with tier.' },
+    RANGER:     { emoji: '🎯', hp: 0.95, atk: 1.0, def: 0.95, spd: 60, desc: 'Starts every battle with Barriers (nullify an attack).' },
+    TANK:       { emoji: '🛡️', hp: 1.25, atk: 0.9, def: 1.15, spd: 35, desc: 'Starts with a large Shield. Block triples DEF instead of doubling it.' },
+    HEALER:     { emoji: '❤️‍🩹', hp: 1.0, atk: 0.9, def: 1.0, spd: 50, desc: 'Stores 30% of damage taken; Focus heals that amount and raises max HP.' },
+    ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
+    SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Starts with guaranteed Critical Strikes.' },
+    MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Starts with Double Strikes (attacks hit twice).' },
+  };
+
+  // Class tier values by tier (from set_class_buffs).
+  function classValues(tier) {
+    if (tier <= 3) return { value: 2, p: 3, mage: 0.35, heal: 0.30 };
+    if (tier <= 5) return { value: 3, p: 4, mage: 0.45, heal: 0.40 };
+    if (tier <= 7) return { value: 4, p: 5, mage: 0.50, heal: 0.50 };
+    if (tier <= 9) return { value: 5, p: 6, mage: 0.55, heal: 0.60 };
+    return { value: 6, p: 7, mage: 0.60, heal: 0.70 };
+  }
+  function tierForLevel(level) { return Math.min(10, 1 + Math.floor((level - 1) / 4)); }
+
+  // Base stats for a level.
+  function baseStats(level, cls, mult) {
+    const c = CLASSES[cls];
+    const m = mult || 1;
+    return {
+      maxHp: Math.round((2000 + 160 * (level - 1)) * c.hp * m),
+      atk: Math.round((150 + 13 * (level - 1)) * c.atk * (m > 1 ? 1 + (m - 1) / 4 : m)),
+      def: Math.round((150 + 13 * (level - 1)) * c.def * (m > 1 ? 1 + (m - 1) / 4 : m)),
+      spd: c.spd,
+    };
+  }
+  // AP for an attack move learned at a given level.
+  function moveAP(slot, level) {
+    if (slot === 'basic') return 90 + 8 * level;
+    if (slot === 'special') return 200 + 16 * level;
+    return 440 + 32 * level;
+  }
+
+  // ---------- Recruits ----------
+  const RECRUITS = {
+    kaede: { name: 'Kaede Hoshiro', cls: 'SWORDSMAN', element: 'SWORD', blurb: 'A wandering swordswoman searching for a worthy rival.' },
+    brakk: { name: 'Brakk Ironhide', cls: 'TANK', element: 'EARTH', blurb: 'A mountain of a man who never takes a step back.' },
+    lumi:  { name: 'Lumi Sorel', cls: 'HEALER', element: 'LIFE', blurb: 'A field medic who heals with a warm, stubborn smile.' },
+    riko:  { name: 'Riko Tempest', cls: 'MAGE', element: 'ELECTRIC', blurb: 'Storm-touched prodigy. Hair permanently frizzy.' },
+    vex:   { name: 'Vex', cls: 'ASSASSIN', element: 'DARK', blurb: 'Nobody knows where Vex came from. Vex likes it that way.' },
+    garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
+    onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
+    seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', blurb: 'A monk of the dawn temple with fists like sunrise.' },
+  };
+
+  // ---------- Regions & enemies ----------
+  // enemy template: { name, cls, element, hpMult, extraElements? }
+  const REGIONS = [
+    {
+      id: 'outskirts', name: 'Verdant Outskirts', emoji: '🌿', minLevel: 1,
+      desc: 'Rolling hills where bandits and wild beasts prey on travelers.',
+      enemies: [
+        { name: 'Thornback Boar', cls: 'MONSTROSITY', element: 'NATURE' },
+        { name: 'Hill Bandit', cls: 'FIGHTER', element: 'PHYSICAL' },
+        { name: 'Bandit Archer', cls: 'RANGER', element: 'RANGED' },
+        { name: 'Moss Sprite', cls: 'HEALER', element: 'NATURE' },
+      ],
+      stages: [
+        { name: 'Road Ambush', level: 1, foes: [1] },
+        { name: 'Boar Den', level: 2, foes: [0], recruit: 'kaede' },
+        { name: 'Bandit Camp', level: 3, foes: [1, 2] },
+        { name: 'Sprite Grove', level: 4, foes: [3, 0, 2] },
+        { name: 'Bandit King Gorran', level: 5, boss: { name: 'Bandit King Gorran', cls: 'FIGHTER', element: 'PHYSICAL', hpMult: 1.8, mechanics: ['ENRAGE'], minions: [1] } },
+      ],
+    },
+    {
+      id: 'ember', name: 'Ember Wastes', emoji: '🔥', minLevel: 5,
+      desc: 'A scorched desert of lava vents and fire-worshipping cults.',
+      enemies: [
+        { name: 'Cinder Hound', cls: 'ASSASSIN', element: 'FIRE' },
+        { name: 'Magma Golem', cls: 'TANK', element: 'EARTH' },
+        { name: 'Flame Cultist', cls: 'MAGE', element: 'FIRE' },
+        { name: 'Sand Viper', cls: 'ASSASSIN', element: 'POISON' },
+      ],
+      stages: [
+        { name: 'Scorched Trail', level: 5, foes: [0, 0] },
+        { name: 'Golem Quarry', level: 6, foes: [1, 2] },
+        { name: 'Viper Dunes', level: 7, foes: [3, 3, 0], recruit: 'brakk' },
+        { name: 'Cult Temple', level: 8, foes: [2, 2, 1] },
+        { name: 'Ignis, Ash Tyrant', level: 10, boss: { name: 'Ignis, Ash Tyrant', cls: 'MAGE', element: 'FIRE', hpMult: 2.0, mechanics: ['BLOODLUST', 'ABSORB_FIRE'], minions: [2] } },
+      ],
+    },
+    {
+      id: 'frost', name: 'Frostpeak Range', emoji: '❄️', minLevel: 10,
+      desc: 'Frozen peaks where blizzards hide ancient guardians.',
+      enemies: [
+        { name: 'Frost Wolf', cls: 'ASSASSIN', element: 'ICE' },
+        { name: 'Yeti Brute', cls: 'MONSTROSITY', element: 'PHYSICAL' },
+        { name: 'Glacier Witch', cls: 'MAGE', element: 'WATER' },
+        { name: 'Harpy', cls: 'RANGER', element: 'WIND' },
+      ],
+      stages: [
+        { name: 'Snowbound Pass', level: 10, foes: [0, 3] },
+        { name: 'Yeti Cave', level: 11, foes: [1, 1] },
+        { name: 'Witch Hollow', level: 12, foes: [2, 0, 3], recruit: 'lumi' },
+        { name: 'Harpy Cliffs', level: 13, foes: [3, 3, 2] },
+        { name: 'Glaciera, the White Queen', level: 15, boss: { name: 'Glaciera, the White Queen', cls: 'MAGE', element: 'ICE', hpMult: 2.2, mechanics: ['INTIMIDATION', 'STAGGER'], minions: [0] } },
+      ],
+    },
+    {
+      id: 'storm', name: 'Stormspire City', emoji: '🌩️', minLevel: 15,
+      desc: 'A neon metropolis of gangs, gunslingers and psychic syndicates.',
+      enemies: [
+        { name: 'Volt Runner', cls: 'ASSASSIN', element: 'ELECTRIC' },
+        { name: 'Syndicate Gunner', cls: 'RANGER', element: 'GUN' },
+        { name: 'Psi Agent', cls: 'MAGE', element: 'PSYCHIC' },
+        { name: 'Riot Mech', cls: 'TANK', element: 'GRAVITY' },
+      ],
+      stages: [
+        { name: 'Back Alleys', level: 15, foes: [0, 1] },
+        { name: 'Neon Market', level: 16, foes: [1, 1, 0], recruit: 'riko' },
+        { name: 'Syndicate HQ', level: 17, foes: [2, 3] },
+        { name: 'Rooftop Chase', level: 18, foes: [0, 2, 3], recruit: 'garrow' },
+        { name: 'Director Null', level: 20, boss: { name: 'Director Null', cls: 'MAGE', element: 'PSYCHIC', hpMult: 1.8, mechanics: ['PETRIFIED_FEAR', 'OVERWHELMING_POWER'], minions: [1] } },
+      ],
+    },
+    {
+      id: 'abyss', name: 'Abyssal Hollow', emoji: '🌑', minLevel: 20,
+      desc: 'A sunken underworld where death itself keeps court.',
+      enemies: [
+        { name: 'Grave Knight', cls: 'SWORDSMAN', element: 'DEATH' },
+        { name: 'Plague Doctor', cls: 'HEALER', element: 'POISON' },
+        { name: 'Shade Stalker', cls: 'ASSASSIN', element: 'DARK' },
+        { name: 'Bone Colossus', cls: 'MONSTROSITY', element: 'BLEED' },
+      ],
+      stages: [
+        { name: 'Gate of Bones', level: 20, foes: [0, 2] },
+        { name: 'Plague Ward', level: 21, foes: [1, 1, 2], recruit: 'vex' },
+        { name: 'Colossus Pit', level: 22, foes: [3, 0] },
+        { name: 'Shadow Court', level: 24, foes: [2, 2, 1], recruit: 'onimaru' },
+        { name: 'Morrigan, Queen of Ends', level: 26, boss: { name: 'Morrigan, Queen of Ends', cls: 'SWORDSMAN', element: 'DEATH', hpMult: 2.0, mechanics: ['REGENERATION', 'BLOODLUST'], minions: [1] } },
+      ],
+    },
+    {
+      id: 'rift', name: 'Celestial Rift', emoji: '🌕', minLevel: 26,
+      desc: 'A tear in the sky where time unravels and dragons sleep.',
+      enemies: [
+        { name: 'Seraph Sentinel', cls: 'FIGHTER', element: 'LIGHT' },
+        { name: 'Chrono Wraith', cls: 'MAGE', element: 'TIME' },
+        { name: 'Star Eater', cls: 'MONSTROSITY', element: 'GRAVITY' },
+        { name: 'Wyrmling', cls: 'SWORDSMAN', element: 'ENERGY' },
+      ],
+      stages: [
+        { name: 'Shattered Stairway', level: 26, foes: [0, 1], recruit: 'seren' },
+        { name: 'Clockless Garden', level: 27, foes: [1, 1, 3] },
+        { name: 'Event Horizon', level: 28, foes: [2, 0, 3] },
+        { name: 'Dragon\'s Nest', level: 30, foes: [3, 3, 2] },
+        { name: 'Aurelion, Dragon of Eternity', level: 33, boss: { name: 'Aurelion, Dragon of Eternity', cls: 'MONSTROSITY', element: 'DRACONIC', hpMult: 2.0, mechanics: ['ENRAGE', 'REGENERATION'], minions: [0] } },
+      ],
+    },
+  ];
+
+  // Boss mechanics (from tactics.txt in the Discord version).
+  const MECHANICS = {
+    ENRAGE: { name: 'Enrage', desc: 'Below 60% health, gains a large ATK & DEF boost.' },
+    BLOODLUST: { name: 'Bloodlust', desc: 'Below 75% health, heals for 35% of damage dealt.' },
+    STAGGER: { name: 'Stagger', desc: 'Critical hits stagger the target, making them lose their next turn.' },
+    INTIMIDATION: { name: 'Intimidation', desc: 'At the start of battle, halves your party\'s ATK and DEF for 3 turns.' },
+    PETRIFIED_FEAR: { name: 'Petrified Fear', desc: 'Takes 2–3 turns before anyone else can act.' },
+    REGENERATION: { name: 'Regeneration', desc: 'The first time it falls, it rises again with 60% health.' },
+    OVERWHELMING_POWER: { name: 'Overwhelming Power', desc: 'Upon Resolve, gains 6 Parries.' },
+    ABSORB_FIRE: { name: 'Fire Absorption', desc: 'Absorbs Fire damage as healing.' },
+  };
+
+  const NAMES = {
+    COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
+    SLOT_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, NON_MAGIC, PROTECTION_EMOJI,
+    MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASSES, classValues, tierForLevel,
+    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS,
+  };
+  root.AVData = NAMES;
+})(typeof window !== 'undefined' ? window : globalThis);
