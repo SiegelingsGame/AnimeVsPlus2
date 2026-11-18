@@ -130,6 +130,8 @@
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0 },
     };
+    // Persistent HP between battles (open world). null/undefined = full health.
+    if (src.hp != null) { u.hp = Math.max(0, Math.min(maxHp, Math.round(src.hp))); if (u.hp <= 0) u.dead = true; }
     if (opts.moves) u.moves = opts.moves;
     else for (const slot of D.SLOT_ORDER) { const m = equippedMove(src, slot); if (m) u.moves[slot] = { ...m, ap: moveApAt(m, src.level) }; }
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }

@@ -193,3 +193,52 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .battle .unit .tag.el { display: none; }
   .stage-wrap { padding: 8px 8px 0; }
 }
+
+/* ---------- Open world (HD-2D style explorer) ---------- */
+#world-host { position: fixed; inset: 0; }
+.xw { position: absolute; inset: 0; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; touch-action: none; }
+.xcanvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; }
+.xloc { position: absolute; top: 12px; left: 14px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(90deg, rgba(10,12,28,.85), rgba(10,12,28,.2)); border-left: 3px solid var(--gold); font-size: 13px; }
+.xloc b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 1px; line-height: 1; }
+.xloc span { color: var(--muted); font-size: 12px; }
+.xtop { position: absolute; top: 12px; right: 14px; display: flex; gap: 10px; align-items: center; }
+.xgold { background: rgba(10,12,28,.75); padding: 7px 12px; border-radius: 10px; color: var(--gold); font-weight: 800; }
+.xmenu { background: rgba(10,12,28,.75); }
+.xmini { position: absolute; top: 62px; right: 14px; width: 180px; height: 108px; image-rendering: pixelated; border: 2px solid rgba(255,255,255,.25); border-radius: 8px; background: #000; opacity: .9; cursor: zoom-in; transition: width .2s, height .2s; }
+.xmini.big { width: 480px; height: 288px; max-width: calc(100vw - 28px); max-height: calc((100vw - 28px) * .6); cursor: zoom-out; }
+.xparty { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 60vw; }
+.xpm { display: flex; gap: 6px; align-items: center; background: rgba(10,12,28,.78); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 5px 9px 5px 5px; font-size: 12px; min-width: 150px; }
+.xpm .xpbar { margin-top: 3px; width: 110px; }
+.hpbar i { background: var(--hp) !important; }
+.xhint { position: absolute; right: 14px; bottom: 14px; font-size: 11px; color: rgba(255,255,255,.65); background: rgba(10,12,28,.55); padding: 5px 9px; border-radius: 8px; max-width: 46vw; text-align: right; }
+.xbanner { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; }
+.xbanner.show { animation: banner 3.2s ease forwards; }
+.xb-title { font-family: 'Bebas Neue', serif; font-size: clamp(34px, 6vw, 64px); letter-spacing: 6px; color: #fff6dc; text-shadow: 0 0 18px rgba(255,200,120,.55), 0 3px 6px #000; white-space: nowrap; }
+.xb-sub { font-size: 13px; letter-spacing: 6px; text-transform: uppercase; color: #ffdf9e; text-shadow: 0 2px 4px #000; }
+.xb-line { height: 2px; margin: 6px auto 0; width: 70%; background: linear-gradient(90deg, transparent, #ffdf9e, transparent); }
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+.xdialog { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); background: linear-gradient(180deg, rgba(18,20,44,.95), rgba(10,12,28,.95)); border: 2px solid #c9b27a; border-radius: 12px; padding: 14px 18px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.06); cursor: pointer; }
+.xdialog[hidden] { display: none; }
+.xname { position: absolute; top: -14px; left: 16px; background: #c9b27a; color: #1a1426; font-weight: 800; padding: 2px 12px; border-radius: 6px; font-size: 13px; }
+.xtext { font-size: 16px; line-height: 1.5; min-height: 48px; }
+.xmore { position: absolute; right: 14px; bottom: 6px; color: #c9b27a; animation: hop 0.9s infinite; }
+.xfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.xfade.on { opacity: 1; }
+.xpad, .xa { display: none; }
+@media (pointer: coarse), (max-width: 760px) {
+  .xhint { display: none; }
+  .xpad { display: grid; position: absolute; right: 16px; bottom: 16px; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 2px; }
+  .xpad button { background: rgba(10,12,28,.65); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; color: #fff; font-size: 18px; touch-action: none; }
+  .xpad [data-d=up] { grid-column: 2; grid-row: 1; } .xpad [data-d=left] { grid-column: 1; grid-row: 2; }
+  .xpad [data-d=right] { grid-column: 3; grid-row: 2; } .xpad [data-d=down] { grid-column: 2; grid-row: 3; }
+  .xa { display: block; position: absolute; right: 180px; bottom: 40px; width: 58px; height: 58px; border-radius: 50%; background: rgba(255,61,127,.75); border: 2px solid rgba(255,255,255,.4); color: #fff; font-weight: 800; font-size: 20px; }
+  .xparty { bottom: 180px; max-width: calc(100vw - 28px); }
+  .xpm { min-width: 0; } .xpm .xpbar { width: 70px; } .xpm .muted { display: none; }
+  .xmini { width: 120px; height: 72px; top: 60px; }
+  .xdialog { bottom: 180px; }
+  .xloc b { font-size: 18px; }
+}
+.shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.shop-head h2 { margin: 0; }
+.shop-head p { margin: 4px 0 0; }
+.mv .small.muted { font-size: 11px; }

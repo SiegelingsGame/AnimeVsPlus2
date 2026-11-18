@@ -4,6 +4,8 @@
   const D = window.AVData;
   const E = window.AVEngine;
   const R = window.AVRender;
+  const WD = window.AVWorld;
+  const ITEMS = WD.ITEMS;
   const { ELEMENTS, CLASSES, ENHANCERS, COST } = D;
   const SAVE_KEY = 'animevs_adventure_save_v1';
   const MAX_PARTY = 3;
@@ -25,12 +27,13 @@
     $toast.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
   function modal(html, onMount) {
+    if (VIEW && VIEW.pause) VIEW.pause(true);
     $modal.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
     const bg = $modal.firstChild;
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
     if (onMount) onMount($modal.querySelector('.modal'));
   }
-  function closeModal() { $modal.innerHTML = ''; }
+  function closeModal() { $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false); }
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
   let VIEW = null;
   function setView(v) { if (VIEW && VIEW !== v) VIEW.destroy(); VIEW = v; if (v) window.scrollTo(0, 0); }
@@ -50,12 +53,25 @@
 
   function newState(hero) {
     return {
-      v: 1, heroId: hero.id, roster: [hero], party: [hero.id], gold: 150, scrolls: [],
-      progress: {}, recruited: [], tab: 'map', wins: 0, losses: 0, finished: false,
+      v: 2, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      progress: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: { speed: 1, auto: false },
+      items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
     };
   }
+  function migrate(st) {
+    st.settings = st.settings || { speed: 1, auto: false };
+    st.items = st.items || { herb: 3, potion: 1 };
+    st.world = st.world || { map: 'town:0', x: 15, y: 20, dir: 'up' };
+    if (st.lastInn == null) st.lastInn = 0;
+    st.shopSeed = st.shopSeed || 1; st.arcana = st.arcana || {};
+    if (!st.tab || st.tab === 'map') st.tab = 'party';
+    return st;
+  }
   const char = id => S.roster.find(c => c.id === id);
+  const maxHpOf = c => E.charStats(c).maxHp;
+  const hpOf = c => (c.hp == null ? maxHpOf(c) : Math.min(c.hp, maxHpOf(c)));
+  const conscious = () => partyChars().filter(c => hpOf(c) > 0);
   const partyChars = () => S.party.map(char).filter(Boolean);
   const cleared = rid => S.progress[rid] || 0;
   function regionUnlocked(i) { return i === 0 || cleared(D.REGIONS[i - 1].id) >= D.REGIONS[i - 1].stages.length; }
@@ -76,7 +92,7 @@
         <button class="btn ${existing ? '' : 'primary'}" id="new">New Game</button>
         <button class="btn ghost" id="rules">How to Play</button>
       </div>`;
-    on('#cont', 'click', () => { S = existing; S.settings = S.settings || { speed: 1, auto: false }; hub(); });
+    on('#cont', 'click', () => { S = migrate(existing); enterWorld(); });
     on('#new', 'click', () => {
       if (existing && !confirm('Start a new game? Your current save will be overwritten.')) return;
       createScreen();
@@ -130,8 +146,9 @@
         S = newState(hero); save();
         modal(`<h2>Welcome, ${esc(name)}!</h2>
           <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots, and slowly learn new moves.</p>
-          <p class="muted">Clear stages on the map to recruit allies. Your party can hold ${MAX_PARTY} fighters.</p>
-          <div class="row"><span class="spacer"></span><button class="btn primary" id="x">Let's go</button></div>`, m => on('#x', 'click', () => { closeModal(); hub(); }, m));
+          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds. Monsters lurk in the grass; landmarks on the overworld are story battles that recruit allies and open the sealed passes.</p>
+          <p class="muted small">Move with WASD / arrow keys (or click / tap where to go). Space or Enter talks and opens doors. Esc opens the menu.</p>
+          <div class="row"><span class="spacer"></span><button class="btn primary" id="x">Let's go</button></div>`, m => on('#x', 'click', () => { closeModal(); enterWorld(); }, m));
       });
     }
     render();
@@ -140,25 +157,28 @@
   // ------------------------------------------------------------------
   //  Hub
   // ------------------------------------------------------------------
-  const TABS = [['map', '🗺️ Map'], ['party', '👥 Party'], ['moves', '📜 Moves'], ['dojo', '🏯 Dojo'], ['codex', '📖 Codex']];
+  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['bag', '🎒 Bag'], ['codex', '📖 Codex']];
   function hub(tab) {
     setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
     if (tab) S.tab = tab;
+    if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
     save();
+    const tabs = S.inDojo ? [['dojo', '🏯 Dojo'], ...TABS] : TABS;
     $app.innerHTML = `
       <div class="topbar">
-        <span class="brand">ANIME VS+ ADVENTURE</span>
-        <div class="tabs">${TABS.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
+        <button class="btn primary" id="back">◀ ${S.inDojo ? 'Leave Dojo' : 'Back to world'}</button>
+        <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
         <span class="spacer"></span>
         <span class="gold">${pxIcon('ui_coin', 20, 'vertical-align:-4px;')} ${fmt(S.gold)}</span>
-        <button class="btn ghost" id="menu" title="Main menu">☰</button>
+        <button class="btn ghost" id="menu" title="Save & quit to title">⏏ Title</button>
       </div>
       <div class="wrap" id="tab"></div>`;
     on('[data-tab]', 'click', b => hub(b.dataset.tab));
-    on('#menu', 'click', () => { save(); titleScreen(); });
+    on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
+    on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
     const t = document.getElementById('tab');
-    ({ map: mapTab, party: partyTab, moves: movesTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    ({ party: partyTab, moves: movesTab, bag: bagTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
   }
 
   function charCard(c, extra = '') {
@@ -167,7 +187,8 @@
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
         <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}</div></div></div>
-      <div class="stats"><div>HP<b>${fmt(s.maxHp)}</b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
+      <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
+      <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${extra}
@@ -186,63 +207,6 @@
       return `<div class="mv" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${m.type} · AP ${ap}</span>${extra}<span class="cost">${COST.enhancer}</span></div>`;
     }
     return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${D.SLOT_LABEL[m.slot]} · AP ${ap}</span>${extra}<span class="cost">${COST[m.slot]}</span></div>`;
-  }
-
-  // ---------------- Map (2.5D world) ----------------
-  function mapTab(t) {
-    S.mapPos = S.mapPos || {};
-    let ri = S.mapRegion == null ? 0 : S.mapRegion;
-    if (!regionUnlocked(ri)) ri = 0;
-    S.mapRegion = ri;
-    const r = D.REGIONS[ri];
-    const done = cleared(r.id);
-    t.innerHTML = `
-      ${S.finished ? `<div class="panel" style="margin-bottom:12px;border-color:var(--gold)"><h3>🏆 Multiverse Conquered!</h3><p class="muted">You defeated Aurelion. Keep exploring to level your party and collect moves.</p></div>` : ''}
-      <div class="region-tabs">${D.REGIONS.map((rg, i) => `<button class="btn ${i === ri ? 'sel' : ''}" data-region="${i}" ${regionUnlocked(i) ? '' : 'disabled'} title="${esc(rg.desc)}">${regionUnlocked(i) ? rg.emoji : '🔒'} ${rg.name} <span class="muted small">${cleared(rg.id)}/${rg.stages.length}</span></button>`).join('')}</div>
-      <div class="map-wrap">
-        <canvas id="world" class="world"></canvas>
-        <div class="map-hint" id="hint">Click a location to travel there. Your party walks the road; arriving starts the encounter.</div>
-      </div>
-      <div class="grid g2" style="margin-top:12px">
-        <div class="panel">
-          <div class="row"><h3 style="margin:0">${r.emoji} ${r.name}</h3><span class="spacer"></span><span class="tag">Lv ${r.minLevel}+</span></div>
-          <p class="muted small" style="margin:4px 0 8px">${esc(r.desc)}</p>
-          <div class="region">${r.stages.map((s, si) => {
-            const isDone = si < done, isNext = si === done;
-            const rec = s.recruit && !S.recruited.includes(s.recruit) ? ` <span class="tag" title="A new ally may join">🤝 Recruit</span>` : '';
-            return `<div class="stage ${isDone ? 'done' : ''} ${s.boss ? 'boss' : ''}">
-              <span>${isDone ? '✅' : s.boss ? '👑' : '⚔️'}</span>
-              <div><b>${esc(s.name)}</b>${rec}<div class="lv">Lv ${s.level}${s.boss ? ` · ${s.boss.mechanics.map(k => D.MECHANICS[k].name).join(', ')}` : ` · ${s.foes.length} foe${s.foes.length > 1 ? 's' : ''}`}</div></div>
-              <span class="spacer"></span>
-              ${isDone || isNext ? `<button class="btn ${isNext ? 'primary' : ''}" data-node="${si + 1}">${isDone ? 'Replay' : 'Travel'}</button>` : ''}
-            </div>`;
-          }).join('')}
-          <div class="row"><button class="btn" data-node="0">🧭 Explore (random encounter)</button></div></div>
-        </div>
-        <div class="panel">
-          <div class="row"><h3 style="margin:0">Party</h3><span class="spacer"></span><button class="btn" data-goto="party">Manage</button></div>
-          <div class="movelist" style="margin-top:8px">${partyChars().map(c => `<div class="mv" style="${elc(c.element)}">${pxIcon(spriteForChar(c), 32)} <b>${esc(c.name)}</b> <span class="muted small">Lv ${c.level} · ${c.cls}</span><span class="spacer"></span>${elTag(c.element)}</div>`).join('')}</div>
-        </div>
-      </div>`;
-    const pc = partyChars();
-    const map = new R.WorldMap(document.getElementById('world'), {
-      region: r, regionIndex: ri, cleared: done,
-      leaderKey: spriteForChar(pc[0]), followerKeys: pc.slice(1).map(spriteForChar),
-      pos: S.mapPos[r.id] || 0,
-      onArrive: i => { S.mapPos[r.id] = i; save(); preBattle(i === 0 ? { type: 'explore', ri } : { type: 'stage', ri, si: i - 1 }); },
-      onLocked: () => toast('That location is locked. Clear the previous stage first.'),
-      onHover: i => {
-        const h = document.getElementById('hint'); if (!h) return;
-        if (i == null) { h.textContent = 'Click a location to travel there. Your party walks the road; arriving starts the encounter.'; return; }
-        if (i === 0) { h.textContent = '🧭 Explore — a random encounter for XP, gold and scrolls.'; return; }
-        const st = r.stages[i - 1];
-        h.textContent = `${st.boss ? '👑' : '⚔️'} ${st.name} · Lv ${st.level}${st.boss ? ' · ' + st.boss.mechanics.map(k => D.MECHANICS[k].name).join(', ') : ''}${i - 1 < done ? ' · cleared' : i - 1 === done ? ' · next' : ' · locked'}`;
-      },
-    });
-    setView(map);
-    on('[data-region]', 'click', b => { S.mapRegion = +b.dataset.region; hub('map'); }, t);
-    on('[data-goto]', 'click', b => hub(b.dataset.goto), t);
-    on('[data-node]', 'click', b => map.goto(+b.dataset.node), t);
   }
 
   // ---------------- Party ----------------
@@ -351,6 +315,132 @@
     return st.slot !== 'enhancer' && st.element !== c.element ? Math.round(base * 1.75) : base;
   }
 
+  // ---------------- Bag ----------------
+  function useItem(id) {
+    const it = ITEMS[id];
+    if (!S.items[id]) return toast('You have none left.');
+    if (it.overworldOnly && !(S.world && S.world.map === 'world')) return toast('Tents can only be pitched in the wilds.');
+    let did = false;
+    for (const c of partyChars()) {
+      const mx = maxHpOf(c), cur = hpOf(c);
+      if (cur <= 0 && it.revive) { c.hp = Math.round(mx * it.revive); did = true; }
+      else if (cur > 0 && it.heal && cur < mx) { c.hp = Math.min(mx, cur + Math.round(mx * it.heal)); if (c.hp >= mx) c.hp = null; did = true; }
+    }
+    if (!did) return toast('It would have no effect right now.');
+    S.items[id]--; save();
+    toast(`Used <b>${it.name}</b>.`);
+    return true;
+  }
+  function bagTab(t) {
+    const ids = Object.keys(ITEMS);
+    t.innerHTML = `<div class="grid g2">
+      <div class="panel"><h3>🎒 Bag</h3><p class="muted small">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
+        <div class="movelist">${ids.map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div></div>
+      <div class="panel"><h3>Party condition</h3><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:140px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>
+    </div>`;
+    on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
+  }
+
+  // ------------------------------------------------------------------
+  //  Open world
+  // ------------------------------------------------------------------
+  function gateOpen(g) { return cleared(D.REGIONS[g.from].id) >= D.REGIONS[g.from].stages.length; }
+  function enterWorld(quiet) {
+    BT = null;
+    $app.innerHTML = '<div id="world-host"></div>';
+    const host = document.getElementById('world-host');
+    const ex = new window.AVExplore.Explorer(host, {
+      state: S.world, quiet,
+      partyKeys: () => partyChars().map(spriteForChar),
+      cleared: ri => cleared(D.REGIONS[ri].id),
+      regionOpen: ri => regionUnlocked(ri),
+      gateOpen,
+      gateText: g => { const from = D.REGIONS[g.from], to = D.REGIONS[g.to]; const boss = from.stages[from.stages.length - 1].name; return `A sealed pass leads to the ${to.name}. It will open once ${boss} has been defeated.`; },
+      onMove: st => { S.world = st; save(); },
+      onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
+      hud: (goldEl, partyEl) => {
+        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}`;
+        partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
+      },
+      onEncounter: ri => {
+        if (!conscious().length) { ex.pause(false); ex.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']); return; }
+        const spec = { type: 'explore', ri };
+        startBattle(spec, buildEncounter(spec));
+      },
+      onStage: (ri, si, exp) => {
+        const r = D.REGIONS[ri];
+        if (!regionUnlocked(ri)) return exp.say('', ['An overwhelming presence blocks the way. You are not ready for this land yet.']);
+        if (si > cleared(r.id)) return exp.say('', [`The way to ${r.stages[si].name} is guarded. Clear ${r.stages[si - 1].name} first.`]);
+        if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
+        preBattle({ type: 'stage', ri, si });
+      },
+      onShop: (type, ri, npc, exp) => openShop(type, ri, npc, exp),
+    });
+    setView(ex);
+  }
+
+  // ---------------- Shops ----------------
+  function partyAvgLevel() { const p = partyChars(); return Math.max(1, Math.round(p.reduce((a, c) => a + c.level, 0) / p.length)); }
+  function innCost() { return 10 + partyAvgLevel() * 5; }
+  function arcanaStock(ri) {
+    const key = `${ri}:${S.shopSeed}`;
+    if (S.arcana.key !== key) {
+      const r = D.REGIONS[ri];
+      const lvl = Math.max(r.minLevel, partyAvgLevel());
+      const els = [...new Set([...r.enemies.map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
+      const stock = [];
+      const slots = ['basic', 'special', 'special', 'ultimate', 'enhancer', 'basic'];
+      for (const slot of slots) {
+        if (slot === 'enhancer') stock.push(E.generateEnhancer(E.pick(D.COMMON_ENHANCERS), lvl, stock));
+        else stock.push(E.generateAttackMove(slot, E.pick(els.slice(0, 8 + ri * 2)), lvl, stock));
+      }
+      S.arcana = { key, stock: stock.map(m => ({ ...m, price: Math.round(({ basic: 50, special: 110, ultimate: 260, enhancer: 140 }[m.slot]) * (1 + lvl / 10)) })) };
+    }
+    return S.arcana.stock;
+  }
+  function openShop(type, ri, npc, exp) {
+    const town = WD.TOWNS[ri];
+    const close = () => { closeModal(); exp.updateHud(); };
+    if (type === 'inn') {
+      const cost = innCost();
+      modal(`<div class="shop-head">${pxIcon('npc_innkeeper', 48)}<div><h2>${town.name} Inn</h2><p class="muted">"Welcome, traveler! A warm bed restores your whole party — even the knocked out."</p></div></div>
+        <div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div>
+        <div class="row" style="margin-top:12px"><span class="gold">Rest: ${pxIcon('ui_coin', 16, 'vertical-align:-3px;')} ${cost}</span><span class="spacer"></span><button class="btn ghost" id="x">Leave</button><button class="btn primary" id="rest" ${S.gold >= cost ? '' : 'disabled'}>Rest & Save</button></div>`, m => {
+        on('#x', 'click', close, m);
+        on('#rest', 'click', () => {
+          S.gold -= cost; S.roster.forEach(c => { c.hp = null; }); S.lastInn = ri; save();
+          closeModal(); exp.updateHud();
+          exp.fade(() => {});
+          setTimeout(() => exp.say(npc.name, ['Good morning! Your party is fully rested. (Game saved.)']), 350);
+        }, m);
+      });
+      return;
+    }
+    if (type === 'item') {
+      const render = () => modal(`<div class="shop-head">${pxIcon('npc_shopkeeper', 48)}<div><h2>${town.name} Item Shop</h2><p class="muted">"Herbs, potions, orbs — everything a fighter needs between scraps."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+        <div class="movelist">${Object.entries(ITEMS).map(([id, it]) => `<div class="mv">${pxIcon(it.icon, 32)} <div><b>${it.name}</b> <span class="muted small">owned ×${S.items[id] || 0}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-buy="${id}" ${S.gold >= it.price ? '' : 'disabled'}>Buy ${it.price}</button></div>`).join('')}</div>
+        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+        on('#x', 'click', close, m);
+        on('[data-buy]', 'click', b => { const it = ITEMS[b.dataset.buy]; if (S.gold < it.price) return; S.gold -= it.price; S.items[b.dataset.buy] = (S.items[b.dataset.buy] || 0) + 1; save(); render(); }, m);
+      });
+      render(); return;
+    }
+    if (type === 'arcana') {
+      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move scrolls, freshly inked. Teach them to any fighter from the Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+        <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : `<button class="btn small" data-buy="${i}" ${S.gold >= mv.price ? '' : 'disabled'}>Buy ${mv.price}</button>`}`)).join('')}</div>
+        <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+        on('#x', 'click', close, m);
+        on('[data-buy]', 'click', b => { const mv = stock[+b.dataset.buy]; if (S.gold < mv.price || mv.sold) return; S.gold -= mv.price; mv.sold = true; const { price, sold, ...clean } = mv; S.scrolls.push({ ...clean, id: E.newId('s') }); save(); toast(`Bought <b>${esc(mv.name)}</b> scroll.`); render(); }, m);
+      }); };
+      render(); return;
+    }
+    if (type === 'dojo') { exp.say(npc.name, ['Train hard. Gold buys technique here — choose a fighter, a slot and an element.'], () => { S.inDojo = true; hub('dojo'); }); return; }
+    if (type === 'guild') {
+      const bench = S.roster.filter(c => !S.party.includes(c.id));
+      exp.say(npc.name, [`Welcome to the Guild Hall. You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. Let's set up your party.`], () => hub('party'));
+    }
+  }
+
   // ---------------- Codex ----------------
   function rulesHtml() {
     return `<h2>How battles work</h2>
@@ -393,7 +483,7 @@
       const lvl = E.randInt(r.minLevel, Math.max(r.minLevel, top));
       const n = E.randInt(1, Math.min(3, 1 + Math.floor(cleared(r.id) / 2) + (partyChars().length > 1 ? 1 : 0)));
       const foes = []; for (let i = 0; i < n; i++) foes.push(E.makeEnemy(E.pick(r.enemies), lvl));
-      return { title: `${r.emoji} Exploring ${r.name}`, enemies: foes, level: lvl, flee: true };
+      return { title: `${r.emoji} Wild encounter · ${r.name}`, enemies: foes, level: lvl, flee: true };
     }
     const st = r.stages[spec.si];
     if (st.boss) {
@@ -406,6 +496,7 @@
   }
 
   function preBattle(spec) {
+    if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     const enc = buildEncounter(spec);
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
     const bossInfo = st && st.boss ? `<div class="panel" style="border-color:var(--accent);margin:10px 0"><b>Boss tactics</b>${st.boss.mechanics.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
@@ -600,7 +691,7 @@
     on('#spd', 'click', () => { S.settings.speed = S.settings.speed >= 4 ? 1 : S.settings.speed * 2; save(); renderBattle(); });
     on('#flee', 'click', () => {
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
-      clearTimeout(BT.timer); BT.ended = true; BT = null; hub('map');
+      clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
     });
     // Delegated clicks for the parts that re-render.
     $app.querySelector('.field').addEventListener('click', e => { const el = e.target.closest('.unit.targetable'); if (el) pickUnit(el.dataset.uid); });
@@ -624,11 +715,32 @@
   // ------------------------------------------------------------------
   //  Rewards
   // ------------------------------------------------------------------
+  function writeBackHp(B) {
+    for (const u of B.units) {
+      if (u.side !== 'party' || !u.charId) continue;
+      const c = char(u.charId); if (!c) continue;
+      const mx = maxHpOf(c);
+      c.hp = u.dead ? 0 : Math.max(1, Math.min(mx, Math.round(u.hp)));
+      if (c.hp >= mx) c.hp = null;
+    }
+  }
   function endBattle() {
     if (!BT || BT.ended) return;
     BT.ended = true; clearTimeout(BT.timer);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
+    writeBackHp(B);
+    let wiped = false;
+    if (!win) {
+      // Defeat: wake up at the last inn, fully healed, minus some gold.
+      wiped = true;
+      const lost = Math.round(S.gold * 0.2); S.gold -= lost;
+      S.roster.forEach(c => { c.hp = null; });
+      const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
+      S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
+      BT.lostGold = lost;
+    }
+    if (win) S.shopSeed++;
     const lines = [];
     let xp = 0, gold = 0;
     for (const e of enc.enemies) { xp += (30 + e.level * 22) * (e.isBoss ? 3 : 1); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
@@ -640,7 +752,7 @@
     for (const c of S.roster) {
       const share = S.party.includes(c.id) ? xp : Math.round(xp / 2);
       const r = E.gainXp(c, share);
-      if (r.levels) levelUps.push({ c, ...r });
+      if (r.levels) { levelUps.push({ c, ...r }); c.hp = null; }
     }
 
     // Scroll drops
@@ -677,7 +789,7 @@
     save();
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
-    lines.push(`<p>${win ? '🏆 <b>Victory!</b>' : '☠️ <b>Defeat.</b> Train up, change your moves or try a different party.'}</p>`);
+    lines.push(`<p>${win ? '🏆 <b>Victory!</b>' : `☠️ <b>Defeat.</b> You wake up at the ${WD.TOWNS[S.lastInn].name} Inn${BT.lostGold ? `, ${fmt(BT.lostGold)} gold lighter` : ''}. Train up, change your moves or try a different party.`}</p>`);
     lines.push(`<p>+${fmt(xp)} XP${gold ? ` · <span class="gold">+🪙${fmt(gold)}</span>` : ''} · ${B.turn} turns${mvp ? ` · MVP: <b>${esc(mvp.name)}</b> (${fmt(mvp.stats.dealt)} dmg)` : ''}</p>`);
     for (const l of levelUps) {
       lines.push(`<div class="panel" style="margin:6px 0;padding:10px"><b>⬆️ ${esc(l.c.name)} reached Lv ${l.c.level}!</b>
@@ -686,15 +798,16 @@
     }
     if (drops.length) lines.push(`<div class="small muted" style="margin-top:6px">📜 Scrolls found (teach them in the Moves tab):</div><div class="movelist">${drops.map(m => moveLine(m)).join('')}</div>`);
     if (recruit) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🤝 ${esc(recruit.def.name)} joins you!</b><div class="small muted">${esc(recruit.def.blurb)}</div><div class="row" style="gap:4px;margin-top:4px">${clsTag(recruit.def.cls)}${elTag(recruit.def.element)}<span class="tag">Lv ${recruit.ch.level}</span>${S.party.includes(recruit.ch.id) ? '<span class="tag">Added to party</span>' : '<span class="tag">On the bench</span>'}</div></div>`);
-    if (regionClear) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--accent)"><b>${regionClear.emoji} ${regionClear.name} cleared!</b><div class="small muted">${S.finished ? 'You have conquered the multiverse! 🎉' : 'A new region is open on the map.'}</div></div>`);
+    if (regionClear) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--accent)"><b>${regionClear.emoji} ${regionClear.name} cleared!</b><div class="small muted">${S.finished ? 'You have conquered the multiverse! 🎉' : `The sealed pass to the ${D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name} is now open.`}</div></div>`);
+    if (win) { const hurt = partyChars().filter(c => hpOf(c) < maxHpOf(c)); if (hurt.length) lines.push(`<div class="small muted" style="margin-top:6px">❤️ HP carries over between battles — rest at an Inn or use items from the Bag.</div>`); }
 
     modal(`<h2>${win ? 'Victory' : 'Defeat'}</h2>${lines.join('')}
       <div class="row" style="margin-top:12px"><span class="spacer"></span>
-        ${spec.type === 'explore' ? '<button class="btn" id="again">Explore again</button>' : ''}
+        ${levelUps.length || drops.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}
         <button class="btn primary" id="x">Continue</button></div>`, m => {
       m.parentElement.dataset.dismiss = 'no';
-      on('#x', 'click', () => { closeModal(); BT = null; hub(levelUps.length ? 'party' : 'map'); }, m);
-      on('#again', 'click', () => { closeModal(); BT = null; preBattle(spec); }, m);
+      on('#x', 'click', () => { BT = null; closeModal(); enterWorld(!wiped); }, m);
+      on('#menu2', 'click', () => { BT = null; closeModal(); hub(drops.length ? 'moves' : 'party'); }, m);
     });
   }
 
