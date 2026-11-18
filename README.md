@@ -14,7 +14,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 Progress saves automatically in your browser (localStorage).
 
-**Deploy:** every push to `main` publishes the game to GitHub Pages (`.github/workflows/pages.yml`). Only `index.html`, `css/`, `js/` and `assets/` are published.
+**Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
 
 ## Battle system
 
