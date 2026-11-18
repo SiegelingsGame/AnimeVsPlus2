@@ -376,3 +376,35 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xtext { font-size: 14px; min-height: 0; }
   .xparty { top: 62px; }
 }
+
+/* ---------- Full-screen battle: 3D arena behind, HUD layered on top ---------- */
+.battle.full { position: relative; display: block; height: 100vh; height: 100dvh; overflow: hidden; background: #000; }
+.battle.full .arena-box { position: absolute; inset: 0; min-height: 0; padding: 0; background: #000; }
+.battle.full .arena-box canvas.arena { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.battle.full .arena-ov { position: absolute; left: 0; top: 0; pointer-events: none; }
+.battle.full .hud { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; z-index: 2; }
+.battle.full .topbar { pointer-events: auto; position: static; background: linear-gradient(rgba(6,8,22,.88), rgba(6,8,22,.35)); border-bottom: 0; backdrop-filter: none; }
+.battle.full .hud-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.battle.full .field.ov { position: relative; inset: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 10px; pointer-events: none; overflow: hidden; max-height: none; }
+.battle.full .field.ov .side { position: static; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; width: auto; }
+.battle.full .field.ov .side.foes { justify-content: flex-end; }
+.battle.full .field.ov .side.mine { justify-content: flex-start; }
+.battle.full .hud-gap { flex: 1; }
+.battle.full .field.ov .unit { width: 236px; flex: none; pointer-events: auto; background: rgba(12,15,34,.66); }
+.battle.full .console { pointer-events: auto; position: relative; background: linear-gradient(rgba(6,8,22,.55), rgba(6,8,22,.92) 40%); border-top: 1px solid rgba(255,255,255,.08); }
+.battle.full .log { background: rgba(10,12,28,.6); height: 96px; }
+@media (max-width: 760px) {
+  .battle.full .field.ov { padding: 4px 4px; }
+  .battle.full .field.ov .side { flex-wrap: nowrap; gap: 3px; }
+  .battle.full .field.ov .unit { width: auto; flex: 1 1 0; min-width: 0; }
+  .battle.full .log { height: 50px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle.full { display: block; }
+  .battle.full .hud-main { flex-direction: row; }
+  .battle.full .field.ov { padding: 4px; }
+  .battle.full .field.ov .side { flex-wrap: nowrap; gap: 3px; }
+  .battle.full .field.ov .unit { width: auto; flex: 1 1 0; min-width: 0; max-width: 170px; }
+  .battle.full .console { width: 40%; flex: none; display: flex; flex-direction: column; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); background: linear-gradient(90deg, rgba(6,8,22,.55), rgba(6,8,22,.9) 25%); }
+  .battle.full .log { flex: 1; height: auto; min-height: 0; }
+}

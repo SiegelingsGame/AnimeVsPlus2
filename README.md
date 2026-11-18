@@ -16,6 +16,20 @@ Progress saves automatically in your browser (localStorage).
 
 **Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
 
+## Battle stadium (3D)
+
+Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at about 400 px tall and scales up with nearest-neighbour, for an HD-2D look:
+- **Arena:** a floating 13×13 stadium of pixel-textured blocks, with a cliff base and floating rocks.
+- **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
+- **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
+- **Camera director:** mixes Pokémon-Stadium style sweeps with cinematic cuts:
+  - Slow orbits of the arena, and close orbits around single fighters.
+  - An over-the-shoulder shot on each turn, and side-on attack shots that cut to the impact.
+  - 360° spins for Ultimates and Resolve, plus shakes and letterbox bars during close-ups.
+  - Each shot picks the side with the clearest view, and fighters or props that get too close to the lens fade out.
+- **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
+- **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
+
 ## Sound
 
 All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
@@ -126,7 +140,10 @@ js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, un
 js/adventure_maps.js  adventure-mode emoji maps converted from the Discord version
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
-js/render.js      isometric 2.5D battle scene (canvas)
+js/battle3d.js    full-screen 3D battle stadium + cinematic camera (three.js)
+js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
+js/audio.js       synthesized music and sound effects
+js/vendor/        three.min.js r149 (MIT, see three.LICENSE)
 js/game.js        UI, progression and save system
 assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
 tools/build_assets.py, tools/asset_manifest.json  asset pipeline

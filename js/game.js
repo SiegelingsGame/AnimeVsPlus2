@@ -1131,7 +1131,9 @@
   function buildBattleLayout() {
     const B = BT.B;
     const biome = BT.spec ? (BT.spec.biome === 'cave' ? 'cave' : D.REGIONS[BT.spec.ri].id) : 'outskirts';
-    $app.innerHTML = `<div class="battle">
+    $app.innerHTML = `<div class="battle full">
+      <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
+      <div class="hud">
       <div class="topbar">
         <span class="brand">${esc(BT.enc.title)}</span>
         <span class="tag" id="roundtag"></span>
@@ -1140,18 +1142,23 @@
         <button class="btn" id="snd" title="${esc(AU.label())}">${AU.icon()}</button>
         ${BT.enc.flee ? '<button class="btn ghost" id="flee" title="Flee">🏃<span class="lbl"> Flee</span></button>' : '<button class="btn ghost" id="flee" title="Retreat">🏳️<span class="lbl"> Retreat</span></button>'}
       </div>
-      <div class="stage-wrap arena-box"><canvas id="arena" class="arena"></canvas>
+      <div class="hud-main">
         <div class="field ov">
           <div class="side foes" id="side-enemy"></div>
+          <div class="hud-gap"></div>
           <div class="side mine" id="side-party"></div>
         </div>
+        <div class="console">
+          <div id="actions"></div>
+          <div class="log" id="log"></div>
+        </div>
       </div>
-      <div class="console">
-        <div id="actions"></div>
-        <div class="log" id="log"></div>
       </div>
     </div>`;
-    const scene = new R.BattleScene(document.getElementById('arena'), B, { biome, spriteFor: spriteForUnit, onPick: pickUnit });
+    // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
+    let scene = null;
+    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, spriteFor: spriteForUnit, onPick: pickUnit }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
+    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
     setView(scene);
     on('#auto', 'click', () => {
@@ -1182,6 +1189,16 @@
     document.getElementById('side-enemy').innerHTML = `${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
     document.getElementById('actions').innerHTML = actionsHtml(B);
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+    battleInsets();
+  }
+  /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
+  function battleInsets() {
+    if (!BT || !BT.scene || !BT.scene.setInsets) return;
+    const box = $app.querySelector('.battle'), foes = document.getElementById('side-enemy'), mine = document.getElementById('side-party'), con = $app.querySelector('.battle .console');
+    if (!box || !foes || !mine || !con) return;
+    const b = box.getBoundingClientRect(), f = foes.getBoundingClientRect(), m = mine.getBoundingClientRect(), c = con.getBoundingClientRect();
+    const beside = c.left > b.left + b.width * 0.35; // console on the right (phone held sideways)
+    BT.scene.setInsets({ top: Math.max(0, f.bottom - b.top), bottom: Math.max(0, b.bottom - Math.min(m.top, beside ? b.bottom : c.top)), right: beside ? b.right - c.left : 0, left: 0 });
   }
 
   // ------------------------------------------------------------------

@@ -385,6 +385,7 @@
       if (snd) sfx(snd, impactAt - now);
     }
     setTargets(uids) { this.targetable = new Set(uids); }
+    setInsets() { /* the 2D diorama frames itself */ }
     loop() {
       if (this._dead) return;
       const now = performance.now();
