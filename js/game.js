@@ -134,23 +134,28 @@
     AU.music('title');
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
+    const nCards = VS ? VS.cards.length : 0, nUni = TR ? Object.keys(TR.TRAITS).length : 0;
     $app.innerHTML = `
       <div class="landing">
         <div id="attract-host"></div>
-        <div class="land-vig"></div>
-        <div class="land-ui">
-          <div class="land-title">ANIME VS+</div>
-          <div class="land-sub">ADVENTURE</div>
-          <p class="land-tag">Create a fighter. Build a party. Battle across six regions with the 80 / 30 / 10 battle system.</p>
-          <nav class="land-menu">
-            ${existing ? `<button data-m="cont"><span>Continue</span><small>${esc(hero ? hero.name : 'Hero')} · Lv ${hero ? hero.level : 1}</small></button>` : ''}
-            <button data-m="new"><span>New Game</span></button>
-            <button data-m="rules"><span>How to Play</span></button>
-            <button data-m="sound"><span>Sound</span><small id="land-snd">${esc(AU.label())}</small></button>
+        <div class="lp-shade"></div>
+        <div class="lp-dots lp-dots-a"></div><div class="lp-dots lp-dots-b"></div>
+        <div class="lp-loc"><span class="lp-pin">📍</span><div><b id="cap-town"></b><small id="cap-what"></small></div></div>
+        <header class="lp-logo">
+          <div class="lp-mark">ANIME&nbsp;VS<em>+</em></div>
+          <div class="lp-badge">ADVENTURE</div>
+        </header>
+        <div class="lp-band">
+          <ul class="lp-chips">
+            <li>⚔️ 80 / 30 / 10 combat</li><li>🃏 ${fmt(nCards)} cards</li><li>✴️ ${nUni} universe traits</li><li>🗺️ 6 regions</li>
+          </ul>
+          <nav class="land-menu lp-menu">
+            ${existing ? `<button data-m="cont"><i>▶</i><span>Continue<small>${esc(hero ? hero.name : 'Hero')} · Lv ${hero ? hero.level : 1}</small></span></button>` : ''}
+            <button data-m="new"><i>✦</i><span>New Game<small>Create your fighter</small></span></button>
+            <button data-m="rules"><i>📖</i><span>How to Play<small>Battle basics</small></span></button>
+            <button data-m="sound"><i>🔊</i><span>Sound<small id="land-snd">${esc(AU.label())}</small></span></button>
           </nav>
         </div>
-        <div class="land-cap"><b id="cap-town"></b><span id="cap-what"></span></div>
-        <div class="land-hint">↑ ↓ choose · Enter select</div>
       </div>`;
     // Live attract mode in the background
     const attract = startAttract(document.getElementById('attract-host'), existing);
@@ -172,8 +177,8 @@
       if (!document.querySelector('.landing')) return root.removeEventListener('keydown', kd);
       if ($modal.innerHTML) return;
       const k = e.key;
-      if (k === 'ArrowDown' || k === 's') { e.preventDefault(); focus(sel + 1); AU.sfx('blip'); }
-      else if (k === 'ArrowUp' || k === 'w') { e.preventDefault(); focus(sel - 1); AU.sfx('blip'); }
+      if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(k)) { e.preventDefault(); focus(sel + 1); AU.sfx('blip'); }
+      else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(k)) { e.preventDefault(); focus(sel - 1); AU.sfx('blip'); }
       else if (k === 'Enter' || k === ' ') { e.preventDefault(); AU.sfx('click'); run(items[sel].dataset.m); }
     };
     const root = window;
@@ -188,7 +193,7 @@
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, use3d: () => true, zoom: narrow ? 1.15 : 1.35, camShift: narrow ? 0 : -0.12,
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, use3d: () => true, zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
       partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
       onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
       onObject: noop, onFish: noop, caveName: () => 'Cave',

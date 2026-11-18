@@ -31,10 +31,15 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 
 ## Title screen
 
-The title screen is a live attract mode (`startAttract` in `js/game.js`), drawn by the real explorer in demo mode:
-- Your party (or a showcase party on a new install) walks around town at dusk, between shop doors. They stop at each, and a caption tells you where they are ("Shopping at the Inn").
-- The camera sometimes cuts away to follow a villager, and every ~50 seconds it fades to the next of the six towns.
-- A vignette and a minimal letter-spaced menu sit on top: Continue, New Game, How to Play, Sound. It works with the mouse, touch, or ↑ ↓ and Enter.
+The title screen shows a live preview of the game (`startAttract` in `js/game.js`), drawn by the real explorer in demo mode in the 3D town:
+- Your party (or a showcase party on a new install) walks between shop doors and stops to shop.
+- The camera sometimes cuts away to follow a villager, and every ~50 seconds it moves on to the next of the six towns.
+- On top sits a bold ANIME VS+ poster layout:
+  - An outlined gradient logo with a tilted "ADVENTURE" badge.
+  - A JRPG-style location tag showing where the party is and what it's doing.
+  - Manga halftone corners.
+  - A slanted magenta-to-violet band with feature chips (cards, universe traits, regions) and chunky skewed buttons: Continue, New Game, How to Play, Sound.
+- The menu works with the mouse, touch, or the arrow keys and Enter.
 
 ## Battle stadium (3D)
 

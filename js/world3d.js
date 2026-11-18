@@ -464,7 +464,7 @@
       for (const [id, a] of this.actors) if (!a.seen) { a.mesh.visible = a.shadow.visible = false; } else { a.mesh.visible = a.shadow.visible = true; }
       // camera: high 3/4 view, smoothly following (or the attract-mode subject)
       const f = ex.camFollow || ex.p;
-      const tgt = V3(f.px + 0.5, 0, f.py + 0.5);
+      const tgt = V3(f.px + 0.5, 0, f.py + 0.5 + (ex.o.camLookZ || 0)); // attract mode can frame the subject lower/higher
       const off = this.camera.aspect < 0.8 ? V3(0, 14, 11.5) : V3(0, 13.5, 12.5);
       const want = tgt.clone().add(off);
       if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();

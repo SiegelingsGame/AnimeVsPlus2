@@ -409,49 +409,63 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .battle.full .log { flex: 1; height: auto; min-height: 0; }
 }
 
-/* ---------- Landing page: live attract mode behind a minimal menu ---------- */
-.landing { position: fixed; inset: 0; overflow: hidden; background: #000; }
+/* ---------- Landing page: live game preview under a bold ANIME VS+ poster layout ---------- */
+.landing { position: fixed; inset: 0; overflow: hidden; background: #0b0d1c; font-family: 'Inter', system-ui, sans-serif; }
 #attract-host { position: absolute; inset: 0; }
 .xw.demo .xloc, .xw.demo .xtop, .xw.demo .xmini, .xw.demo .xparty, .xw.demo .xhint, .xw.demo .xbanner, .xw.demo .xdialog, .xw.demo .xpad, .xw.demo .xa { display: none !important; }
-.xw.demo .xcanvas { cursor: default; filter: saturate(.9) brightness(.92); }
-.land-vig { position: absolute; inset: 0; pointer-events: none;
-  background:
-    radial-gradient(ellipse 75% 70% at 62% 52%, rgba(0,0,0,0) 35%, rgba(3,4,12,.82) 100%),
-    linear-gradient(90deg, rgba(4,5,14,.9) 0%, rgba(4,5,14,.62) 28%, rgba(4,5,14,0) 55%); }
-.land-ui { position: absolute; left: clamp(24px, 7vw, 110px); top: 50%; transform: translateY(-50%); max-width: 520px; color: #ece7da; }
-.land-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(54px, 8.5vw, 110px); line-height: .9; letter-spacing: .14em;
-  background: linear-gradient(135deg, #ff3d7f, #ffcf4a 55%, #3be8ff); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 4px 24px rgba(255,61,127,.28)); animation: landIn 1.2s ease both; }
-.land-sub { font-family: 'Bebas Neue', sans-serif; font-size: clamp(18px, 2.2vw, 26px); letter-spacing: .9em; margin: 6px 0 18px; color: #f2ecdf; animation: landIn 1.2s .15s ease both; }
-.land-tag { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 13px; line-height: 1.7; letter-spacing: .12em; color: rgba(236,231,218,.62); max-width: 400px; margin: 0 0 34px; animation: landIn 1.2s .3s ease both; }
-.land-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: landIn 1.2s .45s ease both; }
-.land-menu button { background: none; border: 0; padding: 8px 16px; color: rgba(236,231,218,.55); font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 16px; letter-spacing: .32em; text-transform: uppercase; text-align: left; position: relative; transition: color .15s, transform .15s, letter-spacing .2s; }
-.land-menu button small { display: block; font-size: 10px; letter-spacing: .2em; text-transform: none; color: rgba(236,231,218,.38); margin-top: 3px; }
-.land-menu button::before { content: '▸'; position: absolute; left: -6px; top: 8px; opacity: 0; color: #ffcf4a; transition: opacity .15s, left .15s; }
-.land-menu button.on { color: #fffdf6; transform: translateX(8px); letter-spacing: .38em; text-shadow: 0 0 18px rgba(255,220,150,.35); }
-.land-menu button.on::before { opacity: 1; left: -10px; }
-.land-menu button.on small { color: rgba(255,207,74,.75); }
-.land-cap { position: absolute; right: clamp(16px, 4vw, 48px); bottom: clamp(16px, 5vh, 44px); text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; color: rgba(236,231,218,.7); letter-spacing: .18em; pointer-events: none; text-shadow: 0 2px 8px #000; }
-.land-cap b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: .3em; color: #f6efdc; }
-.land-cap span { font-size: 11px; text-transform: uppercase; }
-.land-hint { position: absolute; left: clamp(24px, 7vw, 110px); bottom: clamp(16px, 5vh, 44px); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: rgba(236,231,218,.32); animation: blinkSoft 2.6s ease-in-out infinite; }
-@keyframes landIn { from { opacity: 0; transform: translateY(10px); } }
-@keyframes blinkSoft { 50% { opacity: .4; } }
+.xw.demo .xcanvas { cursor: default; }
+/* soft top/bottom shading only — the town stays bright and visible */
+.lp-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20,10,40,.55) 0%, rgba(20,10,40,0) 28%, rgba(20,10,40,0) 55%, rgba(30,8,50,.55) 100%); }
+/* manga halftone corners */
+.lp-dots { position: absolute; width: 42vmin; height: 42vmin; pointer-events: none; opacity: .5; background-image: radial-gradient(rgba(255,255,255,.55) 1.2px, transparent 1.6px); background-size: 9px 9px; }
+.lp-dots-a { top: -6vmin; right: -6vmin; -webkit-mask-image: radial-gradient(circle at 100% 0, #000 0, transparent 70%); mask-image: radial-gradient(circle at 100% 0, #000 0, transparent 70%); }
+.lp-dots-b { bottom: -6vmin; left: -6vmin; -webkit-mask-image: radial-gradient(circle at 0 100%, #000 0, transparent 70%); mask-image: radial-gradient(circle at 0 100%, #000 0, transparent 70%); }
+/* JRPG location tag */
+.lp-loc { position: absolute; top: 16px; left: 16px; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.92); color: #2a1840; box-shadow: 0 6px 0 rgba(181,23,158,.85), 0 10px 24px rgba(0,0,0,.35); animation: lpDrop .6s .2s cubic-bezier(.2,1.4,.4,1) both; }
+.lp-pin { font-size: 20px; }
+.lp-loc b { display: block; font-weight: 900; font-size: 15px; line-height: 1.1; }
+.lp-loc small { display: block; font-size: 12px; color: #7a5a96; font-weight: 600; }
+/* logo */
+.lp-logo { position: absolute; top: clamp(70px, 12vh, 120px); left: 0; right: 0; text-align: center; pointer-events: none; }
+.lp-mark { display: inline-block; font-family: 'Bebas Neue', sans-serif; font-size: clamp(64px, 12vw, 150px); line-height: .85; letter-spacing: 2px;
+  color: #fff; -webkit-text-stroke: 3px #2a0f4a; paint-order: stroke fill;
+  background: linear-gradient(180deg, #fff 0%, #ffe066 38%, #ff5fa2 70%, #b5179e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 0 #2a0f4a) drop-shadow(0 14px 22px rgba(0,0,0,.45)); transform: rotate(-3deg); animation: lpPop .7s cubic-bezier(.2,1.5,.4,1) both; }
+.lp-mark em { font-style: normal; background: linear-gradient(180deg, #b8fbff, #3be8ff 55%, #2a7cff); -webkit-background-clip: text; background-clip: text; }
+.lp-badge { display: inline-block; margin-top: 6px; padding: 6px 22px; font-family: 'Bebas Neue', sans-serif; font-size: clamp(20px, 2.6vw, 30px); letter-spacing: 6px; color: #fff; background: linear-gradient(90deg, #3be8ff, #7a5cff); border: 3px solid #2a0f4a; border-radius: 10px; transform: rotate(-3deg) skewX(-10deg); box-shadow: 0 5px 0 #2a0f4a; animation: lpPop .7s .15s cubic-bezier(.2,1.5,.4,1) both; }
+/* bottom band with chips + slanted menu buttons */
+.lp-band { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px clamp(16px, 4vw, 48px) clamp(18px, 4vh, 34px); background: linear-gradient(100deg, rgba(255,61,127,.92), rgba(122,92,255,.9)); clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 100%); padding-top: clamp(40px, 7vh, 64px); animation: lpRise .6s .25s ease-out both; }
+.lp-band::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(100deg, rgba(255,255,255,.07) 0 2px, transparent 2px 22px); }
+.lp-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; justify-content: center; position: relative; }
+.lp-chips li { background: rgba(20,8,40,.35); color: #fff; font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); }
+.lp-menu { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; position: relative; }
+.lp-menu button { display: flex; align-items: center; gap: 12px; min-width: 200px; padding: 12px 22px 12px 16px; background: #fff; color: #2a1840; border: 3px solid #2a0f4a; border-radius: 12px; transform: skewX(-10deg); box-shadow: 0 6px 0 #2a0f4a; transition: transform .12s, box-shadow .12s, background .12s; text-align: left; }
+.lp-menu button > * { transform: skewX(10deg); }
+.lp-menu button i { font-style: normal; font-size: 22px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #ffe066; border: 2px solid #2a0f4a; }
+.lp-menu button span { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 1.5px; line-height: 1; }
+.lp-menu button small { display: block; font-family: 'Inter', sans-serif; font-size: 11px; letter-spacing: 0; color: #7a5a96; font-weight: 600; margin-top: 2px; }
+.lp-menu button.on { background: #ffe066; transform: skewX(-10deg) translateY(-4px) scale(1.04); box-shadow: 0 10px 0 #2a0f4a, 0 0 0 4px rgba(255,255,255,.6); }
+.lp-menu button.on i { background: #fff; }
+.lp-menu button:active { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 #2a0f4a; }
+@keyframes lpPop { from { opacity: 0; transform: rotate(-3deg) scale(.6); } }
+@keyframes lpDrop { from { opacity: 0; transform: translateY(-20px); } }
+@keyframes lpRise { from { transform: translateY(100%); } }
 @media (max-width: 760px) {
-  .land-vig { background:
-    radial-gradient(ellipse 90% 60% at 50% 30%, rgba(0,0,0,0) 30%, rgba(3,4,12,.75) 100%),
-    linear-gradient(0deg, rgba(4,5,14,.95) 0%, rgba(4,5,14,.75) 42%, rgba(4,5,14,0) 70%); }
-  .land-ui { top: auto; bottom: 64px; transform: none; left: 22px; right: 22px; }
-  .land-tag { font-size: 11px; margin-bottom: 20px; }
-  .land-menu button { font-size: 14px; padding: 7px 14px; }
-  .land-cap { top: 18px; bottom: auto; right: 16px; }
-  .land-cap b { font-size: 20px; }
-  .land-hint { display: none; }
+  .lp-logo { top: 76px; }
+  .lp-mark { -webkit-text-stroke: 2px #2a0f4a; }
+  .lp-band { clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); padding: 34px 16px 22px; }
+  .lp-chips { gap: 6px; margin-bottom: 12px; } .lp-chips li { font-size: 11px; padding: 4px 9px; }
+  .lp-menu { flex-direction: column; align-items: stretch; gap: 10px; }
+  .lp-menu button { min-width: 0; padding: 9px 16px 9px 12px; }
+  .lp-menu button span { font-size: 22px; }
+  .lp-dots { width: 60vmin; height: 60vmin; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .land-title { font-size: 46px; } .land-sub { margin: 2px 0 8px; font-size: 16px; }
-  .land-tag { display: none; }
-  .land-menu { gap: 0; } .land-menu button { padding: 5px 14px; font-size: 13px; }
+  .lp-logo { top: 50px; } .lp-mark { font-size: 64px; } .lp-badge { font-size: 16px; padding: 3px 14px; }
+  .lp-band { padding: 26px 16px 12px; clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
+  .lp-chips { display: none; }
+  .lp-menu { gap: 10px; } .lp-menu button { min-width: 0; padding: 7px 14px 7px 10px; } .lp-menu button span { font-size: 19px; } .lp-menu button i { width: 26px; height: 26px; font-size: 16px; }
+  .lp-loc { top: 10px; left: 10px; padding: 5px 12px 5px 8px; } .lp-loc b { font-size: 13px; }
 }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */
