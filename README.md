@@ -16,6 +16,19 @@ Progress saves automatically in your browser (localStorage).
 
 **Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
 
+## 3D towns (HD-2D)
+
+Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games. Gameplay is unchanged: movement, collision, NPCs, doors and shops still run in `js/explore.js`; only the drawing differs.
+- **Ground:** cobblestone plazas and streets (generated irregular stones), and grass with curbs.
+- **Buildings:** timber-frame walls with beams, braces and lit windows, pitched shingle roofs with gables, chimneys and hanging shop signs.
+- **Trees and lamps:** chunky 3D trees, and a forest ring past the town edge. Each lamp post is a real point light with a glow halo.
+- **Fountain:** a modelled basin with water and spray.
+- **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
+- **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on.
+- **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
+- **Resolution:** the scene renders about 330 px tall and scales up crisp, at a 3/4 camera angle of ~47° that follows the player.
+- **Toggle:** the **3D / 2D** button in the world HUD switches views (the choice is saved). The overworld, caves and interiors use the 2D explorer for now.
+
 ## Title screen
 
 The title screen is a live attract mode (`startAttract` in `js/game.js`), drawn by the real explorer in demo mode:
@@ -147,6 +160,7 @@ js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, un
 js/adventure_maps.js  adventure-mode emoji maps converted from the Discord version
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
+js/world3d.js     3D town renderer (HD-2D look) used by the explorer
 js/battle3d.js    full-screen 3D battle stadium + cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects

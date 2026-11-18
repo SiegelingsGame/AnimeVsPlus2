@@ -188,7 +188,7 @@
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, zoom: narrow ? 1.15 : 1.35, camShift: narrow ? 0 : -0.12,
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, use3d: () => true, zoom: narrow ? 1.15 : 1.35, camShift: narrow ? 0 : -0.12,
       partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
       onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
       onObject: noop, onFish: noop, caveName: () => 'Cave',
@@ -587,6 +587,8 @@
     const host = document.getElementById('world-host');
     const ex = new window.AVExplore.Explorer(host, {
       state: S.world, quiet,
+      use3d: () => S.settings.view3d !== false,
+      toggle3d: () => { S.settings.view3d = S.settings.view3d === false; save(); },
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),

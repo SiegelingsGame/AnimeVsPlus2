@@ -453,3 +453,9 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .land-tag { display: none; }
   .land-menu { gap: 0; } .land-menu button { padding: 5px 14px; font-size: 13px; }
 }
+
+/* 3D town view (js/world3d.js) — low-res render scaled up crisp */
+.xw canvas.x3d { position: absolute; inset: 0; image-rendering: pixelated; cursor: pointer; }
+.xview { background: rgba(10,12,28,.75); padding: 7px 10px; font-weight: 800; }
+.xw.demo canvas.x3d { cursor: default; }
+@media (max-width: 520px) { .xloc { max-width: calc(100vw - 250px); overflow: hidden; } .xloc b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xloc span { display: none; } }
