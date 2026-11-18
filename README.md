@@ -14,6 +14,8 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 Progress saves automatically in your browser (localStorage).
 
+**Deploy:** every push to `main` publishes the game to GitHub Pages (`.github/workflows/pages.yml`). Only `index.html`, `css/`, `js/` and `assets/` are published.
+
 ## Battle system
 
 | Action | Cost | Effect |
