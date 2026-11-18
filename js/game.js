@@ -3,6 +3,7 @@
   'use strict';
   const D = window.AVData;
   const E = window.AVEngine;
+  const R = window.AVRender;
   const { ELEMENTS, CLASSES, ENHANCERS, COST } = D;
   const SAVE_KEY = 'animevs_adventure_save_v1';
   const MAX_PARTY = 3;
@@ -30,6 +31,13 @@
     if (onMount) onMount($modal.querySelector('.modal'));
   }
   function closeModal() { $modal.innerHTML = ''; }
+  // Active canvas view (world map / battle scene) — destroyed when the screen changes.
+  let VIEW = null;
+  function setView(v) { if (VIEW && VIEW !== v) VIEW.destroy(); VIEW = v; if (v) window.scrollTo(0, 0); }
+  // Sprite keys (assets/sprites.png, from the Pixel Art Atlas dataset).
+  function spriteForChar(c) { return c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls; }
+  function spriteForUnit(u) { if (u.sprite) return u.sprite; return R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls; }
+  const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
   function on(sel, evt, fn, rootEl) { (rootEl || document).querySelectorAll(sel).forEach(el => el.addEventListener(evt, e => fn(el, e))); }
 
   // ------------------------------------------------------------------
@@ -56,10 +64,12 @@
   //  Title & creation
   // ------------------------------------------------------------------
   function titleScreen() {
+    setView(null);
     const existing = load();
     $app.innerHTML = `
       <div class="title-screen">
         <div class="logo">ANIME VS+<small>ADVENTURE</small></div>
+        <div class="title-sprites">${['cls_SWORDSMAN', 'cls_MAGE', 'rec_kaede', 'cls_TANK', 'en_Aurelion, Dragon of Eternity', 'en_Ignis, Ash Tyrant', 'en_Morrigan, Queen of Ends'].map((k, i) => pxIcon(k, 64, `animation-delay:${i * 0.15}s;${i > 3 ? 'transform:scaleX(-1);' : ''}`)).join('')}</div>
         <p class="muted" style="max-width:520px">Create a fighter, recruit a party, and battle across six regions with the ANIME VS+ battle system:
         <b>80 / 30 / 10</b> moves, a <b>20 ST enhancer</b>, <b>Block</b>, <b>Blitz</b>, <b>Focus</b> and <b>Resolve</b>.</p>
         ${existing ? `<button class="btn primary" id="cont">Continue — ${esc((existing.roster.find(c => c.id === existing.heroId) || {}).name || 'Hero')} (Lv ${(existing.roster.find(c => c.id === existing.heroId) || {}).level || 1})</button>` : ''}
@@ -132,6 +142,8 @@
   // ------------------------------------------------------------------
   const TABS = [['map', '🗺️ Map'], ['party', '👥 Party'], ['moves', '📜 Moves'], ['dojo', '🏯 Dojo'], ['codex', '📖 Codex']];
   function hub(tab) {
+    setView(null);
+    if (tab && tab !== S.tab) window.scrollTo(0, 0);
     if (tab) S.tab = tab;
     save();
     $app.innerHTML = `
@@ -139,7 +151,7 @@
         <span class="brand">ANIME VS+ ADVENTURE</span>
         <div class="tabs">${TABS.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
         <span class="spacer"></span>
-        <span class="gold">🪙 ${fmt(S.gold)}</span>
+        <span class="gold">${pxIcon('ui_coin', 20, 'vertical-align:-4px;')} ${fmt(S.gold)}</span>
         <button class="btn ghost" id="menu" title="Main menu">☰</button>
       </div>
       <div class="wrap" id="tab"></div>`;
@@ -153,7 +165,7 @@
     const s = E.charStats(c);
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
-      <div class="head"><div class="avatar">${CLASSES[c.cls].emoji}</div>
+      <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
         <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(s.maxHp)}</b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
@@ -176,36 +188,61 @@
     return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${D.SLOT_LABEL[m.slot]} · AP ${ap}</span>${extra}<span class="cost">${COST[m.slot]}</span></div>`;
   }
 
-  // ---------------- Map ----------------
+  // ---------------- Map (2.5D world) ----------------
   function mapTab(t) {
+    S.mapPos = S.mapPos || {};
+    let ri = S.mapRegion == null ? 0 : S.mapRegion;
+    if (!regionUnlocked(ri)) ri = 0;
+    S.mapRegion = ri;
+    const r = D.REGIONS[ri];
+    const done = cleared(r.id);
     t.innerHTML = `
       ${S.finished ? `<div class="panel" style="margin-bottom:12px;border-color:var(--gold)"><h3>🏆 Multiverse Conquered!</h3><p class="muted">You defeated Aurelion. Keep exploring to level your party and collect moves.</p></div>` : ''}
-      <div class="panel row" style="margin-bottom:12px">
-        <div><b>Party:</b> ${partyChars().map(c => `${CLASSES[c.cls].emoji} ${esc(c.name)} <span class="muted small">Lv ${c.level}</span>`).join(' · ')}</div>
-        <span class="spacer"></span><button class="btn" data-goto="party">Manage Party</button>
+      <div class="region-tabs">${D.REGIONS.map((rg, i) => `<button class="btn ${i === ri ? 'sel' : ''}" data-region="${i}" ${regionUnlocked(i) ? '' : 'disabled'} title="${esc(rg.desc)}">${regionUnlocked(i) ? rg.emoji : '🔒'} ${rg.name} <span class="muted small">${cleared(rg.id)}/${rg.stages.length}</span></button>`).join('')}</div>
+      <div class="map-wrap">
+        <canvas id="world" class="world"></canvas>
+        <div class="map-hint" id="hint">Click a location to travel there. Your party walks the road; arriving starts the encounter.</div>
       </div>
-      <div class="grid g2">${D.REGIONS.map((r, i) => {
-        const unlocked = regionUnlocked(i);
-        const done = cleared(r.id);
-        return `<div class="panel region ${unlocked ? '' : 'locked'}">
+      <div class="grid g2" style="margin-top:12px">
+        <div class="panel">
           <div class="row"><h3 style="margin:0">${r.emoji} ${r.name}</h3><span class="spacer"></span><span class="tag">Lv ${r.minLevel}+</span></div>
-          <p class="muted small" style="margin:0">${esc(r.desc)}</p>
-          ${r.stages.map((s, si) => {
-            const isDone = si < done, isNext = si === done && unlocked;
+          <p class="muted small" style="margin:4px 0 8px">${esc(r.desc)}</p>
+          <div class="region">${r.stages.map((s, si) => {
+            const isDone = si < done, isNext = si === done;
             const rec = s.recruit && !S.recruited.includes(s.recruit) ? ` <span class="tag" title="A new ally may join">🤝 Recruit</span>` : '';
             return `<div class="stage ${isDone ? 'done' : ''} ${s.boss ? 'boss' : ''}">
               <span>${isDone ? '✅' : s.boss ? '👑' : '⚔️'}</span>
               <div><b>${esc(s.name)}</b>${rec}<div class="lv">Lv ${s.level}${s.boss ? ` · ${s.boss.mechanics.map(k => D.MECHANICS[k].name).join(', ')}` : ` · ${s.foes.length} foe${s.foes.length > 1 ? 's' : ''}`}</div></div>
               <span class="spacer"></span>
-              ${unlocked && (isDone || isNext) ? `<button class="btn ${isNext ? 'primary' : ''}" data-stage="${i}:${si}">${isDone ? 'Replay' : 'Fight'}</button>` : ''}
+              ${isDone || isNext ? `<button class="btn ${isNext ? 'primary' : ''}" data-node="${si + 1}">${isDone ? 'Replay' : 'Travel'}</button>` : ''}
             </div>`;
           }).join('')}
-          ${unlocked ? `<div class="row"><button class="btn" data-explore="${i}">🧭 Explore (random encounter)</button></div>` : ''}
-        </div>`;
-      }).join('')}</div>`;
+          <div class="row"><button class="btn" data-node="0">🧭 Explore (random encounter)</button></div></div>
+        </div>
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">Party</h3><span class="spacer"></span><button class="btn" data-goto="party">Manage</button></div>
+          <div class="movelist" style="margin-top:8px">${partyChars().map(c => `<div class="mv" style="${elc(c.element)}">${pxIcon(spriteForChar(c), 32)} <b>${esc(c.name)}</b> <span class="muted small">Lv ${c.level} · ${c.cls}</span><span class="spacer"></span>${elTag(c.element)}</div>`).join('')}</div>
+        </div>
+      </div>`;
+    const pc = partyChars();
+    const map = new R.WorldMap(document.getElementById('world'), {
+      region: r, regionIndex: ri, cleared: done,
+      leaderKey: spriteForChar(pc[0]), followerKeys: pc.slice(1).map(spriteForChar),
+      pos: S.mapPos[r.id] || 0,
+      onArrive: i => { S.mapPos[r.id] = i; save(); preBattle(i === 0 ? { type: 'explore', ri } : { type: 'stage', ri, si: i - 1 }); },
+      onLocked: () => toast('That location is locked. Clear the previous stage first.'),
+      onHover: i => {
+        const h = document.getElementById('hint'); if (!h) return;
+        if (i == null) { h.textContent = 'Click a location to travel there. Your party walks the road; arriving starts the encounter.'; return; }
+        if (i === 0) { h.textContent = '🧭 Explore — a random encounter for XP, gold and scrolls.'; return; }
+        const st = r.stages[i - 1];
+        h.textContent = `${st.boss ? '👑' : '⚔️'} ${st.name} · Lv ${st.level}${st.boss ? ' · ' + st.boss.mechanics.map(k => D.MECHANICS[k].name).join(', ') : ''}${i - 1 < done ? ' · cleared' : i - 1 === done ? ' · next' : ' · locked'}`;
+      },
+    });
+    setView(map);
+    on('[data-region]', 'click', b => { S.mapRegion = +b.dataset.region; hub('map'); }, t);
     on('[data-goto]', 'click', b => hub(b.dataset.goto), t);
-    on('[data-stage]', 'click', b => { const [ri, si] = b.dataset.stage.split(':').map(Number); preBattle({ type: 'stage', ri, si }); }, t);
-    on('[data-explore]', 'click', b => preBattle({ type: 'explore', ri: +b.dataset.explore }), t);
+    on('[data-node]', 'click', b => map.goto(+b.dataset.node), t);
   }
 
   // ---------------- Party ----------------
@@ -387,11 +424,13 @@
   // ------------------------------------------------------------------
   let BT = null; // { B, spec, enc, pending, waiting, timer }
   function startBattle(spec, enc) {
-    const units = partyChars().map(c => E.makeUnit(c, 'party'));
+    const units = partyChars().map(c => { const u = E.makeUnit(c, 'party'); u.sprite = spriteForChar(c); return u; });
+    for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false };
+    buildBattleLayout();
     renderBattle();
-    setTimeout(loop, 500);
+    setTimeout(loop, 700);
   }
 
   const delay = ms => ms / (S.settings.speed || 1);
@@ -401,8 +440,8 @@
     if (B.over) return endBattle();
     const r = E.nextTurn(B);
     renderBattle();
-    if (B.over) return setTimeout(endBattle, delay(800));
-    if (r.skipped) return (BT.timer = setTimeout(loop, delay(650)));
+    if (B.over) return setTimeout(endBattle, delay(1200));
+    if (r.skipped) return (BT.timer = setTimeout(loop, delay(900)));
     const u = r.unit;
     if (u.side === 'enemy' || S.settings.auto) {
       BT.waiting = false;
@@ -412,8 +451,8 @@
         const res = E.act(B, u, c.action, c.target);
         if (!res.ok) E.act(B, u, 'block');
         renderBattle();
-        BT.timer = setTimeout(loop, delay(650));
-      }, delay(u.side === 'enemy' ? 750 : 450));
+        BT.timer = setTimeout(loop, delay(1000));
+      }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
       BT.waiting = true; BT.pending = null;
       renderBattle();
@@ -439,7 +478,7 @@
     if (!res.ok) return toast(res.msg);
     BT.waiting = false; BT.pending = null;
     renderBattle();
-    BT.timer = setTimeout(loop, delay(650));
+    BT.timer = setTimeout(loop, delay(1000));
   }
 
   function unitHtml(B, u) {
@@ -485,11 +524,11 @@
     if (u.healRate && u.healStore > 0) b.push(`❤️‍🩹 ${fmt(u.healStore)}`);
     return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" style="${elc(u.element)}">
       ${aff}
-      <div class="uhead"><div class="avatar">${u.isBoss ? '👑' : CLASSES[u.cls].emoji}</div>
+      <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
         <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
       <div class="bar ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>❤️ ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div>
       <div class="bar st"><i style="width:${stPct}%"></i><span>🌀 ${u.stamina} ST</span></div>
-      <div class="ustats"><span>🗡️ ${fmt(u.atk)}</span><span>🛡️ ${fmt(u.def)}</span><span>🏃 ${u.spd}</span></div>
+      <div class="ustats"><span>🗡️ ${fmt(u.atk)}</span><span>🛡️ ${fmt(u.def)}</span><span>🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
       ${b.length ? `<div class="badges">${b.map(x => `<span class="tag">${x}</span>`).join('')}</div>` : ''}
     </div>`;
   }
@@ -519,34 +558,43 @@
       <div class="actions">${list.map(btn).join('')}</div>`;
   }
 
-  function renderBattle() {
-    if (!BT) return;
+  function targetUids() {
+    if (!BT || !BT.pending) return [];
+    const B = BT.B, cu = E.byUid(B, B.current);
+    const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
+    if (!entry) return [];
+    return (entry.target === 'enemy' ? E.foesOf(B, cu) : E.alliesOf(B, cu)).map(u => u.uid);
+  }
+  function pickUnit(uid) { if (BT && BT.pending && targetUids().includes(uid)) doAct(BT.pending, uid); }
+
+  function buildBattleLayout() {
     const B = BT.B;
-    const party = B.units.filter(u => u.side === 'party');
-    const foes = B.units.filter(u => u.side === 'enemy');
+    const biome = BT.spec ? D.REGIONS[BT.spec.ri].id : 'outskirts';
     $app.innerHTML = `<div class="battle">
       <div class="topbar">
         <span class="brand">${esc(BT.enc.title)}</span>
-        <span class="tag">Round ${B.round} · Turn ${B.turn}</span>
+        <span class="tag" id="roundtag"></span>
         <span class="spacer"></span>
-        <button class="btn ${S.settings.auto ? 'sel' : ''}" id="auto" title="Let the AI play your party">🤖 Auto</button>
-        <button class="btn" id="spd" title="Battle speed">⏩ x${S.settings.speed}</button>
+        <button class="btn" id="auto" title="Let the AI play your party">🤖 Auto</button>
+        <button class="btn" id="spd" title="Battle speed">⏩</button>
         ${BT.enc.flee ? '<button class="btn ghost" id="flee">🏃 Flee</button>' : '<button class="btn ghost" id="flee">🏳️ Retreat</button>'}
       </div>
+      <div class="stage-wrap"><canvas id="arena" class="arena"></canvas></div>
       <div class="field">
-        <div class="side"><h3>Your Party</h3>${party.map(u => unitHtml(B, u)).join('')}</div>
-        <div class="side"><h3>Enemies</h3>${foes.map(u => unitHtml(B, u)).join('')}</div>
+        <div class="side" id="side-party"></div>
+        <div class="side" id="side-enemy"></div>
       </div>
       <div class="console">
-        <div>${actionsHtml(B)}</div>
-        <div class="log">${B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('')}</div>
+        <div id="actions"></div>
+        <div class="log" id="log"></div>
       </div>
     </div>`;
-    on('[data-act]', 'click', b => chooseAction(b.dataset.act));
-    on('.unit.targetable', 'click', el => doAct(BT.pending, el.dataset.uid));
+    const scene = new R.BattleScene(document.getElementById('arena'), B, { biome, spriteFor: spriteForUnit, onPick: pickUnit });
+    BT.scene = scene;
+    setView(scene);
     on('#auto', 'click', () => {
       S.settings.auto = !S.settings.auto; save();
-      if (S.settings.auto && BT.waiting) { BT.waiting = false; const u = E.byUid(B, B.current); const c = E.aiChoose(B, u); E.act(B, u, c.action, c.target); BT.timer = setTimeout(loop, delay(500)); }
+      if (S.settings.auto && BT.waiting) { BT.waiting = false; BT.pending = null; const u = E.byUid(B, B.current); const c = E.aiChoose(B, u); E.act(B, u, c.action, c.target); BT.timer = setTimeout(loop, delay(900)); }
       renderBattle();
     });
     on('#spd', 'click', () => { S.settings.speed = S.settings.speed >= 4 ? 1 : S.settings.speed * 2; save(); renderBattle(); });
@@ -554,18 +602,23 @@
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); BT.ended = true; BT = null; hub('map');
     });
-    // floating numbers
-    for (const e of B.events) {
-      const el = $app.querySelector(`.unit[data-uid="${e.uid}"]`);
-      if (!el) continue;
-      const p = document.createElement('div');
-      const healKind = e.kind === 'heal';
-      p.className = `pop ${healKind ? 'heal' : e.kind === 'crit' ? 'crit' : e.amount === 0 ? 'miss' : 'dmg'}`;
-      p.textContent = e.amount === 0 ? ({ miss: 'MISS', barrier: '💠 BLOCKED', shield: '🌐 ABSORBED', immune: 'IMMUNE' }[e.kind] || '0') : `${healKind ? '+' : '-'}${fmt(e.amount)}`;
-      el.appendChild(p);
-      if (!healKind && e.amount > 0) el.classList.add('shake');
-    }
-    B.events = [];
+    // Delegated clicks for the parts that re-render.
+    $app.querySelector('.field').addEventListener('click', e => { const el = e.target.closest('.unit.targetable'); if (el) pickUnit(el.dataset.uid); });
+    document.getElementById('actions').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act); });
+  }
+
+  function renderBattle() {
+    if (!BT || !document.getElementById('arena')) return;
+    const B = BT.B;
+    BT.scene.consume();
+    BT.scene.setTargets(targetUids());
+    document.getElementById('roundtag').textContent = `Round ${B.round} · Turn ${B.turn}`;
+    document.getElementById('auto').classList.toggle('sel', !!S.settings.auto);
+    document.getElementById('spd').textContent = `⏩ x${S.settings.speed}`;
+    document.getElementById('side-party').innerHTML = `<h3>Your Party</h3>${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
+    document.getElementById('side-enemy').innerHTML = `<h3>Enemies</h3>${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
+    document.getElementById('actions').innerHTML = actionsHtml(B);
+    document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
   }
 
   // ------------------------------------------------------------------

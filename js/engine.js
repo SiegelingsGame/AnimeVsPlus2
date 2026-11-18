@@ -171,7 +171,7 @@
   //  Battle
   // =====================================================================
   function newBattle(partyUnits, enemyUnits, meta = {}) {
-    const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], wind: 0, over: false, winner: null, current: null, meta };
+    const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
     for (const e of enemyUnits) {
       if (e.mechanics.includes('INTIMIDATION')) {
@@ -187,6 +187,7 @@
 
   function log(B, text, cls = '') { B.log.push({ text, cls, turn: B.turn }); }
   function ev(B, unit, amount, kind) { B.events.push({ uid: unit.uid, amount: Math.round(amount), kind }); }
+  function anim(B, a) { B.anims.push(a); }
   function alive(B, side) { return B.units.filter(u => !u.dead && (!side || u.side === side)); }
   function foesOf(B, u) { return alive(B, u.side === 'party' ? 'enemy' : 'party'); }
   function alliesOf(B, u) { return alive(B, u.side); }
@@ -260,6 +261,7 @@
     }
     u.focusCount++;
     u.stamina = D.FOCUS_RECOVERY;
+    anim(B, { type: 'focus', actor: u.uid, blitz: u.usedBlitz });
     const fortitude = Math.max(50, Math.round(u.hp * 0.1));
     let healAmt = fortitude;
     if (u.healRate && u.healStore > 0) {
@@ -306,10 +308,12 @@
     if (t.dead) return;
     if (t.mechanics.includes('REGENERATION') && !t.regenUsed) {
       t.regenUsed = true; t.hp = Math.round(t.maxHp * 0.6);
+      anim(B, { type: 'resolve', actor: t.uid });
       log(B, `♾️ REGENERATION! ${t.name} rises again with ${fmt(t.hp)} HP!`, 'boss');
       return;
     }
     t.hp = 0; t.dead = true;
+    anim(B, { type: 'ko', actor: t.uid });
     log(B, `💀 ${t.name} has fallen!`, 'ko');
   }
 
@@ -352,6 +356,8 @@
     if (entry.target === 'ally' && (!target || target.dead || target.side !== u.side)) target = u;
     if (entry.target === 'self') target = u;
 
+    const mv = u.moves[action];
+    anim(B, { type: action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, enh: mv && mv.type ? mv.type : null, side: entry.target });
     if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target);
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);

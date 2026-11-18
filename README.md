@@ -1,6 +1,6 @@
 # ANIME VS+ Adventure
 
-A turn-based adventure game built on the **ANIME VS+** battle system. You create your own fighter, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
+A 2.5D (isometric pixel-art) turn-based adventure game built on the **ANIME VS+** battle system. You create your own fighter, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
 The battle rules are adapted from the Discord version of the game ([simmch/animevs](https://github.com/simmch/animevs)). The main sources were `card_class.damage_cal`, `focusing`, `use_block`, `use_blitz`, `standard_resolve_effect`, `crown_utilities.element_mapping` / `enhancer_mapping`, and the boss tactics in `tactics.txt`.
 
@@ -35,6 +35,19 @@ Progress saves automatically in your browser (localStorage).
 - **8 classes** from the original: Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman and Monstrosity. Each gets its battle-start buffs.
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power and elemental absorption.
 
+## 2.5D world and art
+
+- **World maps:** each of the six regions is an isometric island with its own biome tiles (grass, desert, snow, city, underworld, crystal rift), elevation and landmarks. Click a location and your party walks the road there; arriving starts the encounter.
+- **Battles** play out on an isometric arena. Fighters dash in for melee elements, cast projectiles for ranged and magic elements, and show element hit effects, damage numbers, and focus, resolve and KO animations. Click a sprite (or its card) to pick a target.
+- **Art:** all characters, enemies, effects, scenery and landmarks are 16×16 sprites from the CC0 [Pixel Art Atlas dataset on Hugging Face](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) (`Angais/pixel-art-atlas-1.4m`). Ground tiles are generated procedurally.
+- `tools/asset_manifest.json` maps each game key (e.g. `en_Frost Wolf`, `fx_FIRE`, `map_frost_a`) to a dataset subject and candidate index. `tools/build_assets.py` packs them into `assets/sprites.png`. To swap art:
+  ```bash
+  # download + extract pixel-art-16x16-1.4m.zip from the dataset, then:
+  python3 tools/build_assets.py <extracted-dir> --sheet en_   # contact sheet of candidates
+  # edit the index in tools/asset_manifest.json, then rebuild:
+  python3 tools/build_assets.py <extracted-dir>
+  ```
+
 ## Progression
 
 - **Move slots unlock by level:** Basic at Lv 1, Special at Lv 3, Enhancer at Lv 5, Ultimate at Lv 7.
@@ -51,6 +64,9 @@ index.html        entry point
 css/style.css     styles (responsive down to phone width)
 js/data.js        elements, enhancers, classes, regions, enemies, recruits
 js/engine.js      characters, leveling and the battle engine (pure logic, runs in Node too)
+js/render.js      2.5D isometric renderer: world maps and battle scene (canvas)
 js/game.js        UI, progression and save system
+assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
+tools/build_assets.py, tools/asset_manifest.json  asset pipeline
 tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles]
 ```
