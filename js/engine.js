@@ -457,8 +457,10 @@
       const t = foesOf(B, u).sort((a, b) => b.hp - a.hp)[0];
       if (t) {
         anim(B, { type: 'ultimate', actor: u.uid, target: t.uid, element: 'DEATH', side: 'enemy' });
-        if (t.blocking) { const d = dealRaw(B, u, t, t.hp * 0.35, 'crit'); log(B, `☠️ DEATH BLOW! ${t.name} blocks and survives, taking ${fmt(d)}.`, 'boss'); }
-        else { const d = dealRaw(B, u, t, t.hp * 0.75 + 1, 'crit'); log(B, `☠️ DEATH BLOW! ${u.name} strikes ${t.name} for ${fmt(d)}! (Block to soften the next one)`, 'boss'); }
+        const d = dealRaw(B, u, t, t.blocking ? t.hp * 0.35 : t.hp * 0.75 + 1, 'crit');
+        if (!d) log(B, `☠️ ${t.name} dodges Death Blow!`, 'boss');
+        else if (t.blocking) log(B, `☠️ DEATH BLOW! ${t.name} blocks and survives, taking ${fmt(d)}.`, 'boss');
+        else log(B, `☠️ DEATH BLOW! ${u.name} strikes ${t.name} for ${fmt(d)}! (Block to soften the next one)`, 'boss');
         checkEnd(B);
         return true;
       }
@@ -545,7 +547,19 @@
     return h;
   }
 
+  function substituted(B, target, damage) {
+    if (damage <= 0 || hook(B, 'substitute', target, damage) !== true) return false;
+    ev(B, target, 0, 'miss');
+    return true;
+  }
+
   function dealRaw(B, src, t, amount, kind) {
+    const damage = Math.round(amount);
+    if (src && src !== t && substituted(B, t, damage)) return 0;
+    return applyDamage(B, src, t, damage, kind);
+  }
+
+  function applyDamage(B, src, t, amount, kind) {
     const a = Math.max(0, Math.round(amount));
     t.hp -= a; t.stats.taken += a;
     if (src) src.stats.dealt += a;
@@ -821,6 +835,7 @@
     else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); }
 
     // --- protections ---
+    if (substituted(B, t, dmg)) return;
     const r2 = hook(B, 'dmgIn', t, { dmg, el, crit, u });
     if (typeof r2 === 'number') dmg = Math.round(r2);
     if (dmg <= 0) { ev(B, t, 0, 'miss'); return; }
@@ -839,7 +854,7 @@
       t.parry--;
       const back = Math.round(dmg * 0.25);
       dmg = Math.round(dmg * 0.75);
-      dealRaw(B, t, u, back, 'parry');
+      applyDamage(B, t, u, back, 'parry');
       log(B, `🔄 ${t.name} parries, returning ${fmt(back)} to ${u.name}! [${t.parry} left]`, 'prot');
     }
     if (t.shield > 0 && !penShield) {
@@ -851,7 +866,7 @@
 
     // --- apply ---
     log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${verb} ${t.name} for ${fmt(Math.max(0, dmg))}${tag}`, crit ? 'crit' : (u.side === 'party' ? 'hit' : 'ehit'));
-    const dealt = dealRaw(B, u, t, dmg, crit ? 'crit' : 'dmg');
+    const dealt = applyDamage(B, u, t, dmg, crit ? 'crit' : 'dmg');
     if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
     hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
 
@@ -957,7 +972,7 @@
       case 'BLEED':
         if (c % 2 === 0 && !t.dead) {
           const b = Math.round(10 * B.turn + 0.05 * t.hp) * (mage ? 1.5 : 1);
-          dealRaw(B, u, t, b, '🩸 bleed'); log(B, `🩸 ${t.name} bleeds for ${fmt(b)}!`, 'dot');
+          applyDamage(B, u, t, b, '🩸 bleed'); log(B, `🩸 ${t.name} bleeds for ${fmt(b)}!`, 'dot');
         }
         break;
       case 'SWORD':
