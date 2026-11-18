@@ -16,6 +16,13 @@ Progress saves automatically in your browser (localStorage).
 
 **Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
 
+## Title screen
+
+The title screen is a live attract mode (`startAttract` in `js/game.js`), drawn by the real explorer in demo mode:
+- Your party (or a showcase party on a new install) walks around town at dusk, between shop doors. They stop at each, and a caption tells you where they are ("Shopping at the Inn").
+- The camera sometimes cuts away to follow a villager, and every ~50 seconds it fades to the next of the six towns.
+- A vignette and a minimal letter-spaced menu sit on top: Continue, New Game, How to Play, Sound. It works with the mouse, touch, or ↑ ↓ and Enter.
+
 ## Battle stadium (3D)
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at about 400 px tall and scales up with nearest-neighbour, for an HD-2D look:

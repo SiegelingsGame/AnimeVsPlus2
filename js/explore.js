@@ -104,7 +104,7 @@
     constructor(host, opts) {
       this.o = opts; this.host = host;
       host.innerHTML = `
-        <div class="xw">
+        <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
           <div class="xloc"></div>
           <div class="xtop"><span class="xgold"></span><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
@@ -126,7 +126,7 @@
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
       this.stepsSince = 0;
-      root.__AVX = this; // debug handle
+      if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
       this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
@@ -139,7 +139,7 @@
     resize() {
       const cw = this.canvas.clientWidth || this.host.clientWidth || 800, ch = this.canvas.clientHeight || this.host.clientHeight || 600;
       const dpr = Math.min(2, root.devicePixelRatio || 1);
-      this.scale = Math.max(2, Math.round(Math.min(ch / 216, cw / 300) * dpr));
+      this.scale = Math.max(2, Math.round(Math.min(ch / 216, cw / 300) * dpr * (this.o.zoom || 1)));
       this.canvas.width = Math.round(cw * dpr); this.canvas.height = Math.round(ch * dpr);
       this.VW = Math.ceil(this.canvas.width / this.scale); this.VH = Math.ceil(this.canvas.height / this.scale);
       for (const c of [this.low, this.dof, this.lightC]) { c.width = this.VW; c.height = this.VH; }
@@ -148,6 +148,7 @@
     }
     bindInput() {
       this._kd = e => {
+        if (this.o.demo) return; // attract mode: no player input
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
         const k = e.key.toLowerCase();
         if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
@@ -168,7 +169,7 @@
       this._resize = () => this.resize();
       root.addEventListener('keydown', this._kd); root.addEventListener('keyup', this._ku);
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
-      this.canvas.addEventListener('click', e => this.onClick(e));
+      this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
@@ -213,7 +214,7 @@
       this.biome = m.biomeAt(sp.x, sp.y);
       this.buildMinimap();
       this.updateHud();
-      if (root.AVAudio) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
+      if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
       this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
@@ -228,7 +229,7 @@
         const b = tm.buildings.find(bb => bb.type === kind && (hn ? String(bb.house) === hn[0] : true));
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
-      if (root.AVAudio) root.AVAudio.sfx('door');
+      if (root.AVAudio && !this.o.demo) root.AVAudio.sfx('door');
       this.fade(() => this.load(id, x, y, dir));
     }
     fade(mid) {
@@ -394,7 +395,7 @@
         return false;
       }
       this.p.mv = { fx: this.p.x, fy: this.p.y, tx: nx, ty: ny, t: 0 };
-      if (root.AVAudio) root.AVAudio.step(this.stepSound(nx, ny));
+      if (root.AVAudio && !this.o.demo) root.AVAudio.step(this.stepSound(nx, ny));
       // party trail
       this.party.forEach((m, i) => { m.fx = m.x; m.fy = m.y; });
       for (let i = this.party.length - 1; i >= 1; i--) { this.party[i].x = this.party[i - 1].fx; this.party[i].y = this.party[i - 1].fy; }
@@ -489,8 +490,10 @@
         }
       }
       // camera
-      const tx = this.p.px * T + 8 - this.VW / 2, ty = this.p.py * DP + 6 - this.VH / 2 - 10;
-      this.cam.x += (tx - this.cam.x) * Math.min(1, dt / 120); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / 120);
+      const f = this.camFollow || this.p; // attract mode can follow any character
+      const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
+      const lag = this.o.demo ? 520 : 120;
+      this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
       this.clampCam();
       this.updateParticles(dt);
     }
@@ -634,6 +637,7 @@
       }
     }
     darkFor(b) {
+      if (this.o.dusk != null) return Math.max(this.o.dusk, (PAL[b] || PAL.outskirts).dark); // attract mode: evening light, lamps glow
       if (b === 'storm' && this.map.cityTime && this.map.cityTime !== 'night') return this.map.cityTime === 'am' ? 0.05 : 0.15;
       return (PAL[b] || PAL.outskirts).dark;
     }

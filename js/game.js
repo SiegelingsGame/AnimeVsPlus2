@@ -133,25 +133,115 @@
     setView(null);
     AU.music('title');
     const existing = load();
+    const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     $app.innerHTML = `
-      <div class="title-screen">
-        <div class="logo">ANIME VS+<small>ADVENTURE</small></div>
-        <div class="title-sprites">${['cls_SWORDSMAN', 'cls_MAGE', 'rec_kaede', 'cls_TANK', 'en_Aurelion, Dragon of Eternity', 'en_Ignis, Ash Tyrant', 'en_Morrigan, Queen of Ends'].map((k, i) => pxIcon(k, 64, `animation-delay:${i * 0.15}s;${i > 3 ? 'transform:scaleX(-1);' : ''}`)).join('')}</div>
-        <p class="muted" style="max-width:520px">Create a fighter, recruit a party, and battle across six regions with the ANIME VS+ battle system:
-        <b>80 / 30 / 10</b> moves, a <b>20 ST enhancer</b>, <b>Block</b>, <b>Blitz</b>, <b>Focus</b> and <b>Resolve</b>.</p>
-        ${existing ? `<button class="btn primary" id="cont">Continue — ${esc((existing.roster.find(c => c.id === existing.heroId) || {}).name || 'Hero')} (Lv ${(existing.roster.find(c => c.id === existing.heroId) || {}).level || 1})</button>` : ''}
-        <button class="btn ${existing ? '' : 'primary'}" id="new">New Game</button>
-        <button class="btn ghost" id="rules">How to Play</button>
+      <div class="landing">
+        <div id="attract-host"></div>
+        <div class="land-vig"></div>
+        <div class="land-ui">
+          <div class="land-title">ANIME VS+</div>
+          <div class="land-sub">ADVENTURE</div>
+          <p class="land-tag">Create a fighter. Build a party. Battle across six regions with the 80 / 30 / 10 battle system.</p>
+          <nav class="land-menu">
+            ${existing ? `<button data-m="cont"><span>Continue</span><small>${esc(hero ? hero.name : 'Hero')} · Lv ${hero ? hero.level : 1}</small></button>` : ''}
+            <button data-m="new"><span>New Game</span></button>
+            <button data-m="rules"><span>How to Play</span></button>
+            <button data-m="sound"><span>Sound</span><small id="land-snd">${esc(AU.label())}</small></button>
+          </nav>
+        </div>
+        <div class="land-cap"><b id="cap-town"></b><span id="cap-what"></span></div>
+        <div class="land-hint">↑ ↓ choose · Enter select</div>
       </div>`;
-    on('#cont', 'click', () => { S = migrate(existing); enterWorld(); });
-    on('#new', 'click', () => {
-      if (existing && !confirm('Start a new game? Your current save will be overwritten.')) return;
-      createScreen();
+    // Live attract mode in the background
+    const attract = startAttract(document.getElementById('attract-host'), existing);
+    setView(attract);
+    const items = [...$app.querySelectorAll('.land-menu button')];
+    let sel = 0;
+    const focus = i => { sel = (i + items.length) % items.length; items.forEach((b, j) => b.classList.toggle('on', j === sel)); };
+    focus(0);
+    const run = m => {
+      if (m === 'cont') { S = migrate(existing); enterWorld(); }
+      else if (m === 'new') {
+        if (existing && !confirm('Start a new game? Your current save will be overwritten.')) return;
+        createScreen();
+      } else if (m === 'rules') modal(rulesHtml() + `<div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button></div>`, md => on('#x', 'click', closeModal, md));
+      else if (m === 'sound') { AU.cycle(); document.getElementById('land-snd').textContent = AU.label(); }
+    };
+    items.forEach((b, i) => { b.addEventListener('mouseenter', () => focus(i)); b.addEventListener('click', () => run(b.dataset.m)); });
+    const kd = e => {
+      if (!document.querySelector('.landing')) return root.removeEventListener('keydown', kd);
+      if ($modal.innerHTML) return;
+      const k = e.key;
+      if (k === 'ArrowDown' || k === 's') { e.preventDefault(); focus(sel + 1); AU.sfx('blip'); }
+      else if (k === 'ArrowUp' || k === 'w') { e.preventDefault(); focus(sel - 1); AU.sfx('blip'); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); AU.sfx('click'); run(items[sel].dataset.m); }
+    };
+    const root = window;
+    root.addEventListener('keydown', kd);
+  }
+
+  /** Attract mode: the party tours the towns, visiting shops while the camera cuts between characters. */
+  function startAttract(host, save) {
+    const showParty = save && save.party ? save.party.map(id => save.roster.find(c => c.id === id)).filter(Boolean).map(spriteForChar) : ['rec_kaede', 'cls_MAGE', 'rec_brakk'];
+    const towns = WD.TOWNS.map((t, i) => i);
+    let townI = save && save.lastInn != null ? save.lastInn : 0;
+    const noop = () => {};
+    const narrow = window.innerWidth < 760;
+    const ex = new window.AVExplore.Explorer(host, {
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, zoom: narrow ? 1.15 : 1.35, camShift: narrow ? 0 : -0.12,
+      partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
+      onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
+      onObject: noop, onFish: noop, caveName: () => 'Cave',
     });
-    on('#rules', 'click', () => modal(rulesHtml() + `<div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button></div>`, m => on('#x', 'click', closeModal, m)));
+    const cap = (town, what) => { const a = document.getElementById('cap-town'), b = document.getElementById('cap-what'); if (a) { a.textContent = town; b.textContent = what; } };
+    const NAMES = { inn: 'the Inn', item: 'the Item Shop', arcana: 'the Arcana', dojo: 'the Dojo', guild: 'the Guild Hall', general: 'the General Store', outfitter: 'the Outfitter', healer: 'the Clinic' };
+    let target = null, waitUntil = 0, townSince = performance.now(), camUntil = 0;
+    const doors = () => ex.map.buildings.filter(b => b.door && !b.noDoor).map(b => ({ x: b.door.x, y: b.door.y + 1, name: NAMES[b.type] || (b.name ? `the ${b.name}` : 'a house'), type: b.type }));
+    const pick = () => {
+      const list = doors();
+      // a shop door most of the time, otherwise a stroll to a random open spot
+      for (let tries = 0; tries < 12; tries++) {
+        let t;
+        if (list.length && Math.random() < 0.8) t = list[Math.floor(Math.random() * list.length)];
+        else { const x = 2 + Math.floor(Math.random() * (ex.map.w - 4)), y = 2 + Math.floor(Math.random() * (ex.map.h - 4)); t = { x, y, name: null }; }
+        if (target && t.x === target.x && t.y === target.y) continue;
+        if (ex.blocked(t.x, t.y)) continue;
+        const path = ex.findPath(ex.p.x, ex.p.y, t.x, t.y, false);
+        if (path && path.length > 3) { ex.path = path; target = t; cap(ex.map.name, t.name ? `Heading to ${t.name}…` : 'Taking a stroll…'); return; }
+      }
+      waitUntil = performance.now() + 800;
+    };
+    const tick = () => {
+      if (ex._dead) return;
+      const now = performance.now();
+      // camera cuts: sometimes follow a villager for a few seconds
+      if (ex.camFollow && now > camUntil) { ex.camFollow = null; }
+      if (!ex.camFollow && now > camUntil + 7000 && ex.npcs.length && Math.random() < 0.08) {
+        const n = ex.npcs[Math.floor(Math.random() * ex.npcs.length)];
+        ex.camFollow = n; camUntil = now + 4500; cap(ex.map.name, `${n.name || 'A villager'} is out and about`);
+      }
+      // tour the next town every ~50 s
+      if (now - townSince > 50000 && !ex.p.mv) {
+        townSince = now; townI = towns[(towns.indexOf(townI) + 1) % towns.length];
+        ex.camFollow = null; target = null; waitUntil = now + 1200;
+        ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
+        return;
+      }
+      if (ex.path.length || ex.p.mv || now < waitUntil) return;
+      if (target) {
+        // arrived: face the door, do a little shopping, then move on
+        if (target.name) { ex.p.dir = 'up'; ex.sparkle(target.x, target.y - 1); if (!ex.camFollow) cap(ex.map.name, `Shopping at ${target.name}`); }
+        target = null; waitUntil = now + 1800 + Math.random() * 2200; return;
+      }
+      pick();
+    };
+    const timer = setInterval(tick, 200);
+    cap(ex.map.name, 'Welcome to town');
+    return { destroy() { clearInterval(timer); ex.destroy(); }, pause() {} };
   }
 
   function createScreen() {
+    setView(null);
     const st = { mode: 'card', step: 'uni', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', card: null, uf: 'All', q: '' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN').sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
