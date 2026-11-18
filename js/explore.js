@@ -55,6 +55,7 @@
     const P = PAL[biome];
     return tex(`${biome}|${kind}|${v}|${frame}`, (g, rnd) => {
       if (kind === K.GROUND) { dither(g, rnd, P.g); if (v === 0) { g.fillStyle = P.g[2]; for (let i = 0; i < 3; i++) g.fillRect(Math.floor(rnd() * 14), Math.floor(rnd() * 10), 2, 1); } }
+      else if (kind === K.FOREST) { dither(g, rnd, [P.tall[1], P.tall[0], P.g[3] || P.g[1], P.tall[2]], T, DP, [0.45, 0.75, 0.92]); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, T, DP); }
       else if (kind === K.TALL) { dither(g, rnd, P.g); g.fillStyle = P.tall[1]; for (let i = 0; i < 10; i++) { const x = Math.floor(rnd() * 15), y = Math.floor(rnd() * 9) + 3; g.fillRect(x, y - 3, 1, 3); g.fillStyle = i % 2 ? P.tall[0] : P.tall[2]; g.fillRect(x + 1, y - 4, 1, 3); g.fillStyle = P.tall[1]; } }
       else if (kind === K.ROAD || kind === K.GATE) { dither(g, rnd, P.road, T, DP, [0.55, 0.8, 0.93]); if (biome === 'storm' && v % 2 === 0) { g.fillStyle = '#d8c24a'; g.fillRect(6, 5, 4, 1); } }
       else if (kind === K.PLAZA) { dither(g, rnd, P.plaza, T, DP, [0.7, 0.9, 0.98]); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, T, 1); g.fillRect(0, 0, 1, DP); g.fillRect(8, 6, T - 8, 1); g.fillRect(v % 2 ? 8 : 4, 0, 1, 6); g.fillRect(v % 2 ? 4 : 11, 6, 1, 6); }
@@ -248,16 +249,16 @@
       if (this.map.kind !== 'world') return;
       const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
       c.width = m.w; c.height = m.h; c.style.aspectRatio = `${m.w} / ${m.h}`;
-      const col = { [K.GROUND]: null, [K.TALL]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8' };
+      const col = { [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8' };
       const img = g.createImageData(m.w, m.h);
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const t = W.get(m, x, y);
         let c2 = col[t];
-        if (!c2) c2 = PAL[m.biomeAt(x, y)].g[t === K.TALL ? 3 : 0];
+        if (!c2) c2 = t === K.FOREST ? PAL[m.biomeAt(x, y)].tall[1] : PAL[m.biomeAt(x, y)].g[t === K.TALL ? 3 : 0];
         const i = (y * m.w + x) * 4; const n = parseInt(c2.slice(1), 16);
         img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
       }
-      for (const o of m.objs) if (o.block && o.act === 'tree') { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
+      for (const o of m.objs) if (o.tree) { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
       this.miniBase = img;
     }
     drawMinimap() {
@@ -308,13 +309,14 @@
     findPath(sx, sy, tx, ty, adjacent) {
       const m = this.map; const q = [[sx, sy]]; const prev = new Map([[W.key(sx, sy), null]]);
       let found = null, n = 0;
-      while (q.length && n++ < 6000) {
+      while (q.length && n++ < 40000) {
         const [x, y] = q.shift();
         if ((!adjacent && x === tx && y === ty) || (adjacent && Math.abs(x - tx) + Math.abs(y - ty) === 1)) { found = [x, y]; break; }
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);
           if (prev.has(k) || nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
           if (this.blocked(nx, ny) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
+          if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors/towns/battles en route
           prev.set(k, [x, y]); q.push([nx, ny]);
         }
       }
@@ -508,7 +510,7 @@
     }
     sx(x) { return Math.round(x * T - this.cam.x); }
     sy(y) { return Math.round(y * DP - this.cam.y); }
-    heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
+    heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
     draw() {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
@@ -659,7 +661,7 @@
       // fade tall objects that cover the player
       if (o.scale >= 1.5 && o.y > this.p.py && o.y <= this.p.py + 2.2 && Math.abs(o.x - this.p.px) < 1.3) alpha = 0.5;
       if (o.site) { const done = o.site.si < this.o.cleared(o.site.ri); const ok = o.site.si <= this.o.cleared(o.site.ri) && this.o.regionOpen(o.site.ri); if (!ok && !done) alpha = 0.55; }
-      if (o.onCliff) { spr(g, o.key, x, base - 2 * E, o.scale, { alpha }); if (o.light) this.lights.push({ x, y: base - 2 * E - 8, r: 30, c: o.light, a: 0.6 }); return; }
+      if (o.onCliff) { spr(g, o.key, x, base + 2, o.scale, { alpha }); if (o.light) this.lights.push({ x, y: base - 8, r: 30, c: o.light, a: 0.6 }); return; }
       spr(g, o.key, x, base, o.scale, { skew, alpha, flip: o.flipX });
       if (o.act && !o.search && o.act !== 'rival' && Math.floor((this.t + o.x * 97) / 900) % 4 === 0) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x + 3, base - 12 * o.scale, 1, 1); g.fillRect(x + 2, base - 12 * o.scale + 1, 3, 1); }
       if (o.act === 'rival') { const near = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 6; this.labels.push({ x, y: base - 16 * o.scale - 4 - Math.abs(Math.sin(this.t / 250)) * 2, text: '!', color: '#ff5a5a', size: 6, bubble: true, near: true }); if (near) this.labels.push({ x, y: base + 7, text: `Rival · ${o.rival.enemy}`, color: '#ffb1b1', size: 4.5, near: true }); }
@@ -734,7 +736,7 @@
       }
       // roof: pitched (back slope darker, ridge, sunlit front slope) or flat for desert/neon
       const rx = sx - 4, rw = w + 8;
-      const flat = b.theme === 'sandstone' || b.theme === 'neon';
+      const flat = b.theme === 'sandstone' || b.theme === 'neon' || b.theme === 'concrete' || b.tower;
       const ridge = flat ? roofTop : Math.round(roofTop + (roofBot - roofTop) * 0.42);
       for (let yy = roofTop; yy < roofBot; yy++) {
         const band = Math.floor((yy - roofTop) / 3);
@@ -744,7 +746,14 @@
       }
       g.fillStyle = 'rgba(0,0,0,.18)';
       for (let yy = roofTop, r = 0; yy < roofBot; yy += 3, r++) for (let xx = (r % 2) * 4; xx < rw; xx += 8) g.fillRect(rx + xx, yy, 1, 3);
-      if (flat) { g.fillStyle = th.trim; g.fillRect(rx, roofTop, rw, 3); g.fillRect(rx, roofTop, 3, roofBot - roofTop); g.fillRect(rx + rw - 3, roofTop, 3, roofBot - roofTop); }
+      if (flat) {
+        g.fillStyle = th.trim; g.fillRect(rx, roofTop, rw, 3); g.fillRect(rx, roofTop, 3, roofBot - roofTop); g.fillRect(rx + rw - 3, roofTop, 3, roofBot - roofTop);
+        if (b.tower) { // rooftop clutter: AC units, vents, a beacon
+          const rr = mulberry(b.x * 31 + b.y);
+          for (let k2 = 0; k2 < Math.max(1, Math.floor(rw / 14)); k2++) { const ax = rx + 6 + Math.floor(rr() * (rw - 16)), ay = roofTop + 5 + Math.floor(rr() * Math.max(1, roofBot - roofTop - 12)); g.fillStyle = '#5a5f74'; g.fillRect(ax, ay, 7, 5); g.fillStyle = '#3a3e52'; g.fillRect(ax, ay + 5, 7, 2); g.fillStyle = '#7a7f94'; g.fillRect(ax + 2, ay + 1, 3, 2); }
+          if (this.darkFor('storm') > 0.3) { g.fillStyle = Math.floor(this.t / 600) % 2 ? '#ff3d3d' : '#7a1d1d'; g.fillRect(rx + rw - 8, roofTop + 4, 2, 2); this.lights.push({ x: rx + rw - 7, y: roofTop + 5, r: 8, c: '#ff3d3d', a: 0.5 }); }
+        }
+      }
       else {
         g.fillStyle = th.roof[2]; g.fillRect(rx, ridge - 1, rw, 2);
         g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(rx, ridge - 1, rw, 1);
@@ -761,7 +770,7 @@
         spr(g, b.sign, doorX + 20, front - H + 15, 0.7);
       }
       const near = Math.abs(b.door.x - this.p.x) + Math.abs(b.door.y + 1 - this.p.y) < 5;
-      if (b.type !== 'owhouse' && b.type !== 'ruin') this.labels.push({ x: sx + w / 2, y: roofTop - 3, text: b.name, color: '#fff', size: 5.5, near: near || b.type !== 'house', faint: !near });
+      if (b.type !== 'owhouse' && b.type !== 'ruin' && b.type !== 'tower') this.labels.push({ x: sx + w / 2, y: roofTop - 3, text: b.name, color: '#fff', size: 5.5, near: near || b.type !== 'house', faint: !near });
     }
     drawParticles(g) {
       for (const p of this.particles) {

@@ -204,8 +204,8 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xtop { position: absolute; top: 12px; right: 14px; display: flex; gap: 10px; align-items: center; }
 .xgold { background: rgba(10,12,28,.75); padding: 7px 12px; border-radius: 10px; color: var(--gold); font-weight: 800; }
 .xmenu { background: rgba(10,12,28,.75); }
-.xmini { position: absolute; top: 62px; right: 14px; width: 180px; height: 108px; image-rendering: pixelated; border: 2px solid rgba(255,255,255,.25); border-radius: 8px; background: #000; opacity: .9; cursor: zoom-in; transition: width .2s, height .2s; }
-.xmini.big { width: 480px; height: 288px; max-width: calc(100vw - 28px); max-height: calc((100vw - 28px) * .6); cursor: zoom-out; }
+.xmini { position: absolute; top: 62px; right: 14px; width: 150px; height: auto; image-rendering: pixelated; border: 2px solid rgba(255,255,255,.25); border-radius: 8px; background: #000; opacity: .9; cursor: zoom-in; transition: width .2s, height .2s; }
+.xmini.big { width: min(420px, calc(100vw - 28px)); height: auto; max-height: calc(100vh - 140px); cursor: zoom-out; }
 .xparty { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 60vw; }
 .xpm { display: flex; gap: 6px; align-items: center; background: rgba(10,12,28,.78); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 5px 9px 5px 5px; font-size: 12px; min-width: 150px; }
 .xpm .xpbar { margin-top: 3px; width: 110px; }
@@ -234,7 +234,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xa { display: block; position: absolute; right: 180px; bottom: 40px; width: 58px; height: 58px; border-radius: 50%; background: rgba(255,61,127,.75); border: 2px solid rgba(255,255,255,.4); color: #fff; font-weight: 800; font-size: 20px; }
   .xparty { bottom: 180px; max-width: calc(100vw - 28px); }
   .xpm { min-width: 0; } .xpm .xpbar { width: 70px; } .xpm .muted { display: none; }
-  .xmini { width: 120px; height: 72px; top: 60px; }
+  .xmini { width: 100px; height: auto; top: 60px; }
   .xdialog { bottom: 180px; }
   .xloc b { font-size: 18px; }
 }

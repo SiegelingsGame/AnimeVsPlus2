@@ -37,7 +37,18 @@ Progress saves automatically in your browser (localStorage).
 
 ## Open world
 
-The overworld layout comes from the Discord version's **adventure mode**: the maps in `cogs/classes/maps/unbound.py` and `souls_maps.py`, with the tile rules from `cogs/classes/rpg_class.py`. They're converted to `js/adventure_maps.js`. Each 11×11 emoji map becomes a 33×33-tile area, and areas are stitched together using the original north/south/east/west and door connections:
+The overworld layout comes from the Discord version's **adventure mode**: the maps in `cogs/classes/maps/unbound.py` and `souls_maps.py`, with the tile rules from `cogs/classes/rpg_class.py`. They're converted to `js/adventure_maps.js`. The 11×11 emoji grid was a limit of Discord, so here each map is a **layout blueprint** for a full 55×55-tile 2.5D area (`realize()` in `js/world.js`):
+
+- Terrain is sampled through a noise warp, so forests, rivers, lakes, mountain ridges and graveyards get organic edges while keeping the original shapes.
+- Structures stay crisp and keep their doors:
+  - 🏠 houses become real buildings with yards and enterable interiors.
+  - 🏪🏯🏥 merchants become shops (General Store, Outfitter, Clinic) with keepers inside.
+  - 🏢🌆🌃 city blocks become towers along sidewalks; some have doors.
+  - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
+- Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
+- A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
+
+The areas are stitched together using the original north/south/east/west and door connections:
 
 ```
                  Ethereal Plane (final boss)
@@ -48,10 +59,10 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
                  Cemetery of Ash
 ```
 
-- **Caves** (🚪 doors): Large Tunnel → Crystal Caverns (under Damp Woodlands), Mountain Mines (Frosty Peaks), and the Desert Vault (Scorched Lands). The Vault is locked, and its key is hidden in the Ancient Ruin. Caves are dark, torch-lit, and have tougher encounters.
+- **Caves** (🚪 doors, each realised as a full 55×55 cavern): Large Tunnel → Crystal Caverns (under Damp Woodlands), Mountain Mines (Frosty Peaks), and the Desert Vault (Scorched Lands). The Vault is locked, and its key is hidden in the Ancient Ruin. Caves are dark, torch-lit, and have tougher encounters.
 - **Mining:** the first 🪨 rock you inspect gives you a Pickaxe. Mine 🪨 ore and 💎 crystals for **gems**. Mined nodes regrow when you rest at an inn.
 - **Finding items:** 🎁 chests, 🎒 lost packs, 💰 sacks, 👛 purses, 🪙 coins, 💀🦴☠️ remains (gold, gems, move scrolls), 🎃 pumpkins, 🆙 XP boosts and 💗 hearts. You can also search trees, fruit trees and cacti (loot, healing, or an ambush), fish in any water with a rod, and hunt 🦌🐇🦊🐍🦂🦇 wildlife for food.
-- **Merchants on the map:** 🏪 general store (permanent stat seeds, supplies), 🏯 outfitter (pickaxe, fishing rod, hammer) and 🏥 field medic.
+- **Shops on the map:** 🏪 General Store (permanent stat seeds, supplies), 🏯 Outfitter (pickaxe, fishing rod, hammer) and 🏥 Clinic. Walk in through the front door.
 - **Secret merchants:** the 🧙 Hermit Wizard and 🕴️ Black Market Dealer are hidden in Oasis City, North Pole, Winter Forest, Eerie Graveyard and deep in the Crystal Caverns. They sell XP tomes, Arcane Ultimate scrolls, forbidden SOULCHAIN/GAMBLE enhancers, mercenary recruits and a slot machine, mostly for gems.
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a scroll. They line the Ethereal Plane, the mines and the vault.

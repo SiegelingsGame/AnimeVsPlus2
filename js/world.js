@@ -7,8 +7,8 @@
   const D = root.AVData;
 
   // Tile kinds
-  const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11 };
-  const BLOCKING = new Set([K.VOID, K.WATER, K.CLIFF, K.WALL, K.BLDG]);
+  const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11, FOREST: 12 };
+  const BLOCKING = new Set([K.VOID, K.WATER, K.CLIFF, K.WALL, K.BLDG, K.FOREST]);
 
   function mulberry(seed) {
     let t = seed >>> 0;
@@ -95,14 +95,13 @@
     log:       { wall: ['#8a5a36', '#734a2b'], beam: '#5a3a20', roof: ['#f2f8ff', '#d6e6f5', '#ffffff'], door: '#4a2f18', window: '#ffe39a', trim: '#3e2614' },
     neon:      { wall: ['#3a3f58', '#30344a'], beam: '#1d2033', roof: ['#2a2d42', '#22253a', '#33374f'], door: '#15172a', window: '#3be8ff', trim: '#ff3d7f' },
     gothic:    { wall: ['#4a4458', '#3d3849'], beam: '#26222f', roof: ['#5a2d6b', '#47215a', '#6b3a7d'], door: '#1d1a24', window: '#ffb347', trim: '#1a1720' },
+    concrete:  { wall: ['#9aa0b4', '#8a90a6'], beam: '#5a5f74', roof: ['#6a6f84', '#5f6479', '#7a7f94'], door: '#2a2d3a', window: '#9fd0ff', trim: '#4a4f64' },
     marble:    { wall: ['#eef0ff', '#dcdff5'], beam: '#b8a2f5', roof: ['#4a5fc9', '#3a4db0', '#6a7fe0'], door: '#3a2f6b', window: '#ffe9a8', trim: '#c9b6ff' },
   };
 
   // ==========================================================================
   //  Overworld — stitched from the Discord adventure-mode maps (js/adventure_maps.js)
   // ==========================================================================
-  const F = 3;                 // each emoji cell becomes a 3x3 block of tiles
-  const AREA = 11 * F;         // 33 tiles per area
   const REGION_IDS = ['outskirts', 'ember', 'frost', 'storm', 'abyss', 'rift'];
   const BIOME_LIST = ['outskirts', 'ember', 'frost', 'storm', 'abyss', 'rift', 'cave'];
   const BI = Object.fromEntries(BIOME_LIST.map((b, i) => [b, i]));
@@ -172,11 +171,12 @@
 
   // ---- emoji legend (from rpg_class.py) ----
   const GROUND_EMOJI = { '🟩': 'outskirts', '🟨': 'ember', '⬜': 'frost', '🟪': 'rift', '◼️': 'storm', '🟫': null };
-  const MERCHANTS = { '🏪': ['general', 'npc_merchant', 'Traveling Merchant'], '🧙': ['wizard', 'npc_wizard', 'Hermit Wizard'], '🕴️': ['black', 'npc_dealer', 'Black Market Dealer'], '🏯': ['outfitter', 'npc_blacksmith', 'Outfitter'], '🏥': ['healer', 'npc_doctor', 'Field Medic'] };
+  const SHOPS = { '🏪': ['general', 'sign_item', 'General Store'], '🏯': ['outfitter', 'fx_SWORD', 'Outfitter'], '🏥': ['healer', 'o_heart', 'Clinic'] };
+  const SECRET = { '🧙': ['wizard', 'npc_wizard', 'Hermit Wizard', 'f_cauldron'], '🕴️': ['black', 'npc_dealer', 'Black Market Dealer', 'f_crate'] };
   const WILD = { '🦌': 'w_deer', '🐇': 'w_rabbit', '🦊': 'w_fox', '🦇': 'w_bat', '🐍': 'w_snake', '🦂': 'w_scorpion' };
   const LOOT = { '🎁': ['o_chest', 'chest'], '🎒': ['o_backpack', 'pack'], '💰': ['o_sack', 'sack'], '👛': ['o_purse', 'purse'], '🪙': ['o_coins', 'coins'], '💀': ['ui_skull', 'body'], '🦴': ['o_bone', 'bones'], '☠️': ['o_skeleton', 'skeleton'], '🎃': ['o_pumpkin', 'pumpkin'], '🆙': ['o_xp', 'xp'], '💗': ['o_heart', 'heart'] };
   const PASSABLE_EMOJI = new Set(['🟩', '🟫', '🟨', '⬜', '🟪', '◼️', '🌉']);
-  const SPECIAL_EMOJI = new Set(['🚪', '🏪', '🧙', '🕴️', '🏯', '🏥', '🆚', '⚔️', '👹', '🎁', '🎒', '💎', '🪨', '🧱', '🕵️‍♂️', '💈', '🆙', '💗']);
+  const SPECIAL_EMOJI = new Set(['🚪', '🏪', '🧙', '🕴️', '🏯', '🏥', '🆚', '⚔️', '👹', '🎁', '🎒', '💎', '🪨', '🧱', '🕵️‍♂️', '💈', '🆙', '💗', '🏠']);
   const emojiCost = e => (PASSABLE_EMOJI.has(e) ? 0 : SPECIAL_EMOJI.has(e) ? Infinity : (e === '🟦' || e === '🌊') ? 1 : 2);
 
   function gridOf(areaKey) {
@@ -192,24 +192,13 @@
     const c = {}; for (const r of grid) for (const e of r) if (GROUND_EMOJI[e] !== undefined) c[e] = (c[e] || 0) + 1;
     return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
   }
-
-  /** Carve a passage between two adjacent areas at emoji resolution, honouring the Discord layouts. */
+  /** Open a passage between two linked areas at emoji resolution (cheapest column/row), as in the Discord exits. */
   function carveLink(A, B, dir) {
-    // dir: 'v' (A above B) or 'h' (A left of B)
     let best = null;
-    for (let i = 0; i < 11; i++) {
-      const pathA = [], pathB = [];
-      let cost = 0;
-      for (let k = 0; k < 11; k++) {
-        const [r, c] = dir === 'v' ? [10 - k, i] : [i, 10 - k];
-        const e = A.grid[r][c]; const ec = emojiCost(e);
-        if (ec === 0) break; cost += ec; pathA.push([r, c]);
-      }
-      for (let k = 0; k < 11; k++) {
-        const [r, c] = dir === 'v' ? [k, i] : [i, k];
-        const e = B.grid[r][c]; const ec = emojiCost(e);
-        if (ec === 0) break; cost += ec; pathB.push([r, c]);
-      }
+    for (let i = 1; i < 10; i++) {
+      const pathA = [], pathB = []; let cost = 0;
+      for (let k = 0; k < 11; k++) { const [r, c] = dir === 'v' ? [10 - k, i] : [i, 10 - k]; const ec = emojiCost(A.grid[r][c]); if (ec === 0) break; cost += ec; pathA.push([r, c]); }
+      for (let k = 0; k < 11; k++) { const [r, c] = dir === 'v' ? [k, i] : [i, k]; const ec = emojiCost(B.grid[r][c]); if (ec === 0) break; cost += ec; pathB.push([r, c]); }
       cost += Math.abs(i - 5) * 0.15;
       if (!best || cost < best.cost) best = { i, cost, pathA, pathB };
     }
@@ -218,186 +207,426 @@
     return best.i;
   }
 
-  /** Materialise an 11x11 emoji area into tiles/objects of map m at tile offset (ox, oy). */
-  function paintArea(m, G, ox, oy, region, baseBiome, rnd, opts = {}) {
-    const so = standingOn(G.grid);
-    const dirtIsRoad = so !== '🟫';
-    const nGrass = noise2(77 + ox * 3 + oy, 3);
-    const tb = (x, y, b) => { m.tileBiome[idx(m, x, y)] = BI[b]; };
-    const obj = o => { m.objs.push(o); return o; };
-    const uid = (r, c, tag = '') => `${G.key}:${r}:${c}${tag}`;
-    for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) {
-      const e = G.grid[r][c];
-      const x0 = ox + c * F, y0 = oy + r * F, cx = x0 + 1, cy = y0 + 1;
-      const groundBiome = GROUND_EMOJI[e] || (GROUND_EMOJI[so] || baseBiome);
-      const biome = opts.cave ? 'cave' : (GROUND_EMOJI[e] ? groundBiome : (GROUND_EMOJI[so] || baseBiome));
-      const B = biome === 'cave' ? 'cave' : biome;
-      // base fill
-      for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) {
-        const x = x0 + i, y = y0 + j;
-        tb(x, y, B);
-        m.tileRegion[idx(m, x, y)] = region;
-        m.variant[idx(m, x, y)] = Math.floor(rnd() * 4);
-        let k = K.GROUND;
-        if (e === '◼️' || (e === '🟫' && dirtIsRoad)) k = K.ROAD;
-        else if (e === '🟪') k = K.PLAZA;
-        else if (e === '🟩' && !opts.cave && nGrass(x, y) > 0.62) k = K.TALL;
-        else if ((e === '⬜' || e === '🟨') && !opts.cave && nGrass(x, y) > 0.72) k = K.TALL;
-        set(m, x, y, k);
-      }
-      const fillKind = k => { for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) set(m, x0 + i, y0 + j, k); };
-      const deco = OW_DECO[B] || OW_DECO.outskirts;
-      if (e === '🟦' || e === '🌊') { fillKind(K.WATER); if (B === 'ember' && G.key !== 'scorched_lands') for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) tb(x0 + i, y0 + j, 'outskirts'); }
-      else if (e === '🌉') fillKind(K.BRIDGE);
-      else if (e === '⬛' || e === '🌀') {
-        fillKind(K.CLIFF);
-        if (opts.cave && rnd() < 0.18) obj({ x: cx, y: cy, key: 'o_sconce', scale: 1, block: true, light: LIGHT_KEYS.o_sconce, onCliff: true });
-      }
-      else if (e === '🏔️') { fillKind(K.CLIFF); obj({ x: cx, y: cy, key: B === 'frost' ? 'map_frost_b' : 'o_boulder', scale: 2, block: true, onCliff: true }); }
-      else if (e === '🏢' || e === '🌆' || e === '🌃') fillKind(K.BLDG);
-      else if (e === '🌳' || e === '🌲' || e === '🎄') {
-        const tk = e === '🎄' ? 'map_frost_a' : B === 'frost' ? 'map_frost_a' : B === 'abyss' ? (e === '🌲' ? 'map_abyss_b' : 'map_abyss_e') : B === 'ember' ? 'map_outskirts_a' : e === '🌲' ? 'map_outskirts_e' : 'map_outskirts_a';
-        for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) {
-          obj({ x: x0 + i, y: y0 + j, key: tk, scale: 1.75, block: true, sway: B === 'outskirts' || B === 'frost', light: LIGHT_KEYS[tk], act: e === '🎄' ? 'fruit' : 'tree', uid: uid(r, c, `t${i}${j}`), search: true });
+  // ---- terrain categories ----
+  const CAT = { OCEAN: 0, GROUND: 1, ROAD: 2, PLAZA: 3, WATER: 4, BRIDGE: 5, CLIFF: 6, MOUNTAIN: 7, FOREST: 8, GRAVE: 9, CITY: 10, HOUSE: 11, RUIN: 12, TEMPLE: 13, CACTUS: 14, DOOR: 15, SHOP: 16 };
+  const STRUCT = new Set([CAT.CITY, CAT.HOUSE, CAT.RUIN, CAT.DOOR, CAT.BRIDGE, CAT.SHOP]);
+  function catOf(e, info) {
+    if (e == null) return CAT.OCEAN;
+    switch (e) {
+      case '🟩': case '🟨': case '⬜': return CAT.GROUND;
+      case '🟫': return info.dirtIsRoad ? CAT.ROAD : CAT.GROUND;
+      case '◼️': return CAT.ROAD;
+      case '🟪': return CAT.PLAZA;
+      case '🟦': case '🌊': return CAT.WATER;
+      case '🌉': return CAT.BRIDGE;
+      case '⬛': case '🌀': return CAT.CLIFF;
+      case '🏔️': return CAT.MOUNTAIN;
+      case '🌳': case '🌲': case '🎄': return CAT.FOREST;
+      case '🪦': return CAT.GRAVE;
+      case '🏢': case '🌆': case '🌃': return info.ak === 'boss_room_1' ? CAT.MOUNTAIN : CAT.CITY;
+      case '🏠': return CAT.HOUSE;
+      case '🏚️': return CAT.RUIN;
+      case '🏛️': return CAT.TEMPLE;
+      case '🌵': return CAT.CACTUS;
+      case '🚪': return CAT.DOOR;
+      case '🏪': case '🏯': case '🏥': return CAT.SHOP;
+      default: return catOf(info.so, info);
+    }
+  }
+  const TREE_FOR = (biome, e, r) => {
+    if (e === '🎄' || biome === 'frost') return 'map_frost_a';
+    if (biome === 'abyss') return r < 0.5 ? 'map_abyss_b' : 'map_abyss_e';
+    if (e === '🌲') return r < 0.8 ? 'map_outskirts_e' : 'map_outskirts_a';
+    return r < 0.75 ? 'map_outskirts_a' : 'map_outskirts_e';
+  };
+  const BUSH_FOR = { outskirts: 'map_outskirts_b', ember: 'map_outskirts_b', frost: 'map_frost_b', storm: 'map_outskirts_b', abyss: 'map_abyss_c', rift: 'map_rift_b', cave: 'o_rubble' };
+  const FLORA = { outskirts: ['t_grass', 'map_outskirts_d', 't_fern', 't_mushroom'], ember: ['map_ember_d', 't_reed', 'map_ember_c'], frost: ['map_frost_e', 'map_frost_c'], storm: ['t_grass'], abyss: ['map_abyss_c', 'map_abyss_d', 't_mushroom'], rift: ['map_rift_d', 'map_rift_b'], cave: ['t_mushroom', 'o_bone', 'o_rubble'] };
+
+  /**
+   * Realise a grid of emoji cells as a full-size 2.5D map.
+   * cellAt(cx, cy) -> { e, ak, region, base, so, dirtIsRoad, r, c } | null (ocean)
+   */
+  function realize(m, CW, CH, cellAt, rnd, opts = {}) {
+    const W = m.w, H = m.h, cave = !!opts.cave;
+    const nWx = noise2(101 + (opts.seed || 0), 6), nWy = noise2(202 + (opts.seed || 0), 6), nFx = noise2(303, 2.5), nFy = noise2(404, 2.5);
+    const nGrass = noise2(505, 3.5), nHill = noise2(606, 9), nTree = noise2(707, 2);
+    const A = cave ? 1.6 : 2.2;
+    m.tileArea = new Uint8Array(W * H).fill(255);
+    m.bmask = new Uint8Array(W * H);
+    const cat = new Uint8Array(W * H), tcell = new Int32Array(W * H).fill(-1);
+    const cellIdx = (cx, cy) => cy * CW + cx;
+    const infoCache = new Map();
+    const info = (cx, cy) => { if (cx < 0 || cy < 0 || cx >= CW || cy >= CH) return null; const k = cellIdx(cx, cy); if (!infoCache.has(k)) infoCache.set(k, cellAt(cx, cy)); return infoCache.get(k); };
+    const biomeOf = inf => (cave ? 'cave' : inf ? (GROUND_EMOJI[inf.e] || GROUND_EMOJI[inf.so] || inf.base) : 'outskirts');
+    // 1. classify every tile through a warped lookup (organic edges), structures stay crisp
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const ux = Math.floor(x / S), uy = Math.floor(y / S);
+      const U = info(ux, uy);
+      const wx = x + (nWx(x, y) - 0.5) * 2 * A + (nFx(x, y) - 0.5) * A * 0.6;
+      const wy = y + (nWy(x, y) - 0.5) * 2 * A + (nFy(x, y) - 0.5) * A * 0.6;
+      const vx = Math.floor(wx / S), vy = Math.floor(wy / S);
+      const V = info(vx, vy) || (U && opts.clampWarp ? U : null);
+      const cu = U ? catOf(U.e, U) : CAT.OCEAN, cv = V ? catOf(V.e, V) : CAT.OCEAN;
+      let c = cv, src = V, srcIdx = V ? cellIdx(vx, vy) : -1;
+      if (STRUCT.has(cu)) { c = cu; src = U; srcIdx = cellIdx(ux, uy); if (cu === CAT.BRIDGE) c = cv === CAT.WATER || cv === CAT.OCEAN ? CAT.BRIDGE : CAT.ROAD; }
+      else if (STRUCT.has(cv) || (U && V && U.ak !== V.ak)) { c = cu; src = U; srcIdx = cellIdx(ux, uy); }
+      cat[i] = c; tcell[i] = srcIdx;
+      if (U) { m.tileArea[i] = U.areaId != null ? U.areaId : 0; m.tileRegion[i] = U.region; }
+      const b = c === CAT.WATER || c === CAT.OCEAN ? ((src && !cave && (biomeOf(src) !== 'ember' || src.ak === 'scorched_lands')) ? biomeOf(src) : cave ? 'cave' : 'outskirts') : biomeOf(src || U);
+      m.tileBiome[i] = BI[b];
+      m.variant[i] = Math.floor(rnd() * 4);
+    }
+    // 2. smooth tiny specks of water / forest
+    for (let pass = 0; pass < 2; pass++) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x, c = cat[i];
+      if (STRUCT.has(c) || STRUCT.has(cat[i - 1]) || STRUCT.has(cat[i + 1]) || STRUCT.has(cat[i - W]) || STRUCT.has(cat[i + W])) continue;
+      const same = (cat[i - 1] === c) + (cat[i + 1] === c) + (cat[i - W] === c) + (cat[i + W] === c);
+      if (same <= 1 && (c === CAT.WATER || c === CAT.FOREST || c === CAT.CLIFF || c === CAT.MOUNTAIN)) cat[i] = cat[i - 1] !== c ? cat[i - 1] : cat[i + 1];
+    }
+    // 3. fill tiles + natural objects
+    const O = o => { m.objs.push(o); return o; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, c = cat[i];
+      const src = tcell[i] >= 0 ? info(tcell[i] % CW, Math.floor(tcell[i] / CW)) : null;
+      const biome = BIOME_LIST[m.tileBiome[i]];
+      let k = K.GROUND;
+      switch (c) {
+        case CAT.OCEAN: case CAT.WATER: k = K.WATER; break;
+        case CAT.ROAD: k = K.ROAD; break;
+        case CAT.PLAZA: case CAT.CITY: k = K.PLAZA; break;
+        case CAT.BRIDGE: k = K.BRIDGE; break;
+        case CAT.CLIFF: k = K.CLIFF; m.height[i] = 2; break;
+        case CAT.MOUNTAIN: k = K.CLIFF; m.height[i] = nHill(x, y) > 0.55 ? 3 : 2; if (rnd() < 0.08) O({ x, y, key: biome === 'frost' ? 'map_frost_b' : biome === 'rift' ? 'map_rift_c' : 'o_boulder', scale: 1.5 + rnd() * 0.5, block: true, onCliff: true, light: biome === 'rift' ? LIGHT_KEYS.map_rift_c : null }); break;
+        case CAT.TEMPLE: k = K.CLIFF; m.height[i] = 1; if (rnd() < 0.3) O({ x, y, key: rnd() < 0.6 ? 'o_pillar' : 'o_rubble', scale: 1.3, block: true, onCliff: true }); break;
+        case CAT.FOREST: {
+          k = K.FOREST;
+          const r = nTree(x, y) + rnd() * 0.25;
+          if (r > 0.42) O({ x, y, key: TREE_FOR(biome, src && src.e, rnd()), scale: 1.55 + rnd() * 0.55, block: true, tree: true, fruit: src && src.e === '🎄', sway: biome === 'outskirts' || biome === 'frost' });
+          else if (rnd() < 0.6) O({ x, y, key: BUSH_FOR[biome] || 'map_outskirts_b', scale: 1, block: true });
+          break;
+        }
+        case CAT.GRAVE: k = K.FOREST; if (rnd() < 0.45) O({ x, y, key: 'map_abyss_a', scale: 1, block: true }); else if (rnd() < 0.25) O({ x, y, key: 'map_abyss_b', scale: 1.5, block: true }); break;
+        default: {
+          // ground-ish (GROUND, CACTUS, HOUSE, RUIN, SHOP, DOOR base)
+          const so = src ? catOf(src.so, src) : CAT.GROUND;
+          k = so === CAT.ROAD && (c === CAT.HOUSE || c === CAT.SHOP) ? K.ROAD : so === CAT.PLAZA ? K.PLAZA : K.GROUND;
+          if (c === CAT.ROAD) k = K.ROAD;
         }
       }
-      else if (e === '🌵') obj({ x: cx, y: cy, key: 'map_ember_a', scale: 1.5, block: true, act: 'cactus', uid: uid(r, c), search: true });
-      else if (e === '🪦') { obj({ x: cx, y: cy, key: 'map_abyss_a', scale: 1, block: true }); for (const [i, j] of [[0, 0], [2, 2], [2, 0], [0, 2]]) if (rnd() < 0.45) obj({ x: x0 + i, y: y0 + j, key: 'map_abyss_a', scale: 1, block: true }); }
-      else if (e === '🏛️') { for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) obj({ x: x0 + i, y: y0 + j, key: (i + j) % 2 === 0 ? 'o_pillar' : 'o_rubble', scale: (i + j) % 2 === 0 ? 1.5 : 1, block: true }); }
-      else if (e === '🏠' || e === '🏚️') {
-        const house = e === '🏠';
-        const b = { type: house ? 'owhouse' : 'ruin', name: house ? 'House' : 'Ruined House', x: x0, y: y0, w: 3, d: 2, sign: null, theme: house ? (B === 'frost' ? 'log' : B === 'ember' ? 'sandstone' : 'timber') : 'gothic', wallH: 18, door: { x: cx, y: y0 + 1 }, noDoor: !house };
-        m.buildings.push(b);
-        if (house) { const hid = `int:${region}:house${(c + r) % 2}:${cx}:${y0 + 1}`; m.warps[key(cx, y0 + 1)] = { to: hid, x: 7, y: 10, dir: 'up' }; }
+      if (k === K.GROUND && !cave && nGrass(x, y) > (biome === 'outskirts' ? 0.6 : 0.7) && c !== CAT.HOUSE && c !== CAT.SHOP && c !== CAT.RUIN) k = K.TALL;
+      if (k === K.GROUND && !cave && nHill(x * 1.4, y * 1.4) > 0.72 && c === CAT.GROUND) m.height[i] = 1;
+      m.tiles[i] = k;
+    }
+    // 4. cell-level structures and points of interest
+    const bld = (b) => { m.buildings.push(b); for (let yy = b.y; yy < b.y + b.d; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) { m.bmask[yy * W + xx] = 1; } return b; };
+    const clear = (x, y, r = 1) => { for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) { if (!inb(m, xx, yy) || m.bmask[yy * W + xx]) continue; const t = get(m, xx, yy); if (BLOCKING.has(t)) set(m, xx, yy, t === K.WATER ? K.BRIDGE : K.GROUND); m.height[idx(m, xx, yy)] = Math.min(m.height[idx(m, xx, yy)], 1); } m.objs = m.objs.filter(o => !(Math.abs(o.x - x) <= r && Math.abs(o.y - y) <= r && !o.keep)); };
+    m.clearAt = clear;
+    const cityUsed = new Set();
+    for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) {
+      const inf = info(cx, cy); if (!inf) continue;
+      const e = inf.e, c0 = catOf(e, inf);
+      const x0 = cx * S, y0 = cy * S, mx = x0 + 2, my = y0 + 2;
+      const biome = cave ? 'cave' : (GROUND_EMOJI[inf.so] || inf.base);
+      const uid = (tag = '') => `${inf.ak}:${inf.r}:${inf.c}${tag}`;
+      const theme = biome === 'frost' ? 'log' : biome === 'ember' ? 'sandstone' : biome === 'abyss' ? 'gothic' : biome === 'rift' ? 'marble' : biome === 'storm' ? (opts.cityTime === 'night' ? 'neon' : 'concrete') : 'timber';
+      if (c0 === CAT.HOUSE || c0 === CAT.RUIN || c0 === CAT.SHOP) {
+        const bx = x0 + (rnd() < 0.5 ? 0 : 1), house = c0 === CAT.HOUSE, shop = c0 === CAT.SHOP;
+        const sh = shop ? SHOPS[e] : null;
+        const b = bld({ type: shop ? 'shop' : house ? 'owhouse' : 'ruin', name: shop ? sh[2] : house ? 'House' : 'Ruined House', x: bx, y: y0, w: 4, d: 3, sign: shop ? sh[1] : null, theme: house || shop ? theme : 'gothic', wallH: shop ? 24 : 20, door: { x: bx + 2, y: y0 + 2 }, noDoor: c0 === CAT.RUIN });
+        for (let xx = x0; xx < x0 + S; xx++) for (const yy of [y0 + 3, y0 + 4]) if (BLOCKING.has(get(m, xx, yy))) set(m, xx, yy, K.GROUND);
+        if (!b.noDoor) {
+          const kind = shop ? `s${sh[0]}` : `house${(inf.r + inf.c) % 2}`;
+          m.warps[key(b.door.x, b.door.y)] = { to: `int:${inf.region}:${kind}:${b.door.x}:${b.door.y}`, x: 7, y: 10, dir: 'up' };
+        } else { O({ x: x0 + 4, y: y0 + 4, key: 'o_rubble', scale: 1, block: true }); }
+        continue;
       }
-      else if (e === '🚪') {
-        fillKind(K.CLIFF); set(m, cx, cy, K.ROAD); set(m, cx, y0 + 2, K.ROAD);
+      if (c0 === CAT.DOOR) {
+        for (let yy = y0; yy < y0 + S; yy++) for (let xx = x0; xx < x0 + S; xx++) { set(m, xx, yy, K.CLIFF); m.height[idx(m, xx, yy)] = 2; }
+        const dx = mx, dy = y0 + S - 1;
+        set(m, dx, dy, K.ROAD); m.height[idx(m, dx, dy)] = 0;
+        if (inb(m, dx, dy + 1) && BLOCKING.has(get(m, dx, dy + 1))) set(m, dx, dy + 1, K.GROUND);
         const door = opts.doorTo;
         if (door) {
-          if (door.lock) { set(m, cx, cy, K.GATE); m.triggers[key(cx, cy)] = { type: 'door', lock: door.lock, name: CAVES[door.cave].name }; }
-          m.warps[key(cx, cy)] = { to: `cave:${door.cave}`, x: 16, y: 31, dir: 'up' };
-          obj({ x: cx, y: cy, key: 'cave_door', scale: 1, block: false, door: true, locked: !!door.lock });
-          m.caveDoors[door.cave] = { x: cx, y: cy };
+          if (door.lock) { set(m, dx, dy, K.GATE); m.triggers[key(dx, dy)] = { type: 'door', lock: door.lock, name: CAVES[door.cave].name }; }
+          m.warps[key(dx, dy)] = { to: `cave:${door.cave}`, x: 27, y: 52, dir: 'up' };
+          O({ x: dx, y: dy, key: 'cave_door', scale: 1, block: false, door: true, keep: true });
+          m.caveDoors[door.cave] = { x: dx, y: dy };
         }
+        continue;
       }
-      else if (e === '🪨') obj({ x: cx, y: cy, key: 'o_ore', scale: 1.5, block: true, act: 'ore', uid: uid(r, c), regrow: true });
-      else if (e === '💎') obj({ x: cx, y: cy, key: opts.cave && G.key === 'mountain_mines' ? 'o_diamond' : 'o_crystal', scale: 1.5, block: true, act: 'crystal', uid: uid(r, c), regrow: true, light: LIGHT_KEYS.o_crystal });
-      else if (e === '🧱') obj({ x: cx, y: cy, key: 'o_brick', scale: 2, block: true, act: 'brick', uid: uid(r, c) });
-      else if (LOOT[e]) obj({ x: cx, y: cy, key: LOOT[e][0], scale: 1, block: true, act: LOOT[e][1], uid: uid(r, c), light: LIGHT_KEYS[LOOT[e][0]] });
-      else if (e === '☃️') obj({ x: cx, y: cy, key: 'map_frost_d', scale: 1.5, block: true });
-      else if (e === '🚗' || e === '🚓') obj({ x: cx, y: cy, key: e === '🚗' ? 'o_car' : 'o_police', scale: 2, block: true });
-      else if (MERCHANTS[e]) {
-        const [shop, spr, name] = MERCHANTS[e];
-        m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: spr, name, shop, region, lines: [], wander: 0, secret: shop === 'wizard' || shop === 'black' });
-        const prop = { general: 't_stall', outfitter: 'f_anvil', healer: 'sign_item', wizard: 'f_cauldron', black: 'f_crate' }[shop];
-        obj({ x: cx + 1, y: cy, key: prop, scale: 1, block: true });
+      if (c0 === CAT.CITY && !cityUsed.has(cellIdx(cx, cy))) {
+        // merge with the city cell to the right sometimes for wide towers
+        const isCity = (a, b) => { const q = info(a, b); return q && catOf(q.e, q) === CAT.CITY && q.ak === inf.ak; };
+        let span = 1; if (isCity(cx + 1, cy) && !cityUsed.has(cellIdx(cx + 1, cy)) && rnd() < 0.5) span = 2;
+        for (let s2 = 0; s2 < span; s2++) cityUsed.add(cellIdx(cx + s2, cy));
+        const L = isCity(cx - 1, cy) ? 0 : 1, Rr = isCity(cx + span, cy) ? 0 : 1, Tp = isCity(cx, cy - 1) ? 0 : 1, Bt = isCity(cx, cy + 1) ? 0 : 1;
+        const b = bld({ type: 'tower', name: 'Building', x: x0 + L, y: y0 + Tp, w: S * span - L - Rr, d: S - Tp - Bt, sign: null, theme: opts.cityTime === 'night' ? 'neon' : 'concrete', wallH: 34 + Math.floor(rnd() * 3) * 10, door: { x: x0 + Math.floor((S * span) / 2), y: y0 + S - 1 - Bt }, noDoor: true, tower: true });
+        if (Bt && rnd() < 0.55) { b.noDoor = false; m.warps[key(b.door.x, b.door.y)] = { to: `int:${inf.region}:house${(cx + cy) % 2}:${b.door.x}:${b.door.y}`, x: 7, y: 10, dir: 'up' }; }
+        continue;
       }
-      else if (e === '🕵️‍♂️') m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: 'npc_detective', name: 'Detective Marlowe', lines: ['Psst. The city hides things. A cracked brick wall can be smashed with a hammer — the Outfitter sells them.', 'Word is a Black Market dealer trades in rare goods for anyone who finds him. Graveyards, frozen forests, desert towns...', 'And the deepest caves? Crystals. Bring a pickaxe.'], wander: 0 });
-      else if (e === '💈') m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: 'npc_villager', name: 'Barber Nils', lines: ['A fine cut for a fine fighter! ...Business is slow at the North Pole.'], wander: 0 });
-      else if (WILD[e]) m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: WILD[e], name: '', lines: [], wander: 2, animal: true, act: 'hunt', uid: uid(r, c) });
-      else if (e === '🆚' || e === '⚔️' || e === '👹') m.combat.push({ x: cx, y: cy, r, c, area: G.key, region, boss: e === '👹' });
+      if (c0 === CAT.CACTUS) {
+        const n = 2 + Math.floor(rnd() * 2);
+        for (let j = 0; j < n; j++) { const px = x0 + 1 + Math.floor(rnd() * 3), py = y0 + 1 + Math.floor(rnd() * 3); if (px === mx && py === my) continue; O({ x: px, y: py, key: 'map_ember_a', scale: 1.3 + rnd() * 0.4, block: true, act: 'cactus', uid: `c:${m.id}:${px}:${py}`, search: true }); }
+        continue;
+      }
+      // points of interest at the cell centre
+      const point = () => clear(mx, my, 1);
+      if (SECRET[e]) { point(); const [shop, spr, name, prop] = SECRET[e]; m.npcs.push({ id: uid(), x: mx, y: my, home: { x: mx, y: my }, key: spr, name, shop, region: inf.region, lines: [], wander: 0, secret: true }); O({ x: mx + 1, y: my, key: prop, scale: 1, block: true, keep: true }); }
+      else if (LOOT[e]) { point(); O({ x: mx, y: my, key: LOOT[e][0], scale: 1, block: true, act: LOOT[e][1], uid: uid(), light: LIGHT_KEYS[LOOT[e][0]], keep: true }); }
+      else if (e === '🪨') { point(); O({ x: mx, y: my, key: 'o_ore', scale: 1.5, block: true, act: 'ore', uid: uid(), regrow: true, keep: true }); if (cave) for (const [ox, oy] of [[-2, 1], [2, -1]]) if (!BLOCKING.has(get(m, mx + ox, my + oy))) O({ x: mx + ox, y: my + oy, key: 'o_ore', scale: 1.2, block: true, act: 'ore', uid: uid(`o${ox}${oy}`), regrow: true, keep: true }); }
+      else if (e === '💎') { point(); const dk = inf.ak === 'mountain_mines' ? 'o_diamond' : 'o_crystal'; O({ x: mx, y: my, key: dk, scale: 1.5, block: true, act: 'crystal', uid: uid(), regrow: true, light: LIGHT_KEYS.o_crystal, keep: true }); if (cave) for (const [ox, oy] of [[-2, -1], [1, 2]]) if (!BLOCKING.has(get(m, mx + ox, my + oy))) O({ x: mx + ox, y: my + oy, key: dk, scale: 1.1, block: true, act: 'crystal', uid: uid(`c${ox}${oy}`), regrow: true, light: LIGHT_KEYS.o_crystal, keep: true }); }
+      else if (e === '🧱') { point(); O({ x: mx, y: my, key: 'o_brick', scale: 2, block: true, act: 'brick', uid: uid(), keep: true }); }
+      else if (e === '☃️') { point(); O({ x: mx, y: my, key: 'map_frost_d', scale: 1.5, block: true, keep: true }); }
+      else if (e === '🚗' || e === '🚓') { point(); O({ x: mx, y: my, key: e === '🚗' ? 'o_car' : 'o_police', scale: 2, block: true, keep: true }); }
+      else if (e === '🕵️‍♂️') { point(); m.npcs.push({ id: uid(), x: mx, y: my, home: { x: mx, y: my }, key: 'npc_detective', name: 'Detective Marlowe', lines: ['Psst. The city hides things. A cracked brick wall can be smashed with a hammer — Outfitters sell them.', 'Word is a Black Market dealer trades rare goods to anyone who finds him. Graveyards, frozen forests, desert towns...', 'And the deepest caves? Crystals. Bring a pickaxe.'], wander: 1 }); }
+      else if (e === '💈') { point(); m.npcs.push({ id: uid(), x: mx, y: my, home: { x: mx, y: my }, key: 'npc_villager', name: 'Barber Nils', lines: ['A fine cut for a fine fighter! ...Business is slow at the North Pole.'], wander: 0 }); }
+      else if (WILD[e]) { point(); m.npcs.push({ id: uid(), x: mx, y: my, home: { x: mx, y: my }, key: WILD[e], name: '', lines: [], wander: 3, animal: true, act: 'hunt', uid: uid() }); }
+      else if (e === '🆚' || e === '⚔️' || e === '👹') { point(); m.combat.push({ x: mx, y: my, r: inf.r, c: inf.c, area: inf.ak, region: inf.region, boss: e === '👹' }); }
+    }
+    // 5. ground flora
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const t = m.tiles[y * W + x]; if ((t !== K.GROUND && t !== K.TALL) || m.bmask[y * W + x]) continue;
+      if (rnd() < (cave ? 0.025 : 0.035)) { const list = FLORA[BIOME_LIST[m.tileBiome[y * W + x]]] || FLORA.outskirts; const k2 = list[Math.floor(rnd() * list.length)]; O({ x, y, key: k2, scale: 1, block: false, flat: k2 === 't_grass' }); }
     }
   }
 
+  /** A* / Dijkstra on tiles. cost(i) -> number|Infinity. Returns path indices from a source to the first goal. */
+  function dijkstra(m, sources, isGoal, cost, limit = 60000) {
+    const W = m.w, N = m.w * m.h;
+    const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
+    const heap = [];
+    const push = (i, d) => { heap.push([d, i]); let n = heap.length - 1; while (n > 0) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < heap.length && heap[l][0] < heap[s2][0]) s2 = l; if (r < heap.length && heap[r][0] < heap[s2][0]) s2 = r; if (s2 === n) break; [heap[s2], heap[n]] = [heap[n], heap[s2]]; n = s2; } } return top; };
+    for (const s2 of sources) { dist[s2] = 0; push(s2, 0); }
+    let seen = 0;
+    while (heap.length && seen++ < limit) {
+      const [d, i] = pop(); if (d > dist[i]) continue;
+      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return path.reverse(); }
+      const x = i % W, y = (i - x) / W;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
+        const j = ny * W + nx, c = cost(j); if (c === Infinity) continue;
+        const nd = d + c; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(j, nd); }
+      }
+    }
+    return null;
+  }
+  const walkable = (m, i) => !BLOCKING.has(m.tiles[i]) && !m.bmask[i];
+
+  /** Lay dirt footpaths between the important places of each area (Octopath-style roads). */
+  function layRoads(m, nodesByArea) {
+    for (const nodes of nodesByArea) {
+      if (nodes.length < 2) continue;
+      const area = m.tileArea[nodes[0]];
+      const inTree = new Uint8Array(m.w * m.h); inTree[nodes[0]] = 1; const tree = [nodes[0]];
+      const left = new Set(nodes.slice(1));
+      const cost = j => { if (m.tileArea[j] !== area || !walkable(m, j)) return Infinity; const t = m.tiles[j]; return t === K.ROAD || t === K.BRIDGE || t === K.PLAZA ? 1 : t === K.TALL ? 2.6 : 2.2; };
+      let guard = 0;
+      while (left.size && guard++ < 40) {
+        const path = dijkstra(m, tree, i => left.has(i), cost, 20000);
+        if (!path) break;
+        const goal = path[path.length - 1]; left.delete(goal);
+        for (const i of path) { if (m.tiles[i] === K.GROUND || m.tiles[i] === K.TALL) { m.tiles[i] = K.ROAD; m.height[i] = 0; } if (!inTree[i]) { inTree[i] = 1; tree.push(i); } }
+      }
+    }
+    // remove flora sitting on new roads
+    m.objs = m.objs.filter(o => !(m.tiles[o.y * m.w + o.x] === K.ROAD && !o.block && !o.keep));
+  }
+
+  /** Make sure every important target is reachable from the spawn (carving through scenery if needed). */
+  function ensureReachable(m, spawn, targets, forbidden) {
+    const W = m.w, N = W * m.h;
+    const blockObj = () => { const s2 = new Uint8Array(N); for (const o of m.objs) if (o.block) s2[o.y * W + o.x] = 1; return s2; };
+    let ob = blockObj();
+    const pass = i => (!BLOCKING.has(m.tiles[i]) || m.tiles[i] === K.GATE) && !m.bmask[i] && !ob[i];
+    const reach = new Uint8Array(N);
+    const flood = starts => { const q = starts.slice(); for (const s2 of starts) reach[s2] = 1; while (q.length) { const i = q.pop(); const x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue; const j = ny * W + nx; if (!reach[j] && (pass(j) || m.warps[key(nx, ny)])) { reach[j] = 1; if (pass(j)) q.push(j); } } } };
+    flood([spawn.y * W + spawn.x]);
+    let carved = 0;
+    for (const t of targets) {
+      const ti = t.y * W + t.x;
+      const adj = [ti, ti - 1, ti + 1, ti - W, ti + W].filter(j => j >= 0 && j < N);
+      if (adj.some(j => reach[j] && (j === ti || pass(j)))) continue;
+      const starts = t.adjacent ? adj.filter(j => j !== ti && !m.bmask[j]) : [ti];
+      const path = dijkstra(m, starts, i => reach[i] === 1 && pass(i), j => {
+        if (m.bmask[j] || (forbidden && forbidden[j])) return Infinity;
+        const tt = m.tiles[j];
+        if (tt === K.VOID) return Infinity;
+        if (!BLOCKING.has(tt) && !ob[j]) return 1;
+        if (tt === K.WATER) return m.tileArea[j] === 255 ? Infinity : 14;
+        return tt === K.CLIFF ? 12 : 9;
+      }, 120000);
+      if (!path) continue;
+      for (const i of path) {
+        if (reach[i] && pass(i)) continue;
+        const tt = m.tiles[i];
+        if (tt === K.WATER) m.tiles[i] = K.BRIDGE; else if (BLOCKING.has(tt) && tt !== K.GATE) { m.tiles[i] = K.GROUND; m.height[i] = 0; }
+        if (ob[i]) { const x = i % W, y = (i - x) / W; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && o.block && !o.keep)); ob[i] = 0; }
+        carved++;
+      }
+      flood(path.filter(i => pass(i)));
+    }
+    return carved;
+  }
+
+  const S = 5;                 // tiles per emoji cell
+  const CELLS = 11;            // emoji cells per side of a Discord map
+  const AREA_TILES = S * CELLS;
   let OVERWORLD = null;
   function overworld() {
     if (OVERWORLD) return OVERWORLD;
     const cols = 5, rows = 6;
-    const m = makeMap('world', cols * AREA, rows * AREA, { encounters: true, name: 'World' });
+    const m = makeMap('world', cols * AREA_TILES, rows * AREA_TILES, { encounters: true, name: 'World' });
     m.kind = 'world';
     m.tileBiome = new Uint8Array(m.w * m.h).fill(BI.outskirts);
     m.tileRegion = new Uint8Array(m.w * m.h).fill(0);
     m.combat = []; m.caveDoors = {};
     m.biomeAt = (x, y) => BIOME_LIST[m.tileBiome[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]];
     m.regionAt = (x, y) => m.tileRegion[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))];
-    m.tiles.fill(K.WATER);
     const rnd = mulberry(4242);
-    // 1. load grids, 2. carve links between areas
-    const G = {}; for (const k of Object.keys(AREAS)) G[k] = gridOf(k);
+    const keys = Object.keys(AREAS);
+    const G = {}; for (const k of keys) G[k] = gridOf(k);
     m.cityTime = G.city.cityTime;
-    m.gates = [];
     const linkInfo = [];
     for (const [a, b, lock] of LINKS) {
-      const A = AREAS[a], B = AREAS[b];
+      const A2 = AREAS[a], B2 = AREAS[b];
       let top = a, bot = b, dir;
-      if (A.col === B.col) { dir = 'v'; if (A.row > B.row) { top = b; bot = a; } }
-      else { dir = 'h'; if (A.col > B.col) { top = b; bot = a; } }
+      if (A2.col === B2.col) { dir = 'v'; if (A2.row > B2.row) { top = b; bot = a; } } else { dir = 'h'; if (A2.col > B2.col) { top = b; bot = a; } }
       const i = carveLink(G[top], G[bot], dir);
       linkInfo.push({ top, bot, dir, i, lock, dest: lock == null ? null : (AREAS[a].region > AREAS[b].region ? a : b) });
     }
-    // 3. paint every area
-    for (const [k, A] of Object.entries(AREAS)) {
-      const ox = A.col * AREA, oy = A.row * AREA;
-      const door = CAVE_DOORS[k] ? { cave: CAVE_DOORS[k][0], lock: CAVE_DOORS[k][1] } : null;
-      paintArea(m, G[k], ox, oy, A.region, A.biome, rnd, { doorTo: door });
-      // region tiles also cover water/void inside this area
+    const areaAtCell = (cx, cy) => keys.find(k => AREAS[k].col === Math.floor(cx / CELLS) && AREAS[k].row === Math.floor(cy / CELLS));
+    const cellAt = (cx, cy) => {
+      const ak = areaAtCell(cx, cy); if (!ak) return null;
+      const g = G[ak], r = cy % CELLS, c = cx % CELLS, so = standingOn(g.grid);
+      return { e: g.grid[r][c], ak, areaId: keys.indexOf(ak), region: AREAS[ak].region, base: AREAS[ak].biome, so, dirtIsRoad: so !== '🟫', r, c };
+    };
+    realize(m, cols * CELLS, rows * CELLS, cellAt, rnd, { cityTime: m.cityTime, doorTo: null });
+    // cave doors (doorTo depends on area) — realise them separately
+    for (const [ak, [caveId, lock]] of Object.entries(CAVE_DOORS)) {
+      const g = G[ak]; const A2 = AREAS[ak];
+      for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) if (g.grid[r][c] === '🚪') {
+        const x0 = (A2.col * CELLS + c) * S, y0 = (A2.row * CELLS + r) * S, dx = x0 + 2, dy = y0 + S - 1;
+        if (lock) { set(m, dx, dy, K.GATE); m.triggers[key(dx, dy)] = { type: 'door', lock, name: CAVES[caveId].name }; }
+        m.warps[key(dx, dy)] = { to: `cave:${caveId}`, x: 27, y: 52, dir: 'up' };
+        m.objs.push({ x: dx, y: dy, key: 'cave_door', scale: 1, block: false, door: true, keep: true });
+        m.caveDoors[caveId] = { x: dx, y: dy };
+      }
     }
-    // 4. seal non-linked shared borders, place gates on locked links
-    const linked = new Set(linkInfo.map(l => [l.top, l.bot].sort().join('|')));
-    const areaAt = (c, r) => Object.keys(AREAS).find(k => AREAS[k].col === c && AREAS[k].row === r);
-    for (const [k, A] of Object.entries(AREAS)) {
+    // seal borders between areas that are not linked, and locked links except at their gate
+    const forbidden = new Uint8Array(m.w * m.h);
+    const linkedPairs = new Map(linkInfo.map(l => [[l.top, l.bot].sort().join('|'), l]));
+    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); if (rnd() < 0.15) m.objs.push({ x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    m.gates = [];
+    for (const k of keys) {
+      const A2 = AREAS[k];
       for (const [dc, dr] of [[1, 0], [0, 1]]) {
-        const n = areaAt(A.col + dc, A.row + dr); if (!n || linked.has([k, n].sort().join('|'))) continue;
-        for (let t = 0; t < AREA; t++) {
-          const x = dc ? (A.col + 1) * AREA - 1 : A.col * AREA + t, y = dr ? (A.row + 1) * AREA - 1 : A.row * AREA + t;
-          const x2 = dc ? x + 1 : x, y2 = dr ? y + 1 : y;
-          for (const [xx, yy] of [[x, y], [x2, y2]]) if (!BLOCKING.has(get(m, xx, yy))) set(m, xx, yy, K.CLIFF);
+        const n = keys.find(q => AREAS[q].col === A2.col + dc && AREAS[q].row === A2.row + dr); if (!n) continue;
+        const l = linkedPairs.get([k, n].sort().join('|'));
+        if (l && l.lock == null) continue;
+        const gateAlong = l ? l.i * S + 2 : -1;
+        for (let t = 0; t < AREA_TILES; t++) {
+          if (t === gateAlong) continue;
+          for (const off of [-2, -1, 0, 1]) {
+            const x = dc ? (A2.col + 1) * AREA_TILES + off : A2.col * AREA_TILES + t;
+            const y = dr ? (A2.row + 1) * AREA_TILES + off : A2.row * AREA_TILES + t;
+            sealTile(x, y);
+          }
+        }
+        if (l) {
+          const destTop = l.dest === l.top;
+          const gx = dc ? (A2.col + 1) * AREA_TILES + (destTop ? -1 : 0) : A2.col * AREA_TILES + gateAlong;
+          const gy = dr ? (A2.row + 1) * AREA_TILES + (destTop ? -1 : 0) : A2.row * AREA_TILES + gateAlong;
+          // open a corridor through the band, gate on the destination side
+          for (let o2 = -4; o2 <= 3; o2++) { const x = dc ? (A2.col + 1) * AREA_TILES + o2 : gx, y = dr ? (A2.row + 1) * AREA_TILES + o2 : gy; const i = y * m.w + x; if (BLOCKING.has(m.tiles[i])) { m.tiles[i] = m.tiles[i] === K.WATER ? K.BRIDGE : K.ROAD; m.height[i] = 0; } m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); }
+          set(m, gx, gy, K.GATE); m.height[idx(m, gx, gy)] = 0;
+          const g = { type: 'gate', from: l.lock, to: AREAS[l.dest].region };
+          m.triggers[key(gx, gy)] = g; m.gates.push({ ...g, b: [gx, gy] });
         }
       }
     }
-    for (const l of linkInfo) {
-      if (l.lock == null) continue;
-      const D2 = AREAS[l.dest];
-      const destIsBot = l.dest === l.bot;
-      let tiles;
-      if (l.dir === 'v') { const y = destIsBot ? D2.row * AREA : (D2.row + 1) * AREA - 1; tiles = [0, 1, 2].map(i => [D2.col * AREA + l.i * F + i, y]); }
-      else { const x = destIsBot ? D2.col * AREA : (D2.col + 1) * AREA - 1; tiles = [0, 1, 2].map(i => [x, D2.row * AREA + l.i * F + i]); }
-      const [gx, gy] = tiles[1];
-      set(m, tiles[0][0], tiles[0][1], K.CLIFF); set(m, tiles[2][0], tiles[2][1], K.CLIFF);
-      set(m, gx, gy, K.GATE);
-      m.objs = m.objs.filter(o => !(tiles.some(([x, y]) => o.x === x && o.y === y)));
-      const g = { type: 'gate', from: l.lock, to: AREAS[l.dest].region };
-      m.triggers[key(gx, gy)] = g; m.gates.push({ ...g, b: [gx, gy] });
-    }
-    // 5. towns and story battles
-    const at = (a, r, c) => [AREAS[a].col * AREA + c * F + 1, AREAS[a].row * AREA + r * F + 1];
-    const clearAt = (x, y) => { m.objs = m.objs.filter(o => !(o.x === x && o.y === y)); m.npcs = m.npcs.filter(n => !(n.x === x && n.y === y)); m.combat = m.combat.filter(cp => !(cp.x === x && cp.y === y)); };
+    // towns and story battles at their Discord-map cells
+    const at = (a, r, c) => [(AREAS[a].col * CELLS + c) * S + 2, (AREAS[a].row * CELLS + r) * S + 2];
     m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
     TOWN_AT.forEach(([a, r, c], ri) => {
       const [tx, ty] = at(a, r, c);
-      clearAt(tx, ty);
+      m.clearAt(tx, ty, 2); m.npcs = m.npcs.filter(n => !(Math.abs(n.x - tx) <= 2 && Math.abs(n.y - ty) <= 2));
       m.pois[ri].town = [tx, ty];
       m.warps[key(tx, ty)] = { to: `town:${ri}`, x: 15, y: 23, dir: 'up' };
       const lm = TOWN_LM[REGION_IDS[ri]];
-      for (const [x, y, k, sc] of [[tx - 1, ty - 1, lm[0], 2], [tx + 1, ty - 1, lm[1], 2]]) {
-        if (get(m, x, y) === K.WATER || get(m, x, y) === K.BRIDGE) continue;
-        clearAt(x, y); m.objs.push({ x, y, key: k, scale: sc, block: true, light: LIGHT_KEYS[k] });
-      }
-      m.objs.push({ x: tx, y: ty, key: 'town_marker', town: ri, scale: 1, block: false });
+      // landmarks flank the gate but leave the columns beside it open so paths never funnel into the town
+      m.objs.push({ x: tx - 2, y: ty - 1, key: lm[0], scale: 2, block: true, light: LIGHT_KEYS[lm[0]], keep: true });
+      m.objs.push({ x: tx + 2, y: ty - 1, key: lm[1], scale: 2, block: true, light: LIGHT_KEYS[lm[1]], keep: true });
+      m.objs.push({ x: tx, y: ty - 1, key: 't_banner', scale: 1, block: true, keep: true });
+      m.objs.push({ x: tx, y: ty, key: 'town_marker', town: ri, scale: 1, block: false, keep: true });
+      for (let yy = ty; yy <= ty + 2; yy++) { set(m, tx, yy, K.ROAD); }
     });
     STAGE_AT.forEach((list, ri) => list.forEach(([a, r, c], si) => {
       const [sx, sy] = at(a, r, c);
-      clearAt(sx, sy); clearAt(sx, sy - 1);
-      if (get(m, sx, sy) !== K.ROAD && get(m, sx, sy) !== K.PLAZA) set(m, sx, sy, K.GROUND);
+      m.clearAt(sx, sy, 1); m.combat = m.combat.filter(cp => !(cp.x === sx && cp.y === sy)); m.npcs = m.npcs.filter(n => !(n.x === sx && n.y === sy));
       m.pois[ri].stages.push([sx, sy]);
       m.triggers[key(sx, sy)] = { type: 'stage', ri, si };
       const lk = LANDMARK[REGION_IDS[ri]][si];
-      m.objs.push({ x: sx, y: sy - 1, key: lk, scale: si === 4 ? 2.5 : 2, block: true, site: { ri, si }, light: LIGHT_KEYS[lk] });
-      m.objs.push({ x: sx, y: sy, key: 'site_marker', site: { ri, si }, scale: 1, block: false });
+      m.objs.push({ x: sx, y: sy - 1, key: lk, scale: si === 4 ? 2.5 : 2, block: true, site: { ri, si }, light: LIGHT_KEYS[lk], keep: true });
+      m.objs.push({ x: sx, y: sy, key: 'site_marker', site: { ri, si }, scale: 1, block: false, keep: true });
     }));
-    // houses whose door faces a wall/another building keep a decorative door only
-    const bt = new Set(); for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) bt.add(key(x, y));
-    for (const b of m.buildings) if (!b.noDoor) { const k2 = key(b.door.x, b.door.y + 1); if (BLOCKING.has(get(m, b.door.x, b.door.y + 1)) || bt.has(k2)) { b.noDoor = true; delete m.warps[key(b.door.x, b.door.y)]; } }
-    // 6. remaining combat points become rivals (optional elite fights)
     placeRivals(m, m.combat);
-    // 7. hidden keys
-    for (const [a, r, c, kname] of EXTRA_KEYS) { const [x, y] = at(a, r, c); clearAt(x, y); m.objs.push({ x, y, key: 'o_key', scale: 1, block: true, act: 'key', keyName: kname, uid: `key:${kname}`, light: '#ffd36b' }); }
-    // 8. scatter wildlife and loose loot (place_wildlife_emojis / place_loot_emojis)
-    scatter(m, rnd, (x, y) => true);
+    for (const [a, r, c, kname] of EXTRA_KEYS) { const [x, y] = at(a, r, c); m.clearAt(x, y, 1); m.objs.push({ x, y, key: 'o_key', scale: 1, block: true, act: 'key', keyName: kname, uid: `key:${kname}`, light: '#ffd36b', keep: true }); }
     const sp = m.pois[0].town; m.spawn = { x: sp[0], y: sp[1] + 1 };
-    m.areaAt = (x, y) => { const c = Math.floor(x / AREA), r = Math.floor(y / AREA); const k = Object.keys(AREAS).find(a => AREAS[a].col === c && AREAS[a].row === r); return k ? G[k].name : ''; };
+    // footpaths between the places that matter in each area
+    const nodes = keys.map(() => []);
+    const addNode = (x, y) => { const i = y * m.w + x; const a = m.tileArea[i]; if (a !== 255 && walkable(m, i)) nodes[a].push(i); };
+    m.pois.forEach(p => { addNode(p.town[0], p.town[1] + 1); p.stages.forEach(([x, y]) => addNode(x, y)); });
+    for (const d of Object.values(m.caveDoors)) addNode(d.x, d.y + 1);
+    for (const b of m.buildings) if (b.type === 'shop') addNode(b.door.x, b.door.y + 1);
+    for (const g of m.gates) { const [x, y] = g.b; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) addNode(x + dx * 2, y + dy * 2); }
+    for (const l of linkInfo) if (l.lock == null) {
+      const A2 = AREAS[l.top];
+      const x = l.dir === 'v' ? A2.col * AREA_TILES + l.i * S + 2 : (A2.col + 1) * AREA_TILES, y = l.dir === 'v' ? (A2.row + 1) * AREA_TILES : A2.row * AREA_TILES + l.i * S + 2;
+      addNode(l.dir === 'v' ? x : x - 2, l.dir === 'v' ? y - 2 : y); addNode(l.dir === 'v' ? x : x + 1, l.dir === 'v' ? y + 1 : y);
+    }
+    const skipRoads = new Set([keys.indexOf('city'), keys.indexOf('boss_room_1')]);
+    layRoads(m, nodes.filter((n, a) => !skipRoads.has(a)));
+    // every warp, story site, merchant, treasure and Discord path cell must be reachable
+    const targets = [];
+    for (const k2 of Object.keys(m.warps)) { const [x, y] = k2.split(',').map(Number); targets.push({ x, y, adjacent: true }); }
+    for (const k2 of Object.keys(m.triggers)) { const [x, y] = k2.split(',').map(Number); targets.push({ x, y }); }
+    for (const o of m.objs) if (o.act) targets.push({ x: o.x, y: o.y, adjacent: true });
+    for (const n of m.npcs) targets.push({ x: n.x, y: n.y, adjacent: true });
+    for (let cy = 0; cy < rows * CELLS; cy++) for (let cx = 0; cx < cols * CELLS; cx++) { const inf = cellAt(cx, cy); if (inf && PASSABLE_EMOJI.has(inf.e)) targets.push({ x: cx * S + 2, y: cy * S + 2 }); }
+    m.carved = ensureReachable(m, m.spawn, targets, forbidden);
+    pruneDoors(m);
+    finishTrees(m);
+    scatter(m, rnd, () => true);
+    m.areaAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? '' : G[keys[a]].name; };
     OVERWORLD = m;
     return m;
+  }
+
+  /** Building doors that open onto a sealed band or wall stay decorative. */
+  function pruneDoors(m) {
+    const W = m.w, N = W * m.h, reach = new Uint8Array(N), ob = new Uint8Array(N);
+    for (const o of m.objs) if (o.block) ob[o.y * W + o.x] = 1;
+    const pass = i => (!BLOCKING.has(m.tiles[i]) || m.tiles[i] === K.GATE) && !m.bmask[i] && !ob[i];
+    const q = [m.spawn.y * W + m.spawn.x]; reach[q[0]] = 1;
+    while (q.length) { const i = q.pop(); const x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue; const j = ny * W + nx; if (!reach[j] && pass(j)) { reach[j] = 1; q.push(j); } } }
+    for (const b of m.buildings) {
+      if (b.noDoor) continue;
+      const below = (b.door.y + 1) * W + b.door.x;
+      if (!reach[below]) { b.noDoor = true; delete m.warps[key(b.door.x, b.door.y)]; }
+    }
+  }
+
+  /** Trees along walkable edges can be searched (rpg_class tree searching). */
+  function finishTrees(m) {
+    const W = m.w;
+    for (const o of m.objs) {
+      if (!o.tree) continue;
+      const i = o.y * W + o.x;
+      const edge = [i - 1, i + 1, i - W, i + W].some(j => j >= 0 && j < m.tiles.length && !BLOCKING.has(m.tiles[j]) && !m.bmask[j]);
+      if (edge) { o.act = o.fruit ? 'fruit' : 'tree'; o.uid = `t:${m.id}:${o.x}:${o.y}`; o.search = true; }
+    }
   }
 
   function placeRivals(m, points) {
@@ -405,17 +634,18 @@
     for (const p of points) {
       const reg = R[p.region];
       const tpl = reg.enemies[(p.r * 7 + p.c) % reg.enemies.length];
-      m.objs.push({ x: p.x, y: p.y, key: `en_${tpl.name}`, scale: 1.5, block: true, act: 'rival', uid: `rival:${p.area}:${p.r}:${p.c}`, rival: { region: p.region, enemy: tpl.name, boost: (m.levelBoost || 0) + 2 }, flipX: true });
+      m.objs.push({ x: p.x, y: p.y, key: `en_${tpl.name}`, scale: 1.5, block: true, act: 'rival', uid: `rival:${p.area}:${p.r}:${p.c}`, rival: { region: p.region, enemy: tpl.name, boost: (m.levelBoost || 0) + 2 }, flipX: true, keep: true });
     }
   }
   function scatter(m, rnd, ok) {
     const occupied = new Set([...m.objs.map(o => key(o.x, o.y)), ...m.npcs.map(n => key(n.x, n.y)), ...Object.keys(m.warps), ...Object.keys(m.triggers)]);
-    const spot = () => { for (let t = 0; t < 400; t++) { const x = 2 + Math.floor(rnd() * (m.w - 4)), y = 2 + Math.floor(rnd() * (m.h - 4)); const k = get(m, x, y); if ((k === K.GROUND || k === K.TALL) && !occupied.has(key(x, y)) && ok(x, y)) { occupied.add(key(x, y)); return [x, y]; } } return null; };
+    const spot = () => { for (let t = 0; t < 400; t++) { const x = 2 + Math.floor(rnd() * (m.w - 4)), y = 2 + Math.floor(rnd() * (m.h - 4)); const k = get(m, x, y); if ((k === K.GROUND || k === K.TALL) && !m.bmask[idx(m, x, y)] && !occupied.has(key(x, y)) && ok(x, y)) { occupied.add(key(x, y)); return [x, y]; } } return null; };
     const wildFor = { outskirts: ['w_deer', 'w_rabbit', 'w_fox'], ember: ['w_snake', 'w_scorpion'], frost: ['w_deer', 'w_rabbit'], storm: ['npc_cat', 'npc_dog'], abyss: ['w_bat', 'w_snake'], rift: ['w_fox'], cave: ['w_bat'] };
-    const nWild = Math.round(m.w * m.h / 900), nLoot = Math.round(m.w * m.h / 700);
-    for (let i = 0; i < nWild; i++) { const s = spot(); if (!s) break; const list = wildFor[m.biomeAt(s[0], s[1])] || wildFor.outskirts; m.npcs.push({ id: `wild${i}`, x: s[0], y: s[1], home: { x: s[0], y: s[1] }, key: list[Math.floor(rnd() * list.length)], name: '', lines: [], wander: 3, animal: true, act: 'hunt', uid: `${m.id}:wild${i}` }); }
+    const land = m.tiles.reduce((a, t) => a + (t === K.GROUND || t === K.TALL ? 1 : 0), 0);
+    const nWild = Math.round(land / 700), nLoot = Math.round(land / 600);
+    for (let i = 0; i < nWild; i++) { const s2 = spot(); if (!s2) break; const list = wildFor[m.biomeAt(s2[0], s2[1])] || wildFor.outskirts; m.npcs.push({ id: `wild${i}`, x: s2[0], y: s2[1], home: { x: s2[0], y: s2[1] }, key: list[Math.floor(rnd() * list.length)], name: '', lines: [], wander: 3, animal: true, act: 'hunt', uid: `${m.id}:wild${i}` }); }
     const lootKinds = [['o_coins', 'coins'], ['o_coins', 'coins'], ['o_purse', 'purse'], ['o_sack', 'sack'], ['o_backpack', 'pack']];
-    for (let i = 0; i < nLoot; i++) { const s = spot(); if (!s) break; const [k, act] = lootKinds[Math.floor(rnd() * lootKinds.length)]; m.objs.push({ x: s[0], y: s[1], key: k, scale: 1, block: true, act, uid: `${m.id}:loot${i}` }); }
+    for (let i = 0; i < nLoot; i++) { const s2 = spot(); if (!s2) break; const [k, act] = lootKinds[Math.floor(rnd() * lootKinds.length)]; m.objs.push({ x: s2[0], y: s2[1], key: k, scale: 1, block: true, act, uid: `${m.id}:loot${i}` }); }
   }
 
   // ==========================================================================
@@ -426,22 +656,34 @@
     if (caveCache[id]) return caveCache[id];
     const def = CAVES[id];
     const ow = overworld();
-    const m = makeMap(`cave:${id}`, AREA, AREA, { name: def.name, kind: 'cave', biome: 'cave' });
+    const N = AREA_TILES;
+    const m = makeMap(`cave:${id}`, N, N, { name: def.name, kind: 'cave', biome: 'cave' });
     m.kind = 'cave'; m.region = def.region; m.levelBoost = def.boost; m.encounters = true;
-    m.tileBiome = new Uint8Array(m.w * m.h).fill(BI.cave); m.tileRegion = new Uint8Array(m.w * m.h).fill(def.region);
+    m.tileBiome = new Uint8Array(N * N).fill(BI.cave); m.tileRegion = new Uint8Array(N * N).fill(def.region);
     m.combat = []; m.caveDoors = {};
     m.biomeAt = () => 'cave'; m.regionAt = () => def.region;
     const G = gridOf(id);
+    const so = standingOn(G.grid);
     const rnd = mulberry(900 + id.length * 31);
-    paintArea(m, G, 0, 0, def.region, 'cave', rnd, { cave: true });
-    // exits: bottom opening back outside (or to the lower cave); top opening deeper
-    const bottom = [15, 16, 17].map(x => [x, AREA - 1]);
-    const outside = def.down ? { to: `cave:${def.down}`, x: 16, y: 1, dir: 'down' } : (() => { const ent = Object.keys(CAVE_DOORS).find(k => CAVE_DOORS[k][0] === id); const d = ow.caveDoors[CAVE_DOORS[ent][0]]; return { to: 'world', x: d.x, y: d.y + 1, dir: 'down' }; })();
-    for (const [x, y] of bottom) if (!BLOCKING.has(get(m, x, y))) m.warps[key(x, y)] = { ...outside };
-    if (def.up) for (const x of [15, 16, 17]) if (!BLOCKING.has(get(m, x, 0))) m.warps[key(x, 0)] = { to: `cave:${def.up}`, x: 16, y: 31, dir: 'up' };
+    realize(m, CELLS, CELLS, (cx, cy) => ({ e: G.grid[cy][cx], ak: id, areaId: 0, region: def.region, base: 'cave', so, dirtIsRoad: false, r: cy, c: cx }), rnd, { cave: true, seed: id.length * 7, clampWarp: true });
+    // torches on walls next to the floor
+    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) if (get(m, x, y) === K.CLIFF && !BLOCKING.has(get(m, x, y + 1)) && rnd() < 0.06) m.objs.push({ x, y, key: 'o_sconce', scale: 1, block: true, light: LIGHT_KEYS.o_sconce, onCliff: true });
+    // exits: the bottom opening leads out, the top opening (if any) leads deeper
+    const exitCol = 5 * S + 2;
+    const carveV = (y1, y2) => { for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (const x of [exitCol - 1, exitCol, exitCol + 1]) { if (BLOCKING.has(get(m, x, y))) set(m, x, y, K.GROUND); m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); } };
+    carveV(N - 7, N - 1);
+    const outside = def.down ? { to: `cave:${def.down}`, x: 27, y: 2, dir: 'down' } : (() => { const ent = Object.keys(CAVE_DOORS).find(k => CAVE_DOORS[k][0] === id); const d = ow.caveDoors[CAVE_DOORS[ent][0]]; return { to: 'world', x: d.x, y: d.y + 1, dir: 'down' }; })();
+    for (const x of [exitCol - 1, exitCol, exitCol + 1]) m.warps[key(x, N - 1)] = { ...outside };
+    if (def.up) { carveV(0, 6); for (const x of [exitCol - 1, exitCol, exitCol + 1]) m.warps[key(x, 0)] = { to: `cave:${def.up}`, x: 27, y: 52, dir: 'up' }; }
     placeRivals(m, m.combat);
+    m.spawn = { x: exitCol, y: N - 3 };
+    const targets = [];
+    for (const k2 of Object.keys(m.warps)) { const [x, y] = k2.split(',').map(Number); targets.push({ x, y, adjacent: true }); }
+    for (const o of m.objs) if (o.act) targets.push({ x: o.x, y: o.y, adjacent: true });
+    for (const n of m.npcs) targets.push({ x: n.x, y: n.y, adjacent: true });
+    for (let cy = 0; cy < CELLS; cy++) for (let cx = 0; cx < CELLS; cx++) if (PASSABLE_EMOJI.has(G.grid[cy][cx])) targets.push({ x: cx * S + 2, y: cy * S + 2 });
+    ensureReachable(m, m.spawn, targets, null);
     scatter(m, rnd, () => rnd() < 0.5);
-    m.spawn = { x: 16, y: 31 };
     caveCache[id] = m;
     return m;
   }
@@ -548,12 +790,18 @@
     guild: { title: 'Guild Hall', keeper: ['npc_barmaid', 'Guildmistress'], shop: 'guild', floor: 'wood', furniture: [
       ['t_banner', 3, 1, 0, 1], ['t_banner', 10, 1, 0, 1], ['f_fireplace', 7, 1, 1, 1], ['f_table', 3, 7], ['f_stool', 2, 7], ['f_stool', 4, 7], ['f_table', 10, 7], ['f_stool', 9, 7], ['f_stool', 11, 7],
       ['f_barrel', 12, 3], ['f_barrel', 1, 3], ['f_piano', 12, 9], ['f_candle', 3, 6, 0], ['f_candle', 10, 6, 0]] },
+    sgeneral: { title: 'General Store', keeper: ['npc_merchant', 'Shopkeep Tamsin'], shop: 'general', floor: 'wood', furniture: [
+      ['f_potionshelf', 2, 1, 1, 1], ['f_bookshelf', 4, 1, 1, 1], ['f_potionshelf', 10, 1, 1, 1], ['f_barrel', 1, 7], ['f_sack', 1, 8], ['f_crate', 12, 7], ['f_crate', 12, 8], ['f_rug', 7, 8, 0], ['f_plant', 12, 3], ['t_hay', 2, 3]] },
+    soutfitter: { title: 'Outfitter', keeper: ['npc_blacksmith', 'Outfitter Brann'], shop: 'outfitter', floor: 'stone', furniture: [
+      ['f_forge', 2, 1, 1, 1], ['t_banner', 6, 1, 0, 1], ['t_banner', 9, 1, 0, 1], ['f_anvil', 2, 3], ['f_barrel', 12, 3], ['f_crate', 12, 4], ['o_minecart', 11, 8], ['f_rug', 6, 8, 0], ['t_torch', 1, 8]] },
+    shealer: { title: 'Clinic', keeper: ['npc_doctor', 'Doctor Ilse'], shop: 'healer', floor: 'stone', furniture: [
+      ['f_potionshelf', 3, 1, 1, 1], ['f_clock', 10, 1, 1, 1], ['f_bed', 10, 3], ['f_bed', 10, 5], ['f_bed', 10, 7], ['f_plant', 1, 3], ['f_lamp', 1, 9], ['f_rug', 6, 8, 0]] },
     house0: { title: 'House', keeper: ['npc_oldwoman', 'Resident'], shop: null, floor: 'wood', furniture: [
       ['f_fireplace', 3, 1, 1, 1], ['f_wardrobe', 10, 1, 1, 1], ['f_bed', 11, 4], ['f_table', 5, 6], ['f_chair', 4, 6], ['f_chair', 6, 6], ['f_rug', 7, 8, 0], ['f_plant', 1, 3], ['npc_cat', 9, 8, 0]] },
     house1: { title: 'House', keeper: ['npc_oldman', 'Resident'], shop: null, floor: 'wood', furniture: [
       ['f_bookshelf', 2, 1, 1, 1], ['f_clock', 11, 1, 1, 1], ['f_bed', 2, 4], ['f_table', 8, 6], ['f_chair', 7, 6], ['f_candle', 8, 5, 0], ['f_rug', 6, 8, 0], ['f_chest', 12, 8], ['npc_dog', 4, 8, 0]] },
   };
-  const COUNTER = { inn: true, item: true, arcana: true, guild: true, dojo: false };
+  const COUNTER = { inn: true, item: true, arcana: true, guild: true, dojo: false, general: true, outfitter: true, healer: true };
   const HOUSE_LINES = [
     ['You look like an adventurer. Mind the tall grass — monsters love it.', 'Roads are safe. Monsters rarely cross a well-trodden path.'],
     ['When I was young I blitzed everything. Now my knees blitz me.', 'Bosses have tactics. Read them before you charge in.'],
@@ -575,7 +823,7 @@
     }
     set(m, 7, 11, K.FLOOR);
     m.warps[key(7, 11)] = fromWorld ? { to: 'world', x: +wx, y: +wy + 1, dir: 'down' } : { to: `town:${ri}`, exitFrom: kindRaw };
-    if (fromWorld) m.name = `${D.REGIONS[ri].name} · House`;
+    if (fromWorld) m.name = `${D.REGIONS[ri].name} · ${def.title}`;
     for (const [k, x, y, block = 1, wall = 0] of def.furniture) {
       if (k.startsWith('npc_')) { m.npcs.push({ id: `${id}pet`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'The cat ignores you magnificently.' : 'Woof! *tail wag*'], wander: 2, animal: true }); continue; }
       m.objs.push({ x, y, key: k, scale: 1, block: !!block && !wall, wall: !!wall, light: LIGHT_KEYS[k], flat: k === 'f_rug' });
@@ -615,5 +863,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, REGION_IDS, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key };
+  root.AVWorld = { K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, REGION_IDS, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);
