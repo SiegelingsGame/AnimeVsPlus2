@@ -148,7 +148,7 @@
   }
 
   function createScreen() {
-    const st = { mode: 'card', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', card: null, uf: 'All', q: '' };
+    const st = { mode: 'card', step: 'uni', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', card: null, uf: 'All', q: '' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN').sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
@@ -167,52 +167,51 @@
         <p class="muted small">Signature moves unlock as you level (Special Lv ${D.SLOT_UNLOCK.special}, Enhancer Lv ${D.SLOT_UNLOCK.enhancer}, Ultimate Lv ${D.SLOT_UNLOCK.ultimate}); the stats follow this card's HP/ATK/DEF profile.</p>
       </div>`;
     }
+    function customPanel() {
+      const T = traitOf(st.universe), C = CLASSES[st.cls], El = ELEMENTS[st.element], En = ENHANCERS[st.enh];
+      return `<div class="panel" style="${elc(st.element)};border-left:4px solid var(--elc)">
+        <h3>${esc(st.name.trim() || 'Your fighter')}</h3>
+        <div class="row" style="gap:4px">${clsTag(st.cls)}${elTag(st.element)}${uniTag(st.universe)}</div>
+        <div class="small" style="margin-top:8px"><b>✴️ ${esc(st.universe)}:</b> ${T ? `<b>${esc(T.name)}</b> — ${esc(T.desc)}` : '<span class="muted">no trait</span>'}</div>
+        <div class="small" style="margin-top:6px"><b>${C.emoji} ${st.cls}:</b> ${esc(C.desc)}</div>
+        <div class="small" style="margin-top:6px"><b>${El.emoji} ${st.element}:</b> ${esc(El.desc)} <span class="muted">Weak: ${El.weak.map(w => ELEMENTS[w].emoji).join(' ')} · Resists: ${El.resist.map(w => ELEMENTS[w].emoji).join(' ')}</span></div>
+        <div class="small" style="margin-top:6px"><b>${En.emoji} ${st.enh} enhancer</b> <span class="muted">(Lv ${D.SLOT_UNLOCK.enhancer})</span>: ${esc(En.desc)}</div>
+      </div>`;
+    }
+    function chips() {
+      if (st.step === 'uni') return unis.map(u => `<button class="chip ${st.universe === u ? 'sel' : ''}" data-uni="${esc(u)}" title="${esc(traitDesc(u))}">✴️ ${esc(u)}${traitOf(u) ? '' : ' <span class="muted">·</span>'}</button>`).join('');
+      if (st.step === 'cls') return Object.entries(CLASSES).map(([k, c]) => `<button class="chip ${st.cls === k ? 'sel' : ''}" data-cls="${k}" title="${esc(c.desc)}">${c.emoji} ${k}</button>`).join('');
+      if (st.step === 'el') return D.PLAYABLE_ELEMENTS.map(k => `<button class="chip ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}</button>`).join('');
+      return D.COMMON_ENHANCERS.map(k => `<button class="chip ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}">${ENHANCERS[k].emoji} ${k}</button>`).join('');
+    }
     function render() {
       const sc = st.mode === 'card' ? E.charStats({ level: 1, cls: st.card.c, statMul: null, spd: st.card.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, st.card); return ch; })() }) : D.baseStats(1, st.cls);
       const q = st.q.trim().toLowerCase();
-      const list = presets.filter(c => (st.uf === 'All' || c.u === st.uf) && (!q || c.n.toLowerCase().includes(q))).slice(0, 90);
+      const list = presets.filter(c => (st.uf === 'All' || c.u === st.uf) && (!q || c.n.toLowerCase().includes(q))).slice(0, 120);
+      const steps = [['uni', '✴️ Universe'], ['cls', '🎭 Class'], ['el', '🌈 Element'], ['enh', '🧪 Enhancer']];
       $app.innerHTML = `
-        <div class="wrap">
-          <h1>Create your fighter</h1>
-          <div class="row" style="margin-bottom:12px"><button class="btn ${st.mode === 'card' ? 'sel' : ''}" data-mode="card">🃏 Start from a card preset</button><button class="btn ${st.mode === 'custom' ? 'sel' : ''}" data-mode="custom">🛠️ Build a custom fighter</button></div>
-          <div class="panel" style="margin-bottom:12px">
-            <h3>Name</h3>
-            <input class="name-input" id="nm" maxlength="24" placeholder="${st.mode === 'card' ? esc(st.card.n) : 'Enter a name'}" value="${esc(st.name)}">
+        <div class="create">
+          <div class="create-head">
+            <h1>Create your fighter</h1>
+            <div class="seg"><button class="btn ${st.mode === 'card' ? 'sel' : ''}" data-mode="card">🃏 Card preset</button><button class="btn ${st.mode === 'custom' ? 'sel' : ''}" data-mode="custom">🛠️ Custom</button></div>
+            <input class="name-input" id="nm" maxlength="24" placeholder="${st.mode === 'card' ? esc(st.card.n) : 'Name your fighter'}" value="${esc(st.name)}">
           </div>
-          ${st.mode === 'card' ? `
-          <div class="grid g2" style="margin-bottom:12px">
-            <div class="panel">
-              <h3>Card presets</h3>
-              <p class="muted small">Every card from the ANIME VS+ database. Your fighter inherits its class, universe trait, affinities and signature moves.</p>
-              <div class="row" style="margin-bottom:8px"><select id="uf" class="name-input" style="max-width:220px">${['All', ...unis].map(u => `<option ${st.uf === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
-                <input id="q" class="name-input" style="max-width:200px" placeholder="Search…" value="${esc(st.q)}"></div>
-              <div class="movelist cardlist">${list.map(c => `<button class="btn mv ${st.card === c ? 'sel' : ''}" data-card="${esc(c.n)}" style="width:100%;${elc(E.cardElement(c))}">${CLASSES[c.c].emoji} <b>${esc(c.n)}</b> <span class="muted small">T${c.t} · ${esc(c.u)}</span><span class="spacer"></span>${ELEMENTS[E.cardElement(c)].emoji}</button>`).join('') || '<div class="muted small">No cards match.</div>'}</div>
+          <div class="create-main">
+            ${st.mode === 'card' ? `
+            <div class="panel cpick">
+              <div class="filters"><select id="uf" class="name-input">${['All', ...unis].map(u => `<option ${st.uf === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+                <input id="q" class="name-input" placeholder="Search cards…" value="${esc(st.q)}"></div>
+              <div class="movelist cardlist scroll">${list.map(c => `<button class="btn mv ${st.card === c ? 'sel' : ''}" data-card="${esc(c.n)}" style="${elc(E.cardElement(c))}">${CLASSES[c.c].emoji} <b>${esc(c.n)}</b> <span class="muted small">T${c.t} · ${esc(c.u)}</span><span class="spacer"></span>${ELEMENTS[E.cardElement(c)].emoji}</button>`).join('') || '<div class="muted small">No cards match.</div>'}</div>
             </div>
-            <div>${cardPanel(st.card)}</div>
-          </div>` : `
-          <div class="panel" style="margin-bottom:12px">
-            <h3>Universe</h3>
-            <p class="muted small">Your universe grants its trait in every battle. Gear from your own universe is easier to find.</p>
-            <div class="grid g3">${unis.map(u => { const T = traitOf(u); return `<button class="btn pick ${st.universe === u ? 'sel' : ''}" data-uni="${esc(u)}"><b>✴️ ${esc(u)}</b><p>${T ? `<b>${esc(T.name)}</b> — ${esc(T.desc)}` : 'No trait.'}</p></button>`; }).join('')}</div>
+            <div class="cdetail scroll">${cardPanel(st.card)}</div>` : `
+            <div class="panel cpick">
+              <div class="seg steps">${steps.map(([k, l]) => `<button class="btn ${st.step === k ? 'sel' : ''}" data-step="${k}">${l}</button>`).join('')}</div>
+              <div class="chips scroll">${chips()}</div>
+            </div>
+            <div class="cdetail scroll">${customPanel()}</div>`}
           </div>
-          <div class="panel" style="margin-bottom:12px">
-            <h3>Class</h3>
-            <div class="grid g3">${Object.entries(CLASSES).map(([k, c]) => `
-              <button class="btn pick ${st.cls === k ? 'sel' : ''}" data-cls="${k}"><span class="em">${c.emoji}</span><b>${k}</b><p>${esc(c.desc)}</p></button>`).join('')}</div>
-          </div>
-          <div class="panel" style="margin-bottom:12px">
-            <h3>Element</h3>
-            <p class="muted small">Your element decides the moves you learn as you level (drawn from the database's arms), plus your weaknesses and resistances.</p>
-            <div class="grid g3">${D.PLAYABLE_ELEMENTS.map(k => { const e = ELEMENTS[k]; return `
-              <button class="btn pick ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)};border-left:4px solid var(--elc)"><b>${e.emoji} ${k}</b><p>${esc(e.desc)}</p>
-              <p>Weak: ${e.weak.map(w => ELEMENTS[w].emoji).join(' ')} · Resists: ${e.resist.map(w => ELEMENTS[w].emoji).join(' ')}</p></button>`; }).join('')}</div>
-          </div>
-          <div class="panel" style="margin-bottom:12px">
-            <h3>Enhancer style <span class="muted small">(unlocks at Lv ${D.SLOT_UNLOCK.enhancer})</span></h3>
-            <div class="grid g4">${D.COMMON_ENHANCERS.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}"><b>${ENHANCERS[k].emoji} ${k}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>
-          </div>`}
-          <div class="panel row">
-            <div>${st.mode === 'card' ? `${clsTag(st.card.c)} ${elTag(E.cardElement(st.card))} ${uniTag(st.card.u)}` : `${clsTag(st.cls)} ${elTag(st.element)} ${uniTag(st.universe)}`} <span class="muted small">HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd} · Gear: Starter · Stock · Chick</span></div>
+          <div class="create-foot">
+            <div class="ftags">${st.mode === 'card' ? `${clsTag(st.card.c)} ${elTag(E.cardElement(st.card))} ${uniTag(st.card.u)}` : `${clsTag(st.cls)} ${elTag(st.element)} ${uniTag(st.universe)}`} <span class="muted small">HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</span></div>
             <span class="spacer"></span>
             <button class="btn ghost" id="back">Back</button>
             <button class="btn primary" id="go">Begin Adventure</button>
@@ -224,7 +223,9 @@
       on('[data-card]', 'click', b => { st.card = presets.find(c => c.n === b.dataset.card); render(); });
       on('#uf', 'change', b => { st.uf = b.value; render(); });
       const qi = document.getElementById('q');
-      if (qi) qi.addEventListener('change', () => { st.q = qi.value; render(); });
+      if (qi) qi.addEventListener('input', () => { st.q = qi.value; render(); const q2 = document.getElementById('q'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); });
+      on('[data-step]', 'click', b => { st.step = b.dataset.step; render(); });
+      const sel = $app.querySelector('.cardlist .sel, .chips .sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
       on('[data-uni]', 'click', b => { st.universe = b.dataset.uni; render(); });
       on('[data-cls]', 'click', b => { st.cls = b.dataset.cls; render(); });
       on('[data-el]', 'click', b => { st.element = b.dataset.el; render(); });
@@ -1127,12 +1128,11 @@
       <div class="topbar">
         <span class="brand">${esc(BT.enc.title)}</span>
         <span class="tag" id="roundtag"></span>
-        <span class="spacer"></span>
-        <button class="btn" id="auto" title="Let the AI play your party">🤖 Auto</button>
+        <button class="btn" id="auto" title="Let the AI play your party">🤖<span class="lbl"> Auto</span></button>
         <button class="btn" id="spd" title="Battle speed">⏩</button>
-        ${BT.enc.flee ? '<button class="btn ghost" id="flee">🏃 Flee</button>' : '<button class="btn ghost" id="flee">🏳️ Retreat</button>'}
+        ${BT.enc.flee ? '<button class="btn ghost" id="flee" title="Flee">🏃<span class="lbl"> Flee</span></button>' : '<button class="btn ghost" id="flee" title="Retreat">🏳️<span class="lbl"> Retreat</span></button>'}
       </div>
-      <div class="stage-wrap"><canvas id="arena" class="arena"></canvas></div>
+      <div class="stage-wrap fit"><canvas id="arena" class="arena"></canvas></div>
       <div class="field">
         <div class="side" id="side-party"></div>
         <div class="side" id="side-enemy"></div>
@@ -1165,10 +1165,10 @@
     const B = BT.B;
     BT.scene.consume();
     BT.scene.setTargets(targetUids());
-    document.getElementById('roundtag').textContent = `Round ${B.round} · Turn ${B.turn}`;
+    document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
     document.getElementById('auto').classList.toggle('sel', !!S.settings.auto);
     document.getElementById('spd').textContent = `⏩ x${S.settings.speed}`;
-    document.getElementById('side-party').innerHTML = `<h3>Your Party</h3>${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
+    document.getElementById('side-party').innerHTML = `<h3>Party</h3>${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
     document.getElementById('side-enemy').innerHTML = `<h3>Enemies</h3>${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
     document.getElementById('actions').innerHTML = actionsHtml(B);
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');

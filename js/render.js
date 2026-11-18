@@ -108,7 +108,16 @@
     const S = { canvas, low, lctx, ctx, w, h, scale: 1, dpr: 1 };
     S.resize = () => {
       const dpr = Math.min(2, root.devicePixelRatio || 1);
-      const cw = canvas.clientWidth || canvas.parentElement.clientWidth || w;
+      const p = canvas.parentElement;
+      let cw;
+      if (p && p.classList.contains('fit')) {
+        // Fit inside the parent box (one-screen layouts): as big as possible, aspect kept.
+        const cs = root.getComputedStyle(p);
+        const pw = (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || w;
+        const ph = (p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) || h;
+        cw = Math.max(80, Math.floor(Math.min(pw, ph * w / h)));
+        canvas.style.width = cw + 'px';
+      } else cw = canvas.clientWidth || (p && p.clientWidth) || w;
       const ch = Math.round(cw * h / w);
       canvas.style.height = ch + 'px';
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
@@ -196,6 +205,8 @@
       canvas.addEventListener('click', this._click);
       canvas.addEventListener('mousemove', this._move);
       root.addEventListener('resize', this._resize);
+      // One-screen battle layout: the arena box changes size as unit cards and actions re-render.
+      if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
       onReady(() => this.loop());
     }
     iso(x, y, h = 0) { return { x: this.ox + (x - y) * TW / 2, y: this.oy + (x + y) * TH / 2 - h * STEP }; }
@@ -361,6 +372,7 @@
       this.S.canvas.removeEventListener('click', this._click);
       this.S.canvas.removeEventListener('mousemove', this._move);
       root.removeEventListener('resize', this._resize);
+      if (this._ro) this._ro.disconnect();
     }
   }
 
