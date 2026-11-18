@@ -128,6 +128,26 @@
 
   function slotUnlocked(ch, slot) { return ch.level >= D.SLOT_UNLOCK[slot]; }
 
+  /** Fill slots newly available to characters created before the unlock levels changed. */
+  function ensureUnlockedMoves(ch) {
+    ch.moves = ch.moves || [];
+    ch.equipped = ch.equipped || {};
+    const learned = [];
+    for (const slot of D.SLOT_ORDER) {
+      if (!slotUnlocked(ch, slot)) continue;
+      let moves = ch.moves.filter(m => m.slot === slot);
+      if (!moves.length) {
+        const mv = cardMove(ch, slot, D.SLOT_UNLOCK[slot]) || (slot === 'enhancer'
+          ? generateEnhancer(ch._preferredEnhancer || pick(D.COMMON_ENHANCERS), D.SLOT_UNLOCK[slot], ch.moves)
+          : generateAttackMove(slot, ch.element, D.SLOT_UNLOCK[slot], ch.moves, ch.universe));
+        learned.push(learnMove(ch, mv, true));
+        moves = [mv];
+      }
+      if (!moves.some(m => m.id === ch.equipped[slot])) ch.equipped[slot] = moves[0].id;
+    }
+    return learned;
+  }
+
   /** Level up; returns array of learned moves. */
   function levelUp(ch, silent) {
     ch.level += 1;
@@ -325,6 +345,7 @@
   /** Helpers given to trait hooks. */
   const H = {
     log: (B, t, c) => log(B, t, c), heal: (B, u, a) => heal(B, u, a), dealRaw: (B, s, t, a, k) => dealRaw(B, s, t, a, k),
+    trait: (B, u, name) => anim(B, { type: 'trait', actor: u.uid, name }),
     foesOf: (B, u) => foesOf(B, u), alliesOf: (B, u) => alliesOf(B, u), fmt: n => fmt(n),
     kill: (B, t) => { t.hp = 0; t._final = true; handleDeath(B, t); },
     strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
@@ -350,10 +371,14 @@
       }
       if (e.mechanics.includes('DAMAGE_CHECK')) e.dmgCheck = { start: 0, turns: 0, need: 0 };
     }
+    let traitIntro = 0;
     for (const u of B.units) {
       u.tr.base = { atk: u.atk, def: u.def };
       const T = trait(u);
-      if (T && !u.dead) log(B, `✴️ ${u.name} · ${u.universe} trait: ${T.name}`, 'trait');
+      if (T && !u.dead) {
+        log(B, `✴️ ${u.name} · ${u.universe} trait: ${T.name}`, 'trait');
+        anim(B, { type: 'trait', actor: u.uid, name: T.name, delay: traitIntro++ * 350 });
+      }
       hook(B, 'battleStart', u);
     }
     return B;
@@ -596,7 +621,7 @@
     if (entry.target === 'self') target = u;
 
     const mv = u.moves[action];
-    anim(B, { type: action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, enh: mv && mv.type ? mv.type : null, side: entry.target });
+    if (action !== 'summon') anim(B, { type: action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, enh: mv && mv.type ? mv.type : null, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
     if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target);
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
@@ -621,7 +646,7 @@
     if (!free) u.summonUses--;
     const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
     const sc = gearScale(u);
-    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: summonTarget(s) });
+    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: summonTarget(s), name: s.ability || s.name });
     if (PROT.includes(s.type)) {
       if (s.type === 'SHIELD') { const v = Math.round(s.power * sc * 2 * boost); u.shield += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${fmt(v)} Shield for ${u.name}.`, 'summon'); }
       if (s.type === 'BARRIER') { const v = u.cls === 'SUMMONER' ? 2 : 1; u.barrier += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Barrier.`, 'summon'); }
@@ -793,7 +818,7 @@
       return;
     }
     if (t.weak.includes(el) || t.tr.exposed) { dmg = Math.round(dmg * 1.6); tag = ` (${t.weak.includes(el) ? el.toLowerCase() : 'exposed'} weakness!)`; }
-    else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; }
+    else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); }
 
     // --- protections ---
     const r2 = hook(B, 'dmgIn', t, { dmg, el, crit, u });
@@ -1056,7 +1081,7 @@
   root.AVEngine = {
     rand, randInt, pick, newId, fmt,
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
-    slotUnlocked, charStats, equippedMove, moveApAt,
+    slotUnlocked, ensureUnlockedMoves, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, aiChoose, alive, foesOf, alliesOf, byUid, canResolve,
   };

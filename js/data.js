@@ -14,7 +14,8 @@
   const RESOLVE_STAMINA = 60;
 
   // Level at which each move slot unlocks.
-  const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 5, ultimate: 7 };
+  const SLOT_UNLOCK = { basic: 1, special: 2, enhancer: 3, ultimate: 4 };
+  const TRAIN_UNLOCK = 5;
   const SLOT_ORDER = ['basic', 'special', 'ultimate', 'enhancer'];
   const SLOT_LABEL = { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' };
 
@@ -303,7 +304,7 @@
 
   const NAMES = {
     COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
-    SLOT_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS,
   };

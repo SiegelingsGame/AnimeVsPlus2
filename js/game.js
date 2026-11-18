@@ -89,7 +89,7 @@
 
   function newState(hero) {
     return {
-      v: 3, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 5, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: { speed: 1, auto: false },
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
@@ -114,8 +114,9 @@
     for (const c of st.roster) {
       if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';
       if (!c.gear) c.gear = { ...STARTER_GEAR };
+      E.ensureUnlockedMoves(c);
     }
-    if (st.v < 4) st.v = 4;
+    if (st.v < 5) st.v = 5;
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -338,7 +339,7 @@
         S = newState(hero); save();
         const T = traitOf(hero.universe);
         modal(`<h2>Welcome, ${esc(name)}!</h2>
-          <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots, and slowly learn new moves.</p>
+          <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots. Train and change moves from Lv ${D.TRAIN_UNLOCK}.</p>
           ${T ? `<p>✴️ <b>${esc(hero.universe)}</b> trait — <b>${esc(T.name)}</b>: <span class="muted">${esc(T.desc)}</span></p>` : ''}
           <p class="muted">You carry the <b>Starter</b> title, the <b>Stock</b> arm and a <b>Chick</b> summon. Find better gear from enemies, the Abyss Tower and the Crown Rifts (both at any Guild Hall) and equip it from Menu → Gear.</p>
           <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds.</p>
@@ -448,7 +449,7 @@
           <div class="panel" style="margin-bottom:12px"><h3>${label} <span class="muted small">(${S.gear[k].length})</span></h3><p class="muted small">${help}</p>
             <div class="movelist gearlist">${S.gear[k].map(n => { const r = find(n); if (!r) return ''; const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
               return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
-                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move">Teach</button>` : ''}
+                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
                 ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('')}</div></div>`).join('')}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('gear'); }, t);
@@ -458,7 +459,9 @@
       g[slot] = n; hub('gear');
     }, t);
     on('[data-teach-arm]', 'click', b => {
+      if (c.level < D.TRAIN_UNLOCK) return toast(`Move training unlocks at Lv ${D.TRAIN_UNLOCK}.`);
       const a = E.findArm(b.dataset.teachArm);
+      if (!a || !E.slotUnlocked(c, a.k.toLowerCase()) || c.moves.some(m => m.name === a.n)) return;
       const m = E.moveFromArm(a, c.level);
       E.learnMove(c, m, false);
       toast(`${esc(c.name)} learned <b>${esc(a.n)}</b> (${D.SLOT_LABEL[m.slot]}). Equip it in the Moves tab.`);
@@ -476,23 +479,25 @@
         <div>${charCard(c)}</div>
         <div class="panel">
           <h3>Learned moves (${c.moves.length})</h3>
-          <p class="muted small">Equip one move per slot. Moves grow stronger as the fighter levels.</p>
+          <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Your signature moves equip automatically. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : 'Equip one move per slot. Moves grow stronger as the fighter levels.'}</p>
           ${D.SLOT_ORDER.map(slot => {
             const list = c.moves.filter(m => m.slot === slot);
             const unlocked = E.slotUnlocked(c, slot);
             return `<h3 style="font-size:17px;margin-top:10px">${D.SLOT_LABEL[slot]} <span class="muted small">${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}</span></h3>
-              <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
+              <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
           }).join('')}
         </div>
       </div>
       <div class="panel" style="margin-top:12px">
         <h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} — any element works, but the slot must be unlocked.</p>
-        <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
+        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK} — any element works once its slot is unlocked.</p>
+        <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
-    on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); c.equipped[m.slot] = m.id; hub('moves'); }, t);
+    on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); if (c.level < D.TRAIN_UNLOCK || !m || !E.slotUnlocked(c, m.slot)) return; c.equipped[m.slot] = m.id; hub('moves'); }, t);
     on('[data-teach]', 'click', b => {
+      const scroll = S.scrolls[+b.dataset.teach];
+      if (c.level < D.TRAIN_UNLOCK || !scroll || !E.slotUnlocked(c, scroll.slot)) return;
       const m = S.scrolls.splice(+b.dataset.teach, 1)[0];
       const copy = { ...m, id: E.newId('m') };
       E.learnMove(c, copy, false);
@@ -514,7 +519,7 @@
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)} <span class="muted small">Lv ${x.level}</span></button>`).join('')}</div>
       <div class="panel">
         <h3>🏯 The Dojo</h3>
-        <p class="muted">Spend gold to train <b>${esc(c.name)}</b> in a new move. Training in your own element is cheaper.</p>
+        <p class="muted">${c.level < D.TRAIN_UNLOCK ? `Move training unlocks at Lv ${D.TRAIN_UNLOCK} for ${esc(c.name)}.` : `Spend gold to train <b>${esc(c.name)}</b> in a new move. Training in your own element is cheaper.`}</p>
         <h3 style="font-size:17px">Slot</h3>
         <div class="row">${D.SLOT_ORDER.map(s => `<button class="btn ${st.slot === s ? 'sel' : ''}" data-slot="${s}" ${E.slotUnlocked(c, s) ? '' : 'disabled'}>${D.SLOT_LABEL[s]} · ${COST[s]} ST${E.slotUnlocked(c, s) ? '' : ` 🔒${D.SLOT_UNLOCK[s]}`}</button>`).join('')}</div>
         ${st.slot === 'enhancer' ? `
@@ -524,13 +529,14 @@
           <div class="row">${D.PLAYABLE_ELEMENTS.map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
           <p class="muted small">${esc(ELEMENTS[st.element].desc)}</p>`}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><span class="gold">Cost: 🪙 ${cost}</span>
-          <button class="btn primary" id="train" ${S.gold >= cost ? '' : 'disabled'}>Train</button></div>
+          <button class="btn primary" id="train" ${c.level >= D.TRAIN_UNLOCK && S.gold >= cost ? '' : 'disabled'}>Train</button></div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
     on('[data-slot]', 'click', b => { st.slot = b.dataset.slot; hub('dojo'); }, t);
     on('[data-el]', 'click', b => { st.element = b.dataset.el; hub('dojo'); }, t);
     on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; hub('dojo'); }, t);
     on('#train', 'click', () => {
+      if (c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, st.slot) || S.gold < cost) return;
       S.gold -= cost;
       const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves, c.universe);
       E.learnMove(c, m, false);
@@ -1061,17 +1067,18 @@
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false };
     buildBattleLayout();
     renderBattle();
-    setTimeout(loop, 700);
+    BT.timer = setTimeout(loop, actionDelay(700));
   }
 
   const delay = ms => ms / (S.settings.speed || 1);
+  const actionDelay = ms => Math.max(delay(ms), (BT?.scene?.remainingActionMs?.() || 0) + 100);
   function loop() {
     if (!BT || BT.ended) return;
     const B = BT.B;
     if (B.over) return endBattle();
     const r = E.nextTurn(B);
     renderBattle();
-    if (B.over) return setTimeout(endBattle, delay(1200));
+    if (B.over) return setTimeout(endBattle, actionDelay(1200));
     if (r.skipped) return (BT.timer = setTimeout(loop, delay(900)));
     const u = r.unit;
     if (u.side === 'enemy' || S.settings.auto) {
@@ -1083,8 +1090,8 @@
         if (!res.ok) E.act(B, u, 'block');
         renderBattle();
         // Summons are free actions: the same fighter acts again.
-        if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, delay(800)); return; }
-        BT.timer = setTimeout(loop, delay(1000));
+        if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, actionDelay(800)); return; }
+        BT.timer = setTimeout(loop, actionDelay(1000));
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
       BT.waiting = true; BT.pending = null;
@@ -1094,13 +1101,13 @@
 
   function aiAgain(u) {
     const B = BT.B;
-    if (B.over) return setTimeout(endBattle, delay(1000));
+    if (B.over) return setTimeout(endBattle, actionDelay(1000));
     if (u.side === 'party' && !S.settings.auto) { BT.waiting = true; BT.pending = null; return renderBattle(); }
     let c = E.aiChoose(B, u);
     if (c.action === 'summon') c = { action: 'basic', target: (E.foesOf(B, u)[0] || {}).uid };
     if (!E.act(B, u, c.action, c.target).ok) E.act(B, u, 'block');
     renderBattle();
-    BT.timer = setTimeout(loop, delay(1000));
+    BT.timer = setTimeout(loop, actionDelay(1000));
   }
   function chooseAction(action) {
     const B = BT.B; const u = E.byUid(B, B.current);
@@ -1120,11 +1127,15 @@
     const res = E.act(B, u, action, target);
     if (!res.ok) return toast(res.msg);
     BT.pending = null;
-    if (res.keepTurn) { BT.waiting = true; renderBattle(); return; }
-    if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, delay(1200)); return; }
+    if (res.keepTurn) {
+      BT.waiting = false; renderBattle();
+      BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; renderBattle(); } }, actionDelay(800));
+      return;
+    }
+    if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, actionDelay(1200)); return; }
     BT.waiting = false;
     renderBattle();
-    BT.timer = setTimeout(loop, delay(1000));
+    BT.timer = setTimeout(loop, actionDelay(1000));
   }
 
   function unitHtml(B, u) {
@@ -1277,6 +1288,7 @@
   function renderBattle() {
     if (!BT || !document.getElementById('arena')) return;
     const B = BT.B;
+    BT.scene.setSpeed?.(S.settings.speed);
     BT.scene.consume();
     BT.scene.setTargets(targetUids());
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
@@ -1411,6 +1423,7 @@
     for (const l of levelUps) {
       lines.push(`<div class="panel" style="margin:6px 0;padding:10px"><b>⬆️ ${esc(l.c.name)} reached Lv ${l.c.level}!</b>
         ${D.SLOT_ORDER.filter(s => D.SLOT_UNLOCK[s] > l.c.level - l.levels && D.SLOT_UNLOCK[s] <= l.c.level).map(s => `<div class="small" style="color:var(--gold)">🔓 ${D.SLOT_LABEL[s]} slot unlocked!</div>`).join('')}
+        ${l.c.level - l.levels < D.TRAIN_UNLOCK && l.c.level >= D.TRAIN_UNLOCK ? `<div class="small" style="color:var(--gold)">🔓 Move training and changes unlocked!</div>` : ''}
         ${l.learned.length ? `<div class="small muted">New moves:</div><div class="movelist">${l.learned.map(m => moveLine(m, l.c.level)).join('')}</div>` : ''}</div>`);
     }
     if (drops.length) lines.push(`<div class="small muted" style="margin-top:6px">📜 Scrolls found (teach them in the Moves tab):</div><div class="movelist">${drops.map(m => moveLine(m)).join('')}</div>`);

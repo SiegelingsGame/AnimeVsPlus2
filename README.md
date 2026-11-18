@@ -88,7 +88,7 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
 
-- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 3, Enhancer at Lv 5, Ultimate at Lv 7). Or build a **custom fighter** and pick a universe.
+- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4). Or build a **custom fighter** and pick a universe.
 - **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups, the Dojo and scrolls draw from arms of your element (favoring your universe). The enhancer is the 4th move.
 - **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes the next hit after focusing, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
 - **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action once per focus: damage, protection or an enhancer). Everyone starts with Starter / Stock / Chick.
@@ -151,12 +151,12 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 
 ## Progression
 
-- **Move slots unlock by level:** Basic at Lv 1, Special at Lv 3, Enhancer at Lv 5, Ultimate at Lv 7.
-- **Slowly gaining moves:** you get a guaranteed move whenever a slot unlocks, then a new move every other level. You can also learn moves from **scrolls** dropped by enemies (any element) and train them at the **Dojo** for gold.
+- **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
+- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** dropped by enemies (any element), teach attack arms, and train new moves at the **Dojo** for gold. After the slot unlocks, you also gain a new move every other level.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
-- The battle screen has **Auto** and **speed** toggles.
+- The battle screen has **Auto** and **speed** toggles. At normal speed, move names appear over the acting fighter; trait activations get their own cue. Camera shots blend between viewpoints, and attack pacing follows the fighter's SPD.
 
 ## Project layout
 

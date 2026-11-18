@@ -247,7 +247,12 @@
   function run(B, hook, u, x, H) {
     let out = x;
     const T = TRAITS[u.universe];
-    if (T && typeof T[hook] === 'function') { const r = T[hook](B, u, H, out); if (hook === 'dmgIn' || hook === 'dmgOut' || hook === 'attackAp') out = r; else if (r !== undefined) out = r; }
+    if (T && typeof T[hook] === 'function') {
+      const before = B.log.length;
+      const r = T[hook](B, u, H, out);
+      if (B.log.length > before) H.trait(B, u, T.name);
+      if (hook === 'dmgIn' || hook === 'dmgOut' || hook === 'attackAp') out = r; else if (r !== undefined) out = r;
+    }
     if (hook === 'turnStart' && u.title) {
       for (const [ab, p] of u.title.a) if (TITLE_FX[ab]) TITLE_FX[ab](B, u, p || 10, H);
       if (titleHas(u, 'DIVINITY') && u.hp < u.maxHp * 0.3) H.heal(B, u, u.maxHp * 0.05);
