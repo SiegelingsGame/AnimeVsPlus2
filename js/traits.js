@@ -1,0 +1,259 @@
+/* ANIME VS+ Adventure — universe traits and title passives.
+ * Trait rules come from the Discord version (unique_traits.py + crown_utilities trait lists),
+ * rescaled for this game's numbers. The engine calls run(B, hook, unit, value, H) at these hooks:
+ *   battleStart, turnStart, focus, oppFocus, block, blitz, resolve, summon,
+ *   attackAp (value = AP, return new AP), dmgOut / dmgIn (value = {dmg, el, crit, t|u}, return dmg),
+ *   afterHit (value = {t, dealt, el}), miss (return true to turn a miss into a crit), death (return true to prevent).
+ */
+(function (root) {
+  'use strict';
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const lvlScale = u => 1 + u.level / 12; // keeps flat numbers meaningful as fighters level up
+
+  const TRAITS = {
+    'My Hero Academia': {
+      name: 'Quirk Awakening · Plus Ultra',
+      desc: 'Store AP every turn and every Block. On Resolve, gain the stored AP × focus count — but lose some AP each turn afterwards.',
+      turnStart(B, u, H) { u.tr.store = (u.tr.store || 0) + Math.round(6 * u.tier * lvlScale(u)); if (u.resolved && u.apBuff > 0) u.apBuff = Math.max(0, u.apBuff - Math.round(3 * u.tier)); },
+      block(B, u, H) { u.tr.store = (u.tr.store || 0) + Math.round(4 * u.tier * lvlScale(u)); },
+      resolve(B, u, H) { const g = Math.round((u.tr.store || 0) * Math.max(1, u.focusCount) * 0.5); u.apBuff += g; u.tr.store = 0; H.log(B, `💥 PLUS ULTRA! ${u.name} unleashes ${g} stored AP.`, 'resolve'); },
+    },
+    'League Of Legends': {
+      name: 'Turret Shot · Pentakill',
+      desc: 'On Focus, a turret shot hits a foe. On Resolve, Pentakill deals heavy damage scaled by focus count.',
+      focus(B, u, H) { const t = pick(H.foesOf(B, u)); if (!t) return; const d = Math.round((20 * u.tier + B.round * 6) * lvlScale(u)); H.dealRaw(B, u, t, d, 'turret'); H.log(B, `🏰 Turret Shot hits ${t.name} for ${H.fmt(d)}.`, 'eff'); },
+      resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; const d = Math.round(40 * u.tier * Math.max(1, u.focusCount) * lvlScale(u)); H.dealRaw(B, u, t, d, 'crit'); H.log(B, `🏆 PENTAKILL! ${t.name} takes ${H.fmt(d)}.`, 'crit'); },
+    },
+    'Pokemon': {
+      name: 'Evolution · Mega · Gigantamax',
+      desc: 'On Resolve, DEF doubles. After round 8 Mega-evolve (+HP); after round 15 Gigantamax (+more HP).',
+      resolve(B, u, H) { u.def *= 2; H.log(B, `✨ ${u.name} evolves! DEF doubled.`, 'resolve'); },
+      turnStart(B, u, H) {
+        if (B.round > 8 && !u.tr.mega) { u.tr.mega = 1; const g = 100 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🧬 ${u.name} Mega Evolves! +${g} HP`, 'resolve'); }
+        if (B.round > 15 && !u.tr.giga) { u.tr.giga = 1; const g = 200 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🌋 ${u.name} Gigantamaxes! +${g} HP`, 'resolve'); }
+      },
+    },
+    'Digimon': {
+      name: 'Digivolve · Mega Digivolution',
+      desc: 'On Resolve gain 50% ATK & DEF. Resolve within the first 3 rounds to Mega Digivolve instead: double ATK & DEF and extra HP.',
+      resolve(B, u, H) {
+        if (B.round <= 3) { u.atk *= 2; u.def *= 2; const g = 100 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🦖 MEGA DIGIVOLUTION! ${u.name} doubles ATK & DEF.`, 'resolve'); }
+        else { u.atk = Math.round(u.atk * 1.5); u.def = Math.round(u.def * 1.5); H.log(B, `🦖 ${u.name} digivolves! +50% ATK & DEF.`, 'resolve'); }
+      },
+    },
+    'Naruto': {
+      name: 'Substitution · Hashirama Cells · Chakra Control',
+      desc: 'After focusing, the next hit is replaced by a log (stored as Hashirama Cells, which heal on Resolve). Attacks made above 100 ST deal 60% more damage.',
+      focus(B, u) { u.tr.sub = true; },
+      dmgIn(B, u, H, x) { if (u.tr.sub && x.dmg > 0) { u.tr.sub = false; u.tr.cells = (u.tr.cells || 0) + x.dmg; H.log(B, `🪵 Substitution! ${u.name} dodges with a log.`, 'prot'); return 0; } return x.dmg; },
+      dmgOut(B, u, H, x) { return x.staminaBefore > 100 ? x.dmg * 1.6 : x.dmg; },
+      resolve(B, u, H) { if (u.tr.cells) { const h = H.heal(B, u, u.tr.cells); H.log(B, `🌳 Hashirama Cells restore ${H.fmt(h)} HP.`, 'heal'); u.tr.cells = 0; } },
+    },
+    'Chainsawman': {
+      name: 'Fearful · Contracts · Devilization',
+      desc: 'FEAR costs you no HP. Every hit is a contract: part of the damage becomes ATK & DEF (up to 12 × level). Below 50% HP, Devilize (+HP, +AP). On death, revive for 3 turns.',
+      afterHit(B, u, H, x) { const o = Math.round(x.dealt * 0.1); u.tr.offering = (u.tr.offering || 0) + o; const room = Math.max(0, Math.round(u.level * 12) - (u.tr.contract || 0)); const g = Math.min(room, Math.round(o / 4)); u.tr.contract = (u.tr.contract || 0) + g; u.atk += g; u.def += g; },
+      turnStart(B, u, H) {
+        if (!u.tr.devil && u.hp < u.maxHp * 0.5) { u.tr.devil = 1; const o = Math.min(u.tr.offering || 100, u.baseMaxHp * 0.3); u.maxHp += Math.round(o); H.heal(B, u, o); u.apBuff += Math.round(o / 4); H.log(B, `😈 DEVILIZATION! ${u.name} transforms.`, 'resolve'); }
+        if (u.tr.doom != null) { u.tr.doom--; if (u.tr.doom <= 0) { H.log(B, `⛓️ ${u.name}'s contract expires.`, 'ko'); u.tr.doom = null; u.tr.revived = 2; H.kill(B, u); return 'skip'; } }
+      },
+      death(B, u, H) { if (u.tr.revived) return false; u.tr.revived = 1; u.hp = Math.round(u.maxHp * 0.2); u.tr.doom = 3; H.log(B, `🪚 ${u.name} refuses to die — 3 turns left!`, 'boss'); return true; },
+    },
+    'Bleach': {
+      name: 'Spiritual Pressure · Shikai',
+      desc: 'Blocking releases Spiritual Pressure, striking a foe with your Basic attack. On Resolve, gain ATK & DEF for every Blitz this battle.',
+      block(B, u, H) { const t = H.foesOf(B, u)[0]; if (t && u.moves.basic) { H.log(B, `🌀 Spiritual Pressure!`, 'eff'); H.strikeWith(B, u, t, u.moves.basic, u.moves.basic.ap); } },
+      resolve(B, u, H) { const g = Math.round((u.blitzCount || 0) * 15 * u.tier + 5 * u.tier); u.atk += g; u.def += g; H.log(B, `🗡️ Shikai! +${g} ATK & DEF`, 'resolve'); },
+    },
+    'Attack On Titan': {
+      name: 'Rally · Titan Mode',
+      desc: 'Blocking rallies you for HP. On Resolve, transform into a Titan for a large burst of HP.',
+      block(B, u, H) { const h = H.heal(B, u, Math.round(50 * u.tier * lvlScale(u))); if (h) H.log(B, `📯 Rally! ${u.name} recovers ${H.fmt(h)}.`, 'heal'); },
+      resolve(B, u, H) { const g = Math.round(100 * (u.focusCount + u.tier) * lvlScale(u)); u.maxHp += g; H.heal(B, u, g); H.log(B, `🦴 TITAN MODE! +${H.fmt(g)} HP`, 'resolve'); },
+    },
+    'Black Clover': {
+      name: 'Grimoire · Mana Zone',
+      desc: 'Focus restores you to 100 ST and boosts AP. Blocking refunds 50 ST and adds AP.',
+      focus(B, u, H) { u.stamina = 100; u.apBuff += u.level + 5; },
+      block(B, u, H) { u.stamina = Math.min(100, u.stamina + 50); u.apBuff += 5 * u.tier; H.log(B, `📖 Grimoire: +50 ST`, 'eff'); },
+    },
+    'Fate': {
+      name: 'Command Seal',
+      desc: 'On Resolve, immediately strike with your Ultimate at no stamina cost.',
+      resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (t && u.moves.ultimate) { H.log(B, `🔱 COMMAND SEAL!`, 'resolve'); H.strikeWith(B, u, t, u.moves.ultimate, u.moves.ultimate.ap + u.apBuff, { slot: 'ultimate' }); } },
+    },
+    'Demon Slayer': {
+      name: 'Total Concentration Breathing · Constant',
+      desc: 'At battle start, gain 20% of the strongest foe\'s HP. On Resolve, match any foe ATK/DEF that is higher than yours (otherwise gain AP).',
+      battleStart(B, u, H) { const f = H.foesOf(B, u).sort((a, b) => b.maxHp - a.maxHp)[0]; if (!f) return; const g = Math.round(f.maxHp * 0.2); u.maxHp += g; u.hp += g; H.log(B, `🌬️ ${u.name} breathes deep (+${H.fmt(g)} HP).`, 'eff'); },
+      resolve(B, u, H) { const f = H.foesOf(B, u); const ma = Math.max(...f.map(x => x.atk)), md = Math.max(...f.map(x => x.def)); let up = false; if (ma > u.atk) { u.atk = ma; up = true; } if (md > u.def) { u.def = md; up = true; } if (!up) u.apBuff += u.level; H.log(B, `🔥 Constant Concentration!`, 'resolve'); },
+    },
+    'God Of War': {
+      name: 'Blood Orb · Ascension',
+      desc: 'You can Resolve twice. First Resolve heals half your max HP; the second heals you fully.',
+      resolves: 2,
+      resolve(B, u, H) { if ((u.tr.res = (u.tr.res || 0) + 1) === 1) { H.heal(B, u, u.maxHp * 0.5); H.log(B, `🩸 Blood Orb!`, 'heal'); } else { H.heal(B, u, u.maxHp); H.log(B, `⚡ ASCENSION!`, 'resolve'); } },
+    },
+    '7ds': {
+      name: 'Increase Power Level · Power of Friendship',
+      desc: 'Whenever a foe focuses, gain 10% ATK & DEF and 60 ST.',
+      oppFocus(B, u, H) { u.atk = Math.round(u.atk * 1.1); u.def = Math.round(u.def * 1.1); u.stamina = Math.min(100, u.stamina + 60); H.log(B, `⬆️ ${u.name}'s power level rises!`, 'eff'); },
+    },
+    'One Punch Man': {
+      name: 'Heroes & Monsters',
+      desc: 'On Focus gain AP (Monstrosities gain double). When a foe focuses, gain HP and max HP.',
+      focus(B, u) { u.apBuff += Math.round((u.cls === 'MONSTROSITY' ? 10 : 5) * u.tier); },
+      oppFocus(B, u, H) { const g = Math.round((u.cls === 'MONSTROSITY' ? 25 : 50) * u.tier); u.maxHp += g; H.heal(B, u, g); },
+    },
+    'Solo Leveling': {
+      name: 'Ruler\'s Authority',
+      desc: 'On Focus, every foe loses DEF (grows with the round).',
+      focus(B, u, H) { for (const f of H.foesOf(B, u)) f.def = Math.max(25, f.def - Math.round(10 + B.round * u.tier)); H.log(B, `👑 Ruler's Authority crushes enemy defenses.`, 'eff'); },
+    },
+    'Souls': {
+      name: 'Combo Recognition · Second Phase',
+      desc: 'When a foe focuses, gain ATK. On Resolve: Basic hits like your Special and Special like your Ultimate. Below 40% HP, attacks add a Basic follow-up.',
+      oppFocus(B, u) { u.atk += 8 * u.tier + B.round; },
+      resolve(B, u, H) { if (u.moves.basic && u.moves.special) u.moves.basic = { ...u.moves.basic, ap: u.moves.special.ap }; if (u.moves.special && u.moves.ultimate) u.moves.special = { ...u.moves.special, ap: u.moves.ultimate.ap }; H.log(B, `🔥 SECOND PHASE!`, 'resolve'); },
+      afterHit(B, u, H, x) { if (!x.follow && u.hp < u.maxHp * 0.4 && u.moves.basic && !x.t.dead) { H.log(B, `⚔️ Phase 3 follow-up!`, 'eff'); H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap, { follow: true }); } },
+    },
+    'Death Note': {
+      name: 'Scheduled Death · Shinigami Eyes',
+      desc: 'Your first Focus after round 25 kills every non-boss foe (bosses lose half their HP). Blocking sacrifices HP to push the clock forward.',
+      focus(B, u, H) { if (B.round >= 25 && !u.tr.noted) { u.tr.noted = 1; H.log(B, `📓 SCHEDULED DEATH.`, 'boss'); for (const f of H.foesOf(B, u)) { if (f.isBoss) H.dealRaw(B, u, f, f.hp * 0.5, 'crit'); else H.kill(B, f); } } },
+      block(B, u, H) { const s = Math.round(u.hp * 0.2); u.hp = Math.max(1, u.hp - s); B.round += 2 + Math.floor(u.tier / 3); H.log(B, `👁️ Shinigami Eyes: -${H.fmt(s)} HP, the clock jumps to round ${B.round}.`, 'eff'); },
+    },
+    'Dragon Ball Z': {
+      name: 'Final Stand · Saiyan Energy',
+      desc: 'The first time you fall, stand back up with HP equal to 75% of ATK + DEF. On Focus, heal for foes\' stamina plus the round.',
+      death(B, u, H) { if (u.tr.stand) return false; u.tr.stand = 1; u.hp = Math.max(1, Math.round((u.atk + u.def) * 0.75)); H.log(B, `🔥 FINAL STAND! ${u.name} rises with ${H.fmt(u.hp)} HP.`, 'boss'); return true; },
+      focus(B, u, H) { const s = H.foesOf(B, u).reduce((a, f) => a + f.stamina, 0) + B.round * 10; H.heal(B, u, s); },
+    },
+    'Persona': {
+      name: 'Summon Persona · Summon Blitz',
+      desc: 'Your summon also strikes with your Basic attack. Blitzing calls your summon for free.',
+      summon(B, u, H, x) { if (x.t && u.moves.basic && !x.t.dead) H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap); },
+      blitz(B, u, H) { if (u.summon) { H.log(B, `🎭 Summon Blitz!`, 'eff'); H.summon(B, u, H.foesOf(B, u)[0], true); } },
+    },
+    'YuYu Hakusho': {
+      name: 'Energy Resolved · Meditation',
+      desc: 'On Resolve, ATK and AP double but DEF drops to 100. Blocking meditates for DEF and AP.',
+      resolve(B, u, H) { u.atk *= 2; u.apBuff = u.apBuff * 2 + 10 * u.tier; u.def = 100; H.log(B, `👊 Spirit Energy unleashed!`, 'resolve'); },
+      block(B, u) { u.def += 20 * u.tier; u.apBuff += 10 * u.tier; },
+    },
+    'One Piece': {
+      name: 'Haki',
+      desc: 'Observation (all): take 15% less damage. Armament (tier 4+): Focus gains are doubled. Conqueror\'s (tier 8+): foes lose AP at battle start.',
+      dmgIn(B, u, H, x) { return x.dmg * 0.85; },
+      focus(B, u) { if (u.tier >= 4) { u.atk += Math.round(u.atk * 0.05); u.def += Math.round(u.def * 0.05); } },
+      battleStart(B, u, H) { if (u.tier >= 8) { for (const f of H.foesOf(B, u)) f.apBuff -= 15 * u.tier; H.log(B, `👑 Conqueror's Haki! Foes lose AP.`, 'boss'); } },
+    },
+    'Soul Eater': {
+      name: 'Feint Attack · Meister',
+      desc: 'Misses become critical hits. Summons from Soul Eater deal double damage and always crit.',
+      miss() { return true; },
+    },
+    'Fairy Tail': {
+      name: 'Unison Raid · Concentration',
+      desc: 'Focus grants AP that stacks with each focus. On Resolve, unleash Special, Ultimate and Summon at once, then recover a turn.',
+      focus(B, u) { u.apBuff += 4 * u.tier * u.focusCount; },
+      resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; H.log(B, `🌈 UNISON RAID!`, 'resolve'); for (const s of ['special', 'ultimate']) if (u.moves[s] && !t.dead) H.strikeWith(B, u, t, u.moves[s], u.moves[s].ap + u.apBuff, { slot: s }); if (u.summon && !t.dead) H.summon(B, u, t, true); u.recover = true; },
+    },
+    'Overlord': {
+      name: 'Fear · Fear Aura',
+      desc: 'Focus grants stacking AP and drains foe AP. On Resolve, terrify foes: their DEF is crushed for a few turns.',
+      focus(B, u, H) { u.apBuff += 4 * u.tier * u.focusCount; for (const f of H.foesOf(B, u)) f.apBuff -= 5 * u.tier; },
+      resolve(B, u, H) { for (const f of H.foesOf(B, u)) { const cut = Math.round(f.def * 0.7); f.def -= cut; f.tr.fearDef = { amt: cut, turns: u.tier }; } H.log(B, `💀 Fear spreads — enemy DEF collapses!`, 'boss'); },
+    },
+    'Jujutsu Kaisen': {
+      name: 'Cursed Energy · Domain Expansion',
+      desc: 'Your first attack after each Focus is a critical hit. On Resolve, a Domain traps a foe: it bleeds 5% max HP per turn and, unless it loses half its HP in time, it dies (bosses lose 25%).',
+      focus(B, u) { u.tr.cursed = true; },
+      resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; t.tr.domain = { turns: Math.max(2, 6 - u.focusCount), need: t.maxHp * 0.5, start: t.hp, by: u.uid }; H.log(B, `🏯 DOMAIN EXPANSION! ${t.name} is trapped.`, 'resolve'); },
+    },
+    'That Time I Got Reincarnated as a Slime': {
+      name: 'Skill Evolution · Gift · Beelzebub',
+      desc: 'On Resolve, your Ultimate absorbs your Basic and Special AP. Summoning grants ST. On Focus, flog and wither a foe.',
+      resolve(B, u, H) { if (u.moves.ultimate) { const add = (u.moves.basic ? u.moves.basic.ap : 0) + (u.moves.special ? u.moves.special.ap : 0); u.moves.ultimate = { ...u.moves.ultimate, ap: u.moves.ultimate.ap + add }; H.log(B, `🫧 Skill Evolution! Ultimate +${add} AP`, 'resolve'); } },
+      summon(B, u) { u.stamina = Math.min(160, u.stamina + 5 * u.tier); },
+      focus(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; const v = 3 * u.tier * (u.focusCount + 1); t.atk = Math.max(25, t.atk - v); t.def = Math.max(25, t.def - v); u.atk += v; u.def += v; },
+    },
+    'Full Metal Alchemist': {
+      name: 'Equivalent Exchange · Philosopher\'s Stone',
+      desc: 'Half of every attack\'s stamina cost is stored and adds to your AP. After Resolve, you lifesteal a share of damage.',
+      attackAp(B, u, H, ap) { return ap + (u.tr.ee || 0) * u.tier * 0.5; },
+      afterHit(B, u, H, x) { u.tr.ee = (u.tr.ee || 0) + (x.cost || 0) * 0.5; if (u.resolved) { const h = H.heal(B, u, x.dealt * Math.min(0.5, u.focusCount * u.tier / 100)); if (h) H.log(B, `⚗️ ${u.name} transmutes ${H.fmt(h)} HP.`, 'heal'); } },
+      resolve(B, u, H) { const cost = Math.round((u.tr.ee || 0) * 5); u.hp = Math.max(1, u.hp - cost); H.log(B, `⚗️ Philosopher's Stone: -${H.fmt(cost)} HP`, 'dot'); },
+    },
+    'Crown Rift Awakening': {
+      name: 'Blood Awakening',
+      desc: 'Critical hits deal 4× damage instead of 2.5×.',
+      critMult: 4,
+    },
+  };
+
+  // ---------------- Title passives (one effect per title ability, each own turn) ----------------
+  const TITLE_FX = {
+    ATK: (B, u, p) => { u.atk += Math.max(1, Math.round(u.atk * p / 500)); },
+    DEF: (B, u, p) => { u.def += Math.max(1, Math.round(u.def * p / 500)); },
+    HLT: (B, u, p, H) => { H.heal(B, u, u.maxHp * p / 400); },
+    STAM: (B, u, p) => { u.stamina = Math.min(100, u.stamina + Math.round(p / 2)); },
+    LIFE: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) { const d = H.dealRaw(B, u, t, t.maxHp * p / 600, 'drain'); H.heal(B, u, d); } },
+    DRAIN: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) { const s = Math.min(t.stamina, Math.round(p / 3)); t.stamina -= s; u.stamina = Math.min(100, u.stamina + s); } },
+    FLOG: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) { const s = Math.round(t.atk * p / 600); t.atk = Math.max(25, t.atk - s); u.atk += s; } },
+    WITHER: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) { const s = Math.round(t.def * p / 600); t.def = Math.max(25, t.def - s); u.def += s; } },
+    RAGE: (B, u, p) => { const s = Math.round(u.def * p / 800); u.def = Math.max(25, u.def - s); u.apBuff += s; },
+    BRACE: (B, u, p) => { const s = Math.round(u.atk * p / 800); u.atk = Math.max(25, u.atk - s); u.apBuff += s; },
+    BZRK: (B, u, p) => { const s = Math.round(u.hp * p / 1000); u.hp = Math.max(1, u.hp - s); u.atk += Math.round(s / 3); },
+    CRYSTAL: (B, u, p) => { const s = Math.round(u.hp * p / 1000); u.hp = Math.max(1, u.hp - s); u.def += Math.round(s / 3); },
+    GROWTH: (B, u, p) => { const g = Math.round(p / 5); u.atk += g; u.def += g; u.apBuff += g; },
+    FEAR: (B, u, p, H) => { if ((u.tr.fearTicks = (u.tr.fearTicks || 0) + 1) > 6) return; const v = Math.round(Math.min(p, 60) / 4); for (const t of H.foesOf(B, u)) { t.atk = Math.max(25, t.atk - v); t.def = Math.max(25, t.def - v); } },
+    CONFUSE: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t && Math.random() < 0.1) { [t.atk, t.def] = [t.def, t.atk]; H.log(B, `😵 ${t.name} is confused by ${u.name}'s title!`); } },
+    DESTRUCTION: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) { const v = Math.round(p * u.level / 4); t.maxHp = Math.max(1, t.maxHp - v); t.hp = Math.min(t.hp, t.maxHp); } },
+    CREATION: (B, u, p, H) => { const v = Math.round(p * u.level / 4); u.maxHp += v; H.heal(B, u, v); },
+    BLAST: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) H.dealRaw(B, u, t, Math.min(p * B.round, 40 * u.level + 100), 'blast'); },
+    HASTE: (B, u, p) => { u.stamina = Math.min(100, u.stamina + Math.round(p / 3)); },
+    SLOW: (B, u, p, H) => { for (const t of H.foesOf(B, u)) t.stamina = Math.max(0, t.stamina - Math.round(p / 4)); },
+    BLINK: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) t.stamina = Math.max(0, t.stamina - Math.round(p / 4)); },
+    STANCE: (B, u, p) => { u.def += Math.max(1, Math.round(p / 10)); },
+    SPEED: (B, u, p) => { if (!u.tr.speedT) { u.tr.speedT = 1; u.spd += p; } },
+  };
+  // Titles whose effect is a rule rather than a per-turn tick (handled at the matching hook)
+  const TITLE_RULES = {
+    'ELEMENTAL BUFF': 'Your moves of the title\'s element deal extra damage (power %, or +20%).',
+    'ELEMENTAL DEBUFF': 'You take less damage from the title\'s element (power %, or 20%).',
+    SHARPSHOOTER: 'Your attacks never miss.',
+    'ENHANCED GUARD': 'While blocking you take 50% less damage.',
+    IQ: 'Focus stat gains +50%.', 'HIGH IQ': 'Focus stat gains +50%.',
+    SINGULARITY: 'Resolve heals 50% more.',
+    PIERCE: 'Your attacks ignore Shields.',
+    OBLITERATE: 'Your attacks ignore Parry.',
+    'SPELL SHIELD': 'Start each battle with a Barrier.',
+    'IMPENETRABLE SHIELD': 'Start each battle with a Shield worth 15% of your max HP.',
+    STRATEGIST: 'Blocking also grants a Parry.',
+    FORESIGHT: '10% chance to dodge any hit.',
+    DIVINITY: 'Below 30% HP, heal 5% each turn.',
+    BLITZ: 'You can Blitz at any stamina.',
+    SYNTHESIS: 'Focus also heals 20% of the damage you took this battle.',
+    GAMBLE: 'A gambler\'s title — no per-turn effect.', SOULCHAIN: 'Bound souls — no per-turn effect.',
+  };
+  function titleDesc(t) {
+    if (!t) return '';
+    return t.a.map(([ab, p, el]) => (TITLE_RULES[ab] ? `${ab}${el ? ` (${el})` : ''}: ${TITLE_RULES[ab]}` : `${ab} ${p}: each turn ${({ ATK: 'raise ATK', DEF: 'raise DEF', HLT: 'heal', STAM: 'gain ST', STANCE: 'raise DEF', LIFE: 'steal HP', DRAIN: 'steal ST', FLOG: 'steal ATK', WITHER: 'steal DEF', RAGE: 'trade DEF for AP', BRACE: 'trade ATK for AP', BZRK: 'trade HP for ATK', CRYSTAL: 'trade HP for DEF', GROWTH: 'grow ATK/DEF/AP', FEAR: 'weaken foes (first 6 turns)', CONFUSE: 'may confuse a foe', DESTRUCTION: 'erase foe max HP', CREATION: 'grow max HP', BLAST: 'blast a foe', HASTE: 'gain ST', SLOW: 'drain foe ST', BLINK: 'drain foe ST', SPEED: 'gain speed (once)' })[ab] || 'take effect'}`)).join(' · ');
+  }
+  function titleHas(u, ab) { return u.title && u.title.a.find(x => x[0] === ab); }
+
+  /** Run a hook for a unit's universe trait (and title for turnStart). */
+  function run(B, hook, u, x, H) {
+    let out = x;
+    const T = TRAITS[u.universe];
+    if (T && typeof T[hook] === 'function') { const r = T[hook](B, u, H, out); if (hook === 'dmgIn' || hook === 'dmgOut' || hook === 'attackAp') out = r; else if (r !== undefined) out = r; }
+    if (hook === 'turnStart' && u.title) {
+      for (const [ab, p] of u.title.a) if (TITLE_FX[ab]) TITLE_FX[ab](B, u, p || 10, H);
+      if (titleHas(u, 'DIVINITY') && u.hp < u.maxHp * 0.3) H.heal(B, u, u.maxHp * 0.05);
+    }
+    return out;
+  }
+
+  root.AVTraits = { TRAITS, TITLE_FX, TITLE_RULES, titleDesc, titleHas, run };
+})(typeof window !== 'undefined' ? window : globalThis);

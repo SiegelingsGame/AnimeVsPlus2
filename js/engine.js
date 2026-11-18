@@ -21,10 +21,31 @@
   // =====================================================================
   function xpToNext(level) { return 100 + 45 * level; }
 
-  function generateAttackMove(slot, element, level, known) {
+  const VS = () => root.AVVS || null;
+  const KIND = { basic: 'BASIC', special: 'SPECIAL', ultimate: 'ULTIMATE' };
+  let armIdx = null;
+  /** Arms grouped by "KIND|ELEMENT" (attack arms are the game's move pool). */
+  function armPool(slot, element) {
+    if (!VS()) return [];
+    if (!armIdx) { armIdx = {}; for (const a of VS().arms) (armIdx[a.k + '|' + a.e] = armIdx[a.k + '|' + a.e] || []).push(a); }
+    return armIdx[KIND[slot] + '|' + element] || [];
+  }
+  /** A move built from an arm record: AP follows the level curve, scaled by how strong the arm is. */
+  function moveFromArm(a, level) {
+    const slot = a.k.toLowerCase();
+    const ratio = clamp(a.v / VS().medians.arm[a.k], 0.85, 1.2);
+    return { id: newId('m'), slot, name: a.n, element: a.e, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, universe: a.u, arm: true };
+  }
+  function generateAttackMove(slot, element, level, known, universe) {
+    const knownNames = new Set((known || []).map(m => m.name));
+    const pool = armPool(slot, element).filter(a => !knownNames.has(a.n));
+    if (pool.length) {
+      const own = universe ? pool.filter(a => a.u === universe) : [];
+      const a = own.length && Math.random() < 0.6 ? pick(own) : pick(pool);
+      const m = moveFromArm(a, level); m.ap = Math.round(m.ap * rand(0.96, 1.04)); return m;
+    }
     const tierIdx = slot === 'basic' ? 0 : slot === 'special' ? 1 : 2;
     const names = (D.MOVE_NAMES[element] || [[], [], []])[tierIdx];
-    const knownNames = new Set((known || []).map(m => m.name));
     const free = names.filter(n => !knownNames.has(n));
     const base = free.length ? pick(free) : `${pick(names) || element} +${level}`;
     const ap = Math.round(D.moveAP(slot, level) * rand(0.92, 1.08));
@@ -39,12 +60,64 @@
     return { id: newId('m'), slot: 'enhancer', name, type, ap: ENHANCERS[type].ap(level), learnedAt: level };
   }
 
-  function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null }) {
-    const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId };
-    learnMove(ch, generateAttackMove('basic', element, 1, ch.moves), true);
-    ch._preferredEnhancer = enhancer;
+  function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
+    const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null } };
+    if (card) applyCardTemplate(ch, card);
+    learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe), true);
+    ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null);
     for (let l = 2; l <= level; l++) levelUp(ch, true);
     return ch;
+  }
+
+  // ---------------- Cards (ANIME VS+ database presets) ----------------
+  const SLOT_IDX = { basic: 0, special: 1, ultimate: 2 };
+  const cardCache = {};
+  /** Card by name; boss and Abyss records sometimes use short names ("Madara" → "Madara Uchiha"). */
+  function findCard(name) {
+    if (!VS() || !name) return null;
+    if (name in cardCache) return cardCache[name];
+    const cs = VS().cards, low = name.toLowerCase().trim();
+    const c = cs.find(x => x.n === name) || cs.find(x => x.n.toLowerCase() === low)
+      || cs.find(x => x.n.toLowerCase().startsWith(low + ' ')) || cs.find(x => x.n.toLowerCase().endsWith(' ' + low))
+      || cs.find(x => x.n.toLowerCase().includes(low)) || null;
+    return (cardCache[name] = c);
+  }
+  function findArm(name) { return VS() && name ? VS().arms.find(a => a.n === name) || null : null; }
+  function findTitle(name) { return VS() && name ? VS().titles.find(a => a.n === name) || null : null; }
+  function findPet(name) { return VS() && name ? VS().pets.find(a => a.n === name) || null : null; }
+  /** The card's main element: its most used move element. */
+  function cardElement(card) {
+    const cnt = {}; for (const m of card.m) cnt[m[2]] = (cnt[m[2]] || 0) + 1 + (m === card.m[0] ? 0.5 : 0);
+    let best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    if (best === 'DRACONIC') best = 'FIRE';
+    return D.ELEMENTS[best] ? best : 'PHYSICAL';
+  }
+  function cardStatMul(card) {
+    const M = VS().medians, t = card.t;
+    const r = (k) => clamp(card[k] / (M[k][t] || M[k][Object.keys(M[k])[0]]), 0.8, 1.25);
+    return { hp: +r('hp').toFixed(3), atk: +r('atk').toFixed(3), def: +r('def').toFixed(3) };
+  }
+  /** Copy a card's identity onto a character: class, universe, element, affinities, stats and signature moves. */
+  function applyCardTemplate(ch, card) {
+    ch.card = card.n; ch.universe = card.u; ch.cls = card.c; ch.element = cardElement(card);
+    ch.statMul = cardStatMul(card); ch.spd = card.spd;
+    ch.aff = { w: card.w, r: card.r, rp: card.rp, im: card.im, ab: card.ab };
+    ch.cardMoves = { basic: card.m[0], special: card.m[1], ultimate: card.m[2], enhancer: card.e };
+  }
+  /** The card's signature move for a slot, rebuilt at `level`. */
+  function cardMove(ch, slot, level) {
+    const cm = ch.cardMoves && ch.cardMoves[slot];
+    if (!cm) return null;
+    if (slot === 'enhancer') { const type = D.ENHANCERS[cm[1]] ? cm[1] : 'ATK'; return { id: newId('m'), slot, name: cm[0], type, ap: ENHANCERS[type].ap(level), learnedAt: level, signature: true }; }
+    const t = Math.min(10, Math.max(1, D.tierForLevel(level)));
+    const med = VS().medians.ap[SLOT_IDX[slot]];
+    const ratio = clamp(cm[1] / (med[t] || med[Object.keys(med).pop()]), 0.85, 1.25);
+    const el = cm[2] === 'DRACONIC' && !ch.isBoss ? 'FIRE' : cm[2];
+    return { id: newId('m'), slot, name: cm[0], element: el, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, signature: true };
+  }
+  /** A new persistent character modeled on a database card. */
+  function charFromCard(card, o = {}) {
+    return createCharacter({ name: o.name || card.n, cls: card.c, element: cardElement(card), level: o.level || 1, isHero: !!o.isHero, recruitId: o.recruitId || null, card, gear: o.gear });
   }
 
   function learnMove(ch, move, autoEquip) {
@@ -62,9 +135,9 @@
     for (const slot of D.SLOT_ORDER) {
       if (D.SLOT_UNLOCK[slot] === ch.level) {
         // New slot unlocked: guaranteed move.
-        const mv = slot === 'enhancer'
+        const mv = cardMove(ch, slot, ch.level) || (slot === 'enhancer'
           ? generateEnhancer(ch._preferredEnhancer || pick(D.COMMON_ENHANCERS), ch.level, ch.moves)
-          : generateAttackMove(slot, ch.element, ch.level, ch.moves);
+          : generateAttackMove(slot, ch.element, ch.level, ch.moves, ch.universe));
         learned.push(learnMove(ch, mv, true));
       }
     }
@@ -74,10 +147,17 @@
       const slot = pick(open);
       const mv = slot === 'enhancer'
         ? generateEnhancer(pick(D.COMMON_ENHANCERS), ch.level, ch.moves)
-        : generateAttackMove(slot, ch.element, ch.level, ch.moves);
+        : generateAttackMove(slot, moveElementFor(ch), ch.level, ch.moves, ch.universe);
       learned.push(learnMove(ch, mv, false));
     }
     return learned;
+  }
+
+  /** Card characters also learn moves in their signature moves' elements. */
+  function moveElementFor(ch) {
+    if (!ch.cardMoves || Math.random() < 0.5) return ch.element;
+    const el = pick([ch.cardMoves.basic[2], ch.cardMoves.special[2], ch.cardMoves.ultimate[2]]);
+    return D.ELEMENTS[el] && el !== 'DRACONIC' ? el : ch.element;
   }
 
   /** Adds xp; returns {levels: n, learned: [moves]} */
@@ -95,8 +175,8 @@
   /** Base stats for a level plus permanent bonuses (seeds bought from merchants). */
   function charStats(ch) {
     const s = D.baseStats(ch.level, ch.cls, 1);
-    const b = ch.bonus || {};
-    return { ...s, maxHp: s.maxHp + (b.hp || 0), atk: s.atk + (b.atk || 0), def: s.def + (b.def || 0) };
+    const b = ch.bonus || {}, m = ch.statMul || {};
+    return { ...s, spd: ch.spd || s.spd, maxHp: Math.round(s.maxHp * (m.hp || 1)) + (b.hp || 0), atk: Math.round(s.atk * (m.atk || 1)) + (b.atk || 0), def: Math.round(s.def * (m.def || 1)) + (b.def || 0) };
   }
 
   /** Moves grow with their user: AP rescales from the level it was learned to the current level. */
@@ -134,15 +214,60 @@
       focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0 },
+      universe: src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
+      title: null, arm: null, summon: null, summonUses: 0, blitzCount: 0, dmgCheck: null,
     };
+    if (src.aff) {
+      const ok = l => (l || []).filter(e => ELEMENTS[e]);
+      u.weak = ok(src.aff.w); u.resist = ok(src.aff.r); u.repel = ok(src.aff.rp); u.immune = ok(src.aff.im); u.absorb = ok(src.aff.ab);
+    }
     // Persistent HP between battles (open world). null/undefined = full health.
     if (src.hp != null) { u.hp = Math.max(0, Math.min(maxHp, Math.round(src.hp))); if (u.hp <= 0) u.dead = true; }
     if (opts.moves) u.moves = opts.moves;
     else for (const slot of D.SLOT_ORDER) { const m = equippedMove(src, slot); if (m) u.moves[slot] = { ...m, ap: moveApAt(m, src.level) }; }
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }
     applyClassBuffs(u);
+    applyGear(u, opts.gear || src.gear);
     return u;
   }
+
+  /** AP scale for gear values recorded in the Discord game's numbers (special-move median 220). */
+  const gearScale = u => D.moveAP('special', u.level) / 220;
+  /** Equip title / arm / summon on a battle unit. gear = {title, arm, pet} (names or records). */
+  function applyGear(u, gear) {
+    if (!gear || !VS()) return;
+    const rec = (v, f) => (v && typeof v === 'object') ? v : f(v);
+    const title = rec(gear.title, findTitle), arm = rec(gear.arm, findArm), pet = rec(gear.pet, findPet);
+    if (title) {
+      u.title = title;
+      const has = ab => title.a.find(x => x[0] === ab);
+      if (has('SPELL SHIELD')) u.barrier += 1;
+      if (has('IMPENETRABLE SHIELD')) u.shield += Math.round(u.maxHp * 0.15);
+    }
+    if (arm) {
+      u.arm = arm;
+      const v = arm.v, sc = gearScale(u);
+      switch (arm.k) {
+        case 'SHIELD': u.shield += Math.round(Math.min(v, 2000) * 0.6 * (u.baseMaxHp / u.hpMult / 2000)); break;
+        case 'BARRIER': u.barrier += Math.min(3, Math.ceil(v / 3)); break;
+        case 'PARRY': u.parry += Math.min(5, v); break;
+        case 'SIPHON': u.siphon = Math.round(v * sc * 0.5); break;
+        case 'ULTIMAX': u.apBuff += Math.round(v * sc * 0.15); u.atk += Math.round(v * 0.15); u.def += Math.round(v * 0.15); break;
+        case 'MANA': u.mana = v; break;
+        default: // attack arms equipped as gear add their AP to that slot's move
+          if (u.moves[arm.k.toLowerCase()]) {
+            const slot = arm.k.toLowerCase(), m = u.moves[slot];
+            const bonus = Math.round(D.moveAP(slot, u.level) * 0.15 * clamp(v / VS().medians.arm[arm.k], 0.5, 1.5));
+            u.moves[slot] = { ...m, ap: m.ap + bonus };
+          }
+      }
+    }
+    if (pet) {
+      u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u };
+      u.summonUses = summonMax(u);
+    }
+  }
+  const summonMax = u => (u.cls === 'SUMMONER' ? 2 : 1);
 
   function applyClassBuffs(u) {
     const v = D.classValues(u.side === 'enemy' ? Math.min(u.tier, 4) : u.tier);
@@ -155,12 +280,15 @@
       case 'ASSASSIN': u.sneak += v.value; break;
       case 'SWORDSMAN': u.critStrikes += v.value; break;
       case 'MONSTROSITY': u.doubleStrikes += v.value - 1; break;
+      case 'SUMMONER': break; // handled when summoning
+      case 'TACTICIAN': break; // strategy points on Block
     }
   }
 
   /** Enemy unit from a region template. */
   function makeEnemy(tpl, level, opts = {}) {
-    const src = { name: tpl.name, cls: tpl.cls, element: tpl.element, level };
+    if (tpl.card) return makeCardUnit(typeof tpl.card === 'string' ? findCard(tpl.card) : tpl.card, level, { ...opts, hpMult: opts.hpMult || tpl.hpMult, mechanics: opts.mechanics || tpl.mechanics, name: tpl.name, gear: opts.gear || tpl.gear });
+    const src = { name: tpl.name, cls: tpl.cls, element: tpl.element, level, universe: tpl.universe, gear: opts.gear || tpl.gear };
     const moves = {};
     const known = [];
     const atkEl = tpl.element === 'DRACONIC' ? 'FIRE' : tpl.element;
@@ -174,9 +302,41 @@
     });
   }
 
+  /** Battle unit from a database card (enemies, bosses, Abyss floors). */
+  function makeCardUnit(card, level, opts = {}) {
+    const ch = { name: opts.name || card.n, level, isBoss: !!opts.isBoss };
+    applyCardTemplate(ch, card);
+    const moves = {};
+    for (const slot of ['basic', 'special', 'ultimate', 'enhancer']) {
+      if (opts.side !== 'party' && !opts.isBoss && level < D.SLOT_UNLOCK[slot] - 1) continue;
+      moves[slot] = cardMove(ch, slot, level);
+    }
+    if (opts.isBoss && card.m.some(m => m[2] === 'DRACONIC')) moves.ultimate.element = 'DRACONIC';
+    const side = opts.side || 'enemy';
+    return makeUnit({ ...ch, cls: ch.cls, gear: opts.gear || null }, side, {
+      hpMult: side === 'party' ? 1 : (opts.hpMult || 0.5), statMult: side === 'party' ? 1 : (opts.isBoss ? 1.08 : 0.88),
+      mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, moves, gear: opts.gear,
+    });
+  }
+
   // =====================================================================
   //  Battle
   // =====================================================================
+  /** Helpers given to trait hooks. */
+  const H = {
+    log: (B, t, c) => log(B, t, c), heal: (B, u, a) => heal(B, u, a), dealRaw: (B, s, t, a, k) => dealRaw(B, s, t, a, k),
+    foesOf: (B, u) => foesOf(B, u), alliesOf: (B, u) => alliesOf(B, u), fmt: n => fmt(n),
+    kill: (B, t) => { t.hp = 0; t._final = true; handleDeath(B, t); },
+    strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
+    summon: (B, u, t, free) => doSummon(B, u, t, free),
+  };
+  function hook(B, name, u, x) {
+    if (!root.AVTraits || u.dead && name !== 'death') return x;
+    return root.AVTraits.run(B, name, u, x, H);
+  }
+  const trait = u => (root.AVTraits && root.AVTraits.TRAITS[u.universe]) || null;
+  const titleHas = (u, ab) => (u.title ? u.title.a.find(x => x[0] === ab) : null);
+
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
@@ -188,6 +348,13 @@
         }
         log(B, `😨 ${e.name}'s INTIMIDATION halves your party's ATK & DEF for 3 turns!`, 'boss');
       }
+      if (e.mechanics.includes('DAMAGE_CHECK')) e.dmgCheck = { start: 0, turns: 0, need: 0 };
+    }
+    for (const u of B.units) {
+      u.tr.base = { atk: u.atk, def: u.def };
+      const T = trait(u);
+      if (T && !u.dead) log(B, `✴️ ${u.name} · ${u.universe} trait: ${T.name}`, 'trait');
+      hook(B, 'battleStart', u);
     }
     return B;
   }
@@ -232,6 +399,48 @@
 
   function startOfTurn(B, u) {
     if (u.blocking) { u.def = Math.max(25, Math.round(u.def / u.blocking)); u.blocking = 0; }
+    if (hook(B, 'turnStart', u) === 'skip' || u.dead) return true;
+    if (u.tr.exposed) u.tr.exposed--;
+    if (u.tr.fearDef) { if (--u.tr.fearDef.turns <= 0) { u.def += u.tr.fearDef.amt; u.tr.fearDef = null; log(B, `${u.name} overcomes their fear.`); } }
+    if (u.tr.domain) {
+      const d = u.tr.domain; d.turns--;
+      dealRaw(B, null, u, u.maxHp * 0.05, '🏯 domain');
+      if (!u.dead && d.start - u.hp >= d.need) { u.tr.domain = null; log(B, `🏯 ${u.name} breaks free of the Domain!`, 'eff'); }
+      else if (!u.dead && d.turns <= 0) {
+        u.tr.domain = null;
+        if (u.isBoss) { dealRaw(B, null, u, u.hp * 0.25, 'crit'); log(B, `🏯 The Domain closes on ${u.name}!`, 'boss'); }
+        else { log(B, `🏯 The Domain consumes ${u.name}!`, 'boss'); H.kill(B, u); }
+      }
+      if (u.dead) return true;
+    }
+    if (u.dmgCheck && u.dmgCheck.turns > 0) {
+      const c = u.dmgCheck; c.turns--;
+      if (c.turns <= 0) {
+        const done = c.start - u.hp;
+        if (done < c.need) {
+          log(B, `⏱️ DAMAGE CHECK FAILED! ${u.name} heals and grows stronger.`, 'boss');
+          heal(B, u, c.need); u.atk += Math.round(u.tr.base.atk * 0.15); u.def += Math.round(u.tr.base.def * 0.15);
+        } else log(B, `⏱️ Damage check passed!`, 'eff');
+      }
+    }
+    if (u.mechanics.includes('DAMAGE_CHECK') && u.dmgCheck && u.dmgCheck.turns <= 0 && B.round > 1 && B.round % 4 === 0 && u.dmgCheck.round !== B.round) {
+      u.dmgCheck = { start: u.hp, turns: 3, need: Math.round(u.maxHp * 0.15), round: B.round };
+      log(B, `⏱️ DAMAGE CHECK! Deal ${fmt(u.dmgCheck.need)} to ${u.name} within 3 of its turns!`, 'boss');
+    }
+    if (u.mechanics.includes('DEATH_BLOW') && B.round > 0 && B.round % 6 === 0 && u.tr.deathBlow !== B.round) {
+      u.tr.deathBlow = B.round;
+      const t = foesOf(B, u).sort((a, b) => b.hp - a.hp)[0];
+      if (t) {
+        anim(B, { type: 'ultimate', actor: u.uid, target: t.uid, element: 'DEATH', side: 'enemy' });
+        if (t.blocking) { const d = dealRaw(B, u, t, t.hp * 0.35, 'crit'); log(B, `☠️ DEATH BLOW! ${t.name} blocks and survives, taking ${fmt(d)}.`, 'boss'); }
+        else { const d = dealRaw(B, u, t, t.hp * 0.75 + 1, 'crit'); log(B, `☠️ DEATH BLOW! ${u.name} strikes ${t.name} for ${fmt(d)}! (Block to soften the next one)`, 'boss'); }
+        checkEnd(B);
+        return true;
+      }
+    }
+    if (u.mechanics.includes('DEATH_BLOW') && B.round > 0 && B.round % 6 === 5 && u.tr.warned !== B.round) {
+      u.tr.warned = B.round; log(B, `☠️ ${u.name} is gathering a DEATH BLOW for next round — Block to survive it!`, 'boss');
+    }
     if (u.intimidate) {
       u.intimidate.turns--;
       if (u.intimidate.turns <= 0) { u.atk += u.intimidate.atk; u.def += u.intimidate.def; u.intimidate = null; log(B, `${u.name} shakes off the intimidation.`); }
@@ -268,6 +477,8 @@
     }
     u.focusCount++;
     u.stamina = D.FOCUS_RECOVERY;
+    u.summonUses = summonMax(u);
+    if (u.mana) { u.apBuff += Math.round(u.mana * gearScale(u) * 0.2); }
     anim(B, { type: 'focus', actor: u.uid, blitz: u.usedBlitz });
     const fortitude = Math.max(50, Math.round(u.hp * 0.1));
     let healAmt = fortitude;
@@ -278,8 +489,11 @@
     }
     // Stat gain from focus scales with fortitude (10% of HP) but not with boss HP multipliers.
     const statFort = fortitude / u.hpMult;
-    let atkG = Math.round(statFort * (u.tier / 20) + 0.05 * u.atk);
-    let defG = Math.round(statFort * (u.tier / 20) + 0.05 * u.def);
+    const iq = titleHas(u, 'IQ') || titleHas(u, 'HIGH IQ') ? 1.5 : 1;
+    let atkG = Math.round((statFort * (u.tier / 20) + 0.05 * u.atk) * iq);
+    let defG = Math.round((statFort * (u.tier / 20) + 0.05 * u.def) * iq);
+    if (titleHas(u, 'SYNTHESIS')) healAmt += u.stats.taken * 0.2;
+    focusHooks(B, u);
     if (u.usedBlitz) {
       const bb = Math.round((u.spd + u.blitzBuff + u.tier) / 2) + (u.cls === 'ASSASSIN' ? u.spd : 0);
       atkG += bb; defG += bb;
@@ -292,6 +506,11 @@
     u.atk += atkG; u.def += defG;
     log(B, `🌀 ${u.name} focuses [+❤️${fmt(healed)} | +🗡️${atkG} | +🛡️${defG}] · ST ${u.stamina}`, 'focus');
     return true;
+  }
+
+  function focusHooks(B, u) {
+    hook(B, 'focus', u);
+    for (const f of foesOf(B, u)) hook(B, 'oppFocus', f);
   }
 
   function heal(B, u, amount) {
@@ -313,7 +532,15 @@
 
   function handleDeath(B, t) {
     if (t.dead) return;
-    if (t.mechanics.includes('REGENERATION') && !t.regenUsed) {
+    if (!t._final && hook(B, 'death', t, false) === true && t.hp > 0) return;
+    if (t.mechanics.includes('ALMIGHTY_WILL') && !t._final && !t.tr.will) {
+      t.tr.will = 1; t.hp = Math.round(t.maxHp * 0.25); t.resolved = false; t.focusCount = Math.max(1, t.focusCount);
+      t.atk = Math.round(t.atk * 1.25); t.def = Math.round(t.def * 1.25);
+      anim(B, { type: 'resolve', actor: t.uid });
+      log(B, `👁️ ALMIGHTY WILL! ${t.name} refuses to fall and can Resolve again!`, 'boss');
+      return;
+    }
+    if (t.mechanics.includes('REGENERATION') && !t.regenUsed && !t._final) {
       t.regenUsed = true; t.hp = Math.round(t.maxHp * 0.6);
       anim(B, { type: 'resolve', actor: t.uid });
       log(B, `♾️ REGENERATION! ${t.name} rises again with ${fmt(t.hp)} HP!`, 'boss');
@@ -334,7 +561,11 @@
   // ---------------------------------------------------------------------
   //  Actions
   // ---------------------------------------------------------------------
-  function canResolve(u) { return u.focusCount >= 1 && !u.resolved; }
+  function canResolve(u) {
+    const T = trait(u);
+    if (T && T.resolves > 1) return u.focusCount >= 1 && (u.tr.res || 0) < T.resolves && (!u.resolved || u.tr.res === 1);
+    return u.focusCount >= 1 && !u.resolved;
+  }
 
   function actionList(B, u) {
     const list = [];
@@ -347,8 +578,9 @@
       list.push({ action: slot, move: m, cost: free ? 0 : cost, enabled: u.stamina >= (free ? 0 : cost), target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
     }
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
-    list.push({ action: 'blitz', cost: u.stamina, enabled: u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN', target: 'none' });
+    list.push({ action: 'blitz', cost: u.stamina, enabled: u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ'), target: 'none' });
     list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), target: 'none' });
+    if (u.summon) list.push({ action: 'summon', cost: 0, enabled: u.summonUses > 0, target: summonTarget(u.summon), free: true, summon: u.summon });
     return list;
   }
 
@@ -357,7 +589,7 @@
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return { ok: false, msg: 'That move is not available.' };
-    if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : 'Not enough stamina!' };
+    if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
     let target = targetUid ? byUid(B, targetUid) : null;
     if (entry.target === 'enemy' && (!target || target.dead || target.side === u.side)) target = foesOf(B, u)[0];
     if (entry.target === 'ally' && (!target || target.dead || target.side !== u.side)) target = u;
@@ -370,9 +602,43 @@
     else if (action === 'block') block(B, u);
     else if (action === 'blitz') blitz(B, u);
     else if (action === 'resolve') resolve(B, u);
+    else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
     if (action !== 'block') u.blockDisabled = false;
     checkEnd(B);
     return { ok: true };
+  }
+
+  // ---------------- Summons (pets) ----------------
+  const PROT = ['SHIELD', 'BARRIER', 'PARRY'];
+  function summonTarget(s) {
+    if (PROT.includes(s.type)) return 'self';
+    if (ENHANCERS[s.type]) return ENHANCERS[s.type].target;
+    return 'enemy';
+  }
+  /** Call the summon: a free action once per focus (twice for Summoners). */
+  function doSummon(B, u, t, free) {
+    const s = u.summon; if (!s) return;
+    if (!free) u.summonUses--;
+    const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
+    const sc = gearScale(u);
+    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: summonTarget(s) });
+    if (PROT.includes(s.type)) {
+      if (s.type === 'SHIELD') { const v = Math.round(s.power * sc * 2 * boost); u.shield += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${fmt(v)} Shield for ${u.name}.`, 'summon'); }
+      if (s.type === 'BARRIER') { const v = u.cls === 'SUMMONER' ? 2 : 1; u.barrier += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Barrier.`, 'summon'); }
+      if (s.type === 'PARRY') { const v = u.cls === 'SUMMONER' ? 3 : 2; u.parry += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Parry.`, 'summon'); }
+    } else if (ENHANCERS[s.type]) {
+      const saved = u.moves.enhancer, st = u.stamina;
+      u.moves.enhancer = { name: `${s.name}'s ${s.ability}`, type: s.type, ap: Math.round(ENHANCERS[s.type].ap(u.level) * 0.6 * boost) };
+      enhance(B, u, t || foesOf(B, u)[0]);
+      u.moves.enhancer = saved; u.stamina = st;
+    } else {
+      if (!t || t.dead || t.side === u.side) t = foesOf(B, u)[0];
+      if (!t) return;
+      const ap = Math.round(s.power * sc * 0.85 * boost);
+      log(B, `🧬 ${u.name} summons ${s.name}!`, 'summon');
+      strike(B, u, t, { name: s.ability, element: s.type, slot: 'summon' }, ap, { slot: 'summon', staminaBefore: u.stamina, summon: true, forceCrit: s.universe === 'Soul Eater' && u.universe === 'Soul Eater' });
+    }
+    hook(B, 'summon', u, { t });
   }
 
   function block(B, u) {
@@ -381,6 +647,14 @@
     u.def = Math.round(u.def * mult); u.blocking = mult;
     u.blockDisabled = false;
     log(B, `🛡️ ${u.name} blocks! DEF x${mult} until their next turn.`, 'block');
+    if (titleHas(u, 'STRATEGIST')) u.parry++;
+    if (u.cls === 'TACTICIAN') {
+      u.strategy++;
+      log(B, `♟️ Strategy Point [${u.strategy}]`);
+      if (u.strategy === 2) { u.shield += Math.round(u.maxHp * 0.1); u.barrier++; u.parry++; log(B, `♟️ ${u.name}'s strategy crafts a Shield, Barrier and Parry!`, 'eff'); }
+      if (u.strategy >= 4) { u.strategy = 0; for (const f of foesOf(B, u)) f.tr.exposed = 2; log(B, `♟️ CHECKMATE: every foe is weak to ${u.name}'s attacks for 2 turns!`, 'eff'); }
+    }
+    hook(B, 'block', u);
   }
 
   function blitz(B, u) {
@@ -388,18 +662,21 @@
     u.stamina = 0; u.usedBlitz = true;
     if (u.cls === 'ASSASSIN') { u.sneak++; log(B, `🥷 ${u.name} gains a Sneak Attack [${u.sneak}].`); }
     log(B, `💢 ${u.name} BLITZES! Next focus trades healing for +ATK/DEF and keeps the turn.`, 'blitz');
+    u.blitzCount++;
+    hook(B, 'blitz', u);
   }
 
   function resolve(B, u) {
     const fort = Math.round(u.hp * rand(0.25, 0.34)) + Math.round(0.5 * D.RESOLVE_STAMINA * u.tier);
     const atkG = Math.round(u.atk * 0.3), defL = Math.round(u.def * 0.3);
     u.stamina += D.RESOLVE_STAMINA;
-    const h = heal(B, u, fort);
+    const h = heal(B, u, fort * (titleHas(u, 'SINGULARITY') ? 1.5 : 1));
     u.atk += atkG; u.def = Math.max(25, u.def - defL); u.resolved = true;
     log(B, `⚡ ${u.name} RESOLVES! [+❤️${fmt(h)} | +🗡️${atkG} | -🛡️${defL} | +🌀${D.RESOLVE_STAMINA}]`, 'resolve');
     if (u.mechanics.includes('OVERWHELMING_POWER')) { u.parry += 6; log(B, `🔄 OVERWHELMING POWER! ${u.name} gains 6 Parries!`, 'boss'); }
     if (u.cls === 'SWORDSMAN') { u.critStrikes += 1; log(B, `⚔️ ${u.name} gains a Critical Strike.`); }
     if (u.cls === 'MONSTROSITY') { u.doubleStrikes += 1; log(B, `👹 ${u.name} gains a Double Strike.`); }
+    hook(B, 'resolve', u);
   }
 
   function speedMod(speed) {
@@ -419,10 +696,11 @@
     if (el === 'WATER') ap += u.waterBuff;
     if (el === 'TIME') ap += Math.min(300, B.turn * 4);
     if (el === 'DRACONIC') ap += (u.moves.basic ? u.moves.basic.ap : 0) + (u.moves.special ? u.moves.special.ap : 0);
+    ap = hook(B, 'attackAp', u, ap);
     if (sneak) log(B, `🥷 Sneak Attack! ${u.name}'s move is free and ignores protections [${u.sneak} left].`);
     let hits = 1;
     if (u.doubleStrikes > 0) { hits = 2; u.doubleStrikes--; log(B, `👹 Double Strike! [${u.doubleStrikes} left]`); }
-    for (let i = 0; i < hits && !t.dead; i++) strike(B, u, t, m, ap, { slot, sneak, staminaBefore });
+    for (let i = 0; i < hits && !t.dead; i++) strike(B, u, t, m, ap, { slot, sneak, staminaBefore, cost });
     if (el === 'GUN' && !t.dead && Math.random() < 0.4) {
       log(B, '🔫 Double tap!');
       strike(B, u, t, m, ap, { slot, sneak, staminaBefore, gunDouble: true });
@@ -431,6 +709,11 @@
       const p = Math.round(u.poison);
       dealRaw(B, null, u, p, '🧪 poison');
       log(B, `🧪 ${u.name} takes ${fmt(p)} poison damage while attacking.`, 'dot');
+    }
+    if (u.rot > 0 && !u.dead) {
+      const p = Math.round(u.rot);
+      dealRaw(B, null, u, p, '🩻 rot');
+      log(B, `🩻 ${u.name}'s body rots for ${fmt(p)} as they attack.`, 'dot');
     }
     if (el === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`); }
   }
@@ -459,15 +742,21 @@
     let roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
     if (el === 'RANGED') { u.counters.rangedAcc = (u.counters.rangedAcc || 0) + 1; roll += Math.floor(u.counters.rangedAcc / 3); }
     let crit = false, miss = false, mult = 1;
-    const forced = u.critStrikes > 0 || (el === 'SWORD' && ((u.counters.SWORD || 0) + 1) % 3 === 0);
-    if (u.critStrikes > 0) { u.critStrikes--; }
-    if (forced || roll >= 20 || (el === 'ENERGY' && roll >= 16)) { crit = true; mult = 2.5; }
+    const cursed = u.tr.cursed && !o.summon;
+    if (cursed) u.tr.cursed = false;
+    const forced = o.forceCrit || cursed || (!o.summon && u.critStrikes > 0) || (el === 'SWORD' && ((u.counters.SWORD || 0) + 1) % 3 === 0);
+    if (u.critStrikes > 0 && !o.summon) { u.critStrikes--; }
+    if (titleHas(u, 'SHARPSHOOTER') && roll <= 1) roll = 2;
+    const T = trait(u);
+    if (forced || roll >= 20 || (el === 'ENERGY' && roll >= 16)) { crit = true; mult = T && T.critMult ? T.critMult : 2.5; }
     else if (roll <= 1) { miss = true; }
     else if (roll <= 6) mult = 0.7;
     else if (roll <= 15) mult = 1;
     else mult = 1.2;
 
     if (miss && el === 'WIND') { miss = false; mult = 1; }
+    if (miss && hook(B, 'miss', u, false) === true) { miss = false; crit = true; mult = 2.5; log(B, `🗡️ Feint! ${u.name}'s miss becomes a critical hit.`, 'eff'); }
+    if (!miss && titleHas(t, 'FORESIGHT') && Math.random() < 0.1) miss = true;
     if (miss) { log(B, `💨 ${u.name}'s ${m.name} misses ${t.name}!`, 'miss'); ev(B, t, 0, 'miss'); return; }
     dmg *= mult;
 
@@ -480,6 +769,13 @@
       if (crit || roll <= 1) { B.wind += Math.round(dmg * 0.25); log(B, `🌪️ All wind power rises by ${fmt(Math.round(dmg * 0.25))}!`); }
       dmg += B.wind;
     }
+    const tb = titleHas(u, 'ELEMENTAL BUFF');
+    if (tb && (!tb[2] || tb[2] === el)) dmg *= 1 + (tb[1] || 20) / 100;
+    const td = titleHas(t, 'ELEMENTAL DEBUFF');
+    if (td && (!td[2] || td[2] === el)) dmg *= 1 - Math.min(35, td[1] || 20) / 100;
+    if (t.blocking && titleHas(t, 'ENHANCED GUARD')) dmg *= 0.5;
+    const r1 = hook(B, 'dmgOut', u, { dmg, el, crit, t, staminaBefore: o.staminaBefore, slot: o.slot });
+    if (typeof r1 === 'number') dmg = r1;
     dmg = Math.round(dmg);
 
     // --- affinities ---
@@ -490,14 +786,23 @@
       log(B, `🌀 ${t.name} absorbs ${u.name}'s ${ELEMENTS[el].emoji} ${m.name} and heals ${fmt(h)}!`, 'heal');
       return;
     }
-    if (t.weak.includes(el)) { dmg = Math.round(dmg * 1.6); tag = ` (${el.toLowerCase()} weakness!)`; }
+    if (t.repel.includes(el) && !o.reflected) {
+      log(B, `↩️ ${t.name} repels ${u.name}'s ${m.name}!`, 'prot');
+      ev(B, t, 0, 'repel');
+      strike(B, t, u, m, ap, { ...o, reflected: true, slot: o.slot, staminaBefore: t.stamina, summon: true });
+      return;
+    }
+    if (t.weak.includes(el) || t.tr.exposed) { dmg = Math.round(dmg * 1.6); tag = ` (${t.weak.includes(el) ? el.toLowerCase() : 'exposed'} weakness!)`; }
     else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; }
 
     // --- protections ---
+    const r2 = hook(B, 'dmgIn', t, { dmg, el, crit, u });
+    if (typeof r2 === 'number') dmg = Math.round(r2);
+    if (dmg <= 0) { ev(B, t, 0, 'miss'); return; }
     const penAll = o.sneak || el === 'DARK' || el === 'DRACONIC' || (el === 'ENERGY' && crit);
     const penBarrier = penAll || ['PSYCHIC', 'GRAVITY', 'TIME'].includes(el);
-    const penParry = penAll || ['GRAVITY', 'TIME', 'EARTH', 'BLEED', 'POISON', 'SLEEP'].includes(el);
-    const penShield = penAll || ['POISON', 'SLEEP', 'GUN'].includes(el);
+    const penParry = penAll || !!titleHas(u, 'OBLITERATE') || ['GRAVITY', 'TIME', 'EARTH', 'BLEED', 'POISON', 'SLEEP', 'ROT'].includes(el);
+    const penShield = penAll || !!titleHas(u, 'PIERCE') || ['POISON', 'SLEEP', 'GUN', 'ROT'].includes(el);
     const verb = crit ? 'CRITICALLY hits' : 'hits';
     if (t.barrier > 0 && !penBarrier) {
       t.barrier--;
@@ -522,6 +827,8 @@
     // --- apply ---
     log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${verb} ${t.name} for ${fmt(Math.max(0, dmg))}${tag}`, crit ? 'crit' : (u.side === 'party' ? 'hit' : 'ehit'));
     const dealt = dealRaw(B, u, t, dmg, crit ? 'crit' : 'dmg');
+    if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
+    hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
 
     // --- boss mechanics on damage dealt ---
     if (u.mechanics.includes('BLOODLUST') && u.hp < u.baseMaxHp * 0.75 && !u.dead) {
@@ -534,7 +841,7 @@
       log(B, `😤 ENRAGE! ${t.name}'s ATK and DEF surge!`, 'boss');
     }
 
-    elementEffect(B, u, t, m, dealt, o);
+    if (ELEMENTS[el]) elementEffect(B, u, t, m, dealt, o);
     if (el === 'RECKLESS' && !u.dead) {
       const r = Math.min(Math.round(dealt * (u.resolved ? 0.5 : 0.4)), Math.max(0, u.hp - 1));
       u.hp -= r; u.stats.taken += r; ev(B, u, r, 'recoil');
@@ -607,6 +914,9 @@
       }
       case 'POISON':
         if (!t.dead) t.poison = Math.min(t.poison + dmg * (mage ? 0.5 : 0.35), t.maxHp * 0.3);
+        break;
+      case 'ROT':
+        if (!t.dead) { t.rot = Math.min(t.rot + dmg * (mage ? 0.25 : 0.15), t.maxHp * 0.2); }
         break;
       case 'NATURE': {
         if (!t.dead) { lowerStat(t, 'atk', dmg * 0.06); lowerStat(t, 'def', dmg * 0.06); }
@@ -682,7 +992,7 @@
       case 'STANCE': { [u.atk, u.def] = [u.def, u.atk]; u.def += Math.round(ap); msg = `swaps ATK/DEF → ATK ${u.atk} / DEF ${u.def}`; break; }
       case 'CONFUSE': { [t.atk, t.def] = [t.def, t.atk]; t.def = Math.max(25, t.def - Math.round(ap)); msg = `${t.name} is confused → ATK ${t.atk} / DEF ${t.def}`; break; }
       case 'FEAR': {
-        const l = Math.round(u.maxHp * 0.1); u.maxHp -= l; u.hp = Math.min(u.hp, u.maxHp);
+        const l = u.universe === 'Chainsawman' ? 0 : Math.round(u.maxHp * 0.1); u.maxHp -= l; u.hp = Math.min(u.hp, u.maxHp);
         const a = Math.round(ap);
         t.atk = Math.max(25, t.atk - a); t.def = Math.max(25, t.def - a); t.apBuff -= a;
         msg = `${t.name} trembles [-${a} ATK/DEF/AP]`; break;
@@ -722,6 +1032,10 @@
     };
     const target = foes.slice().sort((a, b) => score(b) - score(a))[0];
     const hpPct = u.hp / u.maxHp;
+    if (can('summon') && Math.random() < 0.6) {
+      const st = summonTarget(u.summon);
+      return { action: 'summon', target: st === 'enemy' ? target.uid : u.uid };
+    }
     if (can('resolve') && (hpPct < 0.55 || u.isBoss)) return { action: 'resolve' };
     if (u.stamina >= 80 && can('ultimate')) return { action: 'ultimate', target: target.uid };
     if (can('enhancer') && Math.random() < 0.22) {
@@ -743,6 +1057,7 @@
     rand, randInt, pick, newId, fmt,
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
     slotUnlocked, charStats, equippedMove, moveApAt,
-    makeUnit, makeEnemy, newBattle, nextTurn, act, actionList, aiChoose, alive, foesOf, alliesOf, byUid, canResolve,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
+    newBattle, nextTurn, act, actionList, aiChoose, alive, foesOf, alliesOf, byUid, canResolve,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

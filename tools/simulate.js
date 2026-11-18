@@ -4,6 +4,8 @@
  */
 const path = require('path');
 require(path.join(__dirname, '../js/data.js'));
+require(path.join(__dirname, '../js/vs_data.js'));
+require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/engine.js'));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 const bonus = +(process.argv[2] || 1), N = +(process.argv[3] || 50);
@@ -22,8 +24,12 @@ function run(reg, st) {
   for (let g = 0; !B.over && g < 3000; g++) {
     const r = E.nextTurn(B);
     if (!r || B.over || r.skipped) continue;
-    const c = E.aiChoose(B, r.unit);
-    if (!E.act(B, r.unit, c.action, c.target).ok) E.act(B, r.unit, 'block');
+    for (let k = 0; k < 4 && !B.over; k++) {
+      const c = E.aiChoose(B, r.unit);
+      const res = E.act(B, r.unit, c.action, c.target);
+      if (!res.ok) { E.act(B, r.unit, 'block'); break; }
+      if (!res.keepTurn) break;
+    }
   }
   return B;
 }

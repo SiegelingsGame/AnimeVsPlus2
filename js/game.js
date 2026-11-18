@@ -41,6 +41,39 @@
   function spriteForChar(c) { return c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls; }
   function spriteForUnit(u) { if (u.sprite) return u.sprite; return R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls; }
   const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
+  // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
+  const VS = window.AVVS, TR = window.AVTraits;
+  const STARTER_GEAR = { title: 'Starter', arm: 'Stock', pet: 'Chick' };
+  const traitOf = u => TR.TRAITS[u] || null;
+  const traitDesc = u => { const T = traitOf(u); return T ? `${T.name} — ${T.desc}` : 'This universe has no trait.'; };
+  const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(u || 'Unbound')}</span>`;
+  const ATTACK_ARMS = ['BASIC', 'SPECIAL', 'ULTIMATE'];
+  const ARM_EMOJI = { BASIC: '🗡️', SPECIAL: '⚔️', ULTIMATE: '💥', SHIELD: '🌐', BARRIER: '💠', PARRY: '🔄', SIPHON: '🩸', ULTIMAX: '✴️', MANA: '🔮' };
+  function armDesc(a) {
+    if (!a) return '';
+    const v = a.v;
+    return ({
+      SHIELD: `Start each battle with a Shield (${v} power, scales with max HP).`,
+      BARRIER: `Start each battle with ${Math.min(3, Math.ceil(v / 3))} Barrier${Math.ceil(v / 3) > 1 ? 's' : ''}.`,
+      PARRY: `Start each battle with ${Math.min(5, v)} Parr${Math.min(5, v) > 1 ? 'ies' : 'y'}.`,
+      SIPHON: `Every hit siphons HP (${v} power).`,
+      ULTIMAX: `+AP to every move and +${Math.round(v * 0.2)} ATK/DEF at battle start (${v} power).`,
+      MANA: `Each Focus adds AP to every move (${v} power).`,
+    })[a.k] || `${a.k[0] + a.k.slice(1).toLowerCase()} move · ${a.e} · ${v} power. Equip to add up to +22% AP to your ${a.k.toLowerCase()} move, or teach it as a new move.`;
+  }
+  const petDesc = p => p ? `${p.an} · ${['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power. Free action once per Focus.` : '';
+  const gearOf = c => c.gear || (c.gear = { ...STARTER_GEAR });
+  function grantGear(kind, name) {
+    if (!name) return null;
+    const rec = kind === 'titles' ? E.findTitle(name) : kind === 'arms' ? E.findArm(name) : E.findPet(name);
+    if (!rec) return null;
+    const list = S.gear[kind];
+    const isNew = !list.includes(rec.n);
+    if (isNew) list.push(rec.n);
+    return { kind, rec, isNew };
+  }
+  const gearLabel = g => `${{ titles: '🎖️ Title', arms: ARM_EMOJI[g.rec.k] + ' Arm', pets: '🧬 Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
+
   function on(sel, evt, fn, rootEl) { (rootEl || document).querySelectorAll(sel).forEach(el => el.addEventListener(evt, e => fn(el, e))); }
 
   // ------------------------------------------------------------------
@@ -58,6 +91,7 @@
       settings: { speed: 1, auto: false },
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
+      gear: { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] }, abyss: 0, rifts: {},
     };
   }
   function migrate(st) {
@@ -70,6 +104,15 @@
     // v3: the overworld layout changed to the adventure-mode maps — restart outside Willowmere's inn.
     if (!st.v || st.v < 3) { st.world = { map: 'town:0', x: 15, y: 20, dir: 'up' }; st.v = 3; }
     st.ws = Object.assign({ gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 }, st.ws || {});
+    // v4: ANIME VS+ data — universes, gear and the Abyss.
+    st.gear = st.gear || { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] };
+    if (st.abyss == null) st.abyss = 0;
+    st.rifts = st.rifts || {};
+    for (const c of st.roster) {
+      if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';
+      if (!c.gear) c.gear = { ...STARTER_GEAR };
+    }
+    if (st.v < 4) st.v = 4;
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -105,15 +148,52 @@
   }
 
   function createScreen() {
-    const st = { name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK' };
+    const st = { mode: 'card', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', card: null, uf: 'All', q: '' };
+    const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN').sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
+    const unis = [...new Set(VS.universes.map(u => u.n))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
+    st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
+    function cardPanel(c) {
+      const T = traitOf(c.u);
+      const aff = (lbl, l) => l.length ? `<div class="small"><b>${lbl}:</b> ${l.map(e => ELEMENTS[e] ? ELEMENTS[e].emoji + ' ' + e : e).join(', ')}</div>` : '';
+      return `<div class="panel" style="${elc(E.cardElement(c))};border-left:4px solid var(--elc)">
+        <h3>${esc(c.n)} <span class="tag">Tier ${c.t}</span></h3>
+        <div class="row" style="gap:4px">${clsTag(c.c)}${elTag(E.cardElement(c))}${uniTag(c.u)}<span class="tag">SPD ${c.spd}</span></div>
+        <div class="movelist" style="margin-top:8px">
+          ${c.m.map((m, i) => { const el = ELEMENTS[m[2]] ? m[2] : 'PHYSICAL'; return `<div class="mv" style="${elc(el)}">${ELEMENTS[el].emoji} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i]} · ${el} · Lv ${D.SLOT_UNLOCK[['basic', 'special', 'ultimate'][i]]}</span><span class="cost">${[10, 30, 80][i]}</span></div>`; }).join('')}
+          <div class="mv">${(ENHANCERS[c.e[1]] || ENHANCERS.ATK).emoji} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${c.e[1]} · Lv ${D.SLOT_UNLOCK.enhancer}</span><span class="cost">20</span></div>
+        </div>
+        ${aff('Weak', c.w)}${aff('Resists', c.r)}${aff('Repels', c.rp)}${aff('Immune', c.im)}${aff('Absorbs', c.ab)}
+        <div class="small" style="margin-top:6px"><b>✴️ ${esc(c.u)} trait:</b> ${T ? `<b>${esc(T.name)}</b> — ${esc(T.desc)}` : '<span class="muted">none</span>'}</div>
+        <p class="muted small">Signature moves unlock as you level (Special Lv ${D.SLOT_UNLOCK.special}, Enhancer Lv ${D.SLOT_UNLOCK.enhancer}, Ultimate Lv ${D.SLOT_UNLOCK.ultimate}); the stats follow this card's HP/ATK/DEF profile.</p>
+      </div>`;
+    }
     function render() {
-      const s = D.baseStats(1, st.cls);
+      const sc = st.mode === 'card' ? E.charStats({ level: 1, cls: st.card.c, statMul: null, spd: st.card.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, st.card); return ch; })() }) : D.baseStats(1, st.cls);
+      const q = st.q.trim().toLowerCase();
+      const list = presets.filter(c => (st.uf === 'All' || c.u === st.uf) && (!q || c.n.toLowerCase().includes(q))).slice(0, 90);
       $app.innerHTML = `
         <div class="wrap">
           <h1>Create your fighter</h1>
+          <div class="row" style="margin-bottom:12px"><button class="btn ${st.mode === 'card' ? 'sel' : ''}" data-mode="card">🃏 Start from a card preset</button><button class="btn ${st.mode === 'custom' ? 'sel' : ''}" data-mode="custom">🛠️ Build a custom fighter</button></div>
           <div class="panel" style="margin-bottom:12px">
             <h3>Name</h3>
-            <input class="name-input" id="nm" maxlength="20" placeholder="Enter a name" value="${esc(st.name)}">
+            <input class="name-input" id="nm" maxlength="24" placeholder="${st.mode === 'card' ? esc(st.card.n) : 'Enter a name'}" value="${esc(st.name)}">
+          </div>
+          ${st.mode === 'card' ? `
+          <div class="grid g2" style="margin-bottom:12px">
+            <div class="panel">
+              <h3>Card presets</h3>
+              <p class="muted small">Every card from the ANIME VS+ database. Your fighter inherits its class, universe trait, affinities and signature moves.</p>
+              <div class="row" style="margin-bottom:8px"><select id="uf" class="name-input" style="max-width:220px">${['All', ...unis].map(u => `<option ${st.uf === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+                <input id="q" class="name-input" style="max-width:200px" placeholder="Search…" value="${esc(st.q)}"></div>
+              <div class="movelist cardlist">${list.map(c => `<button class="btn mv ${st.card === c ? 'sel' : ''}" data-card="${esc(c.n)}" style="width:100%;${elc(E.cardElement(c))}">${CLASSES[c.c].emoji} <b>${esc(c.n)}</b> <span class="muted small">T${c.t} · ${esc(c.u)}</span><span class="spacer"></span>${ELEMENTS[E.cardElement(c)].emoji}</button>`).join('') || '<div class="muted small">No cards match.</div>'}</div>
+            </div>
+            <div>${cardPanel(st.card)}</div>
+          </div>` : `
+          <div class="panel" style="margin-bottom:12px">
+            <h3>Universe</h3>
+            <p class="muted small">Your universe grants its trait in every battle. Gear from your own universe is easier to find.</p>
+            <div class="grid g3">${unis.map(u => { const T = traitOf(u); return `<button class="btn pick ${st.universe === u ? 'sel' : ''}" data-uni="${esc(u)}"><b>✴️ ${esc(u)}</b><p>${T ? `<b>${esc(T.name)}</b> — ${esc(T.desc)}` : 'No trait.'}</p></button>`; }).join('')}</div>
           </div>
           <div class="panel" style="margin-bottom:12px">
             <h3>Class</h3>
@@ -122,7 +202,7 @@
           </div>
           <div class="panel" style="margin-bottom:12px">
             <h3>Element</h3>
-            <p class="muted small">Your element decides the moves you learn as you level, plus your weaknesses and resistances. You can still learn other elements' moves from scrolls and the Dojo.</p>
+            <p class="muted small">Your element decides the moves you learn as you level (drawn from the database's arms), plus your weaknesses and resistances.</p>
             <div class="grid g3">${D.PLAYABLE_ELEMENTS.map(k => { const e = ELEMENTS[k]; return `
               <button class="btn pick ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)};border-left:4px solid var(--elc)"><b>${e.emoji} ${k}</b><p>${esc(e.desc)}</p>
               <p>Weak: ${e.weak.map(w => ELEMENTS[w].emoji).join(' ')} · Resists: ${e.resist.map(w => ELEMENTS[w].emoji).join(' ')}</p></button>`; }).join('')}</div>
@@ -130,9 +210,9 @@
           <div class="panel" style="margin-bottom:12px">
             <h3>Enhancer style <span class="muted small">(unlocks at Lv ${D.SLOT_UNLOCK.enhancer})</span></h3>
             <div class="grid g4">${D.COMMON_ENHANCERS.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}"><b>${ENHANCERS[k].emoji} ${k}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>
-          </div>
+          </div>`}
           <div class="panel row">
-            <div>${clsTag(st.cls)} ${elTag(st.element)} <span class="muted small">HP ${fmt(s.maxHp)} · ATK ${s.atk} · DEF ${s.def} · SPD ${s.spd}</span></div>
+            <div>${st.mode === 'card' ? `${clsTag(st.card.c)} ${elTag(E.cardElement(st.card))} ${uniTag(st.card.u)}` : `${clsTag(st.cls)} ${elTag(st.element)} ${uniTag(st.universe)}`} <span class="muted small">HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd} · Gear: Starter · Stock · Chick</span></div>
             <span class="spacer"></span>
             <button class="btn ghost" id="back">Back</button>
             <button class="btn primary" id="go">Begin Adventure</button>
@@ -140,17 +220,28 @@
         </div>`;
       const nm = document.getElementById('nm');
       nm.addEventListener('input', () => { st.name = nm.value; });
+      on('[data-mode]', 'click', b => { st.mode = b.dataset.mode; render(); });
+      on('[data-card]', 'click', b => { st.card = presets.find(c => c.n === b.dataset.card); render(); });
+      on('#uf', 'change', b => { st.uf = b.value; render(); });
+      const qi = document.getElementById('q');
+      if (qi) qi.addEventListener('change', () => { st.q = qi.value; render(); });
+      on('[data-uni]', 'click', b => { st.universe = b.dataset.uni; render(); });
       on('[data-cls]', 'click', b => { st.cls = b.dataset.cls; render(); });
       on('[data-el]', 'click', b => { st.element = b.dataset.el; render(); });
       on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; render(); });
       on('#back', 'click', titleScreen);
       on('#go', 'click', () => {
-        const name = st.name.trim() || 'Hero';
-        const hero = E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, enhancer: st.enh });
+        const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
+        const hero = st.mode === 'card'
+          ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
+          : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, enhancer: st.enh, universe: st.universe, gear: { ...STARTER_GEAR } });
         S = newState(hero); save();
+        const T = traitOf(hero.universe);
         modal(`<h2>Welcome, ${esc(name)}!</h2>
           <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots, and slowly learn new moves.</p>
-          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds. Monsters lurk in the grass; landmarks on the overworld are story battles that recruit allies and open the sealed passes.</p>
+          ${T ? `<p>✴️ <b>${esc(hero.universe)}</b> trait — <b>${esc(T.name)}</b>: <span class="muted">${esc(T.desc)}</span></p>` : ''}
+          <p class="muted">You carry the <b>Starter</b> title, the <b>Stock</b> arm and a <b>Chick</b> summon. Find better gear from enemies, the Abyss Tower and the Crown Rifts (both at any Guild Hall) and equip it from Menu → Gear.</p>
+          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds.</p>
           <p class="muted small">Move with WASD / arrow keys (or click / tap where to go). Space or Enter talks and opens doors. Esc opens the menu.</p>
           <div class="row"><span class="spacer"></span><button class="btn primary" id="x">Let's go</button></div>`, m => on('#x', 'click', () => { closeModal(); enterWorld(); }, m));
       });
@@ -161,7 +252,7 @@
   // ------------------------------------------------------------------
   //  Hub
   // ------------------------------------------------------------------
-  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['bag', '🎒 Bag'], ['codex', '📖 Codex']];
+  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['codex', '📖 Codex']];
   function hub(tab) {
     setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
@@ -182,7 +273,7 @@
     on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
     const t = document.getElementById('tab');
-    ({ party: partyTab, moves: movesTab, bag: bagTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
   }
 
   function charCard(c, extra = '') {
@@ -190,11 +281,12 @@
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -236,6 +328,42 @@
       hub('party');
     }, t);
     on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
+  }
+
+  // ---------------- Gear (titles, arms, summons) ----------------
+  function gearTab(t) {
+    const c = char(S.editChar) || S.roster[0];
+    S.editChar = c.id;
+    const g = gearOf(c);
+    const kinds = [['titles', 'title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
+      ['arms', 'arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
+      ['pets', 'pet', '🧬 Summons', 'Call your summon as a free action once per Focus (twice for Summoners).', n => E.findPet(n), petDesc]];
+    t.innerHTML = `
+      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
+      <div class="grid g2">
+        <div>${charCard(c)}
+          <div class="panel" style="margin-top:12px"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(traitDesc(c.universe))}</p>
+          <p class="muted small">Gear from ${esc(c.universe)} drops more often when you fight its fighters.</p></div></div>
+        <div>${kinds.map(([k, slot, label, help, find, desc]) => `
+          <div class="panel" style="margin-bottom:12px"><h3>${label} <span class="muted small">(${S.gear[k].length})</span></h3><p class="muted small">${help}</p>
+            <div class="movelist gearlist">${S.gear[k].map(n => { const r = find(n); if (!r) return ''; const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
+              return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
+                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move">Teach</button>` : ''}
+                ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('')}</div></div>`).join('')}</div>
+      </div>`;
+    on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('gear'); }, t);
+    on('[data-eq]', 'click', b => {
+      const [slot, n] = b.dataset.eq.split(/\|(.*)/s);
+      for (const x of S.roster) if (x.id !== c.id && gearOf(x)[slot] === n) gearOf(x)[slot] = null; // one copy, one wearer
+      g[slot] = n; hub('gear');
+    }, t);
+    on('[data-teach-arm]', 'click', b => {
+      const a = E.findArm(b.dataset.teachArm);
+      const m = E.moveFromArm(a, c.level);
+      E.learnMove(c, m, false);
+      toast(`${esc(c.name)} learned <b>${esc(a.n)}</b> (${D.SLOT_LABEL[m.slot]}). Equip it in the Moves tab.`);
+      hub('gear');
+    }, t);
   }
 
   // ---------------- Moves ----------------
@@ -304,7 +432,7 @@
     on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; hub('dojo'); }, t);
     on('#train', 'click', () => {
       S.gold -= cost;
-      const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves);
+      const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves, c.universe);
       E.learnMove(c, m, false);
       modal(`<h2>Training complete!</h2><p>${esc(c.name)} learned:</p>${moveLine(m, c.level)}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip now</button></div>`, md => {
@@ -557,8 +685,53 @@
     if (type === 'dojo') { exp.say(npc.name, ['Train hard. Gold buys technique here — choose a fighter, a slot and an element.'], () => { S.inDojo = true; hub('dojo'); }); return; }
     if (type === 'guild') {
       const bench = S.roster.filter(c => !S.party.includes(c.id));
-      exp.say(npc.name, [`Welcome to the Guild Hall. You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. Let's set up your party.`], () => hub('party'));
+      modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
+        <div class="movelist">
+          <button class="btn mv" id="g-party" style="width:100%">👥 <div><b>Manage party</b><div class="small muted">Swap fighters, moves and gear.</div></div></button>
+          <button class="btn mv" id="g-abyss" style="width:100%">🗼 <div><b>Abyss Tower</b> <span class="tag">Floor ${S.abyss} cleared</span><div class="small muted">Climb 100 floors of database cards. Each new floor rewards a title, an arm and a summon.</div></div></button>
+          <button class="btn mv" id="g-rift" style="width:100%">🌀 <div><b>Crown Rifts</b> <span class="tag">${Object.keys(S.rifts).length}/${VS.bosses.length}</span><div class="small muted">Universe bosses with their own tactics and signature gear. Opens after Abyss floor ${RIFT_FLOOR}.</div></div></button>
+        </div>
+        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+        on('#x', 'click', close, m);
+        on('#g-party', 'click', () => { closeModal(); hub('party'); }, m);
+        on('#g-abyss', 'click', () => abyssMenu(close), m);
+        on('#g-rift', 'click', () => riftMenu(close), m);
+      });
     }
+  }
+
+  // ---------------- Abyss Tower & Crown Rifts ----------------
+  const RIFT_FLOOR = 10;
+  const abyssLevel = f => Math.max(1, Math.round(2 + f * 0.46));
+  const gearLine = (t, a, p) => `🎖️ ${esc(t || '—')} · 🦾 ${esc(a || '—')} · 🧬 ${esc(p || '—')}`;
+  function abyssMenu(close) {
+    const f = Math.min(S.abyss, VS.abyss.length - 1), fl = VS.abyss[f];
+    const top = S.abyss >= VS.abyss.length;
+    modal(`<h2>🗼 Abyss Tower</h2>
+      <p class="muted">Floors are guarded by fighters from the ANIME VS+ database, wearing the floor's gear. Clear a floor to climb and claim its gear. Defeat only sends you back down to the Guild.</p>
+      ${top ? '<p><b>You have conquered the Abyss!</b></p>' : `
+      <div class="panel" style="margin:10px 0"><h3>Floor ${fl.f} <span class="tag">Lv ${abyssLevel(fl.f)}</span>${fl.buff ? ` <span class="tag">Abyss buff ${fl.buff}</span>` : ''}</h3>
+        <div class="small"><b>Guardians:</b> ${fl.en.slice(0, 3).map(esc).join(', ')}${fl.en.length > 3 ? ` <span class="muted">(3 of ${fl.en.length}, drawn at random)</span>` : ''}</div>
+        <div class="small"><b>Their gear / your reward:</b> ${gearLine(fl.title, fl.arm, fl.pet)}</div></div>`}
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Back</button>${top ? '' : `<button class="btn primary" id="go">Climb floor ${fl.f}</button>`}</div>`, m => {
+      on('#x', 'click', close, m);
+      on('#go', 'click', () => { closeModal(); preBattle({ type: 'abyss', f: fl.f, ri: 4 }); }, m);
+    });
+  }
+  function riftMenu(close) {
+    const open = S.abyss >= RIFT_FLOOR;
+    const lvl = partyAvgLevel();
+    modal(`<h2>🌀 Crown Rifts</h2>
+      <p class="muted">${open ? 'Each rift holds a universe boss with its own tactics, title, arm and summon. Beat one to claim its gear and its universe\'s legendary gear.' : `The rifts are sealed. Clear Abyss floor ${RIFT_FLOOR} first.`}</p>
+      <div class="movelist cardlist">${VS.bosses.map((b, i) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(b.n)}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Back</button></div>`, m => {
+      on('#x', 'click', close, m);
+      on('[data-rift]', 'click', b => { closeModal(); preBattle({ type: 'rift', bi: +b.dataset.rift, ri: 5 }); }, m);
+    });
+  }
+  function riftLevel(b, lvl) {
+    const u = VS.universes.find(x => x.n === b.u);
+    return Math.max(18, lvl || partyAvgLevel()) + (u && u.tier >= 9 ? 5 : 0);
   }
 
   // Overworld merchants from the adventure maps: 🏪 general, 🏯 outfitter, 🏥 healer, and the secret 🧙 wizard / 🕴️ black market.
@@ -604,10 +777,12 @@
     } else if (type === 'black') {
       const free = HIRE_NAMES.filter(n => !S.roster.some(c => c.name === n));
       goods = [
-        { id: 'hire', name: 'Mercenary Contract', icon: 'i_contract', desc: free.length ? 'Hire a wandering fighter (random class & element) to join your roster.' : 'No mercenaries left to hire.', gold: Math.round(600 * mult), sold: !free.length, buy: () => {
-          const ch = E.createCharacter({ name: E.pick(free), cls: E.pick(Object.keys(CLASSES)), element: E.pick(D.PLAYABLE_ELEMENTS), level: Math.max(1, lvl - 1) });
+        { id: 'hire', name: 'Mercenary Contract', icon: 'i_contract', desc: 'Hire a wandering fighter from another universe (a random database card) to join your roster.', gold: Math.round(600 * mult), buy: () => {
+          const pool = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
+          const card = E.pick(pool);
+          const ch = E.charFromCard(card, { level: Math.max(1, lvl - 1), gear: { title: null, arm: null, pet: null } });
           S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
-          return `${ch.name} (${ch.cls}, ${ch.element})`;
+          return `${ch.name} (${ch.cls}, ${ch.element}, ${ch.universe})`;
         } },
         { id: 'rare_enh', name: 'Forbidden Enhancer Scroll', icon: 'i_map', desc: 'A rare SOULCHAIN or GAMBLE enhancer you cannot find anywhere else.', gems: 200, buy: () => { const mv = E.generateEnhancer(E.pick(['SOULCHAIN', 'GAMBLE']), lvl, []); S.scrolls.push({ ...mv, id: E.newId('s') }); return `${mv.name} (${mv.type})`; } },
         { id: 'slots', name: '🎰 Slot Machine', icon: 'o_coins', desc: 'One pull. Anything can happen.', gold: Math.round(100 * mult), repeat: true, buy: () => {
@@ -668,6 +843,13 @@
         <p class="muted small">Enhancers have a 1 in 20 chance to critically double their AP.</p></div>
       <div class="panel" style="margin-bottom:12px"><h3>Classes</h3>
         <table class="codex">${Object.entries(CLASSES).map(([k, c]) => `<tr><td>${c.emoji} <b>${k}</b></td><td>${esc(c.desc)}</td></tr>`).join('')}</table></div>
+      <div class="panel" style="margin-bottom:12px"><h3>Universe Traits</h3>
+        <p class="muted small">Every fighter belongs to a universe. Card presets inherit theirs; custom fighters pick one at creation. Traits are always active in battle.</p>
+        <table class="codex">${Object.entries(TR.TRAITS).map(([u, T]) => `<tr><td><b>✴️ ${esc(u)}</b></td><td><b>${esc(T.name)}</b><br><span class="muted">${esc(T.desc)}</span></td></tr>`).join('')}</table></div>
+      <div class="panel" style="margin-bottom:12px"><h3>Gear</h3>
+        <ul class="rules"><li><b>🎖️ Titles</b> tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).</li>
+        <li><b>🦾 Arms</b>: Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves — teach them from the Gear tab.</li>
+        <li><b>🧬 Summons</b> are a free action once per Focus: damage, protection or an enhancer effect. Summoners call them twice and 50% harder.</li></ul></div>
       <div class="panel"><h3>Boss Tactics</h3>
         <table class="codex">${Object.entries(D.MECHANICS).map(([k, m]) => `<tr><td><b>${m.name}</b></td><td>${esc(m.desc)}</td></tr>`).join('')}</table></div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="wipe">Delete save</button></div>`;
@@ -677,13 +859,56 @@
   // ------------------------------------------------------------------
   //  Battle setup
   // ------------------------------------------------------------------
+  // Universes whose fighters roam each region, and the card tiers that appear there.
+  const REGION_UNIS = [
+    ['Naruto', 'Pokemon', 'One Piece', 'My Hero Academia', 'Black Clover', 'Demon Slayer'],
+    ['Dragon Ball Z', 'Fairy Tail', 'Fate', 'Bleach', 'League Of Legends', 'Attack On Titan'],
+    ['7ds', 'Souls', 'Digimon', 'Pokemon', 'Black Clover', 'Bleach'],
+    ['Persona', 'Solo Leveling', 'One Punch Man', 'Death Note', 'Overlord', 'Chainsawman'],
+    ['Jujutsu Kaisen', 'Soul Eater', 'God Of War', 'YuYu Hakusho', 'That Time I Got Reincarnated as a Slime', 'Full Metal Alchemist'],
+    ['Crown Rift Awakening', 'Crown Rift Madness', 'Crown Rift Slayers', 'Dragon Ball Z', 'Souls', 'Jujutsu Kaisen'],
+  ];
+  const REGION_TIERS = [[1, 3], [2, 4], [3, 6], [4, 7], [5, 9], [6, 10]];
+  const cardPool = {};
+  function regionCard(ri) {
+    const pool = cardPool[ri] || (cardPool[ri] = VS.cards.filter(c => REGION_UNIS[ri].includes(c.u) && c.t >= REGION_TIERS[ri][0] && c.t <= REGION_TIERS[ri][1] && c.d !== 'BOSS' && c.d !== 'SKIN'));
+    return pool.length ? E.pick(pool) : null;
+  }
+  /** Random gear from a universe (titles, arms or summons that drop in the open world). */
+  function universeGear(u) {
+    const kind = E.pick(['titles', 'arms', 'arms', 'pets']);
+    const src = kind === 'titles' ? VS.titles : kind === 'arms' ? VS.arms : VS.pets;
+    const pool = src.filter(x => x.u === u && x.av);
+    return pool.length ? grantGear(kind, E.pick(pool).n) : null;
+  }
+  function cardFoe(card, lvl, opts = {}) {
+    const g = opts.gear || (Math.random() < 0.5 ? null : { title: null, arm: null, pet: null });
+    return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
+  }
   function buildEncounter(spec) {
+    if (spec.type === 'abyss') {
+      const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
+      const names = fl.en.filter(n => E.findCard(n));
+      const pickN = names.length > 3 ? names.slice().sort(() => Math.random() - 0.5).slice(0, 3) : names;
+      const hpMult = 0.5 + Math.min(1, fl.buff / 1000) * 0.7;
+      const gear = { title: fl.title, arm: fl.arm, pet: fl.pet };
+      return { title: `🗼 Abyss Tower · Floor ${fl.f}`, enemies: pickN.map(n => E.makeEnemy({ card: n }, lvl, { hpMult, gear })), level: lvl, abyss: true };
+    }
+    if (spec.type === 'rift') {
+      const b = VS.bosses[spec.bi], lvl = riftLevel(b);
+      const mech = b.tac.filter(k => D.MECHANICS[k]);
+      const boss = E.makeEnemy({ card: b.card, name: b.n }, lvl, { isBoss: true, hpMult: 1.4, mechanics: mech, gear: { title: b.title, arm: b.arm, pet: b.pet } });
+      const same = VS.cards.filter(c => c.u === b.u && c.n !== b.card && c.d !== 'BOSS' && c.d !== 'SKIN');
+      const mins = same.length ? [cardFoe(E.pick(same), lvl - 3)] : [];
+      return { title: `🌀 Crown Rift · ${b.n}`, enemies: [boss, ...mins], level: lvl, boss: true, mechanics: mech, desc: b.desc[2] || b.desc[1] || '' };
+    }
     const r = D.REGIONS[spec.ri];
     if (spec.type === 'explore') {
       const top = r.stages[Math.max(0, Math.min(cleared(r.id), r.stages.length - 1))].level;
       const lvl = E.randInt(r.minLevel, Math.max(r.minLevel, top)) + (spec.boost || 0);
       const n = E.randInt(1, Math.min(3, 1 + Math.floor(cleared(r.id) / 2) + (partyChars().length > 1 ? 1 : 0)));
-      const foes = []; for (let i = 0; i < n; i++) foes.push(E.makeEnemy(E.pick(r.enemies), lvl));
+      const foes = [];
+      for (let i = 0; i < n; i++) { const card = Math.random() < 0.5 ? regionCard(spec.ri) : null; foes.push(card ? cardFoe(card, lvl) : E.makeEnemy(E.pick(r.enemies), lvl)); }
       const where = spec.biome === 'cave' ? '🕳️ Cave encounter' : spec.ambush ? `💥 Ambush!` : `${r.emoji} Wild encounter`;
       return { title: `${where} · ${r.name}`, enemies: foes, level: lvl, flee: true };
     }
@@ -708,10 +933,11 @@
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     const enc = buildEncounter(spec);
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
-    const bossInfo = st && st.boss ? `<div class="panel" style="border-color:var(--accent);margin:10px 0"><b>Boss tactics</b>${st.boss.mechanics.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
+    const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
+    const bossInfo = mech && mech.length ? `<div class="panel" style="border-color:var(--accent);margin:10px 0">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<h2>${esc(enc.title)}</h2>
       <p class="muted">Enemy level ${enc.level} · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}</p>
-      <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}</span> <span class="spacer"></span>${elTag(e.element)}</div>`).join('')}</div>
+      <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Cancel</button><button class="btn primary" id="go">Battle!</button></div>`, m => {
       on('#x', 'click', closeModal, m);
@@ -751,6 +977,8 @@
         const res = E.act(B, u, c.action, c.target);
         if (!res.ok) E.act(B, u, 'block');
         renderBattle();
+        // Summons are free actions: the same fighter acts again.
+        if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, delay(800)); return; }
         BT.timer = setTimeout(loop, delay(1000));
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
@@ -759,11 +987,21 @@
     }
   }
 
+  function aiAgain(u) {
+    const B = BT.B;
+    if (B.over) return setTimeout(endBattle, delay(1000));
+    if (u.side === 'party' && !S.settings.auto) { BT.waiting = true; BT.pending = null; return renderBattle(); }
+    let c = E.aiChoose(B, u);
+    if (c.action === 'summon') c = { action: 'basic', target: (E.foesOf(B, u)[0] || {}).uid };
+    if (!E.act(B, u, c.action, c.target).ok) E.act(B, u, 'block');
+    renderBattle();
+    BT.timer = setTimeout(loop, delay(1000));
+  }
   function chooseAction(action) {
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : 'Not enough stamina!');
+    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? 'Your summon returns after your next Focus.' : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally') {
       const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
@@ -776,7 +1014,10 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const res = E.act(B, u, action, target);
     if (!res.ok) return toast(res.msg);
-    BT.waiting = false; BT.pending = null;
+    BT.pending = null;
+    if (res.keepTurn) { BT.waiting = true; renderBattle(); return; }
+    if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, delay(1200)); return; }
+    BT.waiting = false;
     renderBattle();
     BT.timer = setTimeout(loop, delay(1000));
   }
@@ -794,7 +1035,8 @@
         const el = entry.move.element;
         if (u.absorb.includes(el)) aff = '<span class="weak-badge abs">ABSORBS</span>';
         else if (u.immune.includes(el)) aff = '<span class="weak-badge res">IMMUNE</span>';
-        else if (u.weak.includes(el)) aff = '<span class="weak-badge">WEAK ×1.6</span>';
+        else if (u.repel.includes(el)) aff = '<span class="weak-badge abs">REPELS</span>';
+        else if (u.weak.includes(el) || u.tr.exposed) aff = '<span class="weak-badge">WEAK ×1.6</span>';
         else if (u.resist.includes(el)) aff = '<span class="weak-badge res">RESISTS</span>';
       }
     }
@@ -822,10 +1064,20 @@
     if (u.intimidate) b.push(`😨 ${u.intimidate.turns}`);
     if (u.enraged) b.push('😤 Enraged');
     if (u.healRate && u.healStore > 0) b.push(`❤️‍🩹 ${fmt(u.healStore)}`);
+    if (u.rot > 0) b.push(`🩻 ${fmt(u.rot)}`);
+    if (u.strategy) b.push(`♟️ ${u.strategy}`);
+    if (u.tr.exposed) b.push('🎯 Exposed');
+    if (u.tr.domain) b.push(`🏯 Domain ${u.tr.domain.turns}`);
+    if (u.tr.sub) b.push('🪵 Substitution');
+    if (u.tr.cursed) b.push('🌀 Cursed crit');
+    if (u.tr.doom != null) b.push(`⛓️ ${u.tr.doom} turns`);
+    if (u.tr.store) b.push(`💥 ${fmt(u.tr.store)} stored`);
+    if (u.dmgCheck && u.dmgCheck.turns > 0) b.push(`⏱️ ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}`);
+    if (u.summon) b.push(`🧬 ${esc(u.summon.name)}${u.summonUses ? '' : ' (spent)'}`);
     return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" style="${elc(u.element)}">
       ${aff}
       <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
-        <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
+        <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
       <div class="bar ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>❤️ ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div>
       <div class="bar st"><i style="width:${stPct}%"></i><span>🌀 ${u.stamina} ST</span></div>
       <div class="ustats"><span>🗡️ ${fmt(u.atk)}</span><span>🛡️ ${fmt(u.def)}</span><span>🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
@@ -851,6 +1103,7 @@
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
       if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
+      if (a.action === 'summon') { const sm = a.summon; return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">FREE</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${esc(sm.ability)} · ${u.summonUses} left</span></button>`; }
       if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
       return '';
     };
@@ -985,6 +1238,26 @@
       S.scrolls.push(...drops);
     }
 
+    // Gear drops, Abyss and Crown Rift rewards
+    const gearGot = [];
+    if (win) {
+      for (const e of enc.enemies) if (e.card && e.universe && Math.random() < (e.isBoss ? 0.5 : 0.08)) { const g = universeGear(e.universe); if (g) gearGot.push(g); }
+      if (spec.type === 'abyss') {
+        const fl = VS.abyss[spec.f];
+        if (spec.f >= S.abyss) {
+          S.abyss = spec.f + 1;
+          for (const [k, n] of [['titles', fl.title], ['arms', fl.arm], ['pets', fl.pet]]) { const g = grantGear(k, n); if (g) gearGot.push(g); }
+          S.ws.gems += 5 + spec.f; S.gold += 40 + spec.f * 15;
+        }
+      }
+      if (spec.type === 'rift') {
+        const b = VS.bosses[spec.bi], u = VS.universes.find(x => x.n === b.u) || {};
+        const first = !S.rifts[b.n]; S.rifts[b.n] = true;
+        for (const [k, n] of [['titles', b.title], ['arms', b.arm], ['pets', b.pet]].concat(first ? [['titles', u.utitle], ['arms', u.uarm], ['pets', u.upet]] : [])) { const g = grantGear(k, n); if (g) gearGot.push(g); }
+        S.ws.gems += first ? 150 : 40; S.gold += first ? 1500 : 300;
+      }
+    }
+
     // Progress & recruits
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
@@ -994,7 +1267,7 @@
       if (st.recruit && !S.recruited.includes(st.recruit)) {
         const def = D.RECRUITS[st.recruit];
         const lvl = Math.max(1, Math.round(partyChars().reduce((a, c) => a + c.level, 0) / partyChars().length) - 1);
-        const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level: lvl, recruitId: st.recruit });
+        const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level: lvl, recruitId: st.recruit, universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
         S.roster.push(ch); S.recruited.push(st.recruit);
         if (S.party.length < MAX_PARTY) S.party.push(ch.id);
         recruit = { ch, def };
@@ -1016,17 +1289,19 @@
     }
     if (drops.length) lines.push(`<div class="small muted" style="margin-top:6px">📜 Scrolls found (teach them in the Moves tab):</div><div class="movelist">${drops.map(m => moveLine(m)).join('')}</div>`);
     if (rivalLoot) lines.push(rivalLoot);
+    if (gearGot.length) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🎁 Gear found</b> <span class="muted small">(equip it in Menu → Gear)</span>${gearGot.map(g => `<div class="small">${gearLabel(g)}</div>`).join('')}</div>`);
+    if (win && spec.type === 'abyss') lines.push(`<div class="small muted" style="margin-top:6px">🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — the Crown Rifts are now open!' : ''}. Climb again from any Guild Hall.</div>`);
     if (recruit) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🤝 ${esc(recruit.def.name)} joins you!</b><div class="small muted">${esc(recruit.def.blurb)}</div><div class="row" style="gap:4px;margin-top:4px">${clsTag(recruit.def.cls)}${elTag(recruit.def.element)}<span class="tag">Lv ${recruit.ch.level}</span>${S.party.includes(recruit.ch.id) ? '<span class="tag">Added to party</span>' : '<span class="tag">On the bench</span>'}</div></div>`);
     if (regionClear) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--accent)"><b>${regionClear.emoji} ${regionClear.name} cleared!</b><div class="small muted">${S.finished ? 'You have conquered the multiverse! 🎉' : `The sealed pass to the ${D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name} is now open.`}</div></div>`);
     if (win) { const hurt = partyChars().filter(c => hpOf(c) < maxHpOf(c)); if (hurt.length) lines.push(`<div class="small muted" style="margin-top:6px">❤️ HP carries over between battles — rest at an Inn or use items from the Bag.</div>`); }
 
     modal(`<h2>${win ? 'Victory' : 'Defeat'}</h2>${lines.join('')}
       <div class="row" style="margin-top:12px"><span class="spacer"></span>
-        ${levelUps.length || drops.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}
+        ${levelUps.length || drops.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}
         <button class="btn primary" id="x">Continue</button></div>`, m => {
       m.parentElement.dataset.dismiss = 'no';
       on('#x', 'click', () => { BT = null; closeModal(); enterWorld(!wiped); }, m);
-      on('#menu2', 'click', () => { BT = null; closeModal(); hub(drops.length ? 'moves' : 'party'); }, m);
+      on('#menu2', 'click', () => { BT = null; closeModal(); hub(gearGot.length ? 'gear' : drops.length ? 'moves' : 'party'); }, m);
     });
   }
 
