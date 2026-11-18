@@ -16,6 +16,13 @@ Progress saves automatically in your browser (localStorage).
 
 **Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
 
+## Sound
+
+All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
+- **Music:** a chiptune sequencer generates seeded loops for the title, towns, houses, the overworld, caves, battles, the Abyss and bosses, plus victory, defeat and level-up jingles.
+- **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
+- The 🔊 button (world HUD and battle bar) cycles between music + sound, sound only, and mute. The choice is remembered.
+
 ## Battle system
 
 | Action | Cost | Effect |

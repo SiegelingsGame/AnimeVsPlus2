@@ -1,0 +1,257 @@
+/* ANIME VS+ Adventure — music and sound effects.
+ * Everything is synthesized with the Web Audio API: no audio files to load or license.
+ *  - Music: a small chiptune sequencer. Each track is generated from a seed (chords, bass, arpeggio,
+ *    a 2-bar melody motif carried through the progression, drums) and loops seamlessly.
+ *  - SFX: short synth recipes (footsteps per terrain, hits, crits, heals, UI blips, jingles).
+ * Browsers only allow audio after a user gesture, so the context is created on the first tap/key.
+ */
+(function (root) {
+  'use strict';
+  const PREF_KEY = 'animevs_audio_v1';
+  const A = {
+    ctx: null, master: null, musicBus: null, sfxBus: null, noise: null, echo: null,
+    prefs: { mode: 'all' }, // 'all' | 'sfx' (music off) | 'off'
+    want: null, cur: null, timer: null, stepT: 0, step: 0, lastBump: 0, footL: false,
+  };
+  try { Object.assign(A.prefs, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) { /* storage blocked */ }
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(A.prefs)); } catch (e) { /* ignore */ } };
+
+  // ------------------------------------------------------------------ setup
+  function unlock() {
+    if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+    const AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return;
+    const ctx = A.ctx = new AC();
+    A.master = ctx.createGain(); A.master.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(A.master);
+    A.musicBus = ctx.createGain(); A.musicBus.connect(comp);
+    A.sfxBus = ctx.createGain(); A.sfxBus.connect(comp);
+    // A short echo, used for cave footsteps and the music's lead voice.
+    A.echo = ctx.createDelay(1); A.echo.delayTime.value = 0.18;
+    const fb = ctx.createGain(); fb.gain.value = 0.28; A.echo.connect(fb); fb.connect(A.echo);
+    const wet = ctx.createGain(); wet.gain.value = 0.35; A.echo.connect(wet); wet.connect(comp);
+    const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    A.noise = buf;
+    applyPrefs();
+    if (A.want) startTrack(A.want);
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => root.addEventListener(ev, unlock, { capture: true, passive: true }));
+
+  function applyPrefs() {
+    if (!A.ctx) return;
+    const t = A.ctx.currentTime;
+    A.musicBus.gain.setTargetAtTime(A.prefs.mode === 'all' ? 0.32 : 0, t, 0.08);
+    A.sfxBus.gain.setTargetAtTime(A.prefs.mode === 'off' ? 0 : 0.7, t, 0.03);
+  }
+  /** Cycle sound: all → sfx only → off. Returns the new mode. */
+  function cycle() {
+    A.prefs.mode = { all: 'sfx', sfx: 'off', off: 'all' }[A.prefs.mode] || 'all';
+    savePrefs(); unlock(); applyPrefs();
+    return A.prefs.mode;
+  }
+  const icon = () => ({ all: '🔊', sfx: '🔉', off: '🔇' })[A.prefs.mode];
+  const label = () => ({ all: 'Music & sound on', sfx: 'Sound effects only', off: 'Muted' })[A.prefs.mode];
+
+  // ------------------------------------------------------------------ voices
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  /** One oscillator note with an ADSR-ish envelope. */
+  function tone(bus, type, freq, t, dur, vol, o = {}) {
+    const ctx = A.ctx;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.slide), t + (o.slideT || dur));
+    if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = freq * 0.012; l.connect(lg); lg.connect(osc.frequency); l.start(t + 0.08); l.stop(t + dur + 0.1); }
+    const atk = o.atk || 0.005, rel = o.rel || 0.05;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + atk);
+    g.gain.setValueAtTime(vol, t + Math.max(atk, dur - rel));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(bus);
+    if (o.echo) g.connect(A.echo);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  /** Filtered noise burst. */
+  function noise(bus, t, dur, vol, o = {}) {
+    const ctx = A.ctx;
+    const src = ctx.createBufferSource(); src.buffer = A.noise;
+    src.playbackRate.value = o.rate || 1;
+    const f = ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.freq || 2000, t);
+    if (o.sweep) f.frequency.exponentialRampToValueAtTime(o.sweep, t + dur);
+    f.Q.value = o.q || 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.atk || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(bus);
+    if (o.echo) g.connect(A.echo);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  }
+
+  // ------------------------------------------------------------------ music
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], HARM = [0, 2, 3, 5, 7, 8, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10];
+  const TRACKS = {
+    title:  { bpm: 96, root: 62, scale: MAJOR, prog: [0, 5, 3, 4], lead: 'triangle', arp: 'soft', bass: 'half', drums: 'light', seed: 11 },
+    town:   { bpm: 100, root: 65, scale: MAJOR, prog: [0, 3, 4, 0, 5, 3, 1, 4], lead: 'square', arp: 'soft', bass: 'walk', drums: 'light', seed: 7 },
+    home:   { bpm: 84, root: 60, scale: MAJOR, prog: [0, 3, 0, 4], lead: 'triangle', arp: 'soft', bass: 'half', drums: 'none', seed: 21 },
+    field:  { bpm: 126, root: 62, scale: DORIAN, prog: [0, 6, 3, 4, 0, 6, 2, 4], lead: 'square', arp: 'arp', bass: 'eighth', drums: 'march', seed: 3 },
+    cave:   { bpm: 80, root: 57, scale: MINOR, prog: [0, 5, 3, 4], lead: 'triangle', arp: 'sparse', bass: 'half', drums: 'drip', seed: 5, echo: true },
+    battle: { bpm: 152, root: 57, scale: MINOR, prog: [0, 5, 6, 4, 0, 5, 3, 4], lead: 'square', arp: 'arp', bass: 'drive', drums: 'rock', seed: 9 },
+    boss:   { bpm: 164, root: 52, scale: HARM, prog: [0, 0, 5, 4, 0, 3, 1, 4], lead: 'sawtooth', arp: 'arp', bass: 'drive', drums: 'rock', seed: 13 },
+    abyss:  { bpm: 140, root: 55, scale: HARM, prog: [0, 5, 3, 4], lead: 'square', arp: 'arp', bass: 'drive', drums: 'rock', seed: 17 },
+  };
+  const DRUMS = {
+    none:  { k: '................', s: '................', h: '................' },
+    light: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
+    march: { k: 'x.....x.x.......', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.' },
+    rock:  { k: 'x.....x.x.x.....', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+    drip:  { k: 'x...............', s: '................', h: '......x.......x.' },
+  };
+  function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+  const cache = {};
+  /** Build a looping score: [{step, len, midi, v: 'lead'|'bass'|'arp', vol}] plus drum maps. */
+  function compose(id) {
+    if (cache[id]) return cache[id];
+    const T = TRACKS[id], R = rng(T.seed), sc = T.scale;
+    const deg = (d, oct = 0) => T.root + sc[((d % 7) + 7) % 7] + 12 * (Math.floor(d / 7) + oct);
+    const notes = [];
+    const bars = T.prog.length;
+    // A 2-bar melody motif in scale degrees relative to the chord root, then reused over the progression.
+    const rhythms = [[4, 2, 2, 4, 4], [2, 2, 2, 2, 4, 4], [6, 2, 4, 4], [3, 3, 2, 4, 4], [4, 4, 2, 2, 4], [2, 2, 4, 2, 2, 4]];
+    const motif = [];
+    for (let b = 0; b < 2; b++) {
+      const rh = rhythms[Math.floor(R() * rhythms.length)];
+      let d = [0, 2, 4][Math.floor(R() * 3)], pos = 0;
+      for (const len of rh) {
+        motif.push({ bar: b, pos, len, d, rest: R() < 0.08 && pos > 0 });
+        pos += len;
+        const strong = pos % 8 === 0;
+        d += strong ? [0, 2, -2, 4][Math.floor(R() * 4)] : [1, -1, 2, -1, 1][Math.floor(R() * 5)];
+        d = Math.max(-2, Math.min(9, d));
+      }
+    }
+    for (let bar = 0; bar < bars; bar++) {
+      const c = T.prog[bar], base = bar * 16;
+      // lead: motif A on even bar pairs, a varied answer on odd pairs; the last bar resolves to the root
+      const pair = Math.floor(bar / 2), half = bar % 2;
+      for (const m of motif.filter(x => x.bar === half)) {
+        if (m.rest) continue;
+        let d = m.d + (pair % 2 ? (m.pos >= 8 ? 1 : 0) : 0);
+        if (bar === bars - 1 && m.pos + m.len >= 16) d = 7 - c; // land on the tonic
+        notes.push({ step: base + m.pos, len: m.len, midi: deg(c + d, 1), v: 'lead' });
+      }
+      // bass
+      const br = deg(c, -2);
+      const bassPat = { half: [[0, 8], [8, 8]], walk: [[0, 4], [4, 4], [8, 4], [12, 4]], eighth: [0, 2, 4, 6, 8, 10, 12, 14].map(s => [s, 2]), drive: [...Array(16).keys()].map(s => [s, 1]) }[T.bass];
+      bassPat.forEach(([s, l], i) => {
+        let m = br;
+        if (T.bass === 'walk') m = deg(c + [0, 2, 4, 2][i], -2);
+        if (T.bass === 'drive' && s % 8 === 6) m = br + 12;
+        if (T.bass === 'eighth' && i % 4 === 3) m = deg(c + 4, -2);
+        notes.push({ step: base + s, len: l, midi: m, v: 'bass' });
+      });
+      // arpeggio / pad
+      const chord = [deg(c), deg(c + 2), deg(c + 4), deg(c + 7)];
+      if (T.arp === 'arp') for (let s = 0; s < 16; s++) notes.push({ step: base + s, len: 1, midi: chord[s % 4], v: 'arp' });
+      else if (T.arp === 'soft') for (let s = 0; s < 16; s += 2) notes.push({ step: base + s, len: 2, midi: chord[(s / 2) % 3], v: 'arp' });
+      else if (T.arp === 'sparse') for (const s of [0, 6, 10]) notes.push({ step: base + s, len: 6, midi: chord[Math.floor(R() * 3)] + 12, v: 'arp' });
+    }
+    return (cache[id] = { T, notes, steps: bars * 16, drums: DRUMS[T.drums] });
+  }
+  function playStep(score, step, t) {
+    const T = score.T, dt = 60 / T.bpm / 4;
+    for (const n of score.notes) {
+      if (n.step !== step) continue;
+      const dur = n.len * dt;
+      if (n.v === 'lead') tone(A.cur.bus, T.lead, mtof(n.midi), t, dur * 0.92, T.lead === 'sawtooth' ? 0.07 : T.lead === 'square' ? 0.08 : 0.16, { vib: dur > 0.3, rel: 0.06, echo: T.echo || n.len >= 4 });
+      else if (n.v === 'bass') tone(A.cur.bus, 'triangle', mtof(n.midi), t, dur * 0.9, 0.3, { rel: 0.03 });
+      else tone(A.cur.bus, T.arp === 'arp' ? 'square' : 'triangle', mtof(n.midi), t, dur * 0.8, T.arp === 'arp' ? 0.035 : 0.06, { rel: 0.02, echo: T.echo });
+    }
+    const s = step % 16, D = score.drums;
+    if (D.k[s] === 'x') tone(A.cur.bus, 'sine', 120, t, 0.14, 0.5, { slide: 40, slideT: 0.12 });
+    if (D.s[s] === 'x') noise(A.cur.bus, t, 0.12, 0.25, { type: 'bandpass', freq: 1800, q: 0.7 });
+    if (D.h[s] === 'x') noise(A.cur.bus, t, 0.03, s % 4 === 2 ? 0.07 : 0.04, { type: 'highpass', freq: 7000 });
+  }
+  function scheduler() {
+    if (!A.cur || !A.ctx) return;
+    const score = A.cur.score, dt = 60 / score.T.bpm / 4;
+    while (A.stepT < A.ctx.currentTime + 0.12) {
+      playStep(score, A.step, A.stepT);
+      A.step = (A.step + 1) % score.steps; A.stepT += dt;
+    }
+  }
+  function startTrack(id) {
+    const ctx = A.ctx; if (!ctx || !TRACKS[id]) return;
+    if (A.cur && A.cur.id === id) return;
+    if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); }
+    const bus = ctx.createGain(); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.setTargetAtTime(1, ctx.currentTime, 0.3); bus.connect(A.musicBus);
+    A.cur = { id, bus, score: compose(id) };
+    A.step = 0; A.stepT = ctx.currentTime + 0.08;
+    if (!A.timer) A.timer = setInterval(scheduler, 25);
+  }
+  /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
+  function music(id) { A.want = id; if (A.ctx) startTrack(id); }
+  function stopMusic() {
+    A.want = null;
+    if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.15); setTimeout(() => old.disconnect(), 1000); }
+    A.cur = null;
+  }
+
+  // ------------------------------------------------------------------ sound effects
+  const now = () => A.ctx.currentTime;
+  const SFX = {
+    click: t => tone(A.sfxBus, 'square', 880, t, 0.04, 0.05),
+    blip: t => tone(A.sfxBus, 'square', 1320, t, 0.03, 0.03),
+    talk: t => { tone(A.sfxBus, 'square', 660, t, 0.05, 0.05); tone(A.sfxBus, 'square', 990, t + 0.05, 0.06, 0.05); },
+    door: t => { noise(A.sfxBus, t, 0.18, 0.25, { freq: 600 }); tone(A.sfxBus, 'triangle', 140, t + 0.02, 0.16, 0.3, { slide: 90 }); },
+    bump: t => tone(A.sfxBus, 'triangle', 90, t, 0.07, 0.25, { slide: 60 }),
+    item: t => [0, 4, 7, 12].forEach((s, i) => tone(A.sfxBus, 'square', mtof(76 + s), t + i * 0.06, 0.09, 0.06)),
+    coin: t => { tone(A.sfxBus, 'square', mtof(83), t, 0.06, 0.06); tone(A.sfxBus, 'square', mtof(88), t + 0.06, 0.18, 0.06); },
+    mine: t => { noise(A.sfxBus, t, 0.08, 0.4, { type: 'highpass', freq: 2500 }); tone(A.sfxBus, 'square', 1900, t, 0.05, 0.05, { slide: 1200 }); },
+    splash: t => noise(A.sfxBus, t, 0.35, 0.3, { type: 'bandpass', freq: 1200, sweep: 400, q: 0.5 }),
+    encounter: t => { noise(A.sfxBus, t, 0.5, 0.25, { type: 'bandpass', freq: 400, sweep: 5000, q: 1 }); for (let i = 0; i < 6; i++) tone(A.sfxBus, 'square', mtof(64 + i * 3), t + i * 0.05, 0.06, 0.05); },
+    // battle
+    swing: t => noise(A.sfxBus, t, 0.14, 0.18, { type: 'bandpass', freq: 900, sweep: 3500, q: 1.2 }),
+    cast: t => tone(A.sfxBus, 'triangle', 400, t, 0.25, 0.12, { slide: 1200 }),
+    hit: t => { noise(A.sfxBus, t, 0.12, 0.45, { freq: 2500, sweep: 300 }); tone(A.sfxBus, 'square', 220, t, 0.1, 0.12, { slide: 70 }); },
+    crit: t => { noise(A.sfxBus, t, 0.22, 0.6, { freq: 4000, sweep: 200 }); tone(A.sfxBus, 'sawtooth', 330, t, 0.2, 0.14, { slide: 55 }); tone(A.sfxBus, 'square', 1760, t, 0.12, 0.05); },
+    miss: t => noise(A.sfxBus, t, 0.2, 0.15, { type: 'highpass', freq: 3000, sweep: 800 }),
+    heal: t => [0, 4, 7, 12].forEach((s, i) => tone(A.sfxBus, 'sine', mtof(72 + s), t + i * 0.05, 0.2, 0.12)),
+    block: t => { tone(A.sfxBus, 'square', 620, t, 0.08, 0.08); tone(A.sfxBus, 'square', 930, t, 0.12, 0.05); noise(A.sfxBus, t, 0.08, 0.2, { type: 'highpass', freq: 4000 }); },
+    barrier: t => { tone(A.sfxBus, 'sine', 1800, t, 0.25, 0.08, { slide: 2600 }); tone(A.sfxBus, 'sine', 2700, t + 0.03, 0.2, 0.05); },
+    focus: t => tone(A.sfxBus, 'triangle', 300, t, 0.45, 0.16, { slide: 900, atk: 0.05 }),
+    blitz: t => { noise(A.sfxBus, t, 0.35, 0.35, { type: 'bandpass', freq: 300, sweep: 4000, q: 2 }); tone(A.sfxBus, 'sawtooth', 110, t, 0.3, 0.1, { slide: 440 }); },
+    resolve: t => { [0, 7, 12, 16].forEach(s => tone(A.sfxBus, 'sawtooth', mtof(48 + s), t, 0.7, 0.06, { atk: 0.08 })); noise(A.sfxBus, t, 0.6, 0.2, { type: 'bandpass', freq: 600, sweep: 6000 }); },
+    enhance: t => { tone(A.sfxBus, 'square', 523, t, 0.07, 0.06); tone(A.sfxBus, 'square', 784, t + 0.07, 0.1, 0.06); },
+    debuff: t => { tone(A.sfxBus, 'square', 523, t, 0.07, 0.06); tone(A.sfxBus, 'square', 349, t + 0.07, 0.12, 0.06); },
+    summon: t => { for (let i = 0; i < 8; i++) tone(A.sfxBus, 'sine', mtof(79 + (i % 4) * 3), t + i * 0.035, 0.08, 0.06); },
+    ko: t => tone(A.sfxBus, 'square', 440, t, 0.5, 0.1, { slide: 55 }),
+    // jingles
+    victory: t => { const m = [67, 67, 67, 72, 0, 71, 72, 76]; const d = [0.1, 0.1, 0.1, 0.35, 0.1, 0.15, 0.15, 0.6]; let x = t; m.forEach((n, i) => { if (n) { tone(A.sfxBus, 'square', mtof(n), x, d[i] * 0.95, 0.09); tone(A.sfxBus, 'triangle', mtof(n - 12), x, d[i] * 0.95, 0.15); } x += d[i]; }); },
+    defeat: t => [64, 63, 62, 61].forEach((n, i) => tone(A.sfxBus, 'triangle', mtof(n - 12), t + i * 0.32, i === 3 ? 0.9 : 0.3, 0.2, { vib: i === 3 })),
+    levelup: t => [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(A.sfxBus, 'square', mtof(n), t + i * 0.055, 0.12, 0.06)),
+  };
+  /** Play a named sound effect, optionally after `delayMs`. */
+  function sfx(name, delayMs = 0) {
+    if (!A.ctx || A.prefs.mode === 'off' || !SFX[name]) return;
+    SFX[name](now() + Math.max(0, delayMs) / 1000 + 0.005);
+  }
+
+  /** Footstep for the tile walked onto. kind: 'grass' | 'tall' | 'stone' | 'wood' | 'sand' | 'snow' | 'cave' | 'floor' */
+  function step(kind) {
+    if (!A.ctx || A.prefs.mode === 'off') return;
+    const t = now() + 0.005; A.footL = !A.footL;
+    const p = A.footL ? 1 : 1.12;
+    switch (kind) {
+      case 'tall': noise(A.sfxBus, t, 0.12, 0.12, { type: 'bandpass', freq: 2500 * p, q: 0.6 }); break;
+      case 'stone': noise(A.sfxBus, t, 0.04, 0.16, { type: 'highpass', freq: 1800 * p }); tone(A.sfxBus, 'triangle', 170 * p, t, 0.04, 0.08); break;
+      case 'wood': tone(A.sfxBus, 'triangle', 210 * p, t, 0.06, 0.16, { slide: 150 }); noise(A.sfxBus, t, 0.03, 0.06, { freq: 1500 }); break;
+      case 'sand': noise(A.sfxBus, t, 0.09, 0.1, { type: 'bandpass', freq: 1400 * p, q: 0.5 }); break;
+      case 'snow': noise(A.sfxBus, t, 0.11, 0.13, { type: 'bandpass', freq: 3200 * p, q: 1.5 }); noise(A.sfxBus, t + 0.03, 0.05, 0.06, { type: 'highpass', freq: 5000 }); break;
+      case 'cave': noise(A.sfxBus, t, 0.05, 0.14, { type: 'bandpass', freq: 900 * p, echo: true }); break;
+      case 'floor': tone(A.sfxBus, 'triangle', 240 * p, t, 0.04, 0.09); break;
+      default: noise(A.sfxBus, t, 0.06, 0.1, { freq: 900 * p });
+    }
+  }
+  function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
+
+  root.AVAudio = { unlock, music, stopMusic, sfx, step, bump, cycle, icon, label, get mode() { return A.prefs.mode; }, TRACKS: Object.keys(TRACKS) };
+})(window);

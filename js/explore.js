@@ -107,7 +107,7 @@
         <div class="xw">
           <canvas class="xcanvas"></canvas>
           <div class="xloc"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xtop"><span class="xgold"></span><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <canvas class="xmini" width="120" height="72" title="World map"></canvas>
           <div class="xparty"></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
@@ -170,6 +170,10 @@
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
       this.canvas.addEventListener('click', e => this.onClick(e));
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
+      const snd = this.$('.xsound');
+      const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
+      snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
+      showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
       this.host.querySelectorAll('.xpad button').forEach(b => {
@@ -209,6 +213,7 @@
       this.biome = m.biomeAt(sp.x, sp.y);
       this.buildMinimap();
       this.updateHud();
+      if (root.AVAudio) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
       this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
@@ -223,6 +228,7 @@
         const b = tm.buildings.find(bb => bb.type === kind && (hn ? String(bb.house) === hn[0] : true));
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
+      if (root.AVAudio) root.AVAudio.sfx('door');
       this.fade(() => this.load(id, x, y, dir));
     }
     fade(mid) {
@@ -354,6 +360,7 @@
     // ------------------------------------------------------------ dialog
     say(name, lines, cb) {
       this.dialog = { lines: lines.slice(), cb, i: 0, shown: 0, name };
+      if (root.AVAudio) root.AVAudio.sfx('talk');
       this.keys.clear(); this.path = [];
       const d = this.$('.xdialog'); d.hidden = false;
       this.$('.xname').textContent = name || '';
@@ -364,6 +371,7 @@
       const line = dg.lines[dg.i];
       if (dg.shown < line.length) { dg.shown = line.length; return; }
       dg.i++; dg.shown = 0;
+      if (root.AVAudio) root.AVAudio.sfx('blip');
       if (dg.i >= dg.lines.length) { this.$('.xdialog').hidden = true; this.dialog = null; dg.cb && dg.cb(); }
     }
     tickDialog(dt) {
@@ -380,16 +388,29 @@
       const [dx, dy] = DIRS[dir];
       const nx = this.p.x + dx, ny = this.p.y + dy;
       if (this.blocked(nx, ny)) {
+        if (this.keys.size && root.AVAudio) root.AVAudio.bump();
         const g = this.gateAt(nx, ny);
         if (g && !this.o.gateOpen(g) && !this.dialog && this.keys.size) { this.keys.clear(); this.say('Sealed Pass', [this.o.gateText(g)]); }
         return false;
       }
       this.p.mv = { fx: this.p.x, fy: this.p.y, tx: nx, ty: ny, t: 0 };
+      if (root.AVAudio) root.AVAudio.step(this.stepSound(nx, ny));
       // party trail
       this.party.forEach((m, i) => { m.fx = m.x; m.fy = m.y; });
       for (let i = this.party.length - 1; i >= 1; i--) { this.party[i].x = this.party[i - 1].fx; this.party[i].y = this.party[i - 1].fy; }
       if (this.party[0]) { this.party[0].x = this.p.x; this.party[0].y = this.p.y; }
       return true;
+    }
+    /** Footstep sound for the tile at (x, y). */
+    stepSound(x, y) {
+      const m = this.map, t = this.tile(x, y);
+      if (m.kind === 'interior') return 'floor';
+      if (m.kind === 'cave') return 'cave';
+      if (t === K.TALL || t === K.FOREST) return 'tall';
+      if (t === K.BRIDGE) return 'wood';
+      if (t === K.ROAD || t === K.PLAZA || t === K.GATE || t === K.FLOOR) return 'stone';
+      const b = m.kind === 'world' ? m.biomeAt(x, y) : this.biome;
+      return b === 'ember' ? 'sand' : b === 'frost' ? 'snow' : 'grass';
     }
     finishStep() {
       const mv = this.p.mv; this.p.x = mv.tx; this.p.y = mv.ty; this.p.px = mv.tx; this.p.py = mv.ty; this.p.mv = null;
@@ -407,7 +428,7 @@
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
-        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
+        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(r >= 4 ? 'abyss' : 'field'); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const t = this.tile(this.p.x, this.p.y);
         if (t === K.GROUND || t === K.TALL) {
           this.stepsSince++;
@@ -421,6 +442,7 @@
     encounter() {
       this.paused = true;
       this.flash = { t0: this.t, dur: 650 };
+      if (root.AVAudio) root.AVAudio.sfx('encounter');
       this.o.onMove(this.state());
       setTimeout(() => this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0), 650);
     }

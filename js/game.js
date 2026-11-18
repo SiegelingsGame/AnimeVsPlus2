@@ -5,6 +5,9 @@
   const E = window.AVEngine;
   const R = window.AVRender;
   const WD = window.AVWorld;
+  const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
+  // Soft UI click on every button (battle actions and dialog have their own sounds).
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
   const ITEMS = WD.ITEMS;
   const { ELEMENTS, CLASSES, ENHANCERS, COST } = D;
   const SAVE_KEY = 'animevs_adventure_save_v1';
@@ -128,6 +131,7 @@
   // ------------------------------------------------------------------
   function titleScreen() {
     setView(null);
+    AU.music('title');
     const existing = load();
     $app.innerHTML = `
       <div class="title-screen">
@@ -544,6 +548,7 @@
     const mult = regionMult(ri), lvl = Math.max(1, partyAvgLevel());
     const done = (title, lines, remove = true, gone = true) => {
       if (remove) { exp.removeObj(o); if (gone && o.uid) S.ws.gone[o.uid] = true; }
+      AU.sfx(['ore', 'gold_ore', 'crystal', 'diamond', 'brick', 'boulder'].includes(o.act) ? 'mine' : 'item');
       exp.sparkle(o.x, o.y); save(); exp.updateHud(); exp.say(title, lines);
     };
     const R2 = (a, b) => Math.round(E.randInt(a, b) * mult);
@@ -613,6 +618,7 @@
     }
   }
   function fish(exp) {
+    if (S.ws.tools.rod) AU.sfx('splash');
     if (!S.ws.tools.rod) return exp.say('', ["The water looks full of life. You can't fish without a 🎣 Fishing Rod — the Outfitter sells them."]);
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(exp.p.x, exp.p.y) : (exp.map.region || 0);
     const r = Math.random(), mult = regionMult(ri);
@@ -669,7 +675,7 @@
         <div class="movelist">${Object.entries(ITEMS).filter(([, it]) => !it.noShop).map(([id, it]) => `<div class="mv">${pxIcon(it.icon, 32)} <div><b>${it.name}</b> <span class="muted small">owned ×${S.items[id] || 0}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-buy="${id}" ${S.gold >= it.price ? '' : 'disabled'}>Buy ${it.price}</button></div>`).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
-        on('[data-buy]', 'click', b => { const it = ITEMS[b.dataset.buy]; if (S.gold < it.price) return; S.gold -= it.price; S.items[b.dataset.buy] = (S.items[b.dataset.buy] || 0) + 1; save(); render(); }, m);
+        on('[data-buy]', 'click', b => { const it = ITEMS[b.dataset.buy]; if (S.gold < it.price) return; S.gold -= it.price; AU.sfx('coin'); S.items[b.dataset.buy] = (S.items[b.dataset.buy] || 0) + 1; save(); render(); }, m);
       });
       render(); return;
     }
@@ -803,7 +809,7 @@
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {
         const g2 = goods[+b.dataset.buy];
-        const pay = () => { if (g2.gems) S.ws.gems -= g2.gems; else S.gold -= g2.gold; };
+        const pay = () => { if (g2.gems) S.ws.gems -= g2.gems; else S.gold -= g2.gold; AU.sfx('coin'); };
         if (g2.pick) {
           modal(`<h2>${esc(g2.name)}</h2><p class="muted">Who eats it?</p><div class="movelist">${S.roster.map(c => `<button class="btn mv" data-who="${c.id}" style="width:100%">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b> <span class="muted small">Lv ${c.level}</span></button>`).join('')}</div><div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost" id="cancel">Cancel</button></div>`, m2 => {
             on('#cancel', 'click', () => render(), m2);
@@ -954,6 +960,7 @@
     const units = partyChars().map(c => { const u = E.makeUnit(c, 'party'); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });
+    AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false };
     buildBattleLayout();
     renderBattle();
@@ -1130,12 +1137,14 @@
         <span class="tag" id="roundtag"></span>
         <button class="btn" id="auto" title="Let the AI play your party">🤖<span class="lbl"> Auto</span></button>
         <button class="btn" id="spd" title="Battle speed">⏩</button>
+        <button class="btn" id="snd" title="${esc(AU.label())}">${AU.icon()}</button>
         ${BT.enc.flee ? '<button class="btn ghost" id="flee" title="Flee">🏃<span class="lbl"> Flee</span></button>' : '<button class="btn ghost" id="flee" title="Retreat">🏳️<span class="lbl"> Retreat</span></button>'}
       </div>
-      <div class="stage-wrap fit"><canvas id="arena" class="arena"></canvas></div>
-      <div class="field">
-        <div class="side" id="side-party"></div>
-        <div class="side" id="side-enemy"></div>
+      <div class="stage-wrap arena-box"><canvas id="arena" class="arena"></canvas>
+        <div class="field ov">
+          <div class="side foes" id="side-enemy"></div>
+          <div class="side mine" id="side-party"></div>
+        </div>
       </div>
       <div class="console">
         <div id="actions"></div>
@@ -1150,6 +1159,7 @@
       if (S.settings.auto && BT.waiting) { BT.waiting = false; BT.pending = null; const u = E.byUid(B, B.current); const c = E.aiChoose(B, u); E.act(B, u, c.action, c.target); BT.timer = setTimeout(loop, delay(900)); }
       renderBattle();
     });
+    on('#snd', 'click', b => { AU.cycle(); b.textContent = AU.icon(); b.title = AU.label(); });
     on('#spd', 'click', () => { S.settings.speed = S.settings.speed >= 4 ? 1 : S.settings.speed * 2; save(); renderBattle(); });
     on('#flee', 'click', () => {
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
@@ -1168,8 +1178,8 @@
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
     document.getElementById('auto').classList.toggle('sel', !!S.settings.auto);
     document.getElementById('spd').textContent = `⏩ x${S.settings.speed}`;
-    document.getElementById('side-party').innerHTML = `<h3>Party</h3>${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
-    document.getElementById('side-enemy').innerHTML = `<h3>Enemies</h3>${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
+    document.getElementById('side-party').innerHTML = `${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
+    document.getElementById('side-enemy').innerHTML = `${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
     document.getElementById('actions').innerHTML = actionsHtml(B);
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
   }
@@ -1192,6 +1202,7 @@
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
     writeBackHp(B);
+    AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     let wiped = false;
     if (!win) {
       // Defeat: wake up at the last inn, fully healed, minus some gold.
@@ -1279,6 +1290,7 @@
     }
     save();
 
+    if (levelUps.length) AU.sfx('levelup', 2300);
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
     lines.push(`<p>${win ? '🏆 <b>Victory!</b>' : `☠️ <b>Defeat.</b> You wake up at the ${WD.TOWNS[S.lastInn].name} Inn${BT.lostGold ? `, ${fmt(BT.lostGold)} gold lighter` : ''}. Train up, change your moves or try a different party.`}</p>`);
     lines.push(`<p>+${fmt(xp)} XP${gold ? ` · <span class="gold">+🪙${fmt(gold)}</span>` : ''} · ${B.turn} turns${mvp ? ` · MVP: <b>${esc(mvp.name)}</b> (${fmt(mvp.stats.dealt)} dmg)` : ''}</p>`);

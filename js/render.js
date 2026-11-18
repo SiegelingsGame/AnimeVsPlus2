@@ -100,104 +100,165 @@
   }
 
   // ---------------------------------------------------------------- Canvas helper
-  /** A display canvas with a low-res backing canvas. */
-  function makeSurface(canvas, w, h) {
+  /** A display canvas with a low-res backing canvas and a camera (pan + zoom).
+   *  opts.need = [w, h]: the internal resolution adapts to the box's aspect so the scene fills it
+   *  (wide boxes show more scenery left/right, tall boxes more sky/fog) without letterboxing. */
+  function makeSurface(canvas, w, h, opts = {}) {
     const low = document.createElement('canvas'); low.width = w; low.height = h;
     const lctx = low.getContext('2d'); lctx.imageSmoothingEnabled = false;
     const ctx = canvas.getContext('2d');
-    const S = { canvas, low, lctx, ctx, w, h, scale: 1, dpr: 1 };
+    const S = { canvas, low, lctx, ctx, w, h, scale: 1, dpr: 1, cam: { x: w / 2, y: h / 2, z: 1 }, onResize: null };
     S.resize = () => {
       const dpr = Math.min(2, root.devicePixelRatio || 1);
       const p = canvas.parentElement;
-      let cw;
-      if (p && p.classList.contains('fit')) {
-        // Fit inside the parent box (one-screen layouts): as big as possible, aspect kept.
-        const cs = root.getComputedStyle(p);
-        const pw = (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || w;
-        const ph = (p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) || h;
-        cw = Math.max(80, Math.floor(Math.min(pw, ph * w / h)));
-        canvas.style.width = cw + 'px';
-      } else cw = canvas.clientWidth || (p && p.clientWidth) || w;
-      const ch = Math.round(cw * h / w);
-      canvas.style.height = ch + 'px';
+      const cs = p ? root.getComputedStyle(p) : null;
+      const pw = p ? (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) : 0;
+      const ph = p ? (p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) : 0;
+      let cw, ch;
+      if (opts.need && pw > 40 && ph > 40) {
+        cw = Math.floor(pw); ch = Math.floor(ph);
+        const [nw, nh] = opts.need, a = cw / ch;
+        const vw = a > nw / nh ? Math.round(nh * a) : nw, vh = a > nw / nh ? nh : Math.round(nw / a);
+        if (vw !== S.w || vh !== S.h) { S.w = low.width = vw; S.h = low.height = vh; lctx.imageSmoothingEnabled = false; }
+      } else {
+        cw = canvas.clientWidth || pw || S.w; ch = Math.round(cw * S.h / S.w);
+      }
+      canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-      S.scale = canvas.width / w; S.dpr = dpr; S.cssScale = cw / w;
+      S.scale = canvas.width / S.w; S.dpr = dpr; S.cssScale = cw / S.w;
       ctx.imageSmoothingEnabled = false;
+      if (S.onResize) S.onResize();
     };
-    S.present = () => { ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(low, 0, 0, canvas.width, canvas.height); };
-    S.toInternal = (ev) => { const r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * w, y: (ev.clientY - r.top) / r.height * h }; };
+    /** Visible source rectangle of the low-res canvas for the current camera. */
+    S.view = () => {
+      const z = Math.max(1, S.cam.z), sw = S.w / z, sh = S.h / z;
+      const sx = Math.max(0, Math.min(S.w - sw, S.cam.x - sw / 2)), sy = Math.max(0, Math.min(S.h - sh, S.cam.y - sh / 2));
+      return { sx, sy, sw, sh, k: canvas.width / sw };
+    };
+    S.present = () => {
+      const v = S.v = S.view();
+      ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(low, v.sx, v.sy, v.sw, v.sh, 0, 0, canvas.width, canvas.height);
+    };
+    const V = () => S.v || S.view();
+    /** Internal (world) coords → display canvas pixels. */
+    S.map = (x, y) => { const v = V(); return [(x - v.sx) * v.k, (y - v.sy) * v.k]; };
+    S.toInternal = (ev) => {
+      const r = canvas.getBoundingClientRect(), v = V();
+      return { x: v.sx + (ev.clientX - r.left) / r.width * v.sw, y: v.sy + (ev.clientY - r.top) / r.height * v.sh };
+    };
     S.text = (str, x, y, opt = {}) => {
-      const sc = S.scale;
+      const v = V(), [dx, dy] = S.map(x, y), sc = Math.min(v.k, S.scale * 1.25);
       ctx.font = `${opt.weight || 800} ${Math.round((opt.size || 6) * sc)}px Inter, system-ui, sans-serif`;
       ctx.textAlign = opt.align || 'center'; ctx.textBaseline = 'alphabetic';
       ctx.lineWidth = Math.max(2, sc * 0.9); ctx.strokeStyle = opt.stroke || 'rgba(0,0,0,.85)';
       ctx.globalAlpha = opt.alpha == null ? 1 : opt.alpha;
-      ctx.strokeText(str, x * sc, y * sc);
-      ctx.fillStyle = opt.color || '#fff'; ctx.fillText(str, x * sc, y * sc);
+      ctx.strokeText(str, dx, dy);
+      ctx.fillStyle = opt.color || '#fff'; ctx.fillText(str, dx, dy);
       ctx.globalAlpha = 1;
     };
     S.bar = (x, y, wdt, hgt, pct, color, back = 'rgba(0,0,0,.65)') => {
-      const sc = S.scale;
-      ctx.fillStyle = back; ctx.fillRect(Math.round((x - 0.5) * sc), Math.round((y - 0.5) * sc), Math.round((wdt + 1) * sc), Math.round((hgt + 1) * sc));
-      ctx.fillStyle = color; ctx.fillRect(Math.round(x * sc), Math.round(y * sc), Math.round(wdt * Math.max(0, Math.min(1, pct)) * sc), Math.round(hgt * sc));
+      const v = V(), [dx, dy] = S.map(x, y), k = v.k;
+      ctx.fillStyle = back; ctx.fillRect(Math.round(dx - 0.5 * k), Math.round(dy - 0.5 * k), Math.round((wdt + 1) * k), Math.round((hgt + 1) * k));
+      ctx.fillStyle = color; ctx.fillRect(Math.round(dx), Math.round(dy), Math.round(wdt * Math.max(0, Math.min(1, pct)) * k), Math.round(hgt * k));
     };
     S.resize();
     return S;
   }
 
-  function sky(ctx, biome, w, h, t) {
-    const B = BIOMES[biome];
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, B.sky[0]); g.addColorStop(1, B.sky[1]);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    const rnd = mulberry(hashStr(biome + 'sky'));
-    for (let i = 0; i < 40; i++) {
-      const x = rnd() * w, y = rnd() * h * 0.6, tw = (Math.sin(t / 600 + i) + 1) / 2;
-      ctx.fillStyle = ['storm', 'abyss', 'rift'].includes(biome) ? `rgba(255,255,255,${0.2 + 0.6 * tw})` : 'rgba(255,255,255,.25)';
-      if (['storm', 'abyss', 'rift'].includes(biome)) ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-      else if (i < 6) { // clouds
-        const cx = (x + t / 80 * (0.3 + rnd() * 0.3)) % (w + 60) - 30;
-        ctx.fillStyle = 'rgba(255,255,255,.55)';
-        ctx.fillRect(Math.round(cx), Math.round(y), 26, 4); ctx.fillRect(Math.round(cx) + 5, Math.round(y) - 3, 14, 3);
-      }
+  // ---------------------------------------------------------------- Backdrop (parallax layers, cached per size)
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))))); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const DARK_SKY = ['storm', 'abyss', 'rift', 'cave'];
+  /** Ridge line: mountains drawn as a jagged silhouette. */
+  function ridge(g, rnd, w, base, amp, step, color) {
+    g.fillStyle = color; g.beginPath(); g.moveTo(0, base + 40);
+    let y = base - rnd() * amp;
+    for (let x = 0; x <= w + step; x += step) {
+      y = Math.max(base - amp, Math.min(base, y + (rnd() - 0.5) * amp * 0.9));
+      g.lineTo(x, Math.round(y)); if (rnd() < 0.3) g.lineTo(x + step / 2, Math.round(y - amp * 0.25 * rnd()));
     }
+    g.lineTo(w, base + 400); g.lineTo(0, base + 400); g.closePath(); g.fill();
   }
+  function backdrop(biome, w, h, horizon) {
+    const B = BIOMES[biome];
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, horizon + 30);
+    sky.addColorStop(0, B.sky[0]); sky.addColorStop(1, B.sky[1]);
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const rnd = mulberry(hashStr(biome + 'back' + w));
+    // sun / moon glow
+    const sx = w * 0.72, sy = horizon * 0.45;
+    const glow = g.createRadialGradient(sx, sy, 2, sx, sy, horizon * 0.8);
+    glow.addColorStop(0, DARK_SKY.includes(biome) ? 'rgba(220,200,255,.55)' : 'rgba(255,250,220,.85)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    g.fillStyle = DARK_SKY.includes(biome) ? '#f4ecff' : '#fffbe6'; g.beginPath(); g.arc(sx, sy, 7, 0, Math.PI * 2); g.fill();
+    if (DARK_SKY.includes(biome)) for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.6})`; g.fillRect(Math.round(rnd() * w), Math.round(rnd() * horizon), 1, 1); }
+    // three mountain layers, far → near; far layers blurred for depth of field
+    const far = B.side[1], mid = B.side[0], near = B.top[3] || B.top[1];
+    const layers = [[horizon - 6, 46, 14, shade(B.sky[1], -0.25), 2.2], [horizon + 4, 34, 10, shade(mid, 0.15), 1.4], [horizon + 14, 22, 7, shade(near, -0.35), 0.6]];
+    for (const [base, amp, step, color, blur] of layers) {
+      const l = document.createElement('canvas'); l.width = w; l.height = h;
+      const lg = l.getContext('2d'); ridge(lg, rnd, w, base, amp, step, color);
+      // atmospheric haze on each layer
+      const haze = lg.createLinearGradient(0, base - amp, 0, base + 30); haze.addColorStop(0, 'rgba(255,255,255,0)'); haze.addColorStop(1, `rgba(${DARK_SKY.includes(biome) ? '40,30,70' : '230,240,255'},.35)`);
+      lg.globalCompositeOperation = 'source-atop'; lg.fillStyle = haze; lg.fillRect(0, 0, w, h);
+      if ('filter' in g) { g.filter = `blur(${blur}px)`; g.drawImage(l, 0, 0); g.filter = 'none'; } else g.drawImage(l, 0, 0);
+    }
+    // valley fog below the island
+    const fog = g.createLinearGradient(0, horizon + 10, 0, h);
+    fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(0.35, shade(B.sky[1], DARK_SKY.includes(biome) ? -0.4 : -0.05)); fog.addColorStop(1, shade(B.sky[0], -0.55));
+    g.fillStyle = fog; g.fillRect(0, horizon + 10, w, h);
+    return c;
+  }
+  const PARTICLES = { outskirts: ['#cfe8a0', 'leaf'], ember: ['#ffb35a', 'ember'], frost: ['#ffffff', 'snow'], storm: ['#7af0ff', 'spark'], abyss: ['#c08aff', 'spark'], cave: ['#e8d7a8', 'dust'], rift: ['#ffe58a', 'spark'] };
 
   // ======================================================================
-  //  Battle scene
+  //  Battle scene — a floating 2.5D diorama with a cinematic camera
   // ======================================================================
   const decoKey = (b, k) => (b === 'cave' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble' }[k] : `map_${b}_${k}`);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
-  const BGRID = 9;
-  const PARTY_SLOTS = [[3, 7], [1, 6], [4, 8]];
-  const ENEMY_SLOTS = [[7, 3], [6, 1], [8, 4]];
+  const BGRID = 11, CLIFF = 44;
+  // Staggered formations (grid coords may be fractional): leader in the middle, one behind, one in front.
+  const PARTY_SLOTS = [[1.75, 8.75], [0.5, 5.5], [5, 9]];
+  const ENEMY_SLOTS = [[8.75, 1.75], [5.5, 0.5], [9, 5]];
+  const NEED = [430, 262]; // internal px the arena needs; extra space becomes scenery
+  const SND = { basic: 'swing', special: 'swing', ultimate: 'swing', block: 'block', blitz: 'blitz', resolve: 'resolve', focus: 'focus', summon: 'summon' };
+  const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
 
   class BattleScene {
     /** opts: { biome, spriteFor(unit) -> key, onPick(uid) } */
     constructor(canvas, B, opts) {
-      this.B = B; this.o = opts; this.biome = opts.biome;
-      this.W = 400; this.H = 196;
-      this.S = makeSurface(canvas, this.W, this.H);
-      this.ox = this.W / 2; this.oy = 40;
-      this.fx = []; this.pops = []; this.motion = new Map();
+      this.B = B; this.o = opts; this.biome = BIOMES[opts.biome] ? opts.biome : 'outskirts';
+      this.S = makeSurface(canvas, NEED[0], NEED[1], { need: NEED });
+      this.fx = []; this.pops = []; this.motion = new Map(); this.parts = [];
       this.targetable = new Set();
-      this.t0 = performance.now();
+      this.t0 = performance.now(); this.last = this.t0;
+      this.cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, until: 0, shake: 0 };
       const rnd = mulberry(hashStr(this.biome + 'arena'));
+      const occupied = new Set([...PARTY_SLOTS, ...ENEMY_SLOTS].flatMap(([x, y]) => [[Math.floor(x), Math.floor(y)], [Math.ceil(x), Math.ceil(y)], [Math.round(x), Math.round(y)]]).map(([x, y]) => x + ',' + y));
       this.floor = [];
       for (let y = 0; y < BGRID; y++) for (let x = 0; x < BGRID; x++) {
-        const edge = x === 0 || y === 0;
-        this.floor.push({ x, y, h: edge ? 1 + Math.floor(rnd() * 2) : 0, v: Math.floor(rnd() * 3), path: !edge && Math.abs((x - y)) <= 1 && rnd() < 0.5 });
+        const back = (x === 0 || y === 0) && !occupied.has(x + ',' + y), back2 = (x === 1 || y === 1) && !occupied.has(x + ',' + y);
+        const h = back ? 1 + Math.floor(rnd() * 3) : back2 && rnd() < 0.35 ? 1 : 0;
+        const diag = Math.abs(x - y) <= 1 || (Math.abs(x + y - 11) <= 1 && rnd() < 0.5);
+        this.floor.push({ x, y, h, v: Math.floor(rnd() * 3), path: !back && diag && rnd() < 0.65 });
       }
       this.floor.sort((a, b) => (a.x + a.y) - (b.x + b.y));
-      this.backDeco = [];
+      this.heights = new Map(this.floor.map(f => [f.x + ',' + f.y, f.h]));
+      this.deco = [];
       const BB = BIOMES[this.biome];
+      const pickDeco = () => { const k = BB.deco[Math.floor(rnd() * BB.deco.length)]; return { key: decoKey(this.biome, k), big: BB.big.includes(k) }; };
       for (let i = 0; i < BGRID; i++) {
-        const k = BB.deco[Math.floor(rnd() * BB.deco.length)];
-        if (rnd() < 0.7) this.backDeco.push({ x: i, y: 0, key: decoKey(this.biome, k), big: BB.big.includes(k) });
-        const k2 = BB.deco[Math.floor(rnd() * BB.deco.length)];
-        if (i > 0 && rnd() < 0.6) this.backDeco.push({ x: 0, y: i, key: decoKey(this.biome, k2), big: BB.big.includes(k2) });
+        if (rnd() < 0.75 && !occupied.has(`${i},0`) && !occupied.has(`${i},1`)) this.deco.push({ x: i, y: 0, ...pickDeco() });
+        if (i > 0 && rnd() < 0.7 && !occupied.has(`0,${i}`) && !occupied.has(`1,${i}`)) this.deco.push({ x: 0, y: i, ...pickDeco() });
+        if (i > 1 && i < BGRID - 2 && rnd() < 0.18 && !occupied.has(`1,${i}`)) this.deco.push({ x: 1, y: i, ...pickDeco() });
+        if (i > 1 && i < BGRID - 2 && rnd() < 0.18 && !occupied.has(`${i},1`)) this.deco.push({ x: i, y: 1, ...pickDeco() });
       }
-      this.place();
+      // side props on the right/left flanks of the island (not in front of fighters)
+      for (const [x, y] of [[BGRID - 1, 0], [0, BGRID - 1], [BGRID - 2, 0], [0, BGRID - 2]]) if (rnd() < 0.8) this.deco.push({ x, y, ...pickDeco() });
+      this.S.onResize = () => this.layout();
+      this.layout();
       this._dead = false;
       this._click = e => { const u = this.pick(this.S.toInternal(e)); if (u && this.o.onPick) this.o.onPick(u); };
       this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hover = u; canvas.style.cursor = u && this.targetable.has(u) ? 'pointer' : 'default'; };
@@ -205,10 +266,27 @@
       canvas.addEventListener('click', this._click);
       canvas.addEventListener('mousemove', this._move);
       root.addEventListener('resize', this._resize);
-      // One-screen battle layout: the arena box changes size as unit cards and actions re-render.
       if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
       onReady(() => this.loop());
     }
+    get W() { return this.S.w; }
+    get H() { return this.S.h; }
+    /** Re-centre the island when the internal size changes. */
+    layout() {
+      const W = this.S.w, H = this.S.h;
+      const islandH = (BGRID - 1) * TH + TH + CLIFF;
+      this.ox = Math.round(W / 2);
+      this.oy = Math.round(H / 2 - islandH / 2 + 22);
+      this.horizon = this.oy + 18;
+      this.back = backdrop(this.biome, W, H, this.horizon);
+      this.place();
+      // Rest the camera on the fighters (not the box centre) so they stay in the middle of the view.
+      const ys = [...this.pos.values()].map(p => p.y);
+      this.homeY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 - 20 : H / 2;
+      this.cam.x = this.cam.tx = W / 2; this.cam.y = this.cam.ty = this.homeY; this.cam.z = this.cam.tz = this.baseZoom();
+    }
+    /** Narrow (portrait) boxes zoom in a little so fighters stay big. */
+    baseZoom() { const a = this.S.w / this.S.h; return a < 0.95 ? 1.32 : a < 1.25 ? 1.15 : 1; }
     iso(x, y, h = 0) { return { x: this.ox + (x - y) * TW / 2, y: this.oy + (x + y) * TH / 2 - h * STEP }; }
     place() {
       this.pos = new Map();
@@ -228,7 +306,12 @@
       }
       return best;
     }
-    /** Pull anims + events from the battle and schedule them. */
+    /** Point the camera at a spot for a while (attack close-ups). */
+    focusCam(a, b, zoom, ms) {
+      const mx = b ? (a.x + b.x) / 2 : a.x, my = (b ? (a.y + b.y) / 2 : a.y) - 18;
+      this.cam.tx = mx; this.cam.ty = my; this.cam.tz = this.baseZoom() * zoom; this.cam.until = performance.now() + ms;
+    }
+    /** Pull anims + events from the battle and schedule them (with sound). */
     consume() {
       const B = this.B;
       const now = performance.now();
@@ -237,14 +320,17 @@
         const actor = this.pos.get(a.actor), tgt = a.target ? this.pos.get(a.target) : null;
         if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
           const melee = MELEE.includes(a.element);
-          const dur = a.type === 'ultimate' ? 560 : 440;
+          const dur = a.type === 'ultimate' ? 620 : 460;
           this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: now, dur, to: tgt });
           const hit = now + (melee ? dur * 0.45 : dur * 0.7);
           impactAt = Math.max(impactAt, hit);
           if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: now + dur * 0.15, dur: dur * 0.55, scale: a.type === 'ultimate' ? 2 : 1.5 });
           this.fx.push({ kind: 'burst', key: `fx_${a.element}`, at: tgt, t0: hit, dur: 420, scale: a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
-          if (a.type === 'ultimate') this.fx.push({ kind: 'flash', t0: hit, dur: 160 });
+          if (a.type === 'ultimate') { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
           this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
+          this.focusCam(actor, tgt, a.type === 'ultimate' ? 1.4 : a.type === 'special' ? 1.25 : 1.15, dur + 450);
+          if (a.type !== 'basic') this.cam.shakeAt = hit;
+          sfx(melee ? 'swing' : 'cast');
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           const at = tgt || actor;
@@ -252,6 +338,8 @@
           this.fx.push({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at, t0: now + 200, dur: 700, scale: 1.5 });
           if (!self) this.motion.set(a.target, { kind: 'hit', t0: now + 250, dur: 220 });
           impactAt = Math.max(impactAt, now + 250);
+          this.focusCam(actor, at === actor ? null : at, 1.15, 700);
+          sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now, dur: 600 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 600, scale: 1.6 });
@@ -261,37 +349,63 @@
             this.fx.push({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: tgt, t0: hit, dur: 420, scale: 2 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 240 });
           } else if (tgt) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: now + 200, dur: 700, scale: 1.8 });
+          sfx('summon');
         } else if (a.type === 'block') {
-          this.fx.push({ kind: 'hold', key: 'fx_shield', at: actor, t0: now, dur: 900, scale: 2 });
+          this.fx.push({ kind: 'hold', key: 'fx_shield', at: actor, t0: now, dur: 900, scale: 2 }); sfx('block');
         } else if (a.type === 'blitz') {
           this.motion.set(a.actor, { kind: 'shake', t0: now, dur: 400 });
-          this.fx.push({ kind: 'burst', key: 'fx_RECKLESS', at: actor, t0: now, dur: 500, scale: 2.2 });
+          this.fx.push({ kind: 'burst', key: 'fx_RECKLESS', at: actor, t0: now, dur: 500, scale: 2.2 }); sfx('blitz');
         } else if (a.type === 'resolve') {
           this.fx.push({ kind: 'aura', color: '#ffd36b', at: actor, t0: now, dur: 900 });
+          this.fx.push({ kind: 'pillar', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 800, scale: 2 });
+          this.focusCam(actor, null, 1.35, 1100); sfx('resolve');
         } else if (a.type === 'focus') {
-          this.fx.push({ kind: 'aura', color: a.blitz ? '#ff8f5a' : '#3be8ff', at: actor, t0: now, dur: 700 });
+          this.fx.push({ kind: 'aura', color: a.blitz ? '#ff8f5a' : '#3be8ff', at: actor, t0: now, dur: 700 }); sfx('focus');
         } else if (a.type === 'ko') {
           this.motion.set(a.actor, { kind: 'ko', t0: impactAt, dur: 500 });
           this.fx.push({ kind: 'rise', key: 'ui_skull', at: actor, t0: impactAt, dur: 900, scale: 1.5 });
+          sfx('ko', impactAt - now + 120);
         }
       }
-      let stack = new Map();
+      const stack = new Map();
+      let snd = null;
       for (const e of B.events.splice(0)) {
         const p = this.pos.get(e.uid); if (!p) continue;
         const n = stack.get(e.uid) || 0; stack.set(e.uid, n + 1);
         const heal = e.kind === 'heal';
-        const label = e.amount === 0 ? ({ miss: 'MISS', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
+        const label = e.amount === 0 ? ({ miss: 'MISS', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
         const color = heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#ddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
         const u = this.B.units.find(x => x.uid === e.uid);
         this.pops.push({ x: p.x + (n % 2 ? 8 : -6), y: p.y - 16 * this.scaleOf(u) - 4 - n * 7, text: label, color, size: e.kind === 'crit' ? 11 : 8, t0: impactAt + n * 90, dur: 1100 });
+        const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : (e.kind === 'barrier' || e.kind === 'shield' || e.kind === 'immune' || e.kind === 'repel') ? 'barrier' : e.amount > 0 ? 'hit' : null;
+        if (s && (!snd || s === 'crit')) snd = s;
+        if (e.kind === 'crit') this.cam.shakeAt = impactAt;
       }
+      if (snd) sfx(snd, impactAt - now);
     }
     setTargets(uids) { this.targetable = new Set(uids); }
     loop() {
       if (this._dead) return;
-      this.draw(performance.now());
+      const now = performance.now();
+      this.update(now, Math.min(0.05, (now - this.last) / 1000)); this.last = now;
+      this.draw(now);
       this._raf = requestAnimationFrame(() => this.loop());
+    }
+    update(now, dt) {
+      const c = this.cam;
+      if (now > c.until) { c.tx = this.S.w / 2; c.ty = this.homeY; c.tz = this.baseZoom(); }
+      const k = Math.min(1, dt * 5);
+      c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;
+      let sx = 0, sy = 0;
+      if (c.shakeAt && now >= c.shakeAt && now < c.shakeAt + 260) { const a = 2.5 * (1 - (now - c.shakeAt) / 260); sx = (Math.random() - 0.5) * a * 2; sy = (Math.random() - 0.5) * a * 2; }
+      const sway = Math.sin((now - this.t0) / 2600) * 1.5;
+      this.S.cam.x = c.x + sx + sway; this.S.cam.y = c.y + sy; this.S.cam.z = c.z;
+      // drifting particles (leaves, embers, snow, sparks)
+      const [col, kind] = PARTICLES[this.biome] || PARTICLES.outskirts;
+      if (this.parts.length < 28 && Math.random() < dt * 14) this.parts.push({ x: Math.random() * this.S.w, y: kind === 'ember' ? this.S.h : -4, vx: (Math.random() - 0.3) * 10, vy: kind === 'ember' ? -(8 + Math.random() * 10) : 6 + Math.random() * 10, ph: Math.random() * 6, col, kind });
+      for (const p of this.parts) { p.x += (p.vx + Math.sin(now / 600 + p.ph) * 6) * dt; p.y += p.vy * dt; }
+      this.parts = this.parts.filter(p => p.y > -10 && p.y < this.S.h + 10 && p.x > -10 && p.x < this.S.w + 10);
     }
     unitOffset(u, now) {
       const m = this.motion.get(u.uid);
@@ -301,30 +415,63 @@
       if (k >= 1 && m.kind !== 'ko') this.motion.delete(u.uid);
       if (m.kind === 'dash') {
         const p = Math.sin(Math.PI * k); const tx = m.to.x + (u.side === 'party' ? -14 : 14);
-        return { x: base.x + (tx - base.x) * p * 0.85, y: base.y + (m.to.y - base.y) * p * 0.85 - Math.sin(Math.PI * k) * 6, flash: false, alpha: 1 };
+        return { x: base.x + (tx - base.x) * p * 0.85, y: base.y + (m.to.y - base.y) * p * 0.85 - Math.sin(Math.PI * k) * 8, flash: false, alpha: 1, air: Math.sin(Math.PI * k) * 8 };
       }
       if (m.kind === 'cast') return { x: base.x + (u.side === 'party' ? 4 : -4) * Math.sin(Math.PI * k), y: base.y - 3 * Math.sin(Math.PI * k), flash: false, alpha: 1 };
-      if (m.kind === 'hit') return { x: base.x + (u.side === 'party' ? -1 : 1) * 5 * Math.sin(Math.PI * k) + (Math.random() - 0.5) * 2, y: base.y, flash: k < 0.5, alpha: 1 };
+      if (m.kind === 'hit') return { x: base.x + (u.side === 'party' ? -1 : 1) * 6 * Math.sin(Math.PI * k) + (Math.random() - 0.5) * 2, y: base.y, flash: k < 0.5, alpha: 1 };
       if (m.kind === 'shake') return { x: base.x + (Math.random() - 0.5) * 4, y: base.y, flash: false, alpha: 1 };
       if (m.kind === 'ko') return { x: base.x, y: base.y + k * 4, flash: k < 0.2, alpha: 1 - k };
       return { x: base.x, y: base.y, flash: false, alpha: 1 };
     }
+    drawIsland(g) {
+      const B = BIOMES[this.biome], hw = TW / 2, hh = TH / 2, G = BGRID - 1;
+      // cliff faces under the front edges: a floating diorama
+      const L = this.iso(0, G), Rt = this.iso(G, 0), F = this.iso(G, G);
+      const fl = { x: L.x - hw, y: L.y }, fb = { x: F.x, y: F.y + hh }, fr = { x: Rt.x + hw, y: Rt.y };
+      const grad = (x0, y0, x1, y1, c0, c1) => { const gg = g.createLinearGradient(x0, y0, x1, y1); gg.addColorStop(0, c0); gg.addColorStop(1, c1); return gg; };
+      const face = (pts, fill) => {
+        g.save();
+        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) g.lineTo(x, y); g.closePath();
+        g.fillStyle = fill; g.fill(); g.clip();
+        // strata lines, clipped to the face
+        g.fillStyle = 'rgba(0,0,0,.16)';
+        for (let d = 6; d < CLIFF + 20; d += 7) g.fillRect(Math.round(fl.x), Math.round(Math.min(fl.y, fr.y) + d), Math.round(fr.x - fl.x), 1);
+        g.restore();
+      };
+      face([[fl.x, fl.y], [fb.x, fb.y], [fb.x, fb.y + CLIFF + 14], [fb.x - 30, fb.y + CLIFF - 2], [fl.x + 12, fl.y + CLIFF * 0.55], [fl.x, fl.y + 10]], grad(0, fl.y, 0, fb.y + CLIFF + 20, B.side[0], shade(B.side[1], -0.5)));
+      face([[fr.x, fr.y], [fb.x, fb.y], [fb.x, fb.y + CLIFF + 14], [fb.x + 34, fb.y + CLIFF - 6], [fr.x - 10, fr.y + CLIFF * 0.5], [fr.x, fr.y + 10]], grad(0, fr.y, 0, fb.y + CLIFF + 20, B.side[1], shade(B.side[1], -0.65)));
+      // tiles
+      for (const f of this.floor) { const s = this.iso(f.x, f.y, f.h); block(g, this.biome, f.path ? 'path' : 'top', s.x, s.y, 6 + f.h * STEP, f.v); }
+      // soft light from the top-left, darker toward the front edge
+      const lg = g.createLinearGradient(this.iso(0, 0).x, this.iso(0, 0).y, F.x, F.y + hh);
+      lg.addColorStop(0, 'rgba(255,250,220,.10)'); lg.addColorStop(1, 'rgba(0,0,20,.18)');
+      g.fillStyle = lg;
+      g.beginPath(); g.moveTo(this.iso(0, 0).x, this.iso(0, 0).y - hh); g.lineTo(fr.x, fr.y); g.lineTo(fb.x, fb.y); g.lineTo(fl.x, fl.y); g.closePath(); g.fill();
+    }
     draw(now) {
-      const g = this.S.lctx, W = this.W, H = this.H, t = now - this.t0;
-      sky(g, this.biome, W, H, t);
-      for (const f of this.floor) { const s = this.iso(f.x, f.y, f.h); block(g, this.biome, f.path ? 'path' : 'top', s.x, s.y, 8 + f.h * STEP, f.v); }
+      const g = this.S.lctx, W = this.S.w, H = this.S.h, t = now - this.t0;
+      g.drawImage(this.back, 0, 0);
+      // clouds drifting behind the island
+      if (!DARK_SKY.includes(this.biome)) {
+        g.fillStyle = 'rgba(255,255,255,.55)';
+        for (let i = 0; i < 5; i++) { const cx = ((i * 97 + t / (60 + i * 15)) % (W + 80)) - 40, cy = 14 + i * 13; g.fillRect(Math.round(cx), cy, 30, 4); g.fillRect(Math.round(cx) + 6, cy - 3, 16, 3); }
+      }
+      this.drawIsland(g);
       const list = [];
-      for (const d of this.backDeco) { const s = this.iso(d.x, d.y, 1); list.push({ d: d.x + d.y - 5, f: () => sprite(g, d.key, s.x, s.y + 3, d.big ? 2 : 1.5) }); }
+      for (const d of this.deco) { const s = this.iso(d.x, d.y, this.heights.get(d.x + ',' + d.y) || 0); list.push({ d: d.x + d.y - 0.5, f: () => sprite(g, d.key, s.x, s.y + 3, d.big ? 2.2 : 1.6) }); }
       const cur = this.B.current;
       for (const u of this.B.units) {
         const o = this.unitOffset(u, now);
         if (o.alpha <= 0.01) continue;
         const sc = this.scaleOf(u);
         const bob = u.dead ? 0 : Math.sin(t / 350 + u.uid.length + (u.side === 'enemy' ? 1.5 : 0)) * 1.2;
-        list.push({ d: (o.y - this.oy) / (TH / 2) + 0.5, f: () => {
-          g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(o.x, o.y + 1, 5 * sc, 2 * sc, 0, 0, Math.PI * 2); g.fill();
-          if (cur === u.uid && !this.B.over) { g.strokeStyle = `rgba(255,207,74,${0.6 + 0.4 * Math.sin(t / 150)})`; g.beginPath(); g.ellipse(o.x, o.y + 1, 6 * sc, 2.6 * sc, 0, 0, Math.PI * 2); g.stroke(); }
-          if (this.targetable.has(u.uid)) { g.strokeStyle = `rgba(59,232,255,${0.5 + 0.5 * Math.sin(t / 120)})`; g.beginPath(); g.ellipse(o.x, o.y + 1, 6.5 * sc, 3 * sc, 0, 0, Math.PI * 2); g.stroke(); }
+        const base = this.pos.get(u.uid);
+        list.push({ d: (base.y - this.oy) / (TH / 2) + 0.5, f: () => {
+          // long soft shadow cast away from the light (down-right), shrinking while airborne
+          const air = o.air || 0;
+          g.fillStyle = 'rgba(0,0,0,.30)'; g.beginPath(); g.ellipse(o.x + 3, o.y + 1 + air, (6 - air * 0.3) * sc, (2.2 - air * 0.1) * sc, -0.25, 0, Math.PI * 2); g.fill();
+          if (cur === u.uid && !this.B.over) { g.strokeStyle = `rgba(255,207,74,${0.6 + 0.4 * Math.sin(t / 150)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x, o.y + 1, 6.5 * sc, 2.8 * sc, 0, 0, Math.PI * 2); g.stroke(); }
+          if (this.targetable.has(u.uid)) { g.strokeStyle = `rgba(59,232,255,${0.5 + 0.5 * Math.sin(t / 120)})`; g.beginPath(); g.ellipse(o.x, o.y + 1, 7 * sc, 3.2 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.blocking) { g.fillStyle = 'rgba(120,180,255,.18)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8 * sc, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
           if (u.barrier > 0) { g.strokeStyle = 'rgba(120,220,255,.6)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8.5 * sc, 9.5 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.frozen) { g.fillStyle = 'rgba(160,220,255,.35)'; g.fillRect(o.x - 6 * sc, o.y - 15 * sc, 12 * sc, 15 * sc); }
@@ -333,6 +480,7 @@
           if (u.rest > 0) sprite(g, 'fx_SLEEP', o.x + 6 * sc, o.y - 14 * sc, 0.75);
           if (u.burn > 0 && (Math.floor(t / 150) % 2)) sprite(g, 'fx_FIRE', o.x - 5 * sc, o.y - 4, 0.75);
           if (u.poison > 0) sprite(g, 'fx_POISON', o.x + 5 * sc, o.y - 4, 0.6);
+          if (u.rot > 0) sprite(g, 'fx_ROT', o.x - 5 * sc, o.y - 10 * sc, 0.6);
         } });
       }
       list.sort((a, b) => a.d - b.d).forEach(o => o.f());
@@ -341,23 +489,40 @@
       for (const f of this.fx) {
         if (now < f.t0) continue;
         const k = (now - f.t0) / f.dur;
-        if (f.kind === 'proj') { const x = f.from.x + (f.to.x - f.from.x) * k, y = f.from.y - 18 + (f.to.y - f.from.y) * k - Math.sin(Math.PI * k) * 14; sprite(g, has(f.key) ? f.key : 'fx_star', x, y + 8, f.scale, { flip: f.to.x < f.from.x }); }
+        if (f.kind === 'proj') { const x = f.from.x + (f.to.x - f.from.x) * k, y = f.from.y - 18 + (f.to.y - f.from.y) * k - Math.sin(Math.PI * k) * 16; sprite(g, has(f.key) ? f.key : 'fx_star', x, y + 8, f.scale, { flip: f.to.x < f.from.x }); }
         else if (f.kind === 'burst') { sprite(g, has(f.key) ? f.key : 'fx_star', f.at.x, f.at.y - 6 + k * -6, f.scale * (0.7 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.4))), { alpha: 1 - k * k }); }
         else if (f.kind === 'rise') { sprite(g, f.key, f.at.x, f.at.y - 30 - k * 18, f.scale, { alpha: 1 - k }); }
         else if (f.kind === 'hold') { sprite(g, f.key, f.at.x + 12, f.at.y - 14, f.scale, { alpha: 1 - k * k }); }
         else if (f.kind === 'aura') { g.strokeStyle = f.color; g.globalAlpha = 1 - k; g.lineWidth = 2; g.beginPath(); g.ellipse(f.at.x, f.at.y - 2, 8 + k * 16, 3 + k * 6, 0, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1; g.globalAlpha = 1; }
+        else if (f.kind === 'ring') { g.strokeStyle = f.color; g.globalAlpha = 1 - k; g.lineWidth = 2; g.beginPath(); g.ellipse(f.at.x, f.at.y, 6 + k * 40, 2 + k * 14, 0, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1; g.globalAlpha = 1; }
+        else if (f.kind === 'pillar') { const a = Math.sin(Math.PI * k) * 0.45; const gg = g.createLinearGradient(0, f.at.y - 90, 0, f.at.y); gg.addColorStop(0, 'rgba(255,211,107,0)'); gg.addColorStop(1, `rgba(255,211,107,${a})`); g.fillStyle = gg; g.fillRect(f.at.x - 10, f.at.y - 90, 20, 92); }
         else if (f.kind === 'flash') { g.fillStyle = `rgba(255,255,255,${0.35 * (1 - k)})`; g.fillRect(0, 0, W, H); }
       }
+      // particles
+      for (const p of this.parts) { g.fillStyle = p.col; g.globalAlpha = p.kind === 'snow' ? 0.9 : 0.7; g.fillRect(Math.round(p.x), Math.round(p.y), p.kind === 'leaf' ? 2 : 1, 1); }
+      g.globalAlpha = 1;
+      // lighting: warm key light + vignette (HD-2D look)
+      if (!this.vig || this.vig.width !== W || this.vig.height !== H) {
+        const v = this.vig = document.createElement('canvas'); v.width = W; v.height = H;
+        const vg = v.getContext('2d');
+        const r = vg.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.25, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+        r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,10,.45)');
+        vg.fillStyle = r; vg.fillRect(0, 0, W, H);
+        const warm = vg.createRadialGradient(W * 0.72, H * 0.15, 4, W * 0.72, H * 0.15, Math.max(W, H) * 0.6);
+        warm.addColorStop(0, DARK_SKY.includes(this.biome) ? 'rgba(170,140,255,.12)' : 'rgba(255,230,170,.16)'); warm.addColorStop(1, 'rgba(255,230,170,0)');
+        vg.fillStyle = warm; vg.fillRect(0, 0, W, H);
+      }
+      g.drawImage(this.vig, 0, 0);
       this.S.present();
       // HUD over sprites (display resolution)
       for (const u of this.B.units) {
         if (u.dead) continue;
-        const p = this.pos.get(u.uid), sc = this.scaleOf(u);
-        const top = p.y - 16 * sc - 9;
+        const o = this.unitOffset(u, now), sc = this.scaleOf(u);
+        const top = o.y - 16 * sc - 9;
         const bw = u.isBoss ? 44 : 30;
-        this.S.text(u.name.length > 18 ? u.name.slice(0, 17) + '…' : u.name, p.x, top - 1, { size: 5, color: u.side === 'party' ? '#fff' : '#ffc6d6' });
-        this.S.bar(p.x - bw / 2, top + 1, bw, 2.2, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
-        this.S.bar(p.x - bw / 2, top + 4, bw, 1.3, Math.min(1, u.stamina / 100), '#3d9bff');
+        this.S.text(u.name.length > 18 ? u.name.slice(0, 17) + '…' : u.name, o.x, top - 1, { size: 5, color: u.side === 'party' ? '#fff' : '#ffc6d6' });
+        this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
+        this.S.bar(o.x - bw / 2, top + 4, bw, 1.3, Math.min(1, u.stamina / 100), '#3d9bff');
       }
       this.pops = this.pops.filter(pp => now < pp.t0 + pp.dur);
       for (const pp of this.pops) {
@@ -375,6 +540,7 @@
       if (this._ro) this._ro.disconnect();
     }
   }
+  const ELEMENT_COLOR = el => (root.AVData && root.AVData.ELEMENTS[el] ? root.AVData.ELEMENTS[el].color : '#ffffff');
 
   /** Draw a sprite into a small standalone canvas (for HTML portraits). */
   function portrait(key, size = 48, flip = false) {
