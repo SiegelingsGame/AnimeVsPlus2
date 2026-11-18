@@ -7,4 +7,4 @@ Original prompt: Lets make a quick update, make the movement more fluid, its cel
 - Move unlocks now arrive at levels 2/3/4 for Special/Enhancer/Ultimate, with move teaching, equipping, and Dojo training at level 5. Existing saves backfill newly unlocked signature moves.
 - Added overhead move names and trait activation effects in the 3D arena and 2D fallback. Traits also introduce themselves at battle start.
 - Verified in Chromium: combat UI progression, critical shot sequencing, speed-based timing, miss/immune/resist/block reactions, overhead name visibility, progression at levels 1-5, old-save migration, level 4/5 teaching gate, and trait event emission. Inspected battle screenshots; no browser errors. Node syntax checks, diff check, and a 10-run battle simulation passed.
-- TODO: Publish to GitHub `main` and the existing private GPT site.
+- Published the tested game files to GitHub `main` (`f805cff`) and version 4 of the existing private GPT site at https://anime-vs-adventure.rocbambino.chatgpt.site.
