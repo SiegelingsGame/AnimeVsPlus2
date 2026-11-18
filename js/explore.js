@@ -99,6 +99,7 @@
 
   // ---------------------------------------------------------------- explorer
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const TOWN_PROMPT_RADIUS = 2.5;
 
   class Explorer {
     constructor(host, opts) {
@@ -112,6 +113,7 @@
           <div class="xparty"></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
           <div class="xbanner"></div>
+          <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
           <div class="xdialog" hidden><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <button class="xa">A</button>
@@ -129,7 +131,7 @@
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
-      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
+      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true, opts.state.dismissedTown);
       this.last = performance.now();
       const go = () => this.frame();
       if (ready) go(); else waiters.push(go);
@@ -154,6 +156,10 @@
         const k = e.key.toLowerCase();
         if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
         if (this.paused) return;
+        if (this.nearbyTown != null && (k === 'enter' || k === ' ')) {
+          if (e.target?.tagName === 'BUTTON') return;
+          if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
+        }
         if (k === 'escape' || k === 'm' || k === 'tab') { e.preventDefault(); this.o.onMenu(); return; }
         if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.interact(); return; }
         const d = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' }[k];
@@ -179,6 +185,13 @@
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
+      this.$('.xtown-enter').addEventListener('click', () => this.enterNearbyTown());
+      this.$('.xtown-pass').addEventListener('click', () => {
+        if (this.nearbyTown == null) return;
+        this.dismissedTown = this.nearbyTown;
+        this.updateTownPrompt();
+        this.o.onMove?.(this.state());
+      });
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
       const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
@@ -206,7 +219,7 @@
     }
 
     // ------------------------------------------------------------ maps
-    load(id, x, y, dir, initial) {
+    load(id, x, y, dir, initial, dismissedTown = null) {
       const m = W.getMap(id);
       this.map = m;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
@@ -224,8 +237,11 @@
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
+      this.dismissedTown = dismissedTown;
+      this.nearbyTown = null;
+      this.$('.xtown').hidden = true;
       this.trail = [];
-      this.path = []; this.keys.clear();
+      this.path = []; this.pendingInteract = null; this.keys.clear();
       this.cam.x = this.p.px * T + 8 - this.VW / 2; this.cam.y = this.p.py * DP - this.VH / 2;
       this.clampCam(true);
       this.particles = [];
@@ -239,10 +255,14 @@
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
     }
-    state() { return { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir }; }
+    state() {
+      const state = { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
+      if (this.dismissedTown != null) state.dismissedTown = this.dismissedTown;
+      return state;
+    }
     warpTo(w) {
       let id, x, y, dir = 'down';
-      if (w.to === 'world' && w.town != null) { const ow = W.overworld(); const [tx, ty] = ow.pois[w.town].town; id = 'world'; x = tx; y = ty + 1; }
+      if (w.to === 'world' && w.town != null) { id = 'world'; ({ x, y, dir } = W.overworld().pois[w.town].outside); }
       else if (w.to === 'world') { id = 'world'; x = w.x; y = w.y; dir = w.dir || 'down'; }
       else if (w.to.startsWith('town:') && w.exitFrom) {
         const tm = W.getMap(w.to); const kind = w.exitFrom.replace(/\d$/, ''); const hn = w.exitFrom.match(/\d$/);
@@ -250,7 +270,30 @@
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
       if (root.AVAudio && !this.o.demo) root.AVAudio.sfx('door');
-      this.fade(() => this.load(id, x, y, dir));
+      this.fade(() => this.load(id, x, y, dir, false, w.town));
+    }
+    updateTownPrompt() {
+      let nearest = null, closest = TOWN_PROMPT_RADIUS;
+      if (this.map.kind === 'world' && !this.o.demo) {
+        this.map.pois.forEach(({ town: [x, y] }, ri) => {
+          const distance = Math.hypot(x - this.p.px, y - this.p.py);
+          if (ri === this.dismissedTown) {
+            if (distance > TOWN_PROMPT_RADIUS) { this.dismissedTown = null; this.o.onMove?.(this.state()); }
+          } else if (distance <= closest) { nearest = ri; closest = distance; }
+        });
+      }
+      if (this.paused || this.dialog) nearest = null;
+      if (nearest === this.nearbyTown) return;
+      this.nearbyTown = nearest;
+      this.$('.xtown').hidden = nearest == null;
+      if (nearest != null) this.$('.xtown-enter').textContent = `Enter ${W.TOWNS[nearest].name}`;
+    }
+    enterNearbyTown() {
+      this.updateTownPrompt();
+      if (this.nearbyTown == null) return;
+      const town = `town:${this.nearbyTown}`;
+      this.warpTo({ to: town, dir: W.getMap(town).exitNorth ? 'down' : 'up' });
+      this.updateTownPrompt();
     }
     fade(mid) {
       const f = this.$('.xfade'); this.paused = true;
@@ -348,7 +391,7 @@
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);
           if (prev.has(k) || nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
           if (this.blocked(nx, ny) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
-          if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors/towns/battles en route
+          if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors or battles en route
           prev.set(k, [x, y]); q.push([nx, ny]);
         }
       }
@@ -556,6 +599,7 @@
       if (this.dialog || this.paused) { this.keys.size && this.keys.clear(); }
       // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
       this.movePlayer(dt);
+      this.updateTownPrompt();
       // camera
       const f = this.camFollow || this.p; // attract mode can follow any character
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;

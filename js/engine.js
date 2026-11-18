@@ -456,7 +456,7 @@
       u.tr.deathBlow = B.round;
       const t = foesOf(B, u).sort((a, b) => b.hp - a.hp)[0];
       if (t) {
-        anim(B, { type: 'ultimate', actor: u.uid, target: t.uid, element: 'DEATH', side: 'enemy' });
+        anim(B, { type: 'ultimate', actor: u.uid, target: t.uid, element: 'DEATH', side: 'enemy', name: 'Death Blow' });
         const d = dealRaw(B, u, t, t.blocking ? t.hp * 0.35 : t.hp * 0.75 + 1, 'crit');
         if (!d) log(B, `☠️ ${t.name} dodges Death Blow!`, 'boss');
         else if (t.blocking) log(B, `☠️ DEATH BLOW! ${t.name} blocks and survives, taking ${fmt(d)}.`, 'boss');

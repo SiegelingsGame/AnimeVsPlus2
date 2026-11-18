@@ -261,13 +261,15 @@
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
         this.addCutout(o.key, o.x + 0.5, o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
-      // a forest ring beyond the map edge so the town never ends in a void (gap for the south road)
+      // Forest beyond the map edge, with an opening for the exit road.
       for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
-        if (y >= m.h && x >= 14 && x <= 17) continue;
+        if ((m.exitNorth ? y < 0 : y >= m.h) && x >= 14 && x <= 17) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
-      const road = []; for (let y = m.h; y < m.h + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      const road = [];
+      const roadStart = m.exitNorth ? -8 : m.h;
+      for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
       groundSet(road, cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)

@@ -342,7 +342,7 @@
           <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots. Train and change moves from Lv ${D.TRAIN_UNLOCK}.</p>
           ${T ? `<p>✴️ <b>${esc(hero.universe)}</b> trait — <b>${esc(T.name)}</b>: <span class="muted">${esc(T.desc)}</span></p>` : ''}
           <p class="muted">You carry the <b>Starter</b> title, the <b>Stock</b> arm and a <b>Chick</b> summon. Find better gear from enemies, the Abyss Tower and the Crown Rifts (both at any Guild Hall) and equip it from Menu → Gear.</p>
-          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds.</p>
+          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the north road into the wilds.</p>
           <p class="muted small">Move freely in any direction: drag the thumbstick on the left of the screen, use WASD / arrow keys (diagonals work), or click / tap where to go. Space, Enter or the A button talks and opens doors. Esc opens the menu.</p>
           <div class="row"><span class="spacer"></span><button class="btn primary" id="x">Let's go</button></div>`, m => on('#x', 'click', () => { closeModal(); enterWorld(); }, m));
       });
@@ -1079,7 +1079,7 @@
     const r = E.nextTurn(B);
     renderBattle();
     if (B.over) return setTimeout(endBattle, actionDelay(1200));
-    if (r.skipped) return (BT.timer = setTimeout(loop, delay(900)));
+    if (r.skipped) return (BT.timer = setTimeout(loop, actionDelay(900)));
     const u = r.unit;
     if (u.side === 'enemy' || S.settings.auto) {
       BT.waiting = false;
@@ -1271,7 +1271,14 @@
     setView(scene);
     on('#auto', 'click', () => {
       S.settings.auto = !S.settings.auto; save();
-      if (S.settings.auto && BT.waiting) { BT.waiting = false; BT.pending = null; const u = E.byUid(B, B.current); const c = E.aiChoose(B, u); E.act(B, u, c.action, c.target); BT.timer = setTimeout(loop, delay(900)); }
+      if (S.settings.auto && BT.waiting) {
+        BT.waiting = false; BT.pending = null;
+        const u = E.byUid(B, B.current), c = E.aiChoose(B, u);
+        const result = E.act(B, u, c.action, c.target);
+        renderBattle();
+        BT.timer = setTimeout(result.keepTurn ? () => aiAgain(u) : loop, actionDelay(900));
+        return;
+      }
       renderBattle();
     });
     on('#snd', 'click', b => { AU.cycle(); b.textContent = AU.icon(); b.title = AU.label(); });
@@ -1289,14 +1296,24 @@
     if (!BT || !document.getElementById('arena')) return;
     const B = BT.B;
     BT.scene.setSpeed?.(S.settings.speed);
-    BT.scene.consume();
+    const impact = BT.scene.consume();
+    if (impact != null) {
+      const battle = BT;
+      battle.readoutsAt = impact;
+      setTimeout(() => { if (BT === battle && !BT.ended) renderBattleReadouts(); }, Math.ceil(Math.max(0, impact - performance.now())));
+    }
     BT.scene.setTargets(targetUids());
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
     document.getElementById('auto').classList.toggle('sel', !!S.settings.auto);
     document.getElementById('spd').textContent = `⏩ x${S.settings.speed}`;
-    document.getElementById('side-party').innerHTML = `${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
-    document.getElementById('side-enemy').innerHTML = `${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
     document.getElementById('actions').innerHTML = actionsHtml(B);
+    if (!(performance.now() < BT.readoutsAt)) renderBattleReadouts();
+    else battleInsets();
+  }
+  function renderBattleReadouts() {
+    const B = BT.B;
+    document.getElementById('side-party').innerHTML = B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('');
+    document.getElementById('side-enemy').innerHTML = B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('');
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
     battleInsets();
   }

@@ -553,14 +553,14 @@
       const [tx, ty] = at(a, r, c);
       m.clearAt(tx, ty, 2); m.npcs = m.npcs.filter(n => !(Math.abs(n.x - tx) <= 2 && Math.abs(n.y - ty) <= 2));
       m.pois[ri].town = [tx, ty];
-      m.warps[key(tx, ty)] = { to: `town:${ri}`, x: 15, y: 23, dir: 'up' };
+      m.pois[ri].outside = { x: tx, y: ty + (ri === 0 ? -2 : 1), dir: ri === 0 ? 'up' : 'down' };
       const lm = TOWN_LM[REGION_IDS[ri]];
       // landmarks flank the gate but leave the columns beside it open so paths never funnel into the town
       m.objs.push({ x: tx - 2, y: ty - 1, key: lm[0], scale: 2, block: true, light: LIGHT_KEYS[lm[0]], keep: true });
       m.objs.push({ x: tx + 2, y: ty - 1, key: lm[1], scale: 2, block: true, light: LIGHT_KEYS[lm[1]], keep: true });
-      m.objs.push({ x: tx, y: ty - 1, key: 't_banner', scale: 1, block: true, keep: true });
+      m.objs.push({ x: tx + (ri === 0 ? 1 : 0), y: ty - 1, key: 't_banner', scale: 1, block: true, keep: true });
       m.objs.push({ x: tx, y: ty, key: 'town_marker', town: ri, scale: 1, block: false, keep: true });
-      for (let yy = ty; yy <= ty + 2; yy++) { set(m, tx, yy, K.ROAD); }
+      for (let yy = ri === 0 ? ty - 2 : ty; yy <= ty + 2; yy++) { set(m, tx, yy, K.ROAD); }
     });
     STAGE_AT.forEach((list, ri) => list.forEach(([a, r, c], si) => {
       const [sx, sy] = at(a, r, c);
@@ -573,11 +573,11 @@
     }));
     placeRivals(m, m.combat);
     for (const [a, r, c, kname] of EXTRA_KEYS) { const [x, y] = at(a, r, c); m.clearAt(x, y, 1); m.objs.push({ x, y, key: 'o_key', scale: 1, block: true, act: 'key', keyName: kname, uid: `key:${kname}`, light: '#ffd36b', keep: true }); }
-    const sp = m.pois[0].town; m.spawn = { x: sp[0], y: sp[1] + 1 };
+    m.spawn = m.pois[0].outside;
     // footpaths between the places that matter in each area
     const nodes = keys.map(() => []);
     const addNode = (x, y) => { const i = y * m.w + x; const a = m.tileArea[i]; if (a !== 255 && walkable(m, i)) nodes[a].push(i); };
-    m.pois.forEach(p => { addNode(p.town[0], p.town[1] + 1); p.stages.forEach(([x, y]) => addNode(x, y)); });
+    m.pois.forEach(p => { addNode(p.outside.x, p.outside.y); p.stages.forEach(([x, y]) => addNode(x, y)); });
     for (const d of Object.values(m.caveDoors)) addNode(d.x, d.y + 1);
     for (const b of m.buildings) if (b.type === 'shop') addNode(b.door.x, b.door.y + 1);
     for (const g of m.gates) { const [x, y] = g.b; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) addNode(x + dx * 2, y + dy * 2); }
@@ -590,6 +590,7 @@
     layRoads(m, nodes.filter((n, a) => !skipRoads.has(a)));
     // every warp, story site, merchant, treasure and Discord path cell must be reachable
     const targets = [];
+    for (const p of m.pois) { const [x, y] = p.town; targets.push({ x, y }, p.outside); }
     for (const k2 of Object.keys(m.warps)) { const [x, y] = k2.split(',').map(Number); targets.push({ x, y, adjacent: true }); }
     for (const k2 of Object.keys(m.triggers)) { const [x, y] = k2.split(',').map(Number); targets.push({ x, y }); }
     for (const o of m.objs) if (o.act) targets.push({ x: o.x, y: o.y, adjacent: true });
@@ -708,6 +709,7 @@
     const m = makeMap(`town:${ri}`, 32, 26, { biome, name: T.name, kind: 'town', theme: T.theme });
     m.biomeAt = () => biome;
     m.region = ri;
+    m.exitNorth = ri === 0;
     const rnd = mulberry(900 + ri);
     m.tiles.fill(K.GROUND);
     for (let i = 0; i < m.tiles.length; i++) m.variant[i] = Math.floor(rnd() * 4);
@@ -715,16 +717,23 @@
     const paint = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(m, x, y, K.PLAZA); };
     paint(15, 9, 16, 25);           // main street
     paint(2, 9, 29, 10);            // upper avenue
+    if (m.exitNorth) {
+      // Route around the Item Shop between the upper avenue and the north gate.
+      paint(15, 0, 16, 2);
+      paint(11, 2, 15, 2);
+      paint(11, 2, 11, 9);
+    }
     paint(2, 18, 29, 18);           // lower avenue
     paint(12, 11, 19, 16);          // fountain plaza
     paint(3, 23, 28, 23);           // back lane
-    // borders: hedge/trees, exit gap at the bottom
+    // Keep a two-tile opening at the town's exit.
     const border = OW_DECO[biome].trees;
-    for (let x = 0; x < m.w; x++) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
+    const gateLane = x => x === 15 || x === 16;
+    for (let x = 0; x < m.w; x++) if (!m.exitNorth || !gateLane(x)) for (const y of [0, 1]) m.objs.push({ x, y, key: border[(x + y) % 2], scale: 2, block: true, light: LIGHT_KEYS[border[(x + y) % 2]] });
     for (let y = 2; y < m.h; y++) for (const x of [0, 31]) m.objs.push({ x, y, key: border[y % 2], scale: 2, block: true, light: LIGHT_KEYS[border[y % 2]] });
-    for (let x = 1; x < 31; x++) if (x !== 15 && x !== 16) m.objs.push({ x, y: 25, key: border[x % 2], scale: 2, block: true });
-    m.warps[key(15, 25)] = { to: 'world', town: ri };
-    m.warps[key(16, 25)] = { to: 'world', town: ri };
+    for (let x = 1; x < 31; x++) if (m.exitNorth || !gateLane(x)) m.objs.push({ x, y: 25, key: border[x % 2], scale: 2, block: true });
+    const exitY = m.exitNorth ? 0 : 25;
+    for (const x of [15, 16]) m.warps[key(x, exitY)] = { to: 'world', town: ri };
     // buildings
     for (const b of BUILDINGS) {
       const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
@@ -763,9 +772,10 @@
       m.npcs.push({ id: `t${ri}n${i}`, x, y, home: { x, y }, key: spr, name, lines: [text], wander: name.startsWith('Guard') ? 0 : 2 });
     });
     // gate guard by the exit
-    m.npcs.push({ id: `t${ri}gate`, x: 17, y: 24, home: { x: 17, y: 24 }, key: 'npc_guard', name: 'Gatekeeper', lines: [`Welcome to ${T.name}. Leave through the south road to reach the wilds.`], wander: 0 });
+    const guardY = m.exitNorth ? 2 : 24;
+    m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`], wander: 0 });
     T.animals.forEach((k, i) => { const x = 6 + i * 6, y = 21; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'Mrrp.' : k === 'npc_dog' ? 'Woof!' : k === 'npc_chicken' ? 'Bawk!' : k === 'npc_sheep' ? 'Baa.' : '...'], wander: 3, animal: true }); });
-    m.spawn = { x: 15, y: 23 };
+    m.spawn = { x: 15, y: m.exitNorth ? 2 : 23 };
     townCache[ri] = m;
     return m;
   }

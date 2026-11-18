@@ -225,6 +225,12 @@
   const NEED = [430, 262]; // internal px the arena needs; extra space becomes scenery
   const SND = { basic: 'swing', special: 'swing', ultimate: 'swing', block: 'block', blitz: 'blitz', resolve: 'resolve', focus: 'focus', summon: 'summon' };
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
+  const ATTACK_NAME_MS = 1000;
+  function attackNameHold(a) {
+    return a.name && (['basic', 'special', 'ultimate'].includes(a.type) || (a.type === 'summon' && a.side === 'enemy')) ? ATTACK_NAME_MS : 0;
+  }
+  const battleVitals = B => new Map(B.units.map(u => [u.uid, { hp: u.hp, maxHp: u.maxHp, dead: u.dead }]));
+  const shownVitals = (scene, unit, now) => (now < scene.revealAt && scene.beforeImpact?.get(unit.uid)) || unit;
 
   class BattleScene {
     /** opts: { biome, spriteFor(unit) -> key, onPick(uid) } */
@@ -233,6 +239,7 @@
       this.S = makeSurface(canvas, NEED[0], NEED[1], { need: NEED });
       this.fx = []; this.pops = []; this.callouts = []; this.motion = new Map(); this.parts = [];
       this.speed = 1; this.busyUntil = 0;
+      this.vitals = battleVitals(B);
       this.targetable = new Set();
       this.t0 = performance.now(); this.last = this.t0;
       this.cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, until: 0, shake: 0 };
@@ -308,9 +315,9 @@
       return best;
     }
     /** Point the camera at a spot for a while (attack close-ups). */
-    focusCam(a, b, zoom, ms) {
+    focusCam(a, b, zoom, ms, start = performance.now()) {
       const mx = b ? (a.x + b.x) / 2 : a.x, my = (b ? (a.y + b.y) / 2 : a.y) - 18;
-      this.cam.tx = mx; this.cam.ty = my; this.cam.tz = this.baseZoom() * zoom; this.cam.until = performance.now() + ms;
+      this.cam.next = { start, tx: mx, ty: my, tz: this.baseZoom() * zoom, until: start + ms };
     }
     setSpeed(speed) { this.speed = speed || 1; }
     remainingActionMs() { return Math.max(0, this.busyUntil - performance.now()); }
@@ -319,6 +326,7 @@
       const B = this.B;
       const now = performance.now();
       let impactAt = now;
+      let announced = false;
       const outcomes = new Map();
       for (const e of B.events) {
         if (!outcomes.has(e.uid)) outcomes.set(e.uid, new Set());
@@ -326,11 +334,14 @@
       }
       for (const a of B.anims.splice(0)) {
         const actor = this.pos.get(a.actor), tgt = a.target ? this.pos.get(a.target) : null;
-        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: now + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : 1050 });
+        const hold = attackNameHold(a), start = now + hold;
+        announced ||= !!hold;
+        const cue = a.name === 'Substitution' ? impactAt : now;
+        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
         if (a.type === 'trait') {
-          this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now + 180 + (a.delay || 0), dur: 900 });
-          this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now + 180 + (a.delay || 0), dur: 850, scale: 1.5 });
-          this.busyUntil = Math.max(this.busyUntil, now + 1350 + (a.delay || 0));
+          this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: cue + 180 + (a.delay || 0), dur: 900 });
+          this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: cue + 180 + (a.delay || 0), dur: 850, scale: 1.5 });
+          this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
           const melee = MELEE.includes(a.element);
           const actorUnit = B.units.find(u => u.uid === a.actor);
@@ -339,18 +350,18 @@
           const dur = Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[a.type] * pace / Math.sqrt(this.speed));
           const result = outcomes.get(a.target) || new Set();
           const miss = result.has('miss'), defended = ['immune', 'barrier', 'shield', 'repel'].some(k => result.has(k)), resisted = result.has('resist');
-          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: now, dur, to: tgt });
-          const hit = now + (melee ? dur * 0.7 : dur * 0.86);
+          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt });
+          const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
-          if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: now + dur * 0.18, dur: dur * 0.68, scale: a.type === 'ultimate' ? 2 : 1.5 });
+          if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: start + dur * 0.18, dur: dur * 0.68, scale: a.type === 'ultimate' ? 2 : 1.5 });
           if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${a.element}`, at: tgt, t0: hit, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
           if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
           if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
           this.motion.set(a.target, { kind: miss ? 'dodge' : defended || B.units.find(u => u.uid === a.target)?.blocking ? 'guard' : resisted ? 'resist' : 'hit', t0: hit - (miss ? 100 : 0), dur: 480 });
-          this.focusCam(actor, tgt, a.type === 'ultimate' ? 1.35 : a.type === 'special' ? 1.22 : 1.12, dur + 800);
+          this.focusCam(actor, tgt, a.type === 'ultimate' ? 1.35 : a.type === 'special' ? 1.22 : 1.12, dur + 800, start);
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
           if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
-          sfx(melee ? 'swing' : 'cast');
+          sfx(melee ? 'swing' : 'cast', hold);
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           const at = tgt || actor;
@@ -364,10 +375,11 @@
           this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now, dur: 600 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 600, scale: 1.6 });
           if (tgt && a.side === 'enemy') {
-            const hit = now + 420; impactAt = Math.max(impactAt, hit);
-            this.fx.push({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: actor, to: tgt, t0: now + 150, dur: 300, scale: 1.8 });
+            const hit = start + 450; impactAt = Math.max(impactAt, hit);
+            this.fx.push({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: actor, to: tgt, t0: start + 150, dur: 300, scale: 1.8 });
             this.fx.push({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: tgt, t0: hit, dur: 420, scale: 2 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 240 });
+            this.busyUntil = Math.max(this.busyUntil, hit + 650);
           } else if (tgt) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: now + 200, dur: 700, scale: 1.8 });
           sfx('summon');
         } else if (a.type === 'block') {
@@ -404,6 +416,9 @@
         if (e.kind === 'crit') this.cam.shakeAt = impactAt;
       }
       if (snd) sfx(snd, impactAt - now);
+      if (announced) { this.beforeImpact = this.vitals; this.revealAt = impactAt; }
+      this.vitals = battleVitals(B);
+      return announced ? impactAt : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
     setInsets() { /* the 2D diorama frames itself */ }
@@ -416,6 +431,7 @@
     }
     update(now, dt) {
       const c = this.cam;
+      if (c.next && now >= c.next.start) { Object.assign(c, c.next); c.next = null; }
       if (now > c.until) { c.tx = this.S.w / 2; c.ty = this.homeY; c.tz = this.baseZoom(); }
       const k = Math.min(1, dt * 5);
       c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;
@@ -500,7 +516,7 @@
           if (u.blocking) { g.fillStyle = 'rgba(120,180,255,.18)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8 * sc, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
           if (u.barrier > 0) { g.strokeStyle = 'rgba(120,220,255,.6)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8.5 * sc, 9.5 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.frozen) { g.fillStyle = 'rgba(160,220,255,.35)'; g.fillRect(o.x - 6 * sc, o.y - 15 * sc, 12 * sc, 15 * sc); }
-          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (u.dead ? 0.4 : 1) });
+          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (shownVitals(this, u, now).dead ? 0.4 : 1) });
           if (u.stunned) sprite(g, 'fx_dizzy', o.x, o.y - 16 * sc - 2 + Math.sin(t / 100) * 2, 0.75);
           if (u.rest > 0) sprite(g, 'fx_SLEEP', o.x + 6 * sc, o.y - 14 * sc, 0.75);
           if (u.burn > 0 && (Math.floor(t / 150) % 2)) sprite(g, 'fx_FIRE', o.x - 5 * sc, o.y - 4, 0.75);
@@ -541,12 +557,13 @@
       this.S.present();
       // HUD over sprites (display resolution)
       for (const u of this.B.units) {
-        if (u.dead) continue;
+        const { hp, maxHp, dead } = shownVitals(this, u, now);
+        if (dead) continue;
         const o = this.unitOffset(u, now), sc = this.scaleOf(u);
         const top = o.y - 16 * sc - 9;
         const bw = u.isBoss ? 44 : 30;
         this.S.text(u.name.length > 18 ? u.name.slice(0, 17) + '…' : u.name, o.x, top - 1, { size: 5, color: u.side === 'party' ? '#fff' : '#ffc6d6' });
-        this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
+        this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, hp / maxHp, hp / maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
         this.S.bar(o.x - bw / 2, top + 4, bw, 1.3, Math.min(1, u.stamina / 100), '#3d9bff');
       }
       this.pops = this.pops.filter(pp => now < pp.t0 + pp.dur);
@@ -590,5 +607,5 @@
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${256 * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
-  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES };
+  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals };
 })(window);

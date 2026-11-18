@@ -219,6 +219,9 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .xdialog { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); background: linear-gradient(180deg, rgba(18,20,44,.95), rgba(10,12,28,.95)); border: 2px solid #c9b27a; border-radius: 12px; padding: 14px 18px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.06); cursor: pointer; }
 .xdialog[hidden] { display: none; }
+.xtown { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 22vh, 160px); transform: translateX(-50%); display: flex; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 8px; border: 1px solid #c9b27a; border-radius: 12px; background: #11142a; box-shadow: 0 6px 24px #0008; }
+.xtown[hidden] { display: none; }
+.xtown .btn { min-height: 44px; }
 .xname { position: absolute; top: -14px; left: 16px; background: #c9b27a; color: #1a1426; font-weight: 800; padding: 2px 12px; border-radius: 6px; font-size: 13px; }
 .xtext { font-size: 16px; line-height: 1.5; min-height: 48px; }
 .xmore { position: absolute; right: 14px; bottom: 6px; color: #c9b27a; animation: hop 0.9s infinite; }

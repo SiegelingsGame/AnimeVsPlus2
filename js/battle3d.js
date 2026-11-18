@@ -89,6 +89,7 @@
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
       this.shots = []; this.shot = null; this.blendFrom = null; this.lastActor = null; this.idleN = 0; this.orbitA = Math.random() * Math.PI * 2;
       this.shake = 0; this.speed = 1; this.busyUntil = 0; this.shotHistory = [];
+      this.vitals = R.battleVitals(B);
       this.idle(true);
       // input
       this.ray = new THREE.Raycaster();
@@ -393,6 +394,7 @@
     consume() {
       const B = this.B, now = performance.now();
       let impactAt = now;
+      let announced = false;
       const outcomes = new Map();
       for (const e of B.events) {
         if (!outcomes.has(e.uid)) outcomes.set(e.uid, new Set());
@@ -401,11 +403,14 @@
       for (const a of B.anims.splice(0)) {
         const A = this.U(a.actor), T = a.target ? this.U(a.target) : null;
         if (!A) continue;
-        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: now + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : 1050 });
+        const hold = R.attackNameHold(a), windup = now + hold;
+        announced ||= !!hold;
+        const cue = a.name === 'Substitution' ? impactAt : now;
+        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
         if (a.type === 'trait') {
-          this.addFx({ kind: 'ring', at: a.actor, t0: now + 180 + (a.delay || 0), dur: 900, color: '#c48bff' });
-          this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now + 180 + (a.delay || 0), dur: 850, size: 1.2 });
-          this.busyUntil = Math.max(this.busyUntil, now + 1350 + (a.delay || 0));
+          this.addFx({ kind: 'ring', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 900, color: '#c48bff' });
+          this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 850, size: 1.2 });
+          this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
           const melee = MELEE.includes(a.element), big = a.type === 'ultimate';
           const result = outcomes.get(a.target) || new Set();
@@ -414,7 +419,7 @@
           const resisted = result.has('resist');
           const lead = big ? 480 : 160;
           const dur = this.attackDuration(A, a.type);
-          const start = now + lead;
+          const start = windup + lead;
           this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target });
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
@@ -422,17 +427,17 @@
           if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
           if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
           if (!miss && !defended && a.type !== 'basic') this.addFx({ kind: 'ring', at: a.target, t0: hit, dur: 620, color: (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff' });
-          if (big) this.play(this.spinShot(a.actor, lead + 60), now);
+          if (big) this.play(this.spinShot(a.actor, lead + 60), windup);
           if (crit) this.addFx({ kind: 'flash', t0: hit, dur: 150 });
           if (miss) { this.motion.set(a.target, { kind: 'dodge', t0: hit - 100, dur: 520 }); this.addFx({ kind: 'rise', key: 'fx_dizzy', at: a.target, t0: hit, dur: 450, size: 1 }); }
           else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
           else this.motion.set(a.target, { kind: resisted ? 'resist' : 'hit', t0: hit, dur: resisted ? 480 : 380 });
-          if (!big) this.play(this.behindShot(a.actor, a.target, lead + 80), now);
+          if (!big) this.play(this.behindShot(a.actor, a.target, lead + 80), windup);
           this.play(!melee && (big || crit) ? this.projectileShot(a.actor, a.target, hit - projStart + 70) : (a.type === 'special' ? this.topShot(a.actor, a.target, hit - start + 80) : this.attackShot(a.actor, a.target, hit - start + 80)), !melee && (big || crit) ? projStart : start);
           this.play(crit ? (melee ? this.povShot(a.actor, a.target, 950, true) : big ? this.topShot(a.actor, a.target, 1050) : this.povShot(a.actor, a.target, 950)) : (miss ? this.behindShot(a.actor, a.target, 780) : this.impactShot(a.actor, a.target, big ? 1000 : 820)), hit);
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
           this.shakeAt = miss || defended || resisted || a.type === 'basic' ? null : hit;
-          sfx(melee ? 'swing' : 'cast', lead);
+          sfx(melee ? 'swing' : 'cast', hold + lead);
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
@@ -445,11 +450,12 @@
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 700, color: '#c48bff' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 700, size: 1.2 });
           if (T && a.side === 'enemy') {
-            const hit = now + 480; impactAt = Math.max(impactAt, hit);
-            this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: now + 160, dur: 320, size: 1.2 });
+            const hit = windup + 480; impactAt = Math.max(impactAt, hit);
+            this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
             this.addFx({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: a.target, t0: hit, dur: 420, size: 1.6 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
-            this.play(this.attackShot(a.actor, a.target, 520), now); this.play(this.impactShot(a.actor, a.target, 700), hit);
+            this.play(this.attackShot(a.actor, a.target, 520), windup); this.play(this.impactShot(a.actor, a.target, 700), hit);
+            this.busyUntil = Math.max(this.busyUntil, hit + 700);
           } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); this.play(this.focusShot(a.actor, 1200), now); }
           sfx('summon');
         } else if (a.type === 'block') {
@@ -487,6 +493,9 @@
         if (e.kind === 'crit') this.shakeAt = impactAt;
       }
       if (snd) sfx(snd, impactAt - now);
+      if (announced) { this.beforeImpact = this.vitals; this.revealAt = impactAt; }
+      this.vitals = R.battleVitals(B);
+      return announced ? impactAt : null;
     }
     addFx(f) {
       if (f.kind === 'flash') { this.fx.push(f); return; }
@@ -542,7 +551,8 @@
     }
     updateUnit(x, now, t) {
       const u = x.u, m = this.motion.get(u.uid);
-      let off = V3(0, 0, 0), flash = false, alpha = u.dead ? 0 : 1, lift = 0;
+      const { dead } = R.shownVitals(this, u, now);
+      let off = V3(0, 0, 0), flash = false, alpha = dead ? 0 : 1, lift = 0;
       if (m && now >= m.t0) {
         const k = Math.min(1, (now - m.t0) / m.dur);
         if (k >= 1 && m.kind !== 'ko') this.motion.delete(u.uid);
@@ -556,7 +566,7 @@
         else if (m.kind === 'shake') off = V3((Math.random() - 0.5) * 0.15, 0, (Math.random() - 0.5) * 0.15);
         else if (m.kind === 'ko') { alpha = 1 - k; lift = -k * 0.3; flash = k < 0.2; }
       }
-      const bob = u.dead ? 0 : Math.sin(t / 380 + u.uid.length) * 0.03;
+      const bob = dead ? 0 : Math.sin(t / 380 + u.uid.length) * 0.03;
       x.g.position.set(x.home.x + off.x, lift + bob, x.home.z + off.z);
       x.g.visible = alpha > 0.01;
       x.sh.position.y = 0.02 - lift - bob; x.sh.material.opacity = clamp(1 - lift, 0.3, 1) * alpha;
@@ -568,7 +578,7 @@
       if (mode !== x.mode) { x.spr.material.map = spriteTex(x.key, mode); x.mode = mode; }
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));
       const crowd = this.shot && this.shot.uid === u.uid ? 1 : clamp((camD - 2.2) / 2.2, 0.12, 1);
-      x.spr.material.opacity = alpha * (u.dead ? 0.5 : 1) * crowd;
+      x.spr.material.opacity = alpha * (dead ? 0.5 : 1) * crowd;
       // selection rings: gold = current turn, cyan pulse = valid target
       const cur = this.B.current === u.uid && !this.B.over, tg = this.targetable.has(u.uid);
       x.ring.material.color.set(tg ? 0x3be8ff : 0xffcf4a);
@@ -604,7 +614,7 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u; if (u.dead || !x.g.visible) continue;
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue;
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
@@ -612,7 +622,7 @@
         g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(u.name, sx, sy - 9 * d);
         g.fillStyle = u.side === 'party' ? '#ffffff' : '#ffc6d6'; g.fillText(u.name, sx, sy - 9 * d);
         g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(sx - bw / 2 - d, sy - 6 * d, bw + 2 * d, bh + 4 * d);
-        const hp = clamp(u.hp / u.maxHp, 0, 1);
+        const hp = clamp(vitals.hp / vitals.maxHp, 0, 1);
         g.fillStyle = hp < 0.3 ? '#ff4d4d' : '#38d47a'; g.fillRect(sx - bw / 2, sy - 5 * d, bw * hp, bh);
         g.fillStyle = '#3d9bff'; g.fillRect(sx - bw / 2, sy - 5 * d + bh + d, bw * clamp(u.stamina / 100, 0, 1), d * 1.5);
         const icons = (u.stunned ? '💫' : '') + (u.rest > 0 ? '💤' : '') + (u.burn > 0 ? '🔥' : '') + (u.poison > 0 ? '🧪' : '') + (u.rot > 0 ? '🩻' : '') + (u.frozen ? '❄️' : '');
