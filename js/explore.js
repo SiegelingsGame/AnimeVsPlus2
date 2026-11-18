@@ -39,6 +39,7 @@
     frost: { g: ['#eef7ff', '#dcecf8', '#f8fcff', '#d0e2f2'], tall: ['#c8dcec', '#b8cfe2', '#dbe8f4'], road: ['#a9c0d6', '#9bb4cc', '#b8cde0'], plaza: ['#b8c4d0', '#a8b4c2', '#c8d2de'], top: ['#f4faff', '#e4f0fa'], face: ['#7f9fbf', '#6f8fae', '#90b0cf'], water: ['#4a8fd0', '#5a9fe0', '#3a80c0'], dark: 0, tint: 'rgba(160,200,255,0.10)' },
     storm: { g: ['#55596e', '#4b4f63', '#5f6378', '#44485a'], tall: ['#4f7a4a', '#436e40', '#5a8a54'], road: ['#2e3142', '#282b3a', '#35384a'], plaza: ['#6a6e84', '#5e6278', '#767a90'], top: ['#3a3e52', '#33374a'], face: ['#2a2d3d', '#232634', '#32364a'], water: ['#1fb8d0', '#2ad0e8', '#16a0b8'], glowWater: '#3be8ff', dark: 0.5, tint: 'rgba(120,60,200,0.12)' },
     abyss: { g: ['#3b3348', '#342d40', '#433a52', '#2d2738'], tall: ['#5a4a3a', '#4d3f30', '#66563f'], road: ['#7a6e86', '#6d6279', '#887c94'], plaza: ['#4a4458', '#403b4d', '#55506a'], top: ['#2d2738', '#26212f'], face: ['#1f1a28', '#18141f', '#262130'], water: ['#5a2a6b', '#6b3a7d', '#4a205a'], glowWater: '#b34dff', dark: 0.58, tint: 'rgba(120,40,140,0.12)' },
+    cave: { g: ['#4a4038', '#41382f', '#544840', '#3a322b'], tall: ['#5a5048', '#4d443c', '#665a50'], road: ['#5f5448', '#54493e', '#6a5e52'], plaza: ['#6a6e84', '#5e6278', '#767a90'], top: ['#2e2823', '#28221d'], face: ['#3a312a', '#2e2620', '#463b33'], water: ['#1d3a5a', '#24476b', '#16304d'], glowWater: '#3b8fd0', dark: 0.72, tint: 'rgba(255,170,90,0.06)' },
     rift: { g: ['#3d3a7a', '#35326e', '#4a468f', '#2f2c63'], tall: ['#5a8fd0', '#4a7fc0', '#6a9fe0'], road: ['#c9b6ff', '#b8a2f5', '#dccdff'], plaza: ['#e6e8ff', '#d4d8f5', '#f0f2ff'], top: ['#2f2c63', '#2a275a'], face: ['#211e4d', '#18163a', '#2a2660'], water: ['#0e0b2a', '#15113a', '#1a1648'], stars: true, dark: 0.38, tint: 'rgba(120,80,255,0.10)' },
   };
   const FLOORS = { wood: ['#8a5a36', '#7a4e2e', '#9a6a40', '#6e4428'], stone: ['#7a7488', '#6d6779', '#86809a', '#625d6e'], tatami: ['#c8b878', '#b8a868', '#d6c888', '#a89858'] };
@@ -184,7 +185,8 @@
       const m = W.getMap(id);
       this.map = m;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
-      for (const ob of m.objs) {
+      this.objs = m.objs.filter(ob => !(ob.uid && this.o.isGone && this.o.isGone(ob.uid)));
+      for (const ob of this.objs) {
         if (ob.block) this.blockObj.add(W.key(ob.x, ob.y));
         const r = ob.y; if (!this.rowObjs.has(r)) this.rowObjs.set(r, []); this.rowObjs.get(r).push(ob);
       }
@@ -193,7 +195,7 @@
         for (let yy = b.y; yy < b.y + b.d; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) if (!(xx === b.door.x && yy === b.door.y)) this.bldTiles.add(W.key(xx, yy));
         const fr = b.y + b.d - 1; if (!this.rowBld.has(fr)) this.rowBld.set(fr, []); this.rowBld.get(fr).push(b);
       }
-      this.npcs = m.npcs.map(n => ({ ...n, px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
+      this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
@@ -206,13 +208,15 @@
       this.biome = m.biomeAt(sp.x, sp.y);
       this.buildMinimap();
       this.updateHud();
-      if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.name, m.kind === 'world' ? 'The Wilds' : m.kind === 'town' ? 'Town' : '');
+      this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
+      if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
     }
     state() { return { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir }; }
     warpTo(w) {
       let id, x, y, dir = 'down';
-      if (w.to === 'world') { const ow = W.overworld(); const [tx, ty] = ow.pois[w.town].town; id = 'world'; x = tx; y = ty + 1; }
+      if (w.to === 'world' && w.town != null) { const ow = W.overworld(); const [tx, ty] = ow.pois[w.town].town; id = 'world'; x = tx; y = ty + 1; }
+      else if (w.to === 'world') { id = 'world'; x = w.x; y = w.y; dir = w.dir || 'down'; }
       else if (w.to.startsWith('town:') && w.exitFrom) {
         const tm = W.getMap(w.to); const kind = w.exitFrom.replace(/\d$/, ''); const hn = w.exitFrom.match(/\d$/);
         const b = tm.buildings.find(bb => bb.type === kind && (hn ? String(bb.house) === hn[0] : true));
@@ -233,7 +237,8 @@
     updateHud() {
       const m = this.map;
       const R = root.AVData.REGIONS[this.region];
-      this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${R.name}</b><span>Lv ${R.minLevel}+ · The Wilds</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
+      const areaName = this.areaName || '';
+      this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${R.name} · Lv ${R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${R.minLevel + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
       this.$('.xmini').style.display = m.kind === 'world' ? '' : 'none';
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
     }
@@ -242,7 +247,8 @@
     buildMinimap() {
       if (this.map.kind !== 'world') return;
       const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
-      const col = { [K.GROUND]: null, [K.TALL]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f' };
+      c.width = m.w; c.height = m.h; c.style.aspectRatio = `${m.w} / ${m.h}`;
+      const col = { [K.GROUND]: null, [K.TALL]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8' };
       const img = g.createImageData(m.w, m.h);
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const t = W.get(m, x, y);
@@ -251,24 +257,25 @@
         const i = (y * m.w + x) * 4; const n = parseInt(c2.slice(1), 16);
         img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
       }
-      for (const o of m.objs) if (o.block && /^map_|_a$|_e$/.test(o.key)) { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
+      for (const o of m.objs) if (o.block && o.act === 'tree') { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
       this.miniBase = img;
     }
     drawMinimap() {
       if (this.map.kind !== 'world' || !this.miniBase) return;
       const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
       g.putImageData(this.miniBase, 0, 0);
+      for (const d of Object.values(m.caveDoors || {})) { g.fillStyle = '#c47aff'; g.fillRect(d.x - 1, d.y - 1, 3, 3); }
       m.pois.forEach((p, ri) => {
         const done = this.o.cleared(ri);
-        g.fillStyle = '#fff'; g.fillRect(p.town[0] - 1, p.town[1] - 1, 3, 3);
-        p.stages.forEach(([x, y], si) => { g.fillStyle = si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777'; g.fillRect(x - 1, y - 1, 2, 2); });
+        g.fillStyle = '#fff'; g.fillRect(p.town[0] - 2, p.town[1] - 2, 4, 4);
+        p.stages.forEach(([x, y], si) => { g.fillStyle = si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777'; g.fillRect(x - 1, y - 1, 3, 3); });
       });
-      if (Math.floor(this.t / 300) % 2) { g.fillStyle = '#ff3d7f'; g.fillRect(this.p.x - 1, this.p.y - 1, 3, 3); }
+      if (Math.floor(this.t / 300) % 2) { g.fillStyle = '#ff3d7f'; g.fillRect(this.p.x - 2, this.p.y - 2, 5, 5); }
     }
 
     // ------------------------------------------------------------ collision
     tile(x, y) { return W.get(this.map, x, y); }
-    gateAt(x, y) { const t = this.map.triggers && this.map.triggers[W.key(x, y)]; return t && t.type === 'gate' ? t : null; }
+    gateAt(x, y) { const t = this.map.triggers && this.map.triggers[W.key(x, y)]; return t && (t.type === 'gate' || t.type === 'door') ? t : null; }
     blocked(x, y, ignoreNpc) {
       const t = this.tile(x, y);
       if (W.BLOCKING.has(t)) return true;
@@ -291,6 +298,7 @@
       // clicks on sprites standing on the tile below (sprites are tall)
       const n = this.npcs.find(nn => Math.abs(nn.px * T + 8 - ix) < 8 && iy > nn.py * DP - 8 && iy < (nn.py + 1) * DP);
       if (n) { tx = n.x; ty = n.y; }
+      else { const o = this.objs.find(oo => oo.act && !oo.search && Math.abs(oo.x * T + 8 - ix) < 8 && iy > (oo.y - 0.6 * oo.scale) * DP && iy < (oo.y + 1) * DP); if (o) { tx = o.x; ty = o.y; } }
       if (tx === this.p.x && ty === this.p.y) return;
       const target = { x: tx, y: ty };
       const interactTarget = this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
@@ -322,18 +330,22 @@
       if (target) { const dx = x - this.p.x, dy = y - this.p.y; this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
       let n = this.npcAt(x, y);
       // talk across shop counters
-      if (!n && this.map.objs.some(o => o.counter && o.x === x && o.y === y)) { const [dx, dy] = DIRS[this.p.dir]; n = this.npcAt(x + dx, y + dy); }
+      if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) { const [dx, dy] = DIRS[this.p.dir]; n = this.npcAt(x + dx, y + dy); }
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
-        if (n.shop) { this.o.onShop(n.shop, this.map.region, n, this); return; }
+        if (n.act) { this.o.onObject(n, this, true); return; }
+        if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
         this.say(n.name, n.lines.slice());
         return;
       }
       const g = this.gateAt(x, y);
-      if (g && !this.o.gateOpen(g)) { this.say('Sealed Pass', [this.o.gateText(g)]); return; }
+      if (g && !this.o.gateOpen(g)) { this.say(g.type === 'door' ? 'Locked Door' : 'Sealed Pass', [this.o.gateText(g)]); return; }
+      const act = this.objs.find(o => o.x === x && o.y === y && o.act);
+      if (act) { this.o.onObject(act, this, false); return; }
+      if (this.tile(x, y) === K.WATER) { this.o.onFish(this); return; }
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);
-      if (b) { this.say(b.name, [`The ${b.name}. The door is at the front.`]); return; }
-      const ob = this.map.objs.find(o => o.x === x && o.y === y && o.site);
+      if (b) { this.say(b.name, [b.noDoor ? (b.type === 'ruin' ? 'A crumbling ruin. Nobody has lived here for a long time.' : 'The door is shut tight.') : `The ${b.name}. The door is at the front.`]); return; }
+      const ob = this.objs.find(o => o.x === x && o.y === y && o.site);
       if (ob) { this.o.onStage(ob.site.ri, ob.site.si, this); }
     }
 
@@ -385,9 +397,15 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
+      if (m.kind === 'cave') {
+        const t = this.tile(this.p.x, this.p.y);
+        if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 8 && Math.random() < 0.06) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
+      }
       if (m.kind === 'world') {
         const r = m.regionAt(this.p.x, this.p.y);
-        if (r !== this.region) { this.region = r; this.biome = m.biomeAt(this.p.x, this.p.y); this.updateHud(); this.banner(root.AVData.REGIONS[r].name, 'The Wilds'); }
+        this.biome = m.biomeAt(this.p.x, this.p.y);
+        const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
+        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const t = this.tile(this.p.x, this.p.y);
         if (t === K.GROUND || t === K.TALL) {
           this.stepsSince++;
@@ -402,7 +420,7 @@
       this.paused = true;
       this.flash = { t0: this.t, dur: 650 };
       this.o.onMove(this.state());
-      setTimeout(() => this.o.onEncounter(this.region, this.biome), 650);
+      setTimeout(() => this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0), 650);
     }
     update(dt) {
       this.t += dt;
@@ -462,7 +480,7 @@
     // ------------------------------------------------------------ particles
     updateParticles(dt) {
       const b = this.map.kind === 'interior' ? 'interior' : this.biome;
-      const rate = { outskirts: 0.02, ember: 0.05, frost: 0.12, storm: 0.25, abyss: 0.04, rift: 0.06, interior: 0.02 }[b] || 0;
+      const rate = { outskirts: 0.02, ember: 0.05, frost: 0.12, storm: this.map.cityTime && this.map.cityTime !== 'night' ? 0 : 0.25, abyss: 0.04, rift: 0.06, interior: 0.02, cave: 0.03 }[b] || 0;
       if (Math.random() < rate * dt / 16) {
         const P = { x: Math.random() * this.VW, y: -4, life: 6000, size: 1 };
         if (b === 'outskirts') Object.assign(P, { vx: 0.012, vy: 0.012, c: Math.random() < 0.5 ? '#9fdc6a' : '#ffd1e8', sway: 1 });
@@ -471,6 +489,7 @@
         if (b === 'storm') Object.assign(P, { vx: -0.03, vy: 0.22, c: 'rgba(170,200,255,.55)', rain: 1, life: 1200 });
         if (b === 'abyss') Object.assign(P, { y: Math.random() * this.VH, vx: 0.004, vy: -0.004, c: '#c77dff', glow: 1, life: 4000 });
         if (b === 'rift') Object.assign(P, { y: Math.random() * this.VH, vx: 0, vy: 0.003, c: Math.random() < 0.5 ? '#ffe9a8' : '#9fd0ff', glow: 1, twinkle: 1, life: 3000 });
+        if (b === 'cave') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.004, c: 'rgba(255,220,170,.45)', life: 4000 });
         if (b === 'interior') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.001, c: 'rgba(255,230,180,.6)', life: 5000 });
         P.vx = P.vx || 0; P.vy = P.vy || 0; P.c = P.c || '#fff'; P.age = 0;
         this.particles.push(P);
@@ -489,7 +508,7 @@
     }
     sx(x) { return Math.round(x * T - this.cam.x); }
     sy(y) { return Math.round(y * DP - this.cam.y); }
-    heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return 2; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
+    heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
     draw() {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
@@ -517,6 +536,9 @@
         for (const a of acts) this.drawActor(g, a);
         for (const b of this.rowBld.get(y) || []) this.drawBuilding(g, b);
       }
+      // x-ray silhouette so the player is never lost behind tall scenery
+      const pa = actors.find(a => a.player);
+      if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E); spr(g, pa.key, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left', alpha: 0.32 }); }
       this.drawParticles(g);
       this.drawLighting(g);
       // flash for encounters
@@ -551,6 +573,7 @@
       const h = this.heightAt(x, y);
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
+      if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
       g.drawImage(groundTex(biome, kind, v), sx, top);
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
@@ -565,6 +588,30 @@
         if (this.tile(x, y - 1) !== K.CLIFF) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(sx, top, T, 1); }
       }
       if (t === K.GATE) this.drawGate(g, x, y, sx, top);
+    }
+    drawCityBlock(g, x, y, sx, top, h, biome, v) {
+      const night = this.darkFor('storm') > 0.3;
+      const shade = ['#3a3f58', '#343850', '#41465f'][v % 3];
+      g.fillStyle = '#2a2d42'; g.fillRect(sx, top, T, DP);
+      g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(sx, top, T, 1);
+      if (this.tile(x, y - 1) !== K.BLDG) { g.fillStyle = '#52577a'; g.fillRect(sx, top, T, 2); }
+      if (this.tile(x - 1, y) !== K.BLDG) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx, top, 1, DP); }
+      if (this.tile(x + 1, y) !== K.BLDG) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx + T - 1, top, 1, DP); }
+      if ((x * 3 + y) % 7 === 0) { g.fillStyle = '#1d2033'; g.fillRect(sx + 4, top + 3, 6, 5); }
+      if (this.tile(x, y + 1) !== K.BLDG) {
+        const fh = h * E;
+        g.fillStyle = shade; g.fillRect(sx, top + DP, T, fh);
+        for (let wy = top + DP + 3; wy < top + DP + fh - 4; wy += 7) for (let wx = sx + 2; wx < sx + T - 3; wx += 6) {
+          const lit = ((wx * 7 + wy * 13 + x) % 5) < (night ? 3 : 1);
+          g.fillStyle = lit ? (night ? '#ffe08a' : '#9fd0ff') : '#1d2033'; g.fillRect(wx, wy, 3, 4);
+          if (lit && night) this.lights.push({ x: wx + 1, y: wy + 2, r: 7, c: '#ffe08a', a: 0.35 });
+        }
+        g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sx, top + DP + fh - 2, T, 2);
+      }
+    }
+    darkFor(b) {
+      if (b === 'storm' && this.map.cityTime && this.map.cityTime !== 'night') return this.map.cityTime === 'am' ? 0.05 : 0.15;
+      return (PAL[b] || PAL.outskirts).dark;
     }
     drawInteriorWall(g, x, y, sx, sy) {
       const m = this.map; const th = root.AVWorld.THEMES[m.theme];
@@ -582,6 +629,7 @@
     }
     drawGate(g, x, y, sx, top) {
       const gt = this.gateAt(x, y); const open = gt && this.o.gateOpen(gt);
+      if (gt && gt.type === 'door') return;
       g.fillStyle = '#6b6378'; g.fillRect(sx - 2, top - 18, 4, 22); g.fillRect(sx + T - 2, top - 18, 4, 22);
       g.fillStyle = '#8a8296'; g.fillRect(sx - 3, top - 20, 6, 3); g.fillRect(sx + T - 3, top - 20, 6, 3);
       if (!open) { g.fillStyle = '#7a4e2e'; for (let i = 0; i < 3; i++) g.fillRect(sx, top - 14 + i * 5, T, 2); g.fillStyle = '#ff3d7f'; g.fillRect(sx + 6, top - 16, 4, 4); this.lights.push({ x: sx + 8, y: top - 14, r: 14, c: '#ff3d7f', a: 0.4 }); }
@@ -592,6 +640,15 @@
       const x = this.sx(o.x) + 8, h = this.heightAt(o.x, o.y);
       const base = this.sy(o.y + 1) - 1 - h * E;
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
+      if (o.key === 'cave_door') {
+        g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
+        g.fillStyle = '#6b5946'; g.fillRect(x - 8, base - 15, 16, 2);
+        const gt = this.gateAt(o.x, o.y);
+        if (gt && !this.o.gateOpen(gt)) { g.fillStyle = '#8a6a3a'; for (let i = -6; i <= 6; i += 4) g.fillRect(x + i, base - 13, 2, 13); g.fillStyle = '#ffcf4a'; g.fillRect(x - 1, base - 8, 3, 3); }
+        else this.lights.push({ x, y: base - 6, r: 14, c: '#c47aff', a: 0.3 });
+        this.labels.push({ x, y: base - 20, text: this.o.caveName ? this.o.caveName(o, this.map) : 'Cave', color: '#d9b8ff', size: 5, near: Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 6 });
+        return;
+      }
       if (o.key === 'site_marker') { this.drawSiteMarker(g, o, x, base); return; }
       if (o.wall) { spr(g, o.key, x, this.sy(2) - 2, o.scale); if (o.light) this.lights.push({ x, y: this.sy(2) - 10, r: o.key === 'f_fireplace' ? 50 : 26, c: o.light, a: 0.6 }); return; }
       if (o.flat) { spr(g, o.key, x, base + 2, o.scale * (o.key === 'f_rug' ? 2 : 1)); return; }
@@ -602,7 +659,10 @@
       // fade tall objects that cover the player
       if (o.scale >= 1.5 && o.y > this.p.py && o.y <= this.p.py + 2.2 && Math.abs(o.x - this.p.px) < 1.3) alpha = 0.5;
       if (o.site) { const done = o.site.si < this.o.cleared(o.site.ri); const ok = o.site.si <= this.o.cleared(o.site.ri) && this.o.regionOpen(o.site.ri); if (!ok && !done) alpha = 0.55; }
-      spr(g, o.key, x, base, o.scale, { skew, alpha });
+      if (o.onCliff) { spr(g, o.key, x, base - 2 * E, o.scale, { alpha }); if (o.light) this.lights.push({ x, y: base - 2 * E - 8, r: 30, c: o.light, a: 0.6 }); return; }
+      spr(g, o.key, x, base, o.scale, { skew, alpha, flip: o.flipX });
+      if (o.act && !o.search && o.act !== 'rival' && Math.floor((this.t + o.x * 97) / 900) % 4 === 0) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x + 3, base - 12 * o.scale, 1, 1); g.fillRect(x + 2, base - 12 * o.scale + 1, 3, 1); }
+      if (o.act === 'rival') { const near = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 6; this.labels.push({ x, y: base - 16 * o.scale - 4 - Math.abs(Math.sin(this.t / 250)) * 2, text: '!', color: '#ff5a5a', size: 6, bubble: true, near: true }); if (near) this.labels.push({ x, y: base + 7, text: `Rival · ${o.rival.enemy}`, color: '#ffb1b1', size: 4.5, near: true }); }
       if (o.light) this.lights.push({ x, y: base - 10 * o.scale, r: 22 + 10 * o.scale, c: o.light, a: 0.55 });
     }
     drawTownMarker(g, o, x, base) {
@@ -633,10 +693,10 @@
       if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (a.npc && !a.npc.animal) {
         const near = Math.abs(a.npc.x - this.p.x) + Math.abs(a.npc.y - this.p.y) <= 2;
-        if (a.npc.shop || near) this.labels.push({ x, y: base - 21 - Math.abs(Math.sin(this.t / 300)) * 2, text: a.npc.shop ? '!' : '…', color: a.npc.shop ? '#ffcf4a' : '#fff', size: 7, bubble: true, near: true });
+        if (a.npc.shop || near) this.labels.push({ x, y: base - 21 - Math.abs(Math.sin(this.t / 300)) * 2, text: a.npc.secret ? '?' : a.npc.shop ? '!' : '…', color: a.npc.secret ? '#c77dff' : a.npc.shop ? '#ffcf4a' : '#fff', size: 7, bubble: true, near: true });
         if (near && a.npc.name) this.labels.push({ x, y: base + 7, text: a.npc.name, color: '#fff', size: 4.5, near: true });
       }
-      if (a.player && this.map.kind !== 'interior' && PAL[this.biome].dark > 0.2) this.lights.push({ x, y: base - 8, r: 40, c: '#ffe9c4', a: 0.25 });
+      if (a.player && this.map.kind !== 'interior' && this.darkFor(this.biome) > 0.2) this.lights.push({ x, y: base - 8, r: this.map.kind === 'cave' ? 64 : 40, c: '#ffe9c4', a: 0.3 });
     }
     drawBuilding(g, b) {
       const th = W.THEMES[b.theme];
@@ -663,13 +723,15 @@
         g.fillStyle = th.window; g.fillRect(xx, wy, 8, 8);
         g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(xx + 1, wy + 1, 2, 3);
         g.fillStyle = th.trim; g.fillRect(xx + 3, wy, 1, 8); g.fillRect(xx, wy + 4, 8, 1);
-        if (PAL[this.biome].dark > 0.1) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: 0.55 });
+        if (this.darkFor(this.biome) > 0.1) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: 0.55 });
       }
       // door
-      g.fillStyle = th.trim; g.fillRect(doorX + 2, front - 18, 12, 18);
+      if (!b.noDoor || b.type === 'owhouse') {
+      g.fillStyle = th.trim; g.fillRect(doorX + 2, front - Math.min(18, H), 12, Math.min(18, H));
       g.fillStyle = th.door; g.fillRect(doorX + 3, front - 17, 10, 17);
       g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(doorX + 7, front - 17, 1, 17);
       g.fillStyle = '#ffcf4a'; g.fillRect(doorX + 10, front - 9, 1, 2);
+      }
       // roof: pitched (back slope darker, ridge, sunlit front slope) or flat for desert/neon
       const rx = sx - 4, rw = w + 8;
       const flat = b.theme === 'sandstone' || b.theme === 'neon';
@@ -699,7 +761,7 @@
         spr(g, b.sign, doorX + 20, front - H + 15, 0.7);
       }
       const near = Math.abs(b.door.x - this.p.x) + Math.abs(b.door.y + 1 - this.p.y) < 5;
-      this.labels.push({ x: sx + w / 2, y: roofTop - 3, text: b.name, color: '#fff', size: 5.5, near: near || b.type !== 'house', faint: !near });
+      if (b.type !== 'owhouse' && b.type !== 'ruin') this.labels.push({ x: sx + w / 2, y: roofTop - 3, text: b.name, color: '#fff', size: 5.5, near: near || b.type !== 'house', faint: !near });
     }
     drawParticles(g) {
       for (const p of this.particles) {
@@ -711,7 +773,7 @@
     }
     drawLighting(g) {
       const m = this.map;
-      const dark = m.kind === 'interior' ? 0.3 : PAL[this.biome].dark;
+      const dark = m.kind === 'interior' ? 0.3 : this.darkFor(this.biome);
       const tint = m.kind === 'interior' ? 'rgba(255,190,120,0.08)' : PAL[this.biome].tint;
       g.fillStyle = tint; g.fillRect(0, 0, this.VW, this.VH);
       if (dark > 0) {
@@ -763,7 +825,7 @@
         if (!l.near) continue;
         c.font = `800 ${Math.round(l.size * sc)}px Inter, system-ui, sans-serif`; c.textAlign = 'center';
         c.globalAlpha = l.faint ? 0.55 : 1;
-        if (l.bubble) { const bw = 9 * sc; c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.roundRect ? c.roundRect(l.x * sc - bw / 2, (l.y - 8) * sc, bw, 9 * sc, 3 * sc) : c.rect(l.x * sc - bw / 2, (l.y - 8) * sc, bw, 9 * sc); c.fill(); c.fillStyle = l.color === '#fff' ? '#333' : '#c47a00'; c.fillText(l.text, l.x * sc, (l.y - 1.5) * sc); c.globalAlpha = 1; continue; }
+        if (l.bubble) { const bw = 9 * sc; c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.roundRect ? c.roundRect(l.x * sc - bw / 2, (l.y - 8) * sc, bw, 9 * sc, 3 * sc) : c.rect(l.x * sc - bw / 2, (l.y - 8) * sc, bw, 9 * sc); c.fill(); c.fillStyle = l.color === '#fff' ? '#333' : l.color === '#c77dff' ? '#7a2fc0' : l.color === '#ff5a5a' ? '#c0202a' : '#c47a00'; c.fillText(l.text, l.x * sc, (l.y - 1.5) * sc); c.globalAlpha = 1; continue; }
         c.lineWidth = Math.max(2, sc); c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(l.text, l.x * sc, l.y * sc); c.fillStyle = l.color; c.fillText(l.text, l.x * sc, l.y * sc);
         if (l.sub) { c.font = `600 ${Math.round(4.5 * sc)}px Inter, system-ui, sans-serif`; c.strokeText(l.sub, l.x * sc, (l.y + 6) * sc); c.fillStyle = '#ddd'; c.fillText(l.sub, l.x * sc, (l.y + 6) * sc); }
         c.globalAlpha = 1;
@@ -772,6 +834,13 @@
     }
 
     pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; } }
+    removeObj(o) {
+      if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
+      this.objs = this.objs.filter(x => x !== o);
+      const r = this.rowObjs.get(o.y); if (r) this.rowObjs.set(o.y, r.filter(x => x !== o));
+      if (o.block && !this.objs.some(x => x.block && x.x === o.x && x.y === o.y)) this.blockObj.delete(W.key(o.x, o.y));
+    }
+    sparkle(x, y, color = '#ffe08a') { for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       root.removeEventListener('keydown', this._kd); root.removeEventListener('keyup', this._ku);

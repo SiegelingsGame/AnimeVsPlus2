@@ -57,6 +57,7 @@
     frost:     { top: ['#eaf6ff', '#d9ecfa', '#f6fbff', '#cfe3f3'], side: ['#7fa6c7', '#5f86a8'], path: ['#a9c6dd', '#9bb9d2', '#b7d2e7'], sky: ['#9fc8ff', '#eef6ff'], water: '#6fb6ff', deco: ['a', 'b', 'c', 'd', 'e'], big: ['a', 'd'] },
     storm:     { top: ['#4b4f63', '#43475a', '#545970', '#3c4052'], side: ['#2b2e3d', '#202230'], path: ['#7c7f92', '#6f7286', '#888ba0'], sky: ['#241a4a', '#5a3d8c'], water: '#3be8ff', deco: ['a', 'b', 'c', 'd', 'e'], big: ['a', 'c'] },
     abyss:     { top: ['#3b3348', '#342d40', '#433a52', '#2d2738'], side: ['#1f1a28', '#16121d'], path: ['#5a4d6b', '#4f435f', '#665879'], sky: ['#0b0812', '#3a1d3f'], water: '#7a2b8f', deco: ['a', 'b', 'c', 'd', 'e'], big: ['b', 'e'] },
+    cave:      { top: ['#4a4038', '#41382f', '#544840', '#3a322b'], side: ['#2e2620', '#221c17'], path: ['#5f5448', '#54493e', '#6a5e52'], sky: ['#0a0806', '#2a1f18'], water: '#24476b', deco: ['a', 'b', 'c'], big: ['a'] },
     rift:      { top: ['#3d3a7a', '#35326e', '#4a468f', '#2f2c63'], side: ['#211e4d', '#18163a'], path: ['#c9b6ff', '#b8a2f5', '#dccdff'], sky: ['#120f3a', '#6b3fb0'], water: '#ffd36b', deco: ['a', 'b', 'c', 'd', 'e'], big: ['a', 'c'] },
   };
   const tileCache = new Map();
@@ -156,6 +157,7 @@
   // ======================================================================
   //  Battle scene
   // ======================================================================
+  const decoKey = (b, k) => (b === 'cave' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble' }[k] : `map_${b}_${k}`);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   const BGRID = 9;
   const PARTY_SLOTS = [[3, 7], [1, 6], [4, 8]];
@@ -182,9 +184,9 @@
       const BB = BIOMES[this.biome];
       for (let i = 0; i < BGRID; i++) {
         const k = BB.deco[Math.floor(rnd() * BB.deco.length)];
-        if (rnd() < 0.7) this.backDeco.push({ x: i, y: 0, key: `map_${this.biome}_${k}`, big: BB.big.includes(k) });
+        if (rnd() < 0.7) this.backDeco.push({ x: i, y: 0, key: decoKey(this.biome, k), big: BB.big.includes(k) });
         const k2 = BB.deco[Math.floor(rnd() * BB.deco.length)];
-        if (i > 0 && rnd() < 0.6) this.backDeco.push({ x: 0, y: i, key: `map_${this.biome}_${k2}`, big: BB.big.includes(k2) });
+        if (i > 0 && rnd() < 0.6) this.backDeco.push({ x: 0, y: i, key: decoKey(this.biome, k2), big: BB.big.includes(k2) });
       }
       this.place();
       this._dead = false;

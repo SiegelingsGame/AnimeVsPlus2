@@ -37,24 +37,31 @@ Progress saves automatically in your browser (localStorage).
 
 ## Open world
 
-The exploration is modeled on Octopath Traveler and FF-style RPGs.
+The overworld layout comes from the Discord version's **adventure mode**: the maps in `cogs/classes/maps/unbound.py` and `souls_maps.py`, with the tile rules from `cogs/classes/rpg_class.py`. They're converted to `js/adventure_maps.js`. Each 11×11 emoji map becomes a 33×33-tile area, and areas are stitched together using the original north/south/east/west and door connections:
 
-- **Overworld:** a 120×72-tile world split into six regions (meadows, a lava desert, snowy peaks, a neon city at night, a haunted underworld, a crystal rift). Mountain ridges separate the regions, and sealed passes open once you beat each region's boss. It has rivers and lakes with bridges, forests, tall grass, hills, and a minimap (click it to enlarge).
-- **Free movement:** WASD or the arrow keys (Shift to run), click or tap to walk there, and Space or Enter to talk. Your party follows behind you. On touch devices an on-screen D-pad and A button appear.
-- **Random encounters** happen in grass and wilderness, more often in tall grass and never on roads. **Story battles** are landmarks on the map: walk onto one to fight it.
-- **Towns** (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) have streets, fountains, market stalls, townsfolk and animals with dialogue and tips. Each has enterable buildings:
-  - **Inn:** rest to fully heal and revive the party, and save the game. You also wake up here after a defeat.
-  - **Item Shop:** buy Healing Herbs, Hi-Potions, Spirit Orbs (revive), Elixirs and Tents.
-  - **Arcana:** buy move scrolls, with new stock after each victory.
-  - **Dojo:** train new moves for gold.
-  - **Guild Hall:** manage your party.
-  - **Houses:** residents to chat with.
-- **HP carries over between battles.** Heal with items from the Bag or rest at an inn.
-- **Look:** the 3/4 view uses upright sprites, elevation, tilt-shift depth of field, dynamic lights (lamps, lava, neon water, fireplaces, windows), night zones, weather particles (petals, embers, snow, rain, wisps, stardust), region title banners and a dialogue box.
+```
+                 Ethereal Plane (final boss)
+ Ancient Ruin  ─  Concrete Jungle (AM / PM / Nightlife by your clock)  ─  North Pole
+Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Winter Forest
+  Deep Desert  ─  Damp Woodlands (start)  ─  Frozen Lake
+                 Eerie Graveyard
+                 Cemetery of Ash
+```
+
+- **Caves** (🚪 doors): Large Tunnel → Crystal Caverns (under Damp Woodlands), Mountain Mines (Frosty Peaks), and the Desert Vault (Scorched Lands). The Vault is locked, and its key is hidden in the Ancient Ruin. Caves are dark, torch-lit, and have tougher encounters.
+- **Mining:** the first 🪨 rock you inspect gives you a Pickaxe. Mine 🪨 ore and 💎 crystals for **gems**. Mined nodes regrow when you rest at an inn.
+- **Finding items:** 🎁 chests, 🎒 lost packs, 💰 sacks, 👛 purses, 🪙 coins, 💀🦴☠️ remains (gold, gems, move scrolls), 🎃 pumpkins, 🆙 XP boosts and 💗 hearts. You can also search trees, fruit trees and cacti (loot, healing, or an ambush), fish in any water with a rod, and hunt 🦌🐇🦊🐍🦂🦇 wildlife for food.
+- **Merchants on the map:** 🏪 general store (permanent stat seeds, supplies), 🏯 outfitter (pickaxe, fishing rod, hammer) and 🏥 field medic.
+- **Secret merchants:** the 🧙 Hermit Wizard and 🕴️ Black Market Dealer are hidden in Oasis City, North Pole, Winter Forest, Eerie Graveyard and deep in the Crystal Caverns. They sell XP tomes, Arcane Ultimate scrolls, forbidden SOULCHAIN/GAMBLE enhancers, mercenary recruits and a slot machine, mostly for gems.
+- **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
+- **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a scroll. They line the Ethereal Plane, the mines and the vault.
+- **Story battles** are placed on the adventure maps (5 per region). **Sealed passes** on the hub links open as each region's boss falls. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
+- **Movement:** WASD or arrow keys (Shift to run), click or tap to walk, Space or Enter to interact, Esc for the menu. Touch devices get a D-pad.
+- **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.
 
 ## Art
 
-- All characters, enemies, NPCs, furniture, props, scenery, items and effects are 16×16 sprites from the CC0 [Pixel Art Atlas dataset on Hugging Face](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) (`Angais/pixel-art-atlas-1.4m`). There are 203 of them, packed into one 69 KB atlas.
+- All characters, enemies, NPCs, wildlife, tools, ores, loot, furniture, props, scenery, items and effects are 16×16 sprites from the CC0 [Pixel Art Atlas dataset on Hugging Face](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) (`Angais/pixel-art-atlas-1.4m`). There are 255 of them, packed into one atlas.
 - Ground tiles, buildings (walls, windows, doors, pitched roofs) and lighting are generated procedurally.
 - Battles still use the isometric 2.5D arena, with attack and projectile animations.
 - `tools/asset_manifest.json` maps each game key (e.g. `npc_innkeeper`, `en_Frost Wolf`, `fx_FIRE`, `f_bed`) to a dataset subject and candidate index. `tools/build_assets.py` packs them into `assets/sprites.png`. To swap art:
@@ -81,7 +88,8 @@ index.html        entry point
 css/style.css     styles (responsive down to phone width)
 js/data.js        elements, enhancers, classes, regions, enemies, recruits
 js/engine.js      characters, leveling and the battle engine (pure logic, runs in Node too)
-js/world.js       overworld, town and interior map generation, NPCs, shops, items
+js/adventure_maps.js  adventure-mode emoji maps converted from the Discord version
+js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
 js/render.js      isometric 2.5D battle scene (canvas)
 js/game.js        UI, progression and save system

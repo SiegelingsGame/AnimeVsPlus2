@@ -7,8 +7,8 @@
   const D = root.AVData;
 
   // Tile kinds
-  const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10 };
-  const BLOCKING = new Set([K.VOID, K.WATER, K.CLIFF, K.WALL]);
+  const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11 };
+  const BLOCKING = new Set([K.VOID, K.WATER, K.CLIFF, K.WALL, K.BLDG]);
 
   function mulberry(seed) {
     let t = seed >>> 0;
@@ -99,29 +99,57 @@
   };
 
   // ==========================================================================
-  //  Overworld
+  //  Overworld — stitched from the Discord adventure-mode maps (js/adventure_maps.js)
   // ==========================================================================
-  const OW = { W: 120, H: 72, ZW: 40, ZH: 36 };
-  const ZONES = [[0, 1, 2], [5, 4, 3]]; // region index by zone (row, col)
-  const ZONE_POS = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1]]; // region -> [col,row]
-  // Gates between consecutive regions: tile pair across the border.
-  const GATES = [
-    { from: 0, to: 1, a: [39, 18], b: [40, 18] },
-    { from: 1, to: 2, a: [79, 16], b: [80, 16] },
-    { from: 2, to: 3, a: [100, 35], b: [100, 36] },
-    { from: 3, to: 4, a: [80, 54], b: [79, 54] },
-    { from: 4, to: 5, a: [40, 52], b: [39, 52] },
-  ];
-  // Local (zone) coords: town, stages 1-5.
-  const POIS = [
-    { town: [9, 9], stages: [[17, 14], [10, 24], [20, 28], [29, 23], [31, 11]] },
-    { town: [8, 11], stages: [[14, 24], [22, 29], [29, 22], [21, 8], [32, 6]] },
-    { town: [8, 8], stages: [[18, 6], [30, 9], [32, 21], [22, 23], [12, 28]] },
-    { town: [27, 7], stages: [[33, 15], [30, 27], [20, 30], [11, 25], [8, 11]] },
-    { town: [31, 8], stages: [[26, 17], [30, 28], [18, 30], [9, 24], [12, 8]] },
-    { town: [30, 26], stages: [[25, 12], [14, 8], [7, 18], [14, 29], [5, 30]] },
-  ];
+  const F = 3;                 // each emoji cell becomes a 3x3 block of tiles
+  const AREA = 11 * F;         // 33 tiles per area
   const REGION_IDS = ['outskirts', 'ember', 'frost', 'storm', 'abyss', 'rift'];
+  const BIOME_LIST = ['outskirts', 'ember', 'frost', 'storm', 'abyss', 'rift', 'cave'];
+  const BI = Object.fromEntries(BIOME_LIST.map((b, i) => [b, i]));
+  // Area placement on the world grid (col,row), story region, base biome.
+  const AREAS = {
+    boss_room_1:     { col: 2, row: 0, region: 5, biome: 'rift' },
+    ancient_ruins:   { col: 1, row: 1, region: 1, biome: 'ember' },
+    city:            { col: 2, row: 1, region: 3, biome: 'storm' },
+    north_pole:      { col: 3, row: 1, region: 2, biome: 'frost' },
+    oasis:           { col: 0, row: 2, region: 1, biome: 'ember' },
+    scorched_lands:  { col: 1, row: 2, region: 1, biome: 'ember' },
+    pocket_dimension:{ col: 2, row: 2, region: 0, biome: 'outskirts' },
+    frosty_peaks:    { col: 3, row: 2, region: 2, biome: 'frost' },
+    winter_forest:   { col: 4, row: 2, region: 2, biome: 'frost' },
+    deep_desert:     { col: 1, row: 3, region: 1, biome: 'ember' },
+    damp_woodlands:  { col: 2, row: 3, region: 0, biome: 'outskirts' },
+    frozen_lake:     { col: 3, row: 3, region: 2, biome: 'frost' },
+    eerie_graveyard: { col: 2, row: 4, region: 4, biome: 'abyss' },
+    cemetery_of_ash: { col: 2, row: 5, region: 4, biome: 'abyss' },
+  };
+  // Connections from the Discord map graph (north/south/east/west exits). `lock` = region that must be cleared.
+  const LINKS = [
+    ['damp_woodlands', 'pocket_dimension', null], ['damp_woodlands', 'eerie_graveyard', 3], ['eerie_graveyard', 'cemetery_of_ash', null],
+    ['pocket_dimension', 'scorched_lands', 0], ['scorched_lands', 'ancient_ruins', null], ['scorched_lands', 'deep_desert', null], ['scorched_lands', 'oasis', null],
+    ['pocket_dimension', 'frosty_peaks', 1], ['frosty_peaks', 'north_pole', null], ['frosty_peaks', 'frozen_lake', null], ['frosty_peaks', 'winter_forest', null],
+    ['pocket_dimension', 'city', 2], ['city', 'boss_room_1', 4],
+  ];
+  // Story battles (area, row, col in the 11x11 grid) and town gates, 5 stages per region.
+  const STAGE_AT = [
+    [['damp_woodlands', 7, 5], ['damp_woodlands', 4, 6], ['damp_woodlands', 2, 1], ['pocket_dimension', 8, 5], ['pocket_dimension', 3, 5]],
+    [['scorched_lands', 4, 3], ['deep_desert', 2, 3], ['deep_desert', 8, 5], ['ancient_ruins', 4, 5], ['oasis', 6, 2]],
+    [['frosty_peaks', 2, 3], ['frozen_lake', 4, 4], ['winter_forest', 6, 7], ['north_pole', 6, 7], ['frosty_peaks', 8, 4]],
+    [['city', 9, 2], ['city', 5, 2], ['city', 7, 9], ['city', 1, 8], ['city', 5, 6]],
+    [['eerie_graveyard', 3, 4], ['eerie_graveyard', 8, 5], ['cemetery_of_ash', 3, 5], ['cemetery_of_ash', 6, 6], ['cemetery_of_ash', 9, 8]],
+    [['boss_room_1', 8, 1], ['boss_room_1', 8, 9], ['boss_room_1', 2, 1], ['boss_room_1', 2, 9], ['boss_room_1', 3, 5]],
+  ];
+  const TOWN_AT = [['damp_woodlands', 9, 7], ['oasis', 8, 5], ['north_pole', 4, 3], ['city', 2, 2], ['eerie_graveyard', 5, 3], ['boss_room_1', 9, 3]];
+  // Caves behind 🚪 doors: [area with the door, cave map id, required key or null]
+  const CAVE_DOORS = { damp_woodlands: ['large_tunnel', null], frosty_peaks: ['mountain_mines', null], scorched_lands: ['desert_dunes', 'vault'] };
+  const CAVES = {
+    large_tunnel:   { name: 'Large Tunnel', region: 0, boost: 2, up: 'crystal_caverns' },
+    crystal_caverns:{ name: 'Crystal Caverns', region: 0, boost: 6, down: 'large_tunnel' },
+    mountain_mines: { name: 'Mountain Mines', region: 2, boost: 2 },
+    desert_dunes:   { name: 'Desert Vault', region: 1, boost: 3 },
+  };
+  const EXTRA_KEYS = [['ancient_ruins', 4, 9, 'vault']]; // where keys are hidden
+
   const LANDMARK = {
     outskirts: ['lm_camp', 'lm_house', 'lm_well', 'lm_gate', 'lm_castle'],
     ember: ['lm_camp', 'lm_cave', 'lm_pyramid', 'lm_tower', 'lm_keep'],
@@ -131,7 +159,6 @@
     rift: ['lm_obelisk', 'lm_tower', 'lm_portal', 'lm_obelisk', 'lm_portal'],
   };
   const TOWN_LM = { outskirts: ['lm_house', 'lm_castle'], ember: ['lm_pyramid', 'lm_cave'], frost: ['lm_igloo', 'lm_house'], storm: ['lm_lighthouse', 'lm_tower'], abyss: ['lm_haunted', 'lm_keep'], rift: ['lm_tower', 'lm_obelisk'] };
-  // Overworld decoration sets per biome: [key, scale, blocks, weight]
   const OW_DECO = {
     outskirts: { trees: ['map_outskirts_a', 'map_outskirts_e'], small: [['map_outskirts_b', 1, 1], ['map_outskirts_c', 1, 1], ['map_outskirts_d', 1, 0], ['t_fern', 1, 0], ['t_stump', 1, 1], ['t_mushroom', 1, 0], ['t_log', 1, 1]] },
     ember: { trees: ['map_ember_a', 'map_ember_b'], small: [['map_ember_c', 1, 1], ['map_ember_d', 1, 0], ['map_ember_e', 1, 1], ['t_reed', 1, 0]] },
@@ -139,150 +166,283 @@
     storm: { trees: ['map_storm_a', 'map_storm_c'], small: [['map_storm_b', 1, 1], ['map_storm_d', 1, 0], ['map_storm_e', 1, 1], ['t_mailbox', 1, 1]] },
     abyss: { trees: ['map_abyss_b', 'map_abyss_e'], small: [['map_abyss_a', 1, 1], ['map_abyss_c', 1, 0], ['map_abyss_d', 1, 0], ['t_mushroom', 1, 0]] },
     rift: { trees: ['map_rift_a', 'map_rift_c'], small: [['map_rift_b', 1, 1], ['map_rift_d', 1, 0], ['map_rift_e', 1, 1]] },
+    cave: { trees: ['o_boulder', 'o_rubble'], small: [['o_rubble', 1, 1], ['t_mushroom', 1, 0], ['o_bone', 1, 0]] },
   };
-  const LIGHT_KEYS = { map_ember_e: '#ff8a3a', map_storm_a: '#ffe08a', map_storm_d: '#3be8ff', map_abyss_e: '#ffb347', map_rift_c: '#c9b6ff', map_rift_b: '#9fd0ff', map_frost_c: '#bfe8ff', t_lamp: '#ffe08a', t_torch: '#ff9a3a', t_lantern: '#ff7a5a', f_candle: '#ffcf6a', f_fireplace: '#ff8a3a', f_lamp: '#ffe9a8', f_forge: '#ff6a2a', lm_campfire: '#ff8a3a', lm_portal: '#c77dff', lm_lighthouse: '#fff2a8' };
+  const LIGHT_KEYS = { map_ember_e: '#ff8a3a', map_storm_a: '#ffe08a', map_storm_d: '#3be8ff', map_abyss_e: '#ffb347', map_rift_c: '#c9b6ff', map_rift_b: '#9fd0ff', map_frost_c: '#bfe8ff', t_lamp: '#ffe08a', t_torch: '#ff9a3a', t_lantern: '#ff7a5a', f_candle: '#ffcf6a', f_fireplace: '#ff8a3a', f_lamp: '#ffe9a8', f_forge: '#ff6a2a', lm_campfire: '#ff8a3a', lm_portal: '#c77dff', lm_lighthouse: '#fff2a8', o_sconce: '#ffb04a', o_crystal: '#9fe8ff', o_diamond: '#e0f4ff', o_xp: '#ffd36b', o_heart: '#ff7aa8', o_pumpkin: '#ff9a3a' };
+
+  // ---- emoji legend (from rpg_class.py) ----
+  const GROUND_EMOJI = { '🟩': 'outskirts', '🟨': 'ember', '⬜': 'frost', '🟪': 'rift', '◼️': 'storm', '🟫': null };
+  const MERCHANTS = { '🏪': ['general', 'npc_merchant', 'Traveling Merchant'], '🧙': ['wizard', 'npc_wizard', 'Hermit Wizard'], '🕴️': ['black', 'npc_dealer', 'Black Market Dealer'], '🏯': ['outfitter', 'npc_blacksmith', 'Outfitter'], '🏥': ['healer', 'npc_doctor', 'Field Medic'] };
+  const WILD = { '🦌': 'w_deer', '🐇': 'w_rabbit', '🦊': 'w_fox', '🦇': 'w_bat', '🐍': 'w_snake', '🦂': 'w_scorpion' };
+  const LOOT = { '🎁': ['o_chest', 'chest'], '🎒': ['o_backpack', 'pack'], '💰': ['o_sack', 'sack'], '👛': ['o_purse', 'purse'], '🪙': ['o_coins', 'coins'], '💀': ['ui_skull', 'body'], '🦴': ['o_bone', 'bones'], '☠️': ['o_skeleton', 'skeleton'], '🎃': ['o_pumpkin', 'pumpkin'], '🆙': ['o_xp', 'xp'], '💗': ['o_heart', 'heart'] };
+  const PASSABLE_EMOJI = new Set(['🟩', '🟫', '🟨', '⬜', '🟪', '◼️', '🌉']);
+  const SPECIAL_EMOJI = new Set(['🚪', '🏪', '🧙', '🕴️', '🏯', '🏥', '🆚', '⚔️', '👹', '🎁', '🎒', '💎', '🪨', '🧱', '🕵️‍♂️', '💈', '🆙', '💗']);
+  const emojiCost = e => (PASSABLE_EMOJI.has(e) ? 0 : SPECIAL_EMOJI.has(e) ? Infinity : (e === '🟦' || e === '🌊') ? 1 : 2);
+
+  function gridOf(areaKey) {
+    const AM = root.AVAdventureMaps;
+    if (areaKey === 'city') {
+      const h = new Date().getHours();
+      const variant = h >= 5 && h < 12 ? 'concrete_jungle_am' : h >= 12 && h < 19 ? 'concrete_jungle' : 'concrete_jungle_pm';
+      return { ...AM[variant], key: variant, cityTime: variant === 'concrete_jungle_am' ? 'am' : variant === 'concrete_jungle' ? 'pm' : 'night', grid: AM[variant].grid.map(r => r.slice()) };
+    }
+    return { ...AM[areaKey], key: areaKey, grid: AM[areaKey].grid.map(r => r.slice()) };
+  }
+  function standingOn(grid) {
+    const c = {}; for (const r of grid) for (const e of r) if (GROUND_EMOJI[e] !== undefined) c[e] = (c[e] || 0) + 1;
+    return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  /** Carve a passage between two adjacent areas at emoji resolution, honouring the Discord layouts. */
+  function carveLink(A, B, dir) {
+    // dir: 'v' (A above B) or 'h' (A left of B)
+    let best = null;
+    for (let i = 0; i < 11; i++) {
+      const pathA = [], pathB = [];
+      let cost = 0;
+      for (let k = 0; k < 11; k++) {
+        const [r, c] = dir === 'v' ? [10 - k, i] : [i, 10 - k];
+        const e = A.grid[r][c]; const ec = emojiCost(e);
+        if (ec === 0) break; cost += ec; pathA.push([r, c]);
+      }
+      for (let k = 0; k < 11; k++) {
+        const [r, c] = dir === 'v' ? [k, i] : [i, k];
+        const e = B.grid[r][c]; const ec = emojiCost(e);
+        if (ec === 0) break; cost += ec; pathB.push([r, c]);
+      }
+      cost += Math.abs(i - 5) * 0.15;
+      if (!best || cost < best.cost) best = { i, cost, pathA, pathB };
+    }
+    const fill = (G, cells) => { const so = standingOn(G.grid); for (const [r, c] of cells) G.grid[r][c] = (G.grid[r][c] === '🟦' || G.grid[r][c] === '🌊') ? '🌉' : so; };
+    fill(A, best.pathA); fill(B, best.pathB);
+    return best.i;
+  }
+
+  /** Materialise an 11x11 emoji area into tiles/objects of map m at tile offset (ox, oy). */
+  function paintArea(m, G, ox, oy, region, baseBiome, rnd, opts = {}) {
+    const so = standingOn(G.grid);
+    const dirtIsRoad = so !== '🟫';
+    const nGrass = noise2(77 + ox * 3 + oy, 3);
+    const tb = (x, y, b) => { m.tileBiome[idx(m, x, y)] = BI[b]; };
+    const obj = o => { m.objs.push(o); return o; };
+    const uid = (r, c, tag = '') => `${G.key}:${r}:${c}${tag}`;
+    for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) {
+      const e = G.grid[r][c];
+      const x0 = ox + c * F, y0 = oy + r * F, cx = x0 + 1, cy = y0 + 1;
+      const groundBiome = GROUND_EMOJI[e] || (GROUND_EMOJI[so] || baseBiome);
+      const biome = opts.cave ? 'cave' : (GROUND_EMOJI[e] ? groundBiome : (GROUND_EMOJI[so] || baseBiome));
+      const B = biome === 'cave' ? 'cave' : biome;
+      // base fill
+      for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) {
+        const x = x0 + i, y = y0 + j;
+        tb(x, y, B);
+        m.tileRegion[idx(m, x, y)] = region;
+        m.variant[idx(m, x, y)] = Math.floor(rnd() * 4);
+        let k = K.GROUND;
+        if (e === '◼️' || (e === '🟫' && dirtIsRoad)) k = K.ROAD;
+        else if (e === '🟪') k = K.PLAZA;
+        else if (e === '🟩' && !opts.cave && nGrass(x, y) > 0.62) k = K.TALL;
+        else if ((e === '⬜' || e === '🟨') && !opts.cave && nGrass(x, y) > 0.72) k = K.TALL;
+        set(m, x, y, k);
+      }
+      const fillKind = k => { for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) set(m, x0 + i, y0 + j, k); };
+      const deco = OW_DECO[B] || OW_DECO.outskirts;
+      if (e === '🟦' || e === '🌊') { fillKind(K.WATER); if (B === 'ember' && G.key !== 'scorched_lands') for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) tb(x0 + i, y0 + j, 'outskirts'); }
+      else if (e === '🌉') fillKind(K.BRIDGE);
+      else if (e === '⬛' || e === '🌀') {
+        fillKind(K.CLIFF);
+        if (opts.cave && rnd() < 0.18) obj({ x: cx, y: cy, key: 'o_sconce', scale: 1, block: true, light: LIGHT_KEYS.o_sconce, onCliff: true });
+      }
+      else if (e === '🏔️') { fillKind(K.CLIFF); obj({ x: cx, y: cy, key: B === 'frost' ? 'map_frost_b' : 'o_boulder', scale: 2, block: true, onCliff: true }); }
+      else if (e === '🏢' || e === '🌆' || e === '🌃') fillKind(K.BLDG);
+      else if (e === '🌳' || e === '🌲' || e === '🎄') {
+        const tk = e === '🎄' ? 'map_frost_a' : B === 'frost' ? 'map_frost_a' : B === 'abyss' ? (e === '🌲' ? 'map_abyss_b' : 'map_abyss_e') : B === 'ember' ? 'map_outskirts_a' : e === '🌲' ? 'map_outskirts_e' : 'map_outskirts_a';
+        for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) {
+          obj({ x: x0 + i, y: y0 + j, key: tk, scale: 1.75, block: true, sway: B === 'outskirts' || B === 'frost', light: LIGHT_KEYS[tk], act: e === '🎄' ? 'fruit' : 'tree', uid: uid(r, c, `t${i}${j}`), search: true });
+        }
+      }
+      else if (e === '🌵') obj({ x: cx, y: cy, key: 'map_ember_a', scale: 1.5, block: true, act: 'cactus', uid: uid(r, c), search: true });
+      else if (e === '🪦') { obj({ x: cx, y: cy, key: 'map_abyss_a', scale: 1, block: true }); for (const [i, j] of [[0, 0], [2, 2], [2, 0], [0, 2]]) if (rnd() < 0.45) obj({ x: x0 + i, y: y0 + j, key: 'map_abyss_a', scale: 1, block: true }); }
+      else if (e === '🏛️') { for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) obj({ x: x0 + i, y: y0 + j, key: (i + j) % 2 === 0 ? 'o_pillar' : 'o_rubble', scale: (i + j) % 2 === 0 ? 1.5 : 1, block: true }); }
+      else if (e === '🏠' || e === '🏚️') {
+        const house = e === '🏠';
+        const b = { type: house ? 'owhouse' : 'ruin', name: house ? 'House' : 'Ruined House', x: x0, y: y0, w: 3, d: 2, sign: null, theme: house ? (B === 'frost' ? 'log' : B === 'ember' ? 'sandstone' : 'timber') : 'gothic', wallH: 18, door: { x: cx, y: y0 + 1 }, noDoor: !house };
+        m.buildings.push(b);
+        if (house) { const hid = `int:${region}:house${(c + r) % 2}:${cx}:${y0 + 1}`; m.warps[key(cx, y0 + 1)] = { to: hid, x: 7, y: 10, dir: 'up' }; }
+      }
+      else if (e === '🚪') {
+        fillKind(K.CLIFF); set(m, cx, cy, K.ROAD); set(m, cx, y0 + 2, K.ROAD);
+        const door = opts.doorTo;
+        if (door) {
+          if (door.lock) { set(m, cx, cy, K.GATE); m.triggers[key(cx, cy)] = { type: 'door', lock: door.lock, name: CAVES[door.cave].name }; }
+          m.warps[key(cx, cy)] = { to: `cave:${door.cave}`, x: 16, y: 31, dir: 'up' };
+          obj({ x: cx, y: cy, key: 'cave_door', scale: 1, block: false, door: true, locked: !!door.lock });
+          m.caveDoors[door.cave] = { x: cx, y: cy };
+        }
+      }
+      else if (e === '🪨') obj({ x: cx, y: cy, key: 'o_ore', scale: 1.5, block: true, act: 'ore', uid: uid(r, c), regrow: true });
+      else if (e === '💎') obj({ x: cx, y: cy, key: opts.cave && G.key === 'mountain_mines' ? 'o_diamond' : 'o_crystal', scale: 1.5, block: true, act: 'crystal', uid: uid(r, c), regrow: true, light: LIGHT_KEYS.o_crystal });
+      else if (e === '🧱') obj({ x: cx, y: cy, key: 'o_brick', scale: 2, block: true, act: 'brick', uid: uid(r, c) });
+      else if (LOOT[e]) obj({ x: cx, y: cy, key: LOOT[e][0], scale: 1, block: true, act: LOOT[e][1], uid: uid(r, c), light: LIGHT_KEYS[LOOT[e][0]] });
+      else if (e === '☃️') obj({ x: cx, y: cy, key: 'map_frost_d', scale: 1.5, block: true });
+      else if (e === '🚗' || e === '🚓') obj({ x: cx, y: cy, key: e === '🚗' ? 'o_car' : 'o_police', scale: 2, block: true });
+      else if (MERCHANTS[e]) {
+        const [shop, spr, name] = MERCHANTS[e];
+        m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: spr, name, shop, region, lines: [], wander: 0, secret: shop === 'wizard' || shop === 'black' });
+        const prop = { general: 't_stall', outfitter: 'f_anvil', healer: 'sign_item', wizard: 'f_cauldron', black: 'f_crate' }[shop];
+        obj({ x: cx + 1, y: cy, key: prop, scale: 1, block: true });
+      }
+      else if (e === '🕵️‍♂️') m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: 'npc_detective', name: 'Detective Marlowe', lines: ['Psst. The city hides things. A cracked brick wall can be smashed with a hammer — the Outfitter sells them.', 'Word is a Black Market dealer trades in rare goods for anyone who finds him. Graveyards, frozen forests, desert towns...', 'And the deepest caves? Crystals. Bring a pickaxe.'], wander: 0 });
+      else if (e === '💈') m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: 'npc_villager', name: 'Barber Nils', lines: ['A fine cut for a fine fighter! ...Business is slow at the North Pole.'], wander: 0 });
+      else if (WILD[e]) m.npcs.push({ id: uid(r, c), x: cx, y: cy, home: { x: cx, y: cy }, key: WILD[e], name: '', lines: [], wander: 2, animal: true, act: 'hunt', uid: uid(r, c) });
+      else if (e === '🆚' || e === '⚔️' || e === '👹') m.combat.push({ x: cx, y: cy, r, c, area: G.key, region, boss: e === '👹' });
+    }
+  }
 
   let OVERWORLD = null;
   function overworld() {
     if (OVERWORLD) return OVERWORLD;
-    const m = makeMap('world', OW.W, OW.H, { encounters: true, name: 'World' });
+    const cols = 5, rows = 6;
+    const m = makeMap('world', cols * AREA, rows * AREA, { encounters: true, name: 'World' });
     m.kind = 'world';
-    const zoneOf = (x, y) => ZONES[Math.min(1, Math.floor(y / OW.ZH))][Math.min(2, Math.floor(x / OW.ZW))];
-    m.regionAt = (x, y) => zoneOf(Math.max(0, Math.min(OW.W - 1, x)), Math.max(0, Math.min(OW.H - 1, y)));
-    m.biomeAt = (x, y) => REGION_IDS[m.regionAt(x, y)];
-    const rnd = mulberry(1337);
-    const nCoast = noise2(11, 5), nForest = noise2(23, 6), nGrass = noise2(37, 4), nLake = noise2(41, 7), nHill = noise2(53, 8);
-    m.tiles.fill(K.GROUND);
-    // coast
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-      const d = Math.min(x, y, m.w - 1 - x, m.h - 1 - y);
-      if (d < 2 + Math.floor(nCoast(x, y) * 3)) set(m, x, y, K.WATER);
+    m.tileBiome = new Uint8Array(m.w * m.h).fill(BI.outskirts);
+    m.tileRegion = new Uint8Array(m.w * m.h).fill(0);
+    m.combat = []; m.caveDoors = {};
+    m.biomeAt = (x, y) => BIOME_LIST[m.tileBiome[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]];
+    m.regionAt = (x, y) => m.tileRegion[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))];
+    m.tiles.fill(K.WATER);
+    const rnd = mulberry(4242);
+    // 1. load grids, 2. carve links between areas
+    const G = {}; for (const k of Object.keys(AREAS)) G[k] = gridOf(k);
+    m.cityTime = G.city.cityTime;
+    m.gates = [];
+    const linkInfo = [];
+    for (const [a, b, lock] of LINKS) {
+      const A = AREAS[a], B = AREAS[b];
+      let top = a, bot = b, dir;
+      if (A.col === B.col) { dir = 'v'; if (A.row > B.row) { top = b; bot = a; } }
+      else { dir = 'h'; if (A.col > B.col) { top = b; bot = a; } }
+      const i = carveLink(G[top], G[bot], dir);
+      linkInfo.push({ top, bot, dir, i, lock, dest: lock == null ? null : (AREAS[a].region > AREAS[b].region ? a : b) });
     }
-    // zone borders (mountain ridges)
-    const ridge = (x, y) => { set(m, x, y, K.CLIFF); };
-    for (let y = 0; y < m.h; y++) for (const bx of [39, 40, 79, 80]) ridge(bx, y);
-    for (let x = 0; x < m.w; x++) for (const by of [35, 36]) ridge(x, by);
-    for (let y = 0; y < m.h; y++) for (const bx of [38, 41, 78, 81]) if (nHill(bx, y) > 0.55) ridge(bx, y);
-    for (let x = 0; x < m.w; x++) for (const by of [34, 37]) if (nHill(x, by) > 0.55) ridge(x, by);
-    // lakes
-    for (let y = 3; y < m.h - 3; y++) for (let x = 3; x < m.w - 3; x++) if (get(m, x, y) === K.GROUND && nLake(x, y) > 0.8) set(m, x, y, K.WATER);
-
-    // Points of interest in global coords
-    const pois = POIS.map((p, ri) => {
-      const [zc, zr] = ZONE_POS[ri];
-      const g = ([x, y]) => [zc * OW.ZW + x, zr * OW.ZH + y];
-      return { town: g(p.town), stages: p.stages.map(g) };
-    });
-    m.pois = pois;
-    const protect = new Set();
-    const roadSet = new Set();
-    const carve = (a, b, hFirst) => {
-      let [x, y] = a; const [tx, ty] = b;
-      const mark = () => {
-        const t = get(m, x, y);
-        if (t === K.WATER) set(m, x, y, K.BRIDGE); else if (t !== K.BRIDGE) set(m, x, y, K.ROAD);
-        roadSet.add(key(x, y));
-      };
-      mark();
-      const sx = () => { while (x !== tx) { x += Math.sign(tx - x); mark(); } };
-      const sy = () => { while (y !== ty) { y += Math.sign(ty - y); mark(); } };
-      if (hFirst) { sx(); sy(); } else { sy(); sx(); }
-    };
-    pois.forEach((p, ri) => {
-      const pts = [];
-      const entry = GATES.find(g => g.to === ri);
-      const exit = GATES.find(g => g.from === ri);
-      if (entry) pts.push(entry.b);
-      pts.push(p.town, ...p.stages);
-      if (exit) pts.push(exit.a);
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i];
-        // stay inside the zone: approach border points perpendicular to the border
-        const toGate = exit && b === exit.a, fromGate = entry && a === entry.b;
-        const vertBorder = (g) => g && g.a[1] === g.b[1];
-        let hFirst = i % 2 === 0;
-        if (toGate) hFirst = !vertBorder(exit) ? true : false;
-        if (fromGate) hFirst = vertBorder(entry);
-        carve(a, b, hFirst);
+    // 3. paint every area
+    for (const [k, A] of Object.entries(AREAS)) {
+      const ox = A.col * AREA, oy = A.row * AREA;
+      const door = CAVE_DOORS[k] ? { cave: CAVE_DOORS[k][0], lock: CAVE_DOORS[k][1] } : null;
+      paintArea(m, G[k], ox, oy, A.region, A.biome, rnd, { doorTo: door });
+      // region tiles also cover water/void inside this area
+    }
+    // 4. seal non-linked shared borders, place gates on locked links
+    const linked = new Set(linkInfo.map(l => [l.top, l.bot].sort().join('|')));
+    const areaAt = (c, r) => Object.keys(AREAS).find(k => AREAS[k].col === c && AREAS[k].row === r);
+    for (const [k, A] of Object.entries(AREAS)) {
+      for (const [dc, dr] of [[1, 0], [0, 1]]) {
+        const n = areaAt(A.col + dc, A.row + dr); if (!n || linked.has([k, n].sort().join('|'))) continue;
+        for (let t = 0; t < AREA; t++) {
+          const x = dc ? (A.col + 1) * AREA - 1 : A.col * AREA + t, y = dr ? (A.row + 1) * AREA - 1 : A.row * AREA + t;
+          const x2 = dc ? x + 1 : x, y2 = dr ? y + 1 : y;
+          for (const [xx, yy] of [[x, y], [x2, y2]]) if (!BLOCKING.has(get(m, xx, yy))) set(m, xx, yy, K.CLIFF);
+        }
       }
-    });
-    // gates
-    m.gates = GATES.map(g => ({ ...g }));
-    for (const g of GATES) {
-      set(m, g.a[0], g.a[1], K.ROAD); set(m, g.b[0], g.b[1], K.GATE);
-      roadSet.add(key(...g.a)); roadSet.add(key(...g.b));
-      // widen the pass so ridge noise never seals it
-      const [dx, dy] = [g.b[0] - g.a[0], g.b[1] - g.a[1]];
-      for (let k = -2; k <= 3; k++) { const x = g.a[0] - dx * k, y = g.a[1] - dy * k; if (get(m, x, y) === K.CLIFF && !(x === g.b[0] && y === g.b[1])) { set(m, x, y, K.ROAD); roadSet.add(key(x, y)); } }
-      m.triggers[key(...g.b)] = { type: 'gate', from: g.from, to: g.to };
     }
-    for (const k of roadSet) { const [x, y] = k.split(',').map(Number); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) protect.add(key(x + i, y + j)); }
-
-    // Towns and stage sites
-    pois.forEach((p, ri) => {
-      const biome = REGION_IDS[ri];
-      const [tx, ty] = p.town;
+    for (const l of linkInfo) {
+      if (l.lock == null) continue;
+      const D2 = AREAS[l.dest];
+      const destIsBot = l.dest === l.bot;
+      let tiles;
+      if (l.dir === 'v') { const y = destIsBot ? D2.row * AREA : (D2.row + 1) * AREA - 1; tiles = [0, 1, 2].map(i => [D2.col * AREA + l.i * F + i, y]); }
+      else { const x = destIsBot ? D2.col * AREA : (D2.col + 1) * AREA - 1; tiles = [0, 1, 2].map(i => [x, D2.row * AREA + l.i * F + i]); }
+      const [gx, gy] = tiles[1];
+      set(m, tiles[0][0], tiles[0][1], K.CLIFF); set(m, tiles[2][0], tiles[2][1], K.CLIFF);
+      set(m, gx, gy, K.GATE);
+      m.objs = m.objs.filter(o => !(tiles.some(([x, y]) => o.x === x && o.y === y)));
+      const g = { type: 'gate', from: l.lock, to: AREAS[l.dest].region };
+      m.triggers[key(gx, gy)] = g; m.gates.push({ ...g, b: [gx, gy] });
+    }
+    // 5. towns and story battles
+    const at = (a, r, c) => [AREAS[a].col * AREA + c * F + 1, AREAS[a].row * AREA + r * F + 1];
+    const clearAt = (x, y) => { m.objs = m.objs.filter(o => !(o.x === x && o.y === y)); m.npcs = m.npcs.filter(n => !(n.x === x && n.y === y)); m.combat = m.combat.filter(cp => !(cp.x === x && cp.y === y)); };
+    m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
+    TOWN_AT.forEach(([a, r, c], ri) => {
+      const [tx, ty] = at(a, r, c);
+      clearAt(tx, ty);
+      m.pois[ri].town = [tx, ty];
       m.warps[key(tx, ty)] = { to: `town:${ri}`, x: 15, y: 23, dir: 'up' };
-      const lm = TOWN_LM[biome];
-      const deco = [[tx - 1, ty - 1, lm[0]], [tx + 1, ty - 1, lm[0]], [tx, ty - 2, lm[1]], [tx - 2, ty, 't_banner'], [tx + 2, ty, 't_banner']];
-      for (const [x, y, k] of deco) {
-        if (roadSet.has(key(x, y))) continue;
-        set(m, x, y, K.GROUND);
-        m.objs.push({ x, y, key: k, scale: k.startsWith('lm_') ? 2 : 1, block: true, light: LIGHT_KEYS[k] });
+      const lm = TOWN_LM[REGION_IDS[ri]];
+      for (const [x, y, k, sc] of [[tx - 1, ty - 1, lm[0], 2], [tx + 1, ty - 1, lm[1], 2]]) {
+        if (get(m, x, y) === K.WATER || get(m, x, y) === K.BRIDGE) continue;
+        clearAt(x, y); m.objs.push({ x, y, key: k, scale: sc, block: true, light: LIGHT_KEYS[k] });
       }
-      for (let j = -3; j <= 2; j++) for (let i = -3; i <= 3; i++) protect.add(key(tx + i, ty + j));
       m.objs.push({ x: tx, y: ty, key: 'town_marker', town: ri, scale: 1, block: false });
-      p.stages.forEach(([sx, sy], si) => {
-        m.triggers[key(sx, sy)] = { type: 'stage', ri, si };
-        const k = LANDMARK[biome][si];
-        if (!roadSet.has(key(sx, sy - 1))) {
-          set(m, sx, sy - 1, K.GROUND);
-          m.objs.push({ x: sx, y: sy - 1, key: k, scale: si === 4 ? 2.5 : 2, block: true, site: { ri, si }, light: LIGHT_KEYS[k] });
-        } else m.objs.push({ x: sx, y: sy, key: k, scale: 1.5, block: false, site: { ri, si } });
-        m.objs.push({ x: sx, y: sy, key: 'site_marker', site: { ri, si }, scale: 1, block: false });
-        for (let j = -2; j <= 1; j++) for (let i = -2; i <= 2; i++) protect.add(key(sx + i, sy + j));
-      });
     });
-    // spawn just south of Willowmere
-    m.spawn = { x: pois[0].town[0], y: pois[0].town[1] + 1 };
-
-    // Vegetation, tall grass, hills
-    const occupied = new Set(m.objs.map(o => key(o.x, o.y)));
-    for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
-      const t = get(m, x, y);
-      const k = key(x, y);
-      m.variant[idx(m, x, y)] = Math.floor(rnd() * 4);
-      if (t !== K.GROUND) continue;
-      if (nHill(x * 1.3, y * 1.3) > 0.68 && !protect.has(k)) m.height[idx(m, x, y)] = 1;
-      if (protect.has(k) || occupied.has(k)) { if (!roadSet.has(k) && nGrass(x, y) > 0.62) set(m, x, y, K.TALL); continue; }
-      const biome = m.biomeAt(x, y);
-      const deco = OW_DECO[biome];
-      const f = nForest(x, y);
-      if (f > 0.62 && rnd() < 0.75) {
-        const tk = deco.trees[rnd() < 0.6 ? 0 : 1];
-        m.objs.push({ x, y, key: tk, scale: 2, block: true, light: LIGHT_KEYS[tk], sway: biome === 'outskirts' || biome === 'frost' });
-        continue;
-      }
-      if (nGrass(x, y) > 0.6) { set(m, x, y, K.TALL); continue; }
-      if (rnd() < 0.05) {
-        const [sk, sc, bl] = deco.small[Math.floor(rnd() * deco.small.length)];
-        m.objs.push({ x, y, key: sk, scale: sc, block: !!bl, light: LIGHT_KEYS[sk] });
-      }
-    }
-    // rocky peaks along the mountain ridges
-    const PEAK = { outskirts: 'map_outskirts_c', ember: 'map_ember_c', frost: 'map_frost_b', storm: 'map_outskirts_c', abyss: 'map_ember_c', rift: 'map_rift_b' };
-    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-      if (get(m, x, y) !== K.CLIFF || rnd() > 0.45) continue;
-      if (GATES.some(g => Math.abs(g.a[0] - x) + Math.abs(g.a[1] - y) <= 3)) continue;
-      m.objs.push({ x, y, key: PEAK[m.biomeAt(x, y)], scale: rnd() < 0.5 ? 2 : 1.5, block: true });
-    }
-    // lily pads / reeds on lakes
-    for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
-      if (get(m, x, y) !== K.WATER) continue;
-      const b = m.biomeAt(x, y);
-      if ((b === 'outskirts' || b === 'abyss') && rnd() < 0.03 && Math.min(x, y, m.w - 1 - x, m.h - 1 - y) > 4) m.objs.push({ x, y, key: 't_lily', scale: 1, block: false, flat: true });
-    }
+    STAGE_AT.forEach((list, ri) => list.forEach(([a, r, c], si) => {
+      const [sx, sy] = at(a, r, c);
+      clearAt(sx, sy); clearAt(sx, sy - 1);
+      if (get(m, sx, sy) !== K.ROAD && get(m, sx, sy) !== K.PLAZA) set(m, sx, sy, K.GROUND);
+      m.pois[ri].stages.push([sx, sy]);
+      m.triggers[key(sx, sy)] = { type: 'stage', ri, si };
+      const lk = LANDMARK[REGION_IDS[ri]][si];
+      m.objs.push({ x: sx, y: sy - 1, key: lk, scale: si === 4 ? 2.5 : 2, block: true, site: { ri, si }, light: LIGHT_KEYS[lk] });
+      m.objs.push({ x: sx, y: sy, key: 'site_marker', site: { ri, si }, scale: 1, block: false });
+    }));
+    // houses whose door faces a wall/another building keep a decorative door only
+    const bt = new Set(); for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) bt.add(key(x, y));
+    for (const b of m.buildings) if (!b.noDoor) { const k2 = key(b.door.x, b.door.y + 1); if (BLOCKING.has(get(m, b.door.x, b.door.y + 1)) || bt.has(k2)) { b.noDoor = true; delete m.warps[key(b.door.x, b.door.y)]; } }
+    // 6. remaining combat points become rivals (optional elite fights)
+    placeRivals(m, m.combat);
+    // 7. hidden keys
+    for (const [a, r, c, kname] of EXTRA_KEYS) { const [x, y] = at(a, r, c); clearAt(x, y); m.objs.push({ x, y, key: 'o_key', scale: 1, block: true, act: 'key', keyName: kname, uid: `key:${kname}`, light: '#ffd36b' }); }
+    // 8. scatter wildlife and loose loot (place_wildlife_emojis / place_loot_emojis)
+    scatter(m, rnd, (x, y) => true);
+    const sp = m.pois[0].town; m.spawn = { x: sp[0], y: sp[1] + 1 };
+    m.areaAt = (x, y) => { const c = Math.floor(x / AREA), r = Math.floor(y / AREA); const k = Object.keys(AREAS).find(a => AREAS[a].col === c && AREAS[a].row === r); return k ? G[k].name : ''; };
     OVERWORLD = m;
+    return m;
+  }
+
+  function placeRivals(m, points) {
+    const R = D.REGIONS;
+    for (const p of points) {
+      const reg = R[p.region];
+      const tpl = reg.enemies[(p.r * 7 + p.c) % reg.enemies.length];
+      m.objs.push({ x: p.x, y: p.y, key: `en_${tpl.name}`, scale: 1.5, block: true, act: 'rival', uid: `rival:${p.area}:${p.r}:${p.c}`, rival: { region: p.region, enemy: tpl.name, boost: (m.levelBoost || 0) + 2 }, flipX: true });
+    }
+  }
+  function scatter(m, rnd, ok) {
+    const occupied = new Set([...m.objs.map(o => key(o.x, o.y)), ...m.npcs.map(n => key(n.x, n.y)), ...Object.keys(m.warps), ...Object.keys(m.triggers)]);
+    const spot = () => { for (let t = 0; t < 400; t++) { const x = 2 + Math.floor(rnd() * (m.w - 4)), y = 2 + Math.floor(rnd() * (m.h - 4)); const k = get(m, x, y); if ((k === K.GROUND || k === K.TALL) && !occupied.has(key(x, y)) && ok(x, y)) { occupied.add(key(x, y)); return [x, y]; } } return null; };
+    const wildFor = { outskirts: ['w_deer', 'w_rabbit', 'w_fox'], ember: ['w_snake', 'w_scorpion'], frost: ['w_deer', 'w_rabbit'], storm: ['npc_cat', 'npc_dog'], abyss: ['w_bat', 'w_snake'], rift: ['w_fox'], cave: ['w_bat'] };
+    const nWild = Math.round(m.w * m.h / 900), nLoot = Math.round(m.w * m.h / 700);
+    for (let i = 0; i < nWild; i++) { const s = spot(); if (!s) break; const list = wildFor[m.biomeAt(s[0], s[1])] || wildFor.outskirts; m.npcs.push({ id: `wild${i}`, x: s[0], y: s[1], home: { x: s[0], y: s[1] }, key: list[Math.floor(rnd() * list.length)], name: '', lines: [], wander: 3, animal: true, act: 'hunt', uid: `${m.id}:wild${i}` }); }
+    const lootKinds = [['o_coins', 'coins'], ['o_coins', 'coins'], ['o_purse', 'purse'], ['o_sack', 'sack'], ['o_backpack', 'pack']];
+    for (let i = 0; i < nLoot; i++) { const s = spot(); if (!s) break; const [k, act] = lootKinds[Math.floor(rnd() * lootKinds.length)]; m.objs.push({ x: s[0], y: s[1], key: k, scale: 1, block: true, act, uid: `${m.id}:loot${i}` }); }
+  }
+
+  // ==========================================================================
+  //  Caves (Large Tunnel, Crystal Caverns, Mountain Mines, Desert Vault)
+  // ==========================================================================
+  const caveCache = {};
+  function cave(id) {
+    if (caveCache[id]) return caveCache[id];
+    const def = CAVES[id];
+    const ow = overworld();
+    const m = makeMap(`cave:${id}`, AREA, AREA, { name: def.name, kind: 'cave', biome: 'cave' });
+    m.kind = 'cave'; m.region = def.region; m.levelBoost = def.boost; m.encounters = true;
+    m.tileBiome = new Uint8Array(m.w * m.h).fill(BI.cave); m.tileRegion = new Uint8Array(m.w * m.h).fill(def.region);
+    m.combat = []; m.caveDoors = {};
+    m.biomeAt = () => 'cave'; m.regionAt = () => def.region;
+    const G = gridOf(id);
+    const rnd = mulberry(900 + id.length * 31);
+    paintArea(m, G, 0, 0, def.region, 'cave', rnd, { cave: true });
+    // exits: bottom opening back outside (or to the lower cave); top opening deeper
+    const bottom = [15, 16, 17].map(x => [x, AREA - 1]);
+    const outside = def.down ? { to: `cave:${def.down}`, x: 16, y: 1, dir: 'down' } : (() => { const ent = Object.keys(CAVE_DOORS).find(k => CAVE_DOORS[k][0] === id); const d = ow.caveDoors[CAVE_DOORS[ent][0]]; return { to: 'world', x: d.x, y: d.y + 1, dir: 'down' }; })();
+    for (const [x, y] of bottom) if (!BLOCKING.has(get(m, x, y))) m.warps[key(x, y)] = { ...outside };
+    if (def.up) for (const x of [15, 16, 17]) if (!BLOCKING.has(get(m, x, 0))) m.warps[key(x, 0)] = { to: `cave:${def.up}`, x: 16, y: 31, dir: 'up' };
+    placeRivals(m, m.combat);
+    scatter(m, rnd, () => rnd() < 0.5);
+    m.spawn = { x: 16, y: 31 };
+    caveCache[id] = m;
     return m;
   }
 
@@ -400,8 +560,9 @@
   ];
   function interior(id) {
     if (intCache[id]) return intCache[id];
-    const [, ris, kindRaw] = id.split(':');
+    const [, ris, kindRaw, wx, wy] = id.split(':');
     const ri = +ris;
+    const fromWorld = wx != null;
     const def = INTERIOR_DEF[kindRaw];
     const T = TOWNS[ri];
     const m = makeMap(id, 14, 12, { outdoor: false, biome: REGION_IDS[ri], name: `${T.name} · ${def.title}`, kind: 'interior', theme: T.theme });
@@ -413,7 +574,8 @@
       m.variant[idx(m, x, y)] = (x * 7 + y * 13) % 4;
     }
     set(m, 7, 11, K.FLOOR);
-    m.warps[key(7, 11)] = { to: `town:${ri}`, exitFrom: kindRaw };
+    m.warps[key(7, 11)] = fromWorld ? { to: 'world', x: +wx, y: +wy + 1, dir: 'down' } : { to: `town:${ri}`, exitFrom: kindRaw };
+    if (fromWorld) m.name = `${D.REGIONS[ri].name} · House`;
     for (const [k, x, y, block = 1, wall = 0] of def.furniture) {
       if (k.startsWith('npc_')) { m.npcs.push({ id: `${id}pet`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'The cat ignores you magnificently.' : 'Woof! *tail wag*'], wander: 2, animal: true }); continue; }
       m.objs.push({ x, y, key: k, scale: 1, block: !!block && !wall, wall: !!wall, light: LIGHT_KEYS[k], flat: k === 'f_rug' });
@@ -436,6 +598,7 @@
     if (id === 'world') return overworld();
     if (id.startsWith('town:')) return town(+id.split(':')[1]);
     if (id.startsWith('int:')) return interior(id);
+    if (id.startsWith('cave:')) return cave(id.slice(5));
     return overworld();
   }
 
@@ -448,7 +611,9 @@
     orb:    { name: 'Spirit Orb', icon: 'i_ether', price: 140, desc: 'Revives knocked-out allies with 50% HP.', revive: 0.5 },
     elixir: { name: 'Elixir', icon: 'i_elixir', price: 320, desc: 'Fully restores and revives the whole party.', heal: 1, revive: 1 },
     tent:   { name: 'Tent', icon: 'i_tent', price: 160, desc: 'Camp in the wild: fully restores the party. Overworld only.', heal: 1, revive: 1, overworldOnly: true },
+    meat:   { name: 'Roast Meat', icon: 'i_meat', price: 0, desc: 'From a successful hunt. Restores 25% HP to every conscious ally.', heal: 0.25, noShop: true },
+    fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { K, BLOCKING, getMap, overworld, town, interior, TOWNS, THEMES, ITEMS, REGION_IDS, OW, LIGHT_KEYS, BUILDINGS, idx, get, key };
+  root.AVWorld = { K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, REGION_IDS, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key };
 })(typeof window !== 'undefined' ? window : globalThis);

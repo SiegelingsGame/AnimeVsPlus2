@@ -92,7 +92,12 @@
     return out;
   }
 
-  function charStats(ch) { return D.baseStats(ch.level, ch.cls, 1); }
+  /** Base stats for a level plus permanent bonuses (seeds bought from merchants). */
+  function charStats(ch) {
+    const s = D.baseStats(ch.level, ch.cls, 1);
+    const b = ch.bonus || {};
+    return { ...s, maxHp: s.maxHp + (b.hp || 0), atk: s.atk + (b.atk || 0), def: s.def + (b.def || 0) };
+  }
 
   /** Moves grow with their user: AP rescales from the level it was learned to the current level. */
   function moveApAt(m, level) {
@@ -112,7 +117,7 @@
   // =====================================================================
   function makeUnit(src, side, opts = {}) {
     const mult = opts.hpMult || 1;
-    const s = D.baseStats(src.level, src.cls, 1);
+    const s = charStats(src);
     const maxHp = Math.round(s.maxHp * mult);
     const statMult = opts.statMult || 1;
     const u = {
