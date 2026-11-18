@@ -31,9 +31,22 @@ Progress saves automatically in your browser (localStorage).
 - **Damage** follows the original formula: ATK vs DEF engagement, then ±5% variance, then a d20 hit roll (miss / low / normal / high / **crit ×2.5**). Speed adjusts both accuracy and evasion.
 - **Affinities:** hitting a weakness does ×1.6 damage and a resistance takes ×0.45. Some bosses absorb an element instead.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
-- **24 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Draconic, and more.
-- **8 classes** from the original: Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman and Monstrosity. Each gets its battle-start buffs.
-- **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power and elemental absorption.
+- **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Rot (stacking decay that goes through Shields and Parry), Draconic, and more.
+- **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Blocks earn Strategy Points: 2 craft Shield, Barrier and Parry; 4 expose every foe).
+- **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
+- **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
+
+## ANIME VS+ database
+
+`js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
+
+- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 3, Enhancer at Lv 5, Ultimate at Lv 7). Or build a **custom fighter** and pick a universe.
+- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups, the Dojo and scrolls draw from arms of your element (favoring your universe). The enhancer is the 4th move.
+- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes the next hit after focusing, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
+- **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action once per focus: damage, protection or an enhancer). Everyone starts with Starter / Stock / Chick.
+- **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
+- **Abyss Tower** (any Guild Hall): 100 floors of database fighters wearing that floor's gear. Each new floor rewards its title, arm and summon.
+- **Crown Rifts** (Guild Hall, after Abyss floor 10): the 27 universe bosses with their card, tactics, title, arm and summon. Winning grants their gear plus their universe's legendary gear.
 
 ## Open world
 
@@ -98,7 +111,9 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 index.html        entry point
 css/style.css     styles (responsive down to phone width)
 js/data.js        elements, enhancers, classes, regions, enemies, recruits
-js/engine.js      characters, leveling and the battle engine (pure logic, runs in Node too)
+js/engine.js      characters, leveling, gear, summons and the battle engine (pure logic, runs in Node too)
+js/traits.js      universe traits and title passives (hooks the engine calls)
+js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, universes, bosses, Abyss
 js/adventure_maps.js  adventure-mode emoji maps converted from the Discord version
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
@@ -106,5 +121,6 @@ js/render.js      isometric 2.5D battle scene (canvas)
 js/game.js        UI, progression and save system
 assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
 tools/build_assets.py, tools/asset_manifest.json  asset pipeline
+tools/build_vs_data.py  converts the PCGPROD_*.json database exports into js/vs_data.js
 tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles]
 ```

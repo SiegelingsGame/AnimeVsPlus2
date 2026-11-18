@@ -33,6 +33,7 @@
     LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', desc: 'Steals max HP and heals for 40% of damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
     LIGHT:    { emoji: '🌕', color: '#fff2a8', desc: 'Raises ATK. 40% of damage is stored and detonates when the target Focuses.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
     DARK:     { emoji: '🌑', color: '#5b4b8a', desc: 'Penetrates all protections and drains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
+    ROT:      { emoji: '🩻', color: '#9a8a4a', desc: 'Penetrates Shields and Parry. Stacks rot (15% of damage, up to 20% max HP) that hurts the target whenever they attack.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
     POISON:   { emoji: '🧪', color: '#7bd148', desc: 'Penetrates Shield & Parry. Stacks poison (up to 30% max HP) that hurts the target whenever they attack.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
     RANGED:   { emoji: '🏹', color: '#c2b280', desc: 'Special and Ultimate ranged moves (30+ ST) deal 1.4x damage. Every 3rd ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
     GUN:      { emoji: '🔫', color: '#9aa5b1', desc: 'Penetrates Shields. 40% chance to strike twice; a double strike shreds DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
@@ -66,6 +67,7 @@
     LIFE:     [['Vital Tap', 'Pulse Palm', 'Bloom Strike'], ['Lifeblood Drain', 'Heartseeker', 'Verdant Pulse'], ['Genesis Bloom', 'Eternal Spring', 'Soul Harvest']],
     LIGHT:    [['Glint Shot', 'Radiant Jab', 'Halo Kick'], ['Prism Lance', 'Dawnbreaker', 'Holy Arc'], ['Supernova', 'Judgment of Dawn', 'Celestial Ray']],
     DARK:     [['Shade Claw', 'Umbral Jab', 'Night Slash'], ['Void Fang', 'Eclipse Edge', 'Abyss Grip'], ['Black Moon Requiem', 'Endless Night', 'Oblivion Gate']],
+    ROT:      [['Decay Touch', 'Blight Jab', 'Mold Spore'], ['Rotting Grasp', 'Wither Bloom', 'Putrid Wave'], ['Necrotic Plague', 'Grave Rot', 'Ashen Decay']],
     POISON:   [['Toxic Jab', 'Venom Spit', 'Acid Flick'], ['Miasma Wave', 'Viper Fang', 'Plague Lance'], ['Pandemic Bloom', 'Hydra Venom', 'Death Cap Storm']],
     RANGED:   [['Quick Shot', 'Pin Arrow', 'Snap Volley'], ['Piercing Arrow', 'Arrow Rain', 'Hunter\'s Mark'], ['Starfall Barrage', 'Thousand Arrows', 'Skypiercer']],
     GUN:      [['Snap Fire', 'Double Tap', 'Hip Shot'], ['Bullet Storm', 'Ricochet Round', 'Dead Eye'], ['Full Metal Barrage', 'Railgun Finale', 'Last Bullet']],
@@ -133,6 +135,8 @@
     ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
     SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Starts with guaranteed Critical Strikes.' },
     MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Starts with Double Strikes (attacks hit twice).' },
+    SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Summons hit 50% harder and can be called twice per focus; protective summons grant more.' },
+    TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: 'Each Block earns a Strategy Point: 2 crafts Shield, Barrier & Parry; 4 makes every foe weak to all your damage.' },
   };
 
   // Class tier values by tier (from set_class_buffs).
@@ -165,14 +169,14 @@
 
   // ---------- Recruits ----------
   const RECRUITS = {
-    kaede: { name: 'Kaede Hoshiro', cls: 'SWORDSMAN', element: 'SWORD', blurb: 'A wandering swordswoman searching for a worthy rival.' },
-    brakk: { name: 'Brakk Ironhide', cls: 'TANK', element: 'EARTH', blurb: 'A mountain of a man who never takes a step back.' },
-    lumi:  { name: 'Lumi Sorel', cls: 'HEALER', element: 'LIFE', blurb: 'A field medic who heals with a warm, stubborn smile.' },
-    riko:  { name: 'Riko Tempest', cls: 'MAGE', element: 'ELECTRIC', blurb: 'Storm-touched prodigy. Hair permanently frizzy.' },
-    vex:   { name: 'Vex', cls: 'ASSASSIN', element: 'DARK', blurb: 'Nobody knows where Vex came from. Vex likes it that way.' },
-    garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
-    onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
-    seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', blurb: 'A monk of the dawn temple with fists like sunrise.' },
+    kaede: { name: 'Kaede Hoshiro', cls: 'SWORDSMAN', element: 'SWORD', universe: 'Demon Slayer', blurb: 'A wandering swordswoman searching for a worthy rival.' },
+    brakk: { name: 'Brakk Ironhide', cls: 'TANK', element: 'EARTH', universe: 'Attack On Titan', blurb: 'A mountain of a man who never takes a step back.' },
+    lumi:  { name: 'Lumi Sorel', cls: 'HEALER', element: 'LIFE', universe: 'Fairy Tail', blurb: 'A field medic who heals with a warm, stubborn smile.' },
+    riko:  { name: 'Riko Tempest', cls: 'MAGE', element: 'ELECTRIC', universe: 'Black Clover', blurb: 'Storm-touched prodigy. Hair permanently frizzy.' },
+    vex:   { name: 'Vex', cls: 'ASSASSIN', element: 'DARK', universe: 'Jujutsu Kaisen', blurb: 'Nobody knows where Vex came from. Vex likes it that way.' },
+    garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', universe: 'One Piece', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
+    onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', universe: 'Chainsawman', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
+    seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
   };
 
   // ---------- Regions & enemies ----------
@@ -292,6 +296,9 @@
     REGENERATION: { name: 'Regeneration', desc: 'The first time it falls, it rises again with 60% health.' },
     OVERWHELMING_POWER: { name: 'Overwhelming Power', desc: 'Upon Resolve, gains 6 Parries.' },
     ABSORB_FIRE: { name: 'Fire Absorption', desc: 'Absorbs Fire damage as healing.' },
+    DEATH_BLOW: { name: 'Death Blow', desc: 'Every 6th round it strikes the healthiest foe for 75% of their HP. It warns you a round early — Block to survive.' },
+    DAMAGE_CHECK: { name: 'Damage Check', desc: 'Every 4th round it demands 15% of its max HP in damage within 3 of its turns, or it heals and gains 15% ATK & DEF.' },
+    ALMIGHTY_WILL: { name: 'Almighty Will', desc: 'The first time it falls, it stands back up with 25% HP, +25% ATK/DEF and a fresh Resolve.' },
   };
 
   const NAMES = {

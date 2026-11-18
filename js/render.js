@@ -241,6 +241,15 @@
           this.fx.push({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at, t0: now + 200, dur: 700, scale: 1.5 });
           if (!self) this.motion.set(a.target, { kind: 'hit', t0: now + 250, dur: 220 });
           impactAt = Math.max(impactAt, now + 250);
+        } else if (a.type === 'summon') {
+          this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now, dur: 600 });
+          this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 600, scale: 1.6 });
+          if (tgt && a.side === 'enemy') {
+            const hit = now + 420; impactAt = Math.max(impactAt, hit);
+            this.fx.push({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: actor, to: tgt, t0: now + 150, dur: 300, scale: 1.8 });
+            this.fx.push({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: tgt, t0: hit, dur: 420, scale: 2 });
+            this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 240 });
+          } else if (tgt) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: now + 200, dur: 700, scale: 1.8 });
         } else if (a.type === 'block') {
           this.fx.push({ kind: 'hold', key: 'fx_shield', at: actor, t0: now, dur: 900, scale: 2 });
         } else if (a.type === 'blitz') {
