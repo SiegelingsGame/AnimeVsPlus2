@@ -242,3 +242,214 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .shop-head h2 { margin: 0; }
 .shop-head p { margin: 4px 0 0; }
 .mv .small.muted { font-size: 11px; }
+
+/* ---------- One-screen layouts (no page scrolling) ---------- */
+.scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* Battle: top bar, a full-width arena (unit cards float over its corners), then actions + log */
+.battle { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.battle .topbar { position: static; flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+.battle .topbar .brand { flex: 1; min-width: 0; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.battle .topbar .btn { padding: 6px 10px; white-space: nowrap; }
+.battle .arena-box { position: relative; flex: 1 1 0; min-height: 120px; padding: 0; overflow: hidden; background: #000; }
+.battle .arena-box canvas { display: block; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.battle .field.ov { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; max-height: none; overflow: visible; }
+.battle .field.ov .side { position: absolute; display: flex; flex-direction: column; gap: 5px; width: min(250px, 34%); }
+.battle .field.ov .side.foes { top: 8px; right: 8px; }
+.battle .field.ov .side.mine { bottom: 8px; left: 8px; }
+.battle .field.ov .unit { pointer-events: auto; background: rgba(16,19,40,.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border-color: rgba(255,255,255,.12); padding: 6px 8px 6px 10px; font-size: 12px; }
+.battle .field.ov .unit.active { border-color: var(--gold); }
+.battle .field.ov .unit.targetable { border-color: var(--accent2); }
+.battle .field.ov .unit .avatar { width: 26px; height: 26px; }
+.battle .field.ov .unit .uhead { gap: 6px; }
+.battle .field.ov .unit .uhead .tag { font-size: 10px; padding: 1px 5px; }
+.battle .field.ov .unit .badges { max-height: 36px; overflow: hidden; }
+.battle .field.ov .unit .ustats { font-size: 11px; margin-top: 2px; }
+.battle .bar { height: 10px; margin-top: 3px; }
+.battle .bar span { font-size: 10px; line-height: 10px; }
+.battle .bar.st { height: 6px; } .battle .bar.st span { display: none; }
+.battle .console { flex: none; padding: 8px 12px 10px; gap: 10px; }
+.battle .turnlabel { margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.battle .act { min-height: 50px; padding: 6px 8px; }
+.battle .log { height: 118px; }
+.xsound { background: rgba(10,12,28,.75); padding: 7px 10px; }
+@media (max-width: 760px) {
+  .battle .topbar .lbl { display: none; }
+  .battle .topbar { padding: 6px 8px; gap: 6px; }
+  .battle .topbar .brand { font-size: 17px; }
+  .battle .topbar .btn { padding: 5px 8px; }
+  .battle .field.ov .side { flex-direction: row; width: auto; left: 4px; right: 4px; gap: 3px; }
+  .battle .field.ov .side.foes { top: 4px; }
+  .battle .field.ov .side.mine { bottom: 4px; }
+  .battle .field.ov .unit { flex: 1 1 0; min-width: 0; }
+  .battle .field.ov .unit .uname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle .field.ov .unit .uhead > div:last-child { min-width: 0; }
+  .battle .field.ov .unit { padding: 3px 6px 4px 8px; font-size: 11px; }
+  .battle .field.ov .unit .avatar { width: 20px; height: 20px; }
+  .battle .field.ov .unit .uhead .row { display: none; }
+  .battle .field.ov .unit .badges, .battle .field.ov .unit .ustats { display: none; }
+  .battle .bar { height: 8px; margin-top: 2px; } .battle .bar span { font-size: 9px; line-height: 8px; }
+  .battle .bar.st { height: 4px; }
+  .battle .console { grid-template-columns: 1fr; padding: 6px 8px 8px; gap: 6px; }
+  .battle .turnlabel { font-size: 12px; margin-bottom: 4px; }
+  .battle .actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .battle .act { min-height: 44px; padding: 4px 6px; border-left-width: 3px; }
+  .battle .act .an { font-size: 11px; }
+  .battle .act .ad { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle .act .ac { font-size: 10px; }
+  .battle .log { height: 54px; font-size: 11px; padding: 4px 8px; }
+}
+/* Phone held sideways: arena on the left (full height), actions + log on the right */
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .battle .topbar { grid-column: 1 / -1; padding: 4px 10px; }
+  .battle .topbar .lbl { display: none; }
+  .battle .arena-box { grid-column: 1; grid-row: 2; min-height: 0; }
+  .battle .field.ov .side { flex-direction: row; width: auto; left: 4px; right: 4px; gap: 3px; }
+  .battle .field.ov .side.foes { top: 4px; } .battle .field.ov .side.mine { bottom: 4px; }
+  .battle .field.ov .unit { flex: 1 1 0; min-width: 0; }
+  .battle .field.ov .unit .uname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle .field.ov .unit .uhead .row, .battle .field.ov .unit .badges, .battle .field.ov .unit .ustats { display: none; }
+  .battle .field.ov .unit { padding: 2px 6px 3px 8px; font-size: 11px; }
+  .battle .field.ov .unit .avatar { width: 18px; height: 18px; }
+  .battle .bar { height: 7px; margin-top: 2px; } .battle .bar span { font-size: 8px; line-height: 7px; }
+  .battle .bar.st { height: 4px; }
+  .battle .console { grid-column: 2; grid-row: 2; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); border-top: 0; border-left: 1px solid var(--line); padding: 6px 8px; gap: 6px; min-height: 0; }
+  .battle .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .battle .act { min-height: 38px; }
+  .battle .log { height: auto; min-height: 0; }
+}
+
+/* Character creation: header, two scrolling panes, footer — one screen */
+.create { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 1200px; margin: 0 auto; padding: 12px 16px; gap: 10px; overflow: hidden; }
+.create-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: none; }
+.create-head h1 { margin: 0; font-size: 34px; white-space: nowrap; }
+.create-head .name-input { flex: 1; min-width: 160px; max-width: 320px; padding: 8px 12px; font-size: 15px; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg .btn { padding: 7px 12px; }
+.create-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; }
+.cpick { display: flex; flex-direction: column; min-height: 0; padding: 10px; gap: 8px; }
+.cpick .filters { display: flex; gap: 6px; }
+.cpick .filters .name-input { padding: 7px 10px; font-size: 14px; max-width: none; flex: 1; min-width: 0; }
+.cardlist { flex: 1; margin: 0; align-content: start; }
+.cardlist .btn.mv { width: 100%; text-align: left; padding: 6px 8px; }
+.cdetail { min-height: 0; }
+.cdetail .panel { min-height: 100%; }
+.chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.chip { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--elc, var(--line)); border-radius: 99px; padding: 6px 11px; font-size: 13px; }
+.chip.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.create-foot { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+.create-foot .ftags { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.gearrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; color: var(--muted); }
+@media (max-width: 760px) and (orientation: portrait) {
+  .create { padding: 8px 10px; gap: 8px; }
+  .create-head { gap: 8px; }
+  .create-head h1 { font-size: 24px; width: 100%; }
+  .create-head .name-input { max-width: none; }
+  .create-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .create-foot { padding: 6px 8px; gap: 6px; }
+  .create-foot .ftags .small { width: 100%; }
+  .create-foot .btn { padding: 8px 12px; }
+  .seg.steps .btn { padding: 6px 8px; font-size: 13px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .create { padding: 6px 12px; gap: 6px; }
+  .create-head h1 { font-size: 24px; }
+  .create-head .name-input, .seg .btn { padding: 5px 10px; }
+  .cpick { padding: 6px; gap: 6px; }
+  .cdetail .panel { padding: 10px; }
+  .cdetail h3 { font-size: 18px; }
+  .create-foot { padding: 4px 10px; }
+  .create-foot .btn { padding: 6px 12px; }
+}
+
+/* Open world touch controls: D-pad on the left, A button on the right */
+@media (pointer: coarse), (max-width: 760px) {
+  .xpad { left: max(16px, env(safe-area-inset-left)); right: auto; bottom: max(16px, env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); }
+  .xa { right: max(28px, env(safe-area-inset-right)); left: auto; bottom: max(44px, calc(env(safe-area-inset-bottom) + 28px)); width: 72px; height: 72px; font-size: 24px; }
+  .xparty { top: 70px; bottom: auto; left: 14px; max-width: 50vw; flex-direction: column; gap: 4px; }
+  .xpm { padding: 3px 8px 3px 3px; }
+  .xdialog { bottom: 190px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px), (max-width: 980px) and (orientation: landscape) and (max-height: 560px) {
+  .xdialog { bottom: 14px; width: calc(100vw - 2 * 200px); min-width: 300px; padding: 10px 14px 14px; }
+  .xtext { font-size: 14px; min-height: 0; }
+  .xparty { top: 62px; }
+}
+
+/* ---------- Full-screen battle: 3D arena behind, HUD layered on top ---------- */
+.battle.full { position: relative; display: block; height: 100vh; height: 100dvh; overflow: hidden; background: #000; }
+.battle.full .arena-box { position: absolute; inset: 0; min-height: 0; padding: 0; background: #000; }
+.battle.full .arena-box canvas.arena { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.battle.full .arena-ov { position: absolute; left: 0; top: 0; pointer-events: none; }
+.battle.full .hud { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; z-index: 2; }
+.battle.full .topbar { pointer-events: auto; position: static; background: linear-gradient(rgba(6,8,22,.88), rgba(6,8,22,.35)); border-bottom: 0; backdrop-filter: none; }
+.battle.full .hud-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.battle.full .field.ov { position: relative; inset: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 10px; pointer-events: none; overflow: hidden; max-height: none; }
+.battle.full .field.ov .side { position: static; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; width: auto; }
+.battle.full .field.ov .side.foes { justify-content: flex-end; }
+.battle.full .field.ov .side.mine { justify-content: flex-start; }
+.battle.full .hud-gap { flex: 1; }
+.battle.full .field.ov .unit { width: 236px; flex: none; pointer-events: auto; background: rgba(12,15,34,.66); }
+.battle.full .console { pointer-events: auto; position: relative; background: linear-gradient(rgba(6,8,22,.55), rgba(6,8,22,.92) 40%); border-top: 1px solid rgba(255,255,255,.08); }
+.battle.full .log { background: rgba(10,12,28,.6); height: 96px; }
+@media (max-width: 760px) {
+  .battle.full .field.ov { padding: 4px 4px; }
+  .battle.full .field.ov .side { flex-wrap: nowrap; gap: 3px; }
+  .battle.full .field.ov .unit { width: auto; flex: 1 1 0; min-width: 0; }
+  .battle.full .log { height: 50px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle.full { display: block; }
+  .battle.full .hud-main { flex-direction: row; }
+  .battle.full .field.ov { padding: 4px; }
+  .battle.full .field.ov .side { flex-wrap: nowrap; gap: 3px; }
+  .battle.full .field.ov .unit { width: auto; flex: 1 1 0; min-width: 0; max-width: 170px; }
+  .battle.full .console { width: 40%; flex: none; display: flex; flex-direction: column; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); background: linear-gradient(90deg, rgba(6,8,22,.55), rgba(6,8,22,.9) 25%); }
+  .battle.full .log { flex: 1; height: auto; min-height: 0; }
+}
+
+/* ---------- Landing page: live attract mode behind a minimal menu ---------- */
+.landing { position: fixed; inset: 0; overflow: hidden; background: #000; }
+#attract-host { position: absolute; inset: 0; }
+.xw.demo .xloc, .xw.demo .xtop, .xw.demo .xmini, .xw.demo .xparty, .xw.demo .xhint, .xw.demo .xbanner, .xw.demo .xdialog, .xw.demo .xpad, .xw.demo .xa { display: none !important; }
+.xw.demo .xcanvas { cursor: default; filter: saturate(.9) brightness(.92); }
+.land-vig { position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 62% 52%, rgba(0,0,0,0) 35%, rgba(3,4,12,.82) 100%),
+    linear-gradient(90deg, rgba(4,5,14,.9) 0%, rgba(4,5,14,.62) 28%, rgba(4,5,14,0) 55%); }
+.land-ui { position: absolute; left: clamp(24px, 7vw, 110px); top: 50%; transform: translateY(-50%); max-width: 520px; color: #ece7da; }
+.land-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(54px, 8.5vw, 110px); line-height: .9; letter-spacing: .14em;
+  background: linear-gradient(135deg, #ff3d7f, #ffcf4a 55%, #3be8ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 24px rgba(255,61,127,.28)); animation: landIn 1.2s ease both; }
+.land-sub { font-family: 'Bebas Neue', sans-serif; font-size: clamp(18px, 2.2vw, 26px); letter-spacing: .9em; margin: 6px 0 18px; color: #f2ecdf; animation: landIn 1.2s .15s ease both; }
+.land-tag { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 13px; line-height: 1.7; letter-spacing: .12em; color: rgba(236,231,218,.62); max-width: 400px; margin: 0 0 34px; animation: landIn 1.2s .3s ease both; }
+.land-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: landIn 1.2s .45s ease both; }
+.land-menu button { background: none; border: 0; padding: 8px 16px; color: rgba(236,231,218,.55); font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 16px; letter-spacing: .32em; text-transform: uppercase; text-align: left; position: relative; transition: color .15s, transform .15s, letter-spacing .2s; }
+.land-menu button small { display: block; font-size: 10px; letter-spacing: .2em; text-transform: none; color: rgba(236,231,218,.38); margin-top: 3px; }
+.land-menu button::before { content: '▸'; position: absolute; left: -6px; top: 8px; opacity: 0; color: #ffcf4a; transition: opacity .15s, left .15s; }
+.land-menu button.on { color: #fffdf6; transform: translateX(8px); letter-spacing: .38em; text-shadow: 0 0 18px rgba(255,220,150,.35); }
+.land-menu button.on::before { opacity: 1; left: -10px; }
+.land-menu button.on small { color: rgba(255,207,74,.75); }
+.land-cap { position: absolute; right: clamp(16px, 4vw, 48px); bottom: clamp(16px, 5vh, 44px); text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; color: rgba(236,231,218,.7); letter-spacing: .18em; pointer-events: none; text-shadow: 0 2px 8px #000; }
+.land-cap b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: .3em; color: #f6efdc; }
+.land-cap span { font-size: 11px; text-transform: uppercase; }
+.land-hint { position: absolute; left: clamp(24px, 7vw, 110px); bottom: clamp(16px, 5vh, 44px); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: rgba(236,231,218,.32); animation: blinkSoft 2.6s ease-in-out infinite; }
+@keyframes landIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes blinkSoft { 50% { opacity: .4; } }
+@media (max-width: 760px) {
+  .land-vig { background:
+    radial-gradient(ellipse 90% 60% at 50% 30%, rgba(0,0,0,0) 30%, rgba(3,4,12,.75) 100%),
+    linear-gradient(0deg, rgba(4,5,14,.95) 0%, rgba(4,5,14,.75) 42%, rgba(4,5,14,0) 70%); }
+  .land-ui { top: auto; bottom: 64px; transform: none; left: 22px; right: 22px; }
+  .land-tag { font-size: 11px; margin-bottom: 20px; }
+  .land-menu button { font-size: 14px; padding: 7px 14px; }
+  .land-cap { top: 18px; bottom: auto; right: 16px; }
+  .land-cap b { font-size: 20px; }
+  .land-hint { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .land-title { font-size: 46px; } .land-sub { margin: 2px 0 8px; font-size: 16px; }
+  .land-tag { display: none; }
+  .land-menu { gap: 0; } .land-menu button { padding: 5px 14px; font-size: 13px; }
+}
