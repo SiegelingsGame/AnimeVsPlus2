@@ -107,7 +107,7 @@
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
           <div class="xloc"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between the 3D and 2D town view" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <canvas class="xmini" width="120" height="72" title="World map"></canvas>
           <div class="xparty"></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
@@ -143,6 +143,7 @@
       this.canvas.width = Math.round(cw * dpr); this.canvas.height = Math.round(ch * dpr);
       this.VW = Math.ceil(this.canvas.width / this.scale); this.VH = Math.ceil(this.canvas.height / this.scale);
       for (const c of [this.low, this.dof, this.lightC]) { c.width = this.VW; c.height = this.VH; }
+      if (this.v3) this.v3.resize();
       this.lctx.imageSmoothingEnabled = false; this.ctx.imageSmoothingEnabled = false;
       this.dpr = dpr;
     }
@@ -171,6 +172,7 @@
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
       this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
+      this.$('.xview').addEventListener('click', e => { e.stopPropagation(); if (this.o.toggle3d) this.o.toggle3d(); this.sync3D(); });
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
@@ -214,6 +216,7 @@
       this.biome = m.biomeAt(sp.x, sp.y);
       this.buildMinimap();
       this.updateHud();
+      this.sync3D();
       if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
       this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
@@ -299,6 +302,7 @@
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
       if (this.paused) return;
+      if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (t) this.walkTo(t.x, t.y); return; }
       const r = this.canvas.getBoundingClientRect();
       const ix = (e.clientX - r.left) * (this.canvas.width / r.width) / this.scale + this.cam.x;
       const iy = (e.clientY - r.top) * (this.canvas.height / r.height) / this.scale + this.cam.y;
@@ -307,6 +311,10 @@
       const n = this.npcs.find(nn => Math.abs(nn.px * T + 8 - ix) < 8 && iy > nn.py * DP - 8 && iy < (nn.py + 1) * DP);
       if (n) { tx = n.x; ty = n.y; }
       else { const o = this.objs.find(oo => oo.act && !oo.search && Math.abs(oo.x * T + 8 - ix) < 8 && iy > (oo.y - 0.6 * oo.scale) * DP && iy < (oo.y + 1) * DP); if (o) { tx = o.x; ty = o.y; } }
+      this.walkTo(tx, ty);
+    }
+    /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. */
+    walkTo(tx, ty) {
       if (tx === this.p.x && ty === this.p.y) return;
       const target = { x: tx, y: ty };
       const interactTarget = this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
@@ -537,7 +545,21 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
+    /** Use the 3D renderer for this map when enabled and supported (towns for now). */
+    sync3D() {
+      const V = root.AVWorld3D;
+      const can = !!(V && V.supported() && V.handles(this.map) && this.o.use3d);
+      const want = can && this.o.use3d();
+      const vb = this.$('.xview'); if (vb) { vb.hidden = !can; vb.textContent = want ? '2D' : '3D'; vb.title = want ? 'Switch to the classic 2D view' : 'Switch to the 3D view'; }
+      if (want) {
+        if (!this.v3) { try { this.v3 = new V(this); } catch (e) { console.warn('3D world unavailable', e); this.v3 = null; } }
+        if (this.v3) { this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden'; return; }
+      }
+      if (this.v3) this.v3.hide();
+      this.canvas.style.visibility = '';
+    }
     draw() {
+      if (this.v3 && this.v3.active) { this.v3.render(); return; }
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
       g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
       g.fillRect(0, 0, VW, VH);
@@ -878,6 +900,7 @@
     sparkle(x, y, color = '#ffe08a') { for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
+      if (this.v3) { this.v3.destroy(); this.v3 = null; }
       root.removeEventListener('keydown', this._kd); root.removeEventListener('keyup', this._ku);
       root.removeEventListener('blur', this._blur); root.removeEventListener('resize', this._resize);
     }
