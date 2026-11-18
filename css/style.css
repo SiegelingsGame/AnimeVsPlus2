@@ -473,3 +473,17 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xview { background: rgba(10,12,28,.75); padding: 7px 10px; font-weight: 800; }
 .xw.demo canvas.x3d { cursor: default; }
 @media (max-width: 520px) { .xloc { max-width: calc(100vw - 250px); overflow: hidden; } .xloc b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xloc span { display: none; } }
+
+/* Floating thumbstick (touch): appears where the left thumb lands, drag in any direction */
+.xstick { display: none; }
+@media (pointer: coarse), (max-width: 760px) {
+  .xpad { display: none !important; }
+  .xstick { display: block; position: absolute; left: 0; bottom: 0; width: 55%; height: 58%; touch-action: none; z-index: 2; }
+  .xstick-base { position: absolute; left: max(84px, calc(env(safe-area-inset-left) + 84px)); top: calc(100% - 96px); width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(10,12,28,.25) 0 55%, rgba(10,12,28,.5) 56% 100%); border: 2px solid rgba(255,255,255,.28); opacity: .55; transition: opacity .15s; pointer-events: none; }
+  .xstick-base.live { opacity: 1; transition: none; }
+  .xstick-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(200,210,255,.75) 45%, rgba(120,130,200,.7)); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+  .xw.demo .xstick { display: none !important; }
+}
+@media (orientation: landscape) and (max-height: 560px) { .xstick-base { top: calc(100% - 80px); } }
