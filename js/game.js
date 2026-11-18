@@ -342,7 +342,7 @@
           ${T ? `<p>✴️ <b>${esc(hero.universe)}</b> trait — <b>${esc(T.name)}</b>: <span class="muted">${esc(T.desc)}</span></p>` : ''}
           <p class="muted">You carry the <b>Starter</b> title, the <b>Stock</b> arm and a <b>Chick</b> summon. Find better gear from enemies, the Abyss Tower and the Crown Rifts (both at any Guild Hall) and equip it from Menu → Gear.</p>
           <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds.</p>
-          <p class="muted small">Move with WASD / arrow keys (or click / tap where to go). Space or Enter talks and opens doors. Esc opens the menu.</p>
+          <p class="muted small">Move freely in any direction: drag the thumbstick on the left of the screen, use WASD / arrow keys (diagonals work), or click / tap where to go. Space, Enter or the A button talks and opens doors. Esc opens the menu.</p>
           <div class="row"><span class="spacer"></span><button class="btn primary" id="x">Let's go</button></div>`, m => on('#x', 'click', () => { closeModal(); enterWorld(); }, m));
       });
     }

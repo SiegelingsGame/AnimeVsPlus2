@@ -128,7 +128,12 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a scroll. They line the Ethereal Plane, the mines and the vault.
 - **Story battles** are placed on the adventure maps (5 per region). **Sealed passes** on the hub links open as each region's boss falls. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
-- **Movement:** WASD or arrow keys (Shift to run), click or tap to walk, Space or Enter to interact, Esc for the menu. Touch devices get a D-pad.
+- **Movement:** free, omni-directional movement in any direction (not tile by tile).
+  - **Touch:** a floating thumbstick appears wherever your thumb lands on the left half of the screen. Push further to go faster.
+  - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).
+  - **Click or tap** to walk somewhere.
+  - **Interact:** Space, Enter or the A button. Esc opens the menu.
+  - **Under the hood:** the player slides along walls and gets nudged into doorways. Doors, battles and encounters still trigger when you step onto their tile, and followers walk your trail.
 - **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.
 
 ## Art

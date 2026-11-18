@@ -113,7 +113,7 @@
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
           <div class="xbanner"></div>
           <div class="xdialog" hidden><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
-          <div class="xpad"><button data-d="up">▲</button><button data-d="left">◀</button><button data-d="right">▶</button><button data-d="down">▼</button></div>
+          <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <button class="xa">A</button>
           <div class="xfade"></div>
         </div>`;
@@ -179,12 +179,29 @@
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
-      this.host.querySelectorAll('.xpad button').forEach(b => {
-        const d = b.dataset.d;
-        const down = ev => { ev.preventDefault(); this.keys.add(d); this.path = []; };
-        const up = ev => { ev.preventDefault(); this.keys.delete(d); };
-        b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+      // Floating thumbstick: touch anywhere in the left half, drag in any direction.
+      this.stick = { x: 0, y: 0 };
+      const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
+      let sid = null, ox = 0, oy = 0;
+      const RAD = 46;
+      const home = () => { base.style.left = ''; base.style.top = ''; base.classList.remove('live'); knob.style.transform = ''; };
+      zone.addEventListener('pointerdown', ev => {
+        if (this.o.demo) return;
+        ev.preventDefault(); sid = ev.pointerId; zone.setPointerCapture(sid);
+        const r = zone.getBoundingClientRect(); ox = ev.clientX; oy = ev.clientY;
+        base.style.left = (ox - r.left) + 'px'; base.style.top = (oy - r.top) + 'px'; base.classList.add('live');
+        this.path = []; this.pendingInteract = null;
       });
+      zone.addEventListener('pointermove', ev => {
+        if (ev.pointerId !== sid) return;
+        let dx = ev.clientX - ox, dy = ev.clientY - oy; const d = Math.hypot(dx, dy);
+        if (d > RAD) { dx *= RAD / d; dy *= RAD / d; }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        const m = Math.min(1, d / RAD);
+        this.stick = m < 0.18 ? { x: 0, y: 0 } : { x: dx / RAD, y: dy / RAD };
+      });
+      const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home(); };
+      zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
       this.$('.xmini').addEventListener('click', () => this.$('.xmini').classList.toggle('big'));
     }
 
@@ -392,24 +409,6 @@
     }
 
     // ------------------------------------------------------------ update
-    tryStep(dir) {
-      this.p.dir = dir;
-      const [dx, dy] = DIRS[dir];
-      const nx = this.p.x + dx, ny = this.p.y + dy;
-      if (this.blocked(nx, ny)) {
-        if (this.keys.size && root.AVAudio) root.AVAudio.bump();
-        const g = this.gateAt(nx, ny);
-        if (g && !this.o.gateOpen(g) && !this.dialog && this.keys.size) { this.keys.clear(); this.say('Sealed Pass', [this.o.gateText(g)]); }
-        return false;
-      }
-      this.p.mv = { fx: this.p.x, fy: this.p.y, tx: nx, ty: ny, t: 0 };
-      if (root.AVAudio && !this.o.demo) root.AVAudio.step(this.stepSound(nx, ny));
-      // party trail
-      this.party.forEach((m, i) => { m.fx = m.x; m.fy = m.y; });
-      for (let i = this.party.length - 1; i >= 1; i--) { this.party[i].x = this.party[i - 1].fx; this.party[i].y = this.party[i - 1].fy; }
-      if (this.party[0]) { this.party[0].x = this.p.x; this.party[0].y = this.p.y; }
-      return true;
-    }
     /** Footstep sound for the tile at (x, y). */
     stepSound(x, y) {
       const m = this.map, t = this.tile(x, y);
@@ -421,12 +420,93 @@
       const b = m.kind === 'world' ? m.biomeAt(x, y) : this.biome;
       return b === 'ember' ? 'sand' : b === 'frost' ? 'snow' : 'grass';
     }
-    finishStep() {
-      const mv = this.p.mv; this.p.x = mv.tx; this.p.y = mv.ty; this.p.px = mv.tx; this.p.py = mv.ty; this.p.mv = null;
-      this.party.forEach(m => { m.px = m.x; m.py = m.y; });
+    /** Is the player's foot box at (px, py) blocked? Tiles already overlapped at (fromX, fromY) never block (no getting stuck). */
+    boxBlocked(px, py, fromX, fromY) {
+      const R = 0.3, tiles = (x, y) => { const out = []; for (let ty = Math.floor(y + 0.5 - R); ty <= Math.floor(y + 0.5 + R - 1e-6); ty++) for (let tx = Math.floor(x + 0.5 - R); tx <= Math.floor(x + 0.5 + R - 1e-6); tx++) out.push([tx, ty]); return out; };
+      const old = new Set(tiles(fromX, fromY).map(([x, y]) => x + ',' + y));
+      for (const [tx, ty] of tiles(px, py)) { if (old.has(tx + ',' + ty)) continue; if (this.blocked(tx, ty)) return [tx, ty]; }
+      return null;
+    }
+    movePlayer(dt) {
+      const p = this.p;
+      let ix = 0, iy = 0, mag = 0, pathMode = false, dist = Infinity;
+      if (!this.dialog && !this.paused) {
+        if (this.stick && (this.stick.x || this.stick.y)) { ix = this.stick.x; iy = this.stick.y; mag = Math.min(1, Math.hypot(ix, iy)); }
+        else if (this.keys.size) { ix = (this.keys.has('right') ? 1 : 0) - (this.keys.has('left') ? 1 : 0); iy = (this.keys.has('down') ? 1 : 0) - (this.keys.has('up') ? 1 : 0); mag = ix || iy ? 1 : 0; }
+        if (!mag && this.path.length) {
+          const [nx, ny] = this.path[0]; const dx = nx - p.px, dy = ny - p.py; dist = Math.hypot(dx, dy);
+          if (dist < 0.06) { p.px = nx; p.py = ny; this.path.shift(); if (!this.path.length) this.arrived(); }
+          else { ix = dx; iy = dy; mag = 1; pathMode = true; }
+        }
+      }
+      const len = Math.hypot(ix, iy);
+      let moved = false;
+      if (mag > 0 && len > 0) {
+        const ux = ix / len, uy = iy / len;
+        const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : (this.run ? 8 : 4.8);
+        let step = speed * dt / 1000; if (pathMode) step = Math.min(step, dist);
+        const vx = ux * step, vy = uy * step;
+        p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
+        const ox = p.px, oy = p.py;
+        let hit = null;
+        const bx = vx && this.boxBlocked(p.px + vx, p.py, p.px, p.py);
+        if (vx && !bx) p.px += vx; else if (bx) {
+          hit = bx;
+          // corner assist: slide toward the lane centre so doorways and gaps are easy to enter
+          const lane = Math.round(p.py) - p.py;
+          if (Math.abs(lane) > 0.02 && Math.abs(lane) < 0.48 && Math.abs(uy) < 0.7) { const s2 = Math.sign(lane) * Math.min(Math.abs(lane), step); if (!this.boxBlocked(p.px, p.py + s2, p.px, p.py)) p.py += s2; }
+        }
+        const by = vy && this.boxBlocked(p.px, p.py + vy, p.px, p.py);
+        if (vy && !by) p.py += vy; else if (by) {
+          hit = hit || by;
+          const lane = Math.round(p.px) - p.px;
+          if (Math.abs(lane) > 0.02 && Math.abs(lane) < 0.48 && Math.abs(ux) < 0.7) { const s2 = Math.sign(lane) * Math.min(Math.abs(lane), step); if (!this.boxBlocked(p.px + s2, p.py, p.px, p.py)) p.px += s2; }
+        }
+        moved = Math.abs(p.px - ox) + Math.abs(p.py - oy) > 1e-6;
+        if (!moved && hit && !pathMode) {
+          if (root.AVAudio && !this.o.demo) root.AVAudio.bump();
+          const g = this.gateAt(hit[0], hit[1]);
+          if (g && !this.o.gateOpen(g) && !this.dialog && (!this._gateAt || this.t - this._gateAt > 1500)) { this._gateAt = this.t; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.say('Sealed Pass', [this.o.gateText(g)]); }
+        }
+        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; this.arrived(); } } else this._stuck = 0;
+        if (moved) {
+          // footsteps by distance, breadcrumb trail for followers
+          this._stepD = (this._stepD || 0) + Math.hypot(p.px - ox, p.py - oy);
+          if (this._stepD > 0.55) { this._stepD = 0; if (root.AVAudio && !this.o.demo) root.AVAudio.step(this.stepSound(Math.round(p.px), Math.round(p.py))); }
+          const last = this.trail[0];
+          if (!last || Math.hypot(last.x - p.px, last.y - p.py) > 0.04) { this.trail.unshift({ x: p.px, y: p.py }); if (this.trail.length > 240) this.trail.pop(); }
+        }
+      }
+      p.mv = moved ? { tx: p.x, ty: p.y } : null;
+      this.placeFollowers();
+      // entering a new tile triggers doors, battles, encounters and region changes
+      const tx = Math.floor(p.px + 0.5), ty = Math.floor(p.py + 0.5);
+      if (tx !== p.x || ty !== p.y) { p.x = tx; p.y = ty; this.enterTile(); }
+    }
+    /** Followers walk the leader's breadcrumb trail, spaced out behind. */
+    placeFollowers() {
+      const p = this.p; if (!this.party.length) return;
+      Object.assign(this.party[0], { px: p.px, py: p.py, x: p.x, y: p.y });
+      let i = 1, need = 0.85, acc = 0, prev = { x: p.px, y: p.py };
+      for (const pt of this.trail) {
+        if (i >= this.party.length) break;
+        const d = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+        while (i < this.party.length && acc + d >= need) { const k = (need - acc) / (d || 1); const fx = prev.x + (pt.x - prev.x) * k, fy = prev.y + (pt.y - prev.y) * k; Object.assign(this.party[i], { px: fx, py: fy, x: Math.round(fx), y: Math.round(fy) }); i++; need += 0.85; }
+        acc += d; prev = pt;
+      }
+      for (; i < this.party.length; i++) { const f = this.party[i]; if (f.px == null) Object.assign(f, { px: p.px, py: p.py }); }
+    }
+    /** Click-to-walk finished (or got stuck): face and interact with the target if adjacent. */
+    arrived() {
+      const it = this.pendingInteract; if (!it) return;
+      this.pendingInteract = null;
+      const dx = it.x - this.p.x, dy = it.y - this.p.y;
+      if (Math.abs(dx) + Math.abs(dy) === 1) { this.p.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up'; this.interact(it); }
+    }
+    enterTile() {
       const k = W.key(this.p.x, this.p.y);
       const m = this.map;
-      if (m.warps[k]) { this.path = []; this.keys.clear(); this.warpTo(m.warps[k]); return; }
+      if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
       if (m.kind === 'cave') {
@@ -446,7 +526,6 @@
         }
       }
       this.o.onMove(this.state());
-      if (this.pendingInteract && !this.path.length) { const it = this.pendingInteract; this.pendingInteract = null; this.interact(it); }
     }
     encounter() {
       this.paused = true;
@@ -475,28 +554,8 @@
         }
       }
       if (this.dialog || this.paused) { this.keys.size && this.keys.clear(); }
-      // player
-      const speed = (this.run ? 8.5 : 5.2) / 1000;
-      if (this.p.mv) {
-        this.p.mv.t += dt * speed;
-        const mv = this.p.mv;
-        if (mv.t >= 1) this.finishStep();
-        else {
-          this.p.px = mv.fx + (mv.tx - mv.fx) * mv.t; this.p.py = mv.fy + (mv.ty - mv.fy) * mv.t;
-          this.party.forEach(m => { m.px = m.fx + (m.x - m.fx) * mv.t; m.py = m.fy + (m.y - m.fy) * mv.t; });
-        }
-      }
-      if (!this.p.mv && !this.dialog && !this.paused) {
-        const order = ['up', 'down', 'left', 'right'];
-        const held = order.filter(d => this.keys.has(d));
-        if (held.length) this.tryStep(held[held.length - 1]);
-        else if (this.path.length) {
-          const [nx, ny] = this.path[0];
-          const dx = nx - this.p.x, dy = ny - this.p.y;
-          const dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
-          if (this.tryStep(dir)) this.path.shift(); else { this.path = []; if (this.pendingInteract) { const it = this.pendingInteract; this.pendingInteract = null; if (Math.abs(it.x - this.p.x) + Math.abs(it.y - this.p.y) === 1) this.interact(it); } }
-        }
-      }
+      // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
+      this.movePlayer(dt);
       // camera
       const f = this.camFollow || this.p; // attract mode can follow any character
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
@@ -890,7 +949,7 @@
       this.labels = [];
     }
 
-    pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; } }
+    pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
     removeObj(o) {
       if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
       this.objs = this.objs.filter(x => x !== o);
