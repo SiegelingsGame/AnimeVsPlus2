@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Balance simulator: runs AI-vs-AI battles for every stage and prints win rates.
- * Usage: node tools/simulate.js [levelBonus] [battlesPerStage]
+ * Usage: node tools/simulate.js [levelBonus] [battlesPerStage] [seed]
+ * With a seed, the whole run is reproducible: the same seed prints identical results every time.
  */
 const path = require('path');
 require(path.join(__dirname, '../js/data.js'));
@@ -9,6 +10,8 @@ require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/engine.js'));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 const bonus = +(process.argv[2] || 1), N = +(process.argv[3] || 50);
+const seed = E.seed(process.argv[4] !== undefined ? +process.argv[4] : undefined);
+console.log(`seed ${seed}`);
 const party = [
   { name: 'Hero', cls: 'FIGHTER', element: 'FIRE' },
   { name: 'Kaede', cls: 'SWORDSMAN', element: 'SWORD' },

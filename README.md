@@ -185,5 +185,5 @@ js/game.js        UI, progression and save system
 assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
 tools/build_assets.py, tools/asset_manifest.json  asset pipeline
 tools/build_vs_data.py  converts the PCGPROD_*.json database exports into js/vs_data.js
-tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles]
+tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles] [seed]
 ```

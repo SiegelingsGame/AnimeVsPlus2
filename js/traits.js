@@ -4,10 +4,10 @@
  *   battleStart, turnStart, focus, oppFocus, block, blitz, resolve, summon,
  *   attackAp (value = AP, return new AP), dmgOut / dmgIn (value = {dmg, el, crit, t|u}, return dmg),
  *   afterHit (value = {t, dealt, el}), miss (return true to turn a miss into a crit), death (return true to prevent).
+ * Randomness: use only H.rand / H.randInt / H.chance / H.pick (the engine's seedable RNG), never Math.random().
  */
 (function (root) {
   'use strict';
-  const pick = a => a[Math.floor(Math.random() * a.length)];
   const lvlScale = u => 1 + u.level / 12; // keeps flat numbers meaningful as fighters level up
 
   const TRAITS = {
@@ -21,7 +21,7 @@
     'League Of Legends': {
       name: 'Turret Shot · Pentakill',
       desc: 'On Focus, a turret shot hits a foe. On Resolve, Pentakill deals heavy damage scaled by focus count.',
-      focus(B, u, H) { const t = pick(H.foesOf(B, u)); if (!t) return; const d = H.dealRaw(B, u, t, (20 * u.tier + B.round * 6) * lvlScale(u), 'turret'); H.log(B, d ? `🏰 Turret Shot hits ${t.name} for ${H.fmt(d)}.` : `🏰 ${t.name} dodges Turret Shot.`, 'eff'); },
+      focus(B, u, H) { const t = H.pick(H.foesOf(B, u)); if (!t) return; const d = H.dealRaw(B, u, t, (20 * u.tier + B.round * 6) * lvlScale(u), 'turret'); H.log(B, d ? `🏰 Turret Shot hits ${t.name} for ${H.fmt(d)}.` : `🏰 ${t.name} dodges Turret Shot.`, 'eff'); },
       resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; const d = H.dealRaw(B, u, t, 40 * u.tier * Math.max(1, u.focusCount) * lvlScale(u), 'crit'); H.log(B, d ? `🏆 PENTAKILL! ${t.name} takes ${H.fmt(d)}.` : `🏆 ${t.name} dodges Pentakill.`, d ? 'crit' : 'eff'); },
     },
     'Pokemon': {
@@ -212,7 +212,7 @@
     CRYSTAL: (B, u, p) => { const s = Math.round(u.hp * p / 1000); u.hp = Math.max(1, u.hp - s); u.def += Math.round(s / 3); },
     GROWTH: (B, u, p) => { const g = Math.round(p / 5); u.atk += g; u.def += g; u.apBuff += g; },
     FEAR: (B, u, p, H) => { if ((u.tr.fearTicks = (u.tr.fearTicks || 0) + 1) > 6) return; const v = Math.round(Math.min(p, 60) / 4); for (const t of H.foesOf(B, u)) { t.atk = Math.max(25, t.atk - v); t.def = Math.max(25, t.def - v); } },
-    CONFUSE: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t && Math.random() < 0.1) { [t.atk, t.def] = [t.def, t.atk]; H.log(B, `😵 ${t.name} is confused by ${u.name}'s title!`); } },
+    CONFUSE: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t && H.chance(0.1)) { [t.atk, t.def] = [t.def, t.atk]; H.log(B, `😵 ${t.name} is confused by ${u.name}'s title!`); } },
     DESTRUCTION: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) { const v = Math.round(p * u.level / 4); t.maxHp = Math.max(1, t.maxHp - v); t.hp = Math.min(t.hp, t.maxHp); } },
     CREATION: (B, u, p, H) => { const v = Math.round(p * u.level / 4); u.maxHp += v; H.heal(B, u, v); },
     BLAST: (B, u, p, H) => { const t = H.foesOf(B, u)[0]; if (t) H.dealRaw(B, u, t, Math.min(p * B.round, 40 * u.level + 100), 'blast'); },
