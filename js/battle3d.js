@@ -1,7 +1,7 @@
 /* ANIME VS+ Adventure — full-screen 3D battle stadium with a cinematic camera.
  * Three.js (js/vendor/three.min.js, MIT). Pixel-art fighters are billboards in a real 3D arena, the scene is
  * rendered at low resolution and scaled up with nearest-neighbour for an HD-2D look.
- * A steady arena view blends to a cinematic angle for critical hits.
+ * Slow arena orbits and attack sweeps, with closer perspectives on critical hits.
  * Same interface as AVRender.BattleScene: new Battle3D(canvas, B, {biome, spriteFor, onPick}); consume();
  * setTargets(uids); setInsets({top, bottom, left, right}); destroy().
  */
@@ -83,12 +83,12 @@
       this.box.appendChild(this.ov); this.og = this.ov.getContext('2d');
       this.build();
       this.makeUnits();
-      this.defaultPose = { pos: V3(2.8, 6.6, 15.2), look: V3(0, 0.8, 0), fov: 42 };
-      this.pose = this.defaultPose;
-      this.criticalShot = null;
-      this.cinematic = 0;
-      this.speed = 1; this.busyUntil = 0;
+      // camera director state
+      this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
+      this.shots = []; this.shot = null; this.blendFrom = null; this.lastActor = null;
+      this.shake = 0; this.speed = 1; this.busyUntil = 0; this.shotHistory = [];
       this.vitals = R.battleVitals(B);
+      this.play(this.orbitShot());
       // input
       this.ray = new THREE.Raycaster();
       this._click = e => { const u = this.pickAt(e); if (u && this.o.onPick) this.o.onPick(u); };
@@ -241,11 +241,10 @@
       const cx = (i.left + (W - i.right)) / 2, cy = (i.top + (H - i.bottom)) / 2;
       this.camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
       this.camera.updateProjectionMatrix();
-      // Pull back on phones so the outside fighters stay in the frame.
+      // Leave room for both teams on portrait screens.
       const aspect = W / H;
       this.fovBoost = aspect < 0.9 ? 1.45 : aspect < 1.3 ? 1.15 : 1;
-      const { pos, look } = this.defaultPose;
-      pos.set(2.8, 6.6, 15.2).sub(look).multiplyScalar(Math.max(1, 0.76 / aspect)).add(look);
+      this.portraitPullback = Math.max(1, 0.76 / aspect);
     }
     pickAt(e) {
       const r = this.canvas.getBoundingClientRect();
@@ -260,10 +259,51 @@
     U(uid) { return this.units.get(uid); }
     chest(uid) { const x = this.U(uid); return x ? x.g.position.clone().add(V3(0, x.size * 0.5, 0)) : V3(0, 1, 0); }
     teamCenter(side) { const l = [...this.units.values()].filter(x => x.u.side === side && !x.u.dead); if (!l.length) return V3(0, 0.8, 0); const c = V3(0, 0, 0); l.forEach(x => c.add(x.home)); return c.multiplyScalar(1 / l.length).add(V3(0, 0.8, 0)); }
+    /** Queue a shot and blend to it when its animation starts. */
+    play(shot, at) { shot.t0 = at || performance.now(); this.shots.push(shot); this.shots.sort((a, b) => a.t0 - b.t0); }
+    orbitShot() {
+      return { name: 'orbit', dur: 12000, fn: (k, t) => {
+        const angle = Math.PI / 2 + 0.42 * Math.sin(t / 2300);
+        return { pos: V3(Math.cos(angle) * 15.5, 6.8, Math.sin(angle) * 15.5), look: V3(0, 0.8, 0), fov: 42 };
+      } };
+    }
+    focusShot(uid, dur = 1300) {
+      const unit = this.U(uid), c = this.chest(uid);
+      const direction = unit.u.side === 'party' ? 1 : -1;
+      return { name: 'focus', uid, dur, fn: k => ({
+        pos: c.clone().add(V3(direction * (-3 + ease(k)), 3.2, 9.5)),
+        look: c.clone().add(V3(direction * 0.7, 0, 0)),
+        fov: 41,
+      }) };
+    }
+    turnShot(uid, dur = 5200) {
+      const unit = this.U(uid), c = this.chest(uid);
+      const foe = this.teamCenter(unit.u.side === 'party' ? 'enemy' : 'party');
+      const direction = unit.u.side === 'party' ? 1 : -1;
+      const look = c.clone().lerp(foe, 0.45);
+      return { name: 'turn', uid, dur, fn: k => ({
+        pos: look.clone().add(V3(direction * (-3 + ease(k)), 5.5, 14)),
+        look, fov: 42,
+      }) };
+    }
+    attackShot(a, b, dur) {
+      const actor = this.chest(a), target = this.chest(b), center = actor.clone().lerp(target, 0.5);
+      const direction = target.clone().sub(actor).setY(0).normalize();
+      const side = V3(-direction.z, 0, direction.x);
+      if (side.z < 0) side.negate();
+      const distance = actor.distanceTo(target) * 0.65 + 9;
+      return { name: 'attack', dur, fn: k => {
+        const sweep = ease(clamp((k - 0.22) / 0.68, 0, 1));
+        return {
+          pos: center.clone().addScaledVector(side, distance - sweep * 1.2).addScaledVector(direction, -1.2 + sweep * 2.4).add(V3(0, 4.1, 0)),
+          look: center.clone().addScaledVector(direction, sweep * 0.55),
+          fov: 42,
+        };
+      } };
+    }
     behindShot(a, b, dur) {
-      const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize();
+      const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize(), side = Math.random() < 0.5 ? -1 : 1;
       const p = V3(-d.z, 0, d.x);
-      const side = p.z < 0 ? -1 : 1;
       return { name: 'behind', dur, fn: k => ({
         pos: A.clone().addScaledVector(d, -4.8 + k * 1.1).addScaledVector(p, side * 1.8).add(V3(0, 1.5, 0)),
         look: A.clone().lerp(Bc, 0.7 + k * 0.15), fov: 40,
@@ -280,32 +320,63 @@
     projectileShot(a, b, travel) {
       const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize(), p = V3(-d.z, 0, d.x);
       if (p.z < 0) p.negate();
-      const dur = travel + 260;
-      return { name: 'projectile', dur, fn: k => {
-        const progress = clamp(k * dur / travel, 0, 1);
-        const orb = A.clone().lerp(Bc, progress).add(V3(0, Math.sin(Math.PI * progress) * 1.2, 0));
+      const dur = travel + 180;
+      return { name: 'projectile', dur, fn: (_, t) => {
+        const k = clamp(t / travel, 0, 1);
+        const orb = A.clone().lerp(Bc, k).add(V3(0, Math.sin(Math.PI * k) * 1.2, 0));
         return { pos: orb.clone().addScaledVector(d, -2.2).addScaledVector(p, 2.4).add(V3(0, 1.1, 0)), look: orb.clone().addScaledVector(d, 1.8), fov: 48 };
       } };
     }
-    playCritical(shot, start) {
-      this.criticalShot = { ...shot, start };
-      this.busyUntil = Math.max(this.busyUntil, start + shot.dur + 400);
-    }
     direct(now) {
-      const shot = this.criticalShot, home = this.defaultPose;
-      this.pose = home;
-      this.cinematic = 0;
-      if (!shot || now < shot.start) return;
-      const elapsed = now - shot.start;
-      if (elapsed >= shot.dur + 400) { this.criticalShot = null; return; }
-      const weight = ease(Math.min(1, elapsed / 260, (shot.dur + 400 - elapsed) / 400));
-      const angle = shot.fn(Math.min(1, elapsed / shot.dur));
-      this.pose = {
-        pos: home.pos.clone().lerp(angle.pos, weight),
-        look: home.look.clone().lerp(angle.look, weight),
-        fov: lerp(home.fov, angle.fov, weight),
+      // new turn → over-the-shoulder shot of the fighter whose turn it is (unless an action is playing)
+      const cur = this.B.current;
+      if (cur && cur !== this.lastActor && !this.B.over) {
+        this.lastActor = cur;
+        const idleNow = !this.shot || ['orbit', 'focus', 'turn'].includes(this.shot.name);
+        this.shots = this.shots.filter(s => s.name !== 'orbit' && s.name !== 'focus' && s.name !== 'turn');
+        // after any action shots that are still playing or queued
+        let at = now + 200;
+        if (!idleNow) at = Math.max(at, this.shot.t0 + this.shot.dur);
+        for (const s of this.shots) at = Math.max(at, s.t0 + s.dur);
+        this.play(this.turnShot(cur), at);
+      }
+      if (!this.shots.length && (!this.shot || now >= this.shot.t0 + this.shot.dur)) {
+        this.play(this.orbitShot(), now);
+      }
+      // Blend every change of viewpoint so the action stays spatially legible.
+      while (this.shots.length && this.shots[0].t0 <= now) {
+        const next = this.shots.shift();
+        if (this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.blendMs || (next.name === 'orbit' || next.name === 'turn' ? 700 : 480) };
+        else this.blendFrom = null;
+        this.shot = next;
+        this.shotHistory.push(next.name); if (this.shotHistory.length > 12) this.shotHistory.shift();
+      }
+      return this.direct2(now);
+    }
+    direct2(now) {
+      if (!this.shot) return;
+      const sh = this.shot, t = clamp(now - sh.t0, 0, sh.dur), k = t / sh.dur;
+      let p = sh.fn(k, t);
+      if (this.blendFrom) {
+        const bk = clamp((now - this.blendFrom.t0) / this.blendFrom.dur, 0, 1), e = ease(bk);
+        p = this.sweepPose(this.blendFrom, p, e);
+        if (bk >= 1) this.blendFrom = null;
+      }
+      this.pose = p;
+    }
+
+    sweepPose(from, to, progress) {
+      // Sweep around the focus instead of cutting across the fighters on a large angle change.
+      const a = from.pos.clone().sub(from.look), b = to.pos.clone().sub(to.look);
+      const start = Math.atan2(a.z, a.x), end = Math.atan2(b.z, b.x);
+      const delta = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+      const angle = start + delta * progress;
+      const radius = lerp(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), progress);
+      const look = from.look.clone().lerp(to.look, progress);
+      return {
+        pos: look.clone().add(V3(Math.cos(angle) * radius, lerp(a.y, b.y, progress), Math.sin(angle) * radius)),
+        look, fov: lerp(from.fov, to.fov, progress),
       };
-      this.cinematic = weight;
     }
 
     // ------------------------------------------------------------ battle events → animation, camera, sound
@@ -342,7 +413,7 @@
           const crit = result.has('crit'), miss = result.has('miss');
           const defended = ['immune', 'barrier', 'shield', 'repel'].find(kind => result.has(kind));
           const resisted = result.has('resist');
-          const lead = big ? 480 : 160;
+          const lead = big ? 480 : 320;
           const dur = this.attackDuration(A, a.type);
           const start = windup + lead;
           this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target });
@@ -357,11 +428,13 @@
           else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
           else this.motion.set(a.target, { kind: resisted ? 'resist' : 'hit', t0: hit, dur: resisted ? 480 : 380 });
           if (crit) {
-            if (!melee) this.playCritical(this.projectileShot(a.actor, a.target, hit - projStart), projStart);
-            else if (big) this.playCritical(this.povShot(a.actor, a.target, 650, true), hit);
-            else this.playCritical(this.behindShot(a.actor, a.target, hit - start + 350), start);
+            this.play(this.behindShot(a.actor, a.target, (melee ? hit : projStart) - windup), windup);
+            if (melee) this.play(this.povShot(a.actor, a.target, 950, true), hit);
+            else this.play(this.projectileShot(a.actor, a.target, hit - projStart), projStart);
+          } else {
+            this.play(this.attackShot(a.actor, a.target, hit - windup + 820), windup);
           }
-          this.busyUntil = Math.max(this.busyUntil, hit + (big ? 1000 : 820));
+          this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
           sfx(melee ? 'swing' : 'cast', hold + lead);
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
@@ -369,6 +442,7 @@
           this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
           if (!self && T) this.motion.set(a.target, { kind: 'hit', t0: now + 260, dur: 240 });
           impactAt = Math.max(impactAt, now + 260);
+          this.play(this.focusShot(a.target && !self ? a.target : a.actor, 1300), now);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 700, color: '#c48bff' });
@@ -378,21 +452,22 @@
             this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
             this.addFx({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: a.target, t0: hit, dur: 420, size: 1.6 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
-            if (outcomes.get(a.target)?.has('crit')) this.playCritical(this.projectileShot(a.actor, a.target, 320), windup + 160);
+            if (outcomes.get(a.target)?.has('crit')) this.play(this.projectileShot(a.actor, a.target, 320), windup + 160);
+            else this.play(this.attackShot(a.actor, a.target, hit - windup + 680), windup);
             this.busyUntil = Math.max(this.busyUntil, hit + 700);
-          } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); }
+          } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); this.play(this.focusShot(a.actor, 1200), now); }
           sfx('summon');
         } else if (a.type === 'block') {
           this.motion.set(a.actor, { kind: 'guard', t0: now, dur: 850 });
           this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 }); sfx('block');
         } else if (a.type === 'blitz') {
           this.motion.set(a.actor, { kind: 'shake', t0: now, dur: 450 });
-          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); sfx('blitz');
+          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); this.play(this.focusShot(a.actor, 1200), now); sfx('blitz');
         } else if (a.type === 'resolve') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 1000, color: '#ffd36b' });
           this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 900, size: 1.4 });
-          sfx('resolve');
+          this.play(this.focusShot(a.actor, 1500), now); sfx('resolve');
         } else if (a.type === 'focus') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
@@ -445,7 +520,7 @@
       this.direct(now);
       // camera pose + shake
       const cam = this.camera, p = this.pose;
-      cam.position.copy(p.pos);
+      cam.position.copy(p.pos).lerp(p.look, 1 - this.portraitPullback);
       if (this.shakeAt && now >= this.shakeAt && now < this.shakeAt + 320) { const a = 0.12 * (1 - (now - this.shakeAt) / 320); cam.position.add(V3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a)); }
       cam.fov = p.fov * (this.fovBoost || 1); cam.updateProjectionMatrix();
       cam.lookAt(p.look);
@@ -500,7 +575,7 @@
       const mode = (flip ? 'f' : '') + (flash ? 'w' : '');
       if (mode !== x.mode) { x.spr.material.map = spriteTex(x.key, mode); x.mode = mode; }
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));
-      const crowd = clamp((camD - 2.2) / 2.2, 0.12, 1);
+      const crowd = this.shot && this.shot.uid === u.uid ? 1 : clamp((camD - 2.2) / 2.2, 0.12, 1);
       x.spr.material.opacity = alpha * (dead ? 0.5 : 1) * crowd;
       // selection rings: gold = current turn, cyan pulse = valid target
       const cur = this.B.current === u.uid && !this.B.over, tg = this.targetable.has(u.uid);
@@ -582,7 +657,9 @@
       }
       for (const f of this.fx) if (f.kind === 'flash' && now >= f.t0) { g.fillStyle = `rgba(255,255,255,${0.45 * (1 - (now - f.t0) / f.dur)})`; g.fillRect(0, 0, W, H); }
       // letterbox bars during cinematic close-ups
-      if (this.cinematic > 0.01) { const bh = H * 0.06 * this.cinematic; g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
+      const cine = this.shot && ['behind', 'projectile', 'defender-pov', 'attacker-pov'].includes(this.shot.name);
+      this.bars = lerp(this.bars || 0, cine ? 1 : 0, 0.12);
+      if (this.bars > 0.01) { const bh = H * 0.06 * this.bars; g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
     }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);

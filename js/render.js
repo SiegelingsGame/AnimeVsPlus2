@@ -242,6 +242,7 @@
       this.vitals = battleVitals(B);
       this.targetable = new Set();
       this.t0 = performance.now(); this.last = this.t0;
+      this.cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, until: 0, shake: 0 };
       const rnd = mulberry(hashStr(this.biome + 'arena'));
       const occupied = new Set([...PARTY_SLOTS, ...ENEMY_SLOTS].flatMap(([x, y]) => [[Math.floor(x), Math.floor(y)], [Math.ceil(x), Math.ceil(y)], [Math.round(x), Math.round(y)]]).map(([x, y]) => x + ',' + y));
       this.floor = [];
@@ -290,7 +291,7 @@
       // Rest the camera on the fighters (not the box centre) so they stay in the middle of the view.
       const ys = [...this.pos.values()].map(p => p.y);
       this.homeY = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 - 20 : H / 2;
-      Object.assign(this.S.cam, { x: W / 2, y: this.homeY, z: this.baseZoom() });
+      this.cam.x = this.cam.tx = W / 2; this.cam.y = this.cam.ty = this.homeY; this.cam.z = this.cam.tz = this.baseZoom();
     }
     /** Narrow (portrait) boxes zoom in a little so fighters stay big. */
     baseZoom() { const a = this.S.w / this.S.h; return a < 0.95 ? 1.32 : a < 1.25 ? 1.15 : 1; }
@@ -312,6 +313,11 @@
         if (p.x >= l && p.x <= r && p.y >= top && p.y <= s.y + 4) { const d = Math.abs(p.x - s.x); if (d < bd) { bd = d; best = u.uid; } }
       }
       return best;
+    }
+    /** Point the camera at a spot for a while (attack close-ups). */
+    focusCam(a, b, zoom, ms, start = performance.now()) {
+      const mx = b ? (a.x + b.x) / 2 : a.x, my = (b ? (a.y + b.y) / 2 : a.y) - 18;
+      this.cam.next = { start, tx: mx, ty: my, tz: this.baseZoom() * zoom, until: start + ms };
     }
     setSpeed(speed) { this.speed = speed || 1; }
     remainingActionMs() { return Math.max(0, this.busyUntil - performance.now()); }
@@ -352,7 +358,9 @@
           if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
           if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
           this.motion.set(a.target, { kind: miss ? 'dodge' : defended || B.units.find(u => u.uid === a.target)?.blocking ? 'guard' : resisted ? 'resist' : 'hit', t0: hit - (miss ? 100 : 0), dur: 480 });
+          this.focusCam(actor, tgt, result.has('crit') ? 1.22 : 1.08, dur + 800, start);
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
+          if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
           sfx(melee ? 'swing' : 'cast', hold);
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
@@ -361,6 +369,7 @@
           this.fx.push({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at, t0: now + 200, dur: 700, scale: 1.5 });
           if (!self) this.motion.set(a.target, { kind: 'hit', t0: now + 250, dur: 220 });
           impactAt = Math.max(impactAt, now + 250);
+          this.focusCam(actor, at === actor ? null : at, 1.15, 700);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now, dur: 600 });
@@ -383,7 +392,7 @@
           this.fx.push({ kind: 'aura', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'pillar', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 800, scale: 2 });
-          sfx('resolve');
+          this.focusCam(actor, null, 1.35, 1100); sfx('resolve');
         } else if (a.type === 'focus') {
           this.fx.push({ kind: 'aura', color: a.blitz ? '#ff8f5a' : '#3be8ff', at: actor, t0: now, dur: 700 }); sfx('focus');
         } else if (a.type === 'ko') {
@@ -404,7 +413,7 @@
         this.pops.push({ x: p.x + (n % 2 ? 8 : -6), y: p.y - 16 * this.scaleOf(u) - 4 - n * 7, text: label, color, size: e.kind === 'crit' ? 11 : 8, t0: impactAt + n * 90, dur: 1100 });
         const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel', 'resist'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
         if (s && (!snd || s === 'crit')) snd = s;
-        if (e.kind === 'crit') this.shakeAt = impactAt;
+        if (e.kind === 'crit') this.cam.shakeAt = impactAt;
       }
       if (snd) sfx(snd, impactAt - now);
       if (announced) { this.beforeImpact = this.vitals; this.revealAt = impactAt; }
@@ -421,9 +430,15 @@
       this._raf = requestAnimationFrame(() => this.loop());
     }
     update(now, dt) {
+      const c = this.cam;
+      if (c.next && now >= c.next.start) { Object.assign(c, c.next); c.next = null; }
+      if (now > c.until) { c.tx = this.S.w / 2; c.ty = this.homeY; c.tz = this.baseZoom(); }
+      const k = Math.min(1, dt * 3.2);
+      c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;
       let sx = 0, sy = 0;
-      if (now >= this.shakeAt && now < this.shakeAt + 260) { const a = 2.5 * (1 - (now - this.shakeAt) / 260); sx = (Math.random() - 0.5) * a * 2; sy = (Math.random() - 0.5) * a * 2; }
-      this.S.cam.x = this.S.w / 2 + sx; this.S.cam.y = this.homeY + sy;
+      if (c.shakeAt && now >= c.shakeAt && now < c.shakeAt + 260) { const a = 2.5 * (1 - (now - c.shakeAt) / 260); sx = (Math.random() - 0.5) * a * 2; sy = (Math.random() - 0.5) * a * 2; }
+      const sway = Math.sin((now - this.t0) / 2600) * 1.5;
+      this.S.cam.x = c.x + sx + sway; this.S.cam.y = c.y + sy; this.S.cam.z = c.z;
       // drifting particles (leaves, embers, snow, sparks)
       const [col, kind] = PARTICLES[this.biome] || PARTICLES.outskirts;
       if (this.parts.length < 28 && Math.random() < dt * 14) this.parts.push({ x: Math.random() * this.S.w, y: kind === 'ember' ? this.S.h : -4, vx: (Math.random() - 0.3) * 10, vy: kind === 'ember' ? -(8 + Math.random() * 10) : 6 + Math.random() * 10, ph: Math.random() * 6, col, kind });

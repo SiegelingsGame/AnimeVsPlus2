@@ -47,7 +47,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **Arena:** a floating 13×13 stadium of pixel-textured blocks, with a cliff base and floating rocks.
 - **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
-- **Camera:** a steady angled view frames both teams. Critical hits blend into one cinematic shot from behind the attacker, from the defender’s perspective, or along a projectile’s path, then return to the arena view.
+- **Camera director:** slow arena orbits and a wide sweep that follows regular attacks through impact. Critical hits can follow a projectile or move from behind the attacker to the defender’s perspective. Transitions ease around the fighters and close-ups use letterbox bars.
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 
