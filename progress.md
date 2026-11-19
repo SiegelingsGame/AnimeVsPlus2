@@ -17,3 +17,4 @@ Original prompt: Lets make a quick update, make the movement more fluid, its cel
 - Added a cyan mesh Barrier, a forward-facing gold Shield, and a purple Parry aura in both battle renderers. Verified shield orientation for both teams and that the effects disappear at impact when their last charge or shield HP is spent.
 - Regular attacks now play under the rotating 3D battle camera, while critical attacks queue cinematic shots. Fighter cards open combat details and focus the camera, and hover briefly focuses a fighter.
 - Expanded the adventure 3D view to the overworld, caves and interiors, with a card-flip transition and an instant reduced-motion option. Checked the view switch, position preservation, click-to-walk and all four map types in Chromium.
+- Added a shared battle intro that shows the encounter title before diagonal panels reveal the arena. Verified wild and story entries, the turn-zero hold, and the static reduced-motion version in Chromium.

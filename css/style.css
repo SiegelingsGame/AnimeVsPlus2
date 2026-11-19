@@ -401,6 +401,35 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .battle-inspect .inspect-content > div { padding: 2px 0; }
 .battle.full .console { pointer-events: auto; position: relative; background: linear-gradient(rgba(6,8,22,.55), rgba(6,8,22,.92) 40%); border-top: 1px solid rgba(255,255,255,.08); }
 .battle.full .log { background: rgba(10,12,28,.6); height: 96px; }
+.battle-entry {
+  --entry-accent: var(--accent2);
+  --entry-glow: #14394a;
+  --entry-time: 1100ms;
+  position: absolute; inset: 0; z-index: 4; display: grid; place-items: center;
+  isolation: isolate; overflow: hidden; text-align: center;
+  animation: battle-entry-fade var(--entry-time) linear both;
+}
+.battle-entry.boss-entry { --entry-accent: var(--gold); --entry-glow: #48263d; }
+.battle-entry::before, .battle-entry::after {
+  content: ''; position: absolute; inset: -2px; z-index: -1;
+  background: repeating-linear-gradient(145deg, #fff0 0 38px, #ffffff08 39px 40px), radial-gradient(ellipse at 50% 65%, var(--entry-glow), #090b18 72%);
+  animation-duration: var(--entry-time); animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(.55,.04,.26,1);
+}
+.battle-entry::before { clip-path: polygon(0 0, 100% 0, 100% 29%, 0 72%); animation-name: battle-entry-upper; }
+.battle-entry::after { clip-path: polygon(0 71%, 100% 28%, 100% 100%, 0 100%); animation-name: battle-entry-lower; }
+.battle-entry-copy { max-width: min(90vw, 800px); padding: 14px 22px; border-block: 1px solid var(--entry-accent); background: #0b101de8; box-shadow: 0 8px 36px #0009; animation: battle-entry-copy var(--entry-time) both; }
+.battle-entry-kicker { color: var(--entry-accent); font-size: clamp(13px, 2vw, 18px); letter-spacing: .21em; font-weight: 800; text-transform: uppercase; }
+.battle-entry h2 { margin: 4px 0 0; font-size: clamp(27px, 6vw, 68px); line-height: 1.05; overflow-wrap: anywhere; }
+@keyframes battle-entry-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes battle-entry-upper { 0%, 52% { transform: translate(0, 0); } 100% { transform: translate(-12%, -90%); } }
+@keyframes battle-entry-lower { 0%, 52% { transform: translate(0, 0); } 100% { transform: translate(12%, 90%); } }
+@keyframes battle-entry-copy { 0% { transform: translateY(8px) scale(.97); opacity: 0; } 14%, 65% { transform: none; opacity: 1; } 94%, 100% { transform: translateY(-6px); opacity: 0; } }
+@keyframes battle-entry-static { from, to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .battle-entry { animation: battle-entry-static 240ms linear both; }
+  .battle-entry::before, .battle-entry::after, .battle-entry-copy { animation: none; }
+}
 @media (max-width: 760px) {
   .battle.full .field.ov { padding: 4px 4px; }
   .battle.full .field.ov .side { flex-wrap: nowrap; gap: 3px; }

@@ -572,10 +572,9 @@
     }
     encounter() {
       this.paused = true;
-      this.flash = { t0: this.t, dur: 650 };
-      if (root.AVAudio) root.AVAudio.sfx('encounter');
       this.o.onMove(this.state());
-      setTimeout(() => this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0), 650);
+      // Enter after the current movement frame has finished drawing the world.
+      setTimeout(() => { if (!this._dead) this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0); }, 0);
     }
     update(dt) {
       this.t += dt;
@@ -731,12 +730,6 @@
       if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E); spr(g, pa.key, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left', alpha: 0.32 }); }
       this.drawParticles(g);
       this.drawLighting(g);
-      // flash for encounters
-      if (this.flash) {
-        const k = (this.t - this.flash.t0) / this.flash.dur;
-        if (k < 1) { g.fillStyle = `rgba(255,255,255,${Math.abs(Math.sin(k * Math.PI * 3)) * 0.8})`; g.fillRect(0, 0, VW, VH); }
-        else this.flash = null;
-      }
       this.present();
       this.drawMinimap();
     }

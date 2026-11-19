@@ -1064,10 +1064,22 @@
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false };
+    BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
     renderBattle();
-    BT.timer = setTimeout(loop, actionDelay(700));
+    AU.sfx('encounter');
+    const battle = BT, entry = document.querySelector('.battle-entry');
+    const ready = () => {
+      if (BT !== battle || !battle.entering) return;
+      clearTimeout(battle.timer);
+      battle.entering = false;
+      entry.remove();
+      document.querySelector('.battle .hud').inert = false;
+      renderBattle();
+      battle.timer = setTimeout(loop, actionDelay(350));
+    };
+    entry.addEventListener('animationend', e => { if (!e.pseudoElement && e.target === entry) ready(); });
+    battle.timer = setTimeout(ready, 1500);
   }
 
   const delay = ms => ms / (S.settings.speed || 1);
@@ -1203,7 +1215,8 @@
 
   function actionsHtml(B) {
     const u = E.byUid(B, B.current);
-    if (!u || B.over) return '<div class="turnlabel">Battle over.</div>';
+    if (B.over) return '<div class="turnlabel">Battle over.</div>';
+    if (!u) return '<div class="turnlabel">Battle starting…</div>';
     if (u.side === 'enemy' || !BT.waiting) return `<div class="turnlabel"><b>${esc(u.name)}</b> is acting…</div>`;
     const list = E.actionList(B, u);
     const btn = a => {
@@ -1272,7 +1285,7 @@
     const biome = BT.spec ? (BT.spec.biome === 'cave' ? 'cave' : D.REGIONS[BT.spec.ri].id) : 'outskirts';
     $app.innerHTML = `<div class="battle full">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
-      <div class="hud">
+      <div class="hud" inert>
       <div class="topbar">
         <span class="brand">${esc(BT.enc.title)}</span>
         <span class="tag" id="roundtag"></span>
@@ -1296,6 +1309,9 @@
           <div class="log" id="log"></div>
         </div>
       </div>
+      </div>
+      <div class="battle-entry${BT.enc.boss ? ' boss-entry' : ''}" role="status">
+        <div class="battle-entry-copy"><div class="battle-entry-kicker">${BT.enc.boss ? 'Boss battle' : 'Battle start'}</div><h2>${esc(BT.enc.title)}</h2></div>
       </div>
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
@@ -1345,7 +1361,7 @@
     if (!BT || !document.getElementById('arena')) return;
     const B = BT.B;
     BT.scene.setSpeed?.(S.settings.speed);
-    const impact = BT.scene.consume();
+    const impact = BT.entering ? null : BT.scene.consume();
     if (impact != null) {
       const battle = BT;
       battle.readoutsAt = impact;
