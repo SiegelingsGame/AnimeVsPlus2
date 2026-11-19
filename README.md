@@ -104,7 +104,7 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
   - 🏢🌆🌃 city blocks become towers along sidewalks; some have doors.
   - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
 - Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
-- The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. Wild encounters can trigger after ten steps on risky terrain, with tall grass carrying a higher chance.
+- The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
 
 The areas are stitched together using the original north/south/east/west and door connections:

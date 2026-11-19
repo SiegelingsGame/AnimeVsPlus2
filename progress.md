@@ -21,3 +21,4 @@ Original prompt: Lets make a quick update, make the movement more fluid, its cel
 - Added an overworld HUD warning for nearby playable story battles, undefeated rivals, and wild encounters up to three steps away on the current terrain. The indicator reads the same upcoming rolls that movement uses.
 - Reduced overworld wild encounters by giving the player ten eligible steps before rolling and lowering grass and tall grass rates to 2.5% and 6.5% per eligible step.
 - Replaced the visible overworld warning badge with a pulsing party aura in 2D and 3D. The aura progresses from white to yellow to red and stays steady with reduced motion.
+- Wild overworld encounters now show the red aura for four seconds before battle and cancel when the party reaches safe terrain. Verified the countdown boundary and road cancellation in Chromium.

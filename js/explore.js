@@ -102,6 +102,7 @@
   const TOWN_PROMPT_RADIUS = 2.5;
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = 10, WILD_WARNING_STEPS = 3;
+  const WILD_RED_MS = 4000;
   const wildChance = tile => tile === K.TALL ? 0.065 : tile === K.GROUND ? 0.025 : 0;
   const WARNING_AURA = {
     1: { color: '#f5f6ff', period: 1200 },
@@ -233,6 +234,7 @@
     load(id, x, y, dir, initial, dismissedTown = null) {
       const m = W.getMap(id);
       this.map = m;
+      this.wildWarningMs = 0;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
       this.objs = m.objs.filter(ob => !(ob.uid && this.o.isGone && this.o.isGone(ob.uid)));
       this.rivalSites = m.kind === 'world' ? this.objs.filter(ob => ob.rival) : [];
@@ -342,6 +344,9 @@
     }
 
     battleWarning() {
+      if (this.wildWarningMs > 0) {
+        return { level: 3, title: 'Wild battle imminent', detail: 'Battle starts in four seconds if you stay on risky terrain' };
+      }
       const { x, y } = this.p;
       const tile = this.tile(x, y), chance = wildChance(tile);
       if (chance) {
@@ -349,7 +354,7 @@
         const roll = this.wildRolls.findIndex(value => value < chance);
         const steps = Math.max(0, WILD_GRACE_STEPS - this.stepsSince) + roll + 1;
         if (roll >= 0 && steps <= WILD_WARNING_STEPS) {
-          return { level: 4 - steps, title: 'Wild battle close', detail: `${steps === 1 ? 'Next step' : `In ${steps} steps`} on this terrain` };
+          return { level: steps === 3 ? 1 : 2, title: 'Wild battle close', detail: `Red warning starts ${steps === 1 ? 'next step' : `in ${steps} steps`} on this terrain` };
         }
       }
       let closest = BATTLE_WARNING_RADIUS + 1, warning = null;
@@ -616,22 +621,28 @@
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
         if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(r >= 4 ? 'abyss' : 'field'); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const chance = wildChance(this.tile(this.p.x, this.p.y));
-        if (chance && ++this.stepsSince > WILD_GRACE_STEPS) {
+        if (!chance) this.wildWarningMs = 0;
+        else if (!this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
           const roll = this.wildRolls.shift();
           this.wildRolls.push(Math.random());
-          if (roll < chance) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; }
+          if (roll < chance) { this.stepsSince = 0; this.wildWarningMs = WILD_RED_MS; }
         }
       }
       this.o.onMove(this.state());
     }
     encounter() {
       this.paused = true;
+      this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 };
       this.o.onMove(this.state());
       // Enter after the current movement frame has finished drawing the world.
       setTimeout(() => { if (!this._dead) this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0); }, 0);
     }
     update(dt) {
       this.t += dt;
+      if (this.wildWarningMs > 0 && !this.paused && !this.dialog && !this.switchingView) {
+        this.wildWarningMs = Math.max(0, this.wildWarningMs - dt);
+        if (!this.wildWarningMs) this.encounter();
+      }
       this.tickDialog(dt);
       // NPC wander
       const now = performance.now();
