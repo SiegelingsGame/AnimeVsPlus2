@@ -30,7 +30,7 @@
   function makeMap(id, w, h, opt = {}) {
     return {
       id, w, h, tiles: new Uint8Array(w * h), height: new Int8Array(w * h), variant: new Uint8Array(w * h),
-      objs: [], npcs: [], buildings: [], warps: {}, triggers: {}, outdoor: opt.outdoor !== false,
+      objs: [], npcs: [], buildings: [], ladders: [], warps: {}, triggers: {}, outdoor: opt.outdoor !== false,
       biome: opt.biome || 'outskirts', biomeAt: null, name: opt.name || '', kind: opt.kind || 'world', theme: opt.theme || null,
       encounters: !!opt.encounters, spawn: { x: 1, y: 1 },
     };
@@ -40,6 +40,9 @@
   const get = (m, x, y) => (inb(m, x, y) ? m.tiles[idx(m, x, y)] : K.VOID);
   const set = (m, x, y, k) => { if (inb(m, x, y)) m.tiles[idx(m, x, y)] = k; };
   const key = (x, y) => `${x},${y}`;
+  function ladder(m, x, y, name, to, tx, ty, dir, climb, discovery = null) {
+    m.ladders.push({ x, y, name, climb, discovery, warp: { to, x: tx, y: ty, dir, ladder: climb } });
+  }
 
   // ==========================================================================
   //  Towns (names, flavour, NPC lines)
@@ -121,6 +124,24 @@
     frozen_lake:     { col: 3, row: 3, region: 2, biome: 'frost' },
     eerie_graveyard: { col: 2, row: 4, region: 4, biome: 'abyss' },
     cemetery_of_ash: { col: 2, row: 5, region: 4, biome: 'abyss' },
+    copperleaf:      { col: 0, row: 0, region: 1, biome: 'ember' },
+    aurora_flats:    { col: 4, row: 0, region: 2, biome: 'frost' },
+    tideglass_isle:  { col: 0, row: 5, region: 1, biome: 'outskirts' },
+    cinderfen:       { col: 4, row: 5, region: 4, biome: 'abyss' },
+  };
+  const FRONTIERS = {
+    copperleaf: { name: 'Copperleaf Highlands', ground: '🟨', from: ['ancient_ruins', 2, 2], entry: [8, 8], grid: [
+      '^^^^^^^^^^^', '^^..^......', '^.t...t....', '^..^.o.....', '...^^..t...', '..t...^....', '........t..', '.^...^.....', '...$...t...', '^^..t.....^', '^^^^^^^^^^^',
+    ] },
+    aurora_flats: { name: 'Aurora Flats', ground: '⬜', from: ['north_pole', 2, 8], entry: [8, 2], grid: [
+      '^^^^~^^^^^^', '^...~~~...^', '^...~~~.*.^', '^.t..~....^', '^....=....^', '^....=..t.^', '^....~....^', '^.$.~~~...^', '^....~....^', '^..t......^', '^^^^^^^^^^^',
+    ] },
+    tideglass_isle: { name: 'Tideglass Isle', ground: '🟩', ferry: true, from: ['oasis', 5, 4], entry: [1, 5], grid: [
+      '~~~~~~~~~~~', '~~~~===~~~~', '~~~.....~~~', '~~.t..t..~~', '~~.....$..~', '~..t......~', '~...^..t..~', '~~.....*..~', '~~~......~~', '~~~~...~~~~', '~~~~~~~~~~~',
+    ] },
+    cinderfen: { name: 'Cinderfen Marsh', ground: '🟫', from: ['cemetery_of_ash', 8, 9], entry: [3, 2], grid: [
+      '~~~~^^^~~~~', '~~..t...~~~', '~..~~~....~', '~..~...t..~', '~..=..~~..~', '~..=.$~~..~', '~..~..=...~', '~.t~~~....~', '~.........~', '~~.t...*.~~', '~~~~~~~~~~~',
+    ] },
   };
   // Connections from the Discord map graph (north/south/east/west exits). `lock` = region that must be cleared.
   const LINKS = [
@@ -181,6 +202,11 @@
 
   function gridOf(areaKey) {
     const AM = root.AVAdventureMaps;
+    const frontier = FRONTIERS[areaKey];
+    if (frontier) {
+      const legend = { '.': frontier.ground, '^': '🏔️', '~': '🟦', '=': '🌉', t: '🌲', o: '🪨', '*': '💎', '$': '🎁' };
+      return { name: frontier.name, grid: frontier.grid.map(row => Array.from(row, c => legend[c])) };
+    }
     if (areaKey === 'city') {
       const h = new Date().getHours();
       const variant = h >= 5 && h < 12 ? 'concrete_jungle_am' : h >= 12 && h < 19 ? 'concrete_jungle' : 'concrete_jungle_pm';
@@ -435,14 +461,14 @@
   }
 
   /** Make sure every important target is reachable from the spawn (carving through scenery if needed). */
-  function ensureReachable(m, spawn, targets, forbidden) {
+  function ensureReachable(m, spawn, targets, forbidden, entrances = []) {
     const W = m.w, N = W * m.h;
     const blockObj = () => { const s2 = new Uint8Array(N); for (const o of m.objs) if (o.block) s2[o.y * W + o.x] = 1; return s2; };
     let ob = blockObj();
     const pass = i => (!BLOCKING.has(m.tiles[i]) || m.tiles[i] === K.GATE) && !m.bmask[i] && !ob[i];
     const reach = new Uint8Array(N);
     const flood = starts => { const q = starts.slice(); for (const s2 of starts) reach[s2] = 1; while (q.length) { const i = q.pop(); const x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue; const j = ny * W + nx; if (!reach[j] && (pass(j) || m.warps[key(nx, ny)])) { reach[j] = 1; if (pass(j)) q.push(j); } } } };
-    flood([spawn.y * W + spawn.x]);
+    flood([spawn, ...entrances].map(({ x, y }) => idx(m, x, y)));
     let carved = 0;
     for (const t of targets) {
       const ti = t.y * W + t.x;
@@ -518,7 +544,7 @@
     const forbidden = new Uint8Array(m.w * m.h);
     const linkedPairs = new Map(linkInfo.map(l => [[l.top, l.bot].sort().join('|'), l]));
     const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); if (rnd() < 0.15) m.objs.push({ x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
-    m.gates = []; m.routes = [];
+    m.gates = []; m.routes = []; m.passages = [];
     const routeTiles = new Set();
     for (const k of keys) {
       const A2 = AREAS[k];
@@ -583,11 +609,23 @@
     placeRivals(m, m.combat);
     for (const [a, r, c, kname] of EXTRA_KEYS) { const [x, y] = at(a, r, c); m.clearAt(x, y, 1); m.objs.push({ x, y, key: 'o_key', scale: 1, block: true, act: 'key', keyName: kname, uid: `key:${kname}`, light: '#ffd36b', keep: true }); }
     m.spawn = m.pois[0].outside;
+    const arrivals = [];
+    for (const [area, data] of Object.entries(FRONTIERS)) {
+      const [sx, sy] = at(...data.from), [dx, dy] = at(area, ...data.entry);
+      for (const [x, y, tx, ty, name] of [[sx, sy, dx, dy, data.name], [dx, dy, sx, sy, G[data.from[0]].name]]) {
+        m.clearAt(x, y, 1);
+        set(m, x, y, data.ferry ? K.BRIDGE : K.PLAZA);
+        m.warps[key(x, y)] = { to: 'world', x: tx, y: ty + 1, dir: 'down' };
+        m.passages.push({ x, y, label: `${data.ferry ? 'Ferry' : 'Trail'} to ${name}` });
+      }
+      arrivals.push({ x: dx, y: dy + 1 });
+    }
     // footpaths between the places that matter in each area
     const nodes = keys.map(() => []);
     const addNode = (x, y) => { const i = y * m.w + x; const a = m.tileArea[i]; if (a !== 255 && walkable(m, i)) nodes[a].push(i); };
     m.pois.forEach(p => { addNode(p.outside.x, p.outside.y); p.stages.forEach(([x, y]) => addNode(x, y)); });
     for (const d of Object.values(m.caveDoors)) addNode(d.x, d.y + 1);
+    for (const p of m.passages) addNode(p.x, p.y + 1);
     for (const b of m.buildings) if (b.type === 'shop') addNode(b.door.x, b.door.y + 1);
     for (const g of m.gates) { const [x, y] = g.b; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) addNode(x + dx * 2, y + dy * 2); }
     for (const l of linkInfo) if (l.lock == null) {
@@ -605,11 +643,15 @@
     for (const o of m.objs) if (o.act) targets.push({ x: o.x, y: o.y, adjacent: true });
     for (const n of m.npcs) targets.push({ x: n.x, y: n.y, adjacent: true });
     for (let cy = 0; cy < rows * CELLS; cy++) for (let cx = 0; cx < cols * CELLS; cx++) { const inf = cellAt(cx, cy); if (inf && PASSABLE_EMOJI.has(inf.e)) targets.push({ x: cx * S + 2, y: cy * S + 2 }); }
-    m.carved = ensureReachable(m, m.spawn, targets, forbidden);
+    m.carved = ensureReachable(m, m.spawn, targets, forbidden, arrivals);
     pruneDoors(m);
     finishTrees(m);
     scatter(m, rnd, () => true);
     m.sideQuests = sideQuests(m);
+    const far = m.sideQuests[0].points.at(-1);
+    const hatch = [[1, 0], [-1, 0], [0, -1], [0, 1]].map(([dx, dy]) => ({ x: far.x + dx, y: far.y + dy }))
+      .find(({ x, y }) => walkable(m, idx(m, x, y)) && !m.warps[key(x, y)] && !m.triggers[key(x, y)] && !m.npcs.some(n => n.x === x && n.y === y) && !m.objs.some(o => o.x === x && o.y === y));
+    if (hatch) ladder(m, hatch.x, hatch.y, 'Survey hatch', 'cave:survey_cache', 3, 9, 'right', 'down', 'woodlands-hatch');
     m.areaAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? '' : G[keys[a]].name; };
     OVERWORLD = m;
     return m;
@@ -707,16 +749,20 @@
     realize(m, CELLS, CELLS, (cx, cy) => ({ e: G.grid[cy][cx], ak: id, areaId: 0, region: def.region, base: 'cave', so, dirtIsRoad: false, r: cy, c: cx }), rnd, { cave: true, seed: id.length * 7, clampWarp: true });
     // torches on walls next to the floor
     for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) if (get(m, x, y) === K.CLIFF && !BLOCKING.has(get(m, x, y + 1)) && rnd() < 0.06) m.objs.push({ x, y, key: 'o_sconce', scale: 1, block: true, light: LIGHT_KEYS.o_sconce, onCliff: true });
-    // exits: the bottom opening leads out, the top opening (if any) leads deeper
+    // A floor ladder connects the two cave levels. Keep their original arrival lanes.
     const exitCol = 5 * S + 2;
     const carveV = (y1, y2) => { for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) for (const x of [exitCol - 1, exitCol, exitCol + 1]) { if (BLOCKING.has(get(m, x, y))) set(m, x, y, K.GROUND); m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); } };
     carveV(N - 7, N - 1);
-    const outside = def.down ? { to: `cave:${def.down}`, x: 27, y: 2, dir: 'down' } : (() => { const ent = Object.keys(CAVE_DOORS).find(k => CAVE_DOORS[k][0] === id); const d = ow.caveDoors[CAVE_DOORS[ent][0]]; return { to: 'world', x: d.x, y: d.y + 1, dir: 'down' }; })();
-    for (const x of [exitCol - 1, exitCol, exitCol + 1]) m.warps[key(x, N - 1)] = { ...outside };
-    if (def.up) { carveV(0, 6); for (const x of [exitCol - 1, exitCol, exitCol + 1]) m.warps[key(x, 0)] = { to: `cave:${def.up}`, x: 27, y: 52, dir: 'up' }; }
+    if (def.down) ladder(m, exitCol, N - 2, CAVES[def.down].name, `cave:${def.down}`, exitCol, 2, 'down', 'up');
+    else {
+      const d = ow.caveDoors[id];
+      for (const x of [exitCol - 1, exitCol, exitCol + 1]) m.warps[key(x, N - 1)] = { to: 'world', x: d.x, y: d.y + 1, dir: 'down' };
+    }
+    if (def.up) { carveV(0, 6); ladder(m, exitCol, 1, CAVES[def.up].name, `cave:${def.up}`, exitCol, N - 3, 'up', 'down'); }
     placeRivals(m, m.combat);
     m.spawn = { x: exitCol, y: N - 3 };
     const targets = [];
+    for (const l of m.ladders) targets.push({ x: l.x, y: l.y });
     for (const k2 of Object.keys(m.warps)) { const [x, y] = k2.split(',').map(Number); targets.push({ x, y, adjacent: true }); }
     for (const o of m.objs) if (o.act) targets.push({ x: o.x, y: o.y, adjacent: true });
     for (const n of m.npcs) targets.push({ x: n.x, y: n.y, adjacent: true });
@@ -725,6 +771,32 @@
     scatter(m, rnd, () => rnd() < 0.5);
     caveCache[id] = m;
     return m;
+  }
+
+  function cellar(id) {
+    if (caveCache[id]) return caveCache[id];
+    const survey = id === 'survey_cache', m = makeMap(`cave:${id}`, 17, 12, {
+      name: survey ? 'Woodlands Survey Cache' : 'Willowmere Inn Cellar', kind: 'cave', biome: 'cave', outdoor: false,
+    });
+    m.region = 0; m.levelBoost = 0; m.biomeAt = () => 'cave';
+    m.tiles.fill(K.CLIFF);
+    m.height.fill(2);
+    for (const [left, top, width, depth] of [[1, 6, 5, 5], [4, 8, 6, 2], [8, 2, 3, 8], [9, 1, 7, 5], [12, 5, 4, 5]]) {
+      for (let y = top; y < top + depth; y++) for (let x = left; x < left + width; x++) {
+        set(m, x, y, K.FLOOR);
+        m.height[idx(m, x, y)] = 0;
+      }
+    }
+    m.spawn = { x: 3, y: 9 };
+    if (survey) {
+      const source = overworld().ladders.find(l => l.discovery === 'woodlands-hatch');
+      ladder(m, 3, 10, 'Damp Woodlands', 'world', source.x, source.y, 'down', 'up');
+    } else ladder(m, 3, 10, 'Willowmere Inn', 'int:0:inn', 11, 9, 'up', 'up');
+    m.objs.push({ x: 14, y: 3, key: 'f_chest', scale: 1, block: true, act: 'chest', uid: `${id}:chest` },
+      { x: 5, y: 8, key: 't_torch', scale: 1, block: false, light: '#ffb268' },
+      { x: 10, y: 3, key: 't_torch', scale: 1, block: false, light: '#ffb268' },
+      { x: 13, y: 8, key: survey ? 'o_crystal' : 'f_barrel', scale: 1, block: true, light: survey ? '#a7a3ff' : null });
+    return (caveCache[id] = m);
   }
 
   // ==========================================================================
@@ -886,6 +958,7 @@
       m.npcs.push({ id: `${id}res`, x: 6, y: 4, home: { x: 6, y: 4 }, key: def.keeper[0], name: def.keeper[1], lines, wander: 1 });
     }
     m.spawn = { x: 7, y: 10 };
+    if (id === 'int:0:inn') ladder(m, 11, 8, 'Inn Cellar', 'cave:inn_cellar', 3, 9, 'right', 'down');
     intCache[id] = m;
     return m;
   }
@@ -894,6 +967,7 @@
     if (id === 'world') return overworld();
     if (id.startsWith('town:')) return town(+id.split(':')[1]);
     if (id.startsWith('int:')) return interior(id);
+    if (id === 'cave:survey_cache' || id === 'cave:inn_cellar') return cellar(id.slice(5));
     if (id.startsWith('cave:')) return cave(id.slice(5));
     return overworld();
   }

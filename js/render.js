@@ -237,7 +237,7 @@
     const input = scene.hoverInput || (scene.hoverInput = {});
     input[source] = uid;
     const next = input.card || input.arena || null;
-    if (scene.hoverUid !== next) { scene.hoverUid = next; scene.hoverAt = performance.now() + 320; }
+    scene.hoverUid = next;
   }
   const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff' };
   const SHIELD_PROFILE = [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
@@ -414,7 +414,11 @@
           if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
           if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
           this.motion.set(a.target, { kind: miss ? 'dodge' : defended || B.units.find(u => u.uid === a.target)?.blocking ? 'guard' : resisted ? 'resist' : 'hit', t0: hit - (miss ? 100 : 0), dur: 480 });
-          if (result.has('crit')) this.focusCam(actor, tgt, 1.22, dur + 800, start);
+          const hp = B.units.find(u => u.uid === a.target)?.maxHp;
+          if (cameraHit(B, a.target, hp) && now >= (this.nextCameraHit || 0)) {
+            this.nextCameraHit = hit + 6500;
+            this.focusCam(actor, tgt, 1.22, dur + 300, start);
+          }
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
           if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
           sfx(melee ? 'swing' : 'cast', hold);
@@ -476,7 +480,6 @@
       return announced ? impactAt : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
-    inspectUnit(uid) { this.inspectUid = uid; }
     hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
     setInsets() { /* the 2D diorama frames itself */ }
     loop() {
@@ -490,11 +493,9 @@
       const c = this.cam;
       if (c.next && now >= c.next.start) { Object.assign(c, c.next); c.next = null; }
       if (now > c.until) {
-        const hover = now >= this.busyUntil && !this.targetable.size && now >= this.hoverAt && now < this.hoverAt + 1800 ? this.hoverUid : null;
-        const unit = this.pos.get(this.inspectUid || hover);
-        c.tx = unit?.x ?? this.S.w / 2;
-        c.ty = unit ? unit.y - 18 : this.homeY;
-        c.tz = this.baseZoom() * (unit ? 1.16 : 1);
+        c.tx = this.S.w / 2;
+        c.ty = this.homeY;
+        c.tz = this.baseZoom();
       }
       const k = Math.min(1, dt * 3.2);
       c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;
@@ -672,5 +673,8 @@
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${256 * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
-  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, DEFENSE_COLOR, SHIELD_PROFILE };
+  function cameraHit(battle, target, maxHp) {
+    return maxHp > 0 && battle.events.some(e => e.uid === target && e.kind === 'crit' && e.amount >= maxHp * 0.35);
+  }
+  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

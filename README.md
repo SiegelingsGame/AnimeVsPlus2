@@ -26,9 +26,9 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
 - **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
-- **Resolution:** the scene renders about 330 px tall and scales up crisp, at a 3/4 camera angle of ~47° that follows the player.
-- **Toggle:** the **3D / 2D** button flips the view like a card in towns, the overworld, caves and interiors. The choice is saved. Reduced motion switches views instantly.
-- **Overworld:** the view button cycles through 2D, the centered 3D camera, and Offset, the higher 3D angle. Both 3D views stream scenery beyond the visible area and support the minimap and click-to-walk.
+- **Views:** use the view button or `V` to cycle through 2D, centered 3D, Offset and first person in towns, the overworld, caves and interiors. The choice is saved. In first person, drag to look and use `E` to interact.
+- **Hidden routes:** Offset reveals the survey hatch near the far Willowmere scouting waypoint. Inspect its latch in first person to unlock the ladder and mark it on the overworld map.
+- **Underground travel:** interact with ladders to descend into the survey cache, Willowmere Inn Cellar or Crystal Caverns. Each route has a return ladder.
 
 ## Title screen
 
@@ -105,6 +105,7 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
   - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
 - Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
 - Biome crossings are three tiles wide with destination signs. Locked routes display a lock until the required boss is defeated.
+- Three marked trails lead to Copperleaf Highlands, Aurora Flats and Cinderfen Marsh. The ferry in Oasis City goes to Tideglass Isle in the southwest.
 - Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, and blue marks active side quest objectives.
 - Talk to a town Gatekeeper marked `!` to take a scouting quest. Visit both blue waypoints, then return to the Gatekeeper marked `?` to collect gold. The Quests tab tracks story and side quest progress.
 - The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.

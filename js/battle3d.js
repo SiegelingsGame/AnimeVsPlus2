@@ -18,7 +18,7 @@
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
-  const ORBIT_MS = 5000, ORBIT_RATE = 0.00018, IDLE_FOCUS_MS = 1400;
+  const ORBIT_RATE = 0.00018;
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
@@ -88,7 +88,6 @@
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
       this.shots = []; this.shot = null; this.blendFrom = null;
       this.orbitAngle = Math.PI / 2;
-      this.idleFocusSide = 'enemy';
       this.shake = 0; this.speed = 1; this.busyUntil = 0; this.shotHistory = [];
       this.vitals = R.battleVitals(B);
       this.play(this.orbitShot());
@@ -295,7 +294,6 @@
       return hits.length ? hits[0].object.userData.uid : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
-    inspectUnit(uid) { this.inspectUid = uid; }
     hoverUnit(uid, source = 'arena') { R.updateHoveredUnit(this, uid, source); }
 
     // ------------------------------------------------------------ camera director
@@ -306,33 +304,10 @@
     play(shot, at) { shot.t0 = at || performance.now(); this.shots.push(shot); this.shots.sort((a, b) => a.t0 - b.t0); }
     orbitShot() {
       const startAngle = this.orbitAngle;
-      return { name: 'orbit', dur: ORBIT_MS, startAngle, fn: (_, t) => {
+      return { name: 'orbit', dur: Infinity, startAngle, fn: (_, t) => {
         const angle = startAngle + t * ORBIT_RATE;
         return { pos: V3(Math.cos(angle) * 15.5, 6.8, Math.sin(angle) * 15.5), look: V3(0, 0.8, 0), fov: 42 };
       } };
-    }
-    focusShot(uid, dur = 1300) {
-      const unit = this.U(uid), c = this.chest(uid);
-      const direction = unit.u.side === 'party' ? 1 : -1;
-      return { name: 'focus', uid, dur, fn: k => ({
-        pos: c.clone().add(V3(direction * (-3 + ease(k)), 3.2, 9.5)),
-        look: c.clone().add(V3(direction * 0.7, 0, 0)),
-        fov: 41,
-      }) };
-    }
-    nextIdleShot() {
-      if (this.shot?.name === 'orbit') {
-        const living = [...this.units.values()].filter(x => !x.u.dead);
-        const fighter = living.find(x => x.u.side === this.idleFocusSide) || living[0];
-        if (fighter) {
-          this.idleFocusSide = fighter.u.side === 'enemy' ? 'party' : 'enemy';
-          const closeUp = this.focusShot(fighter.u.uid, IDLE_FOCUS_MS);
-          const pose = closeUp.fn(0);
-          // Hold the new angle still after the cut so the viewer can orient.
-          return { ...closeUp, name: 'idle-focus', cut: true, fn: () => pose };
-        }
-      }
-      return this.orbitShot();
     }
     behindShot(a, b, dur) {
       const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize(), side = Math.random() < 0.5 ? -1 : 1;
@@ -340,14 +315,6 @@
       return { name: 'behind', dur, fn: k => ({
         pos: A.clone().addScaledVector(d, -4.8 + k * 1.1).addScaledVector(p, side * 1.8).add(V3(0, 1.5, 0)),
         look: A.clone().lerp(Bc, 0.7 + k * 0.15), fov: 40,
-      }) };
-    }
-    povShot(a, b, dur, defender = false) {
-      const A = this.chest(a), Bc = this.chest(b), from = defender ? Bc : A, to = defender ? A : Bc;
-      const d = to.clone().sub(from).setY(0).normalize(), p = V3(-d.z, 0, d.x);
-      return { name: defender ? 'defender-pov' : 'attacker-pov', dur, fn: k => ({
-        pos: from.clone().addScaledVector(d, 0.5 + k * 0.3).addScaledVector(p, 0.8).add(V3(0, 0.3, 0)),
-        look: to.clone().lerp(from, 0.1), fov: 54,
       }) };
     }
     projectileShot(a, b, travel) {
@@ -361,30 +328,14 @@
       } };
     }
     direct(now) {
-      const prior = this.shot;
-      const finished = !prior || now >= prior.t0 + prior.dur;
-      const busy = now < this.busyUntil;
-      const hover = !busy && !this.targetable.size && now >= this.hoverAt && now < this.hoverAt + 1800 ? this.hoverUid : null;
-      const requested = this.inspectUid || hover;
-      const focus = requested && this.U(requested) && !this.U(requested).u.dead ? requested : null;
-      if (!this.shots.length && (!prior?.critical || finished)) {
-        if (focus && (prior?.name !== 'inspect' || prior.uid !== focus)) {
-          this.play({ ...this.focusShot(focus), name: 'inspect' }, now);
-        } else if (prior?.name === 'inspect' && !focus) {
-          this.play(this.orbitShot(), now);
-        } else if (!focus && busy && (!prior || prior.name === 'idle-focus' || prior.critical)) {
-          this.play(this.orbitShot(), now);
-        } else if (!focus && !busy && finished) {
-          this.play(this.nextIdleShot(), now);
-        }
-      }
+      if (!this.shots.length && (!this.shot || now >= this.shot.t0 + this.shot.dur)) this.play(this.orbitShot(), now);
       // Action shots interrupt the idle cycle and blend from the current view.
       while (this.shots.length && this.shots[0].t0 <= now) {
         const next = this.shots.shift();
         if (this.shot?.name === 'orbit') {
           this.orbitAngle = this.shot.startAngle + Math.max(0, now - this.shot.t0) * ORBIT_RATE;
         }
-        if (this.shot && !next.cut) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.name === 'orbit' ? 700 : 480 };
+        if (this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.name === 'orbit' ? 650 : 240 };
         else this.blendFrom = null;
         this.shot = next;
         this.shotHistory.push(next.name); if (this.shotHistory.length > 12) this.shotHistory.shift();
@@ -466,10 +417,10 @@
           if (miss) { this.motion.set(a.target, { kind: 'dodge', t0: hit - 100, dur: 520 }); this.addFx({ kind: 'rise', key: 'fx_dizzy', at: a.target, t0: hit, dur: 450, size: 1 }); }
           else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
           else this.motion.set(a.target, { kind: resisted ? 'resist' : 'hit', t0: hit, dur: resisted ? 480 : 380 });
-          if (crit) {
-            this.play({ ...this.behindShot(a.actor, a.target, (melee ? hit : projStart) - windup), critical: true }, windup);
-            if (melee) this.play({ ...this.povShot(a.actor, a.target, 950, true), critical: true }, hit);
-            else this.play({ ...this.projectileShot(a.actor, a.target, hit - projStart), critical: true }, projStart);
+          if (R.cameraHit(B, a.target, T.u.maxHp) && now >= (this.nextCameraHit || 0)) {
+            this.nextCameraHit = hit + 6500;
+            const shot = melee ? this.behindShot(a.actor, a.target, hit - start + 450) : this.projectileShot(a.actor, a.target, hit - projStart);
+            this.play(shot, melee ? start : projStart);
           }
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
           sfx(melee ? 'swing' : 'cast', hold + lead);
@@ -488,7 +439,6 @@
             this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
             this.addFx({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: a.target, t0: hit, dur: 420, size: 1.6 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
-            if (outcomes.get(a.target)?.has('crit')) this.play({ ...this.projectileShot(a.actor, a.target, 320), critical: true }, windup + 160);
             this.busyUntil = Math.max(this.busyUntil, hit + 700);
           } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); }
           sfx('summon');
@@ -528,7 +478,6 @@
       if (snd) sfx(snd, impactAt - now);
       if (announced) {
         this.beforeImpact = this.vitals; this.revealAt = impactAt;
-        if (!this.inspectUid && this.shot?.name === 'idle-focus') this.play(this.orbitShot(), now);
       }
       this.vitals = R.battleVitals(B);
       return announced ? impactAt : null;

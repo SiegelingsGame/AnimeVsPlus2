@@ -233,6 +233,12 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xtown { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 22vh, 160px); transform: translateX(-50%); display: flex; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 8px; border: 1px solid #c9b27a; border-radius: 12px; background: #11142a; box-shadow: 0 6px 24px #0008; }
 .xtown[hidden] { display: none; }
 .xtown .btn { min-height: 44px; }
+.xladder { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 20vh, 148px); transform: translateX(-50%); min-height: 44px; max-width: calc(100% - 28px); }
+.xladder[hidden], .xreticle[hidden] { display: none; }
+.xreticle { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%); border: 1px solid #fff9; border-radius: 50%; box-shadow: 0 0 3px #000; pointer-events: none; }
+.xw[data-climb="down"] :is(.xcanvas, .x3d) { transform: translateY(-24px); transition: transform .25s ease-in; }
+.xw[data-climb="up"] :is(.xcanvas, .x3d) { transform: translateY(24px); transition: transform .25s ease-in; }
+@media (prefers-reduced-motion: reduce) { .xw[data-climb] :is(.xcanvas, .x3d) { transform: none; } }
 .xname { position: absolute; top: -14px; left: 16px; background: #c9b27a; color: #1a1426; font-weight: 800; padding: 2px 12px; border-radius: 6px; font-size: 13px; }
 .xtext { font-size: 16px; line-height: 1.5; min-height: 48px; }
 .xmore { position: absolute; right: 14px; bottom: 6px; color: #c9b27a; animation: hop 0.9s infinite; }

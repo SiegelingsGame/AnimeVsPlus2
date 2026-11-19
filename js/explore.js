@@ -103,7 +103,7 @@
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = 10, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 4000;
-  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'] };
+  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
   const wildChance = tile => tile === K.TALL ? 0.065 : tile === K.GROUND ? 0.025 : 0;
   const WARNING_AURA = {
     1: { color: '#f5f6ff', period: 1200 },
@@ -118,6 +118,7 @@
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
           <div class="xmarkers" aria-hidden="true"></div>
+          <div class="xreticle" aria-hidden="true" hidden></div>
           <div class="xloc"></div>
           <div class="xencounter-status" role="status"></div>
           <div class="xtop"><span class="xgold"></span><button class="btn xview" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
@@ -129,6 +130,7 @@
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
           <div class="xbanner"></div>
           <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
+          <button class="btn primary xladder" type="button" hidden></button>
           <div class="xdialog" hidden><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <button class="xa">A</button>
@@ -175,14 +177,18 @@
         const k = e.key.toLowerCase();
         if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
         if (this.paused) return;
+        if (k === 'v') { if (!e.repeat) this.changeView(); return; }
         if (this.nearbyTown != null && (k === 'enter' || k === ' ')) {
           if (e.target?.tagName === 'BUTTON') return;
           if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
         }
         if (k === 'escape' || k === 'm' || k === 'tab') { e.preventDefault(); this.o.onMenu(); return; }
-        if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.interact(); return; }
+        if ([' ', 'enter', 'e', 'z'].includes(k)) {
+          if (e.target?.tagName === 'BUTTON' && (k === ' ' || k === 'enter')) return;
+          e.preventDefault(); if (!e.repeat) this.interact(); return;
+        }
         const d = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' }[k];
-        if (d) { e.preventDefault(); this.keys.add(d); this.path = []; }
+        if (d) { e.preventDefault(); this.keys.add(d); this.path = []; this.pendingInteract = null; }
         if (k === 'shift') this.run = true;
       };
       this._ku = e => {
@@ -198,6 +204,10 @@
       this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
       this.$('.xview').addEventListener('click', () => this.changeView());
+      this.$('.xladder').addEventListener('click', () => {
+        const l = this.nearbyLadder();
+        if (l) this.interact(l);
+      });
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
@@ -274,11 +284,12 @@
       this.particles = [];
       this.region = m.kind === 'world' ? m.regionAt(sp.x, sp.y) : m.region;
       this.biome = m.biomeAt(sp.x, sp.y);
+      this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
       this.buildMinimap();
       this.updateHud();
+      if (this.v3) { this.v3.camPos = null; this.v3.resetFirstAim(); }
       this.sync3D();
       if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
-      this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
       this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
@@ -298,7 +309,7 @@
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
       if (root.AVAudio && !this.o.demo) root.AVAudio.sfx('door');
-      this.fade(() => this.load(id, x, y, dir, false, w.town));
+      this.fade(() => this.load(id, x, y, dir, false, w.town), w.ladder);
     }
     updateTownPrompt() {
       let nearest = null, closest = TOWN_PROMPT_RADIUS;
@@ -323,10 +334,15 @@
       this.warpTo({ to: town, dir: W.getMap(town).exitNorth ? 'down' : 'up' });
       this.updateTownPrompt();
     }
-    fade(mid) {
-      const f = this.$('.xfade'); this.paused = true;
+    fade(mid, climb) {
+      const f = this.$('.xfade'), frame = this.$('.xw'); this.paused = true;
+      if (climb) frame.dataset.climb = climb;
       f.classList.add('on');
-      setTimeout(() => { mid(); setTimeout(() => { f.classList.remove('on'); this.paused = false; }, 60); }, 260);
+      setTimeout(() => {
+        if (this._dead) return;
+        delete frame.dataset.climb;
+        mid(); setTimeout(() => { f.classList.remove('on'); this.paused = false; }, 60);
+      }, 260);
     }
     banner(title, sub) {
       const b = this.$('.xbanner');
@@ -409,6 +425,8 @@
       const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
       g.putImageData(this.miniBase, 0, 0);
       for (const d of Object.values(m.caveDoors || {})) { g.fillStyle = '#c47aff'; g.fillRect(d.x - 1, d.y - 1, 3, 3); }
+      for (const l of m.ladders) if (this.ladderKnown(l)) { g.fillStyle = '#d9b8ff'; g.fillRect(l.x - 2, l.y - 2, 5, 5); }
+      for (const p of m.passages || []) { g.fillStyle = '#ffebaa'; g.fillRect(p.x - 2, p.y - 2, 5, 5); }
       m.pois.forEach((p, ri) => {
         const done = this.o.cleared(ri);
         g.fillStyle = '#fff'; g.fillRect(p.town[0] - 2, p.town[1] - 2, 4, 4);
@@ -426,6 +444,8 @@
     drawMapMarkers(questMarkers) {
       if (this.o.demo) return;
       const marks = [...questMarkers];
+      for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
+      for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
       for (const route of this.map.routes || []) {
         const arrow = route.dx > 0 ? '→' : route.dx < 0 ? '←' : route.dy > 0 ? '↓' : '↑';
         marks.push({ ...route, kind: 'route', label: `${route.gate && !this.o.gateOpen(route.gate) ? '🔒' : arrow} ${route.name}` });
@@ -440,7 +460,7 @@
         const { x, y, kind, label } = marker;
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
-        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'side' ? 0.8 : 2.3;
+        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : kind === 'side' ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -495,7 +515,8 @@
     walkTo(tx, ty) {
       if (tx === this.p.x && ty === this.p.y) return;
       const target = { x: tx, y: ty };
-      const interactTarget = this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      const l = this.ladderAt(tx, ty);
+      const interactTarget = (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
     }
@@ -519,10 +540,33 @@
       return path;
     }
     facingTile() { const [dx, dy] = DIRS[this.p.dir]; return { x: this.p.x + dx, y: this.p.y + dy }; }
+    ladderAt(x, y) { return this.map.ladders.find(l => l.x === x && l.y === y); }
+    ladderKnown(l) { return !l.discovery || this.o.discovered?.(l.discovery); }
+    ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'offset' || this.viewMode === 'first'; }
+    nearbyLadder() {
+      const tile = this.facingTile();
+      return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
+    }
+    updateLadderPrompt() {
+      const button = this.$('.xladder'), l = !this.o.demo && !this.paused && !this.dialog && !this.switchingView && !this.p.mv && this.nearbyLadder();
+      button.hidden = !l;
+      if (l) button.textContent = this.ladderKnown(l) ? `Climb ${l.climb} · ${l.name}` : this.viewMode === 'first' ? 'Inspect survey hatch' : 'Survey hatch · Inspect in first person';
+    }
     interact(target) {
-      if (this.p.mv || this.dialog || this.paused) return;
+      if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
       let { x, y } = target || this.facingTile();
-      if (target) { const dx = x - this.p.x, dy = y - this.p.y; this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+      const dx = x - this.p.x, dy = y - this.p.y;
+      if (target && (dx || dy)) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const l = target ? this.ladderAt(x, y) : this.nearbyLadder();
+      if (l && this.ladderVisible(l) && Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1) {
+        if (!this.ladderKnown(l)) {
+          if (this.viewMode !== 'first') { this.say(l.name, ['Look at the latch in first person to open this hatch.']); return; }
+          this.o.discover?.(l.discovery);
+          return;
+        }
+        this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
+        this.warpTo(l.warp); return;
+      }
       let n = this.npcAt(x, y);
       // talk across shop counters
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) { const [dx, dy] = DIRS[this.p.dir]; n = this.npcAt(x + dx, y + dy); }
@@ -597,7 +641,7 @@
         else if (this.keys.size) { ix = (this.keys.has('right') ? 1 : 0) - (this.keys.has('left') ? 1 : 0); iy = (this.keys.has('down') ? 1 : 0) - (this.keys.has('up') ? 1 : 0); mag = ix || iy ? 1 : 0; }
         if (!mag && this.path.length) {
           const [nx, ny] = this.path[0]; const dx = nx - p.px, dy = ny - p.py; dist = Math.hypot(dx, dy);
-          if (dist < 0.06) { p.px = nx; p.py = ny; this.path.shift(); if (!this.path.length) this.arrived(); }
+          if (dist < 0.06) { p.px = nx; p.py = ny; this.path.shift(); }
           else { ix = dx; iy = dy; mag = 1; pathMode = true; }
         }
       }
@@ -609,6 +653,7 @@
         let step = speed * dt / 1000; if (pathMode) step = Math.min(step, dist);
         const vx = ux * step, vy = uy * step;
         p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
+        if (this.viewMode === 'first') this.v3?.resetFirstAim();
         const ox = p.px, oy = p.py;
         let hit = null;
         const bx = vx && this.boxBlocked(p.px + vx, p.py, p.px, p.py);
@@ -630,7 +675,7 @@
           const g = this.gateAt(hit[0], hit[1]);
           if (g && !this.o.gateOpen(g) && !this.dialog && (!this._gateAt || this.t - this._gateAt > 1500)) { this._gateAt = this.t; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.say('Sealed Pass', [this.o.gateText(g)]); }
         }
-        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; this.arrived(); } } else this._stuck = 0;
+        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; } } else this._stuck = 0;
         if (moved) {
           // footsteps by distance, breadcrumb trail for followers
           this._stepD = (this._stepD || 0) + Math.hypot(p.px - ox, p.py - oy);
@@ -644,6 +689,7 @@
       // entering a new tile triggers doors, battles, encounters and region changes
       const tx = Math.floor(p.px + 0.5), ty = Math.floor(p.py + 0.5);
       if (tx !== p.x || ty !== p.y) { p.x = tx; p.y = ty; this.enterTile(); if (!this.paused) this.updateBattleWarning(); }
+      if (!moved && !this.path.length && !this.paused && !this.dialog && !this.switchingView) this.arrived();
     }
     /** Followers walk the leader's breadcrumb trail, spaced out behind. */
     placeFollowers() {
@@ -671,7 +717,7 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
-      if (m.kind === 'cave') {
+      if (m.kind === 'cave' && m.encounters && !this.ladderAt(this.p.x, this.p.y)) {
         const t = this.tile(this.p.x, this.p.y);
         if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 8 && Math.random() < 0.06) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
       }
@@ -725,6 +771,7 @@
       // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
       this.movePlayer(dt);
       this.updateTownPrompt();
+      this.updateLadderPrompt();
       // camera
       const f = this.camFollow || this.p; // attract mode can follow any character
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
@@ -773,7 +820,7 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
-    nextViewMode() { return { '2d': 'centered', centered: 'offset', offset: '2d' }[this.viewMode]; }
+    nextViewMode() { return { '2d': 'centered', centered: 'offset', offset: 'first', first: '2d' }[this.viewMode]; }
 
     async changeView() {
       if (this.switchingView || this.paused || this.dialog || !this.o.setViewMode) return;
@@ -819,7 +866,7 @@
       if (this.viewMode !== '2d') {
         try {
           if (!this.v3) this.v3 = new V(this);
-          if (previous !== this.viewMode) this.v3.camPos = null;
+          if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); this.v3.resize(); }
           this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden';
         } catch (e) {
           console.warn('3D world unavailable', e);
@@ -830,10 +877,12 @@
         this.v3?.hide();
         this.canvas.style.visibility = '';
       }
-      const label = { '2d': '2D', centered: '3D', offset: 'Offset' }[this.nextViewMode()];
+      const label = { '2d': '2D', centered: '3D', offset: 'Offset', first: '1st Person' }[this.nextViewMode()];
       button.textContent = label;
-      button.title = `Switch to ${label}`;
+      button.title = `Switch to ${label} (V)`;
       button.setAttribute('aria-label', button.title);
+      this.$('.xreticle').hidden = this.viewMode !== 'first';
+      this.$('.xhint').textContent = this.viewMode === 'first' ? 'WASD / Arrows to move · Drag to look · E to interact · V to switch view' : 'WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk';
     }
     draw() {
       const markers = this.o.questMarkers?.(this.map) || [];
@@ -856,6 +905,7 @@
 
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) this.drawTile(g, x, y, frame);
+        for (const l of m.ladders) if (l.y === y && this.ladderVisible(l)) this.drawLadder(g, l);
         const objs = this.rowObjs.get(y) || [];
         const acts = (actorRows.get(y) || []).sort((a, b) => a.y - b.y);
         // flat objects (rugs, lilies) first
@@ -897,7 +947,8 @@
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
-      g.drawImage(groundTex(biome, kind, v), sx, top);
+      if (t === K.FLOOR) g.drawImage(floorTex('stone', v), sx, top);
+      else g.drawImage(groundTex(biome, kind, v), sx, top);
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) { const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0)); g.drawImage(faceTex(biome, fh, v), sx, top + DP); }
@@ -958,6 +1009,13 @@
       g.fillStyle = '#8a8296'; g.fillRect(sx - 3, top - 20, 6, 3); g.fillRect(sx + T - 3, top - 20, 6, 3);
       if (!open) { g.fillStyle = '#7a4e2e'; for (let i = 0; i < 3; i++) g.fillRect(sx, top - 14 + i * 5, T, 2); g.fillStyle = '#ff3d7f'; g.fillRect(sx + 6, top - 16, 4, 4); this.lights.push({ x: sx + 8, y: top - 14, r: 14, c: '#ff3d7f', a: 0.4 }); }
       else { g.fillStyle = '#3be8ff'; g.fillRect(sx + 6, top - 20, 4, 2); }
+    }
+    drawLadder(g, l) {
+      const x = this.sx(l.x), y = this.sy(l.y);
+      g.fillStyle = '#493330'; g.fillRect(x + 1, y + 1, 14, 10);
+      g.fillStyle = '#171124'; g.fillRect(x + 3, y + 2, 10, 8);
+      g.fillStyle = '#c49456'; g.fillRect(x + 5, y + 2, 1, 8); g.fillRect(x + 10, y + 2, 1, 8);
+      for (let i = 3; i < 10; i += 2) g.fillRect(x + 5, y + i, 6, 1);
     }
     drawObj(g, o) {
       if (o.key === 'none') return;

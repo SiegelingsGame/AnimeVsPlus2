@@ -19,6 +19,8 @@
   const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const PX = 16; // texture pixels per tile
   const CHUNK = 16;
+  const HEADING = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
+  const CARDINAL = ['up', 'right', 'down', 'left'];
 
   // ------------------------------------------------------------------ look per biome (golden hour, frosty afternoon, neon night...)
   const LOOK = {
@@ -170,9 +172,9 @@
       this.canvas = document.createElement('canvas'); this.canvas.className = 'x3d';
       this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
-      this.canvas.addEventListener('click', e => ex.onClick(e));
+      this.bindLook();
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-      this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
+      this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
       this.postScene = new THREE.Scene(); this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -182,6 +184,33 @@
     }
     static supported() { return supported(); }
     static handles(m) { return m && ['town', 'world', 'cave', 'interior'].includes(m.kind); }
+
+    resetFirstAim() { this.firstAim = null; }
+    bindLook() {
+      const canvas = this.canvas, ex = this.ex;
+      let drag = null, suppressClick = false;
+      canvas.addEventListener('pointerdown', e => {
+        suppressClick = false;
+        if (e.button !== 0 || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (drag?.id !== e.pointerId || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) canvas.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: true };
+        suppressClick = true;
+        const aim = this.firstAim || { yaw: this.firstYaw ?? HEADING[ex.p.dir], pitch: -0.14 };
+        this.firstAim = { yaw: aim.yaw + dx * 0.006, pitch: clamp(aim.pitch - dy * 0.006, -1.1, 0.85) };
+        const cardinal = Math.round(this.firstAim.yaw / (Math.PI / 2));
+        ex.p.dir = CARDINAL[((cardinal % 4) + 4) % 4];
+      });
+      const end = () => { drag = null; };
+      canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
+      canvas.addEventListener('pointerleave', () => { if (!drag?.moved) end(); });
+      canvas.addEventListener('click', e => { if (!suppressClick) ex.onClick(e); suppressClick = false; });
+    }
 
     resize() {
       const host = this.ex.canvas.parentNode; if (!host) return;
@@ -193,14 +222,14 @@
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
       this.camera.aspect = w / h;
       // narrow (portrait) screens: wider lens so the street still reads
-      this.camera.fov = w / h < 0.8 ? 46 : w / h < 1.2 ? 38 : 30;
+      this.camera.fov = this.ex.viewMode === 'first' ? (w / h < 0.8 ? 72 : 55) : w / h < 0.8 ? 46 : w / h < 1.2 ? 38 : 30;
       this.camera.updateProjectionMatrix();
     }
     hide() { this.active = false; this.canvas.style.display = 'none'; }
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.build(m); this.mapId = m.id; this.camPos = null;
+      this.build(m); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
     }
 
     // ------------------------------------------------------------ scene
@@ -225,6 +254,7 @@
       this.sunOff = V3(-9, 13, -7);
       this.lightBiome = biome;
       this.adventure = m.kind !== 'town';
+      this.ladders = m.ladders.map(l => ({ l, mesh: this.makeLadder(l) }));
       if (this.adventure) {
         S.fog.near = 16; S.fog.far = 38; S.fog.color.copy(S.background);
         this.buildAdventure(m); return;
@@ -298,7 +328,7 @@
     buildAdventure(m) {
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
       this.motes = null; this.treeData = null;
-      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null;
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set();
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
       this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
@@ -313,6 +343,12 @@
       if (m.kind === 'cave' || m.kind === 'interior') {
         this.explorationLight = new THREE.PointLight(0xffcc89, m.kind === 'cave' ? 1.8 : 0.65, 12, 1.5);
         this.scene.add(this.explorationLight);
+        if (m.kind === 'cave' && !m.outdoor) for (const o of m.objs) {
+          if (!o.light) continue;
+          const light = new THREE.PointLight(o.light, 2.4, 7, 1.4);
+          light.position.set(o.x + 0.5, 1.4, o.y + 0.5);
+          this.scene.add(light);
+        }
         if (m.kind === 'interior') {
           this.scene.background.set('#17101e'); this.scene.fog.color.copy(this.scene.background);
           this.sun.intensity = 0.55; this.hemi.intensity = 0.7;
@@ -321,10 +357,29 @@
     }
 
     terrainTop(m, x, y, kind = W.get(m, x, y)) {
-      if (kind === K.CLIFF) return 0.45 * (m.height[W.idx(m, x, y)] || 2);
-      if (kind === K.WALL) return y < 2 ? 1.45 : 0.65;
+      if (kind === K.CLIFF) return 0.72 + 0.85 * (m.height[W.idx(m, x, y)] || 2);
+      if (kind === K.WALL) return y < 2 ? 3 : 2.25;
       if (kind === K.WATER) return -0.14;
       return 0;
+    }
+    makeLadder(l) {
+      const group = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#976343' });
+      const dark = new THREE.MeshLambertMaterial({ color: '#181022' });
+      const rung = new THREE.MeshLambertMaterial({ color: '#d9a46e' });
+      const box = (w, h, d, x, y, z, material) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(x, y, z); mesh.receiveShadow = true; group.add(mesh);
+      };
+      box(0.72, 0.045, 0.76, 0, 0.018, 0, wood);
+      box(0.56, 0.048, 0.62, 0, 0.025, 0, dark);
+      for (const side of [-1, 1]) box(0.07, 0.09, 0.66, side * 0.21, 0.055, 0, wood);
+      for (let z = -0.23; z <= 0.24; z += 0.15) box(0.4, 0.04, 0.045, 0, 0.065, z, rung);
+      const high = l.climb === 'up' ? 1.35 : 0.26;
+      for (const side of [-1, 1]) box(0.07, high, 0.07, side * 0.21, high * 0.5, 0.29, wood);
+      for (let y = 0.22; y < high; y += 0.23) box(0.4, 0.05, 0.045, 0, y, 0.29, rung);
+      group.position.set(l.x + 0.5, 0, l.y + 0.5);
+      this.scene.add(group);
+      return group;
     }
 
     terrainMaterial(m, biome, kind) {
@@ -343,7 +398,7 @@
     }
 
     buildChunk(m, cx, cy, indexed) {
-      const group = new THREE.Group(), terrain = [], bins = new Map();
+      const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4();
       for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
@@ -356,6 +411,7 @@
           const height = top + 0.34;
           matrix.makeScale(1, height, 1).setPosition(x + 0.5, top - height / 2, y + 0.5);
           mesh.setMatrixAt(i, matrix);
+          if (top > 1.5) walls.set(W.key(x, y), { mesh, i, x, y, top, visibleTop: top });
         });
         mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
       }
@@ -385,7 +441,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, props, buildings };
+      return { group, terrain, walls, props, buildings };
     }
 
     syncChunks(m) {
@@ -413,11 +469,39 @@
         }
       }
       for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
+        for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
         this.disposeObjects(chunk.group);
         chunk.group.removeFromParent();
         this.chunks.delete(key);
       }
       this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
+    }
+
+    cutTerrain(ray, distance, first) {
+      const walls = new Set(), checked = new Set(), box = new THREE.Box3(), hit = V3(0, 0, 0), matrix = new THREE.Matrix4();
+      if (!first) for (let step = 0; step < distance; step += 0.35) {
+        ray.at(step, hit);
+        const cx = Math.floor(hit.x), cy = Math.floor(hit.z);
+        for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+          const key = W.key(x, y);
+          if (checked.has(key)) continue;
+          checked.add(key);
+          const wall = this.chunks.get(W.key(Math.floor(x / CHUNK), Math.floor(y / CHUNK)))?.walls.get(key);
+          if (!wall) continue;
+          box.min.set(x - 0.62, 0, y - 0.62); box.max.set(x + 1.62, wall.top, y + 1.62);
+          if (ray.intersectBox(box, hit) && hit.distanceTo(ray.origin) < distance) walls.add(wall);
+        }
+      }
+      const restore = new Set();
+      for (const wall of new Set([...this.cutWalls, ...walls])) {
+        const { mesh, i, x, y, top } = wall, goal = walls.has(wall) ? 0.28 : top;
+        wall.visibleTop = first || Math.abs(goal - wall.visibleTop) < 0.015 ? goal : wall.visibleTop + (goal - wall.visibleTop) * 0.32;
+        const h = wall.visibleTop + 0.34;
+        matrix.makeScale(1, h, 1).setPosition(x + 0.5, wall.visibleTop - h / 2, y + 0.5);
+        mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true;
+        if (wall.visibleTop !== top) restore.add(wall);
+      }
+      this.cutWalls = restore;
     }
 
     removeObject(o) {
@@ -526,17 +610,17 @@
       this.trunks = trunks; this.blobs = blobs;
     }
     /** Ease trees out of the camera's sightline and restore them as the party passes. */
-    cutTrees(target, offset) {
+    cutTrees(target, offset, first) {
       if (!this.treeData) return;
       const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), size = V3(1, 1, 1);
       let dirty = false;
       for (const td of this.treeData) {
-        const gap = td.z - target.z, along = gap / offset.z;
+        const gap = td.z - target.z, along = gap / (offset.z || 1);
         const across = Math.abs(td.x - target.x - offset.x * along);
         const height = target.y + offset.y * along;
         const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.85, 1))
           * (1 - smooth(across, 0.6 * td.size, 1.4 * td.size)) * (1 - smooth(height, 1.3 * td.size, 2.7 * td.size));
-        const want = 1 - 0.92 * cut;
+        const want = first ? 1 : 1 - 0.92 * cut;
         if (Math.abs(td.scale - want) < 0.002) continue;
         td.scale += (want - td.scale) * 0.24;
         size.setScalar(td.scale);
@@ -600,6 +684,7 @@
       if (flip !== a.flip) { a.flip = flip; a.mesh.material.map = a.mesh.material.emissiveMap = spriteTex(key, flip); a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true; }
       const bob = moving ? Math.abs(Math.sin(t / 95)) * 0.07 : 0;
       a.mesh.position.set(px + 0.5, bob, py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
+      a.mesh.rotation.y = this.ex.viewMode === 'first' ? Math.atan2(this.camPos.x - a.mesh.position.x, this.camPos.z - a.mesh.position.z) : 0;
     }
 
     drawWarningAuras() {
@@ -639,16 +724,25 @@
       // characters first (they're tall), then the ground plane
       const ex = this.ex;
       const hits = ray.intersectObjects([...this.actors.values()].filter(a => a.mesh.visible).map(a => a.mesh), false);
-      if (hits.length) { const p = hits[0].object.position; return { x: Math.floor(p.x), y: Math.floor(p.z - 0.12) }; }
+      const ladders = ray.intersectObjects(this.ladders.filter(l => l.mesh.visible).map(l => l.mesh), true);
+      let selection = hits[0];
+      if (ladders[0] && (!selection || ladders[0].distance < selection.distance)) selection = ladders[0];
       if (this.adventure) {
         const hit = ray.intersectObjects([...this.chunks.values()].flatMap(chunk => chunk.terrain), false)[0];
+        if (selection && (!hit || selection.distance < hit.distance)) return this.pickObject(selection, ladders[0]);
         if (!hit) return null;
         const p = hit.point.clone().addScaledVector(ray.ray.direction, 0.001);
         return { x: Math.floor(p.x), y: Math.floor(p.z) };
       }
+      if (selection) return this.pickObject(selection, ladders[0]);
       const t = -ray.ray.origin.y / ray.ray.direction.y; if (!(t > 0)) return null;
       const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
       return { x: clamp(Math.floor(p.x), 0, ex.map.w - 1), y: clamp(Math.floor(p.z), 0, ex.map.h - 1) };
+    }
+    pickObject(hit, ladderHit) {
+      if (hit === ladderHit) return this.ladders.find(l => l.mesh === hit.object.parent).l;
+      const p = hit.object.position;
+      return { x: Math.floor(p.x), y: Math.floor(p.z - 0.12) };
     }
 
     // ------------------------------------------------------------ frame
@@ -669,22 +763,37 @@
       // Follow the interpolated leader position so the sprite stays centered while walking.
       const f = ex.camFollow || ex.p;
       const demo = ex.o.demo, indoors = ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
-      const offsetView = ex.viewMode === 'offset';
+      const offsetView = ex.viewMode === 'offset', first = ex.viewMode === 'first';
       const tgt = V3(f.px + 0.5, 0.62, f.py + (demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
       const off = offsetView
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
         : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
-      const want = tgt.clone().add(off);
-      if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
-      const k = demo ? 0.03 : offsetView ? 0.12 : 1;
-      this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
+      if (first) {
+        const heading = this.firstAim?.yaw ?? HEADING[ex.p.dir];
+        const pitch = this.firstAim?.pitch ?? -0.20;
+        if (!this.camPos) this.firstYaw = heading;
+        const turn = heading - this.firstYaw;
+        this.firstYaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.28;
+        this.camPos = V3(f.px + 0.5, 1.36, f.py + 0.5);
+        this.camLook = this.camPos.clone().add(V3(Math.sin(this.firstYaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(this.firstYaw) * Math.cos(pitch)));
+      } else {
+        const want = tgt.clone().add(off);
+        if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
+        const k = demo ? 0.03 : offsetView ? 0.12 : 1;
+        this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
+      }
       this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
       this.camera.updateMatrixWorld();
-      if (this.adventure) this.syncChunks(ex.map);
+      if (this.adventure) {
+        this.scene.fog.near = first ? 12 : 16;
+        this.scene.fog.far = first ? 28 : 38;
+        this.syncChunks(ex.map);
+      }
+      for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
       for (let i = ex.party.length - 1; i >= 1; i--) { const f = ex.party[i]; if (f.px === ex.p.px && f.py === ex.p.py) continue; if (pk[i]) this.placeActor('party' + i, pk[i], f.px, f.py, ex.p.dir, !!ex.p.mv, t + i * 60); }
-      if (pk[0]) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
+      if (pk[0] && !first) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
       for (const n of ex.npcs) {
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
@@ -692,15 +801,17 @@
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();
       // sun + shadow box follow the camera target
-      this.sun.position.copy(this.camLook).add(this.sunOff); this.sun.target.position.copy(this.camLook); this.sun.target.updateMatrixWorld();
+      const sunTarget = first ? tgt : this.camLook;
+      this.sun.position.copy(sunTarget).add(this.sunOff); this.sun.target.position.copy(sunTarget); this.sun.target.updateMatrixWorld();
       // Use the camera's actual line to the leader for occlusion in both angles.
       const sight = this.camPos.clone().sub(tgt), distance = sight.length();
-      this.cutTrees(tgt, sight);
+      this.cutTrees(tgt, sight, first);
       const ray = new THREE.Ray(tgt, sight.normalize());
+      if (this.adventure) this.cutTerrain(ray, distance, first);
       const box = new THREE.Box3(), hit = V3(0, 0, 0);
       for (const bd of this.buildings) {
         box.min.set(bd.x0 - 0.3, 0, bd.z0 - 0.3); box.max.set(bd.x1 + 0.3, bd.top, bd.z1 + 0.3);
-        const hides = box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance);
+        const hides = !first && (box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance));
         const op = hides ? 0.08 : 1;
         for (const p of bd.parts) for (const mat of [].concat(p.material)) {
           mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);

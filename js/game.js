@@ -107,6 +107,7 @@
     // v3: the overworld layout changed to the adventure-mode maps — restart outside Willowmere's inn.
     if (!st.v || st.v < 3) { st.world = { map: 'town:0', x: 15, y: 20, dir: 'up' }; st.v = 3; }
     st.ws = Object.assign({ gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 }, st.ws || {});
+    st.ws.discovered ??= {};
     // v4: ANIME VS+ data — universes, gear and the Abyss.
     st.gear = st.gear || { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] };
     if (st.abyss == null) st.abyss = 0;
@@ -630,7 +631,8 @@
     const ready = state && state.visited.length === quest.points.length;
     const label = ready ? 'Claim reward' : state ? 'Close' : 'Accept quest';
     const blurb = ready ? 'You checked every waypoint. The road patrol can follow your report.' : state ? `Waypoints checked ${state.visited.length} / ${quest.points.length}. Follow the blue markers outside town.` : `Check the ${quest.points.length} marked waypoints outside ${WD.TOWNS[ri].name}, then report back here. The waypoints will appear on your map.`;
-    modal(`<h2>${esc(quest.name)}</h2><p>${esc(blurb)}</p><p class="gold">Reward · ${fmt(quest.gold)} gold</p>
+    const hint = ri === 0 && !S.ws.discovered?.['woodlands-hatch'] && !ready ? '<p>Try Offset near the far waypoint to spot the old survey hatch. Get close and inspect it in first person.</p>' : '';
+    modal(`<h2>${esc(quest.name)}</h2><p>${esc(blurb)}</p>${hint}<p class="gold">Reward · ${fmt(quest.gold)} gold</p>
       <div class="row"><span class="spacer"></span>${!state || ready ? '<button class="btn" id="quest-cancel">Later</button>' : ''}<button class="btn primary" id="quest-go">${label}</button></div>`, panel => {
       on('#quest-cancel', 'click', closeModal, panel);
       on('#quest-go', 'click', () => {
@@ -674,6 +676,8 @@
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint,
+      discovered: id => !!S.ws.discovered?.[id],
+      discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
       gateOpen,
       gateText: g => { if (g.type === 'door') return `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.`; const from = D.REGIONS[g.from], to = D.REGIONS[g.to]; const boss = from.stages[from.stages.length - 1].name; return `A sealed pass leads to the ${to.name}. It will open once ${boss} has been defeated.`; },
       onMove: st => { S.world = st; save(); },
@@ -1330,7 +1334,6 @@
 
   function inspectBattleUnit(uid) {
     BT.inspectUid = uid;
-    BT.scene.inspectUnit?.(uid);
     renderBattleInspection();
   }
 
