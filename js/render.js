@@ -229,8 +229,56 @@
   function attackNameHold(a) {
     return a.name && (['basic', 'special', 'ultimate'].includes(a.type) || (a.type === 'summon' && a.side === 'enemy')) ? ATTACK_NAME_MS : 0;
   }
-  const battleVitals = B => new Map(B.units.map(u => [u.uid, { hp: u.hp, maxHp: u.maxHp, dead: u.dead }]));
+  const battleVitals = B => new Map(B.units.map(u => [u.uid, {
+    hp: u.hp, maxHp: u.maxHp, dead: u.dead, barrier: u.barrier, shield: u.shield, parry: u.parry,
+  }]));
   const shownVitals = (scene, unit, now) => (now < scene.revealAt && scene.beforeImpact?.get(unit.uid)) || unit;
+  const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff' };
+  const SHIELD_PROFILE = [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
+  const BARRIER_SHELL = [[0, -21], [8, -18], [11, -10], [8, -2], [0, 2], [-8, -2], [-11, -10], [-8, -18]];
+  const BARRIER_BELT = [[0, -15], [6, -14], [8, -10], [6, -6], [0, -4], [-6, -6], [-8, -10], [-6, -14]];
+
+  function drawDefense(g, x, y, scale, time, side, protection) {
+    if (protection.dead || (!protection.barrier && !protection.shield && !protection.parry)) return;
+    g.save();
+    g.translate(x, y);
+    g.scale(scale, scale);
+    if (protection.parry > 0) {
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.parry;
+      g.lineWidth = 1;
+      g.globalAlpha = 0.55 + 0.16 * Math.sin(time / 220);
+      g.beginPath(); g.ellipse(0, 0, 10, 3.3, 0, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 5; i++) {
+        const angle = time / 370 + i * Math.PI * 2 / 5;
+        const rise = ((time / 100 + i * 3.5) % 17 + 17) % 17;
+        g.fillRect(Math.cos(angle) * 9, -rise + Math.sin(angle) * 2, 1.5, 1.5);
+      }
+    }
+    if (protection.barrier > 0) {
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.barrier;
+      g.lineWidth = 0.6;
+      g.beginPath(); BARRIER_SHELL.forEach(([sx, sy]) => g.lineTo(sx, sy)); g.closePath();
+      g.globalAlpha = 0.12; g.fill();
+      g.globalAlpha = 0.62; g.stroke();
+      g.beginPath(); BARRIER_BELT.forEach(([bx, by]) => g.lineTo(bx, by)); g.closePath();
+      BARRIER_SHELL.forEach(([sx, sy], i) => {
+        g.moveTo(sx, sy); g.lineTo(...BARRIER_BELT[i]);
+        g.moveTo(sx, sy); g.lineTo(...BARRIER_BELT[(i + 1) % BARRIER_BELT.length]);
+      });
+      g.stroke();
+    }
+    if (protection.shield > 0) {
+      const forward = side === 'party' ? 1 : -1;
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.shield;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (8 + sx * 8 + sy * 1.7), -8.5 - sy * 11);
+      g.closePath();
+      g.globalAlpha = 0.35; g.fill();
+      g.globalAlpha = 0.95; g.stroke();
+    }
+    g.restore();
+  }
 
   class BattleScene {
     /** opts: { biome, spriteFor(unit) -> key, onPick(uid) } */
@@ -514,9 +562,10 @@
           if (cur === u.uid && !this.B.over) { g.strokeStyle = `rgba(255,207,74,${0.6 + 0.4 * Math.sin(t / 150)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x, o.y + 1, 6.5 * sc, 2.8 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (this.targetable.has(u.uid)) { g.strokeStyle = `rgba(59,232,255,${0.5 + 0.5 * Math.sin(t / 120)})`; g.beginPath(); g.ellipse(o.x, o.y + 1, 7 * sc, 3.2 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.blocking) { g.fillStyle = 'rgba(120,180,255,.18)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8 * sc, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
-          if (u.barrier > 0) { g.strokeStyle = 'rgba(120,220,255,.6)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8.5 * sc, 9.5 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.frozen) { g.fillStyle = 'rgba(160,220,255,.35)'; g.fillRect(o.x - 6 * sc, o.y - 15 * sc, 12 * sc, 15 * sc); }
-          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (shownVitals(this, u, now).dead ? 0.4 : 1) });
+          const protection = shownVitals(this, u, now);
+          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
+          drawDefense(g, o.x, o.y - bob, sc, t, u.side, protection);
           if (u.stunned) sprite(g, 'fx_dizzy', o.x, o.y - 16 * sc - 2 + Math.sin(t / 100) * 2, 0.75);
           if (u.rest > 0) sprite(g, 'fx_SLEEP', o.x + 6 * sc, o.y - 14 * sc, 0.75);
           if (u.burn > 0 && (Math.floor(t / 150) % 2)) sprite(g, 'fx_FIRE', o.x - 5 * sc, o.y - 4, 0.75);
@@ -607,5 +656,5 @@
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${256 * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
-  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals };
+  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

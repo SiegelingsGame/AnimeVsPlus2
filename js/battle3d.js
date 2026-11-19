@@ -201,6 +201,44 @@
       this.shadowTex.minFilter = this.shadowTex.magFilter = THREE.LinearFilter;
       this.ringGeo = new THREE.RingGeometry(0.62, 0.78, 40); this.ringGeo.rotateX(-Math.PI / 2);
       this.shadowGeo = new THREE.PlaneGeometry(1.6, 0.9); this.shadowGeo.rotateX(-Math.PI / 2);
+      this.buildDefenseGeometry();
+    }
+    buildDefenseGeometry() {
+      this.barrierGeo = new THREE.IcosahedronGeometry(1, 1);
+      const rim = R.SHIELD_PROFILE.map(([x, y]) => V3(x, y, 0.23 * (1 - Math.abs(x) / 0.55)));
+      const face = [];
+      for (let i = 0; i < rim.length; i++) face.push(0, 0, 0.4, ...rim[i].toArray(), ...rim[(i + 1) % rim.length].toArray());
+      this.shieldGeo = new THREE.BufferGeometry();
+      this.shieldGeo.setAttribute('position', new THREE.Float32BufferAttribute(face, 3));
+      this.shieldRimGeo = new THREE.BufferGeometry().setFromPoints(rim);
+      const sparks = Array.from({ length: 7 }, (_, i) => {
+        const a = i * Math.PI * 2 / 7;
+        return V3(Math.cos(a) * 0.67, 0.18 + (i % 4) * 0.27, Math.sin(a) * 0.67);
+      });
+      this.parrySparksGeo = new THREE.BufferGeometry().setFromPoints(sparks);
+    }
+    makeDefenses(size) {
+      const colors = R.DEFENSE_COLOR;
+      const material = (color, options = {}) => ({ color: col(color), transparent: true, depthWrite: false, ...options });
+      const barrier = new THREE.Mesh(this.barrierGeo, new THREE.MeshBasicMaterial(material(colors.barrier, { wireframe: true })));
+      barrier.position.y = size * 0.52;
+      barrier.scale.set(size * 0.65, size * 0.70, size * 0.65);
+
+      const shield = new THREE.Group();
+      shield.scale.setScalar(size * 0.85);
+      const face = new THREE.Mesh(this.shieldGeo, new THREE.MeshBasicMaterial(material(colors.shield, { opacity: 0.44, side: THREE.DoubleSide })));
+      const rim = new THREE.LineLoop(this.shieldRimGeo, new THREE.LineBasicMaterial(material(colors.shield)));
+      shield.add(face, rim);
+
+      const parry = new THREE.Group();
+      parry.scale.setScalar(size);
+      const glow = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial(material(colors.parry, { side: THREE.DoubleSide })));
+      glow.position.y = 0.22;
+      glow.scale.setScalar(0.98);
+      const sparks = new THREE.Points(this.parrySparksGeo, new THREE.PointsMaterial(material(colors.parry, { size: 3, sizeAttenuation: false })));
+      parry.add(glow, sparks);
+      for (const effect of [barrier, shield, parry]) effect.visible = false;
+      return { barrier, shield, parry, glow, sparks };
     }
     makeUnits() {
       const party = this.B.units.filter(u => u.side === 'party'), foes = this.B.units.filter(u => u.side === 'enemy');
@@ -214,10 +252,9 @@
         sh.position.y = 0.02; sh.scale.setScalar(s / 1.75);
         const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0, depthWrite: false }));
         ring.position.y = 0.04; ring.scale.setScalar(s / 1.75);
-        const bubble = new THREE.Mesh(new THREE.SphereGeometry(s * 0.55, 16, 12), new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0, depthWrite: false }));
-        bubble.position.y = s * 0.5;
-        g.add(sh, ring, bubble, spr); this.scene.add(g);
-        this.units.set(u.uid, { u, g, spr, sh, ring, bubble, key, size: s, home: V3(x, 0, z), mode: '' });
+        const defenses = this.makeDefenses(s);
+        g.add(sh, ring, spr, defenses.barrier, defenses.shield, defenses.parry); this.scene.add(g);
+        this.units.set(u.uid, { u, g, spr, sh, ring, defenses, key, size: s, home: V3(x, 0, z), mode: '' });
       };
       party.forEach((u, i) => add(u, PARTY[i % 3]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
@@ -552,7 +589,8 @@
     }
     updateUnit(x, now, t) {
       const u = x.u, m = this.motion.get(u.uid);
-      const { dead } = R.shownVitals(this, u, now);
+      const protection = R.shownVitals(this, u, now);
+      const { dead } = protection;
       let off = V3(0, 0, 0), flash = false, alpha = dead ? 0 : 1, lift = 0;
       if (m && now >= m.t0) {
         const k = Math.min(1, (now - m.t0) / m.dur);
@@ -584,7 +622,25 @@
       const cur = this.B.current === u.uid && !this.B.over, tg = this.targetable.has(u.uid);
       x.ring.material.color.set(tg ? 0x3be8ff : 0xffcf4a);
       x.ring.material.opacity = tg ? 0.55 + 0.45 * Math.sin(now / 120) : cur ? 0.7 + 0.3 * Math.sin(now / 160) : 0;
-      x.bubble.material.opacity = u.dead ? 0 : (u.barrier > 0 ? 0.18 : 0) + (u.blocking ? 0.14 : 0);
+      const { barrier, shield, parry, glow, sparks } = x.defenses;
+      barrier.visible = !dead && protection.barrier > 0;
+      shield.visible = !dead && protection.shield > 0;
+      parry.visible = !dead && protection.parry > 0;
+      if (barrier.visible) {
+        barrier.rotation.y = t / 2700;
+        barrier.material.opacity = 0.48 + Math.sin(t / 350) * 0.1;
+      }
+      if (shield.visible) {
+        const forward = foe.clone().sub(x.g.position).setY(0).normalize();
+        shield.position.copy(forward).multiplyScalar(x.size * 0.58).setY(x.size * 0.52);
+        shield.rotation.y = Math.atan2(forward.x, forward.z);
+      }
+      if (parry.visible) {
+        const pulse = 0.5 + Math.sin(t / 230) * 0.23;
+        glow.material.opacity = 0.62 + pulse * 0.35;
+        sparks.material.opacity = 0.58 + pulse * 0.42;
+        sparks.rotation.y = t / 510;
+      }
     }
     updateFx(f, now) {
       if (f.kind === 'flash') return;
