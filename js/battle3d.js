@@ -18,6 +18,7 @@
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
+  const ORBIT_MS = 5000, ORBIT_RATE = 0.00018, IDLE_FOCUS_MS = 1400;
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
@@ -85,7 +86,9 @@
       this.makeUnits();
       // camera director state
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
-      this.shots = []; this.shot = null; this.blendFrom = null; this.lastActor = null;
+      this.shots = []; this.shot = null; this.blendFrom = null;
+      this.orbitAngle = Math.PI / 2;
+      this.idleFocusSide = 'enemy';
       this.shake = 0; this.speed = 1; this.busyUntil = 0; this.shotHistory = [];
       this.vitals = R.battleVitals(B);
       this.play(this.orbitShot());
@@ -262,8 +265,9 @@
     /** Queue a shot and blend to it when its animation starts. */
     play(shot, at) { shot.t0 = at || performance.now(); this.shots.push(shot); this.shots.sort((a, b) => a.t0 - b.t0); }
     orbitShot() {
-      return { name: 'orbit', dur: 12000, fn: (k, t) => {
-        const angle = Math.PI / 2 + 0.42 * Math.sin(t / 2300);
+      const startAngle = this.orbitAngle;
+      return { name: 'orbit', dur: ORBIT_MS, startAngle, fn: (_, t) => {
+        const angle = startAngle + t * ORBIT_RATE;
         return { pos: V3(Math.cos(angle) * 15.5, 6.8, Math.sin(angle) * 15.5), look: V3(0, 0.8, 0), fov: 42 };
       } };
     }
@@ -276,15 +280,19 @@
         fov: 41,
       }) };
     }
-    turnShot(uid, dur = 5200) {
-      const unit = this.U(uid), c = this.chest(uid);
-      const foe = this.teamCenter(unit.u.side === 'party' ? 'enemy' : 'party');
-      const direction = unit.u.side === 'party' ? 1 : -1;
-      const look = c.clone().lerp(foe, 0.45);
-      return { name: 'turn', uid, dur, fn: k => ({
-        pos: look.clone().add(V3(direction * (-3 + ease(k)), 5.5, 14)),
-        look, fov: 42,
-      }) };
+    nextIdleShot() {
+      if (this.shot?.name === 'orbit') {
+        const living = [...this.units.values()].filter(x => !x.u.dead);
+        const fighter = living.find(x => x.u.side === this.idleFocusSide) || living[0];
+        if (fighter) {
+          this.idleFocusSide = fighter.u.side === 'enemy' ? 'party' : 'enemy';
+          const closeUp = this.focusShot(fighter.u.uid, IDLE_FOCUS_MS);
+          const pose = closeUp.fn(0);
+          // Hold the new angle still after the cut so the viewer can orient.
+          return { ...closeUp, name: 'idle-focus', cut: true, fn: () => pose };
+        }
+      }
+      return this.orbitShot();
     }
     attackShot(a, b, dur) {
       const actor = this.chest(a), target = this.chest(b), center = actor.clone().lerp(target, 0.5);
@@ -328,25 +336,16 @@
       } };
     }
     direct(now) {
-      // new turn → over-the-shoulder shot of the fighter whose turn it is (unless an action is playing)
-      const cur = this.B.current;
-      if (cur && cur !== this.lastActor && !this.B.over) {
-        this.lastActor = cur;
-        const idleNow = !this.shot || ['orbit', 'focus', 'turn'].includes(this.shot.name);
-        this.shots = this.shots.filter(s => s.name !== 'orbit' && s.name !== 'focus' && s.name !== 'turn');
-        // after any action shots that are still playing or queued
-        let at = now + 200;
-        if (!idleNow) at = Math.max(at, this.shot.t0 + this.shot.dur);
-        for (const s of this.shots) at = Math.max(at, s.t0 + s.dur);
-        this.play(this.turnShot(cur), at);
+      if (!this.shots.length && now >= this.busyUntil && (!this.shot || now >= this.shot.t0 + this.shot.dur)) {
+        this.play(this.nextIdleShot(), now);
       }
-      if (!this.shots.length && (!this.shot || now >= this.shot.t0 + this.shot.dur)) {
-        this.play(this.orbitShot(), now);
-      }
-      // Blend every change of viewpoint so the action stays spatially legible.
+      // Action shots interrupt the idle cycle and blend from the current view.
       while (this.shots.length && this.shots[0].t0 <= now) {
         const next = this.shots.shift();
-        if (this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.blendMs || (next.name === 'orbit' || next.name === 'turn' ? 700 : 480) };
+        if (this.shot?.name === 'orbit') {
+          this.orbitAngle = this.shot.startAngle + clamp(now - this.shot.t0, 0, this.shot.dur) * ORBIT_RATE;
+        }
+        if (this.shot && !next.cut) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.name === 'orbit' ? 700 : 480 };
         else this.blendFrom = null;
         this.shot = next;
         this.shotHistory.push(next.name); if (this.shotHistory.length > 12) this.shotHistory.shift();
@@ -491,7 +490,11 @@
         if (e.kind === 'crit') this.shakeAt = impactAt;
       }
       if (snd) sfx(snd, impactAt - now);
-      if (announced) { this.beforeImpact = this.vitals; this.revealAt = impactAt; }
+      if (announced) {
+        this.beforeImpact = this.vitals; this.revealAt = impactAt;
+        // Pull back from an idle close-up so the move name can be seen above its actor.
+        if (this.shot?.name === 'idle-focus') this.play(this.orbitShot(), now);
+      }
       this.vitals = R.battleVitals(B);
       return announced ? impactAt : null;
     }
