@@ -120,7 +120,7 @@
           <div class="xmarkers" aria-hidden="true"></div>
           <div class="xloc"></div>
           <div class="xencounter-status" role="status"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between 3D and 2D" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xtop"><span class="xgold"></span><button class="btn xview" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <div class="xmap">
             <canvas class="xmini" width="120" height="72" title="World map · click to enlarge" tabindex="0" role="button" aria-label="Toggle world map size" aria-expanded="false"></canvas>
             <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>◇ Side quest</span></div>
@@ -773,14 +773,16 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
+    nextViewMode() { return { '2d': 'centered', centered: 'offset', offset: '2d' }[this.viewMode]; }
+
     async changeView() {
-      if (this.switchingView || this.paused || this.dialog || !this.o.toggle3d) return;
+      if (this.switchingView || this.paused || this.dialog || !this.o.setViewMode) return;
       const button = this.$('.xview');
-      const next = !this.v3?.active;
-      const swap = () => { this.o.toggle3d(next); this.sync3D(); this.draw(); };
+      const next = this.nextViewMode();
+      const swap = () => { this.o.setViewMode(next); this.sync3D(); this.draw(); };
       if (root.matchMedia('(prefers-reduced-motion: reduce)').matches || !this.canvas.animate) { swap(); return; }
       const current = () => this.v3?.active ? this.v3.canvas : this.canvas;
-      const facing = next ? 1 : -1;
+      const facing = next === '2d' ? -1 : 1;
       const frame = this.$('.xw');
       this.switchingView = true; button.disabled = true;
       frame.classList.add('view-switching');
@@ -809,20 +811,29 @@
     /** Use the 3D renderer for this map when enabled and supported. */
     sync3D() {
       const V = root.AVWorld3D;
-      const can = !!(V && V.supported() && V.handles(this.map) && this.o.use3d);
-      const want = can && this.o.use3d(this.map);
-      const vb = this.$('.xview'); if (vb) { vb.hidden = !can; vb.textContent = want ? '2D' : '3D'; vb.title = want ? 'Switch to the classic 2D view' : 'Switch to the 3D view'; }
-      if (want) {
+      const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
+      const previous = this.viewMode;
+      this.viewMode = can ? this.o.viewMode(this.map) : '2d';
+      const button = this.$('.xview');
+      button.hidden = !can;
+      if (this.viewMode !== '2d') {
         try {
           if (!this.v3) this.v3 = new V(this);
-          this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden'; return;
+          if (previous !== this.viewMode) this.v3.camPos = null;
+          this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden';
         } catch (e) {
           console.warn('3D world unavailable', e);
-          vb.textContent = '3D'; vb.title = 'Switch to the 3D view';
+          this.viewMode = '2d';
         }
       }
-      if (this.v3) this.v3.hide();
-      this.canvas.style.visibility = '';
+      if (this.viewMode === '2d') {
+        this.v3?.hide();
+        this.canvas.style.visibility = '';
+      }
+      const label = { '2d': '2D', centered: '3D', offset: 'Offset' }[this.nextViewMode()];
+      button.textContent = label;
+      button.title = `Switch to ${label}`;
+      button.setAttribute('aria-label', button.title);
     }
     draw() {
       const markers = this.o.questMarkers?.(this.map) || [];

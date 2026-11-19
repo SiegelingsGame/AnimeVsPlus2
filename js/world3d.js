@@ -225,7 +225,10 @@
       this.sunOff = V3(-9, 13, -7);
       this.lightBiome = biome;
       this.adventure = m.kind !== 'town';
-      if (this.adventure) { this.buildAdventure(m); return; }
+      if (this.adventure) {
+        S.fog.near = 16; S.fog.far = 38; S.fog.color.copy(S.background);
+        this.buildAdventure(m); return;
+      }
       const rnd = rng(hash(m.id));
       // ---- ground
       const tilesOf = kind => { const out = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (W.get(m, x, y) === kind) out.push([x, y]); return out; };
@@ -295,7 +298,7 @@
     buildAdventure(m) {
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
       this.motes = null; this.treeData = null;
-      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkCenter = null;
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null;
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
       this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
@@ -385,13 +388,25 @@
       return { group, terrain, props, buildings };
     }
 
-    syncChunks(m, x, y) {
-      const center = W.key(Math.floor(x / 4), Math.floor(y / 4));
-      if (this.chunkCenter === center) return;
-      this.chunkCenter = center;
+    syncChunks(m) {
+      // Keep the whole visible frustum resident, including the distant ground in the low view.
+      const camera = this.camera, far = this.scene.fog.far;
+      const halfY = far * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), halfX = halfY * camera.aspect;
+      const bounds = new THREE.Box3().expandByPoint(camera.position);
+      for (const dx of [-halfX, halfX]) for (const dy of [-halfY, halfY]) {
+        bounds.expandByPoint(V3(dx, dy, -far).applyMatrix4(camera.matrixWorld));
+      }
+      const margin = 6;
+      const minX = Math.max(0, Math.floor((bounds.min.x - margin) / CHUNK));
+      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
+      const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
+      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
+      const windowKey = `${minX},${maxX},${minY},${maxY}`;
+      if (this.chunkWindow === windowKey) return;
+      this.chunkWindow = windowKey;
       const keep = new Set();
-      for (let cy = Math.max(0, Math.floor((y - 16) / CHUNK)); cy <= Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((y + 19) / CHUNK)); cy++) {
-        for (let cx = Math.max(0, Math.floor((x - 21) / CHUNK)); cx <= Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((x + 21) / CHUNK)); cx++) {
+      for (let cy = minY; cy <= maxY; cy++) {
+        for (let cx = minX; cx <= maxX; cx++) {
           const key = W.key(cx, cy);
           keep.add(key);
           if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
@@ -496,7 +511,7 @@
       spots.forEach(([x, z, sc], i) => {
         const s = 0.75 + (sc - 1) * 0.35 + rnd() * 0.25;
         m4.compose(V3(x, 0, z), q, V3(s, s, s)); trunks.setMatrixAt(i, m4);
-        const td = { x, z, i, b0: bi, full: [], cut: false }; this.treeData.push(td); td.trunk = m4.clone();
+        const td = { x, z, i, b0: bi, full: [], size: s, scale: 1 }; this.treeData.push(td); td.trunk = m4.clone();
         for (let k = 0; k < 4; k++) {
           const a = rnd() * 6.28, r = k === 0 ? 0 : 0.42 * s;
           const bs = (k === 0 ? 0.85 : 0.55 + rnd() * 0.2) * s;
@@ -510,16 +525,29 @@
       S.add(trunks, blobs);
       this.trunks = trunks; this.blobs = blobs;
     }
-    /** Shrink trees standing between the camera and the player (cut-away), restore them when clear. */
-    cutTrees(px, pz, distance = 3.4) {
+    /** Ease trees out of the camera's sightline and restore them as the party passes. */
+    cutTrees(target, offset) {
       if (!this.treeData) return;
-      let dirty = false; const tiny = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001);
+      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), size = V3(1, 1, 1);
+      let dirty = false;
       for (const td of this.treeData) {
-        const cut = td.z > pz + 0.3 && td.z - pz < distance && Math.abs(td.x - px) < 1.7;
-        if (cut === td.cut) continue;
-        td.cut = cut; dirty = true;
-        td.full.forEach((mm, k) => this.blobs.setMatrixAt(td.b0 + k, cut ? tiny : mm));
-        this.trunks.setMatrixAt(td.i, cut ? tiny : td.trunk);
+        const gap = td.z - target.z, along = gap / offset.z;
+        const across = Math.abs(td.x - target.x - offset.x * along);
+        const height = target.y + offset.y * along;
+        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.85, 1))
+          * (1 - smooth(across, 0.6 * td.size, 1.4 * td.size)) * (1 - smooth(height, 1.3 * td.size, 2.7 * td.size));
+        const want = 1 - 0.92 * cut;
+        if (Math.abs(td.scale - want) < 0.002) continue;
+        td.scale += (want - td.scale) * 0.24;
+        size.setScalar(td.scale);
+        matrix.copy(td.trunk).scale(size);
+        this.trunks.setMatrixAt(td.i, matrix);
+        td.full.forEach((full, k) => {
+          const e = full.elements;
+          matrix.copy(full).scale(size).setPosition(td.x + (e[12] - td.x) * td.scale, e[13] * td.scale, td.z + (e[14] - td.z) * td.scale);
+          this.blobs.setMatrixAt(td.b0 + k, matrix);
+        });
+        dirty = true;
       }
       if (dirty) { this.blobs.instanceMatrix.needsUpdate = true; this.trunks.instanceMatrix.needsUpdate = true; }
     }
@@ -628,47 +656,54 @@
       if (!this.scene) return;
       const ex = this.ex, now = performance.now(), t = ex.t;
       if (this.adventure) {
-        this.syncChunks(ex.map, ex.p.px, ex.p.py);
         if (ex.map.kind === 'world' && ex.biome !== this.lightBiome) {
           this.lightBiome = ex.biome;
           const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
-          this.scene.background.set(L.sky); this.scene.fog.color.set(L.fog);
+          this.scene.background.set(L.sky); this.scene.fog.color.copy(this.scene.background);
           this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
           this.hemi.color.set(L.hemiS); this.hemi.groundColor.set(L.hemiG); this.hemi.intensity = L.hemiI;
           this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
         }
         if (this.explorationLight) this.explorationLight.position.set(ex.p.px + 0.5, 2.4, ex.p.py + 0.5);
       }
+      // Follow the interpolated leader position so the sprite stays centered while walking.
+      const f = ex.camFollow || ex.p;
+      const demo = ex.o.demo, indoors = ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
+      const offsetView = ex.viewMode === 'offset';
+      const tgt = V3(f.px + 0.5, 0.62, f.py + (demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
+      const off = offsetView
+        ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
+        : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
+      const want = tgt.clone().add(off);
+      if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
+      const k = demo ? 0.03 : offsetView ? 0.12 : 1;
+      this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
+      this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
+      this.camera.updateMatrixWorld();
+      if (this.adventure) this.syncChunks(ex.map);
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
       for (let i = ex.party.length - 1; i >= 1; i--) { const f = ex.party[i]; if (f.px === ex.p.px && f.py === ex.p.py) continue; if (pk[i]) this.placeActor('party' + i, pk[i], f.px, f.py, ex.p.dir, !!ex.p.mv, t + i * 60); }
       if (pk[0]) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
-      for (const n of ex.npcs) if (!this.adventure || (Math.abs(n.px - ex.p.px) < 20 && Math.abs(n.py - ex.p.py) < 20)) this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
-      for (const [id, a] of this.actors) if (!a.seen) { a.mesh.visible = a.shadow.visible = false; } else { a.mesh.visible = a.shadow.visible = true; }
+      for (const n of ex.npcs) {
+        if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
+        this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
+      }
+      for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();
-      // Follow the interpolated leader position so the sprite stays centered while walking.
-      const f = ex.camFollow || ex.p;
-      const demo = ex.o.demo, indoors = ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
-      const tgt = V3(f.px + 0.5, 0.62, f.py + (demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
-      const off = demo ? (portrait ? V3(0, 13.4, 11.5) : V3(0, 12.9, 12.5))
-        : indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11);
-      const want = tgt.clone().add(off);
-      if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
-      const k = demo ? 0.03 : 1;
-      this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
-      this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
       // sun + shadow box follow the camera target
       this.sun.position.copy(this.camLook).add(this.sunOff); this.sun.target.position.copy(this.camLook); this.sun.target.updateMatrixWorld();
-      // see-through buildings that hide the player (in front of them, toward the camera)
-      const pz = ex.p.py + 0.5, px = ex.p.px + 0.5;
-      this.cutTrees(f.px + 0.5, f.py + 0.5, demo ? 3.4 : 5.2);
+      // Use the camera's actual line to the leader for occlusion in both angles.
+      const sight = this.camPos.clone().sub(tgt), distance = sight.length();
+      this.cutTrees(tgt, sight);
+      const ray = new THREE.Ray(tgt, sight.normalize());
+      const box = new THREE.Box3(), hit = V3(0, 0, 0);
       for (const bd of this.buildings) {
-        const gap = Math.max(0, bd.z0 - pz);
-        const hides = px > bd.x0 - 0.3 && px < bd.x1 + 0.3 && pz < bd.z0 + 0.2 && gap < off.z && tgt.y + gap * off.y / off.z < bd.top;
+        box.min.set(bd.x0 - 0.3, 0, bd.z0 - 0.3); box.max.set(bd.x1 + 0.3, bd.top, bd.z1 + 0.3);
+        const hides = box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance);
         const op = hides ? 0.08 : 1;
         for (const p of bd.parts) for (const mat of [].concat(p.material)) {
           mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
-          mat.depthWrite = mat.opacity > 0.98;
         }
       }
       // motes, fountain spray, lamp flicker

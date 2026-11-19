@@ -195,7 +195,7 @@
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, use3d: () => true, zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'offset', zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
       partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
       onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
       onObject: noop, onFish: noop, caveName: () => 'Cave',
@@ -668,8 +668,8 @@
     const host = document.getElementById('world-host');
     const ex = new window.AVExplore.Explorer(host, {
       state: S.world, quiet,
-      use3d: map => S.settings.view3d ?? (map.kind === 'town'),
-      toggle3d: enabled => { S.settings.view3d = enabled; save(); },
+      viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
+      setViewMode: mode => { S.settings.viewMode = mode; save(); },
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),

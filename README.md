@@ -28,7 +28,7 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
 - **Resolution:** the scene renders about 330 px tall and scales up crisp, at a 3/4 camera angle of ~47° that follows the player.
 - **Toggle:** the **3D / 2D** button flips the view like a card in towns, the overworld, caves and interiors. The choice is saved. Reduced motion switches views instantly.
-- **Overworld:** the 3D view streams nearby terrain and buildings as you walk and retains the minimap and click-to-walk controls.
+- **Overworld:** the view button cycles through 2D, the centered 3D camera, and Offset, the higher 3D angle. Both 3D views stream scenery beyond the visible area and support the minimap and click-to-walk.
 
 ## Title screen
 
