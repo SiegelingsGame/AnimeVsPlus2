@@ -26,7 +26,7 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
 - **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
-- **Views:** use the view button or `V` to cycle through 2D, centered 3D, Offset and first person in towns, the overworld, caves and interiors. The choice is saved. In first person, drag to look and use `E` to interact.
+- **Views:** use the view button or `V` to cycle through 2D, centered 3D, Offset and first person in towns, the overworld, caves and interiors. The choice is saved. In first person, drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
 - **Hidden routes:** Offset reveals the survey hatch near the far Willowmere scouting waypoint. Inspect its latch in first person to unlock the ladder and mark it on the overworld map.
 - **Underground travel:** interact with ladders to descend into the survey cache, Willowmere Inn Cellar or Crystal Caverns. Each route has a return ladder.
 

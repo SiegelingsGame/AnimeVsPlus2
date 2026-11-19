@@ -539,7 +539,11 @@
       while (cur && !(cur[0] === sx && cur[1] === sy)) { path.unshift(cur); cur = prev.get(W.key(cur[0], cur[1])); }
       return path;
     }
-    facingTile() { const [dx, dy] = DIRS[this.p.dir]; return { x: this.p.x + dx, y: this.p.y + dy }; }
+    facingTile() {
+      const dir = this.viewMode === 'first' ? this.v3.firstFacing() : this.p.dir;
+      const [dx, dy] = DIRS[dir];
+      return { x: this.p.x + dx, y: this.p.y + dy };
+    }
     ladderAt(x, y) { return this.map.ladders.find(l => l.x === x && l.y === y); }
     ladderKnown(l) { return !l.discovery || this.o.discovered?.(l.discovery); }
     ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'offset' || this.viewMode === 'first'; }
@@ -556,7 +560,7 @@
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
       let { x, y } = target || this.facingTile();
       const dx = x - this.p.x, dy = y - this.p.y;
-      if (target && (dx || dy)) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      if (target && (dx || dy) && this.viewMode !== 'first') this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       const l = target ? this.ladderAt(x, y) : this.nearbyLadder();
       if (l && this.ladderVisible(l) && Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1) {
         if (!this.ladderKnown(l)) {
@@ -569,7 +573,7 @@
       }
       let n = this.npcAt(x, y);
       // talk across shop counters
-      if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) { const [dx, dy] = DIRS[this.p.dir]; n = this.npcAt(x + dx, y + dy); }
+      if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
         if (n.quest != null && this.o.onQuestNpc?.(n)) return;
@@ -645,6 +649,8 @@
           else { ix = dx; iy = dy; mag = 1; pathMode = true; }
         }
       }
+      const first = this.viewMode === 'first';
+      if (first && !pathMode && mag > 0) [ix, iy] = this.v3.firstMovement(ix, iy);
       const len = Math.hypot(ix, iy);
       let moved = false;
       if (mag > 0 && len > 0) {
@@ -652,8 +658,7 @@
         const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : (this.run ? 8 : 4.8);
         let step = speed * dt / 1000; if (pathMode) step = Math.min(step, dist);
         const vx = ux * step, vy = uy * step;
-        p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
-        if (this.viewMode === 'first') this.v3?.resetFirstAim();
+        if (!first) p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
         const ox = p.px, oy = p.py;
         let hit = null;
         const bx = vx && this.boxBlocked(p.px + vx, p.py, p.px, p.py);
@@ -709,7 +714,7 @@
       const it = this.pendingInteract; if (!it) return;
       this.pendingInteract = null;
       const dx = it.x - this.p.x, dy = it.y - this.p.y;
-      if (Math.abs(dx) + Math.abs(dy) === 1) { this.p.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up'; this.interact(it); }
+      if (Math.abs(dx) + Math.abs(dy) === 1) this.interact(it);
     }
     enterTile() {
       const k = W.key(this.p.x, this.p.y);
@@ -882,7 +887,7 @@
       button.title = `Switch to ${label} (V)`;
       button.setAttribute('aria-label', button.title);
       this.$('.xreticle').hidden = this.viewMode !== 'first';
-      this.$('.xhint').textContent = this.viewMode === 'first' ? 'WASD / Arrows to move · Drag to look · E to interact · V to switch view' : 'WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk';
+      this.$('.xhint').textContent = this.viewMode === 'first' ? 'WASD / Arrows to move and strafe · Drag to look · E to interact · V to switch view' : 'WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk';
     }
     draw() {
       const markers = this.o.questMarkers?.(this.map) || [];

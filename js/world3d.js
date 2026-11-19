@@ -186,6 +186,15 @@
     static handles(m) { return m && ['town', 'world', 'cave', 'interior'].includes(m.kind); }
 
     resetFirstAim() { this.firstAim = null; }
+    firstHeading() { return this.camPos ? this.firstYaw : HEADING[this.ex.p.dir]; }
+    firstFacing() {
+      const cardinal = Math.round(this.firstHeading() / (Math.PI / 2));
+      return CARDINAL[((cardinal % 4) + 4) % 4];
+    }
+    firstMovement(right, back) {
+      const yaw = this.firstHeading(), sin = Math.sin(yaw), cos = Math.cos(yaw);
+      return [right * cos - back * sin, right * sin + back * cos];
+    }
     bindLook() {
       const canvas = this.canvas, ex = this.ex;
       let drag = null, suppressClick = false;
