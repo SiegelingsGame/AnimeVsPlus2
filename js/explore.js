@@ -100,6 +100,9 @@
   // ---------------------------------------------------------------- explorer
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const TOWN_PROMPT_RADIUS = 2.5;
+  const BATTLE_WARNING_RADIUS = 5;
+  const WILD_GRACE_STEPS = 6, WILD_WARNING_STEPS = 3;
+  const wildChance = tile => tile === K.TALL ? 0.11 : tile === K.GROUND ? 0.045 : 0;
 
   class Explorer {
     constructor(host, opts) {
@@ -108,6 +111,7 @@
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
           <div class="xloc"></div>
+          <div class="xbattle-near" role="status" hidden><b></b><span></span></div>
           <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between 3D and 2D" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <canvas class="xmini" width="120" height="72" title="World map"></canvas>
           <div class="xparty"></div>
@@ -128,6 +132,7 @@
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
       this.stepsSince = 0;
+      this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
@@ -224,6 +229,7 @@
       this.map = m;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
       this.objs = m.objs.filter(ob => !(ob.uid && this.o.isGone && this.o.isGone(ob.uid)));
+      this.rivalSites = m.kind === 'world' ? this.objs.filter(ob => ob.rival) : [];
       for (const ob of this.objs) {
         if (ob.block) this.blockObj.add(W.key(ob.x, ob.y));
         const r = ob.y; if (!this.rowObjs.has(r)) this.rowObjs.set(r, []); this.rowObjs.get(r).push(ob);
@@ -252,6 +258,7 @@
       this.sync3D();
       if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
       this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
+      this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
     }
@@ -312,6 +319,44 @@
       this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${R.name} · Lv ${R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${R.minLevel + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
       this.$('.xmini').style.display = m.kind === 'world' ? '' : 'none';
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
+    }
+
+    updateBattleWarning() {
+      const badge = this.$('.xbattle-near');
+      const warning = this.map.kind === 'world' && !this.o.demo ? this.battleWarning() : null;
+      badge.hidden = !warning;
+      if (!warning) return;
+      badge.dataset.kind = warning.kind;
+      const title = badge.querySelector('b'), detail = badge.querySelector('span');
+      if (title.textContent !== warning.title) title.textContent = warning.title;
+      if (detail.textContent !== warning.detail) detail.textContent = warning.detail;
+    }
+
+    battleWarning() {
+      const { x, y } = this.p;
+      const tile = this.tile(x, y), chance = wildChance(tile);
+      if (chance) {
+        // These are the same rolls movement will use. Predict the distance on the current terrain.
+        const roll = this.wildRolls.findIndex(value => value < chance);
+        const steps = Math.max(0, WILD_GRACE_STEPS - this.stepsSince) + roll + 1;
+        if (roll >= 0 && steps <= WILD_WARNING_STEPS) {
+          return { kind: 'wild', title: '⚠ Wild battle close', detail: `${steps === 1 ? 'Next step' : `In ${steps} steps`} on this terrain` };
+        }
+      }
+      let closest = BATTLE_WARNING_RADIUS + 1, warning = null;
+      const consider = (tx, ty, title, detail) => {
+        const distance = Math.abs(tx - x) + Math.abs(ty - y);
+        if (distance < closest) { closest = distance; warning = { kind: 'site', title, detail }; }
+      };
+      for (const [ri, poi] of this.map.pois.entries()) {
+        if (!this.o.regionOpen(ri)) continue;
+        const cleared = this.o.cleared(ri);
+        poi.stages.forEach(([tx, ty], si) => {
+          if (si <= cleared) consider(tx, ty, '⚔ Battle nearby', root.AVData.REGIONS[ri].stages[si].name);
+        });
+      }
+      for (const site of this.rivalSites) consider(site.x, site.y, '⚔ Rival nearby', site.rival.enemy);
+      return warning;
     }
 
     // ------------------------------------------------------------ minimap
@@ -524,7 +569,7 @@
       this.placeFollowers();
       // entering a new tile triggers doors, battles, encounters and region changes
       const tx = Math.floor(p.px + 0.5), ty = Math.floor(p.py + 0.5);
-      if (tx !== p.x || ty !== p.y) { p.x = tx; p.y = ty; this.enterTile(); }
+      if (tx !== p.x || ty !== p.y) { p.x = tx; p.y = ty; this.enterTile(); if (!this.paused) this.updateBattleWarning(); }
     }
     /** Followers walk the leader's breadcrumb trail, spaced out behind. */
     placeFollowers() {
@@ -561,11 +606,11 @@
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
         if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(r >= 4 ? 'abyss' : 'field'); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
-        const t = this.tile(this.p.x, this.p.y);
-        if (t === K.GROUND || t === K.TALL) {
-          this.stepsSince++;
-          const chance = t === K.TALL ? 0.11 : 0.045;
-          if (this.stepsSince > 6 && Math.random() < chance) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; }
+        const chance = wildChance(this.tile(this.p.x, this.p.y));
+        if (chance && ++this.stepsSince > WILD_GRACE_STEPS) {
+          const roll = this.wildRolls.shift();
+          this.wildRolls.push(Math.random());
+          if (roll < chance) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; }
         }
       }
       this.o.onMove(this.state());
@@ -1029,6 +1074,7 @@
       if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
       this.v3?.removeObject(o);
       this.objs = this.objs.filter(x => x !== o);
+      if (o.rival) { this.rivalSites = this.rivalSites.filter(site => site !== o); this.updateBattleWarning(); }
       const r = this.rowObjs.get(o.y); if (r) this.rowObjs.set(o.y, r.filter(x => x !== o));
       if (o.block && !this.objs.some(x => x.block && x.x === o.x && x.y === o.y)) this.blockObj.delete(W.key(o.x, o.y));
     }

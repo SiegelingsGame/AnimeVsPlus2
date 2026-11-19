@@ -201,6 +201,12 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xloc { position: absolute; top: 12px; left: 14px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(90deg, rgba(10,12,28,.85), rgba(10,12,28,.2)); border-left: 3px solid var(--gold); font-size: 13px; }
 .xloc b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 1px; line-height: 1; }
 .xloc span { color: var(--muted); font-size: 12px; }
+.xbattle-near { position: absolute; top: 78px; left: 14px; max-width: min(246px, calc(100vw - 128px)); padding: 7px 11px; border-radius: 8px; border-left: 3px solid #ffc76c; color: #fff2d2; background: #1c1928ee; box-shadow: 0 4px 18px #0006; pointer-events: none; }
+.xbattle-near b, .xbattle-near span { display: block; }
+.xbattle-near b { font-size: 13px; }
+.xbattle-near span { font-size: 12px; color: #e5def0; overflow-wrap: anywhere; }
+.xbattle-near[data-kind="wild"] { border-color: #ff775d; background: #371c2cee; }
+@media (max-width: 520px) { .xbattle-near { top: 55px; } }
 .xtop { position: absolute; top: 12px; right: 14px; display: flex; gap: 10px; align-items: center; }
 .xgold { background: rgba(10,12,28,.75); padding: 7px 12px; border-radius: 10px; color: var(--gold); font-weight: 800; }
 .xmenu { background: rgba(10,12,28,.75); }

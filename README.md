@@ -104,6 +104,7 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
   - 🏢🌆🌃 city blocks become towers along sidewalks; some have doors.
   - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
 - Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
+- The overworld HUD names nearby story battles and rivals, and warns when a wild encounter is up to three steps away on the current terrain.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
 
 The areas are stitched together using the original north/south/east/west and door connections:
