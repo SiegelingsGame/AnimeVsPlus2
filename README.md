@@ -104,6 +104,9 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
   - 🏢🌆🌃 city blocks become towers along sidewalks; some have doors.
   - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
 - Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
+- Biome crossings are three tiles wide with destination signs. Locked routes display a lock until the required boss is defeated.
+- Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, and blue marks active side quest objectives.
+- Talk to a town Gatekeeper marked `!` to take a scouting quest. Visit both blue waypoints, then return to the Gatekeeper marked `?` to collect gold. The Quests tab tracks story and side quest progress.
 - The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
 

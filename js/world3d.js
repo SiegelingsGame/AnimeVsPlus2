@@ -599,6 +599,12 @@
     }
 
     // ------------------------------------------------------------ picking
+    projectMarker(x, y, lift) {
+      const height = this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y));
+      const p = V3(x + 0.5, height + lift, y + 0.58).project(this.camera);
+      if (Math.abs(p.z) >= 1) return null;
+      return { x: (p.x + 1) * this.canvas.clientWidth / 2, y: (1 - p.y) * this.canvas.clientHeight / 2 };
+    }
     pickTile(e) {
       const r = this.canvas.getBoundingClientRect();
       const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);

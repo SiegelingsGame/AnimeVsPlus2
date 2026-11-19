@@ -205,8 +205,18 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xtop { position: absolute; top: 12px; right: 14px; display: flex; gap: 10px; align-items: center; }
 .xgold { background: rgba(10,12,28,.75); padding: 7px 12px; border-radius: 10px; color: var(--gold); font-weight: 800; }
 .xmenu { background: rgba(10,12,28,.75); }
-.xmini { position: absolute; top: 62px; right: 14px; width: 150px; height: auto; image-rendering: pixelated; border: 2px solid rgba(255,255,255,.25); border-radius: 8px; background: #000; opacity: .9; cursor: zoom-in; transition: width .2s, height .2s; }
+.xmap { position: absolute; top: 62px; right: 14px; display: grid; justify-items: end; gap: 6px; }
+.xmini { display: block; width: 150px; height: auto; image-rendering: pixelated; border: 2px solid rgba(255,255,255,.25); border-radius: 8px; background: #000; opacity: .9; cursor: zoom-in; transition: width .2s, height .2s; }
 .xmini.big { width: min(420px, calc(100vw - 28px)); height: auto; max-height: calc(100vh - 140px); cursor: zoom-out; }
+.xmarkers { position: absolute; inset: 0; pointer-events: none; }
+.xmarker { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: min(220px, 70vw); color: var(--marker-color); background: #111529e8; border: 1px solid currentColor; border-radius: 8px; padding: 3px 7px; font-size: 12px; font-weight: 800; text-align: center; box-shadow: 0 2px 9px #0008; }
+.xmarker[data-kind="npc"] { min-width: 22px; font-size: 16px; line-height: 1; }
+.xmarker[data-kind="route"] { color: #ffe5a2; }
+.xmap-key { display: flex; gap: 10px; padding: 7px 10px; border-radius: 8px; background: #111529e8; font-size: 12px; font-weight: 700; pointer-events: none; }
+.xmap-key[hidden] { display: none; }
+.xmap-key span:first-child { color: #ffd05d; }
+.xmap-key span:nth-child(2) { color: #ff819a; }
+.xmap-key span:last-child { color: #71e7ff; }
 .xparty { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 60vw; }
 .xpm { display: flex; gap: 6px; align-items: center; background: rgba(10,12,28,.78); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 5px 9px 5px 5px; font-size: 12px; min-width: 150px; }
 .xpm .xpbar { margin-top: 3px; width: 110px; }
@@ -238,7 +248,8 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xa { display: block; position: absolute; right: 180px; bottom: 40px; width: 58px; height: 58px; border-radius: 50%; background: rgba(255,61,127,.75); border: 2px solid rgba(255,255,255,.4); color: #fff; font-weight: 800; font-size: 20px; }
   .xparty { bottom: 180px; max-width: calc(100vw - 28px); }
   .xpm { min-width: 0; } .xpm .xpbar { width: 70px; } .xpm .muted { display: none; }
-  .xmini { width: 100px; height: auto; top: 60px; }
+  .xmap { top: 60px; }
+  .xmini { width: 100px; height: auto; }
   .xdialog { bottom: 180px; }
   .xloc b { font-size: 18px; }
 }

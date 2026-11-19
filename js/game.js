@@ -90,7 +90,7 @@
   function newState(hero) {
     return {
       v: 5, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
-      progress: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
+      progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: { speed: 1, auto: false },
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
@@ -111,6 +111,7 @@
     st.gear = st.gear || { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] };
     if (st.abyss == null) st.abyss = 0;
     st.rifts = st.rifts || {};
+    st.quests = st.quests || {};
     for (const c of st.roster) {
       if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';
       if (!c.gear) c.gear = { ...STARTER_GEAR };
@@ -353,7 +354,7 @@
   // ------------------------------------------------------------------
   //  Hub
   // ------------------------------------------------------------------
-  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['codex', '📖 Codex']];
+  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
   function hub(tab) {
     setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
@@ -374,7 +375,7 @@
     on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
     const t = document.getElementById('tab');
-    ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
   }
 
   function charCard(c, extra = '') {
@@ -592,6 +593,75 @@
     if (g.type === 'door') return !!S.ws.keys[g.lock];
     return cleared(D.REGIONS[g.from].id) >= D.REGIONS[g.from].stages.length;
   }
+
+  function storyObjective() {
+    const ri = D.REGIONS.findIndex(r => cleared(r.id) < r.stages.length);
+    if (ri < 0) return null;
+    const region = D.REGIONS[ri];
+    return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
+  }
+  function questMarkers(map) {
+    if (map.kind !== 'world') return [];
+    const markers = [], story = storyObjective();
+    const add = (x, y, kind, label) => markers.push({ x, y, kind, label });
+    if (story) {
+      const stages = map.pois[story.ri].stages;
+      if (story.next !== story.boss) add(...stages[story.next], 'main', story.region.stages[story.next].name);
+      add(...stages[story.boss], 'boss', story.region.stages[story.boss].name);
+    }
+    map.sideQuests.forEach((quest, ri) => {
+      const state = S.quests[ri];
+      if (!state || state.done) return;
+      if (state.visited.length === quest.points.length) add(...map.pois[ri].town, 'side', `Return to ${WD.TOWNS[ri].name}`);
+      else quest.points.forEach(({ x, y }, i) => { if (!state.visited.includes(i)) add(x, y, 'side', `${quest.name} · ${i + 1}`); });
+    });
+    return markers;
+  }
+  function questNpcMark(npc) {
+    if (npc.quest == null) return null;
+    const state = S.quests[npc.quest], quest = WD.overworld().sideQuests[npc.quest];
+    if (!quest?.points.length || state?.done) return null;
+    return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
+  }
+  function questNpc(npc) {
+    if (npc.quest == null) return false;
+    const ri = npc.quest, quest = WD.overworld().sideQuests[ri], state = S.quests[ri];
+    if (!quest.points.length || state?.done) return false;
+    const ready = state && state.visited.length === quest.points.length;
+    const label = ready ? 'Claim reward' : state ? 'Close' : 'Accept quest';
+    const blurb = ready ? 'You checked every waypoint. The road patrol can follow your report.' : state ? `Waypoints checked ${state.visited.length} / ${quest.points.length}. Follow the blue markers outside town.` : `Check the ${quest.points.length} marked waypoints outside ${WD.TOWNS[ri].name}, then report back here. The waypoints will appear on your map.`;
+    modal(`<h2>${esc(quest.name)}</h2><p>${esc(blurb)}</p><p class="gold">Reward · ${fmt(quest.gold)} gold</p>
+      <div class="row"><span class="spacer"></span>${!state || ready ? '<button class="btn" id="quest-cancel">Later</button>' : ''}<button class="btn primary" id="quest-go">${label}</button></div>`, panel => {
+      on('#quest-cancel', 'click', closeModal, panel);
+      on('#quest-go', 'click', () => {
+        if (!state) { S.quests[ri] = { visited: [], done: false }; toast('Quest accepted. Blue waypoints added to the map.'); }
+        if (ready && !state.done) { state.done = true; S.gold += quest.gold; toast(`Quest complete · +${fmt(quest.gold)} gold`); }
+        save(); closeModal();
+        VIEW?.updateHud?.();
+      }, panel);
+    });
+    return true;
+  }
+  function reachQuestPoint(x, y) {
+    WD.overworld().sideQuests.forEach((quest, ri) => {
+      const state = S.quests[ri]; if (!state || state.done) return;
+      const index = quest.points.findIndex(point => point.x === x && point.y === y);
+      if (index < 0 || state.visited.includes(index)) return;
+      state.visited.push(index);
+      save();
+      toast(state.visited.length === quest.points.length ? `Report back to the Gatekeeper in ${esc(WD.TOWNS[ri].name)}.` : `Waypoint checked · ${state.visited.length} / ${quest.points.length}`);
+    });
+  }
+  function questsTab(t) {
+    const story = storyObjective(), stages = story?.region.stages;
+    t.innerHTML = `<div class="panel"><h2>Main quest</h2>${story ? `<p>${esc(story.region.name)} · Next fight <b>${esc(stages[story.next].name)}</b></p><p>Boss <b>${esc(stages[story.boss].name)}</b></p>` : '<p>All regions cleared.</p>'}</div>
+      <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
+      const state = S.quests[ri];
+      if (!state) return '';
+      const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? 'Return to the Gatekeeper for your reward' : `${state.visited.length} / ${quest.points.length} waypoints checked`;
+      return `<p><b>${esc(quest.name)}</b> · ${esc(WD.TOWNS[ri].name)}<br>${detail}</p>`;
+    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a quest.</p>'}</div>`;
+  }
   function enterWorld(quiet) {
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
@@ -603,6 +673,7 @@
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
+      questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint,
       gateOpen,
       gateText: g => { if (g.type === 'door') return `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.`; const from = D.REGIONS[g.from], to = D.REGIONS[g.to]; const boss = from.stages[from.stages.length - 1].name; return `A sealed pass leads to the ${to.name}. It will open once ${boss} has been defeated.`; },
       onMove: st => { S.world = st; save(); },

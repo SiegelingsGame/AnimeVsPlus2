@@ -518,16 +518,16 @@
     const forbidden = new Uint8Array(m.w * m.h);
     const linkedPairs = new Map(linkInfo.map(l => [[l.top, l.bot].sort().join('|'), l]));
     const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); if (rnd() < 0.15) m.objs.push({ x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
-    m.gates = [];
+    m.gates = []; m.routes = [];
+    const routeTiles = new Set();
     for (const k of keys) {
       const A2 = AREAS[k];
       for (const [dc, dr] of [[1, 0], [0, 1]]) {
         const n = keys.find(q => AREAS[q].col === A2.col + dc && AREAS[q].row === A2.row + dr); if (!n) continue;
         const l = linkedPairs.get([k, n].sort().join('|'));
-        if (l && l.lock == null) continue;
         const gateAlong = l ? l.i * S + 2 : -1;
-        for (let t = 0; t < AREA_TILES; t++) {
-          if (t === gateAlong) continue;
+        if (!l || l.lock != null) for (let t = 0; t < AREA_TILES; t++) {
+          if (l && Math.abs(t - gateAlong) <= 1) continue;
           for (const off of [-2, -1, 0, 1]) {
             const x = dc ? (A2.col + 1) * AREA_TILES + off : A2.col * AREA_TILES + t;
             const y = dr ? (A2.row + 1) * AREA_TILES + off : A2.row * AREA_TILES + t;
@@ -535,17 +535,26 @@
           }
         }
         if (l) {
-          const destTop = l.dest === l.top;
-          const gx = dc ? (A2.col + 1) * AREA_TILES + (destTop ? -1 : 0) : A2.col * AREA_TILES + gateAlong;
-          const gy = dr ? (A2.row + 1) * AREA_TILES + (destTop ? -1 : 0) : A2.row * AREA_TILES + gateAlong;
-          // open a corridor through the band, gate on the destination side
-          for (let o2 = -4; o2 <= 3; o2++) { const x = dc ? (A2.col + 1) * AREA_TILES + o2 : gx, y = dr ? (A2.row + 1) * AREA_TILES + o2 : gy; const i = y * m.w + x; if (BLOCKING.has(m.tiles[i])) { m.tiles[i] = m.tiles[i] === K.WATER ? K.BRIDGE : K.ROAD; m.height[i] = 0; } m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); }
-          set(m, gx, gy, K.GATE); m.height[idx(m, gx, gy)] = 0;
-          const g = { type: 'gate', from: l.lock, to: AREAS[l.dest].region };
-          m.triggers[key(gx, gy)] = g; m.gates.push({ ...g, b: [gx, gy] });
+          const bx = dc ? (A2.col + 1) * AREA_TILES : A2.col * AREA_TILES + gateAlong;
+          const by = dr ? (A2.row + 1) * AREA_TILES : A2.row * AREA_TILES + gateAlong;
+          const gateOffset = l.dest === l.top ? -1 : 0;
+          const gate = l.lock == null ? null : { type: 'gate', from: l.lock, to: AREAS[l.dest].region };
+          for (let along = -6; along <= 5; along++) for (let lane = -1; lane <= 1; lane++) {
+            const x = bx + dc * along + dr * lane, y = by + dr * along + dc * lane, i = idx(m, x, y);
+            if (m.bmask[i] || m.warps[key(x, y)]) continue;
+            const gated = gate && along === gateOffset;
+            const wet = m.tiles[i] === K.WATER || m.tiles[i] === K.BRIDGE;
+            set(m, x, y, gated ? K.GATE : wet ? K.BRIDGE : K.PLAZA);
+            m.height[i] = 0; routeTiles.add(key(x, y));
+            if (gated) m.triggers[key(x, y)] = gate;
+          }
+          if (gate) m.gates.push({ ...gate, b: [bx + dc * gateOffset, by + dr * gateOffset] });
+          m.routes.push({ x: bx - dc * 5, y: by - dr * 5, name: G[n].name, gate, dx: dc, dy: dr },
+            { x: bx + dc * 4, y: by + dr * 4, name: G[k].name, gate, dx: -dc, dy: -dr });
         }
       }
     }
+    m.objs = m.objs.filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
     // towns and story battles at their Discord-map cells
     const at = (a, r, c) => [(AREAS[a].col * CELLS + c) * S + 2, (AREAS[a].row * CELLS + r) * S + 2];
     m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
@@ -600,9 +609,38 @@
     pruneDoors(m);
     finishTrees(m);
     scatter(m, rnd, () => true);
+    m.sideQuests = sideQuests(m);
     m.areaAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? '' : G[keys[a]].name; };
     OVERWORLD = m;
     return m;
+  }
+
+  function sideQuests(m) {
+    const names = ['Scout the Woodlands', 'Mark the Desert Road', 'Check the Frost Trail', 'Survey the Neon District', 'Patrol the Graveyard', 'Trace the Rift'];
+    const occupied = new Set([...m.objs, ...m.npcs].map(o => key(o.x, o.y)));
+    const reserved = new Set();
+    return m.pois.map((poi, ri) => {
+      const queue = [{ x: poi.outside.x, y: poi.outside.y, distance: 0 }];
+      const seen = new Set([key(poi.outside.x, poi.outside.y)]), candidates = [];
+      for (let i = 0; i < queue.length; i++) {
+        const { x, y, distance } = queue[i], tile = get(m, x, y), loc = key(x, y);
+        if (distance >= 6 && distance <= 26 && [K.ROAD, K.GROUND, K.PLAZA].includes(tile) && !occupied.has(loc) && !reserved.has(loc)) candidates.push({ x, y, distance });
+        if (distance >= 26) continue;
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+          const nx = x + dx, ny = y + dy, pos = key(nx, ny);
+          if (!inb(m, nx, ny) || seen.has(pos) || m.regionAt(nx, ny) !== ri || !walkable(m, idx(m, nx, ny)) || m.warps[pos] || m.triggers[pos] || occupied.has(pos)) continue;
+          seen.add(pos); queue.push({ x: nx, y: ny, distance: distance + 1 });
+        }
+      }
+      const points = [];
+      for (const desired of [9, 18]) {
+        const candidate = candidates.filter(p => points.every(q => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) >= 4))
+          .sort((a, b) => Math.abs(a.distance - desired) - Math.abs(b.distance - desired))[0];
+        if (!candidate) break;
+        points.push({ x: candidate.x, y: candidate.y }); reserved.add(key(candidate.x, candidate.y));
+      }
+      return { name: names[ri], points, gold: 60 + ri * 35 };
+    });
   }
 
   /** Building doors that open onto a sealed band or wall stay decorative. */
@@ -773,7 +811,7 @@
     });
     // gate guard by the exit
     const guardY = m.exitNorth ? 2 : 24;
-    m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`], wander: 0 });
+    m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`], wander: 0 });
     T.animals.forEach((k, i) => { const x = 6 + i * 6, y = 21; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'Mrrp.' : k === 'npc_dog' ? 'Woof!' : k === 'npc_chicken' ? 'Bawk!' : k === 'npc_sheep' ? 'Baa.' : '...'], wander: 3, animal: true }); });
     m.spawn = { x: 15, y: m.exitNorth ? 2 : 23 };
     townCache[ri] = m;

@@ -103,6 +103,7 @@
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = 10, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 4000;
+  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'] };
   const wildChance = tile => tile === K.TALL ? 0.065 : tile === K.GROUND ? 0.025 : 0;
   const WARNING_AURA = {
     1: { color: '#f5f6ff', period: 1200 },
@@ -116,10 +117,14 @@
       host.innerHTML = `
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
+          <div class="xmarkers" aria-hidden="true"></div>
           <div class="xloc"></div>
           <div class="xencounter-status" role="status"></div>
           <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between 3D and 2D" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
-          <canvas class="xmini" width="120" height="72" title="World map"></canvas>
+          <div class="xmap">
+            <canvas class="xmini" width="120" height="72" title="World map · click to enlarge" tabindex="0" role="button" aria-label="Toggle world map size" aria-expanded="false"></canvas>
+            <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>◇ Side quest</span></div>
+          </div>
           <div class="xparty"></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
           <div class="xbanner"></div>
@@ -137,6 +142,7 @@
       this.lightC = document.createElement('canvas'); this.lightG = this.lightC.getContext('2d');
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
+      this.markerNodes = new Map();
       this.stepsSince = 0;
       this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
       this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
@@ -165,6 +171,7 @@
       this._kd = e => {
         if (this.o.demo) return; // attract mode: no player input
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.target === this.$('.xmini') && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.toggleMap(); return; }
         const k = e.key.toLowerCase();
         if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
         if (this.paused) return;
@@ -227,7 +234,13 @@
       });
       const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home(); };
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
-      this.$('.xmini').addEventListener('click', () => this.$('.xmini').classList.toggle('big'));
+      this.$('.xmini').addEventListener('click', () => this.toggleMap());
+    }
+
+    toggleMap() {
+      const big = this.$('.xmini').classList.toggle('big');
+      this.$('.xmini').setAttribute('aria-expanded', String(big));
+      this.$('.xmap-key').hidden = !big || this.map.kind !== 'world';
     }
 
     // ------------------------------------------------------------ maps
@@ -326,6 +339,7 @@
       const areaName = this.areaName || '';
       this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${R.name} · Lv ${R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${R.minLevel + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
       this.$('.xmini').style.display = m.kind === 'world' ? '' : 'none';
+      this.$('.xmap-key').hidden = m.kind !== 'world' || !this.$('.xmini').classList.contains('big');
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
     }
 
@@ -390,7 +404,7 @@
       for (const o of m.objs) if (o.tree) { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
       this.miniBase = img;
     }
-    drawMinimap() {
+    drawMinimap(markers) {
       if (this.map.kind !== 'world' || !this.miniBase) return;
       const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
       g.putImageData(this.miniBase, 0, 0);
@@ -401,6 +415,51 @@
         p.stages.forEach(([x, y], si) => { g.fillStyle = si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777'; g.fillRect(x - 1, y - 1, 3, 3); });
       });
       if (Math.floor(this.t / 300) % 2) { g.fillStyle = '#ff3d7f'; g.fillRect(this.p.x - 2, this.p.y - 2, 5, 5); }
+      for (const { x, y, kind } of markers) {
+        const size = kind === 'boss' ? 7 : 5;
+        g.fillStyle = MARKER_STYLES[kind][1]; g.strokeStyle = '#151628'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x, y - size); g.lineTo(x + size, y); g.lineTo(x, y + size); g.lineTo(x - size, y); g.closePath(); g.stroke(); g.fill();
+        if (kind === 'boss') { g.fillStyle = '#fff'; g.fillRect(x - 1, y - 2, 3, 5); }
+      }
+    }
+
+    drawMapMarkers(questMarkers) {
+      if (this.o.demo) return;
+      const marks = [...questMarkers];
+      for (const route of this.map.routes || []) {
+        const arrow = route.dx > 0 ? '→' : route.dx < 0 ? '←' : route.dy > 0 ? '↓' : '↑';
+        marks.push({ ...route, kind: 'route', label: `${route.gate && !this.o.gateOpen(route.gate) ? '🔒' : arrow} ${route.name}` });
+      }
+      for (const npc of this.npcs) {
+        const mark = npc.quest != null && this.o.questNpcMark?.(npc);
+        if (mark) marks.push({ x: npc.px, y: npc.py, kind: 'npc', id: npc.id, label: mark });
+      }
+      const visible = new Set(), layer = this.$('.xmarkers');
+      const width = this.canvas.clientWidth, height = this.canvas.clientHeight, ratio = this.scale / this.dpr;
+      for (const marker of marks) {
+        const { x, y, kind, label } = marker;
+        const distance = Math.hypot(this.p.px - x, this.p.py - y);
+        if (distance > (kind === 'route' ? 10 : 13)) continue;
+        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'side' ? 0.8 : 2.3;
+        const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
+          x: (x * T + 8 - this.cam.x) * ratio,
+          y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
+        };
+        if (!pos || pos.x < 12 || pos.x > width - 12 || pos.y < 5 || pos.y > height) continue;
+        const id = marker.id || `${kind}:${x},${y}`;
+        visible.add(id);
+        let node = this.markerNodes.get(id);
+        if (!node) {
+          node = document.createElement('div'); node.className = 'xmarker'; node.dataset.kind = kind;
+          node.style.setProperty('--marker-color', MARKER_STYLES[kind][1]);
+          this.markerNodes.set(id, node); layer.appendChild(node);
+        }
+        const text = kind === 'npc' || kind === 'route' ? label : `${MARKER_STYLES[kind][0]}${distance <= 5 ? ` ${label}` : ''}`;
+        if (node.textContent !== text) node.textContent = text;
+        node.style.left = `${Math.round(pos.x)}px`;
+        node.style.top = `${Math.round(pos.y)}px`;
+      }
+      for (const [key, node] of this.markerNodes) if (!visible.has(key)) { node.remove(); this.markerNodes.delete(key); }
     }
 
     // ------------------------------------------------------------ collision
@@ -469,6 +528,7 @@
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) { const [dx, dy] = DIRS[this.p.dir]; n = this.npcAt(x + dx, y + dy); }
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
+        if (n.quest != null && this.o.onQuestNpc?.(n)) return;
         if (n.act) { this.o.onObject(n, this, true); return; }
         if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
         this.say(n.name, n.lines.slice());
@@ -616,6 +676,7 @@
         if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 8 && Math.random() < 0.06) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
       }
       if (m.kind === 'world') {
+        this.o.onQuestTile?.(this.p.x, this.p.y);
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
@@ -764,7 +825,8 @@
       this.canvas.style.visibility = '';
     }
     draw() {
-      if (this.v3 && this.v3.active) { this.v3.render(); this.drawMinimap(); return; }
+      const markers = this.o.questMarkers?.(this.map) || [];
+      if (this.v3 && this.v3.active) { this.v3.render(); this.drawMinimap(markers); this.drawMapMarkers(markers); return; }
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
       g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
       g.fillRect(0, 0, VW, VH);
@@ -797,7 +859,8 @@
       this.drawParticles(g);
       this.drawLighting(g);
       this.present();
-      this.drawMinimap();
+      this.drawMinimap(markers);
+      this.drawMapMarkers(markers);
     }
 
     drawTile(g, x, y, frame) {
