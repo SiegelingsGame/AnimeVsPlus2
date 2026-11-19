@@ -25,6 +25,7 @@
   const CARDINAL = ['up', 'right', 'down', 'left'];
   const FLAT_PITCH = Math.PI * 0.3;
   const FLAT_HANDOFF_MS = 125;
+  const FLAT_REVEAL_START = 0.64;
 
   // ------------------------------------------------------------------ look per biome (golden hour, frosty afternoon, neon night...)
   const LOOK = {
@@ -799,8 +800,8 @@
       m.elapsed += m.last == null ? 0 : Math.min(68, now - m.last);
       m.last = now;
       const delay = m.from === '2d' ? FLAT_HANDOFF_MS : 0;
-      const total = m.duration + (m.flat ? FLAT_HANDOFF_MS : 0);
-      const p = smooth(m.elapsed, delay, delay + m.duration);
+      const total = delay + m.duration;
+      const p = smooth(m.elapsed, delay, total);
       const from = m.origin || this.viewPose(m.from, target), to = this.viewPose(m.to, target);
       let pos, look;
       if (m.from === 'first' || m.to === 'first') {
@@ -818,7 +819,8 @@
         pos = look.clone().add(V3(Math.sin(turn) * distance, lerp(a.y, b.y, p), Math.cos(turn) * distance));
       }
       if (m.flat) {
-        const alpha = m.from === '2d' ? smooth(m.elapsed, 0, delay) : 1 - smooth(m.elapsed, m.duration, total);
+        // Reveal the flat art during the rise, with both views aligned as the blend finishes.
+        const alpha = m.from === '2d' ? smooth(m.elapsed, 0, delay) : 1 - smooth(m.elapsed, total * FLAT_REVEAL_START, total);
         this.canvas.style.opacity = String(alpha);
       }
       return {
