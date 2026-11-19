@@ -210,6 +210,7 @@
       const L = this.L = LOOK[biome] || LOOK.outskirts;
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
+      this.warningRings = [];
       S.background = col(L.sky); S.fog = new THREE.Fog(col(L.fog), 26, 60);
       this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
       // lights: low warm sun from the back-left → long shadows toward the camera
@@ -573,6 +574,30 @@
       a.mesh.position.set(px + 0.5, bob, py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
     }
 
+    drawWarningAuras() {
+      const aura = this.ex.battleWarningAura();
+      for (let i = 0; i < this.ex.party.length; i++) {
+        const actor = this.actors.get(i === 0 ? 'player' : 'party' + i);
+        let ring = this.warningRings[i];
+        if (!aura || !actor?.seen) { if (ring) ring.visible = false; continue; }
+        if (!ring) {
+          const geometry = new THREE.RingGeometry(0.49, 0.54, 36);
+          geometry.rotateX(-Math.PI / 2);
+          ring = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+          this.warningRings[i] = ring;
+          this.scene.add(ring);
+        }
+        ring.visible = true;
+        ring.position.copy(actor.shadow.position).setY(0.035);
+        ring.scale.setScalar(aura.scale);
+        ring.material.color.set(aura.color);
+        ring.material.opacity = aura.opacity;
+      }
+      for (let i = this.ex.party.length; i < this.warningRings.length; i++) {
+        if (this.warningRings[i]) this.warningRings[i].visible = false;
+      }
+    }
+
     // ------------------------------------------------------------ picking
     pickTile(e) {
       const r = this.canvas.getBoundingClientRect();
@@ -614,6 +639,7 @@
       if (pk[0]) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
       for (const n of ex.npcs) if (!this.adventure || (Math.abs(n.px - ex.p.px) < 20 && Math.abs(n.py - ex.p.py) < 20)) this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
       for (const [id, a] of this.actors) if (!a.seen) { a.mesh.visible = a.shadow.visible = false; } else { a.mesh.visible = a.shadow.visible = true; }
+      this.drawWarningAuras();
       // camera: high 3/4 view, smoothly following (or the attract-mode subject)
       const f = ex.camFollow || ex.p;
       const tgt = V3(f.px + 0.5, 0, f.py + 0.5 + (ex.o.camLookZ || 0)); // attract mode can frame the subject lower/higher

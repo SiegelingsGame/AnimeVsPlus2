@@ -19,3 +19,5 @@ Original prompt: Lets make a quick update, make the movement more fluid, its cel
 - Expanded the adventure 3D view to the overworld, caves and interiors, with a card-flip transition and an instant reduced-motion option. Checked the view switch, position preservation, click-to-walk and all four map types in Chromium.
 - Added a shared battle intro that shows the encounter title before diagonal panels reveal the arena. Verified wild and story entries, the turn-zero hold, and the static reduced-motion version in Chromium.
 - Added an overworld HUD warning for nearby playable story battles, undefeated rivals, and wild encounters up to three steps away on the current terrain. The indicator reads the same upcoming rolls that movement uses.
+- Reduced overworld wild encounters by giving the player ten eligible steps before rolling and lowering grass and tall grass rates to 2.5% and 6.5% per eligible step.
+- Replaced the visible overworld warning badge with a pulsing party aura in 2D and 3D. The aura progresses from white to yellow to red and stays steady with reduced motion.

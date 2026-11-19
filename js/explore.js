@@ -101,8 +101,13 @@
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const TOWN_PROMPT_RADIUS = 2.5;
   const BATTLE_WARNING_RADIUS = 5;
-  const WILD_GRACE_STEPS = 6, WILD_WARNING_STEPS = 3;
-  const wildChance = tile => tile === K.TALL ? 0.11 : tile === K.GROUND ? 0.045 : 0;
+  const WILD_GRACE_STEPS = 10, WILD_WARNING_STEPS = 3;
+  const wildChance = tile => tile === K.TALL ? 0.065 : tile === K.GROUND ? 0.025 : 0;
+  const WARNING_AURA = {
+    1: { color: '#f5f6ff', period: 1200 },
+    2: { color: '#ffce56', period: 930 },
+    3: { color: '#ff574f', period: 680 },
+  };
 
   class Explorer {
     constructor(host, opts) {
@@ -111,7 +116,7 @@
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
           <div class="xloc"></div>
-          <div class="xbattle-near" role="status" hidden><b></b><span></span></div>
+          <div class="xencounter-status" role="status"></div>
           <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between 3D and 2D" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <canvas class="xmini" width="120" height="72" title="World map"></canvas>
           <div class="xparty"></div>
@@ -133,6 +138,7 @@
       this.cam = { x: 0, y: 0 }; this.labels = [];
       this.stepsSince = 0;
       this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
+      this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
@@ -322,14 +328,17 @@
     }
 
     updateBattleWarning() {
-      const badge = this.$('.xbattle-near');
-      const warning = this.map.kind === 'world' && !this.o.demo ? this.battleWarning() : null;
-      badge.hidden = !warning;
-      if (!warning) return;
-      badge.dataset.kind = warning.kind;
-      const title = badge.querySelector('b'), detail = badge.querySelector('span');
-      if (title.textContent !== warning.title) title.textContent = warning.title;
-      if (detail.textContent !== warning.detail) detail.textContent = warning.detail;
+      this.warning = this.map.kind === 'world' && !this.o.demo ? this.battleWarning() : null;
+      const status = this.$('.xencounter-status');
+      const message = this.warning ? `${this.warning.title}. ${this.warning.detail}.` : '';
+      if (status.textContent !== message) status.textContent = message;
+    }
+
+    battleWarningAura() {
+      if (!this.warning) return null;
+      const { color, period } = WARNING_AURA[this.warning.level];
+      const pulse = this.reducedMotion.matches ? 0.5 : 0.5 - 0.5 * Math.cos(this.t * Math.PI * 2 / period);
+      return { color, scale: 1 + 0.18 * pulse, opacity: 0.24 + 0.42 * pulse };
     }
 
     battleWarning() {
@@ -340,22 +349,22 @@
         const roll = this.wildRolls.findIndex(value => value < chance);
         const steps = Math.max(0, WILD_GRACE_STEPS - this.stepsSince) + roll + 1;
         if (roll >= 0 && steps <= WILD_WARNING_STEPS) {
-          return { kind: 'wild', title: '⚠ Wild battle close', detail: `${steps === 1 ? 'Next step' : `In ${steps} steps`} on this terrain` };
+          return { level: 4 - steps, title: 'Wild battle close', detail: `${steps === 1 ? 'Next step' : `In ${steps} steps`} on this terrain` };
         }
       }
       let closest = BATTLE_WARNING_RADIUS + 1, warning = null;
       const consider = (tx, ty, title, detail) => {
         const distance = Math.abs(tx - x) + Math.abs(ty - y);
-        if (distance < closest) { closest = distance; warning = { kind: 'site', title, detail }; }
+        if (distance < closest) { closest = distance; warning = { level: distance <= 1 ? 3 : distance <= 3 ? 2 : 1, title, detail }; }
       };
       for (const [ri, poi] of this.map.pois.entries()) {
         if (!this.o.regionOpen(ri)) continue;
         const cleared = this.o.cleared(ri);
         poi.stages.forEach(([tx, ty], si) => {
-          if (si <= cleared) consider(tx, ty, '⚔ Battle nearby', root.AVData.REGIONS[ri].stages[si].name);
+          if (si <= cleared) consider(tx, ty, 'Battle nearby', root.AVData.REGIONS[ri].stages[si].name);
         });
       }
-      for (const site of this.rivalSites) consider(site.x, site.y, '⚔ Rival nearby', site.rival.enemy);
+      for (const site of this.rivalSites) consider(site.x, site.y, 'Rival nearby', site.rival.enemy);
       return warning;
     }
 
@@ -751,6 +760,7 @@
       const x0 = Math.max(0, Math.floor(this.cam.x / T) - 1), x1 = Math.min(m.w - 1, Math.ceil((this.cam.x + VW) / T) + 1);
       const y0 = Math.max(0, Math.floor(this.cam.y / DP) - 1), y1 = Math.min(m.h - 1, Math.ceil((this.cam.y + VH) / DP) + 4);
       const frame = Math.floor(this.t / 450) % 3;
+      const warningAura = this.battleWarningAura();
       this.lights = [];
       // actors by row
       const actors = [];
@@ -767,7 +777,7 @@
         // flat objects (rugs, lilies) first
         for (const o of objs) if (o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
         for (const o of objs) if (!o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
-        for (const a of acts) this.drawActor(g, a);
+        for (const a of acts) this.drawActor(g, a, warningAura);
         for (const b of this.rowBld.get(y) || []) this.drawBuilding(g, b);
       }
       // x-ray silhouette so the player is never lost behind tall scenery
@@ -911,7 +921,7 @@
       this.labels.push({ x, y: base - (si === 4 ? 46 : 38), text: `${st.boss ? '👑 ' : ''}${st.name}${done ? ' ✓' : ''}`, sub: `Lv ${st.level}`, color: done ? '#9ff0b5' : next ? '#ffcf4a' : '#bbb', size: 5.5, near });
       if (done) spr(g, 'ui_flag', x + 8, base - 2, 0.75);
     }
-    drawActor(g, a) {
+    drawActor(g, a, warningAura) {
       const x = Math.round(a.x * T - this.cam.x + 8);
       const h = this.heightAt(Math.round(a.x), Math.round(a.y));
       const base = Math.round((a.y + 1) * DP - this.cam.y - 1 - h * E);
@@ -920,6 +930,12 @@
       const tall = this.tile(Math.round(a.x), Math.round(a.y)) === K.TALL;
       spr(g, a.key, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' });
       if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
+      if (warningAura && (a.player || a.follower)) {
+        const { color, scale, opacity } = warningAura;
+        g.save(); g.beginPath(); g.ellipse(x, base, 8 * scale, 3.5 * scale, 0, 0, Math.PI * 2);
+        g.strokeStyle = '#12101c'; g.lineWidth = 2; g.globalAlpha = opacity * 0.4; g.stroke();
+        g.strokeStyle = color; g.lineWidth = 1; g.globalAlpha = opacity; g.stroke(); g.restore();
+      }
       if (a.npc && !a.npc.animal) {
         const near = Math.abs(a.npc.x - this.p.x) + Math.abs(a.npc.y - this.p.y) <= 2;
         if (a.npc.shop || near) this.labels.push({ x, y: base - 21 - Math.abs(Math.sin(this.t / 300)) * 2, text: a.npc.secret ? '?' : a.npc.shop ? '!' : '…', color: a.npc.secret ? '#c77dff' : a.npc.shop ? '#ffcf4a' : '#fff', size: 7, bubble: true, near: true });
