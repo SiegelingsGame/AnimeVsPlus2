@@ -511,11 +511,11 @@
       this.trunks = trunks; this.blobs = blobs;
     }
     /** Shrink trees standing between the camera and the player (cut-away), restore them when clear. */
-    cutTrees(px, pz) {
+    cutTrees(px, pz, distance = 3.4) {
       if (!this.treeData) return;
       let dirty = false; const tiny = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001);
       for (const td of this.treeData) {
-        const cut = td.z > pz + 0.3 && td.z - pz < 3.4 && Math.abs(td.x - px) < 1.7;
+        const cut = td.z > pz + 0.3 && td.z - pz < distance && Math.abs(td.x - px) < 1.7;
         if (cut === td.cut) continue;
         td.cut = cut; dirty = true;
         td.full.forEach((mm, k) => this.blobs.setMatrixAt(td.b0 + k, cut ? tiny : mm));
@@ -646,25 +646,30 @@
       for (const n of ex.npcs) if (!this.adventure || (Math.abs(n.px - ex.p.px) < 20 && Math.abs(n.py - ex.p.py) < 20)) this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
       for (const [id, a] of this.actors) if (!a.seen) { a.mesh.visible = a.shadow.visible = false; } else { a.mesh.visible = a.shadow.visible = true; }
       this.drawWarningAuras();
-      // camera: high 3/4 view, smoothly following (or the attract-mode subject)
+      // Follow the interpolated leader position so the sprite stays centered while walking.
       const f = ex.camFollow || ex.p;
-      const tgt = V3(f.px + 0.5, 0, f.py + 0.5 + (ex.o.camLookZ || 0)); // attract mode can frame the subject lower/higher
-      const off = ex.map.kind === 'interior' ? V3(0, 9, 8) : this.camera.aspect < 0.8 ? V3(0, 14, 11.5) : V3(0, 13.5, 12.5);
-      if (this.adventure) off.x = ex.map.kind === 'interior' ? 2.1 : 3.6;
+      const demo = ex.o.demo, indoors = ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
+      const tgt = V3(f.px + 0.5, 0.62, f.py + (demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
+      const off = demo ? (portrait ? V3(0, 13.4, 11.5) : V3(0, 12.9, 12.5))
+        : indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11);
       const want = tgt.clone().add(off);
       if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
-      const k = ex.o.demo ? 0.03 : 0.12;
+      const k = demo ? 0.03 : 1;
       this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
-      this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook.clone().add(V3(0, 0.6, 0)));
+      this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
       // sun + shadow box follow the camera target
       this.sun.position.copy(this.camLook).add(this.sunOff); this.sun.target.position.copy(this.camLook); this.sun.target.updateMatrixWorld();
       // see-through buildings that hide the player (in front of them, toward the camera)
       const pz = ex.p.py + 0.5, px = ex.p.px + 0.5;
-      const sub = ex.camFollow || ex.p; this.cutTrees(sub.px + 0.5, sub.py + 0.5);
+      this.cutTrees(f.px + 0.5, f.py + 0.5, demo ? 3.4 : 5.2);
       for (const bd of this.buildings) {
-        const hides = px > bd.x0 - 0.3 && px < bd.x1 + 0.3 && pz < bd.z0 + 0.2 && pz > bd.z0 - bd.top * 0.95;
-        const op = hides ? 0.35 : 1;
-        for (const p of bd.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; for (const mm of ms) mm.opacity += (op - mm.opacity) * 0.15; }
+        const gap = Math.max(0, bd.z0 - pz);
+        const hides = px > bd.x0 - 0.3 && px < bd.x1 + 0.3 && pz < bd.z0 + 0.2 && gap < off.z && tgt.y + gap * off.y / off.z < bd.top;
+        const op = hides ? 0.08 : 1;
+        for (const p of bd.parts) for (const mat of [].concat(p.material)) {
+          mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
+          mat.depthWrite = mat.opacity > 0.98;
+        }
       }
       // motes, fountain spray, lamp flicker
       if (this.motes) {

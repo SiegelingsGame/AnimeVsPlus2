@@ -23,3 +23,4 @@ Original prompt: Lets make a quick update, make the movement more fluid, its cel
 - Replaced the visible overworld warning badge with a pulsing party aura in 2D and 3D. The aura progresses from white to yellow to red and stays steady with reduced motion.
 - Wild overworld encounters now show the red aura for four seconds before battle and cancel when the party reaches safe terrain. Verified the countdown boundary and road cancellation in Chromium.
 - Widened the thirteen biome crossings to three lanes and added destination signs. Added main fight and boss markers, a quest journal, and six Gatekeeper scouting quests with overworld waypoints and gold rewards. Verified all crossing lanes and quest routes, plus the Willowmere quest from acceptance to reward in Chromium.
+- Lowered the 3D exploration camera to a straight-on view with a slight downward tilt. It follows the party leader at screen center, and foreground buildings fade when they obscure the view.
