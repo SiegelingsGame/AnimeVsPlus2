@@ -438,7 +438,7 @@
     const g = gearOf(c);
     const kinds = [['titles', 'title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
       ['arms', 'arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
-      ['pets', 'pet', '🧬 Summons', 'Call your summon as a free action once per Focus (twice for Summoners).', n => E.findPet(n), petDesc]];
+      ['pets', 'pet', '🧬 Summons', 'Resolve unlocks your summon. Focus then restores its charge. Summoners start with two charges and refill both on Focus.', n => E.findPet(n), petDesc]];
     t.innerHTML = `
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
       <div class="grid g2">
@@ -959,7 +959,7 @@
       <div class="panel" style="margin-bottom:12px"><h3>Gear</h3>
         <ul class="rules"><li><b>🎖️ Titles</b> tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).</li>
         <li><b>🦾 Arms</b>: Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves — teach them from the Gear tab.</li>
-        <li><b>🧬 Summons</b> are a free action once per Focus: damage, protection or an enhancer effect. Summoners call them twice and 50% harder.</li></ul></div>
+        <li><b>🧬 Summons</b> unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.</li></ul></div>
       <div class="panel"><h3>Boss Tactics</h3>
         <table class="codex">${Object.entries(D.MECHANICS).map(([k, m]) => `<tr><td><b>${m.name}</b></td><td>${esc(m.desc)}</td></tr>`).join('')}</table></div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="wipe">Delete save</button></div>`;
@@ -1113,7 +1113,7 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? 'Your summon returns after your next Focus.' : 'Not enough stamina!');
+    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally') {
       const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
@@ -1189,7 +1189,7 @@
     if (u.tr.doom != null) b.push(`⛓️ ${u.tr.doom} turns`);
     if (u.tr.store) b.push(`💥 ${fmt(u.tr.store)} stored`);
     if (u.dmgCheck && u.dmgCheck.turns > 0) b.push(`⏱️ ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}`);
-    if (u.summon) b.push(`🧬 ${esc(u.summon.name)}${u.summonUses ? '' : ' (spent)'}`);
+    if (u.summon) b.push(`🧬 ${esc(u.summon.name)}${!E.summonUnlocked(u) ? ' (Resolve first)' : u.summonUses ? '' : ' (spent)'}`);
     return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" style="${elc(u.element)}">
       ${aff}
       <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
@@ -1219,7 +1219,11 @@
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
       if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
-      if (a.action === 'summon') { const sm = a.summon; return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">FREE</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${esc(sm.ability)} · ${u.summonUses} left</span></button>`; }
+      if (a.action === 'summon') {
+        const sm = a.summon;
+        const detail = a.requiresResolve ? 'Resolve to unlock' : u.summonUses ? `${esc(sm.ability)} · ${u.summonUses} left` : 'Focus to recharge';
+        return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">${a.requiresResolve ? '🔒' : 'FREE'}</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${detail}</span></button>`;
+      }
       if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
       return '';
     };

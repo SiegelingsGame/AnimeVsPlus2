@@ -284,10 +284,13 @@
     }
     if (pet) {
       u.summon = { name: pet.n, ability: pet.an, power: pet.p, type: pet.ty, universe: pet.u };
-      u.summonUses = summonMax(u);
+      refreshSummon(u);
     }
   }
-  const summonMax = u => (u.cls === 'SUMMONER' ? 2 : 1);
+  const summonUnlocked = u => u.cls === 'SUMMONER' || u.resolved;
+  function refreshSummon(u) {
+    u.summonUses = u.summon && summonUnlocked(u) ? (u.cls === 'SUMMONER' ? 2 : 1) : 0;
+  }
 
   function applyClassBuffs(u) {
     const v = D.classValues(u.side === 'enemy' ? Math.min(u.tier, 4) : u.tier);
@@ -350,6 +353,7 @@
     kill: (B, t) => { t.hp = 0; t._final = true; handleDeath(B, t); },
     strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
     summon: (B, u, t, free) => doSummon(B, u, t, free),
+    summonUnlocked,
   };
   function hook(B, name, u, x) {
     if (!root.AVTraits || u.dead && name !== 'death') return x;
@@ -504,7 +508,7 @@
     }
     u.focusCount++;
     u.stamina = D.FOCUS_RECOVERY;
-    u.summonUses = summonMax(u);
+    refreshSummon(u);
     if (u.mana) { u.apBuff += Math.round(u.mana * gearScale(u) * 0.2); }
     anim(B, { type: 'focus', actor: u.uid, blitz: u.usedBlitz });
     const fortitude = Math.max(50, Math.round(u.hp * 0.1));
@@ -619,7 +623,10 @@
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
     list.push({ action: 'blitz', cost: u.stamina, enabled: u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ'), target: 'none' });
     list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), target: 'none' });
-    if (u.summon) list.push({ action: 'summon', cost: 0, enabled: u.summonUses > 0, target: summonTarget(u.summon), free: true, summon: u.summon });
+    if (u.summon) {
+      const requiresResolve = !summonUnlocked(u);
+      list.push({ action: 'summon', cost: 0, enabled: !requiresResolve && u.summonUses > 0, requiresResolve, target: summonTarget(u.summon), free: true, summon: u.summon });
+    }
     return list;
   }
 
@@ -628,6 +635,7 @@
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return { ok: false, msg: 'That move is not available.' };
+    if (entry.requiresResolve) return { ok: false, msg: 'Use Resolve to unlock your summon.' };
     if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
     let target = targetUid ? byUid(B, targetUid) : null;
     if (entry.target === 'enemy' && (!target || target.dead || target.side === u.side)) target = foesOf(B, u)[0];
@@ -654,9 +662,9 @@
     if (ENHANCERS[s.type]) return ENHANCERS[s.type].target;
     return 'enemy';
   }
-  /** Call the summon: a free action once per focus (twice for Summoners). */
+  /** Call an unlocked summon without spending the turn. Trait calls can waive the charge. */
   function doSummon(B, u, t, free) {
-    const s = u.summon; if (!s) return;
+    const s = u.summon; if (!s || !summonUnlocked(u) || (!free && u.summonUses <= 0)) return;
     if (!free) u.summonUses--;
     const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
     const sc = gearScale(u);
@@ -710,8 +718,13 @@
     const atkG = Math.round(u.atk * 0.3), defL = Math.round(u.def * 0.3);
     u.stamina += D.RESOLVE_STAMINA;
     const h = heal(B, u, fort * (titleHas(u, 'SINGULARITY') ? 1.5 : 1));
+    const unlocksSummon = u.summon && !summonUnlocked(u);
     u.atk += atkG; u.def = Math.max(25, u.def - defL); u.resolved = true;
     log(B, `⚡ ${u.name} RESOLVES! [+❤️${fmt(h)} | +🗡️${atkG} | -🛡️${defL} | +🌀${D.RESOLVE_STAMINA}]`, 'resolve');
+    if (unlocksSummon) {
+      refreshSummon(u);
+      log(B, `🧬 ${u.name} can now summon ${u.summon.name}!`, 'summon');
+    }
     if (u.mechanics.includes('OVERWHELMING_POWER')) { u.parry += 6; log(B, `🔄 OVERWHELMING POWER! ${u.name} gains 6 Parries!`, 'boss'); }
     if (u.cls === 'SWORDSMAN') { u.critStrikes += 1; log(B, `⚔️ ${u.name} gains a Critical Strike.`); }
     if (u.cls === 'MONSTROSITY') { u.doubleStrikes += 1; log(B, `👹 ${u.name} gains a Double Strike.`); }
@@ -1098,6 +1111,6 @@
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
     slotUnlocked, ensureUnlockedMoves, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, aiChoose, alive, foesOf, alliesOf, byUid, canResolve,
+    newBattle, nextTurn, act, actionList, aiChoose, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

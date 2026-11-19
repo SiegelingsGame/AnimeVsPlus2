@@ -135,9 +135,9 @@
     },
     'Persona': {
       name: 'Summon Persona · Summon Blitz',
-      desc: 'Your summon also strikes with your Basic attack. Blitzing calls your summon for free.',
+      desc: 'Your summon also strikes with your Basic attack. Once your summon is unlocked, Blitz calls it for free.',
       summon(B, u, H, x) { if (x.t && u.moves.basic && !x.t.dead) H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap); },
-      blitz(B, u, H) { if (u.summon) { H.log(B, `🎭 Summon Blitz!`, 'eff'); H.summon(B, u, H.foesOf(B, u)[0], true); } },
+      blitz(B, u, H) { if (u.summon && H.summonUnlocked(u)) { H.log(B, `🎭 Summon Blitz!`, 'eff'); H.summon(B, u, H.foesOf(B, u)[0], true); } },
     },
     'YuYu Hakusho': {
       name: 'Energy Resolved · Meditation',
