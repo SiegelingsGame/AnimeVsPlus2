@@ -5,7 +5,7 @@ description: Write easy-to-read commit messages and pull request descriptions th
 
 # Change Notes
 
-Write commit messages and PR descriptions a teammate can skim in 30 seconds and still understand: what changed, why, how to try it, and what to watch out for.
+Write commit messages and PR descriptions a teammate can skim in 30 seconds and still understand: what changed, why, how to try it, and what to watch out for — including how the change affects the planned Godot port (see `CLAUDE.md`).
 
 ## 1. Gather the facts first
 
@@ -33,6 +33,8 @@ The script prints the commits, a per-area file summary and the diff stat. Then r
 - <Grouped, concrete bullet of what changed>
 - <Another bullet; name files/systems only when it helps>
 - <Behaviour or data changes that affect existing users/saves>
+
+Godot impact: <one line, see below>
 
 <Optional: "Not covered:" / "Follow-up:" line>
 ```
@@ -63,6 +65,10 @@ One short paragraph: what this PR does and why, in plain language.
 ## Screenshots
 <Before/after or key screens, if the change is visual.>
 
+## Godot impact
+- Does the change follow the portability rules in `CLAUDE.md` (logic separate from presentation, data-driven, serializable state, events instead of reach-ins)?
+- List any web-only work the Godot port will have to redo, and add it to `docs/GODOT_PORT.md`.
+
 ## Notes & risks
 - Save/data migrations, balance changes, known gaps, anything not tested.
 ```
@@ -84,6 +90,7 @@ Before finishing, re-read the notes and check:
 - [ ] Jargon and internal names are explained or replaced.
 - [ ] No claims of testing that didn't happen.
 - [ ] Breaking changes and migrations are called out under risks.
+- [ ] The **Godot impact** line is filled in, and `docs/GODOT_PORT.md` is updated if the port gained new work.
 - [ ] Short sentences. One idea per bullet.
 
 ## Example

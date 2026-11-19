@@ -1,0 +1,48 @@
+# Godot port plan
+
+The web version stays the main build for now: it's the fastest to test and share. The end goal is **Godot 4**, for
+native mobile, desktop and Steam builds and the full HD-2D look (built-in shadows, volumetric fog, glow, depth of
+field). This file tracks how each part of the web game maps to Godot. Update it whenever a change adds, moves or
+retires something the port has to handle.
+
+## Module map
+
+| Web module | What it does | Godot target | Port effort |
+|---|---|---|---|
+| `js/vs_data.js` (from `tools/build_vs_data.py`) | Cards, arms, titles, summons, universes, bosses, Abyss | JSON in `res://data/`. Add a JSON output to the build script | Trivial |
+| `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics | `res://data/*.json` or Resources | Trivial |
+| `js/engine.js` | Characters, leveling, battle engine, AI | `BattleEngine.gd`, a pure class with no nodes; Node-sim parity tests | Medium (mechanical) |
+| `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |
+| `js/world.js`, `js/adventure_maps.js` | Overworld/town/cave/interior generation from the emoji maps | Keep it as a generator script that writes TileMap/GridMap data, or bake to `.tscn` once and hand-edit in the editor | Medium |
+| `js/explore.js` | Movement (free/omni, foot-box collision), NPCs, doors, triggers, dialogue, minimap | `CharacterBody3D` + `move_and_slide()`, Area3D triggers, a dialogue UI scene; TileMap layers for the 2D fallback | Medium |
+| `js/world3d.js` | 3D towns: generated textures, buildings, trees, lamps, post FX | GridMap/MeshLibrary + editor-built town scenes; `WorldEnvironment` (glow, DOF, fog, tonemap), `OmniLight3D` lamps, `DirectionalLight3D` shadows | Rebuild (better in the editor) |
+| `js/battle3d.js` | 3D battle stadium, billboards, camera director | Battle scene with `Sprite3D` billboards, `Camera3D` + AnimationPlayer/Tween shots, GPUParticles3D effects | Rebuild |
+| `js/render.js` | 2D isometric battle fallback, sprite helpers | Not needed (Godot is always 3D-capable) | Drop |
+| `js/audio.js` | Synthesized chiptune music and sound effects | Real audio files on `AudioStreamPlayer` buses; keep the same track/sfx names | Rebuild (assets) |
+| `js/game.js`, `css/style.css` | All screens: title, creation, hub tabs, gear, shops, battle HUD, results | Control-node scenes with a shared Theme; one scene per screen | **Largest** |
+| `assets/sprites.png` + `sprites.json` | 16×16 sprite atlas by key | AtlasTexture/SpriteFrames from the same sheet and keys | Trivial |
+| `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
+| `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
+
+## Planned phases (when the port starts)
+1. **Data + engine:**
+   - Export all data to JSON and port `engine.js` and `traits.js` to GDScript.
+   - Run the same seeded battles in Node and in headless Godot, and compare the results.
+2. **One town:** Willowmere built in the editor (or generated), with movement, NPCs, doors and dialogue. Compare it against the web version on a phone.
+3. **Battles:** the stadium, camera shots, effects and the battle HUD.
+4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss/Crown Rifts.
+5. **World:** the overworld, caves, interiors, the title attract mode, saves, export targets.
+
+## Known gaps to fix before (or during) the port
+- **Randomness:** `engine.js` and `traits.js` call `Math.random()` directly in about 14 places. Route them through one seedable RNG so web and Godot battles can be compared turn for turn.
+- **UI:** `game.js` mixes screen markup with game flow (rewards, encounters, shops). Moving the flow logic, such as reward rolls and encounter building, into pure functions would let Godot reuse the rules and only redo the screens.
+- **IDs:** unit and character IDs use `Date.now()`. That's fine for saves, but tests should be able to inject IDs.
+- **Audio:** it is fully synthesized. Godot will want real music and sound files; keep the track and effect names stable so they can be swapped in.
+
+## Web-only work the port will have to redo
+Add an entry whenever a change adds presentation work with no direct Godot equivalent.
+- Hand-written post-processing shader in `world3d.js` (tilt-shift, glow, grade, vignette). Godot: `WorldEnvironment` + `CameraAttributes`.
+- Camera director in `battle3d.js` (orbit, focus, turn, attack, impact, spin, push shots). Godot: the same shot list as functions driving a `Camera3D`, or AnimationPlayer tracks.
+- Procedural cobblestone, grass, wall and shingle textures in `world3d.js`. Godot: paint or generate them once as image files.
+- Floating thumbstick in `explore.js`. Godot: a `TouchScreenButton`-based joystick scene, or an addon.
+- The title screen layout and attract director in `game.js`. Godot: a title scene running an `AnimationTree`/director over a town scene.
