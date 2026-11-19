@@ -4,6 +4,10 @@ An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based b
 
 The battle rules are adapted from the Discord version of the game ([simmch/animevs](https://github.com/simmch/animevs)). The main sources were `card_class.damage_cal`, `focusing`, `use_block`, `use_blitz`, `standard_resolve_effect`, `crown_utilities.element_mapping` / `enhancer_mapping`, and the boss tactics in `tactics.txt`.
 
+## Roadmap: web now, Godot later
+
+The game is built for the web first, because a link is easy to test and share. The long-term goal is a **Godot 4** version. Changes follow the portability rules in [`CLAUDE.md`](CLAUDE.md), and [`docs/GODOT_PORT.md`](docs/GODOT_PORT.md) maps every module to its Godot equivalent.
+
 ## Play
 
 No build step and nothing to install. Open `index.html` in a browser, or serve the folder:
