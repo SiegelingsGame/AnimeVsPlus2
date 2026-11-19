@@ -233,6 +233,12 @@
     hp: u.hp, maxHp: u.maxHp, dead: u.dead, barrier: u.barrier, shield: u.shield, parry: u.parry,
   }]));
   const shownVitals = (scene, unit, now) => (now < scene.revealAt && scene.beforeImpact?.get(unit.uid)) || unit;
+  function updateHoveredUnit(scene, uid, source) {
+    const input = scene.hoverInput || (scene.hoverInput = {});
+    input[source] = uid;
+    const next = input.card || input.arena || null;
+    if (scene.hoverUid !== next) { scene.hoverUid = next; scene.hoverAt = performance.now() + 320; }
+  }
   const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff' };
   const SHIELD_PROFILE = [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
   const BARRIER_SHELL = [[0, -21], [8, -18], [11, -10], [8, -2], [0, 2], [-8, -2], [-11, -10], [-8, -18]];
@@ -317,10 +323,12 @@
       this.layout();
       this._dead = false;
       this._click = e => { const u = this.pick(this.S.toInternal(e)); if (u && this.o.onPick) this.o.onPick(u); };
-      this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hover = u; canvas.style.cursor = u && this.targetable.has(u) ? 'pointer' : 'default'; };
+      this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
+      this._leave = () => this.hoverUnit(null);
       this._resize = () => this.S.resize();
       canvas.addEventListener('click', this._click);
       canvas.addEventListener('mousemove', this._move);
+      canvas.addEventListener('mouseleave', this._leave);
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
       onReady(() => this.loop());
@@ -406,7 +414,7 @@
           if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
           if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
           this.motion.set(a.target, { kind: miss ? 'dodge' : defended || B.units.find(u => u.uid === a.target)?.blocking ? 'guard' : resisted ? 'resist' : 'hit', t0: hit - (miss ? 100 : 0), dur: 480 });
-          this.focusCam(actor, tgt, result.has('crit') ? 1.22 : 1.08, dur + 800, start);
+          if (result.has('crit')) this.focusCam(actor, tgt, 1.22, dur + 800, start);
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
           if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
           sfx(melee ? 'swing' : 'cast', hold);
@@ -417,7 +425,6 @@
           this.fx.push({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at, t0: now + 200, dur: 700, scale: 1.5 });
           if (!self) this.motion.set(a.target, { kind: 'hit', t0: now + 250, dur: 220 });
           impactAt = Math.max(impactAt, now + 250);
-          this.focusCam(actor, at === actor ? null : at, 1.15, 700);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now, dur: 600 });
@@ -440,7 +447,7 @@
           this.fx.push({ kind: 'aura', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'pillar', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 800, scale: 2 });
-          this.focusCam(actor, null, 1.35, 1100); sfx('resolve');
+          sfx('resolve');
         } else if (a.type === 'focus') {
           this.fx.push({ kind: 'aura', color: a.blitz ? '#ff8f5a' : '#3be8ff', at: actor, t0: now, dur: 700 }); sfx('focus');
         } else if (a.type === 'ko') {
@@ -469,6 +476,8 @@
       return announced ? impactAt : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
+    inspectUnit(uid) { this.inspectUid = uid; }
+    hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
     setInsets() { /* the 2D diorama frames itself */ }
     loop() {
       if (this._dead) return;
@@ -480,7 +489,13 @@
     update(now, dt) {
       const c = this.cam;
       if (c.next && now >= c.next.start) { Object.assign(c, c.next); c.next = null; }
-      if (now > c.until) { c.tx = this.S.w / 2; c.ty = this.homeY; c.tz = this.baseZoom(); }
+      if (now > c.until) {
+        const hover = now >= this.busyUntil && !this.targetable.size && now >= this.hoverAt && now < this.hoverAt + 1800 ? this.hoverUid : null;
+        const unit = this.pos.get(this.inspectUid || hover);
+        c.tx = unit?.x ?? this.S.w / 2;
+        c.ty = unit ? unit.y - 18 : this.homeY;
+        c.tz = this.baseZoom() * (unit ? 1.16 : 1);
+      }
       const k = Math.min(1, dt * 3.2);
       c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;
       let sx = 0, sy = 0;
@@ -635,6 +650,7 @@
       this._dead = true; cancelAnimationFrame(this._raf);
       this.S.canvas.removeEventListener('click', this._click);
       this.S.canvas.removeEventListener('mousemove', this._move);
+      this.S.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize);
       if (this._ro) this._ro.disconnect();
     }
@@ -656,5 +672,5 @@
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${256 * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
-  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

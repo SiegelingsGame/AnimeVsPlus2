@@ -394,6 +394,11 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .battle.full .field.ov .side.mine { justify-content: flex-start; }
 .battle.full .hud-gap { flex: 1; }
 .battle.full .field.ov .unit { width: 236px; flex: none; pointer-events: auto; background: rgba(12,15,34,.66); }
+.battle.full .field.ov .unit[role="button"] { cursor: pointer; }
+.battle-inspect { position: absolute; top: 28%; left: 12px; z-index: 1; width: min(310px, calc(100% - 24px)); max-height: 53%; overflow: auto; pointer-events: auto; background: rgba(15,18,37,.96); font-size: 13px; }
+.battle-inspect[hidden] { display: none; }
+.battle-inspect h3, .battle-inspect p { margin: 0 0 7px; }
+.battle-inspect .inspect-content > div { padding: 2px 0; }
 .battle.full .console { pointer-events: auto; position: relative; background: linear-gradient(rgba(6,8,22,.55), rgba(6,8,22,.92) 40%); border-top: 1px solid rgba(255,255,255,.08); }
 .battle.full .log { background: rgba(10,12,28,.6); height: 96px; }
 @media (max-width: 760px) {
@@ -473,6 +478,8 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */
 .xw canvas.x3d { position: absolute; inset: 0; image-rendering: pixelated; cursor: pointer; }
+.xw.view-switching { background: radial-gradient(ellipse at center, #34354e, #101224 72%); }
+.xw.view-switching :is(.xcanvas, .x3d) { border-radius: 14px; box-shadow: 0 12px 36px #070914cc; }
 .xview { background: rgba(10,12,28,.75); padding: 7px 10px; font-weight: 800; }
 .xw.demo canvas.x3d { cursor: default; }
 @media (max-width: 520px) { .xloc { max-width: calc(100vw - 250px); overflow: hidden; } .xloc b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xloc span { display: none; } }

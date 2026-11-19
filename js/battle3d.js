@@ -95,8 +95,9 @@
       // input
       this.ray = new THREE.Raycaster();
       this._click = e => { const u = this.pickAt(e); if (u && this.o.onPick) this.o.onPick(u); };
-      this._move = e => { const u = this.pickAt(e); canvas.style.cursor = u && this.targetable.has(u) ? 'pointer' : 'default'; };
-      canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move);
+      this._move = e => { const u = this.pickAt(e); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
+      this._leave = () => this.hoverUnit(null);
+      canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move); canvas.addEventListener('mouseleave', this._leave);
       this._resize = () => this.resize();
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver) { this._ro = new ResizeObserver(this._resize); this._ro.observe(this.box); }
@@ -294,6 +295,8 @@
       return hits.length ? hits[0].object.userData.uid : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
+    inspectUnit(uid) { this.inspectUid = uid; }
+    hoverUnit(uid, source = 'arena') { R.updateHoveredUnit(this, uid, source); }
 
     // ------------------------------------------------------------ camera director
     U(uid) { return this.units.get(uid); }
@@ -331,21 +334,6 @@
       }
       return this.orbitShot();
     }
-    attackShot(a, b, dur) {
-      const actor = this.chest(a), target = this.chest(b), center = actor.clone().lerp(target, 0.5);
-      const direction = target.clone().sub(actor).setY(0).normalize();
-      const side = V3(-direction.z, 0, direction.x);
-      if (side.z < 0) side.negate();
-      const distance = actor.distanceTo(target) * 0.65 + 9;
-      return { name: 'attack', dur, fn: k => {
-        const sweep = ease(clamp((k - 0.22) / 0.68, 0, 1));
-        return {
-          pos: center.clone().addScaledVector(side, distance - sweep * 1.2).addScaledVector(direction, -1.2 + sweep * 2.4).add(V3(0, 4.1, 0)),
-          look: center.clone().addScaledVector(direction, sweep * 0.55),
-          fov: 42,
-        };
-      } };
-    }
     behindShot(a, b, dur) {
       const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize(), side = Math.random() < 0.5 ? -1 : 1;
       const p = V3(-d.z, 0, d.x);
@@ -373,14 +361,28 @@
       } };
     }
     direct(now) {
-      if (!this.shots.length && now >= this.busyUntil && (!this.shot || now >= this.shot.t0 + this.shot.dur)) {
-        this.play(this.nextIdleShot(), now);
+      const prior = this.shot;
+      const finished = !prior || now >= prior.t0 + prior.dur;
+      const busy = now < this.busyUntil;
+      const hover = !busy && !this.targetable.size && now >= this.hoverAt && now < this.hoverAt + 1800 ? this.hoverUid : null;
+      const requested = this.inspectUid || hover;
+      const focus = requested && this.U(requested) && !this.U(requested).u.dead ? requested : null;
+      if (!this.shots.length && (!prior?.critical || finished)) {
+        if (focus && (prior?.name !== 'inspect' || prior.uid !== focus)) {
+          this.play({ ...this.focusShot(focus), name: 'inspect' }, now);
+        } else if (prior?.name === 'inspect' && !focus) {
+          this.play(this.orbitShot(), now);
+        } else if (!focus && busy && (!prior || prior.name === 'idle-focus' || prior.critical)) {
+          this.play(this.orbitShot(), now);
+        } else if (!focus && !busy && finished) {
+          this.play(this.nextIdleShot(), now);
+        }
       }
       // Action shots interrupt the idle cycle and blend from the current view.
       while (this.shots.length && this.shots[0].t0 <= now) {
         const next = this.shots.shift();
         if (this.shot?.name === 'orbit') {
-          this.orbitAngle = this.shot.startAngle + clamp(now - this.shot.t0, 0, this.shot.dur) * ORBIT_RATE;
+          this.orbitAngle = this.shot.startAngle + Math.max(0, now - this.shot.t0) * ORBIT_RATE;
         }
         if (this.shot && !next.cut) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.name === 'orbit' ? 700 : 480 };
         else this.blendFrom = null;
@@ -391,7 +393,8 @@
     }
     direct2(now) {
       if (!this.shot) return;
-      const sh = this.shot, t = clamp(now - sh.t0, 0, sh.dur), k = t / sh.dur;
+      const sh = this.shot, elapsed = Math.max(0, now - sh.t0);
+      const t = sh.name === 'orbit' ? elapsed : Math.min(elapsed, sh.dur), k = Math.min(1, t / sh.dur);
       let p = sh.fn(k, t);
       if (this.blendFrom) {
         const bk = clamp((now - this.blendFrom.t0) / this.blendFrom.dur, 0, 1), e = ease(bk);
@@ -464,11 +467,9 @@
           else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
           else this.motion.set(a.target, { kind: resisted ? 'resist' : 'hit', t0: hit, dur: resisted ? 480 : 380 });
           if (crit) {
-            this.play(this.behindShot(a.actor, a.target, (melee ? hit : projStart) - windup), windup);
-            if (melee) this.play(this.povShot(a.actor, a.target, 950, true), hit);
-            else this.play(this.projectileShot(a.actor, a.target, hit - projStart), projStart);
-          } else {
-            this.play(this.attackShot(a.actor, a.target, hit - windup + 820), windup);
+            this.play({ ...this.behindShot(a.actor, a.target, (melee ? hit : projStart) - windup), critical: true }, windup);
+            if (melee) this.play({ ...this.povShot(a.actor, a.target, 950, true), critical: true }, hit);
+            else this.play({ ...this.projectileShot(a.actor, a.target, hit - projStart), critical: true }, projStart);
           }
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
           sfx(melee ? 'swing' : 'cast', hold + lead);
@@ -478,7 +479,6 @@
           this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
           if (!self && T) this.motion.set(a.target, { kind: 'hit', t0: now + 260, dur: 240 });
           impactAt = Math.max(impactAt, now + 260);
-          this.play(this.focusShot(a.target && !self ? a.target : a.actor, 1300), now);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 700, color: '#c48bff' });
@@ -488,22 +488,21 @@
             this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
             this.addFx({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: a.target, t0: hit, dur: 420, size: 1.6 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
-            if (outcomes.get(a.target)?.has('crit')) this.play(this.projectileShot(a.actor, a.target, 320), windup + 160);
-            else this.play(this.attackShot(a.actor, a.target, hit - windup + 680), windup);
+            if (outcomes.get(a.target)?.has('crit')) this.play({ ...this.projectileShot(a.actor, a.target, 320), critical: true }, windup + 160);
             this.busyUntil = Math.max(this.busyUntil, hit + 700);
-          } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); this.play(this.focusShot(a.actor, 1200), now); }
+          } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); }
           sfx('summon');
         } else if (a.type === 'block') {
           this.motion.set(a.actor, { kind: 'guard', t0: now, dur: 850 });
           this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 }); sfx('block');
         } else if (a.type === 'blitz') {
           this.motion.set(a.actor, { kind: 'shake', t0: now, dur: 450 });
-          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); this.play(this.focusShot(a.actor, 1200), now); sfx('blitz');
+          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); sfx('blitz');
         } else if (a.type === 'resolve') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 1000, color: '#ffd36b' });
           this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 900, size: 1.4 });
-          this.play(this.focusShot(a.actor, 1500), now); sfx('resolve');
+          sfx('resolve');
         } else if (a.type === 'focus') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
@@ -529,8 +528,7 @@
       if (snd) sfx(snd, impactAt - now);
       if (announced) {
         this.beforeImpact = this.vitals; this.revealAt = impactAt;
-        // Pull back from an idle close-up so the move name can be seen above its actor.
-        if (this.shot?.name === 'idle-focus') this.play(this.orbitShot(), now);
+        if (!this.inspectUid && this.shot?.name === 'idle-focus') this.play(this.orbitShot(), now);
       }
       this.vitals = R.battleVitals(B);
       return announced ? impactAt : null;
@@ -722,7 +720,7 @@
     }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
-      this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move);
+      this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
       this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
       this.renderer.dispose();

@@ -598,8 +598,8 @@
     const host = document.getElementById('world-host');
     const ex = new window.AVExplore.Explorer(host, {
       state: S.world, quiet,
-      use3d: () => S.settings.view3d !== false,
-      toggle3d: () => { S.settings.view3d = S.settings.view3d === false; save(); },
+      use3d: map => S.settings.view3d ?? (map.kind === 'town'),
+      toggle3d: enabled => { S.settings.view3d = enabled; save(); },
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
@@ -1190,7 +1190,7 @@
     if (u.tr.store) b.push(`💥 ${fmt(u.tr.store)} stored`);
     if (u.dmgCheck && u.dmgCheck.turns > 0) b.push(`⏱️ ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}`);
     if (u.summon) b.push(`🧬 ${esc(u.summon.name)}${!E.summonUnlocked(u) ? ' (Resolve first)' : u.summonUses ? '' : ' (spent)'}`);
-    return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" style="${elc(u.element)}">
+    return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" role="button" tabindex="0" aria-label="${targetable ? 'Target' : 'Inspect'} ${esc(u.name)}" style="${elc(u.element)}">
       ${aff}
       <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
         <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
@@ -1238,7 +1238,34 @@
     if (!entry) return [];
     return (entry.target === 'enemy' ? E.foesOf(B, cu) : E.alliesOf(B, cu)).map(u => u.uid);
   }
-  function pickUnit(uid) { if (BT && BT.pending && targetUids().includes(uid)) doAct(BT.pending, uid); }
+  function pickUnit(uid) {
+    if (!BT) return;
+    if (BT.pending) { if (targetUids().includes(uid)) doAct(BT.pending, uid); return; }
+    inspectBattleUnit(BT.inspectUid === uid ? null : uid);
+  }
+
+  function inspectBattleUnit(uid) {
+    BT.inspectUid = uid;
+    BT.scene.inspectUnit?.(uid);
+    renderBattleInspection();
+  }
+
+  function renderBattleInspection() {
+    const panel = document.getElementById('battle-inspect');
+    const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
+    panel.hidden = !u;
+    if (!u) return;
+    panel.querySelector('h3').textContent = u.name;
+    const affinities = [['Weak to', u.weak], ['Resists', u.resist], ['Immune to', u.immune], ['Absorbs', u.absorb], ['Repels', u.repel]];
+    const trait = traitOf(u.universe);
+    panel.querySelector('.inspect-content').innerHTML = `
+      <p class="muted">Lv ${u.level} · ${esc(u.cls)} · ${esc(u.element)}</p>
+      <p>HP ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)} · ST ${fmt(u.stamina)} · SPD ${fmt(u.spd)}<br>ATK ${fmt(u.atk)} · DEF ${fmt(u.def)}</p>
+      ${trait ? `<p><b>${esc(trait.name)}</b><br>${esc(trait.desc)}</p>` : ''}
+      ${affinities.filter(([, values]) => values.length).map(([label, values]) => `<div><b>${label}</b> ${esc(values.join(', '))}</div>`).join('')}
+      ${Object.values(u.moves).map(m => `<div>${esc(m.name)} <span class="muted">${esc(m.element || m.type)} · ${fmt(m.ap)} AP</span></div>`).join('')}
+      ${u.summon ? `<p><b>Summon</b> ${esc(u.summon.name)} · ${esc(u.summon.ability)}</p>` : ''}`;
+  }
 
   function buildBattleLayout() {
     const B = BT.B;
@@ -1259,6 +1286,10 @@
           <div class="side foes" id="side-enemy"></div>
           <div class="hud-gap"></div>
           <div class="side mine" id="side-party"></div>
+          <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
+            <div class="row"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+            <div class="inspect-content"></div>
+          </aside>
         </div>
         <div class="console">
           <div id="actions"></div>
@@ -1292,7 +1323,21 @@
       clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
     });
     // Delegated clicks for the parts that re-render.
-    $app.querySelector('.field').addEventListener('click', e => { const el = e.target.closest('.unit.targetable'); if (el) pickUnit(el.dataset.uid); });
+    const field = $app.querySelector('.field');
+    field.addEventListener('click', e => { const el = e.target.closest('.unit[data-uid]'); if (el) pickUnit(el.dataset.uid); });
+    field.addEventListener('keydown', e => {
+      const el = e.target.closest('.unit[data-uid]');
+      if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickUnit(el.dataset.uid); }
+    });
+    const hoverCard = e => {
+      if (e.pointerType === 'mouse') BT.scene.hoverUnit?.(e.target.closest('.unit[data-uid]')?.dataset.uid ?? null, 'card');
+    };
+    field.addEventListener('pointerover', hoverCard);
+    field.addEventListener('pointermove', hoverCard);
+    field.addEventListener('pointerout', e => {
+      if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.unit[data-uid]')) BT.scene.hoverUnit?.(null, 'card');
+    });
+    on('#close-inspect', 'click', () => inspectBattleUnit(null));
     document.getElementById('actions').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act); });
   }
 
@@ -1318,6 +1363,7 @@
     const B = BT.B;
     document.getElementById('side-party').innerHTML = B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('');
     document.getElementById('side-enemy').innerHTML = B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('');
+    renderBattleInspection();
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
     battleInsets();
   }

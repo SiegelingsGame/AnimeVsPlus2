@@ -1,5 +1,5 @@
 /* ANIME VS+ Adventure — 3D town renderer (HD-2D style), three.js r149.
- * Draws the explorer's current town in real 3D: pixel-textured ground (cobblestone plazas, grass), timber-frame
+ * Draws the explorer's current area in real 3D: pixel-textured ground (cobblestone plazas, grass), timber-frame
  * buildings with pitched roofs and glowing windows, chunky 3D trees, lamp posts that are real point lights, a
  * fountain, and pixel-art characters/props as upright cut-outs that cast real shadows. A golden-hour sun casts
  * long shadows; a post pass adds tilt-shift depth of field, glow, warm grading and a vignette. The scene renders
@@ -18,6 +18,7 @@
   function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
   const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const PX = 16; // texture pixels per tile
+  const CHUNK = 16;
 
   // ------------------------------------------------------------------ look per biome (golden hour, frosty afternoon, neon night...)
   const LOOK = {
@@ -34,6 +35,7 @@
     rift: { grass: ['#3d3a7a', '#35326e', '#4a468f', '#2f2c63'], stone: ['#d8daf5', '#c8cbec', '#e6e8ff', '#b8bce0'], mortar: '#6a62b0', dirt: ['#5a56a0', '#4e4a92', '#6662ae'],
       sky: '#1a1648', fog: '#2a2460', sun: '#c9b6ff', sunI: 0.6, hemiS: '#9a8aff', hemiG: '#1a1640', hemiI: 0.65, lampI: 1.8, leaf: ['#5a8fd0', '#6a9fe0', '#4a7fc0', '#7ab0f0'], trunk: '#2a2660', grade: [0.98, 0.98, 1.1], night: 0.7 },
   };
+  LOOK.cave = { ...LOOK.abyss, grass: ['#56505c', '#494550', '#655b68', '#3d3945'], sky: '#160e21', fog: '#241a32' };
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
@@ -48,6 +50,7 @@
     if (sprCache.has(k)) return sprCache.get(k);
     const c = document.createElement('canvas'); c.width = c.height = 16;
     const t = nearest(new THREE.CanvasTexture(c));
+    t.isSharedSprite = true;
     const draw = () => { const f = META.frames[key]; if (!f) return; const g = c.getContext('2d'); if (flip) { g.translate(16, 0); g.scale(-1, 1); } g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); t.needsUpdate = true; };
     if (sheetReady) draw(); else waiters.push(draw);
     sprCache.set(k, t); return t;
@@ -165,9 +168,9 @@
     constructor(ex) {
       this.ex = ex; this.active = false;
       this.canvas = document.createElement('canvas'); this.canvas.className = 'x3d';
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
       this.canvas.addEventListener('click', e => ex.onClick(e));
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -178,7 +181,7 @@
       this.resize();
     }
     static supported() { return supported(); }
-    static handles(m) { return m && m.kind === 'town'; }
+    static handles(m) { return m && ['town', 'world', 'cave', 'interior'].includes(m.kind); }
 
     resize() {
       const host = this.ex.canvas.parentNode; if (!host) return;
@@ -197,20 +200,21 @@
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.mapId = m.id; this.build(m); this.camPos = null;
+      this.build(m); this.mapId = m.id; this.camPos = null;
     }
 
     // ------------------------------------------------------------ scene
     build(m) {
       if (this.scene) this.dispose();
-      const biome = m.biomeAt ? m.biomeAt(0, 0) : 'outskirts';
+      const biome = m.biomeAt(this.ex.p.x, this.ex.p.y);
       const L = this.L = LOOK[biome] || LOOK.outskirts;
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
       S.background = col(L.sky); S.fog = new THREE.Fog(col(L.fog), 26, 60);
       this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
       // lights: low warm sun from the back-left → long shadows toward the camera
-      S.add(new THREE.HemisphereLight(col(L.hemiS), col(L.hemiG), L.hemiI));
+      this.hemi = new THREE.HemisphereLight(col(L.hemiS), col(L.hemiG), L.hemiI);
+      S.add(this.hemi);
       const sun = this.sun = new THREE.DirectionalLight(col(L.sun), L.sunI);
       sun.castShadow = true; const mobile = Math.min(root.innerWidth, root.innerHeight) < 600;
       sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
@@ -218,6 +222,9 @@
       sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
       S.add(sun, sun.target);
       this.sunOff = V3(-9, 13, -7);
+      this.lightBiome = biome;
+      this.adventure = m.kind !== 'town';
+      if (this.adventure) { this.buildAdventure(m); return; }
       const rnd = rng(hash(m.id));
       // ---- ground
       const tilesOf = kind => { const out = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (W.get(m, x, y) === kind) out.push([x, y]); return out; };
@@ -282,6 +289,131 @@
       pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
       this.motes = new THREE.Points(pg, new THREE.PointsMaterial({ color: col(L.night > 0.5 ? '#ffe08a' : '#fff0c8'), size: 0.06, transparent: true, opacity: 0.75, depthWrite: false }));
       S.add(this.motes);
+    }
+
+    buildAdventure(m) {
+      this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
+      this.motes = null; this.treeData = null;
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkCenter = null;
+      this.terrainMaterials = new Map(); this.propMaterials = new Map();
+      this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
+      this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
+      this.floorProp = new THREE.PlaneGeometry(1, 1); this.floorProp.rotateX(-Math.PI / 2);
+      const index = (object, type) => {
+        const key = W.key(Math.floor(object.x / CHUNK), Math.floor(object.y / CHUNK));
+        if (!this.chunkIndex.has(key)) this.chunkIndex.set(key, { props: [], buildings: [] });
+        this.chunkIndex.get(key)[type].push(object);
+      };
+      for (const o of this.ex.objs) index(o, 'props');
+      for (const b of m.buildings) index(b, 'buildings');
+      if (m.kind === 'cave' || m.kind === 'interior') {
+        this.explorationLight = new THREE.PointLight(0xffcc89, m.kind === 'cave' ? 1.8 : 0.65, 12, 1.5);
+        this.scene.add(this.explorationLight);
+        if (m.kind === 'interior') {
+          this.scene.background.set('#17101e'); this.scene.fog.color.copy(this.scene.background);
+          this.sun.intensity = 0.55; this.hemi.intensity = 0.7;
+        }
+      }
+    }
+
+    terrainTop(m, x, y, kind = W.get(m, x, y)) {
+      if (kind === K.CLIFF) return 0.45 * (m.height[W.idx(m, x, y)] || 2);
+      if (kind === K.WALL) return y < 2 ? 1.45 : 0.65;
+      if (kind === K.WATER) return -0.14;
+      return 0;
+    }
+
+    terrainMaterial(m, biome, kind) {
+      const key = `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
+      if (!this.terrainMaterials.has(key)) {
+        const floors = { wood: ['#926342', '#a37350', '#ad7d55', '#815638'], tatami: ['#bc9e68', '#b09561', '#c9ac75', '#a48655'] };
+        let palette = L.grass;
+        if (kind === K.WATER) palette = biome === 'ember' ? ['#d64c22', '#e56128', '#ff8e3c', '#a83418'] : ['#315c84', '#366b95', '#5a98b8', '#234a74'];
+        else if (kind === K.FLOOR || kind === K.BRIDGE) palette = floors[kind === K.BRIDGE ? 'wood' : m.floorStyle] || L.stone;
+        else if (kind === K.ROAD) palette = [...L.dirt, L.dirt[0]];
+        else if ([K.PLAZA, K.CLIFF, K.WALL, K.BLDG].includes(kind)) palette = L.stone;
+        else if (kind === K.GATE) palette = ['#9972ad', '#b18bc0', '#c5a2d4', '#77578d'];
+        this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: grassTex({ grass: palette }, hash(key)) }));
+      }
+      return this.terrainMaterials.get(key);
+    }
+
+    buildChunk(m, cx, cy, indexed) {
+      const group = new THREE.Group(), terrain = [], bins = new Map();
+      const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
+      const matrix = new THREE.Matrix4();
+      for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
+        const kind = W.get(m, x, y);
+        if (kind !== K.VOID) append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind), [x, y, this.terrainTop(m, x, y, kind)]);
+      }
+      for (const [material, tiles] of bins) {
+        const mesh = new THREE.InstancedMesh(this.terrainBox, material, tiles.length);
+        tiles.forEach(([x, y, top], i) => {
+          const height = top + 0.34;
+          matrix.makeScale(1, height, 1).setPosition(x + 0.5, top - height / 2, y + 0.5);
+          mesh.setMatrixAt(i, matrix);
+        });
+        mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
+      }
+      const sprites = new Map();
+      for (const o of indexed?.props || []) {
+        const key = o.town != null ? 'sign_guild' : o.key;
+        if (META.frames[key]) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
+      }
+      const props = new Map();
+      for (const [id, objects] of sprites) {
+        const [key, flip, flat] = id.split('|');
+        if (!this.propMaterials.has(id)) this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map: spriteTex(key, flip === 'true'), alphaTest: 0.5, side: THREE.DoubleSide }));
+        const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
+        objects.forEach((o, i) => {
+          const size = o.scale || 1, top = this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          matrix.makeScale(size, size, size).setPosition(o.x + 0.5, top, o.y + 0.58);
+          mesh.setMatrixAt(i, matrix);
+          if (o.act || o.uid) props.set(o, { mesh, i });
+        });
+        mesh.userData.shared = true; group.add(mesh);
+      }
+      const buildings = [];
+      for (const b of indexed?.buildings || []) {
+        this.addBuilding(b, W.THEMES[b.theme] || W.THEMES.timber, LOOK[m.biomeAt(b.x, b.y)] || this.L, rng(hash(`${b.x}:${b.y}`)));
+        const entry = this.buildings.at(-1);
+        group.add(...entry.parts);
+        buildings.push(entry);
+      }
+      this.scene.add(group);
+      return { group, terrain, props, buildings };
+    }
+
+    syncChunks(m, x, y) {
+      const center = W.key(Math.floor(x / 4), Math.floor(y / 4));
+      if (this.chunkCenter === center) return;
+      this.chunkCenter = center;
+      const keep = new Set();
+      for (let cy = Math.max(0, Math.floor((y - 16) / CHUNK)); cy <= Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((y + 19) / CHUNK)); cy++) {
+        for (let cx = Math.max(0, Math.floor((x - 21) / CHUNK)); cx <= Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((x + 21) / CHUNK)); cx++) {
+          const key = W.key(cx, cy);
+          keep.add(key);
+          if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
+        }
+      }
+      for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
+        this.disposeObjects(chunk.group);
+        chunk.group.removeFromParent();
+        this.chunks.delete(key);
+      }
+      this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
+    }
+
+    removeObject(o) {
+      if (!this.adventure) return;
+      const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK));
+      const indexed = this.chunkIndex.get(key);
+      if (indexed) indexed.props = indexed.props.filter(prop => prop !== o);
+      const prop = this.chunks.get(key)?.props.get(o);
+      if (prop) {
+        prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
+        prop.mesh.instanceMatrix.needsUpdate = true;
+      }
     }
     addBuilding(b, theme, L, rnd) {
       const S = this.scene;
@@ -447,8 +579,14 @@
       const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
       // characters first (they're tall), then the ground plane
       const ex = this.ex;
-      const hits = ray.intersectObjects([...this.actors.values()].map(a => a.mesh), false);
+      const hits = ray.intersectObjects([...this.actors.values()].filter(a => a.mesh.visible).map(a => a.mesh), false);
       if (hits.length) { const p = hits[0].object.position; return { x: Math.floor(p.x), y: Math.floor(p.z - 0.12) }; }
+      if (this.adventure) {
+        const hit = ray.intersectObjects([...this.chunks.values()].flatMap(chunk => chunk.terrain), false)[0];
+        if (!hit) return null;
+        const p = hit.point.clone().addScaledVector(ray.ray.direction, 0.001);
+        return { x: Math.floor(p.x), y: Math.floor(p.z) };
+      }
       const t = -ray.ray.origin.y / ray.ray.direction.y; if (!(t > 0)) return null;
       const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
       return { x: clamp(Math.floor(p.x), 0, ex.map.w - 1), y: clamp(Math.floor(p.z), 0, ex.map.h - 1) };
@@ -458,16 +596,29 @@
     render() {
       if (!this.scene) return;
       const ex = this.ex, now = performance.now(), t = ex.t;
+      if (this.adventure) {
+        this.syncChunks(ex.map, ex.p.px, ex.p.py);
+        if (ex.map.kind === 'world' && ex.biome !== this.lightBiome) {
+          this.lightBiome = ex.biome;
+          const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
+          this.scene.background.set(L.sky); this.scene.fog.color.set(L.fog);
+          this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
+          this.hemi.color.set(L.hemiS); this.hemi.groundColor.set(L.hemiG); this.hemi.intensity = L.hemiI;
+          this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
+        }
+        if (this.explorationLight) this.explorationLight.position.set(ex.p.px + 0.5, 2.4, ex.p.py + 0.5);
+      }
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
       for (let i = ex.party.length - 1; i >= 1; i--) { const f = ex.party[i]; if (f.px === ex.p.px && f.py === ex.p.py) continue; if (pk[i]) this.placeActor('party' + i, pk[i], f.px, f.py, ex.p.dir, !!ex.p.mv, t + i * 60); }
       if (pk[0]) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
-      for (const n of ex.npcs) this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
+      for (const n of ex.npcs) if (!this.adventure || (Math.abs(n.px - ex.p.px) < 20 && Math.abs(n.py - ex.p.py) < 20)) this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
       for (const [id, a] of this.actors) if (!a.seen) { a.mesh.visible = a.shadow.visible = false; } else { a.mesh.visible = a.shadow.visible = true; }
       // camera: high 3/4 view, smoothly following (or the attract-mode subject)
       const f = ex.camFollow || ex.p;
       const tgt = V3(f.px + 0.5, 0, f.py + 0.5 + (ex.o.camLookZ || 0)); // attract mode can frame the subject lower/higher
-      const off = this.camera.aspect < 0.8 ? V3(0, 14, 11.5) : V3(0, 13.5, 12.5);
+      const off = ex.map.kind === 'interior' ? V3(0, 9, 8) : this.camera.aspect < 0.8 ? V3(0, 14, 11.5) : V3(0, 13.5, 12.5);
+      if (this.adventure) off.x = ex.map.kind === 'interior' ? 2.1 : 3.6;
       const want = tgt.clone().add(off);
       if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
       const k = ex.o.demo ? 0.03 : 0.12;
@@ -484,21 +635,40 @@
         for (const p of bd.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; for (const mm of ms) mm.opacity += (op - mm.opacity) * 0.15; }
       }
       // motes, fountain spray, lamp flicker
-      const mp = this.motes.geometry.attributes.position;
-      for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
-      mp.needsUpdate = true;
+      if (this.motes) {
+        const mp = this.motes.geometry.attributes.position;
+        for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
+        mp.needsUpdate = true;
+      }
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
       // render → post
       this.renderer.setRenderTarget(this.rt); this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null); this.renderer.render(this.postScene, this.postCam);
     }
+    disposeObjects(parent) {
+      parent.traverse(o => {
+        if (o.userData.shared) { o.dispose?.(); return; }
+        o.geometry?.dispose();
+        for (const material of [].concat(o.material || [], o.customDepthMaterial || [])) {
+          if (material.map && !material.map.isSharedSprite) material.map.dispose();
+          if (material.emissiveMap && !material.emissiveMap.isSharedSprite) material.emissiveMap.dispose();
+          material.dispose();
+        }
+      });
+    }
     dispose() {
       if (!this.scene) return;
-      this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mm => { if (mm.map && !mm.map.isSharedSprite) mm.map.dispose(); mm.dispose(); }); });
+      this.disposeObjects(this.scene);
+      for (const material of this.terrainMaterials?.values() || []) { material.map.dispose(); material.dispose(); }
+      for (const material of this.propMaterials?.values() || []) material.dispose();
+      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.floorProp?.dispose();
+      this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
+      this.chunks = this.chunkIndex = null; this.treeData = null;
+      this.sun?.shadow.map?.dispose();
       this.scene = null; this.spray = null; this.water = null;
     }
-    destroy() { this.dispose(); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
+    destroy() { this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
   }
   const LIGHT_OF = o => o.light || (o.key === 't_torch' ? '#ff9a3a' : '#ffc46a');
   root.AVWorld3D = World3D;

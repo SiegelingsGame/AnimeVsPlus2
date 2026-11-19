@@ -108,7 +108,7 @@
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
           <div class="xloc"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between the 3D and 2D town view" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between 3D and 2D" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <canvas class="xmini" width="120" height="72" title="World map"></canvas>
           <div class="xparty"></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
@@ -178,7 +178,7 @@
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
       this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
-      this.$('.xview').addEventListener('click', e => { e.stopPropagation(); if (this.o.toggle3d) this.o.toggle3d(); this.sync3D(); });
+      this.$('.xview').addEventListener('click', () => this.changeView());
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
@@ -361,7 +361,7 @@
     // ------------------------------------------------------------ input actions
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
-      if (this.paused) return;
+      if (this.paused || this.switchingView) return;
       if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (t) this.walkTo(t.x, t.y); return; }
       const r = this.canvas.getBoundingClientRect();
       const ix = (e.clientX - r.left) * (this.canvas.width / r.width) / this.scale + this.cam.x;
@@ -473,7 +473,7 @@
     movePlayer(dt) {
       const p = this.p;
       let ix = 0, iy = 0, mag = 0, pathMode = false, dist = Infinity;
-      if (!this.dialog && !this.paused) {
+      if (!this.dialog && !this.paused && !this.switchingView) {
         if (this.stick && (this.stick.x || this.stick.y)) { ix = this.stick.x; iy = this.stick.y; mag = Math.min(1, Math.hypot(ix, iy)); }
         else if (this.keys.size) { ix = (this.keys.has('right') ? 1 : 0) - (this.keys.has('left') ? 1 : 0); iy = (this.keys.has('down') ? 1 : 0) - (this.keys.has('up') ? 1 : 0); mag = ix || iy ? 1 : 0; }
         if (!mag && this.path.length) {
@@ -648,21 +648,59 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
-    /** Use the 3D renderer for this map when enabled and supported (towns for now). */
+    async changeView() {
+      if (this.switchingView || this.paused || this.dialog || !this.o.toggle3d) return;
+      const button = this.$('.xview');
+      const next = !this.v3?.active;
+      const swap = () => { this.o.toggle3d(next); this.sync3D(); this.draw(); };
+      if (root.matchMedia('(prefers-reduced-motion: reduce)').matches || !this.canvas.animate) { swap(); return; }
+      const current = () => this.v3?.active ? this.v3.canvas : this.canvas;
+      const facing = next ? 1 : -1;
+      const frame = this.$('.xw');
+      this.switchingView = true; button.disabled = true;
+      frame.classList.add('view-switching');
+      const outgoing = current().animate([
+        { transform: 'perspective(950px) rotateY(0) scale(1)', opacity: 1 },
+        { transform: `perspective(950px) rotateY(${facing * 84}deg) scale(.86)`, opacity: 0.35 },
+      ], { duration: 210, easing: 'cubic-bezier(.42,0,.85,.5)', fill: 'forwards' });
+      try {
+        await outgoing.finished;
+        if (this._dead) return;
+        swap(); outgoing.cancel();
+        const incoming = current().animate([
+          { transform: `perspective(950px) rotateY(${-facing * 84}deg) scale(.86)`, opacity: 0.35 },
+          { transform: `perspective(950px) rotateY(${facing * 5}deg) scale(1.02)`, opacity: 1, offset: .76 },
+          { transform: 'perspective(950px) rotateY(0) scale(1)', opacity: 1 },
+        ], { duration: 340, easing: 'cubic-bezier(.18,.65,.24,1)' });
+        await incoming.finished;
+      } catch (error) {
+        if (!this._dead) console.warn('View transition interrupted', error);
+      } finally {
+        frame.classList.remove('view-switching');
+        outgoing.cancel(); this.switchingView = false; button.disabled = false;
+      }
+    }
+
+    /** Use the 3D renderer for this map when enabled and supported. */
     sync3D() {
       const V = root.AVWorld3D;
       const can = !!(V && V.supported() && V.handles(this.map) && this.o.use3d);
-      const want = can && this.o.use3d();
+      const want = can && this.o.use3d(this.map);
       const vb = this.$('.xview'); if (vb) { vb.hidden = !can; vb.textContent = want ? '2D' : '3D'; vb.title = want ? 'Switch to the classic 2D view' : 'Switch to the 3D view'; }
       if (want) {
-        if (!this.v3) { try { this.v3 = new V(this); } catch (e) { console.warn('3D world unavailable', e); this.v3 = null; } }
-        if (this.v3) { this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden'; return; }
+        try {
+          if (!this.v3) this.v3 = new V(this);
+          this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden'; return;
+        } catch (e) {
+          console.warn('3D world unavailable', e);
+          vb.textContent = '3D'; vb.title = 'Switch to the 3D view';
+        }
       }
       if (this.v3) this.v3.hide();
       this.canvas.style.visibility = '';
     }
     draw() {
-      if (this.v3 && this.v3.active) { this.v3.render(); return; }
+      if (this.v3 && this.v3.active) { this.v3.render(); this.drawMinimap(); return; }
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
       g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
       g.fillRect(0, 0, VW, VH);
@@ -996,6 +1034,7 @@
     pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
     removeObj(o) {
       if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
+      this.v3?.removeObject(o);
       this.objs = this.objs.filter(x => x !== o);
       const r = this.rowObjs.get(o.y); if (r) this.rowObjs.set(o.y, r.filter(x => x !== o));
       if (o.block && !this.objs.some(x => x.block && x.x === o.x && x.y === o.y)) this.blockObj.delete(W.key(o.x, o.y));
