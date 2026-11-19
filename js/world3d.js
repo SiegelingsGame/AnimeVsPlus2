@@ -14,6 +14,8 @@
   const K = W.K;
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = THREE.MathUtils.lerp, smooth = THREE.MathUtils.smoothstep;
+  const angleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
   const col = c => new THREE.Color(c);
   function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
   const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
@@ -21,6 +23,8 @@
   const CHUNK = 16;
   const HEADING = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
   const CARDINAL = ['up', 'right', 'down', 'left'];
+  const FLAT_PITCH = Math.PI * 0.3;
+  const FLAT_HANDOFF_MS = 125;
 
   // ------------------------------------------------------------------ look per biome (golden hour, frosty afternoon, neon night...)
   const LOOK = {
@@ -231,7 +235,7 @@
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
       this.camera.aspect = w / h;
       // narrow (portrait) screens: wider lens so the street still reads
-      this.camera.fov = this.ex.viewMode === 'first' ? (w / h < 0.8 ? 72 : 55) : w / h < 0.8 ? 46 : w / h < 1.2 ? 38 : 30;
+      this.camera.fov = this.viewFov(this.ex.viewMode);
       this.camera.updateProjectionMatrix();
     }
     hide() { this.active = false; this.canvas.style.display = 'none'; }
@@ -456,10 +460,12 @@
     syncChunks(m) {
       // Keep the whole visible frustum resident, including the distant ground in the low view.
       const camera = this.camera, far = this.scene.fog.far;
-      const halfY = far * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), halfX = halfY * camera.aspect;
-      const bounds = new THREE.Box3().expandByPoint(camera.position);
-      for (const dx of [-halfX, halfX]) for (const dy of [-halfY, halfY]) {
-        bounds.expandByPoint(V3(dx, dy, -far).applyMatrix4(camera.matrixWorld));
+      const p = camera.projectionMatrix.elements, bounds = new THREE.Box3();
+      for (const depth of [camera.near, far]) {
+        const clipW = p[15] - p[11] * depth, halfX = clipW / p[0], halfY = clipW / p[5];
+        for (const dx of [-halfX, halfX]) for (const dy of [-halfY, halfY]) {
+          bounds.expandByPoint(V3(dx, dy, -depth).applyMatrix4(camera.matrixWorld));
+        }
       }
       const margin = 6;
       const minX = Math.max(0, Math.floor((bounds.min.x - margin) / CHUNK));
@@ -754,6 +760,88 @@
       return { x: Math.floor(p.x), y: Math.floor(p.z - 0.12) };
     }
 
+    viewFov(mode) {
+      const ratio = this.camera.aspect;
+      if (mode === 'first') return ratio < 0.8 ? 72 : 55;
+      return ratio < 0.8 ? 46 : ratio < 1.2 ? 38 : 30;
+    }
+    leaderTarget() {
+      const ex = this.ex, f = ex.camFollow || ex.p;
+      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
+    }
+    viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
+      const fov = this.viewFov(mode), indoors = this.ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
+      if (mode === '2d') {
+        const { x, z } = this.ex.flatCameraFrame(), look = V3(x, 0, z);
+        return { pos: look.clone().add(V3(0, 20 * Math.sin(FLAT_PITCH), 20 * Math.cos(FLAT_PITCH))), look, fov };
+      }
+      if (mode === 'first') {
+        const p = this.ex.p, pos = V3(p.px + 0.5, 1.36, p.py + 0.5), pitch = this.firstAim?.pitch ?? -0.20;
+        return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))), fov };
+      }
+      const off = mode === 'offset'
+        ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
+        : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
+      return { pos: target.clone().add(off), look: target, fov };
+    }
+    beginViewMove(from, to) {
+      const flat = from === '2d' || to === '2d';
+      const origin = from === '2d' || !this.camPos ? null : { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camera.fov };
+      this.viewMove = { from, to, origin, flat, elapsed: 0, last: null, duration: from === 'first' || to === 'first' ? 790 : 650 };
+      if (from === '2d') this.canvas.style.opacity = '0';
+    }
+    endViewMove() {
+      this.viewMove = null;
+      this.canvas.style.opacity = '';
+    }
+    sampleViewMove(now, target) {
+      const m = this.viewMove;
+      m.elapsed += m.last == null ? 0 : Math.min(68, now - m.last);
+      m.last = now;
+      const delay = m.from === '2d' ? FLAT_HANDOFF_MS : 0;
+      const total = m.duration + (m.flat ? FLAT_HANDOFF_MS : 0);
+      const p = smooth(m.elapsed, delay, delay + m.duration);
+      const from = m.origin || this.viewPose(m.from, target), to = this.viewPose(m.to, target);
+      let pos, look;
+      if (m.from === 'first' || m.to === 'first') {
+        // Pan the look direction separately so pulling in to eye level never crosses its focal point.
+        const a = from.look.clone().sub(from.pos).normalize(), b = to.look.clone().sub(to.pos).normalize();
+        const yaw = Math.atan2(a.x, -a.z), pitch = lerp(Math.asin(a.y), Math.asin(b.y), p);
+        const turn = yaw + angleDelta(yaw, Math.atan2(b.x, -b.z)) * p;
+        pos = from.pos.clone().lerp(to.pos, p);
+        look = pos.clone().add(V3(Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), -Math.cos(turn) * Math.cos(pitch)));
+      } else {
+        look = from.look.clone().lerp(to.look, p);
+        const a = from.pos.clone().sub(from.look), b = to.pos.clone().sub(to.look);
+        const heading = Math.atan2(a.x, a.z), turn = heading + angleDelta(heading, Math.atan2(b.x, b.z)) * p;
+        const distance = lerp(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), p);
+        pos = look.clone().add(V3(Math.sin(turn) * distance, lerp(a.y, b.y, p), Math.cos(turn) * distance));
+      }
+      if (m.flat) {
+        const alpha = m.from === '2d' ? smooth(m.elapsed, 0, delay) : 1 - smooth(m.elapsed, m.duration, total);
+        this.canvas.style.opacity = String(alpha);
+      }
+      return {
+        pos, look, fov: lerp(from.fov, to.fov, p),
+        flat: m.from === '2d' ? 1 - p : m.to === '2d' ? p : 0,
+        eye: m.from === 'first' ? 1 - p : m.to === 'first' ? p : 0,
+        done: m.elapsed >= total ? m.to : null,
+      };
+    }
+    setViewProjection(fov, flat, target) {
+      const camera = this.camera;
+      if (!this.viewMove && camera.fov === fov && !this.flatProjection) return;
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      this.flatProjection = flat > 0;
+      if (!flat) return;
+      const { width, depth } = this.ex.flatCameraFrame(), halfX = width / 2, halfY = depth * Math.sin(FLAT_PITCH) / 2;
+      const ortho = new THREE.Matrix4().makeOrthographic(-halfX, halfX, halfY, -halfY, camera.near, camera.far);
+      const p = camera.projectionMatrix.elements, focus = Math.max(2, camera.position.distanceTo(target));
+      for (let i = 0; i < p.length; i++) p[i] = lerp(p[i] / focus, ortho.elements[i], flat);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
+
     // ------------------------------------------------------------ frame
     render() {
       if (!this.scene) return;
@@ -769,40 +857,38 @@
         }
         if (this.explorationLight) this.explorationLight.position.set(ex.p.px + 0.5, 2.4, ex.p.py + 0.5);
       }
-      // Follow the interpolated leader position so the sprite stays centered while walking.
-      const f = ex.camFollow || ex.p;
-      const demo = ex.o.demo, indoors = ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
-      const offsetView = ex.viewMode === 'offset', first = ex.viewMode === 'first';
-      const tgt = V3(f.px + 0.5, 0.62, f.py + (demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
-      const off = offsetView
-        ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
-        : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
-      if (first) {
+      const tgt = this.leaderTarget(), move = this.viewMove && this.sampleViewMove(now, tgt);
+      const eye = move ? move.eye : Number(ex.viewMode === 'first'), first = eye > 0.92;
+      let pose = move || this.viewPose(ex.viewMode, tgt);
+      if (move) {
+        this.camPos = move.pos; this.camLook = move.look;
+      } else if (first) {
         const heading = this.firstAim?.yaw ?? HEADING[ex.p.dir];
-        const pitch = this.firstAim?.pitch ?? -0.20;
         if (!this.camPos) this.firstYaw = heading;
-        const turn = heading - this.firstYaw;
-        this.firstYaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.28;
-        this.camPos = V3(f.px + 0.5, 1.36, f.py + 0.5);
-        this.camLook = this.camPos.clone().add(V3(Math.sin(this.firstYaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(this.firstYaw) * Math.cos(pitch)));
+        this.firstYaw += angleDelta(this.firstYaw, heading) * 0.28;
+        pose = this.viewPose('first', tgt, this.firstYaw);
+        this.camPos = pose.pos; this.camLook = pose.look;
       } else {
-        const want = tgt.clone().add(off);
-        if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
-        const k = demo ? 0.03 : offsetView ? 0.12 : 1;
-        this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
+        if (!this.camPos) { this.camPos = pose.pos.clone(); this.camLook = pose.look.clone(); }
+        const k = ex.o.demo ? 0.03 : ex.viewMode === 'offset' ? 0.12 : 1;
+        this.camPos.lerp(pose.pos, k); this.camLook.lerp(pose.look, k);
       }
       this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
       this.camera.updateMatrixWorld();
+      this.setViewProjection(pose.fov, move?.flat || 0, tgt);
       if (this.adventure) {
-        this.scene.fog.near = first ? 12 : 16;
-        this.scene.fog.far = first ? 28 : 38;
+        this.scene.fog.near = lerp(16 - 4 * eye, 28, move?.flat || 0);
+        this.scene.fog.far = lerp(38 - 10 * eye, 52, move?.flat || 0);
         this.syncChunks(ex.map);
       }
       for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
       for (let i = ex.party.length - 1; i >= 1; i--) { const f = ex.party[i]; if (f.px === ex.p.px && f.py === ex.p.py) continue; if (pk[i]) this.placeActor('party' + i, pk[i], f.px, f.py, ex.p.dir, !!ex.p.mv, t + i * 60); }
-      if (pk[0] && !first) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
+      if (pk[0] && !first) {
+        this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
+        this.actors.get('player').mesh.material.opacity = 1 - smooth(eye, 0.72, 0.92);
+      }
       for (const n of ex.npcs) {
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
@@ -810,7 +896,7 @@
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();
       // sun + shadow box follow the camera target
-      const sunTarget = first ? tgt : this.camLook;
+      const sunTarget = first || move ? tgt : this.camLook;
       this.sun.position.copy(sunTarget).add(this.sunOff); this.sun.target.position.copy(sunTarget); this.sun.target.updateMatrixWorld();
       // Use the camera's actual line to the leader for occlusion in both angles.
       const sight = this.camPos.clone().sub(tgt), distance = sight.length();
@@ -837,6 +923,7 @@
       // render → post
       this.renderer.setRenderTarget(this.rt); this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null); this.renderer.render(this.postScene, this.postCam);
+      return move?.done;
     }
     disposeObjects(parent) {
       parent.traverse(o => {

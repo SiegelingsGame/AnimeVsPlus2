@@ -168,6 +168,7 @@
       if (this.v3) this.v3.resize();
       this.lctx.imageSmoothingEnabled = false; this.ctx.imageSmoothingEnabled = false;
       this.dpr = dpr;
+      if (this.switchingView && this.v3?.viewMove?.flat) this.draw2D(this.o.questMarkers?.(this.map) || []);
     }
     bindInput() {
       this._kd = e => {
@@ -781,8 +782,10 @@
       const f = this.camFollow || this.p; // attract mode can follow any character
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
       const lag = this.o.demo ? 520 : 120;
-      this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
-      this.clampCam();
+      if (!this.switchingView) {
+        this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
+        this.clampCam();
+      }
       this.updateParticles(dt);
     }
     clampCam(snap) {
@@ -827,37 +830,43 @@
 
     nextViewMode() { return { '2d': 'centered', centered: 'offset', offset: 'first', first: '2d' }[this.viewMode]; }
 
-    async changeView() {
+    flatCameraFrame() {
+      const width = this.canvas.width / (this.scale * T), depth = this.canvas.height / (this.scale * DP);
+      return { x: this.cam.x / T + width / 2, z: this.cam.y / DP + depth / 2, width, depth };
+    }
+
+    changeView() {
       if (this.switchingView || this.paused || this.dialog || !this.o.setViewMode) return;
       const button = this.$('.xview');
+      if (button.hidden) return;
       const next = this.nextViewMode();
-      const swap = () => { this.o.setViewMode(next); this.sync3D(); this.draw(); };
-      if (root.matchMedia('(prefers-reduced-motion: reduce)').matches || !this.canvas.animate) { swap(); return; }
-      const current = () => this.v3?.active ? this.v3.canvas : this.canvas;
-      const facing = next === '2d' ? -1 : 1;
-      const frame = this.$('.xw');
-      this.switchingView = true; button.disabled = true;
-      frame.classList.add('view-switching');
-      const outgoing = current().animate([
-        { transform: 'perspective(950px) rotateY(0) scale(1)', opacity: 1 },
-        { transform: `perspective(950px) rotateY(${facing * 84}deg) scale(.86)`, opacity: 0.35 },
-      ], { duration: 210, easing: 'cubic-bezier(.42,0,.85,.5)', fill: 'forwards' });
+      if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.finishView(next); return; }
       try {
-        await outgoing.finished;
-        if (this._dead) return;
-        swap(); outgoing.cancel();
-        const incoming = current().animate([
-          { transform: `perspective(950px) rotateY(${-facing * 84}deg) scale(.86)`, opacity: 0.35 },
-          { transform: `perspective(950px) rotateY(${facing * 5}deg) scale(1.02)`, opacity: 1, offset: .76 },
-          { transform: 'perspective(950px) rotateY(0) scale(1)', opacity: 1 },
-        ], { duration: 340, easing: 'cubic-bezier(.18,.65,.24,1)' });
-        await incoming.finished;
+        this.activate3D().beginViewMove(this.viewMode, next);
+        if (next === '2d') this.draw2D(this.o.questMarkers?.(this.map) || []);
+        if (next === '2d' || this.viewMode === '2d') this.canvas.style.visibility = '';
+        this.switchingView = true;
+        button.disabled = true;
+        this.$('.xreticle').hidden = true;
       } catch (error) {
-        if (!this._dead) console.warn('View transition interrupted', error);
-      } finally {
-        frame.classList.remove('view-switching');
-        outgoing.cancel(); this.switchingView = false; button.disabled = false;
+        console.warn('View transition unavailable', error);
+        this.finishView(next);
       }
+    }
+
+    finishView(mode) {
+      this.v3?.endViewMove();
+      this.switchingView = false;
+      this.$('.xview').disabled = false;
+      this.o.setViewMode(mode);
+      this.sync3D();
+      this.draw();
+    }
+
+    activate3D() {
+      if (!this.v3) this.v3 = new root.AVWorld3D(this);
+      this.v3.setMap(this.map);
+      return this.v3;
     }
 
     /** Use the 3D renderer for this map when enabled and supported. */
@@ -870,9 +879,9 @@
       button.hidden = !can;
       if (this.viewMode !== '2d') {
         try {
-          if (!this.v3) this.v3 = new V(this);
+          this.activate3D();
           if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); this.v3.resize(); }
-          this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden';
+          this.canvas.style.visibility = 'hidden';
         } catch (e) {
           console.warn('3D world unavailable', e);
           this.viewMode = '2d';
@@ -891,7 +900,14 @@
     }
     draw() {
       const markers = this.o.questMarkers?.(this.map) || [];
-      if (this.v3 && this.v3.active) { this.v3.render(); this.drawMinimap(markers); this.drawMapMarkers(markers); return; }
+      if (this.v3?.active) {
+        const done = this.v3.render();
+        if (done) { this.finishView(done); return; }
+        this.drawMinimap(markers); this.drawMapMarkers(markers); return;
+      }
+      this.draw2D(markers);
+    }
+    draw2D(markers) {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
       g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
       g.fillRect(0, 0, VW, VH);

@@ -525,8 +525,6 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */
 .xw canvas.x3d { position: absolute; inset: 0; image-rendering: pixelated; cursor: pointer; }
-.xw.view-switching { background: radial-gradient(ellipse at center, #34354e, #101224 72%); }
-.xw.view-switching :is(.xcanvas, .x3d) { border-radius: 14px; box-shadow: 0 12px 36px #070914cc; }
 .xview { background: rgba(10,12,28,.75); padding: 7px 10px; font-weight: 800; }
 .xw.demo canvas.x3d { cursor: default; }
 @media (max-width: 520px) { .xloc { max-width: calc(100vw - 250px); overflow: hidden; } .xloc b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .xloc span { display: none; } }
