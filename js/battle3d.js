@@ -295,6 +295,14 @@
     }
     setTargets(uids) { this.targetable = new Set(uids); }
     hoverUnit(uid, source = 'arena') { R.updateHoveredUnit(this, uid, source); }
+    inspectUnit(uid) {
+      this.inspectUid = uid && this.U(uid) ? uid : null;
+      this.inspectIndex = 0;
+      this.shots = this.shots.filter(s => s.name !== 'inspect');
+      if (!this.inspectUid) {
+        if (this.shot?.name === 'inspect') this.play(this.orbitShot());
+      } else this.play(this.inspectShot(this.inspectIndex++));
+    }
 
     // ------------------------------------------------------------ camera director
     U(uid) { return this.units.get(uid); }
@@ -307,6 +315,27 @@
       return { name: 'orbit', dur: Infinity, startAngle, fn: (_, t) => {
         const angle = startAngle + t * ORBIT_RATE;
         return { pos: V3(Math.cos(angle) * 15.5, 6.8, Math.sin(angle) * 15.5), look: V3(0, 0.8, 0), fov: 42 };
+      } };
+    }
+    inspectShot(index) {
+      const target = this.chest(this.inspectUid);
+      const subject = this.U(this.inspectUid);
+      const others = [...this.units.values()].filter(x => x.u.uid !== this.inspectUid && !x.u.dead);
+      const opposite = others.find(x => x.u.side !== subject.u.side) || others[0];
+      const shoulder = opposite ? this.chest(opposite.u.uid) : target.clone().add(V3(-4, 0, 0));
+      const toward = target.clone().sub(shoulder).setY(0).normalize();
+      const across = V3(-toward.z, 0, toward.x);
+      const around = [0, 1.1, -0.95, 2.35, -2.1][index % 5];
+      const mode = index % 5;
+      return { name: 'inspect', dur: 5000, fn: (k, t) => {
+        if (mode === 0 || mode === 4) {
+          // A real foreground fighter stays in frame for each shoulder view.
+          const side = mode === 0 ? 1 : -1;
+          return { pos: shoulder.clone().addScaledVector(toward, -1.8).addScaledVector(across, side * 0.85).add(V3(0, 0.75, 0)), look: target.clone().lerp(shoulder, 0.12), fov: 38 };
+        }
+        const angle = Math.atan2(toward.z, toward.x) + around + (mode === 3 ? k * 0.42 : k * 0.12);
+        const radius = mode === 1 ? 5.4 : mode === 2 ? 11.5 : 7.6;
+        return { pos: target.clone().add(V3(Math.cos(angle) * radius, mode === 2 ? 4.6 : 2.2, Math.sin(angle) * radius)), look: target, fov: mode === 1 ? 34 : mode === 2 ? 46 : 39 };
       } };
     }
     behindShot(a, b, dur) {
@@ -328,7 +357,9 @@
       } };
     }
     direct(now) {
-      if (!this.shots.length && (!this.shot || now >= this.shot.t0 + this.shot.dur)) this.play(this.orbitShot(), now);
+      if (!this.shots.length && (!this.shot || now >= this.shot.t0 + this.shot.dur)) {
+        this.play(this.inspectUid ? this.inspectShot(this.inspectIndex++) : this.orbitShot(), now);
+      }
       // Action shots interrupt the idle cycle and blend from the current view.
       while (this.shots.length && this.shots[0].t0 <= now) {
         const next = this.shots.shift();

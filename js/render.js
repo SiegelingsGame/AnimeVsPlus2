@@ -481,7 +481,8 @@
     }
     setTargets(uids) { this.targetable = new Set(uids); }
     hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
-    setInsets() { /* the 2D diorama frames itself */ }
+    setInsets(ins) { this.insets = ins; }
+    inspectUnit(uid) { this.inspectUid = uid && this.pos.has(uid) ? uid : null; this.inspectAt = performance.now(); }
     loop() {
       if (this._dead) return;
       const now = performance.now();
@@ -496,6 +497,13 @@
         c.tx = this.S.w / 2;
         c.ty = this.homeY;
         c.tz = this.baseZoom();
+      }
+      if (this.inspectUid && now > c.until) {
+        const p = this.pos.get(this.inspectUid);
+        const phase = Math.floor((now - this.inspectAt) / 5000) % 3;
+        c.tz = this.baseZoom() * [1.38, 1.12, 1.25][phase];
+        c.tx = p.x - (this.insets?.left || 0) / (2 * c.tz);
+        c.ty = p.y - 20;
       }
       const k = Math.min(1, dt * 3.2);
       c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;

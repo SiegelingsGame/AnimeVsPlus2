@@ -1335,6 +1335,8 @@
   function inspectBattleUnit(uid) {
     BT.inspectUid = uid;
     renderBattleInspection();
+    battleInsets();
+    BT.scene.inspectUnit?.(uid);
   }
 
   function renderBattleInspection() {
@@ -1346,12 +1348,14 @@
     const affinities = [['Weak to', u.weak], ['Resists', u.resist], ['Immune to', u.immune], ['Absorbs', u.absorb], ['Repels', u.repel]];
     const trait = traitOf(u.universe);
     panel.querySelector('.inspect-content').innerHTML = `
-      <p class="muted">Lv ${u.level} · ${esc(u.cls)} · ${esc(u.element)}</p>
-      <p>HP ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)} · ST ${fmt(u.stamina)} · SPD ${fmt(u.spd)}<br>ATK ${fmt(u.atk)} · DEF ${fmt(u.def)}</p>
-      ${trait ? `<p><b>${esc(trait.name)}</b><br>${esc(trait.desc)}</p>` : ''}
-      ${affinities.filter(([, values]) => values.length).map(([label, values]) => `<div><b>${label}</b> ${esc(values.join(', '))}</div>`).join('')}
-      ${Object.values(u.moves).map(m => `<div>${esc(m.name)} <span class="muted">${esc(m.element || m.type)} · ${fmt(m.ap)} AP</span></div>`).join('')}
-      ${u.summon ? `<p><b>Summon</b> ${esc(u.summon.name)} · ${esc(u.summon.ability)}</p>` : ''}`;
+      <div class="inspect-meta">LV ${u.level} <span>✦</span> ${esc(u.cls)} <span>✦</span> ${esc(u.element)}</div>
+      <div class="inspect-hp"><span>HP</span><b>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</b></div>
+      <div class="inspect-meter"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
+      <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${label}</small><b>${fmt(value)}</b></div>`).join('')}</div>
+      ${affinities.filter(([, values]) => values.length).map(([label, values]) => `<div class="inspect-affinity"><small>${label}</small><b>${esc(values.join(' · '))}</b></div>`).join('')}
+      ${trait ? `<div class="inspect-section"><small>✦ ${esc(trait.name)}</small><span>${esc(trait.desc)}</span></div>` : ''}
+      <div class="inspect-section"><small>⚔ MOVES</small>${Object.values(u.moves).map(m => `<span>${esc(m.name)} <em>${esc(m.element || m.type)} · ${fmt(m.ap)} AP</em></span>`).join('')}</div>
+      ${u.summon ? `<div class="inspect-section"><small>✧ SUMMON</small><span>${esc(u.summon.name)} · ${esc(u.summon.ability)}</span></div>` : ''}`;
   }
 
   function buildBattleLayout() {
@@ -1359,7 +1363,7 @@
     const biome = BT.spec ? (BT.spec.biome === 'cave' ? 'cave' : D.REGIONS[BT.spec.ri].id) : 'outskirts';
     $app.innerHTML = `<div class="battle full">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
-      <div class="hud" inert>
+      <div class="hud">
       <div class="topbar">
         <span class="brand">${esc(BT.enc.title)}</span>
         <span class="tag" id="roundtag"></span>
@@ -1374,7 +1378,7 @@
           <div class="hud-gap"></div>
           <div class="side mine" id="side-party"></div>
           <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
-            <div class="row"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+            <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
             <div class="inspect-content"></div>
           </aside>
         </div>
@@ -1460,11 +1464,12 @@
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {
     if (!BT || !BT.scene || !BT.scene.setInsets) return;
-    const box = $app.querySelector('.battle'), foes = document.getElementById('side-enemy'), mine = document.getElementById('side-party'), con = $app.querySelector('.battle .console');
+    const box = $app.querySelector('.battle'), foes = document.getElementById('side-enemy'), mine = document.getElementById('side-party'), con = $app.querySelector('.battle .console'), inspect = document.getElementById('battle-inspect');
     if (!box || !foes || !mine || !con) return;
     const b = box.getBoundingClientRect(), f = foes.getBoundingClientRect(), m = mine.getBoundingClientRect(), c = con.getBoundingClientRect();
     const beside = c.left > b.left + b.width * 0.35; // console on the right (phone held sideways)
-    BT.scene.setInsets({ top: Math.max(0, f.bottom - b.top), bottom: Math.max(0, b.bottom - Math.min(m.top, beside ? b.bottom : c.top)), right: beside ? b.right - c.left : 0, left: 0 });
+    const ir = inspect && !inspect.hidden ? inspect.getBoundingClientRect() : null;
+    BT.scene.setInsets({ top: Math.max(0, f.bottom - b.top), bottom: Math.max(0, b.bottom - Math.min(m.top, beside ? b.bottom : c.top)), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
   }
 
   // ------------------------------------------------------------------

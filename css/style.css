@@ -413,10 +413,28 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .battle.full .hud-gap { flex: 1; }
 .battle.full .field.ov .unit { width: 236px; flex: none; pointer-events: auto; background: rgba(12,15,34,.66); }
 .battle.full .field.ov .unit[role="button"] { cursor: pointer; }
-.battle-inspect { position: absolute; top: 28%; left: 12px; z-index: 1; width: min(310px, calc(100% - 24px)); max-height: 53%; overflow: auto; pointer-events: auto; background: rgba(15,18,37,.96); font-size: 13px; }
+.battle-inspect { --scan: #65eaff; position: absolute; top: 22%; left: 12px; z-index: 1; width: min(282px, calc(100% - 24px)); max-height: 55%; overflow: auto; pointer-events: auto; padding: 11px; background: linear-gradient(155deg, rgba(24,37,68,.96), rgba(12,14,34,.96)); border: 1px solid #65eaff99; border-left: 3px solid var(--scan); border-radius: 10px; box-shadow: 0 0 0 2px #05091a, 0 10px 30px #0009, inset 0 0 24px #3ccfff13; font-size: 12px; scrollbar-width: thin; }
 .battle-inspect[hidden] { display: none; }
-.battle-inspect h3, .battle-inspect p { margin: 0 0 7px; }
-.battle-inspect .inspect-content > div { padding: 2px 0; }
+.battle-inspect h3 { margin: 0; font-size: 24px; line-height: 1; letter-spacing: .025em; text-shadow: 0 2px 0 #101b3a; }
+.battle-inspect .inspect-kicker { color: var(--scan); font-size: 10px; font-weight: 900; letter-spacing: .18em; margin-bottom: 5px; }
+.battle-inspect .inspect-head { align-items: start; gap: 4px; margin-bottom: 7px; }
+.battle-inspect .inspect-head .btn { padding: 3px 7px; min-width: 28px; }
+.battle-inspect .inspect-meta { color: #b5c6e9; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.battle-inspect .inspect-meta span { color: var(--scan); padding: 0 2px; }
+.battle-inspect .inspect-hp { display: flex; justify-content: space-between; gap: 5px; margin-top: 9px; font-size: 11px; }
+.battle-inspect .inspect-hp span { color: var(--scan); font-weight: 900; }
+.battle-inspect .inspect-meter { height: 7px; margin: 4px 0 9px; border-radius: 8px; background: #071525; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff33; }
+.battle-inspect .inspect-meter i { display: block; height: 100%; background: linear-gradient(90deg, #18cda4, #76ffac); box-shadow: 0 0 8px #4affb7; }
+.battle-inspect .inspect-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 7px; }
+.battle-inspect .inspect-stats > div { display: grid; text-align: center; padding: 5px 2px; background: #6e82c123; border: 1px solid #9bb4e82b; border-radius: 5px; }
+.battle-inspect small { display: block; color: #8c9fc6; font-size: 9px; font-weight: 900; letter-spacing: .07em; }
+.battle-inspect .inspect-stats b { color: white; font-size: 13px; }
+.battle-inspect .inspect-affinity { display: flex; align-items: baseline; gap: 5px; padding: 4px 0; border-top: 1px solid #ffffff1b; }
+.battle-inspect .inspect-affinity b { font-size: 10px; line-height: 1.2; color: #e6eeff; }
+.battle-inspect .inspect-section { display: grid; gap: 4px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #65eaff44; line-height: 1.25; }
+.battle-inspect .inspect-section small { color: var(--scan); }
+.battle-inspect .inspect-section span { color: #e2e9f9; }
+.battle-inspect .inspect-section em { color: #9fb8dd; font-size: 10px; font-style: normal; }
 .battle.full .console { pointer-events: auto; position: relative; background: linear-gradient(rgba(6,8,22,.55), rgba(6,8,22,.92) 40%); border-top: 1px solid rgba(255,255,255,.08); }
 .battle.full .log { background: rgba(10,12,28,.6); height: 96px; }
 .battle-entry {
@@ -453,6 +471,9 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .battle.full .field.ov .side { flex-wrap: nowrap; gap: 3px; }
   .battle.full .field.ov .unit { width: auto; flex: 1 1 0; min-width: 0; }
   .battle.full .log { height: 50px; }
+  .battle-inspect { top: 22%; left: 6px; width: min(188px, 43vw); max-height: 43%; padding: 8px; font-size: 11px; }
+  .battle-inspect h3 { font-size: 19px; overflow-wrap: anywhere; }
+  .battle-inspect .inspect-stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .battle.full { display: block; }
@@ -462,6 +483,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .battle.full .field.ov .unit { width: auto; flex: 1 1 0; min-width: 0; max-width: 170px; }
   .battle.full .console { width: 40%; flex: none; display: flex; flex-direction: column; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); background: linear-gradient(90deg, rgba(6,8,22,.55), rgba(6,8,22,.9) 25%); }
   .battle.full .log { flex: 1; height: auto; min-height: 0; }
+  .battle-inspect { top: 22%; max-height: 62%; }
 }
 
 /* ---------- Landing page: live game preview under a bold ANIME VS+ poster layout ---------- */
