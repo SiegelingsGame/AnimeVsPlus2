@@ -290,7 +290,17 @@
       };
       const plaza = tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
       // each 2x2-pixel-tile texture is UV-scaled to one tile: use half of it per tile for 16px density
-      const half = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.5, 0.5); return t; };
+      const half = t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(0.5, 0.5);
+        // The offset camera views the floor at a shallow angle. Mipmaps and
+        // anisotropic sampling stop distant texels from aliasing into stripes.
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true;
+        t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+        t.needsUpdate = true;
+        return t;
+      };
       const cob = [0, 1, 2, 3].map(i => half(cobbleTex(L, 11 + i)));
       const gr = [0, 1, 2].map(i => half(grassTex(L, 31 + i)));
       groundSet(plaza, cob); groundSet(grass, gr);
