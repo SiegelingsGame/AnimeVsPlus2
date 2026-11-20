@@ -875,6 +875,7 @@
       const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
       const previous = this.viewMode;
       this.viewMode = can ? this.o.viewMode(this.map) : '2d';
+      this.$('.xw').dataset.view = this.viewMode;
       const button = this.$('.xview');
       button.hidden = !can;
       if (this.viewMode !== '2d') {
@@ -885,6 +886,7 @@
         } catch (e) {
           console.warn('3D world unavailable', e);
           this.viewMode = '2d';
+          this.$('.xw').dataset.view = this.viewMode;
         }
       }
       if (this.viewMode === '2d') {

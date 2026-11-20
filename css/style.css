@@ -599,5 +599,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xstick-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(200,210,255,.75) 45%, rgba(120,130,200,.7)); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
   .xw.demo .xstick { display: none !important; }
+  .xw[data-view="first"] .xstick { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); width: 160px; height: 160px; clip-path: circle(50% at 50% 50%); }
+  .xw[data-view="first"] .xstick-base { left: 80px; top: 80px; opacity: .7; }
 }
 @media (orientation: landscape) and (max-height: 560px) { .xstick-base { top: calc(100% - 80px); } }
