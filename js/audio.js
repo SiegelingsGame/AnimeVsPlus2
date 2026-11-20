@@ -94,15 +94,16 @@
     home:   { bpm: 84, root: 60, scale: MAJOR, prog: [0, 3, 0, 4], lead: 'triangle', arp: 'soft', bass: 'half', drums: 'none', seed: 21 },
     field:  { bpm: 126, root: 62, scale: DORIAN, prog: [0, 6, 3, 4, 0, 6, 2, 4], lead: 'square', arp: 'arp', bass: 'eighth', drums: 'march', seed: 3 },
     cave:   { bpm: 80, root: 57, scale: MINOR, prog: [0, 5, 3, 4], lead: 'triangle', arp: 'sparse', bass: 'half', drums: 'drip', seed: 5, echo: true },
-    battle: { bpm: 152, root: 57, scale: MINOR, prog: [0, 5, 6, 4, 0, 5, 3, 4], lead: 'square', arp: 'arp', bass: 'drive', drums: 'rock', seed: 9 },
-    boss:   { bpm: 164, root: 52, scale: HARM, prog: [0, 0, 5, 4, 0, 3, 1, 4], lead: 'sawtooth', arp: 'arp', bass: 'drive', drums: 'rock', seed: 13 },
-    abyss:  { bpm: 140, root: 55, scale: HARM, prog: [0, 5, 3, 4], lead: 'square', arp: 'arp', bass: 'drive', drums: 'rock', seed: 17 },
+    battle: { bpm: 152, root: 57, scale: MINOR, prog: [0, 5, 6, 4, 0, 5, 3, 4], lead: 'square', arp: 'arp', bass: 'drive', drums: 'arena', melody: 'battle', mix: 1.5, seed: 9 },
+    boss:   { bpm: 164, root: 52, scale: HARM, prog: [0, 0, 5, 4, 0, 3, 1, 4], lead: 'sawtooth', arp: 'arp', bass: 'drive', drums: 'arena', mix: 1.4, seed: 13 },
+    abyss:  { bpm: 140, root: 55, scale: HARM, prog: [0, 5, 3, 4], lead: 'square', arp: 'arp', bass: 'drive', drums: 'arena', mix: 1.4, seed: 17 },
   };
   const DRUMS = {
     none:  { k: '................', s: '................', h: '................' },
     light: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
     march: { k: 'x.....x.x.......', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.' },
     rock:  { k: 'x.....x.x.x.....', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+    arena: { k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
     drip:  { k: 'x...............', s: '................', h: '......x.......x.' },
   };
   function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
@@ -132,7 +133,11 @@
       const c = T.prog[bar], base = bar * 16;
       // lead: motif A on even bar pairs, a varied answer on odd pairs; the last bar resolves to the root
       const pair = Math.floor(bar / 2), half = bar % 2;
-      for (const m of motif.filter(x => x.bar === half)) {
+      const battlePhrase = half === 0
+        ? [[0, 2, 0], [2, 2, 2], [4, 4, 4], [8, 2, 5], [10, 2, 4], [12, 4, 2]]
+        : [[0, 2, 4], [2, 2, 5], [4, 4, 6], [8, 2, 4], [10, 2, 2], [12, 4, 0]];
+      const melody = T.melody === 'battle' ? battlePhrase.map(([pos, len, d]) => ({ pos, len, d })) : motif.filter(x => x.bar === half);
+      for (const m of melody) {
         if (m.rest) continue;
         let d = m.d + (pair % 2 ? (m.pos >= 8 ? 1 : 0) : 0);
         if (bar === bars - 1 && m.pos + m.len >= 16) d = 7 - c; // land on the tonic
@@ -182,13 +187,13 @@
     const ctx = A.ctx; if (!ctx || !TRACKS[id]) return;
     if (A.cur && A.cur.id === id) return;
     if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); }
-    const bus = ctx.createGain(); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.setTargetAtTime(1, ctx.currentTime, 0.3); bus.connect(A.musicBus);
+    const bus = ctx.createGain(); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.setTargetAtTime(TRACKS[id].mix || 1, ctx.currentTime, 0.3); bus.connect(A.musicBus);
     A.cur = { id, bus, score: compose(id) };
     A.step = 0; A.stepT = ctx.currentTime + 0.08;
     if (!A.timer) A.timer = setInterval(scheduler, 25);
   }
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
-  function music(id) { A.want = id; if (A.ctx) startTrack(id); }
+  function music(id) { A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
   function stopMusic() {
     A.want = null;
     if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.15); setTimeout(() => old.disconnect(), 1000); }

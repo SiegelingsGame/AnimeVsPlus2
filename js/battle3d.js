@@ -329,13 +329,13 @@
       const mode = index % 5;
       return { name: 'inspect', dur: 5000, fn: (k, t) => {
         if (mode === 0 || mode === 4) {
-          // A real foreground fighter stays in frame for each shoulder view.
+          // Keep the observer on the edge of frame so the selection remains unobstructed.
           const side = mode === 0 ? 1 : -1;
-          return { pos: shoulder.clone().addScaledVector(toward, -1.8).addScaledVector(across, side * 0.85).add(V3(0, 0.75, 0)), look: target.clone().lerp(shoulder, 0.12), fov: 38 };
+          return { pos: shoulder.clone().addScaledVector(toward, -0.8).addScaledVector(across, side * 2.4).add(V3(0, 0.55, 0)), look: target, fov: 39, pullback: 1.08 };
         }
         const angle = Math.atan2(toward.z, toward.x) + around + (mode === 3 ? k * 0.42 : k * 0.12);
         const radius = mode === 1 ? 5.4 : mode === 2 ? 11.5 : 7.6;
-        return { pos: target.clone().add(V3(Math.cos(angle) * radius, mode === 2 ? 4.6 : 2.2, Math.sin(angle) * radius)), look: target, fov: mode === 1 ? 34 : mode === 2 ? 46 : 39 };
+        return { pos: target.clone().add(V3(Math.cos(angle) * radius, mode === 2 ? 4.6 : 2.2, Math.sin(angle) * radius)), look: target, fov: mode === 1 ? 34 : mode === 2 ? 46 : 39, pullback: 1.08 };
       } };
     }
     behindShot(a, b, dur) {
@@ -366,7 +366,7 @@
         if (this.shot?.name === 'orbit') {
           this.orbitAngle = this.shot.startAngle + Math.max(0, now - this.shot.t0) * ORBIT_RATE;
         }
-        if (this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: next.name === 'orbit' ? 650 : 240 };
+        if (this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, pullback: this.pose.pullback, t0: now, dur: next.name === 'orbit' ? 650 : 240 };
         else this.blendFrom = null;
         this.shot = next;
         this.shotHistory.push(next.name); if (this.shotHistory.length > 12) this.shotHistory.shift();
@@ -396,7 +396,7 @@
       const look = from.look.clone().lerp(to.look, progress);
       return {
         pos: look.clone().add(V3(Math.cos(angle) * radius, lerp(a.y, b.y, progress), Math.sin(angle) * radius)),
-        look, fov: lerp(from.fov, to.fov, progress),
+        look, fov: lerp(from.fov, to.fov, progress), pullback: lerp(from.pullback || this.portraitPullback, to.pullback || this.portraitPullback, progress),
       };
     }
 
@@ -538,7 +538,7 @@
       this.direct(now);
       // camera pose + shake
       const cam = this.camera, p = this.pose;
-      cam.position.copy(p.pos).lerp(p.look, 1 - this.portraitPullback);
+      cam.position.copy(p.pos).lerp(p.look, 1 - (p.pullback || this.portraitPullback));
       if (this.shakeAt && now >= this.shakeAt && now < this.shakeAt + 320) { const a = 0.12 * (1 - (now - this.shakeAt) / 320); cam.position.add(V3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a)); }
       cam.fov = p.fov * (this.fovBoost || 1); cam.updateProjectionMatrix();
       cam.lookAt(p.look);
