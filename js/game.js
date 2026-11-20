@@ -1489,6 +1489,7 @@
     BT.ended = true; clearTimeout(BT.timer);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
+    const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
     writeBackHp(B);
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     let wiped = false;
@@ -1502,26 +1503,32 @@
       BT.lostGold = lost;
     }
     if (win) S.shopSeed++;
-    let rivalLoot = '';
+    let rivalScroll = null;
     if (win && spec.type === 'rival') {
       S.ws.gone[spec.uid] = true;
       const gems = 25 + spec.ri * 20 + E.randInt(0, 20), bonusGold = 60 + spec.ri * 60;
       S.ws.gems += gems; S.gold += bonusGold;
-      rivalLoot = `<div class="panel" style="margin-top:8px;border-color:#ff5a5a"><b>⚔️ Rival defeated!</b><div class="small">+${fmt(bonusGold)} gold · ${pxIcon('i_gem', 16, 'vertical-align:-3px;')} +${gems} gems · a move scroll</div></div>`;
       const mv = E.pick(Object.values(enc.enemies[0].moves));
-      S.scrolls.push({ ...mv, id: E.newId('s'), ap: Math.round(mv.ap), learnedAt: enc.enemies[0].level });
+      rivalScroll = { ...mv, id: E.newId('s'), ap: Math.round(mv.ap), learnedAt: enc.enemies[0].level };
+      S.scrolls.push(rivalScroll);
     }
-    const lines = [];
     let xp = 0, gold = 0;
     for (const e of enc.enemies) { xp += (30 + e.level * 22) * (e.isBoss ? 3 : 1); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
     if (!win) { xp = Math.round(xp * 0.25); gold = 0; }
+    // Early victories teach the level-up loop without changing later encounters.
+    const hero = char(S.heroId);
+    if (win && hero && winsBefore === 0 && hero.level === 1) xp = Math.max(xp, E.xpToNext(1) + 10 - hero.xp);
+    if (win && hero && winsBefore === 1 && hero.level === 2) xp = Math.max(xp, Math.round(E.xpToNext(2) * 0.9) - hero.xp);
     S.gold += gold;
     if (win) S.wins++; else S.losses++;
 
     const levelUps = [];
+    const xpRows = [];
     for (const c of S.roster) {
       const share = S.party.includes(c.id) ? xp : Math.round(xp / 2);
+      const beforeLevel = c.level, beforeXp = c.xp;
       const r = E.gainXp(c, share);
+      xpRows.push({ c, share, beforeLevel, beforeXp, ...r });
       if (r.levels) { levelUps.push({ c, ...r }); c.hp = null; }
     }
 
@@ -1535,6 +1542,14 @@
         }
       }
       S.scrolls.push(...drops);
+    }
+
+    // Small consumable drops make the battle spoils useful between fights.
+    const itemDrops = [];
+    if (win) {
+      const addItem = id => { const found = itemDrops.find(item => item.id === id); if (found) found.count++; else itemDrops.push({ id, count: 1 }); grantItem(id); };
+      for (const e of enc.enemies) if (e.isBoss) addItem('potion'); else if (Math.random() < 0.25) addItem('herb');
+      if (winsBefore === 0 && !itemDrops.length) addItem('herb');
     }
 
     // Gear drops, Abyss and Crown Rift rewards
@@ -1580,29 +1595,44 @@
 
     if (levelUps.length) AU.sfx('levelup', 2300);
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
-    lines.push(`<p>${win ? '🏆 <b>Victory!</b>' : `☠️ <b>Defeat.</b> You wake up at the ${WD.TOWNS[S.lastInn].name} Inn${BT.lostGold ? `, ${fmt(BT.lostGold)} gold lighter` : ''}. Train up, change your moves or try a different party.`}</p>`);
-    lines.push(`<p>+${fmt(xp)} XP${gold ? ` · <span class="gold">+🪙${fmt(gold)}</span>` : ''} · ${B.turn} turns${mvp ? ` · MVP: <b>${esc(mvp.name)}</b> (${fmt(mvp.stats.dealt)} dmg)` : ''}</p>`);
-    for (const l of levelUps) {
-      lines.push(`<div class="panel" style="margin:6px 0;padding:10px"><b>⬆️ ${esc(l.c.name)} reached Lv ${l.c.level}!</b>
-        ${D.SLOT_ORDER.filter(s => D.SLOT_UNLOCK[s] > l.c.level - l.levels && D.SLOT_UNLOCK[s] <= l.c.level).map(s => `<div class="small" style="color:var(--gold)">🔓 ${D.SLOT_LABEL[s]} slot unlocked!</div>`).join('')}
-        ${l.c.level - l.levels < D.TRAIN_UNLOCK && l.c.level >= D.TRAIN_UNLOCK ? `<div class="small" style="color:var(--gold)">🔓 Move training and changes unlocked!</div>` : ''}
-        ${l.learned.length ? `<div class="small muted">New moves:</div><div class="movelist">${l.learned.map(m => moveLine(m, l.c.level)).join('')}</div>` : ''}</div>`);
-    }
-    if (drops.length) lines.push(`<div class="small muted" style="margin-top:6px">📜 Scrolls found (teach them in the Moves tab):</div><div class="movelist">${drops.map(m => moveLine(m)).join('')}</div>`);
-    if (rivalLoot) lines.push(rivalLoot);
-    if (gearGot.length) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🎁 Gear found</b> <span class="muted small">(equip it in Menu → Gear)</span>${gearGot.map(g => `<div class="small">${gearLabel(g)}</div>`).join('')}</div>`);
-    if (win && spec.type === 'abyss') lines.push(`<div class="small muted" style="margin-top:6px">🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — the Crown Rifts are now open!' : ''}. Climb again from any Guild Hall.</div>`);
-    if (recruit) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🤝 ${esc(recruit.def.name)} joins you!</b><div class="small muted">${esc(recruit.def.blurb)}</div><div class="row" style="gap:4px;margin-top:4px">${clsTag(recruit.def.cls)}${elTag(recruit.def.element)}<span class="tag">Lv ${recruit.ch.level}</span>${S.party.includes(recruit.ch.id) ? '<span class="tag">Added to party</span>' : '<span class="tag">On the bench</span>'}</div></div>`);
-    if (regionClear) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--accent)"><b>${regionClear.emoji} ${regionClear.name} cleared!</b><div class="small muted">${S.finished ? 'You have conquered the multiverse! 🎉' : `The sealed pass to the ${D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name} is now open.`}</div></div>`);
-    if (win) { const hurt = partyChars().filter(c => hpOf(c) < maxHpOf(c)); if (hurt.length) lines.push(`<div class="small muted" style="margin-top:6px">❤️ HP carries over between battles — rest at an Inn or use items from the Bag.</div>`); }
-
-    modal(`<h2>${win ? 'Victory' : 'Defeat'}</h2>${lines.join('')}
-      <div class="row" style="margin-top:12px"><span class="spacer"></span>
-        ${levelUps.length || drops.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}
-        <button class="btn primary" id="x">Continue</button></div>`, m => {
+    const scrollsFound = rivalScroll ? [rivalScroll, ...drops] : drops;
+    const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore;
+    const fighterResults = xpRows.map(r => {
+      const need = E.xpToNext(r.c.level), pct = r.c.level >= 50 ? 100 : Math.min(100, r.c.xp / need * 100);
+      return `<div class="result-fighter" style="${elc(r.c.element)}">
+        ${pxIcon(spriteForChar(r.c), 42)}<div class="result-fighter-main"><div class="result-fighter-head"><b>${esc(r.c.name)}</b><span>LV ${r.c.level}${r.levels ? ` <em>LEVEL UP!</em>` : ''}</span></div>
+        <div class="result-xp-bar"><i style="width:${pct}%"></i></div><div class="result-xp-caption"><span>${S.party.includes(r.c.id) ? 'PARTY' : 'RESERVE'} · ${fmt(r.c.xp)} / ${fmt(need)} XP</span><strong>+${fmt(r.share)} XP</strong></div></div></div>`;
+    }).join('');
+    const levelNotes = levelUps.map(l => `<div class="result-unlock"><b>✦ ${esc(l.c.name)} reached LV ${l.c.level}</b>
+      ${D.SLOT_ORDER.filter(s => D.SLOT_UNLOCK[s] > l.c.level - l.levels && D.SLOT_UNLOCK[s] <= l.c.level).map(s => `<span>🔓 ${D.SLOT_LABEL[s]} slot unlocked</span>`).join('')}
+      ${l.c.level - l.levels < D.TRAIN_UNLOCK && l.c.level >= D.TRAIN_UNLOCK ? '<span>🔓 Move training and changes unlocked</span>' : ''}
+      ${l.learned.map(m => `<span>⚔ ${esc(m.name)} learned</span>`).join('')}</div>`).join('');
+    const spoils = [
+      `<div class="result-spoil"><span>🪙 GOLD</span><b>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</b></div>`,
+      ...(gemsChange ? [`<div class="result-spoil"><span>💎 GEMS</span><b>+${fmt(gemsChange)}</b></div>`] : []),
+      ...itemDrops.map(item => `<div class="result-spoil"><span>✦ ITEM</span><b>${esc(ITEMS[item.id].name)} ×${item.count}</b></div>`),
+      ...scrollsFound.map(m => `<div class="result-spoil"><span>📜 MOVE SCROLL</span><b>${esc(m.name)}</b></div>`),
+      ...gearGot.map(g => `<div class="result-spoil"><span>🎁 ${g.kind.toUpperCase()}</span><b>${esc(g.rec.n)}</b>${!g.isNew ? '<small>Duplicate</small>' : ''}</div>`),
+    ].join('');
+    const notes = [];
+    if (!win) notes.push(`You wake up at the ${esc(WD.TOWNS[S.lastInn].name)} Inn. Train, change your moves, and try again.`);
+    if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — Crown Rifts are now open!' : ''}`);
+    if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
+    if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
+    if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
+    modal(`<div class="battle-results ${win ? 'is-victory' : 'is-defeat'}">
+      <header class="results-header"><div class="results-kicker">${win ? 'BATTLE COMPLETE' : 'PARTY DEFEATED'}</div><h2>${win ? 'VICTORY' : 'DEFEAT'}</h2><p>${esc(enc.title)} · ${B.turn} turns${mvp ? ` · MVP ${esc(mvp.name)}` : ''}</p></header>
+      <div class="results-summary"><div><small>EXPERIENCE</small><strong>+${fmt(xp)} XP</strong></div><div><small>GOLD</small><strong>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</strong></div>${gemsChange ? `<div><small>GEMS</small><strong>+${fmt(gemsChange)}</strong></div>` : ''}</div>
+      <section class="results-section"><h3>FIGHTER PROGRESS</h3><div class="result-fighters">${fighterResults}</div>${levelNotes}</section>
+      <section class="results-section"><h3>REWARDS &amp; SPOILS</h3><div class="result-spoils">${spoils}</div></section>
+      ${notes.length ? `<div class="result-notes">${notes.map(n => `<p>${n}</p>`).join('')}</div>` : ''}
+      <footer class="results-actions">${levelUps.length || itemDrops.length || scrollsFound.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}<button class="btn primary" id="x">Continue</button></footer>
+    </div>`, m => {
       m.parentElement.dataset.dismiss = 'no';
+      m.classList.add('battle-results-modal');
+      m.parentElement.classList.add('battle-results-backdrop');
       on('#x', 'click', () => { BT = null; closeModal(); enterWorld(!wiped); }, m);
-      on('#menu2', 'click', () => { BT = null; closeModal(); hub(gearGot.length ? 'gear' : drops.length ? 'moves' : 'party'); }, m);
+      on('#menu2', 'click', () => { BT = null; closeModal(); hub(gearGot.length ? 'gear' : scrollsFound.length ? 'moves' : levelUps.length ? 'party' : 'bag'); }, m);
     });
   }
 

@@ -29,3 +29,5 @@ Original prompt: Lets make a quick update, make the movement more fluid, its cel
 - First-person keyboard and touch movement now follow the camera heading. Strafing and backing up preserve the look direction, and click-to-walk still follows the chosen map path.
 - Replaced the view flip with a camera move through the map. A matching orthographic shot hands off between the 2D map and the 3D scene, while the 3D views sweep, move to eye level, and rise back to the map.
 - The flat art now blends in over the final third of the rise from first person. The camera settles and the art finishes blending together.
+
+- Battle rewards now lift the hero to Lv 2 on the first win and to about 90% of Lv 3 on the second, then return to normal XP. Added consumable drops and a mobile full-screen victory/defeat report with XP, level unlocks, currency, and loot. Playwright verified two Road Ambush wins at Lv 2 (10/190 XP) and Lv 2 (171/190 XP), inspected both result screenshots, and found no page errors.
