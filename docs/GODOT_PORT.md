@@ -16,7 +16,7 @@ retires something the port has to handle.
 | `js/world.js`, `js/adventure_maps.js` | Overworld/town/cave/interior generation from the emoji maps | Keep it as a generator script that writes TileMap/GridMap data, or bake to `.tscn` once and hand-edit in the editor | Medium |
 | `js/explore.js` | Movement (free/omni, foot-box collision), NPCs, doors, triggers, dialogue, minimap | `CharacterBody3D` + `move_and_slide()`, Area3D triggers, a dialogue UI scene; TileMap layers for the 2D fallback | Medium |
 | `js/world3d.js` | 3D towns: generated textures, buildings, trees, lamps, post FX | GridMap/MeshLibrary + editor-built town scenes; `WorldEnvironment` (glow, DOF, fog, tonemap), `OmniLight3D` lamps, `DirectionalLight3D` shadows | Rebuild (better in the editor) |
-| `js/battle3d.js` | 3D battle stadium, billboards, camera director | Battle scene with `Sprite3D` billboards, `Camera3D` + AnimationPlayer/Tween shots, GPUParticles3D effects | Rebuild |
+| `js/battle3d.js` | Extended 3D battle locations, billboards, camera director | Battle scene with `Sprite3D` billboards, `Camera3D` + AnimationPlayer/Tween shots, GPUParticles3D effects | Rebuild |
 | `js/render.js` | 2D isometric battle fallback, sprite helpers | Not needed (Godot is always 3D-capable) | Drop |
 | `js/audio.js` | Synthesized chiptune music and sound effects | Real audio files on `AudioStreamPlayer` buses; keep the same track/sfx names | Rebuild (assets) |
 | `js/game.js`, `css/style.css` | All screens: title, creation, hub tabs, gear, shops, battle HUD, results | Control-node scenes with a shared Theme; one scene per screen | **Largest** |
@@ -32,7 +32,7 @@ retires something the port has to handle.
    - Battle randomness already comes from one seedable mulberry32 generator in `engine.js` (`AVEngine.seed(n)`; traits get it as `H.rand` / `H.randInt` / `H.chance` / `H.pick`). Port that function exactly in GDScript (not `RandomNumberGenerator`), and call it in the same order, so a seed gives the same rolls in both versions. `node tools/simulate.js 1 20 <seed>` prints reproducible reference results.
    - Unit and move IDs use a separate, unseeded stream, so they never shift battle rolls.
 2. **One town:** Willowmere built in the editor (or generated), with movement, NPCs, doors and dialogue. Compare it against the web version on a phone.
-3. **Battles:** the stadium, camera shots, effects and the battle HUD.
+3. **Battles:** the location scenery, camera shots, effects and the battle HUD.
 4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss/Crown Rifts.
 5. **World:** the overworld, caves, interiors, the title attract mode, saves, export targets.
 

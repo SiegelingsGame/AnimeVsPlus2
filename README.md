@@ -216,7 +216,7 @@ js/world3d.js     3D adventure renderer used by the explorer
 js/fx_data.js     generated effect sheet metadata (frames, fps, pivot, impact frame)
 assets/fx/        pixelfx effect sprite sheets (MIT), built by tools/build_fx.py
 fxlab.html        effect preview page
-js/battle3d.js    full-screen 3D battle stadium + cinematic camera (three.js)
+js/battle3d.js    full-screen 3D battle landscapes + rotating cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects
 js/vendor/        three.min.js r149 (MIT, see three.LICENSE)
