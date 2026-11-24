@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FX Lab · ANIME VS+</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  /* FX Lab: preview every battle effect (pixelfx sheets) and what plays for each element and event. */
+  :root { --bg: #0d0f1a; --panel: #1b1f36; --line: #2f3561; --text: #e9ebff; --muted: #9aa0c7; --accent: #ff3d7f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  header { padding: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(13,15,26,.95); z-index: 2; }
+  h1 { font-family: 'Bebas Neue', sans-serif; font-weight: 400; letter-spacing: 1px; margin: 0; font-size: 30px; color: var(--accent); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; cursor: pointer; }
+  button.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .card canvas { display: block; width: 100%; aspect-ratio: 4 / 3; image-rendering: pixelated; background: radial-gradient(#2a2f52, #141729); }
+  .card .t { padding: 8px 10px; font-size: 13px; }
+  .card b { display: block; }
+  .card small { color: var(--muted); }
+  .credit { padding: 0 16px 24px; color: var(--muted); font-size: 12px; }
+  a { color: #3be8ff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FX Lab</h1>
+  <div class="tabs" id="tabs"></div>
+  <span style="flex:1"></span>
+  <a href="index.html">◀ Back to the game</a>
+</header>
+<main class="grid" id="grid"></main>
+<p class="credit">Effects: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch and Hugo Duprez (MIT), exported with <code>tools/build_fx.py</code>. The mapping lives in <code>FX</code> in <code>js/data.js</code>.</p>
+<script src="js/data.js"></script>
+<script src="js/fx_data.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.AVFX, T = window.AVData.FX, ELS = window.AVData.ELEMENTS;
+  const views = {
+    elements: () => Object.entries(T.elements).flatMap(([el, e]) => [
+      ...(e.cast ? [[e.cast, `${ELS[el].emoji} ${el} · cast`]] : []),
+      ...(e.proj ? [[e.proj, `${ELS[el].emoji} ${el} · projectile`]] : []),
+      [e.hit, `${ELS[el].emoji} ${el} · hit`],
+      ...(e.special ? [[e.special, `${ELS[el].emoji} ${el} · special`]] : []),
+      ...(e.ult ? [[e.ult, `${ELS[el].emoji} ${el} · ultimate`]] : []),
+      ...(e.after ? [[e.after, `${ELS[el].emoji} ${el} · after-effect`]] : []),
+    ]),
+    events: () => Object.entries(T.events).map(([k, id]) => [id, k]),
+    status: () => Object.entries(T.status).map(([k, id]) => [id, k]),
+    enhancers: () => Object.entries(T.enhancers).map(([k, id]) => [id, `${(window.AVData.ENHANCERS[k] || {}).emoji || ''} ${k} enhancer`]),
+    all: () => Object.keys(D).map(id => [id, '']),
+  };
+  let cards = [];
+  const imgs = {};
+  const img = id => imgs[id] || (imgs[id] = Object.assign(new Image(), { src: D[id].img }));
+  function show(view) {
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('sel', b.dataset.v === view));
+    const grid = document.getElementById('grid'); grid.innerHTML = ''; cards = [];
+    for (const [id, label] of views[view]()) {
+      const M = D[id]; if (!M) continue;
+      const el = document.createElement('div'); el.className = 'card';
+      el.innerHTML = `<canvas width="160" height="120"></canvas><div class="t"><b>${label || id}</b><small>${id} · ${M.n}f ${M.fps}fps${M.loop ? ' · loop' : ''}</small></div>`;
+      grid.appendChild(el);
+      const c = el.querySelector('canvas'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      cards.push({ id, M, g, c, t0: performance.now() + Math.random() * 300 });
+      el.addEventListener('click', () => { cards.find(x => x.c === c).t0 = performance.now(); });
+    }
+  }
+  function frame(now) {
+    for (const k of cards) {
+      const { M, g, c } = k, im = img(k.id);
+      g.clearRect(0, 0, c.width, c.height);
+      if (!im.complete) continue;
+      const len = M.n / M.fps * 1000 + (M.loop ? 0 : 600);
+      const el = (now - k.t0) % len;
+      let i = Math.floor(el / 1000 * M.fps); i = M.loop ? i % M.n : Math.min(M.n - 1, i);
+      const s = Math.min(c.width / M.fw, c.height / M.fh, 3);
+      const sx = (i % M.cols) * M.fw, sy = Math.floor(i / M.cols) * M.fh;
+      g.drawImage(im, sx, sy, M.fw, M.fh, (c.width - M.fw * s) / 2, (c.height - M.fh * s) / 2, M.fw * s, M.fh * s);
+    }
+    requestAnimationFrame(frame);
+  }
+  const tabs = document.getElementById('tabs');
+  for (const [v, l] of [['elements', 'Elements'], ['enhancers', 'Enhancers'], ['events', 'Battle events'], ['status', 'Status'], ['all', 'All effects']]) {
+    const b = document.createElement('button'); b.textContent = l; b.dataset.v = v; b.onclick = () => show(v); tabs.appendChild(b);
+  }
+  show('elements');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

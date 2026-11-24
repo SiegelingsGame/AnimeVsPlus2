@@ -64,6 +64,18 @@
   const FOES = [[3.2, 0], [4.7, 2.3], [4.7, -2.3]];
   const decoKey = (b, k) => (b === 'cave' || b === 'ruins' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble', d: 'o_pillar', e: 'o_rubble' }[k] : `map_${({ grove: 'outskirts', marsh: 'outskirts', volcanic: 'ember', crypt: 'abyss' }[b] || b)}_${k}`);
 
+  // ------------------------------------------------------------------ pixelfx sprite-sheet effects
+  // Sheets come from tools/build_fx.py (assets/fx + js/fx_data.js); which effect plays when is AVData.FX.
+  // Godot: AnimatedSprite3D billboards with SpriteFrames built from the same sheets (pivot -> offset).
+  const FXD = () => root.AVFX || null;
+  const FXT = () => (root.AVData && root.AVData.FX) || null;
+  const fxImgs = new Map();
+  function fxImage(id) {
+    let img = fxImgs.get(id);
+    if (!img) { img = new Image(); img.src = FXD()[id].img; fxImgs.set(id, img); }
+    return img;
+  }
+
   class Battle3D {
     constructor(canvas, B, opts) {
       this.B = B; this.o = opts; this.canvas = canvas;
@@ -83,6 +95,7 @@
       this.box.appendChild(this.ov); this.og = this.ov.getContext('2d');
       this.build();
       this.makeUnits();
+      this.preloadFx();
       // camera director state
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
       this.shots = []; this.shot = null; this.blendFrom = null;
@@ -539,9 +552,21 @@
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
           const projStart = start + dur * 0.18;
-          if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
-          if (a.element === 'GUN') this.addFx({ kind: 'burst', key: 'muzzle_GUN', at: a.actor, t0: projStart, dur: 210, size: 0.95 });
-          if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
+          const EF = this.elFx(a.element);
+          if (EF) {
+            const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
+            if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: projStart - 40 });
+            if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart), size: big ? 1.15 : 1 }); }
+            if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: 'hit', size: resisted ? 0.75 : big ? 1.25 : 1 });
+            if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: 'hit', size: 0.9 });
+            if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
+            if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: 'hit' });
+            else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
+          } else {
+            if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
+            if (a.element === 'GUN') this.addFx({ kind: 'burst', key: 'muzzle_GUN', at: a.actor, t0: projStart, dur: 210, size: 0.95 });
+            if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
+          }
           if (!miss && !defended && a.type !== 'basic') this.addFx({ kind: 'ring', at: a.target, t0: hit, dur: 620, color: (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff' });
           if (crit) this.addFx({ kind: 'flash', t0: hit, dur: 150 });
           if (miss) { this.motion.set(a.target, { kind: 'dodge', t0: hit - 100, dur: 520 }); this.addFx({ kind: 'rise', key: 'fx_dizzy', at: a.target, t0: hit, dur: 450, size: 1 }); }
@@ -557,11 +582,15 @@
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
-          this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
+          const enhId = FXT() && FXT().enhancers && FXT().enhancers[a.enh];
+          const enhAt = a.target || a.actor, statusLike = enhId && enhId.startsWith('status/');
+          if (!(enhId && this.fxSheet(enhId, statusLike ? { mode: 'status', at: enhAt, t0: now + 160, y: 0.75, size: 1.2 } : { at: enhAt, from: a.actor, t0: now + 160 }))
+            && !this.fxSheet(this.evFx(self ? 'buff' : 'debuff'), { at: enhAt, t0: now + 160 })) this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
           if (!self && T) this.motion.set(a.target, { kind: 'hit', t0: now + 260, dur: 240 });
           impactAt = Math.max(impactAt, now + 260);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
+          this.fxSheet(this.evFx('summon'), { at: a.actor, t0: now });
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 700, color: '#c48bff' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 700, size: 1.2 });
           if (T && a.side === 'enemy') {
@@ -574,22 +603,24 @@
           sfx('summon');
         } else if (a.type === 'block') {
           this.motion.set(a.actor, { kind: 'guard', t0: now, dur: 850 });
-          this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 }); sfx('block');
+          if (!this.fxSheet(this.evFx('block'), { at: a.actor, t0: now })) this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 });
+          sfx('block');
         } else if (a.type === 'blitz') {
           this.motion.set(a.actor, { kind: 'shake', t0: now, dur: 450 });
-          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); sfx('blitz');
+          if (!this.fxSheet(this.evFx('blitz'), { at: a.actor, t0: now, size: 0.8 })) this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 });
+          sfx('blitz');
         } else if (a.type === 'resolve') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 1000, color: '#ffd36b' });
-          this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
+          if (!this.fxSheet(this.evFx('resolve'), { at: a.actor, t0: now })) this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 900, size: 1.4 });
           sfx('resolve');
         } else if (a.type === 'focus') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
-          this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
+          if (!this.fxSheet(this.evFx('focus'), { at: a.actor, t0: now, size: 0.8 })) this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           sfx('focus');
         } else if (a.type === 'ko') {
           this.motion.set(a.actor, { kind: 'ko', t0: impactAt, dur: 700 });
-          this.addFx({ kind: 'rise', key: 'ui_skull', at: a.actor, t0: impactAt, dur: 1000, size: 1 });
+          if (!this.fxSheet(this.evFx('ko'), { at: a.actor, t0: impactAt + 150 })) this.addFx({ kind: 'rise', key: 'ui_skull', at: a.actor, t0: impactAt, dur: 1000, size: 1 });
           sfx('ko', impactAt - now + 120);
         }
       }
@@ -605,6 +636,8 @@
           this.pops.push({ uid: e.uid, text: 'BLEED', color: '#ff4565', big: false, n: n + 1, t0: impactAt + n * 110, dur: 1050 });
           this.addFx({ kind: 'burst', key: 'fx_BLEED', at: e.uid, t0: impactAt, dur: 700, size: 1.7 });
         }
+        if (n === 0 && heal && e.amount > 0) this.fxSheet(this.evFx('heal'), { at: e.uid, t0: impactAt });
+        if (n === 0 && e.kind === 'parry') this.fxSheet(this.evFx('parry'), { at: e.uid, t0: impactAt });
         const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel', 'resist'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
         if (s && (!snd || s === 'crit')) snd = s;
         if (e.kind === 'crit') this.shakeAt = impactAt;
@@ -615,6 +648,45 @@
       }
       this.vitals = R.battleVitals(B);
       return announced ? impactAt : null;
+    }
+    /** Start loading the effect sheets this battle can use (moves of every fighter + shared events). */
+    preloadFx() {
+      const D = FXD(), T = FXT(); if (!D || !T) return;
+      const ids = new Set([...Object.values(T.events), ...Object.values(T.status)]);
+      for (const x of this.units.values()) for (const m of Object.values(x.u.moves || {})) {
+        const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt', 'after']) if (e[k]) ids.add(e[k]);
+        if (m.type && T.enhancers && T.enhancers[m.type]) ids.add(T.enhancers[m.type]);
+      }
+      for (const id of ids) if (D[id]) fxImage(id);
+    }
+    elFx(el) { const T = FXT(); return T && FXD() ? T.elements[el] || null : null; }
+    evFx(kind) { const T = FXT(); return T && FXD() && T.events[kind] && FXD()[T.events[kind]] ? T.events[kind] : null; }
+    /** Play a pixelfx sheet. o: {mode: 'impact'|'travel'|'cast'|'status', at, from, to, t0, align: 'hit', dur, size, loop}. */
+    fxSheet(id, o) {
+      const D = FXD(), T = FXT(); const M = D && D[id]; if (!M) return null;
+      let t0 = o.t0 || performance.now();
+      if (o.align === 'hit') t0 -= M.hit / M.fps * 1000;
+      t0 = Math.max(performance.now(), t0);
+      const img = fxImage(id), tex = nearest(new THREE.Texture(img));
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 });
+      const f = { kind: 'sheet', id, M, img, tex, mesh: new THREE.Sprite(mat), mode: o.mode || 'impact', at: o.at, from: o.from, to: o.to, t0,
+        dur: o.dur || (M.loop && !o.loop ? 1200 : o.loop ? 1e9 : M.n / M.fps * 1000), loop: M.loop || !!o.loop, ground: T.ground.includes(id), size: o.size || 1, y: o.y };
+      const k = T.scale * f.size; f.mesh.scale.set(M.fw * k, M.fh * k, 1);
+      f.mesh.visible = false; f.mesh.renderOrder = 5; this.scene.add(f.mesh); this.fx.push(f);
+      return f;
+    }
+    /** Looping status overlays (burning, poisoned, frozen, stunned, asleep) that follow a fighter. */
+    syncStatus(x, now, dead) {
+      const T = FXT(); if (!T || !FXD()) return;
+      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0 || u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0,
+        pinned: !!u.blockDisabled, feared: !!(u.intimidate || (u.tr && u.tr.fearDef)), enraged: !!u.enraged, blitzed: !!u.usedBlitz };
+      const HIGH = { stunned: 1, rest: 1, feared: 1, enraged: 1 };
+      x.status = x.status || {};
+      for (const [k, id] of Object.entries(T.status)) {
+        const want = on[k] && !dead;
+        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: HIGH[k] ? 1.05 : 0.45 });
+        else if (!want && x.status[k]) { x.status[k].dur = 0; x.status[k] = null; }
+      }
     }
     addFx(f) {
       if (f.kind === 'flash') { this.fx.push(f); return; }
@@ -662,7 +734,7 @@
       // effects
       this.fx = this.fx.filter(f => {
         const alive = now < f.t0 + f.dur;
-        if (!alive && f.mesh) { this.scene.remove(f.mesh); f.mesh.material.dispose(); if (f.kind === 'pillar') f.mesh.geometry.dispose(); }
+        if (!alive && f.mesh) { this.scene.remove(f.mesh); f.mesh.material.dispose(); if (f.tex) f.tex.dispose(); if (f.kind === 'pillar') f.mesh.geometry.dispose(); }
         return alive;
       });
       for (const f of this.fx) this.updateFx(f, now);
@@ -687,6 +759,7 @@
         else if (m.kind === 'shake') off = V3((Math.random() - 0.5) * 0.15, 0, (Math.random() - 0.5) * 0.15);
         else if (m.kind === 'ko') { alpha = 1 - k; lift = -k * 0.3; flash = k < 0.2; }
       }
+      this.syncStatus(x, now, dead);
       const bob = dead ? 0 : Math.sin(t / 380 + u.uid.length) * 0.03;
       x.g.position.set(x.home.x + off.x, lift + bob, x.home.z + off.z);
       x.g.visible = alpha > 0.01;
@@ -741,6 +814,7 @@
       if (f.kind === 'flash') return;
       const m = f.mesh;
       if (now < f.t0) { m.visible = false; return; }
+      if (f.kind === 'sheet') return this.updateSheet(f, now);
       m.visible = true;
       const k = (now - f.t0) / f.dur;
       if (f.kind === 'proj' || f.kind === 'burst') {
@@ -764,6 +838,41 @@
       } else if (f.kind === 'pillar') {
         const x = this.U(f.at); m.position.copy(x.home).setY(3.5); m.material.opacity = 0.4 * Math.sin(Math.PI * k); m.scale.set(1 + k * 0.3, 1, 1 + k * 0.3);
       }
+    }
+    updateSheet(f, now) {
+      const m = f.mesh, M = f.M;
+      if (!f.ready) { if (f.img.complete && f.img.naturalWidth) { f.tex.needsUpdate = true; f.ready = true; } else { m.visible = false; return; } }
+      const el = now - f.t0;
+      let i = Math.floor(el / 1000 * M.fps); i = f.loop ? i % M.n : Math.min(M.n - 1, i);
+      const rows = Math.ceil(M.n / M.cols), cx = i % M.cols, cy = Math.floor(i / M.cols);
+      // screen direction attacker -> target: projectiles/muzzles rotate to it, side-on effects mirror to it
+      let flip = false, rot = 0;
+      if (f.from && f.to && this.U(f.from) && this.U(f.to)) {
+        const a = this.chest(f.from).project(this.camera), b = this.chest(f.to).project(this.camera);
+        const dx = (b.x - a.x) * this.camera.aspect, dy = b.y - a.y;
+        if (f.mode === 'travel' || f.mode === 'cast') { rot = Math.atan2(dy, dx); if (Math.abs(rot) > Math.PI / 2) { flip = true; rot = rot > 0 ? rot - Math.PI : rot + Math.PI; } }
+        else flip = dx < 0;
+      } else if (f.from && this.U(f.at) && this.U(f.from)) {
+        flip = this.chest(f.at).project(this.camera).x < this.chest(f.from).project(this.camera).x;
+      }
+      f.tex.repeat.set((flip ? -1 : 1) / M.cols, 1 / rows);
+      f.tex.offset.set((cx + (flip ? 1 : 0)) / M.cols, 1 - (cy + 1) / rows);
+      m.center.set(flip ? 1 - M.px / M.fw : M.px / M.fw, 1 - M.py / M.fh);
+      m.material.rotation = rot;
+      if (f.mode === 'travel') {
+        const k = clamp(el / f.dur, 0, 1);
+        m.position.copy(this.chest(f.from).lerp(this.chest(f.to), k));
+      } else if (f.mode === 'cast') {
+        const a = this.chest(f.from), b = this.chest(f.to);
+        m.position.copy(a.addScaledVector(b.sub(a).normalize(), 0.45));
+      } else {
+        const x = this.U(f.at); if (!x) { m.visible = false; return; }
+        if (f.mode === 'status') m.position.copy(x.g.position).add(V3(0, x.size * f.y, 0));
+        else if (f.ground) m.position.copy(x.g.position).setY(0.02);
+        else m.position.copy(this.chest(f.at));
+      }
+      m.material.opacity = 1;
+      m.visible = true;
     }
     // names, bars, status icons and damage numbers drawn crisp at screen resolution
     drawOverlay(now) {
