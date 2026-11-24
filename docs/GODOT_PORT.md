@@ -20,6 +20,7 @@ retires something the port has to handle.
 | `js/render.js` | 2D isometric battle fallback, sprite helpers | Not needed (Godot is always 3D-capable) | Drop |
 | `js/audio.js` | Synthesized chiptune music and sound effects | Real audio files on `AudioStreamPlayer` buses; keep the same track/sfx names | Rebuild (assets) |
 | `js/game.js`, `css/style.css` | All screens: title, creation, hub tabs, gear, shops, battle HUD, results | Control-node scenes with a shared Theme; one scene per screen | **Largest** |
+| `assets/fx/*.png` + `js/fx_data.js` + `FX` in `js/data.js` | pixelfx battle effects: sheets, metadata (fps, loop, pivot, impact frame) and the element/event mapping | `SpriteFrames` per sheet on `AnimatedSprite3D` billboards, with the pivot as the offset; the `FX` table loaded as JSON | Easy |
 | `assets/sprites.png` + `sprites.json` | 16×16 sprite atlas by key | AtlasTexture/SpriteFrames from the same sheet and keys | Trivial |
 | `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
 | `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
@@ -41,6 +42,7 @@ retires something the port has to handle.
 
 ## Web-only work the port will have to redo
 Add an entry whenever a change adds presentation work with no direct Godot equivalent.
+- The sheet player in `battle3d.js` (`fxSheet`/`updateSheet`: frame stepping, impact-frame alignment, aiming projectiles on screen, status overlays). Godot: `AnimatedSprite3D` + a small script for alignment and aiming. The 2D fallback (`render.js`) still uses the old 16 px effect sprites.
 - Hand-written post-processing shader in `world3d.js` (tilt-shift, glow, grade, vignette). Godot: `WorldEnvironment` + `CameraAttributes`.
 - Camera director in `battle3d.js` (orbit, focus, turn, attack, impact, spin, push shots). Godot: the same shot list as functions driving a `Camera3D`, or AnimationPlayer tracks.
 - Procedural cobblestone, grass, wall and shingle textures in `world3d.js`. Godot: paint or generate them once as image files.

@@ -56,6 +56,17 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 
+## Battle effects (pixelfx)
+
+Attacks, shields and status effects use pixel-art effect sprite sheets from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, by Patch and Hugo Duprez):
+- **Gun:** a muzzle flash, bullet tracers (a volley on Ultimates) and a bullet impact.
+- **Every element** has its own hit, and some add a projectile or a bigger Ultimate. Light uses the holy smite and Reckless the ground pound.
+- **Shields and guarding:** divine shield, force-field barrier, shield block and parry.
+- **Other moments:** heal, buff and curse, focus charge-up, Resolve pillar, summon rise, KO soul rise, and crit hits.
+- **Status overlays** loop while they last: burning, poisoned, frozen, stunned and asleep.
+
+What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (61 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
+
 ## Sound
 
 All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
@@ -177,6 +188,9 @@ js/adventure_maps.js  adventure-mode emoji maps converted from the Discord versi
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
 js/world3d.js     3D adventure renderer used by the explorer
+js/fx_data.js     generated effect sheet metadata (frames, fps, pivot, impact frame)
+assets/fx/        pixelfx effect sprite sheets (MIT), built by tools/build_fx.py
+fxlab.html        effect preview page
 js/battle3d.js    full-screen 3D battle stadium + cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects
