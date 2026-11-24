@@ -306,7 +306,8 @@
   // Which pixel-art effect plays for each element and battle event. Ids are pixelfx effect ids; the sheets and
   // their metadata (frames, fps, pivot, impact frame) are generated into assets/fx/ + js/fx_data.js.
   // Per element: hit (impact on the target), special/ult (override hit for those slots), proj (travels from
-  // attacker to target), cast (plays at the attacker, aimed at the target), volley (projectiles per Ultimate).
+  // attacker to target), cast (plays at the attacker, aimed at the target), volley (projectiles per Ultimate),
+  // after (a status effect that plays on the target just after the hit).
   const FX = {
     scale: 0.048,                 // world units per effect pixel (a fighter is ~1.75 units tall)
     elements: {
@@ -317,21 +318,21 @@
       EARTH:    { hit: 'nature/earth-spike', ult: 'nature/quake' },
       ELECTRIC: { hit: 'lightning/zap-hit', ult: 'lightning/lightning-strike' },
       WIND:     { hit: 'nature/tornado' },
-      PSYCHIC:  { proj: 'projectiles/magic-missile', hit: 'arcane/mana-burst' },
+      PSYCHIC:  { proj: 'projectiles/magic-missile', hit: 'arcane/mana-burst', after: 'status/confused' },
       DEATH:    { hit: 'shadow/necro-skulls', ult: 'shadow/dark-explosion' },
       LIFE:     { hit: 'shadow/life-steal' },
       LIGHT:    { hit: 'holy/smite' },
-      DARK:     { hit: 'shadow/shadow-tendrils', ult: 'shadow/dark-explosion' },
+      DARK:     { hit: 'shadow/shadow-tendrils', ult: 'shadow/dark-explosion', after: 'status/slowed' },
       POISON:   { hit: 'nature/poison-cloud' },
       ROT:      { hit: 'nature/toxic-puddle' },
       RANGED:   { proj: 'projectiles/arrow', hit: 'impacts/hit-spark', volley: 3 },
       GUN:      { cast: 'projectiles/muzzle-pistol', castUlt: 'projectiles/muzzle-smg', proj: 'projectiles/bullet-tracer', hit: 'impacts/bullet-impact', volley: 4 },
       NATURE:   { hit: 'nature/thorns' },
       SLEEP:    { hit: 'status/sleep' },
-      BLEED:    { hit: 'melee/claw-swipe' },
+      BLEED:    { hit: 'melee/claw-swipe', after: 'status/bleeding' },
       SWORD:    { hit: 'melee/sword-slash', special: 'melee/double-slash', ult: 'melee/spin-slash' },
       GRAVITY:  { hit: 'explosions/implosion', ult: 'shadow/black-hole' },
-      TIME:     { hit: 'arcane/time-stop' },
+      TIME:     { hit: 'arcane/time-stop', after: 'status/slowed' },
       ENERGY:   { proj: 'projectiles/plasma-shot', hit: 'explosions/plasma-explosion' },
       RECKLESS: { hit: 'moves/ground-pound' },
       DRACONIC: { cast: 'fire/fire-breath', hit: 'explosions/small-explosion', ult: 'fire/meteor' },
@@ -341,7 +342,17 @@
       parry: 'impacts/parry', heal: 'holy/heal', buff: 'holy/blessing', debuff: 'shadow/curse', focus: 'lightning/charge-up',
       resolve: 'holy/holy-pillar', blitz: 'explosions/cartoon-pow', summon: 'spawn/summon-rise', ko: 'spawn/soul-rise',
     },
-    status: { burn: 'status/burning', poison: 'status/poisoned', frozen: 'status/frozen', stunned: 'status/stunned', rest: 'status/sleep' },
+    // Each enhancer's own effect, played on whoever it targets.
+    enhancers: {
+      ATK: 'holy/blessing', DEF: 'holy/divine-shield', STAM: 'status/haste', HLT: 'holy/heal', LIFE: 'shadow/life-steal',
+      DRAIN: 'status/slowed', FLOG: 'shadow/curse', WITHER: 'status/cursed', RAGE: 'status/rage', BRACE: 'impacts/shield-block',
+      BZRK: 'status/rage', CRYSTAL: 'status/petrified', GROWTH: 'holy/blessing', STANCE: 'impacts/parry', CONFUSE: 'status/confused',
+      FEAR: 'status/cursed', WAVE: 'water/wave-crash', BLAST: 'explosions/small-explosion', CREATION: 'holy/heal',
+      DESTRUCTION: 'shadow/dark-explosion', SOULCHAIN: 'status/charmed', GAMBLE: 'status/confused',
+    },
+    // Looping overlays while a fighter has the condition (see syncStatus in js/battle3d.js for each condition).
+    status: { burn: 'status/burning', poison: 'status/poisoned', frozen: 'status/frozen', stunned: 'status/stunned', rest: 'status/sleep',
+      pinned: 'status/petrified', feared: 'status/cursed', enraged: 'status/rage', blitzed: 'status/haste' },
     // effects whose pivot is the ground (placed at the target's feet); the rest are centred on the chest
     ground: ['holy/smite', 'holy/holy-pillar', 'holy/heal', 'holy/blessing', 'moves/ground-pound', 'fire/flame-pillar', 'fire/meteor',
       'lightning/lightning-strike', 'lightning/charge-up', 'ice/frost-nova', 'ice/ice-shatter', 'water/wave-crash', 'water/splash', 'nature/earth-spike',

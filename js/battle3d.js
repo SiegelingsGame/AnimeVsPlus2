@@ -461,6 +461,7 @@
             if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart), size: big ? 1.15 : 1 }); }
             if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: 'hit', size: resisted ? 0.75 : big ? 1.25 : 1 });
             if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: 'hit', size: 0.9 });
+            if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
             if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: 'hit' });
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
           } else {
@@ -482,7 +483,10 @@
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
-          if (!this.fxSheet(this.evFx(self ? 'buff' : 'debuff'), { at: a.target || a.actor, t0: now + 160 })) this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
+          const enhId = FXT() && FXT().enhancers && FXT().enhancers[a.enh];
+          const enhAt = a.target || a.actor, statusLike = enhId && enhId.startsWith('status/');
+          if (!(enhId && this.fxSheet(enhId, statusLike ? { mode: 'status', at: enhAt, t0: now + 160, y: 0.75, size: 1.2 } : { at: enhAt, from: a.actor, t0: now + 160 }))
+            && !this.fxSheet(this.evFx(self ? 'buff' : 'debuff'), { at: enhAt, t0: now + 160 })) this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
           if (!self && T) this.motion.set(a.target, { kind: 'hit', t0: now + 260, dur: 240 });
           impactAt = Math.max(impactAt, now + 260);
           sfx(self ? 'enhance' : 'debuff');
@@ -546,7 +550,10 @@
     preloadFx() {
       const D = FXD(), T = FXT(); if (!D || !T) return;
       const ids = new Set([...Object.values(T.events), ...Object.values(T.status)]);
-      for (const x of this.units.values()) for (const m of Object.values(x.u.moves || {})) { const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt']) if (e[k]) ids.add(e[k]); }
+      for (const x of this.units.values()) for (const m of Object.values(x.u.moves || {})) {
+        const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt', 'after']) if (e[k]) ids.add(e[k]);
+        if (m.type && T.enhancers && T.enhancers[m.type]) ids.add(T.enhancers[m.type]);
+      }
       for (const id of ids) if (D[id]) fxImage(id);
     }
     elFx(el) { const T = FXT(); return T && FXD() ? T.elements[el] || null : null; }
@@ -568,11 +575,13 @@
     /** Looping status overlays (burning, poisoned, frozen, stunned, asleep) that follow a fighter. */
     syncStatus(x, now, dead) {
       const T = FXT(); if (!T || !FXD()) return;
-      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0 || u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0 };
+      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0 || u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0,
+        pinned: !!u.blockDisabled, feared: !!(u.intimidate || (u.tr && u.tr.fearDef)), enraged: !!u.enraged, blitzed: !!u.usedBlitz };
+      const HIGH = { stunned: 1, rest: 1, feared: 1, enraged: 1 };
       x.status = x.status || {};
       for (const [k, id] of Object.entries(T.status)) {
         const want = on[k] && !dead;
-        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: k === 'stunned' || k === 'rest' ? 1.05 : 0.45 });
+        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: HIGH[k] ? 1.05 : 0.45 });
         else if (!want && x.status[k]) { x.status[k].dur = 0; x.status[k] = null; }
       }
     }

@@ -37,6 +37,7 @@ shadow/shadow-tendrils shadow/dark-explosion shadow/life-steal shadow/black-hole
 holy/smite holy/holy-pillar holy/heal holy/divine-shield holy/blessing moves/ground-pound
 melee/sword-slash melee/double-slash melee/spin-slash melee/claw-swipe scifi/force-field spawn/summon-rise spawn/soul-rise
 status/burning status/poisoned status/frozen status/stunned status/sleep
+status/bleeding status/charmed status/confused status/cursed status/haste status/petrified status/rage status/slowed
 """.split()
 
 STEP = 3          # keep every 3rd frame (30 -> 10 fps)

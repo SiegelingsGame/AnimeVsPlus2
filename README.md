@@ -63,9 +63,16 @@ Attacks, shields and status effects use pixel-art effect sprite sheets from [pix
 - **Every element** has its own hit, and some add a projectile or a bigger Ultimate. Light uses the holy smite and Reckless the ground pound.
 - **Shields and guarding:** divine shield, force-field barrier, shield block and parry.
 - **Other moments:** heal, buff and curse, focus charge-up, Resolve pillar, summon rise, KO soul rise, and crit hits.
-- **Status overlays** loop while they last: burning, poisoned, frozen, stunned and asleep.
+- **Enhancers** each have their own effect: RAGE and BZRK use rage, STAM uses haste, CONFUSE uses confused, FEAR and WITHER use cursed, SOULCHAIN uses charmed, CRYSTAL uses petrified, DRAIN uses slowed, and so on.
+- **Element after-effects:** Bleed hits leave bleeding, Psychic leaves confused, and Dark and Time leave slowed.
+- **Status overlays** loop while the condition lasts:
+  - burning, poisoned, frozen, stunned and asleep;
+  - petrified while Gravity stops a fighter from blocking;
+  - cursed while intimidated or terrified;
+  - rage while a boss is enraged;
+  - haste after a Blitz.
 
-What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (61 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
+What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (69 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
 
 ## Sound
 

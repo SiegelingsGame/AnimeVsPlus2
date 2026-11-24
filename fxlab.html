@@ -47,9 +47,11 @@
       [e.hit, `${ELS[el].emoji} ${el} · hit`],
       ...(e.special ? [[e.special, `${ELS[el].emoji} ${el} · special`]] : []),
       ...(e.ult ? [[e.ult, `${ELS[el].emoji} ${el} · ultimate`]] : []),
+      ...(e.after ? [[e.after, `${ELS[el].emoji} ${el} · after-effect`]] : []),
     ]),
     events: () => Object.entries(T.events).map(([k, id]) => [id, k]),
     status: () => Object.entries(T.status).map(([k, id]) => [id, k]),
+    enhancers: () => Object.entries(T.enhancers).map(([k, id]) => [id, `${(window.AVData.ENHANCERS[k] || {}).emoji || ''} ${k} enhancer`]),
     all: () => Object.keys(D).map(id => [id, '']),
   };
   let cards = [];
@@ -83,7 +85,7 @@
     requestAnimationFrame(frame);
   }
   const tabs = document.getElementById('tabs');
-  for (const [v, l] of [['elements', 'Elements'], ['events', 'Battle events'], ['status', 'Status'], ['all', 'All effects']]) {
+  for (const [v, l] of [['elements', 'Elements'], ['enhancers', 'Enhancers'], ['events', 'Battle events'], ['status', 'Status'], ['all', 'All effects']]) {
     const b = document.createElement('button'); b.textContent = l; b.dataset.v = v; b.onclick = () => show(v); tabs.appendChild(b);
   }
   show('elements');
