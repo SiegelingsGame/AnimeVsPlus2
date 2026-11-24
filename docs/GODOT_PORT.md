@@ -29,14 +29,15 @@ retires something the port has to handle.
 1. **Data + engine:**
    - Export all data to JSON and port `engine.js` and `traits.js` to GDScript.
    - Run the same seeded battles in Node and in headless Godot, and compare the results.
+   - Battle randomness already comes from one seedable mulberry32 generator in `engine.js` (`AVEngine.seed(n)`; traits get it as `H.rand` / `H.randInt` / `H.chance` / `H.pick`). Port that function exactly in GDScript (not `RandomNumberGenerator`), and call it in the same order, so a seed gives the same rolls in both versions. `node tools/simulate.js 1 20 <seed>` prints reproducible reference results.
+   - Unit and move IDs use a separate, unseeded stream, so they never shift battle rolls.
 2. **One town:** Willowmere built in the editor (or generated), with movement, NPCs, doors and dialogue. Compare it against the web version on a phone.
 3. **Battles:** the stadium, camera shots, effects and the battle HUD.
 4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss/Crown Rifts.
 5. **World:** the overworld, caves, interiors, the title attract mode, saves, export targets.
 
 ## Known gaps to fix before (or during) the port
-- **Randomness:** `engine.js` and `traits.js` call `Math.random()` directly in about 14 places. Route them through one seedable RNG so web and Godot battles can be compared turn for turn.
-- **UI:** `game.js` mixes screen markup with game flow (rewards, encounters, shops). Moving the flow logic, such as reward rolls and encounter building, into pure functions would let Godot reuse the rules and only redo the screens.
+- **UI:** `game.js` mixes screen markup with game flow (rewards, encounters, shops). Moving the flow logic, such as reward rolls and encounter building, into pure functions would let Godot reuse the rules and only redo the screens. Those rolls still call `Math.random()` (about 28 places); move them to the engine's seedable helpers at the same time.
 - **IDs:** unit and character IDs use `Date.now()`. That's fine for saves, but tests should be able to inject IDs.
 - **Audio:** it is fully synthesized. Godot will want real music and sound files; keep the track and effect names stable so they can be swapped in.
 

@@ -9,12 +9,27 @@
   const D = root.AVData;
   const { COST, ELEMENTS, ENHANCERS, CLASSES } = D;
 
-  const rand = (a, b) => a + Math.random() * (b - a);
+  // ---- Randomness: every game-logic roll goes through random() so battles can be replayed from a seed.
+  // mulberry32: tiny 32-bit generator, easy to port exactly (Godot: GDScript port of the same function,
+  // not RandomNumberGenerator, so seeded web and Godot runs match roll for roll).
+  const mulberry32 = s => { s >>>= 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  let rngSeed = 0, random = null;
+  /** Reseed the battle RNG. No argument picks a random seed (normal play). Returns the seed in use. */
+  function seed(n) {
+    rngSeed = (n === undefined || n === null ? Math.floor(Math.random() * 4294967296) : Number(n)) >>> 0;
+    random = mulberry32(rngSeed);
+    return rngSeed;
+  }
+  seed();
+  const rand = (a, b) => a + random() * (b - a);
   const randInt = (a, b) => Math.floor(rand(a, b + 1));
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const chance = p => random() < p;
+  const pick = arr => arr[Math.floor(random() * arr.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // IDs use their own stream so creating units or moves never shifts the battle rolls.
   let uid = 0;
-  const newId = p => `${p}${Date.now().toString(36)}${(uid++).toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+  const idRandom = mulberry32(Math.floor(Math.random() * 4294967296));
+  const newId = p => `${p}${Date.now().toString(36)}${(uid++).toString(36)}${Math.floor(idRandom() * 1e4).toString(36)}`;
 
   // =====================================================================
   //  Characters (persistent, saved)
@@ -41,7 +56,7 @@
     const pool = armPool(slot, element).filter(a => !knownNames.has(a.n));
     if (pool.length) {
       const own = universe ? pool.filter(a => a.u === universe) : [];
-      const a = own.length && Math.random() < 0.6 ? pick(own) : pick(pool);
+      const a = own.length && chance(0.6) ? pick(own) : pick(pool);
       const m = moveFromArm(a, level); m.ap = Math.round(m.ap * rand(0.96, 1.04)); return m;
     }
     const tierIdx = slot === 'basic' ? 0 : slot === 'special' ? 1 : 2;
@@ -175,7 +190,7 @@
 
   /** Card characters also learn moves in their signature moves' elements. */
   function moveElementFor(ch) {
-    if (!ch.cardMoves || Math.random() < 0.5) return ch.element;
+    if (!ch.cardMoves || chance(0.5)) return ch.element;
     const el = pick([ch.cardMoves.basic[2], ch.cardMoves.special[2], ch.cardMoves.ultimate[2]]);
     return D.ELEMENTS[el] && el !== 'DRACONIC' ? el : ch.element;
   }
@@ -355,6 +370,7 @@
     strikeWith: (B, u, t, m, ap, o = {}) => { if (!t || t.dead || u.dead) return; strike(B, u, t, m, ap, { slot: m.slot, staminaBefore: u.stamina, follow: true, ...o }); },
     summon: (B, u, t, free) => doSummon(B, u, t, free),
     summonUnlocked,
+    rand, randInt, chance, pick, // the only randomness traits may use (seedable)
   };
   function hook(B, name, u, x) {
     if (!root.AVTraits || u.dead && name !== 'death') return x;
@@ -803,7 +819,7 @@
     let hits = 1;
     if (u.doubleStrikes > 0) { hits = 2; u.doubleStrikes--; log(B, `👹 Double Strike! [${u.doubleStrikes} left]`); }
     for (let i = 0; i < hits && !t.dead; i++) strike(B, u, t, m, ap, { slot, sneak, staminaBefore, cost });
-    if (el === 'GUN' && !t.dead && Math.random() < 0.4) {
+    if (el === 'GUN' && !t.dead && chance(0.4)) {
       log(B, '🔫 Double tap!');
       strike(B, u, t, m, ap, { slot, sneak, staminaBefore, gunDouble: true });
     }
@@ -858,7 +874,7 @@
 
     if (miss && el === 'WIND') { miss = false; mult = 1; }
     if (miss && hook(B, 'miss', u, false) === true) { miss = false; crit = true; mult = 2.5; log(B, `🗡️ Feint! ${u.name}'s miss becomes a critical hit.`, 'eff'); }
-    if (!miss && titleHas(t, 'FORESIGHT') && Math.random() < 0.1) miss = true;
+    if (!miss && titleHas(t, 'FORESIGHT') && chance(0.1)) miss = true;
     if (miss) { log(B, `💨 ${u.name}'s ${m.name} misses ${t.name}!`, 'miss'); ev(B, t, 0, 'miss'); return; }
     dmg *= mult;
 
@@ -1060,7 +1076,7 @@
     const m = u.moves.enhancer;
     const type = m.type;
     let ap = m.ap;
-    const crit = Math.random() < 0.05;
+    const crit = chance(0.05);
     if (crit) ap *= 2;
     const cost = type === 'GAMBLE' ? u.stamina : COST.enhancer;
     u.stamina -= cost;
@@ -1124,7 +1140,7 @@
     const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
     const foes = foesOf(B, u);
     const score = f => {
-      let s = Math.random() * 30;
+      let s = random() * 30;
       const el = (u.moves.basic || {}).element;
       if (f.weak.includes(el)) s += 40;
       s += (1 - f.hp / f.maxHp) * 40;
@@ -1133,19 +1149,19 @@
     };
     const target = foes.slice().sort((a, b) => score(b) - score(a))[0];
     const hpPct = u.hp / u.maxHp;
-    if (can('summon') && Math.random() < 0.6) {
+    if (can('summon') && chance(0.6)) {
       const st = summonTarget(u.summon);
       return { action: 'summon', target: st === 'enemy' ? target.uid : u.uid };
     }
     if (can('resolve') && (hpPct < 0.55 || u.isBoss)) return { action: 'resolve' };
     if (u.stamina >= 80 && can('ultimate')) return { action: 'ultimate', target: target.uid };
-    if (can('enhancer') && Math.random() < 0.22) {
+    if (can('enhancer') && chance(0.22)) {
       const tt = ENHANCERS[u.moves.enhancer.type].target;
       const allies = alliesOf(B, u);
       const ally = tt === 'ally' ? allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] : null;
       return { action: 'enhancer', target: tt === 'enemy' ? target.uid : (ally || u).uid };
     }
-    if (hpPct < 0.35 && can('block') && Math.random() < 0.3) return { action: 'block' };
+    if (hpPct < 0.35 && can('block') && chance(0.3)) return { action: 'block' };
     if (u.stamina >= 30 && can('special') && (u.stamina < 80 || !u.moves.ultimate)) return { action: 'special', target: target.uid };
     if (can('basic')) return { action: 'basic', target: target.uid };
     if (can('blitz')) return { action: 'blitz' };
@@ -1155,7 +1171,7 @@
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
 
   root.AVEngine = {
-    rand, randInt, pick, newId, fmt,
+    seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
     slotUnlocked, ensureUnlockedMoves, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,

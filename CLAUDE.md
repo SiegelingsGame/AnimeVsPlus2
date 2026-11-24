@@ -23,7 +23,7 @@ module-by-module mapping live in [`docs/GODOT_PORT.md`](docs/GODOT_PORT.md); kee
    - The engine reports what happened through `B.log`, `B.events` and `B.anims`, and renderers consume them. These map to Godot signals.
    - New mechanics should add event or anim types rather than renderers inspecting engine internals.
    - Trait and title effects use the hook system in `js/traits.js` (hook names = future signal names).
-6. **Randomness through one place.** New logic should use the engine's helpers (`rand`, `randInt`, `pick`), not `Math.random()` directly. These will become a seedable RNG so balance tests can be compared between the web and Godot versions.
+6. **Randomness through one place.** Game logic uses the engine's seedable RNG helpers (`rand`, `randInt`, `chance`, `pick`; in traits `H.rand`, `H.randInt`, `H.chance`, `H.pick`), never `Math.random()`. `AVEngine.seed(n)` makes battles reproducible, so balance tests can be compared between the web and Godot versions. Cosmetic randomness in presentation files can stay as it is.
 7. **Assets by key.**
    - Sprites are referenced by atlas key (`assets/sprites.json`), and their sources are in `tools/asset_manifest.json`.
    - New art goes through the asset pipeline (`tools/build_assets.py`) so Godot can import the same sheet and keys.
