@@ -99,6 +99,17 @@
 
   // ---------------------------------------------------------------- explorer
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const TOWN_PROMPT_RADIUS = 2.5;
+  const BATTLE_WARNING_RADIUS = 5;
+  const WILD_GRACE_STEPS = 10, WILD_WARNING_STEPS = 3;
+  const WILD_RED_MS = 4000;
+  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
+  const wildChance = tile => tile === K.TALL ? 0.065 : tile === K.GROUND ? 0.025 : 0;
+  const WARNING_AURA = {
+    1: { color: '#f5f6ff', period: 1200 },
+    2: { color: '#ffce56', period: 930 },
+    3: { color: '#ff574f', period: 680 },
+  };
 
   class Explorer {
     constructor(host, opts) {
@@ -106,12 +117,20 @@
       host.innerHTML = `
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
+          <div class="xmarkers" aria-hidden="true"></div>
+          <div class="xreticle" aria-hidden="true" hidden></div>
           <div class="xloc"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xview" title="Switch between the 3D and 2D town view" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
-          <canvas class="xmini" width="120" height="72" title="World map"></canvas>
+          <div class="xencounter-status" role="status"></div>
+          <div class="xtop"><span class="xgold"></span><button class="btn xview" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xmap">
+            <canvas class="xmini" width="120" height="72" title="World map · click to enlarge" tabindex="0" role="button" aria-label="Toggle world map size" aria-expanded="false"></canvas>
+            <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>◇ Side quest</span></div>
+          </div>
           <div class="xparty"></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
           <div class="xbanner"></div>
+          <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
+          <button class="btn primary xladder" type="button" hidden></button>
           <div class="xdialog" hidden><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <button class="xa">A</button>
@@ -125,11 +144,14 @@
       this.lightC = document.createElement('canvas'); this.lightG = this.lightC.getContext('2d');
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
+      this.markerNodes = new Map();
       this.stepsSince = 0;
+      this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
+      this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
-      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
+      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true, opts.state.dismissedTown);
       this.last = performance.now();
       const go = () => this.frame();
       if (ready) go(); else waiters.push(go);
@@ -146,18 +168,28 @@
       if (this.v3) this.v3.resize();
       this.lctx.imageSmoothingEnabled = false; this.ctx.imageSmoothingEnabled = false;
       this.dpr = dpr;
+      if (this.switchingView && this.v3?.viewMove?.flat) this.draw2D(this.o.questMarkers?.(this.map) || []);
     }
     bindInput() {
       this._kd = e => {
         if (this.o.demo) return; // attract mode: no player input
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.target === this.$('.xmini') && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.toggleMap(); return; }
         const k = e.key.toLowerCase();
         if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
         if (this.paused) return;
+        if (k === 'v') { if (!e.repeat) this.changeView(); return; }
+        if (this.nearbyTown != null && (k === 'enter' || k === ' ')) {
+          if (e.target?.tagName === 'BUTTON') return;
+          if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
+        }
         if (k === 'escape' || k === 'm' || k === 'tab') { e.preventDefault(); this.o.onMenu(); return; }
-        if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.interact(); return; }
+        if ([' ', 'enter', 'e', 'z'].includes(k)) {
+          if (e.target?.tagName === 'BUTTON' && (k === ' ' || k === 'enter')) return;
+          e.preventDefault(); if (!e.repeat) this.interact(); return;
+        }
         const d = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' }[k];
-        if (d) { e.preventDefault(); this.keys.add(d); this.path = []; }
+        if (d) { e.preventDefault(); this.keys.add(d); this.path = []; this.pendingInteract = null; }
         if (k === 'shift') this.run = true;
       };
       this._ku = e => {
@@ -172,13 +204,24 @@
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
       this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
-      this.$('.xview').addEventListener('click', e => { e.stopPropagation(); if (this.o.toggle3d) this.o.toggle3d(); this.sync3D(); });
+      this.$('.xview').addEventListener('click', () => this.changeView());
+      this.$('.xladder').addEventListener('click', () => {
+        const l = this.nearbyLadder();
+        if (l) this.interact(l);
+      });
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
+      this.$('.xtown-enter').addEventListener('click', () => this.enterNearbyTown());
+      this.$('.xtown-pass').addEventListener('click', () => {
+        if (this.nearbyTown == null) return;
+        this.dismissedTown = this.nearbyTown;
+        this.updateTownPrompt();
+        this.o.onMove?.(this.state());
+      });
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
       const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
@@ -202,15 +245,23 @@
       });
       const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home(); };
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
-      this.$('.xmini').addEventListener('click', () => this.$('.xmini').classList.toggle('big'));
+      this.$('.xmini').addEventListener('click', () => this.toggleMap());
+    }
+
+    toggleMap() {
+      const big = this.$('.xmini').classList.toggle('big');
+      this.$('.xmini').setAttribute('aria-expanded', String(big));
+      this.$('.xmap-key').hidden = !big || this.map.kind !== 'world';
     }
 
     // ------------------------------------------------------------ maps
-    load(id, x, y, dir, initial) {
+    load(id, x, y, dir, initial, dismissedTown = null) {
       const m = W.getMap(id);
       this.map = m;
+      this.wildWarningMs = 0;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
       this.objs = m.objs.filter(ob => !(ob.uid && this.o.isGone && this.o.isGone(ob.uid)));
+      this.rivalSites = m.kind === 'world' ? this.objs.filter(ob => ob.rival) : [];
       for (const ob of this.objs) {
         if (ob.block) this.blockObj.add(W.key(ob.x, ob.y));
         const r = ob.y; if (!this.rowObjs.has(r)) this.rowObjs.set(r, []); this.rowObjs.get(r).push(ob);
@@ -224,25 +275,34 @@
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
+      this.dismissedTown = dismissedTown;
+      this.nearbyTown = null;
+      this.$('.xtown').hidden = true;
       this.trail = [];
-      this.path = []; this.keys.clear();
+      this.path = []; this.pendingInteract = null; this.keys.clear();
       this.cam.x = this.p.px * T + 8 - this.VW / 2; this.cam.y = this.p.py * DP - this.VH / 2;
       this.clampCam(true);
       this.particles = [];
       this.region = m.kind === 'world' ? m.regionAt(sp.x, sp.y) : m.region;
       this.biome = m.biomeAt(sp.x, sp.y);
+      this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
       this.buildMinimap();
       this.updateHud();
+      if (this.v3) { this.v3.camPos = null; this.v3.resetFirstAim(); }
       this.sync3D();
       if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
-      this.areaName = m.kind === 'world' && m.areaAt ? m.areaAt(sp.x, sp.y) : '';
+      this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
     }
-    state() { return { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir }; }
+    state() {
+      const state = { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
+      if (this.dismissedTown != null) state.dismissedTown = this.dismissedTown;
+      return state;
+    }
     warpTo(w) {
       let id, x, y, dir = 'down';
-      if (w.to === 'world' && w.town != null) { const ow = W.overworld(); const [tx, ty] = ow.pois[w.town].town; id = 'world'; x = tx; y = ty + 1; }
+      if (w.to === 'world' && w.town != null) { id = 'world'; ({ x, y, dir } = W.overworld().pois[w.town].outside); }
       else if (w.to === 'world') { id = 'world'; x = w.x; y = w.y; dir = w.dir || 'down'; }
       else if (w.to.startsWith('town:') && w.exitFrom) {
         const tm = W.getMap(w.to); const kind = w.exitFrom.replace(/\d$/, ''); const hn = w.exitFrom.match(/\d$/);
@@ -250,12 +310,40 @@
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
       if (root.AVAudio && !this.o.demo) root.AVAudio.sfx('door');
-      this.fade(() => this.load(id, x, y, dir));
+      this.fade(() => this.load(id, x, y, dir, false, w.town), w.ladder);
     }
-    fade(mid) {
-      const f = this.$('.xfade'); this.paused = true;
+    updateTownPrompt() {
+      let nearest = null, closest = TOWN_PROMPT_RADIUS;
+      if (this.map.kind === 'world' && !this.o.demo) {
+        this.map.pois.forEach(({ town: [x, y] }, ri) => {
+          const distance = Math.hypot(x - this.p.px, y - this.p.py);
+          if (ri === this.dismissedTown) {
+            if (distance > TOWN_PROMPT_RADIUS) { this.dismissedTown = null; this.o.onMove?.(this.state()); }
+          } else if (distance <= closest) { nearest = ri; closest = distance; }
+        });
+      }
+      if (this.paused || this.dialog) nearest = null;
+      if (nearest === this.nearbyTown) return;
+      this.nearbyTown = nearest;
+      this.$('.xtown').hidden = nearest == null;
+      if (nearest != null) this.$('.xtown-enter').textContent = `Enter ${W.TOWNS[nearest].name}`;
+    }
+    enterNearbyTown() {
+      this.updateTownPrompt();
+      if (this.nearbyTown == null) return;
+      const town = `town:${this.nearbyTown}`;
+      this.warpTo({ to: town, dir: W.getMap(town).exitNorth ? 'down' : 'up' });
+      this.updateTownPrompt();
+    }
+    fade(mid, climb) {
+      const f = this.$('.xfade'), frame = this.$('.xw'); this.paused = true;
+      if (climb) frame.dataset.climb = climb;
       f.classList.add('on');
-      setTimeout(() => { mid(); setTimeout(() => { f.classList.remove('on'); this.paused = false; }, 60); }, 260);
+      setTimeout(() => {
+        if (this._dead) return;
+        delete frame.dataset.climb;
+        mid(); setTimeout(() => { f.classList.remove('on'); this.paused = false; }, 60);
+      }, 260);
     }
     banner(title, sub) {
       const b = this.$('.xbanner');
@@ -268,7 +356,52 @@
       const areaName = this.areaName || '';
       this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${R.name} · Lv ${R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${R.minLevel + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
       this.$('.xmini').style.display = m.kind === 'world' ? '' : 'none';
+      this.$('.xmap-key').hidden = m.kind !== 'world' || !this.$('.xmini').classList.contains('big');
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
+    }
+
+    updateBattleWarning() {
+      this.warning = this.map.kind === 'world' && !this.o.demo ? this.battleWarning() : null;
+      const status = this.$('.xencounter-status');
+      const message = this.warning ? `${this.warning.title}. ${this.warning.detail}.` : '';
+      if (status.textContent !== message) status.textContent = message;
+    }
+
+    battleWarningAura() {
+      if (!this.warning) return null;
+      const { color, period } = WARNING_AURA[this.warning.level];
+      const pulse = this.reducedMotion.matches ? 0.5 : 0.5 - 0.5 * Math.cos(this.t * Math.PI * 2 / period);
+      return { color, scale: 1 + 0.18 * pulse, opacity: 0.24 + 0.42 * pulse };
+    }
+
+    battleWarning() {
+      if (this.wildWarningMs > 0) {
+        return { level: 3, title: 'Wild battle imminent', detail: 'Battle starts in four seconds if you stay on risky terrain' };
+      }
+      const { x, y } = this.p;
+      const tile = this.tile(x, y), chance = wildChance(tile);
+      if (chance) {
+        // These are the same rolls movement will use. Predict the distance on the current terrain.
+        const roll = this.wildRolls.findIndex(value => value < chance);
+        const steps = Math.max(0, WILD_GRACE_STEPS - this.stepsSince) + roll + 1;
+        if (roll >= 0 && steps <= WILD_WARNING_STEPS) {
+          return { level: steps === 3 ? 1 : 2, title: 'Wild battle close', detail: `Red warning starts ${steps === 1 ? 'next step' : `in ${steps} steps`} on this terrain` };
+        }
+      }
+      let closest = BATTLE_WARNING_RADIUS + 1, warning = null;
+      const consider = (tx, ty, title, detail) => {
+        const distance = Math.abs(tx - x) + Math.abs(ty - y);
+        if (distance < closest) { closest = distance; warning = { level: distance <= 1 ? 3 : distance <= 3 ? 2 : 1, title, detail }; }
+      };
+      for (const [ri, poi] of this.map.pois.entries()) {
+        if (!this.o.regionOpen(ri)) continue;
+        const cleared = this.o.cleared(ri);
+        poi.stages.forEach(([tx, ty], si) => {
+          if (si <= cleared) consider(tx, ty, 'Battle nearby', root.AVData.REGIONS[ri].stages[si].name);
+        });
+      }
+      for (const site of this.rivalSites) consider(site.x, site.y, 'Rival nearby', site.rival.enemy);
+      return warning;
     }
 
     // ------------------------------------------------------------ minimap
@@ -288,17 +421,66 @@
       for (const o of m.objs) if (o.tree) { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
       this.miniBase = img;
     }
-    drawMinimap() {
+    drawMinimap(markers) {
       if (this.map.kind !== 'world' || !this.miniBase) return;
       const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
       g.putImageData(this.miniBase, 0, 0);
       for (const d of Object.values(m.caveDoors || {})) { g.fillStyle = '#c47aff'; g.fillRect(d.x - 1, d.y - 1, 3, 3); }
+      for (const l of m.ladders) if (this.ladderKnown(l)) { g.fillStyle = '#d9b8ff'; g.fillRect(l.x - 2, l.y - 2, 5, 5); }
+      for (const p of m.passages || []) { g.fillStyle = '#ffebaa'; g.fillRect(p.x - 2, p.y - 2, 5, 5); }
       m.pois.forEach((p, ri) => {
         const done = this.o.cleared(ri);
         g.fillStyle = '#fff'; g.fillRect(p.town[0] - 2, p.town[1] - 2, 4, 4);
         p.stages.forEach(([x, y], si) => { g.fillStyle = si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777'; g.fillRect(x - 1, y - 1, 3, 3); });
       });
       if (Math.floor(this.t / 300) % 2) { g.fillStyle = '#ff3d7f'; g.fillRect(this.p.x - 2, this.p.y - 2, 5, 5); }
+      for (const { x, y, kind } of markers) {
+        const size = kind === 'boss' ? 7 : 5;
+        g.fillStyle = MARKER_STYLES[kind][1]; g.strokeStyle = '#151628'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x, y - size); g.lineTo(x + size, y); g.lineTo(x, y + size); g.lineTo(x - size, y); g.closePath(); g.stroke(); g.fill();
+        if (kind === 'boss') { g.fillStyle = '#fff'; g.fillRect(x - 1, y - 2, 3, 5); }
+      }
+    }
+
+    drawMapMarkers(questMarkers) {
+      if (this.o.demo) return;
+      const marks = [...questMarkers];
+      for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
+      for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
+      for (const route of this.map.routes || []) {
+        const arrow = route.dx > 0 ? '→' : route.dx < 0 ? '←' : route.dy > 0 ? '↓' : '↑';
+        marks.push({ ...route, kind: 'route', label: `${route.gate && !this.o.gateOpen(route.gate) ? '🔒' : arrow} ${route.name}` });
+      }
+      for (const npc of this.npcs) {
+        const mark = npc.quest != null && this.o.questNpcMark?.(npc);
+        if (mark) marks.push({ x: npc.px, y: npc.py, kind: 'npc', id: npc.id, label: mark });
+      }
+      const visible = new Set(), layer = this.$('.xmarkers');
+      const width = this.canvas.clientWidth, height = this.canvas.clientHeight, ratio = this.scale / this.dpr;
+      for (const marker of marks) {
+        const { x, y, kind, label } = marker;
+        const distance = Math.hypot(this.p.px - x, this.p.py - y);
+        if (distance > (kind === 'route' ? 10 : 13)) continue;
+        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : kind === 'side' ? 0.8 : 2.3;
+        const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
+          x: (x * T + 8 - this.cam.x) * ratio,
+          y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
+        };
+        if (!pos || pos.x < 12 || pos.x > width - 12 || pos.y < 5 || pos.y > height) continue;
+        const id = marker.id || `${kind}:${x},${y}`;
+        visible.add(id);
+        let node = this.markerNodes.get(id);
+        if (!node) {
+          node = document.createElement('div'); node.className = 'xmarker'; node.dataset.kind = kind;
+          node.style.setProperty('--marker-color', MARKER_STYLES[kind][1]);
+          this.markerNodes.set(id, node); layer.appendChild(node);
+        }
+        const text = kind === 'npc' || kind === 'route' ? label : `${MARKER_STYLES[kind][0]}${distance <= 5 ? ` ${label}` : ''}`;
+        if (node.textContent !== text) node.textContent = text;
+        node.style.left = `${Math.round(pos.x)}px`;
+        node.style.top = `${Math.round(pos.y)}px`;
+      }
+      for (const [key, node] of this.markerNodes) if (!visible.has(key)) { node.remove(); this.markerNodes.delete(key); }
     }
 
     // ------------------------------------------------------------ collision
@@ -318,7 +500,7 @@
     // ------------------------------------------------------------ input actions
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
-      if (this.paused) return;
+      if (this.paused || this.switchingView) return;
       if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (t) this.walkTo(t.x, t.y); return; }
       const r = this.canvas.getBoundingClientRect();
       const ix = (e.clientX - r.left) * (this.canvas.width / r.width) / this.scale + this.cam.x;
@@ -334,7 +516,8 @@
     walkTo(tx, ty) {
       if (tx === this.p.x && ty === this.p.y) return;
       const target = { x: tx, y: ty };
-      const interactTarget = this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      const l = this.ladderAt(tx, ty);
+      const interactTarget = (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
     }
@@ -348,7 +531,7 @@
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);
           if (prev.has(k) || nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
           if (this.blocked(nx, ny) && !(nx === tx && ny === ty && !adjacent && !this.blocked(nx, ny, true))) continue;
-          if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors/towns/battles en route
+          if (!(nx === tx && ny === ty) && (m.warps[k] || (m.triggers && m.triggers[k] && m.triggers[k].type === 'stage'))) continue; // don't wander into doors or battles en route
           prev.set(k, [x, y]); q.push([nx, ny]);
         }
       }
@@ -357,16 +540,44 @@
       while (cur && !(cur[0] === sx && cur[1] === sy)) { path.unshift(cur); cur = prev.get(W.key(cur[0], cur[1])); }
       return path;
     }
-    facingTile() { const [dx, dy] = DIRS[this.p.dir]; return { x: this.p.x + dx, y: this.p.y + dy }; }
+    facingTile() {
+      const dir = this.viewMode === 'first' ? this.v3.firstFacing() : this.p.dir;
+      const [dx, dy] = DIRS[dir];
+      return { x: this.p.x + dx, y: this.p.y + dy };
+    }
+    ladderAt(x, y) { return this.map.ladders.find(l => l.x === x && l.y === y); }
+    ladderKnown(l) { return !l.discovery || this.o.discovered?.(l.discovery); }
+    ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'offset' || this.viewMode === 'first'; }
+    nearbyLadder() {
+      const tile = this.facingTile();
+      return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
+    }
+    updateLadderPrompt() {
+      const button = this.$('.xladder'), l = !this.o.demo && !this.paused && !this.dialog && !this.switchingView && !this.p.mv && this.nearbyLadder();
+      button.hidden = !l;
+      if (l) button.textContent = this.ladderKnown(l) ? `Climb ${l.climb} · ${l.name}` : this.viewMode === 'first' ? 'Inspect survey hatch' : 'Survey hatch · Inspect in first person';
+    }
     interact(target) {
-      if (this.p.mv || this.dialog || this.paused) return;
+      if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
       let { x, y } = target || this.facingTile();
-      if (target) { const dx = x - this.p.x, dy = y - this.p.y; this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+      const dx = x - this.p.x, dy = y - this.p.y;
+      if (target && (dx || dy) && this.viewMode !== 'first') this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const l = target ? this.ladderAt(x, y) : this.nearbyLadder();
+      if (l && this.ladderVisible(l) && Math.abs(l.x - this.p.x) + Math.abs(l.y - this.p.y) <= 1) {
+        if (!this.ladderKnown(l)) {
+          if (this.viewMode !== 'first') { this.say(l.name, ['Look at the latch in first person to open this hatch.']); return; }
+          this.o.discover?.(l.discovery);
+          return;
+        }
+        this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
+        this.warpTo(l.warp); return;
+      }
       let n = this.npcAt(x, y);
       // talk across shop counters
-      if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) { const [dx, dy] = DIRS[this.p.dir]; n = this.npcAt(x + dx, y + dy); }
+      if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
+        if (n.quest != null && this.o.onQuestNpc?.(n)) return;
         if (n.act) { this.o.onObject(n, this, true); return; }
         if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
         this.say(n.name, n.lines.slice());
@@ -430,15 +641,17 @@
     movePlayer(dt) {
       const p = this.p;
       let ix = 0, iy = 0, mag = 0, pathMode = false, dist = Infinity;
-      if (!this.dialog && !this.paused) {
+      if (!this.dialog && !this.paused && !this.switchingView) {
         if (this.stick && (this.stick.x || this.stick.y)) { ix = this.stick.x; iy = this.stick.y; mag = Math.min(1, Math.hypot(ix, iy)); }
         else if (this.keys.size) { ix = (this.keys.has('right') ? 1 : 0) - (this.keys.has('left') ? 1 : 0); iy = (this.keys.has('down') ? 1 : 0) - (this.keys.has('up') ? 1 : 0); mag = ix || iy ? 1 : 0; }
         if (!mag && this.path.length) {
           const [nx, ny] = this.path[0]; const dx = nx - p.px, dy = ny - p.py; dist = Math.hypot(dx, dy);
-          if (dist < 0.06) { p.px = nx; p.py = ny; this.path.shift(); if (!this.path.length) this.arrived(); }
+          if (dist < 0.06) { p.px = nx; p.py = ny; this.path.shift(); }
           else { ix = dx; iy = dy; mag = 1; pathMode = true; }
         }
       }
+      const first = this.viewMode === 'first';
+      if (first && !pathMode && mag > 0) [ix, iy] = this.v3.firstMovement(ix, iy);
       const len = Math.hypot(ix, iy);
       let moved = false;
       if (mag > 0 && len > 0) {
@@ -446,7 +659,7 @@
         const speed = this.stick && (this.stick.x || this.stick.y) ? 2.2 + 5.6 * mag : (this.run ? 8 : 4.8);
         let step = speed * dt / 1000; if (pathMode) step = Math.min(step, dist);
         const vx = ux * step, vy = uy * step;
-        p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
+        if (!first) p.dir = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
         const ox = p.px, oy = p.py;
         let hit = null;
         const bx = vx && this.boxBlocked(p.px + vx, p.py, p.px, p.py);
@@ -468,7 +681,7 @@
           const g = this.gateAt(hit[0], hit[1]);
           if (g && !this.o.gateOpen(g) && !this.dialog && (!this._gateAt || this.t - this._gateAt > 1500)) { this._gateAt = this.t; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.say('Sealed Pass', [this.o.gateText(g)]); }
         }
-        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; this.arrived(); } } else this._stuck = 0;
+        if (!moved && pathMode) { this._stuck = (this._stuck || 0) + dt; if (this._stuck > 400) { this._stuck = 0; this.path = []; } } else this._stuck = 0;
         if (moved) {
           // footsteps by distance, breadcrumb trail for followers
           this._stepD = (this._stepD || 0) + Math.hypot(p.px - ox, p.py - oy);
@@ -481,7 +694,8 @@
       this.placeFollowers();
       // entering a new tile triggers doors, battles, encounters and region changes
       const tx = Math.floor(p.px + 0.5), ty = Math.floor(p.py + 0.5);
-      if (tx !== p.x || ty !== p.y) { p.x = tx; p.y = ty; this.enterTile(); }
+      if (tx !== p.x || ty !== p.y) { p.x = tx; p.y = ty; this.enterTile(); if (!this.paused) this.updateBattleWarning(); }
+      if (!moved && !this.path.length && !this.paused && !this.dialog && !this.switchingView) this.arrived();
     }
     /** Followers walk the leader's breadcrumb trail, spaced out behind. */
     placeFollowers() {
@@ -501,7 +715,7 @@
       const it = this.pendingInteract; if (!it) return;
       this.pendingInteract = null;
       const dx = it.x - this.p.x, dy = it.y - this.p.y;
-      if (Math.abs(dx) + Math.abs(dy) === 1) { this.p.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up'; this.interact(it); }
+      if (Math.abs(dx) + Math.abs(dy) === 1) this.interact(it);
     }
     enterTile() {
       const k = W.key(this.p.x, this.p.y);
@@ -509,33 +723,39 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
-      if (m.kind === 'cave') {
+      if (m.kind === 'cave' && m.encounters && !this.ladderAt(this.p.x, this.p.y)) {
         const t = this.tile(this.p.x, this.p.y);
         if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 8 && Math.random() < 0.06) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
       }
       if (m.kind === 'world') {
+        this.o.onQuestTile?.(this.p.x, this.p.y);
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
         if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(r >= 4 ? 'abyss' : 'field'); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
-        const t = this.tile(this.p.x, this.p.y);
-        if (t === K.GROUND || t === K.TALL) {
-          this.stepsSince++;
-          const chance = t === K.TALL ? 0.11 : 0.045;
-          if (this.stepsSince > 6 && Math.random() < chance) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; }
+        const chance = wildChance(this.tile(this.p.x, this.p.y));
+        if (!chance) this.wildWarningMs = 0;
+        else if (!this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
+          const roll = this.wildRolls.shift();
+          this.wildRolls.push(Math.random());
+          if (roll < chance) { this.stepsSince = 0; this.wildWarningMs = WILD_RED_MS; }
         }
       }
       this.o.onMove(this.state());
     }
     encounter() {
       this.paused = true;
-      this.flash = { t0: this.t, dur: 650 };
-      if (root.AVAudio) root.AVAudio.sfx('encounter');
+      this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 };
       this.o.onMove(this.state());
-      setTimeout(() => this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0), 650);
+      // Enter after the current movement frame has finished drawing the world.
+      setTimeout(() => { if (!this._dead) this.o.onEncounter(this.region, this.biome, this.map.levelBoost || 0); }, 0);
     }
     update(dt) {
       this.t += dt;
+      if (this.wildWarningMs > 0 && !this.paused && !this.dialog && !this.switchingView) {
+        this.wildWarningMs = Math.max(0, this.wildWarningMs - dt);
+        if (!this.wildWarningMs) this.encounter();
+      }
       this.tickDialog(dt);
       // NPC wander
       const now = performance.now();
@@ -556,12 +776,16 @@
       if (this.dialog || this.paused) { this.keys.size && this.keys.clear(); }
       // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
       this.movePlayer(dt);
+      this.updateTownPrompt();
+      this.updateLadderPrompt();
       // camera
       const f = this.camFollow || this.p; // attract mode can follow any character
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
       const lag = this.o.demo ? 520 : 120;
-      this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
-      this.clampCam();
+      if (!this.switchingView) {
+        this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
+        this.clampCam();
+      }
       this.updateParticles(dt);
     }
     clampCam(snap) {
@@ -604,27 +828,95 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
-    /** Use the 3D renderer for this map when enabled and supported (towns for now). */
+    nextViewMode() { return { '2d': 'centered', centered: 'offset', offset: 'first', first: '2d' }[this.viewMode]; }
+
+    flatCameraFrame() {
+      const width = this.canvas.width / (this.scale * T), depth = this.canvas.height / (this.scale * DP);
+      return { x: this.cam.x / T + width / 2, z: this.cam.y / DP + depth / 2, width, depth };
+    }
+
+    changeView() {
+      if (this.switchingView || this.paused || this.dialog || !this.o.setViewMode) return;
+      const button = this.$('.xview');
+      if (button.hidden) return;
+      const next = this.nextViewMode();
+      if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.finishView(next); return; }
+      try {
+        this.activate3D().beginViewMove(this.viewMode, next);
+        if (next === '2d') this.draw2D(this.o.questMarkers?.(this.map) || []);
+        if (next === '2d' || this.viewMode === '2d') this.canvas.style.visibility = '';
+        this.switchingView = true;
+        button.disabled = true;
+        this.$('.xreticle').hidden = true;
+      } catch (error) {
+        console.warn('View transition unavailable', error);
+        this.finishView(next);
+      }
+    }
+
+    finishView(mode) {
+      this.v3?.endViewMove();
+      this.switchingView = false;
+      this.$('.xview').disabled = false;
+      this.o.setViewMode(mode);
+      this.sync3D();
+      this.draw();
+    }
+
+    activate3D() {
+      if (!this.v3) this.v3 = new root.AVWorld3D(this);
+      this.v3.setMap(this.map);
+      return this.v3;
+    }
+
+    /** Use the 3D renderer for this map when enabled and supported. */
     sync3D() {
       const V = root.AVWorld3D;
-      const can = !!(V && V.supported() && V.handles(this.map) && this.o.use3d);
-      const want = can && this.o.use3d();
-      const vb = this.$('.xview'); if (vb) { vb.hidden = !can; vb.textContent = want ? '2D' : '3D'; vb.title = want ? 'Switch to the classic 2D view' : 'Switch to the 3D view'; }
-      if (want) {
-        if (!this.v3) { try { this.v3 = new V(this); } catch (e) { console.warn('3D world unavailable', e); this.v3 = null; } }
-        if (this.v3) { this.v3.setMap(this.map); this.canvas.style.visibility = 'hidden'; return; }
+      const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
+      const previous = this.viewMode;
+      this.viewMode = can ? this.o.viewMode(this.map) : '2d';
+      this.$('.xw').dataset.view = this.viewMode;
+      const button = this.$('.xview');
+      button.hidden = !can;
+      if (this.viewMode !== '2d') {
+        try {
+          this.activate3D();
+          if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); this.v3.resize(); }
+          this.canvas.style.visibility = 'hidden';
+        } catch (e) {
+          console.warn('3D world unavailable', e);
+          this.viewMode = '2d';
+          this.$('.xw').dataset.view = this.viewMode;
+        }
       }
-      if (this.v3) this.v3.hide();
-      this.canvas.style.visibility = '';
+      if (this.viewMode === '2d') {
+        this.v3?.hide();
+        this.canvas.style.visibility = '';
+      }
+      const label = { '2d': '2D', centered: '3D', offset: 'Offset', first: '1st Person' }[this.nextViewMode()];
+      button.textContent = label;
+      button.title = `Switch to ${label} (V)`;
+      button.setAttribute('aria-label', button.title);
+      this.$('.xreticle').hidden = this.viewMode !== 'first';
+      this.$('.xhint').textContent = this.viewMode === 'first' ? 'WASD / Arrows to move and strafe · Drag to look · E to interact · V to switch view' : 'WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk';
     }
     draw() {
-      if (this.v3 && this.v3.active) { this.v3.render(); return; }
+      const markers = this.o.questMarkers?.(this.map) || [];
+      if (this.v3?.active) {
+        const done = this.v3.render();
+        if (done) { this.finishView(done); return; }
+        this.drawMinimap(markers); this.drawMapMarkers(markers); return;
+      }
+      this.draw2D(markers);
+    }
+    draw2D(markers) {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
       g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
       g.fillRect(0, 0, VW, VH);
       const x0 = Math.max(0, Math.floor(this.cam.x / T) - 1), x1 = Math.min(m.w - 1, Math.ceil((this.cam.x + VW) / T) + 1);
       const y0 = Math.max(0, Math.floor(this.cam.y / DP) - 1), y1 = Math.min(m.h - 1, Math.ceil((this.cam.y + VH) / DP) + 4);
       const frame = Math.floor(this.t / 450) % 3;
+      const warningAura = this.battleWarningAura();
       this.lights = [];
       // actors by row
       const actors = [];
@@ -636,12 +928,13 @@
 
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) this.drawTile(g, x, y, frame);
+        for (const l of m.ladders) if (l.y === y && this.ladderVisible(l)) this.drawLadder(g, l);
         const objs = this.rowObjs.get(y) || [];
         const acts = (actorRows.get(y) || []).sort((a, b) => a.y - b.y);
         // flat objects (rugs, lilies) first
         for (const o of objs) if (o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
         for (const o of objs) if (!o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
-        for (const a of acts) this.drawActor(g, a);
+        for (const a of acts) this.drawActor(g, a, warningAura);
         for (const b of this.rowBld.get(y) || []) this.drawBuilding(g, b);
       }
       // x-ray silhouette so the player is never lost behind tall scenery
@@ -649,14 +942,9 @@
       if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E); spr(g, pa.key, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left', alpha: 0.32 }); }
       this.drawParticles(g);
       this.drawLighting(g);
-      // flash for encounters
-      if (this.flash) {
-        const k = (this.t - this.flash.t0) / this.flash.dur;
-        if (k < 1) { g.fillStyle = `rgba(255,255,255,${Math.abs(Math.sin(k * Math.PI * 3)) * 0.8})`; g.fillRect(0, 0, VW, VH); }
-        else this.flash = null;
-      }
       this.present();
-      this.drawMinimap();
+      this.drawMinimap(markers);
+      this.drawMapMarkers(markers);
     }
 
     drawTile(g, x, y, frame) {
@@ -682,7 +970,8 @@
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
-      g.drawImage(groundTex(biome, kind, v), sx, top);
+      if (t === K.FLOOR) g.drawImage(floorTex('stone', v), sx, top);
+      else g.drawImage(groundTex(biome, kind, v), sx, top);
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) { const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0)); g.drawImage(faceTex(biome, fh, v), sx, top + DP); }
@@ -744,6 +1033,13 @@
       if (!open) { g.fillStyle = '#7a4e2e'; for (let i = 0; i < 3; i++) g.fillRect(sx, top - 14 + i * 5, T, 2); g.fillStyle = '#ff3d7f'; g.fillRect(sx + 6, top - 16, 4, 4); this.lights.push({ x: sx + 8, y: top - 14, r: 14, c: '#ff3d7f', a: 0.4 }); }
       else { g.fillStyle = '#3be8ff'; g.fillRect(sx + 6, top - 20, 4, 2); }
     }
+    drawLadder(g, l) {
+      const x = this.sx(l.x), y = this.sy(l.y);
+      g.fillStyle = '#493330'; g.fillRect(x + 1, y + 1, 14, 10);
+      g.fillStyle = '#171124'; g.fillRect(x + 3, y + 2, 10, 8);
+      g.fillStyle = '#c49456'; g.fillRect(x + 5, y + 2, 1, 8); g.fillRect(x + 10, y + 2, 1, 8);
+      for (let i = 3; i < 10; i += 2) g.fillRect(x + 5, y + i, 6, 1);
+    }
     drawObj(g, o) {
       if (o.key === 'none') return;
       const x = this.sx(o.x) + 8, h = this.heightAt(o.x, o.y);
@@ -791,7 +1087,7 @@
       this.labels.push({ x, y: base - (si === 4 ? 46 : 38), text: `${st.boss ? '👑 ' : ''}${st.name}${done ? ' ✓' : ''}`, sub: `Lv ${st.level}`, color: done ? '#9ff0b5' : next ? '#ffcf4a' : '#bbb', size: 5.5, near });
       if (done) spr(g, 'ui_flag', x + 8, base - 2, 0.75);
     }
-    drawActor(g, a) {
+    drawActor(g, a, warningAura) {
       const x = Math.round(a.x * T - this.cam.x + 8);
       const h = this.heightAt(Math.round(a.x), Math.round(a.y));
       const base = Math.round((a.y + 1) * DP - this.cam.y - 1 - h * E);
@@ -800,6 +1096,12 @@
       const tall = this.tile(Math.round(a.x), Math.round(a.y)) === K.TALL;
       spr(g, a.key, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' });
       if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
+      if (warningAura && (a.player || a.follower)) {
+        const { color, scale, opacity } = warningAura;
+        g.save(); g.beginPath(); g.ellipse(x, base, 8 * scale, 3.5 * scale, 0, 0, Math.PI * 2);
+        g.strokeStyle = '#12101c'; g.lineWidth = 2; g.globalAlpha = opacity * 0.4; g.stroke();
+        g.strokeStyle = color; g.lineWidth = 1; g.globalAlpha = opacity; g.stroke(); g.restore();
+      }
       if (a.npc && !a.npc.animal) {
         const near = Math.abs(a.npc.x - this.p.x) + Math.abs(a.npc.y - this.p.y) <= 2;
         if (a.npc.shop || near) this.labels.push({ x, y: base - 21 - Math.abs(Math.sin(this.t / 300)) * 2, text: a.npc.secret ? '?' : a.npc.shop ? '!' : '…', color: a.npc.secret ? '#c77dff' : a.npc.shop ? '#ffcf4a' : '#fff', size: 7, bubble: true, near: true });
@@ -952,7 +1254,9 @@
     pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
     removeObj(o) {
       if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
+      this.v3?.removeObject(o);
       this.objs = this.objs.filter(x => x !== o);
+      if (o.rival) { this.rivalSites = this.rivalSites.filter(site => site !== o); this.updateBattleWarning(); }
       const r = this.rowObjs.get(o.y); if (r) this.rowObjs.set(o.y, r.filter(x => x !== o));
       if (o.block && !this.objs.some(x => x.block && x.x === o.x && x.y === o.y)) this.blockObj.delete(W.key(o.x, o.y));
     }

@@ -89,8 +89,8 @@
 
   function newState(hero) {
     return {
-      v: 3, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
-      progress: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
+      v: 5, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: { speed: 1, auto: false },
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
@@ -107,15 +107,18 @@
     // v3: the overworld layout changed to the adventure-mode maps — restart outside Willowmere's inn.
     if (!st.v || st.v < 3) { st.world = { map: 'town:0', x: 15, y: 20, dir: 'up' }; st.v = 3; }
     st.ws = Object.assign({ gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 }, st.ws || {});
+    st.ws.discovered ??= {};
     // v4: ANIME VS+ data — universes, gear and the Abyss.
     st.gear = st.gear || { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] };
     if (st.abyss == null) st.abyss = 0;
     st.rifts = st.rifts || {};
+    st.quests = st.quests || {};
     for (const c of st.roster) {
       if (!c.universe) c.universe = (c.recruitId && D.RECRUITS[c.recruitId] && D.RECRUITS[c.recruitId].universe) || 'Unbound';
       if (!c.gear) c.gear = { ...STARTER_GEAR };
+      E.ensureUnlockedMoves(c);
     }
-    if (st.v < 4) st.v = 4;
+    if (st.v < 5) st.v = 5;
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -193,7 +196,7 @@
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, use3d: () => true, zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'offset', zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
       partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
       onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
       onObject: noop, onFish: noop, caveName: () => 'Cave',
@@ -338,10 +341,10 @@
         S = newState(hero); save();
         const T = traitOf(hero.universe);
         modal(`<h2>Welcome, ${esc(name)}!</h2>
-          <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots, and slowly learn new moves.</p>
+          <p>You start with one <b>Basic</b> move. As you level up you unlock the <b>Special</b> (Lv ${D.SLOT_UNLOCK.special}), <b>Enhancer</b> (Lv ${D.SLOT_UNLOCK.enhancer}) and <b>Ultimate</b> (Lv ${D.SLOT_UNLOCK.ultimate}) slots. Train and change moves from Lv ${D.TRAIN_UNLOCK}.</p>
           ${T ? `<p>✴️ <b>${esc(hero.universe)}</b> trait — <b>${esc(T.name)}</b>: <span class="muted">${esc(T.desc)}</span></p>` : ''}
           <p class="muted">You carry the <b>Starter</b> title, the <b>Stock</b> arm and a <b>Chick</b> summon. Find better gear from enemies, the Abyss Tower and the Crown Rifts (both at any Guild Hall) and equip it from Menu → Gear.</p>
-          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the south road into the wilds.</p>
+          <p class="muted">You begin in <b>Willowmere</b>. Visit the Inn, Item Shop, Arcana, Dojo and Guild Hall, then head out the north road into the wilds.</p>
           <p class="muted small">Move freely in any direction: drag the thumbstick on the left of the screen, use WASD / arrow keys (diagonals work), or click / tap where to go. Space, Enter or the A button talks and opens doors. Esc opens the menu.</p>
           <div class="row"><span class="spacer"></span><button class="btn primary" id="x">Let's go</button></div>`, m => on('#x', 'click', () => { closeModal(); enterWorld(); }, m));
       });
@@ -352,7 +355,7 @@
   // ------------------------------------------------------------------
   //  Hub
   // ------------------------------------------------------------------
-  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['codex', '📖 Codex']];
+  const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
   function hub(tab) {
     setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
@@ -373,7 +376,7 @@
     on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
     const t = document.getElementById('tab');
-    ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
   }
 
   function charCard(c, extra = '') {
@@ -437,7 +440,7 @@
     const g = gearOf(c);
     const kinds = [['titles', 'title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
       ['arms', 'arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
-      ['pets', 'pet', '🧬 Summons', 'Call your summon as a free action once per Focus (twice for Summoners).', n => E.findPet(n), petDesc]];
+      ['pets', 'pet', '🧬 Summons', 'Resolve unlocks your summon. Focus then restores its charge. Summoners start with two charges and refill both on Focus.', n => E.findPet(n), petDesc]];
     t.innerHTML = `
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
       <div class="grid g2">
@@ -448,7 +451,7 @@
           <div class="panel" style="margin-bottom:12px"><h3>${label} <span class="muted small">(${S.gear[k].length})</span></h3><p class="muted small">${help}</p>
             <div class="movelist gearlist">${S.gear[k].map(n => { const r = find(n); if (!r) return ''; const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
               return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
-                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move">Teach</button>` : ''}
+                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
                 ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('')}</div></div>`).join('')}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('gear'); }, t);
@@ -458,7 +461,9 @@
       g[slot] = n; hub('gear');
     }, t);
     on('[data-teach-arm]', 'click', b => {
+      if (c.level < D.TRAIN_UNLOCK) return toast(`Move training unlocks at Lv ${D.TRAIN_UNLOCK}.`);
       const a = E.findArm(b.dataset.teachArm);
+      if (!a || !E.slotUnlocked(c, a.k.toLowerCase()) || c.moves.some(m => m.name === a.n)) return;
       const m = E.moveFromArm(a, c.level);
       E.learnMove(c, m, false);
       toast(`${esc(c.name)} learned <b>${esc(a.n)}</b> (${D.SLOT_LABEL[m.slot]}). Equip it in the Moves tab.`);
@@ -476,23 +481,25 @@
         <div>${charCard(c)}</div>
         <div class="panel">
           <h3>Learned moves (${c.moves.length})</h3>
-          <p class="muted small">Equip one move per slot. Moves grow stronger as the fighter levels.</p>
+          <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Your signature moves equip automatically. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : 'Equip one move per slot. Moves grow stronger as the fighter levels.'}</p>
           ${D.SLOT_ORDER.map(slot => {
             const list = c.moves.filter(m => m.slot === slot);
             const unlocked = E.slotUnlocked(c, slot);
             return `<h3 style="font-size:17px;margin-top:10px">${D.SLOT_LABEL[slot]} <span class="muted small">${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}</span></h3>
-              <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
+              <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
           }).join('')}
         </div>
       </div>
       <div class="panel" style="margin-top:12px">
         <h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} — any element works, but the slot must be unlocked.</p>
-        <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
+        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK} — any element works once its slot is unlocked.</p>
+        <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
-    on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); c.equipped[m.slot] = m.id; hub('moves'); }, t);
+    on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); if (c.level < D.TRAIN_UNLOCK || !m || !E.slotUnlocked(c, m.slot)) return; c.equipped[m.slot] = m.id; hub('moves'); }, t);
     on('[data-teach]', 'click', b => {
+      const scroll = S.scrolls[+b.dataset.teach];
+      if (c.level < D.TRAIN_UNLOCK || !scroll || !E.slotUnlocked(c, scroll.slot)) return;
       const m = S.scrolls.splice(+b.dataset.teach, 1)[0];
       const copy = { ...m, id: E.newId('m') };
       E.learnMove(c, copy, false);
@@ -514,7 +521,7 @@
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)} <span class="muted small">Lv ${x.level}</span></button>`).join('')}</div>
       <div class="panel">
         <h3>🏯 The Dojo</h3>
-        <p class="muted">Spend gold to train <b>${esc(c.name)}</b> in a new move. Training in your own element is cheaper.</p>
+        <p class="muted">${c.level < D.TRAIN_UNLOCK ? `Move training unlocks at Lv ${D.TRAIN_UNLOCK} for ${esc(c.name)}.` : `Spend gold to train <b>${esc(c.name)}</b> in a new move. Training in your own element is cheaper.`}</p>
         <h3 style="font-size:17px">Slot</h3>
         <div class="row">${D.SLOT_ORDER.map(s => `<button class="btn ${st.slot === s ? 'sel' : ''}" data-slot="${s}" ${E.slotUnlocked(c, s) ? '' : 'disabled'}>${D.SLOT_LABEL[s]} · ${COST[s]} ST${E.slotUnlocked(c, s) ? '' : ` 🔒${D.SLOT_UNLOCK[s]}`}</button>`).join('')}</div>
         ${st.slot === 'enhancer' ? `
@@ -524,13 +531,14 @@
           <div class="row">${D.PLAYABLE_ELEMENTS.map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
           <p class="muted small">${esc(ELEMENTS[st.element].desc)}</p>`}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><span class="gold">Cost: 🪙 ${cost}</span>
-          <button class="btn primary" id="train" ${S.gold >= cost ? '' : 'disabled'}>Train</button></div>
+          <button class="btn primary" id="train" ${c.level >= D.TRAIN_UNLOCK && S.gold >= cost ? '' : 'disabled'}>Train</button></div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
     on('[data-slot]', 'click', b => { st.slot = b.dataset.slot; hub('dojo'); }, t);
     on('[data-el]', 'click', b => { st.element = b.dataset.el; hub('dojo'); }, t);
     on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; hub('dojo'); }, t);
     on('#train', 'click', () => {
+      if (c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, st.slot) || S.gold < cost) return;
       S.gold -= cost;
       const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves, c.universe);
       E.learnMove(c, m, false);
@@ -586,17 +594,90 @@
     if (g.type === 'door') return !!S.ws.keys[g.lock];
     return cleared(D.REGIONS[g.from].id) >= D.REGIONS[g.from].stages.length;
   }
+
+  function storyObjective() {
+    const ri = D.REGIONS.findIndex(r => cleared(r.id) < r.stages.length);
+    if (ri < 0) return null;
+    const region = D.REGIONS[ri];
+    return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
+  }
+  function questMarkers(map) {
+    if (map.kind !== 'world') return [];
+    const markers = [], story = storyObjective();
+    const add = (x, y, kind, label) => markers.push({ x, y, kind, label });
+    if (story) {
+      const stages = map.pois[story.ri].stages;
+      if (story.next !== story.boss) add(...stages[story.next], 'main', story.region.stages[story.next].name);
+      add(...stages[story.boss], 'boss', story.region.stages[story.boss].name);
+    }
+    map.sideQuests.forEach((quest, ri) => {
+      const state = S.quests[ri];
+      if (!state || state.done) return;
+      if (state.visited.length === quest.points.length) add(...map.pois[ri].town, 'side', `Return to ${WD.TOWNS[ri].name}`);
+      else quest.points.forEach(({ x, y }, i) => { if (!state.visited.includes(i)) add(x, y, 'side', `${quest.name} · ${i + 1}`); });
+    });
+    return markers;
+  }
+  function questNpcMark(npc) {
+    if (npc.quest == null) return null;
+    const state = S.quests[npc.quest], quest = WD.overworld().sideQuests[npc.quest];
+    if (!quest?.points.length || state?.done) return null;
+    return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
+  }
+  function questNpc(npc) {
+    if (npc.quest == null) return false;
+    const ri = npc.quest, quest = WD.overworld().sideQuests[ri], state = S.quests[ri];
+    if (!quest.points.length || state?.done) return false;
+    const ready = state && state.visited.length === quest.points.length;
+    const label = ready ? 'Claim reward' : state ? 'Close' : 'Accept quest';
+    const blurb = ready ? 'You checked every waypoint. The road patrol can follow your report.' : state ? `Waypoints checked ${state.visited.length} / ${quest.points.length}. Follow the blue markers outside town.` : `Check the ${quest.points.length} marked waypoints outside ${WD.TOWNS[ri].name}, then report back here. The waypoints will appear on your map.`;
+    const hint = ri === 0 && !S.ws.discovered?.['woodlands-hatch'] && !ready ? '<p>Try Offset near the far waypoint to spot the old survey hatch. Get close and inspect it in first person.</p>' : '';
+    modal(`<h2>${esc(quest.name)}</h2><p>${esc(blurb)}</p>${hint}<p class="gold">Reward · ${fmt(quest.gold)} gold</p>
+      <div class="row"><span class="spacer"></span>${!state || ready ? '<button class="btn" id="quest-cancel">Later</button>' : ''}<button class="btn primary" id="quest-go">${label}</button></div>`, panel => {
+      on('#quest-cancel', 'click', closeModal, panel);
+      on('#quest-go', 'click', () => {
+        if (!state) { S.quests[ri] = { visited: [], done: false }; toast('Quest accepted. Blue waypoints added to the map.'); }
+        if (ready && !state.done) { state.done = true; S.gold += quest.gold; toast(`Quest complete · +${fmt(quest.gold)} gold`); }
+        save(); closeModal();
+        VIEW?.updateHud?.();
+      }, panel);
+    });
+    return true;
+  }
+  function reachQuestPoint(x, y) {
+    WD.overworld().sideQuests.forEach((quest, ri) => {
+      const state = S.quests[ri]; if (!state || state.done) return;
+      const index = quest.points.findIndex(point => point.x === x && point.y === y);
+      if (index < 0 || state.visited.includes(index)) return;
+      state.visited.push(index);
+      save();
+      toast(state.visited.length === quest.points.length ? `Report back to the Gatekeeper in ${esc(WD.TOWNS[ri].name)}.` : `Waypoint checked · ${state.visited.length} / ${quest.points.length}`);
+    });
+  }
+  function questsTab(t) {
+    const story = storyObjective(), stages = story?.region.stages;
+    t.innerHTML = `<div class="panel"><h2>Main quest</h2>${story ? `<p>${esc(story.region.name)} · Next fight <b>${esc(stages[story.next].name)}</b></p><p>Boss <b>${esc(stages[story.boss].name)}</b></p>` : '<p>All regions cleared.</p>'}</div>
+      <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
+      const state = S.quests[ri];
+      if (!state) return '';
+      const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? 'Return to the Gatekeeper for your reward' : `${state.visited.length} / ${quest.points.length} waypoints checked`;
+      return `<p><b>${esc(quest.name)}</b> · ${esc(WD.TOWNS[ri].name)}<br>${detail}</p>`;
+    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a quest.</p>'}</div>`;
+  }
   function enterWorld(quiet) {
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
     const ex = new window.AVExplore.Explorer(host, {
       state: S.world, quiet,
-      use3d: () => S.settings.view3d !== false,
-      toggle3d: () => { S.settings.view3d = S.settings.view3d === false; save(); },
+      viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
+      setViewMode: mode => { S.settings.viewMode = mode; save(); },
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
+      questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint,
+      discovered: id => !!S.ws.discovered?.[id],
+      discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
       gateOpen,
       gateText: g => { if (g.type === 'door') return `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.`; const from = D.REGIONS[g.from], to = D.REGIONS[g.to]; const boss = from.stages[from.stages.length - 1].name; return `A sealed pass leads to the ${to.name}. It will open once ${boss} has been defeated.`; },
       onMove: st => { S.world = st; save(); },
@@ -953,7 +1034,7 @@
       <div class="panel" style="margin-bottom:12px"><h3>Gear</h3>
         <ul class="rules"><li><b>🎖️ Titles</b> tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).</li>
         <li><b>🦾 Arms</b>: Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves — teach them from the Gear tab.</li>
-        <li><b>🧬 Summons</b> are a free action once per Focus: damage, protection or an enhancer effect. Summoners call them twice and 50% harder.</li></ul></div>
+        <li><b>🧬 Summons</b> unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.</li></ul></div>
       <div class="panel"><h3>Boss Tactics</h3>
         <table class="codex">${Object.entries(D.MECHANICS).map(([k, m]) => `<tr><td><b>${m.name}</b></td><td>${esc(m.desc)}</td></tr>`).join('')}</table></div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="wipe">Delete save</button></div>`;
@@ -1058,21 +1139,34 @@
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false };
+    BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
     renderBattle();
-    setTimeout(loop, 700);
+    AU.sfx('encounter');
+    const battle = BT, entry = document.querySelector('.battle-entry');
+    const ready = () => {
+      if (BT !== battle || !battle.entering) return;
+      clearTimeout(battle.timer);
+      battle.entering = false;
+      entry.remove();
+      document.querySelector('.battle .hud').inert = false;
+      renderBattle();
+      battle.timer = setTimeout(loop, actionDelay(350));
+    };
+    entry.addEventListener('animationend', e => { if (!e.pseudoElement && e.target === entry) ready(); });
+    battle.timer = setTimeout(ready, 1500);
   }
 
   const delay = ms => ms / (S.settings.speed || 1);
+  const actionDelay = ms => Math.max(delay(ms), (BT?.scene?.remainingActionMs?.() || 0) + 100);
   function loop() {
     if (!BT || BT.ended) return;
     const B = BT.B;
     if (B.over) return endBattle();
     const r = E.nextTurn(B);
     renderBattle();
-    if (B.over) return setTimeout(endBattle, delay(1200));
-    if (r.skipped) return (BT.timer = setTimeout(loop, delay(900)));
+    if (B.over) return setTimeout(endBattle, actionDelay(1200));
+    if (r.skipped) return (BT.timer = setTimeout(loop, actionDelay(900)));
     const u = r.unit;
     if (u.side === 'enemy' || S.settings.auto) {
       BT.waiting = false;
@@ -1083,8 +1177,8 @@
         if (!res.ok) E.act(B, u, 'block');
         renderBattle();
         // Summons are free actions: the same fighter acts again.
-        if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, delay(800)); return; }
-        BT.timer = setTimeout(loop, delay(1000));
+        if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, actionDelay(800)); return; }
+        BT.timer = setTimeout(loop, actionDelay(1000));
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
       BT.waiting = true; BT.pending = null;
@@ -1094,19 +1188,19 @@
 
   function aiAgain(u) {
     const B = BT.B;
-    if (B.over) return setTimeout(endBattle, delay(1000));
+    if (B.over) return setTimeout(endBattle, actionDelay(1000));
     if (u.side === 'party' && !S.settings.auto) { BT.waiting = true; BT.pending = null; return renderBattle(); }
     let c = E.aiChoose(B, u);
     if (c.action === 'summon') c = { action: 'basic', target: (E.foesOf(B, u)[0] || {}).uid };
     if (!E.act(B, u, c.action, c.target).ok) E.act(B, u, 'block');
     renderBattle();
-    BT.timer = setTimeout(loop, delay(1000));
+    BT.timer = setTimeout(loop, actionDelay(1000));
   }
   function chooseAction(action) {
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? 'Your summon returns after your next Focus.' : 'Not enough stamina!');
+    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally') {
       const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
@@ -1120,11 +1214,15 @@
     const res = E.act(B, u, action, target);
     if (!res.ok) return toast(res.msg);
     BT.pending = null;
-    if (res.keepTurn) { BT.waiting = true; renderBattle(); return; }
-    if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, delay(1200)); return; }
+    if (res.keepTurn) {
+      BT.waiting = false; renderBattle();
+      BT.timer = setTimeout(() => { if (BT && !BT.ended) { BT.waiting = true; renderBattle(); } }, actionDelay(800));
+      return;
+    }
+    if (B.over) { BT.waiting = false; renderBattle(); BT.timer = setTimeout(endBattle, actionDelay(1200)); return; }
     BT.waiting = false;
     renderBattle();
-    BT.timer = setTimeout(loop, delay(1000));
+    BT.timer = setTimeout(loop, actionDelay(1000));
   }
 
   function unitHtml(B, u) {
@@ -1178,8 +1276,8 @@
     if (u.tr.doom != null) b.push(`⛓️ ${u.tr.doom} turns`);
     if (u.tr.store) b.push(`💥 ${fmt(u.tr.store)} stored`);
     if (u.dmgCheck && u.dmgCheck.turns > 0) b.push(`⏱️ ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}`);
-    if (u.summon) b.push(`🧬 ${esc(u.summon.name)}${u.summonUses ? '' : ' (spent)'}`);
-    return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" style="${elc(u.element)}">
+    if (u.summon) b.push(`🧬 ${esc(u.summon.name)}${!E.summonUnlocked(u) ? ' (Resolve first)' : u.summonUses ? '' : ' (spent)'}`);
+    return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" role="button" tabindex="0" aria-label="${targetable ? 'Target' : 'Inspect'} ${esc(u.name)}" style="${elc(u.element)}">
       ${aff}
       <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
         <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
@@ -1192,7 +1290,8 @@
 
   function actionsHtml(B) {
     const u = E.byUid(B, B.current);
-    if (!u || B.over) return '<div class="turnlabel">Battle over.</div>';
+    if (B.over) return '<div class="turnlabel">Battle over.</div>';
+    if (!u) return '<div class="turnlabel">Battle starting…</div>';
     if (u.side === 'enemy' || !BT.waiting) return `<div class="turnlabel"><b>${esc(u.name)}</b> is acting…</div>`;
     const list = E.actionList(B, u);
     const btn = a => {
@@ -1208,7 +1307,11 @@
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
       if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
-      if (a.action === 'summon') { const sm = a.summon; return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">FREE</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${esc(sm.ability)} · ${u.summonUses} left</span></button>`; }
+      if (a.action === 'summon') {
+        const sm = a.summon;
+        const detail = a.requiresResolve ? 'Resolve to unlock' : u.summonUses ? `${esc(sm.ability)} · ${u.summonUses} left` : 'Focus to recharge';
+        return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">${a.requiresResolve ? '🔒' : 'FREE'}</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${detail}</span></button>`;
+      }
       if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
       return '';
     };
@@ -1223,7 +1326,37 @@
     if (!entry) return [];
     return (entry.target === 'enemy' ? E.foesOf(B, cu) : E.alliesOf(B, cu)).map(u => u.uid);
   }
-  function pickUnit(uid) { if (BT && BT.pending && targetUids().includes(uid)) doAct(BT.pending, uid); }
+  function pickUnit(uid) {
+    if (!BT) return;
+    if (BT.pending) { if (targetUids().includes(uid)) doAct(BT.pending, uid); return; }
+    inspectBattleUnit(BT.inspectUid === uid ? null : uid);
+  }
+
+  function inspectBattleUnit(uid) {
+    BT.inspectUid = uid;
+    renderBattleInspection();
+    battleInsets();
+    BT.scene.inspectUnit?.(uid);
+  }
+
+  function renderBattleInspection() {
+    const panel = document.getElementById('battle-inspect');
+    const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
+    panel.hidden = !u;
+    if (!u) return;
+    panel.querySelector('h3').textContent = u.name;
+    const affinities = [['Weak to', u.weak], ['Resists', u.resist], ['Immune to', u.immune], ['Absorbs', u.absorb], ['Repels', u.repel]];
+    const trait = traitOf(u.universe);
+    panel.querySelector('.inspect-content').innerHTML = `
+      <div class="inspect-meta">LV ${u.level} <span>✦</span> ${esc(u.cls)} <span>✦</span> ${esc(u.element)}</div>
+      <div class="inspect-hp"><span>HP</span><b>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</b></div>
+      <div class="inspect-meter"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
+      <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${label}</small><b>${fmt(value)}</b></div>`).join('')}</div>
+      ${affinities.filter(([, values]) => values.length).map(([label, values]) => `<div class="inspect-affinity"><small>${label}</small><b>${esc(values.join(' · '))}</b></div>`).join('')}
+      ${trait ? `<div class="inspect-section"><small>✦ ${esc(trait.name)}</small><span>${esc(trait.desc)}</span></div>` : ''}
+      <div class="inspect-section"><small>⚔ MOVES</small>${Object.values(u.moves).map(m => `<span>${esc(m.name)} <em>${esc(m.element || m.type)} · ${fmt(m.ap)} AP</em></span>`).join('')}</div>
+      ${u.summon ? `<div class="inspect-section"><small>✧ SUMMON</small><span>${esc(u.summon.name)} · ${esc(u.summon.ability)}</span></div>` : ''}`;
+  }
 
   function buildBattleLayout() {
     const B = BT.B;
@@ -1244,12 +1377,19 @@
           <div class="side foes" id="side-enemy"></div>
           <div class="hud-gap"></div>
           <div class="side mine" id="side-party"></div>
+          <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
+            <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
+            <div class="inspect-content"></div>
+          </aside>
         </div>
         <div class="console">
           <div id="actions"></div>
           <div class="log" id="log"></div>
         </div>
       </div>
+      </div>
+      <div class="battle-entry${BT.enc.boss ? ' boss-entry' : ''}" role="status">
+        <div class="battle-entry-copy"><div class="battle-entry-kicker">${BT.enc.boss ? 'Boss battle' : 'Battle start'}</div><h2>${esc(BT.enc.title)}</h2></div>
       </div>
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
@@ -1260,7 +1400,14 @@
     setView(scene);
     on('#auto', 'click', () => {
       S.settings.auto = !S.settings.auto; save();
-      if (S.settings.auto && BT.waiting) { BT.waiting = false; BT.pending = null; const u = E.byUid(B, B.current); const c = E.aiChoose(B, u); E.act(B, u, c.action, c.target); BT.timer = setTimeout(loop, delay(900)); }
+      if (S.settings.auto && BT.waiting) {
+        BT.waiting = false; BT.pending = null;
+        const u = E.byUid(B, B.current), c = E.aiChoose(B, u);
+        const result = E.act(B, u, c.action, c.target);
+        renderBattle();
+        BT.timer = setTimeout(result.keepTurn ? () => aiAgain(u) : loop, actionDelay(900));
+        return;
+      }
       renderBattle();
     });
     on('#snd', 'click', b => { AU.cycle(); b.textContent = AU.icon(); b.title = AU.label(); });
@@ -1270,32 +1417,59 @@
       clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
     });
     // Delegated clicks for the parts that re-render.
-    $app.querySelector('.field').addEventListener('click', e => { const el = e.target.closest('.unit.targetable'); if (el) pickUnit(el.dataset.uid); });
+    const field = $app.querySelector('.field');
+    field.addEventListener('click', e => { const el = e.target.closest('.unit[data-uid]'); if (el) pickUnit(el.dataset.uid); });
+    field.addEventListener('keydown', e => {
+      const el = e.target.closest('.unit[data-uid]');
+      if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickUnit(el.dataset.uid); }
+    });
+    const hoverCard = e => {
+      if (e.pointerType === 'mouse') BT.scene.hoverUnit?.(e.target.closest('.unit[data-uid]')?.dataset.uid ?? null, 'card');
+    };
+    field.addEventListener('pointerover', hoverCard);
+    field.addEventListener('pointermove', hoverCard);
+    field.addEventListener('pointerout', e => {
+      if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.unit[data-uid]')) BT.scene.hoverUnit?.(null, 'card');
+    });
+    on('#close-inspect', 'click', () => inspectBattleUnit(null));
     document.getElementById('actions').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act); });
   }
 
   function renderBattle() {
     if (!BT || !document.getElementById('arena')) return;
     const B = BT.B;
-    BT.scene.consume();
+    BT.scene.setSpeed?.(S.settings.speed);
+    const impact = BT.entering ? null : BT.scene.consume();
+    if (impact != null) {
+      const battle = BT;
+      battle.readoutsAt = impact;
+      setTimeout(() => { if (BT === battle && !BT.ended) renderBattleReadouts(); }, Math.ceil(Math.max(0, impact - performance.now())));
+    }
     BT.scene.setTargets(targetUids());
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
     document.getElementById('auto').classList.toggle('sel', !!S.settings.auto);
     document.getElementById('spd').textContent = `⏩ x${S.settings.speed}`;
-    document.getElementById('side-party').innerHTML = `${B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('')}`;
-    document.getElementById('side-enemy').innerHTML = `${B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('')}`;
     document.getElementById('actions').innerHTML = actionsHtml(B);
+    if (!(performance.now() < BT.readoutsAt)) renderBattleReadouts();
+    else battleInsets();
+  }
+  function renderBattleReadouts() {
+    const B = BT.B;
+    document.getElementById('side-party').innerHTML = B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('');
+    document.getElementById('side-enemy').innerHTML = B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('');
+    renderBattleInspection();
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
     battleInsets();
   }
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {
     if (!BT || !BT.scene || !BT.scene.setInsets) return;
-    const box = $app.querySelector('.battle'), foes = document.getElementById('side-enemy'), mine = document.getElementById('side-party'), con = $app.querySelector('.battle .console');
+    const box = $app.querySelector('.battle'), foes = document.getElementById('side-enemy'), mine = document.getElementById('side-party'), con = $app.querySelector('.battle .console'), inspect = document.getElementById('battle-inspect');
     if (!box || !foes || !mine || !con) return;
     const b = box.getBoundingClientRect(), f = foes.getBoundingClientRect(), m = mine.getBoundingClientRect(), c = con.getBoundingClientRect();
     const beside = c.left > b.left + b.width * 0.35; // console on the right (phone held sideways)
-    BT.scene.setInsets({ top: Math.max(0, f.bottom - b.top), bottom: Math.max(0, b.bottom - Math.min(m.top, beside ? b.bottom : c.top)), right: beside ? b.right - c.left : 0, left: 0 });
+    const ir = inspect && !inspect.hidden ? inspect.getBoundingClientRect() : null;
+    BT.scene.setInsets({ top: Math.max(0, f.bottom - b.top), bottom: Math.max(0, b.bottom - Math.min(m.top, beside ? b.bottom : c.top)), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
   }
 
   // ------------------------------------------------------------------
@@ -1315,6 +1489,7 @@
     BT.ended = true; clearTimeout(BT.timer);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
+    const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
     writeBackHp(B);
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     let wiped = false;
@@ -1328,26 +1503,32 @@
       BT.lostGold = lost;
     }
     if (win) S.shopSeed++;
-    let rivalLoot = '';
+    let rivalScroll = null;
     if (win && spec.type === 'rival') {
       S.ws.gone[spec.uid] = true;
       const gems = 25 + spec.ri * 20 + E.randInt(0, 20), bonusGold = 60 + spec.ri * 60;
       S.ws.gems += gems; S.gold += bonusGold;
-      rivalLoot = `<div class="panel" style="margin-top:8px;border-color:#ff5a5a"><b>⚔️ Rival defeated!</b><div class="small">+${fmt(bonusGold)} gold · ${pxIcon('i_gem', 16, 'vertical-align:-3px;')} +${gems} gems · a move scroll</div></div>`;
       const mv = E.pick(Object.values(enc.enemies[0].moves));
-      S.scrolls.push({ ...mv, id: E.newId('s'), ap: Math.round(mv.ap), learnedAt: enc.enemies[0].level });
+      rivalScroll = { ...mv, id: E.newId('s'), ap: Math.round(mv.ap), learnedAt: enc.enemies[0].level };
+      S.scrolls.push(rivalScroll);
     }
-    const lines = [];
     let xp = 0, gold = 0;
     for (const e of enc.enemies) { xp += (30 + e.level * 22) * (e.isBoss ? 3 : 1); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
     if (!win) { xp = Math.round(xp * 0.25); gold = 0; }
+    // Early victories teach the level-up loop without changing later encounters.
+    const hero = char(S.heroId);
+    if (win && hero && winsBefore === 0 && hero.level === 1) xp = Math.max(xp, E.xpToNext(1) + 10 - hero.xp);
+    if (win && hero && winsBefore === 1 && hero.level === 2) xp = Math.max(xp, Math.round(E.xpToNext(2) * 0.9) - hero.xp);
     S.gold += gold;
     if (win) S.wins++; else S.losses++;
 
     const levelUps = [];
+    const xpRows = [];
     for (const c of S.roster) {
       const share = S.party.includes(c.id) ? xp : Math.round(xp / 2);
+      const beforeLevel = c.level, beforeXp = c.xp;
       const r = E.gainXp(c, share);
+      xpRows.push({ c, share, beforeLevel, beforeXp, ...r });
       if (r.levels) { levelUps.push({ c, ...r }); c.hp = null; }
     }
 
@@ -1361,6 +1542,14 @@
         }
       }
       S.scrolls.push(...drops);
+    }
+
+    // Small consumable drops make the battle spoils useful between fights.
+    const itemDrops = [];
+    if (win) {
+      const addItem = id => { const found = itemDrops.find(item => item.id === id); if (found) found.count++; else itemDrops.push({ id, count: 1 }); grantItem(id); };
+      for (const e of enc.enemies) if (e.isBoss) addItem('potion'); else if (Math.random() < 0.25) addItem('herb');
+      if (winsBefore === 0 && !itemDrops.length) addItem('herb');
     }
 
     // Gear drops, Abyss and Crown Rift rewards
@@ -1406,28 +1595,44 @@
 
     if (levelUps.length) AU.sfx('levelup', 2300);
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
-    lines.push(`<p>${win ? '🏆 <b>Victory!</b>' : `☠️ <b>Defeat.</b> You wake up at the ${WD.TOWNS[S.lastInn].name} Inn${BT.lostGold ? `, ${fmt(BT.lostGold)} gold lighter` : ''}. Train up, change your moves or try a different party.`}</p>`);
-    lines.push(`<p>+${fmt(xp)} XP${gold ? ` · <span class="gold">+🪙${fmt(gold)}</span>` : ''} · ${B.turn} turns${mvp ? ` · MVP: <b>${esc(mvp.name)}</b> (${fmt(mvp.stats.dealt)} dmg)` : ''}</p>`);
-    for (const l of levelUps) {
-      lines.push(`<div class="panel" style="margin:6px 0;padding:10px"><b>⬆️ ${esc(l.c.name)} reached Lv ${l.c.level}!</b>
-        ${D.SLOT_ORDER.filter(s => D.SLOT_UNLOCK[s] > l.c.level - l.levels && D.SLOT_UNLOCK[s] <= l.c.level).map(s => `<div class="small" style="color:var(--gold)">🔓 ${D.SLOT_LABEL[s]} slot unlocked!</div>`).join('')}
-        ${l.learned.length ? `<div class="small muted">New moves:</div><div class="movelist">${l.learned.map(m => moveLine(m, l.c.level)).join('')}</div>` : ''}</div>`);
-    }
-    if (drops.length) lines.push(`<div class="small muted" style="margin-top:6px">📜 Scrolls found (teach them in the Moves tab):</div><div class="movelist">${drops.map(m => moveLine(m)).join('')}</div>`);
-    if (rivalLoot) lines.push(rivalLoot);
-    if (gearGot.length) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🎁 Gear found</b> <span class="muted small">(equip it in Menu → Gear)</span>${gearGot.map(g => `<div class="small">${gearLabel(g)}</div>`).join('')}</div>`);
-    if (win && spec.type === 'abyss') lines.push(`<div class="small muted" style="margin-top:6px">🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — the Crown Rifts are now open!' : ''}. Climb again from any Guild Hall.</div>`);
-    if (recruit) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--gold)"><b>🤝 ${esc(recruit.def.name)} joins you!</b><div class="small muted">${esc(recruit.def.blurb)}</div><div class="row" style="gap:4px;margin-top:4px">${clsTag(recruit.def.cls)}${elTag(recruit.def.element)}<span class="tag">Lv ${recruit.ch.level}</span>${S.party.includes(recruit.ch.id) ? '<span class="tag">Added to party</span>' : '<span class="tag">On the bench</span>'}</div></div>`);
-    if (regionClear) lines.push(`<div class="panel" style="margin-top:8px;border-color:var(--accent)"><b>${regionClear.emoji} ${regionClear.name} cleared!</b><div class="small muted">${S.finished ? 'You have conquered the multiverse! 🎉' : `The sealed pass to the ${D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name} is now open.`}</div></div>`);
-    if (win) { const hurt = partyChars().filter(c => hpOf(c) < maxHpOf(c)); if (hurt.length) lines.push(`<div class="small muted" style="margin-top:6px">❤️ HP carries over between battles — rest at an Inn or use items from the Bag.</div>`); }
-
-    modal(`<h2>${win ? 'Victory' : 'Defeat'}</h2>${lines.join('')}
-      <div class="row" style="margin-top:12px"><span class="spacer"></span>
-        ${levelUps.length || drops.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}
-        <button class="btn primary" id="x">Continue</button></div>`, m => {
+    const scrollsFound = rivalScroll ? [rivalScroll, ...drops] : drops;
+    const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore;
+    const fighterResults = xpRows.map(r => {
+      const need = E.xpToNext(r.c.level), pct = r.c.level >= 50 ? 100 : Math.min(100, r.c.xp / need * 100);
+      return `<div class="result-fighter" style="${elc(r.c.element)}">
+        ${pxIcon(spriteForChar(r.c), 42)}<div class="result-fighter-main"><div class="result-fighter-head"><b>${esc(r.c.name)}</b><span>LV ${r.c.level}${r.levels ? ` <em>LEVEL UP!</em>` : ''}</span></div>
+        <div class="result-xp-bar"><i style="width:${pct}%"></i></div><div class="result-xp-caption"><span>${S.party.includes(r.c.id) ? 'PARTY' : 'RESERVE'} · ${fmt(r.c.xp)} / ${fmt(need)} XP</span><strong>+${fmt(r.share)} XP</strong></div></div></div>`;
+    }).join('');
+    const levelNotes = levelUps.map(l => `<div class="result-unlock"><b>✦ ${esc(l.c.name)} reached LV ${l.c.level}</b>
+      ${D.SLOT_ORDER.filter(s => D.SLOT_UNLOCK[s] > l.c.level - l.levels && D.SLOT_UNLOCK[s] <= l.c.level).map(s => `<span>🔓 ${D.SLOT_LABEL[s]} slot unlocked</span>`).join('')}
+      ${l.c.level - l.levels < D.TRAIN_UNLOCK && l.c.level >= D.TRAIN_UNLOCK ? '<span>🔓 Move training and changes unlocked</span>' : ''}
+      ${l.learned.map(m => `<span>⚔ ${esc(m.name)} learned</span>`).join('')}</div>`).join('');
+    const spoils = [
+      `<div class="result-spoil"><span>🪙 GOLD</span><b>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</b></div>`,
+      ...(gemsChange ? [`<div class="result-spoil"><span>💎 GEMS</span><b>+${fmt(gemsChange)}</b></div>`] : []),
+      ...itemDrops.map(item => `<div class="result-spoil"><span>✦ ITEM</span><b>${esc(ITEMS[item.id].name)} ×${item.count}</b></div>`),
+      ...scrollsFound.map(m => `<div class="result-spoil"><span>📜 MOVE SCROLL</span><b>${esc(m.name)}</b></div>`),
+      ...gearGot.map(g => `<div class="result-spoil"><span>🎁 ${g.kind.toUpperCase()}</span><b>${esc(g.rec.n)}</b>${!g.isNew ? '<small>Duplicate</small>' : ''}</div>`),
+    ].join('');
+    const notes = [];
+    if (!win) notes.push(`You wake up at the ${esc(WD.TOWNS[S.lastInn].name)} Inn. Train, change your moves, and try again.`);
+    if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — Crown Rifts are now open!' : ''}`);
+    if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
+    if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
+    if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
+    modal(`<div class="battle-results ${win ? 'is-victory' : 'is-defeat'}">
+      <header class="results-header"><div class="results-kicker">${win ? 'BATTLE COMPLETE' : 'PARTY DEFEATED'}</div><h2>${win ? 'VICTORY' : 'DEFEAT'}</h2><p>${esc(enc.title)} · ${B.turn} turns${mvp ? ` · MVP ${esc(mvp.name)}` : ''}</p></header>
+      <div class="results-summary"><div><small>EXPERIENCE</small><strong>+${fmt(xp)} XP</strong></div><div><small>GOLD</small><strong>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</strong></div>${gemsChange ? `<div><small>GEMS</small><strong>+${fmt(gemsChange)}</strong></div>` : ''}</div>
+      <section class="results-section"><h3>FIGHTER PROGRESS</h3><div class="result-fighters">${fighterResults}</div>${levelNotes}</section>
+      <section class="results-section"><h3>REWARDS &amp; SPOILS</h3><div class="result-spoils">${spoils}</div></section>
+      ${notes.length ? `<div class="result-notes">${notes.map(n => `<p>${n}</p>`).join('')}</div>` : ''}
+      <footer class="results-actions">${levelUps.length || itemDrops.length || scrollsFound.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}<button class="btn primary" id="x">Continue</button></footer>
+    </div>`, m => {
       m.parentElement.dataset.dismiss = 'no';
+      m.classList.add('battle-results-modal');
+      m.parentElement.classList.add('battle-results-backdrop');
       on('#x', 'click', () => { BT = null; closeModal(); enterWorld(!wiped); }, m);
-      on('#menu2', 'click', () => { BT = null; closeModal(); hub(gearGot.length ? 'gear' : drops.length ? 'moves' : 'party'); }, m);
+      on('#menu2', 'click', () => { BT = null; closeModal(); hub(gearGot.length ? 'gear' : scrollsFound.length ? 'moves' : levelUps.length ? 'party' : 'bag'); }, m);
     });
   }
 

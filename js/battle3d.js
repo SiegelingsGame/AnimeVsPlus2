@@ -1,9 +1,7 @@
 /* ANIME VS+ Adventure — full-screen 3D battle stadium with a cinematic camera.
  * Three.js (js/vendor/three.min.js, MIT). Pixel-art fighters are billboards in a real 3D arena, the scene is
  * rendered at low resolution and scaled up with nearest-neighbour for an HD-2D look.
- * A camera director mixes Pokémon-Stadium style orbits with GTA-style cinematic cuts: sweeping orbits of the
- * arena, close orbits around single fighters, over-the-shoulder turn shots, side-on attack shots that cut to
- * the impact, and spins for Ultimates and Resolve.
+ * Slow arena orbits and attack sweeps, with closer perspectives on critical hits.
  * Same interface as AVRender.BattleScene: new Battle3D(canvas, B, {biome, spriteFor, onPick}); consume();
  * setTargets(uids); setInsets({top, bottom, left, right}); destroy().
  */
@@ -20,6 +18,7 @@
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
+  const ORBIT_RATE = 0.00018;
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
@@ -77,7 +76,7 @@
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
       this.insets = { top: 0, bottom: 0, left: 0, right: 0 };
-      this.units = new Map(); this.fx = []; this.pops = []; this.motion = new Map();
+      this.units = new Map(); this.fx = []; this.pops = []; this.callouts = []; this.motion = new Map();
       this.targetable = new Set();
       this.t0 = performance.now(); this.last = this.t0;
       // overlay for names, bars and damage numbers
@@ -87,14 +86,17 @@
       this.makeUnits();
       // camera director state
       this.pose = { pos: V3(0, 7, 13), look: V3(0, 0.6, 0), fov: 42 };
-      this.shots = []; this.shot = null; this.blendFrom = null; this.lastActor = null; this.idleN = 0; this.orbitA = Math.random() * Math.PI * 2;
-      this.shake = 0;
-      this.idle(true);
+      this.shots = []; this.shot = null; this.blendFrom = null;
+      this.orbitAngle = Math.PI / 2;
+      this.shake = 0; this.speed = 1; this.busyUntil = 0; this.shotHistory = [];
+      this.vitals = R.battleVitals(B);
+      this.play(this.orbitShot());
       // input
       this.ray = new THREE.Raycaster();
       this._click = e => { const u = this.pickAt(e); if (u && this.o.onPick) this.o.onPick(u); };
-      this._move = e => { const u = this.pickAt(e); canvas.style.cursor = u && this.targetable.has(u) ? 'pointer' : 'default'; };
-      canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move);
+      this._move = e => { const u = this.pickAt(e); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
+      this._leave = () => this.hoverUnit(null);
+      canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move); canvas.addEventListener('mouseleave', this._leave);
       this._resize = () => this.resize();
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver) { this._ro = new ResizeObserver(this._resize); this._ro.observe(this.box); }
@@ -199,6 +201,44 @@
       this.shadowTex.minFilter = this.shadowTex.magFilter = THREE.LinearFilter;
       this.ringGeo = new THREE.RingGeometry(0.62, 0.78, 40); this.ringGeo.rotateX(-Math.PI / 2);
       this.shadowGeo = new THREE.PlaneGeometry(1.6, 0.9); this.shadowGeo.rotateX(-Math.PI / 2);
+      this.buildDefenseGeometry();
+    }
+    buildDefenseGeometry() {
+      this.barrierGeo = new THREE.IcosahedronGeometry(1, 1);
+      const rim = R.SHIELD_PROFILE.map(([x, y]) => V3(x, y, 0.23 * (1 - Math.abs(x) / 0.55)));
+      const face = [];
+      for (let i = 0; i < rim.length; i++) face.push(0, 0, 0.4, ...rim[i].toArray(), ...rim[(i + 1) % rim.length].toArray());
+      this.shieldGeo = new THREE.BufferGeometry();
+      this.shieldGeo.setAttribute('position', new THREE.Float32BufferAttribute(face, 3));
+      this.shieldRimGeo = new THREE.BufferGeometry().setFromPoints(rim);
+      const sparks = Array.from({ length: 7 }, (_, i) => {
+        const a = i * Math.PI * 2 / 7;
+        return V3(Math.cos(a) * 0.67, 0.18 + (i % 4) * 0.27, Math.sin(a) * 0.67);
+      });
+      this.parrySparksGeo = new THREE.BufferGeometry().setFromPoints(sparks);
+    }
+    makeDefenses(size) {
+      const colors = R.DEFENSE_COLOR;
+      const material = (color, options = {}) => ({ color: col(color), transparent: true, depthWrite: false, ...options });
+      const barrier = new THREE.Mesh(this.barrierGeo, new THREE.MeshBasicMaterial(material(colors.barrier, { wireframe: true })));
+      barrier.position.y = size * 0.52;
+      barrier.scale.set(size * 0.65, size * 0.70, size * 0.65);
+
+      const shield = new THREE.Group();
+      shield.scale.setScalar(size * 0.85);
+      const face = new THREE.Mesh(this.shieldGeo, new THREE.MeshBasicMaterial(material(colors.shield, { opacity: 0.44, side: THREE.DoubleSide })));
+      const rim = new THREE.LineLoop(this.shieldRimGeo, new THREE.LineBasicMaterial(material(colors.shield)));
+      shield.add(face, rim);
+
+      const parry = new THREE.Group();
+      parry.scale.setScalar(size);
+      const glow = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial(material(colors.parry, { side: THREE.DoubleSide })));
+      glow.position.y = 0.22;
+      glow.scale.setScalar(0.98);
+      const sparks = new THREE.Points(this.parrySparksGeo, new THREE.PointsMaterial(material(colors.parry, { size: 3, sizeAttenuation: false })));
+      parry.add(glow, sparks);
+      for (const effect of [barrier, shield, parry]) effect.visible = false;
+      return { barrier, shield, parry, glow, sparks };
     }
     makeUnits() {
       const party = this.B.units.filter(u => u.side === 'party'), foes = this.B.units.filter(u => u.side === 'enemy');
@@ -212,10 +252,9 @@
         sh.position.y = 0.02; sh.scale.setScalar(s / 1.75);
         const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0, depthWrite: false }));
         ring.position.y = 0.04; ring.scale.setScalar(s / 1.75);
-        const bubble = new THREE.Mesh(new THREE.SphereGeometry(s * 0.55, 16, 12), new THREE.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0, depthWrite: false }));
-        bubble.position.y = s * 0.5;
-        g.add(sh, ring, bubble, spr); this.scene.add(g);
-        this.units.set(u.uid, { u, g, spr, sh, ring, bubble, key, size: s, home: V3(x, 0, z), mode: '' });
+        const defenses = this.makeDefenses(s);
+        g.add(sh, ring, spr, defenses.barrier, defenses.shield, defenses.parry); this.scene.add(g);
+        this.units.set(u.uid, { u, g, spr, sh, ring, defenses, key, size: s, home: V3(x, 0, z), mode: '' });
       };
       party.forEach((u, i) => add(u, PARTY[i % 3]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
@@ -242,8 +281,10 @@
       const cx = (i.left + (W - i.right)) / 2, cy = (i.top + (H - i.bottom)) / 2;
       this.camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
       this.camera.updateProjectionMatrix();
-      // narrow screens: pull the field of view wider so both teams fit
-      this.fovBoost = W / H < 0.9 ? 1.45 : W / H < 1.3 ? 1.15 : 1;
+      // Leave room for both teams on portrait screens.
+      const aspect = W / H;
+      this.fovBoost = aspect < 0.9 ? 1.45 : aspect < 1.3 ? 1.15 : 1;
+      this.portraitPullback = Math.max(1, 0.76 / aspect);
     }
     pickAt(e) {
       const r = this.canvas.getBoundingClientRect();
@@ -253,158 +294,196 @@
       return hits.length ? hits[0].object.userData.uid : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
+    hoverUnit(uid, source = 'arena') { R.updateHoveredUnit(this, uid, source); }
+    inspectUnit(uid) {
+      this.inspectUid = uid && this.U(uid) ? uid : null;
+      this.inspectIndex = 0;
+      this.shots = this.shots.filter(s => s.name !== 'inspect');
+      if (!this.inspectUid) {
+        if (this.shot?.name === 'inspect') this.play(this.orbitShot());
+      } else this.play(this.inspectShot(this.inspectIndex++));
+    }
 
     // ------------------------------------------------------------ camera director
     U(uid) { return this.units.get(uid); }
     chest(uid) { const x = this.U(uid); return x ? x.g.position.clone().add(V3(0, x.size * 0.5, 0)) : V3(0, 1, 0); }
     teamCenter(side) { const l = [...this.units.values()].filter(x => x.u.side === side && !x.u.dead); if (!l.length) return V3(0, 0.8, 0); const c = V3(0, 0, 0); l.forEach(x => c.add(x.home)); return c.multiplyScalar(1 / l.length).add(V3(0, 0.8, 0)); }
-    /** Distance from a camera spot to the nearest fighter (bigger = clearer view). */
-    clearance(pos) { let m = Infinity; for (const x of this.units.values()) if (!x.u.dead) m = Math.min(m, pos.distanceTo(x.home.clone().setY(x.size * 0.5))); return m; }
-    /** Build the shot for each option and keep the one whose camera path stays clearest of fighters. */
-    best(options) {
-      let bestS = null, bv = -1;
-      for (const make of options) { const sh = make(); const v = Math.min(this.clearance(sh.fn(0, 0).pos), this.clearance(sh.fn(0.5, sh.dur / 2).pos), this.clearance(sh.fn(1, sh.dur).pos)); if (v > bv) { bv = v; bestS = sh; } }
-      return bestS;
-    }
-    /** Queue a shot. cut = hard cut (cinematic) instead of a smooth blend. */
+    /** Queue a shot and blend to it when its animation starts. */
     play(shot, at) { shot.t0 = at || performance.now(); this.shots.push(shot); this.shots.sort((a, b) => a.t0 - b.t0); }
-    orbitShot(dur = 8000) {
-      const a0 = this.orbitA; this.orbitA += 1.6 + Math.random();
-      const dir = Math.random() < 0.5 ? 1 : -1;
-      const r = 15 + Math.random() * 4, h = 5.5 + Math.random() * 4;
-      return { name: 'orbit', dur, fn: (k, t) => { const a = a0 + dir * t * 0.00017; return { pos: V3(Math.cos(a) * r, h + Math.sin(t * 0.0004) * 1.2, Math.sin(a) * r), look: V3(0, 0.5, 0), fov: 40 }; } };
+    orbitShot() {
+      const startAngle = this.orbitAngle;
+      return { name: 'orbit', dur: Infinity, startAngle, fn: (_, t) => {
+        const angle = startAngle + t * ORBIT_RATE;
+        return { pos: V3(Math.cos(angle) * 15.5, 6.8, Math.sin(angle) * 15.5), look: V3(0, 0.8, 0), fov: 42 };
+      } };
     }
-    focusShot(uid, dur = 3600) { return this.best([0, 1, 2, 3].map(() => () => this.focusShot1(uid, dur))); }
-    focusShot1(uid, dur) {
-      const x = this.U(uid); const c = this.chest(uid);
-      const foe = this.teamCenter(x.u.side === 'party' ? 'enemy' : 'party');
-      const front = Math.atan2(foe.z - c.z, foe.x - c.x);
-      const a0 = front + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6), sweep = (Math.random() < 0.5 ? -1 : 1) * 0.9;
-      const r = 5.2 + x.size * 1.2, h = 1.2 + Math.random() * 1.6;
-      return { name: 'focus', uid, dur, fn: k => { const a = a0 + sweep * ease(k); return { pos: V3(c.x + Math.cos(a) * r, c.y + h, c.z + Math.sin(a) * r), look: c.clone().add(V3(0, 0.15, 0)), fov: 38 }; } };
+    inspectShot(index) {
+      const target = this.chest(this.inspectUid);
+      const subject = this.U(this.inspectUid);
+      const others = [...this.units.values()].filter(x => x.u.uid !== this.inspectUid && !x.u.dead);
+      const opposite = others.find(x => x.u.side !== subject.u.side) || others[0];
+      const shoulder = opposite ? this.chest(opposite.u.uid) : target.clone().add(V3(-4, 0, 0));
+      const toward = target.clone().sub(shoulder).setY(0).normalize();
+      const across = V3(-toward.z, 0, toward.x);
+      const around = [0, 1.1, -0.95, 2.35, -2.1][index % 5];
+      const mode = index % 5;
+      return { name: 'inspect', dur: 5000, fn: (k, t) => {
+        if (mode === 0 || mode === 4) {
+          // Keep the observer on the edge of frame so the selection remains unobstructed.
+          const side = mode === 0 ? 1 : -1;
+          return { pos: shoulder.clone().addScaledVector(toward, -0.8).addScaledVector(across, side * 2.4).add(V3(0, 0.55, 0)), look: target, fov: 39, pullback: 1.08 };
+        }
+        const angle = Math.atan2(toward.z, toward.x) + around + (mode === 3 ? k * 0.42 : k * 0.12);
+        const radius = mode === 1 ? 5.4 : mode === 2 ? 11.5 : 7.6;
+        return { pos: target.clone().add(V3(Math.cos(angle) * radius, mode === 2 ? 4.6 : 2.2, Math.sin(angle) * radius)), look: target, fov: mode === 1 ? 34 : mode === 2 ? 46 : 39, pullback: 1.08 };
+      } };
     }
-    turnShot(uid, dur = 5200) { return this.best([1, -1].map(sd => () => this.turnShot1(uid, dur, sd))); }
-    turnShot1(uid, dur, side) {
-      const c = this.chest(uid), foe = this.teamCenter(this.U(uid).u.side === 'party' ? 'enemy' : 'party');
-      const d = foe.clone().sub(c).setY(0).normalize(), p = V3(-d.z, 0, d.x).multiplyScalar(side);
-      return { name: 'turn', uid, dur, cut: true, fn: k => ({ pos: c.clone().addScaledVector(d, -6.2 - k * 0.6).addScaledVector(p, 2.6 + k * 0.8).add(V3(0, 3.6, 0)), look: foe.clone().lerp(c, 0.4).add(V3(0, -0.3, 0)), fov: 44 }) };
+    behindShot(a, b, dur) {
+      const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize(), side = Math.random() < 0.5 ? -1 : 1;
+      const p = V3(-d.z, 0, d.x);
+      return { name: 'behind', dur, fn: k => ({
+        pos: A.clone().addScaledVector(d, -4.8 + k * 1.1).addScaledVector(p, side * 1.8).add(V3(0, 1.5, 0)),
+        look: A.clone().lerp(Bc, 0.7 + k * 0.15), fov: 40,
+      }) };
     }
-    attackShot(a, b, dur) { return this.best([1, -1].map(sd => () => this.attackShot1(a, b, dur, sd))); }
-    attackShot1(a, b, dur, side) {
-      const A = this.chest(a), Bc = this.chest(b), m = A.clone().lerp(Bc, 0.5);
-      const d = Bc.clone().sub(A).setY(0).normalize(), p = V3(-d.z, 0, d.x).multiplyScalar(side);
-      const dist = A.distanceTo(Bc) * 0.85 + 6;
-      return { name: 'attack', dur, cut: true, fn: k => ({ pos: m.clone().addScaledVector(p, dist - k * 1.2).addScaledVector(d, -0.8 + k * 1.4).add(V3(0, 1.6 + k * 0.4, 0)), look: m.clone().addScaledVector(d, k * 0.8), fov: 42 }) };
-    }
-    impactShot(a, b, dur = 900) { return this.best([[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sd, fr]) => () => this.impactShot1(a, b, dur, sd, fr))); }
-    impactShot1(a, b, dur, s, fr) {
-      const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize().multiplyScalar(fr), p = V3(-d.z, 0, d.x);
-      return { name: 'impact', dur, cut: true, fn: k => ({ pos: Bc.clone().addScaledVector(d, -4.6 + k * 0.5).addScaledVector(p, s * (2.6 + k * 0.4)).add(V3(0, 1.1, 0)), look: Bc.clone(), fov: 38 }) };
-    }
-    spinShot(uid, dur = 1500) {
-      const c = this.chest(uid), a0 = Math.random() * 6;
-      return { name: 'spin', uid, dur, cut: true, fn: k => { const a = a0 + ease(k) * Math.PI * 2; const r = 6 - k * 1.2; return { pos: V3(c.x + Math.cos(a) * r, c.y + 0.2 + k * 0.8, c.z + Math.sin(a) * r), look: c.clone().add(V3(0, 0.3, 0)), fov: 42 }; } };
-    }
-    pushShot(uid, dur = 1300) {
-      const c = this.chest(uid), a = Math.random() * 6;
-      return { name: 'push', uid, dur, cut: true, fn: k => { const r = 8 - k * 2; return { pos: V3(c.x + Math.cos(a) * r, c.y + 2.6 - k * 0.6, c.z + Math.sin(a) * r), look: c, fov: 40 }; } };
-    }
-    /** Pick the next idle shot: sweeping orbits alternate with close-ups on random fighters. */
-    idle(first) {
-      const alive = [...this.units.values()].filter(x => !x.u.dead);
-      this.idleN++;
-      const s = first || this.idleN % 2 || !alive.length ? this.orbitShot(first ? 5000 : 7000 + Math.random() * 3000) : this.focusShot(alive[Math.floor(Math.random() * alive.length)].u.uid);
-      s.cut = !first && Math.random() < 0.35; // mix of hard cuts and smooth sweeps
-      this.play(s);
+    projectileShot(a, b, travel) {
+      const A = this.chest(a), Bc = this.chest(b), d = Bc.clone().sub(A).setY(0).normalize(), p = V3(-d.z, 0, d.x);
+      if (p.z < 0) p.negate();
+      const dur = travel + 180;
+      return { name: 'projectile', dur, fn: (_, t) => {
+        const k = clamp(t / travel, 0, 1);
+        const orb = A.clone().lerp(Bc, k).add(V3(0, Math.sin(Math.PI * k) * 1.2, 0));
+        return { pos: orb.clone().addScaledVector(d, -2.2).addScaledVector(p, 2.4).add(V3(0, 1.1, 0)), look: orb.clone().addScaledVector(d, 1.8), fov: 48 };
+      } };
     }
     direct(now) {
-      // new turn → over-the-shoulder shot of the fighter whose turn it is (unless an action is playing)
-      const cur = this.B.current;
-      if (cur && cur !== this.lastActor && !this.B.over) {
-        this.lastActor = cur;
-        const idleNow = !this.shot || ['orbit', 'focus', 'turn'].includes(this.shot.name);
-        this.shots = this.shots.filter(s => s.name !== 'orbit' && s.name !== 'focus' && s.name !== 'turn');
-        // after any action shots that are still playing or queued
-        let at = now + 200;
-        if (!idleNow) at = Math.max(at, this.shot.t0 + this.shot.dur);
-        for (const s of this.shots) at = Math.max(at, s.t0 + s.dur);
-        this.play(this.turnShot(cur), at);
+      if (!this.shots.length && (!this.shot || now >= this.shot.t0 + this.shot.dur)) {
+        this.play(this.inspectUid ? this.inspectShot(this.inspectIndex++) : this.orbitShot(), now);
       }
-      // advance to the latest shot that has started
+      // Action shots interrupt the idle cycle and blend from the current view.
       while (this.shots.length && this.shots[0].t0 <= now) {
         const next = this.shots.shift();
-        if (!next.cut && this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, t0: now, dur: 900 };
+        if (this.shot?.name === 'orbit') {
+          this.orbitAngle = this.shot.startAngle + Math.max(0, now - this.shot.t0) * ORBIT_RATE;
+        }
+        if (this.shot) this.blendFrom = { pos: this.pose.pos.clone(), look: this.pose.look.clone(), fov: this.pose.fov, pullback: this.pose.pullback, t0: now, dur: next.name === 'orbit' ? 650 : 240 };
         else this.blendFrom = null;
         this.shot = next;
+        this.shotHistory.push(next.name); if (this.shotHistory.length > 12) this.shotHistory.shift();
       }
-      if (!this.shot || now > this.shot.t0 + this.shot.dur) { this.shot = null; if (!this.shots.length) this.idle(false); return this.direct2(now); }
       return this.direct2(now);
     }
     direct2(now) {
       if (!this.shot) return;
-      const sh = this.shot, t = now - sh.t0, k = clamp(t / sh.dur, 0, 1);
+      const sh = this.shot, elapsed = Math.max(0, now - sh.t0);
+      const t = sh.name === 'orbit' ? elapsed : Math.min(elapsed, sh.dur), k = Math.min(1, t / sh.dur);
       let p = sh.fn(k, t);
       if (this.blendFrom) {
         const bk = clamp((now - this.blendFrom.t0) / this.blendFrom.dur, 0, 1), e = ease(bk);
-        p = { pos: this.blendFrom.pos.clone().lerp(p.pos, e), look: this.blendFrom.look.clone().lerp(p.look, e), fov: lerp(this.blendFrom.fov, p.fov, e) };
+        p = this.sweepPose(this.blendFrom, p, e);
         if (bk >= 1) this.blendFrom = null;
       }
       this.pose = p;
     }
 
+    sweepPose(from, to, progress) {
+      // Sweep around the focus instead of cutting across the fighters on a large angle change.
+      const a = from.pos.clone().sub(from.look), b = to.pos.clone().sub(to.look);
+      const start = Math.atan2(a.z, a.x), end = Math.atan2(b.z, b.x);
+      const delta = Math.atan2(Math.sin(end - start), Math.cos(end - start));
+      const angle = start + delta * progress;
+      const radius = lerp(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), progress);
+      const look = from.look.clone().lerp(to.look, progress);
+      return {
+        pos: look.clone().add(V3(Math.cos(angle) * radius, lerp(a.y, b.y, progress), Math.sin(angle) * radius)),
+        look, fov: lerp(from.fov, to.fov, progress), pullback: lerp(from.pullback || this.portraitPullback, to.pullback || this.portraitPullback, progress),
+      };
+    }
+
     // ------------------------------------------------------------ battle events → animation, camera, sound
+    setSpeed(speed) { this.speed = speed || 1; }
+    remainingActionMs() { return Math.max(0, this.busyUntil - performance.now()); }
+    attackDuration(actor, type) {
+      const spd = clamp((actor && actor.u.spd) || 50, 10, 100);
+      const traitPace = clamp(1.28 - (spd - 10) * 0.004, 0.9, 1.28);
+      return Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[type] * traitPace / Math.sqrt(this.speed));
+    }
     consume() {
       const B = this.B, now = performance.now();
       let impactAt = now;
+      let announced = false;
+      const outcomes = new Map();
+      for (const e of B.events) {
+        if (!outcomes.has(e.uid)) outcomes.set(e.uid, new Set());
+        outcomes.get(e.uid).add(e.kind);
+      }
       for (const a of B.anims.splice(0)) {
         const A = this.U(a.actor), T = a.target ? this.U(a.target) : null;
         if (!A) continue;
-        if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
+        const hold = R.attackNameHold(a), windup = now + hold;
+        announced ||= !!hold;
+        const cue = a.name === 'Substitution' ? impactAt : now;
+        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
+        if (a.type === 'trait') {
+          this.addFx({ kind: 'ring', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 900, color: '#c48bff' });
+          this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 850, size: 1.2 });
+          this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
+        } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
           const melee = MELEE.includes(a.element), big = a.type === 'ultimate';
-          const lead = big ? 650 : 0; // ultimates open with a spin around the attacker
-          const dur = big ? 700 : 520;
-          const start = now + lead;
+          const result = outcomes.get(a.target) || new Set();
+          const crit = result.has('crit'), miss = result.has('miss');
+          const defended = ['immune', 'barrier', 'shield', 'repel'].find(kind => result.has(kind));
+          const resisted = result.has('resist');
+          const lead = big ? 480 : 320;
+          const dur = this.attackDuration(A, a.type);
+          const start = windup + lead;
           this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target });
-          const hit = start + (melee ? dur * 0.5 : dur * 0.72);
+          const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
-          if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: start + dur * 0.15, dur: dur * 0.57, size: big ? 1.4 : 0.9 });
-          this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 450, size: big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
-          if (a.type !== 'basic') this.addFx({ kind: 'ring', at: a.target, t0: hit, dur: 520, color: (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff' });
-          if (big) { this.addFx({ kind: 'flash', t0: hit, dur: 180 }); this.play(this.spinShot(a.actor, lead), now); }
-          this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 300 });
-          this.play(this.attackShot(a.actor, a.target, hit - start + 60), start);
-          this.play(this.impactShot(a.actor, a.target, big ? 900 : 700), hit);
-          this.shakeAt = a.type === 'basic' ? null : hit;
-          sfx(melee ? 'swing' : 'cast', lead);
+          const projStart = start + dur * 0.18;
+          if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
+          if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
+          if (!miss && !defended && a.type !== 'basic') this.addFx({ kind: 'ring', at: a.target, t0: hit, dur: 620, color: (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff' });
+          if (crit) this.addFx({ kind: 'flash', t0: hit, dur: 150 });
+          if (miss) { this.motion.set(a.target, { kind: 'dodge', t0: hit - 100, dur: 520 }); this.addFx({ kind: 'rise', key: 'fx_dizzy', at: a.target, t0: hit, dur: 450, size: 1 }); }
+          else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
+          else this.motion.set(a.target, { kind: resisted ? 'resist' : 'hit', t0: hit, dur: resisted ? 480 : 380 });
+          if (R.cameraHit(B, a.target, T.u.maxHp) && now >= (this.nextCameraHit || 0)) {
+            this.nextCameraHit = hit + 6500;
+            const shot = melee ? this.behindShot(a.actor, a.target, hit - start + 450) : this.projectileShot(a.actor, a.target, hit - projStart);
+            this.play(shot, melee ? start : projStart);
+          }
+          this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
+          sfx(melee ? 'swing' : 'cast', hold + lead);
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
           this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
           if (!self && T) this.motion.set(a.target, { kind: 'hit', t0: now + 260, dur: 240 });
           impactAt = Math.max(impactAt, now + 260);
-          this.play(this.focusShot(a.target && !self ? a.target : a.actor, 1300), now);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 700, color: '#c48bff' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 700, size: 1.2 });
           if (T && a.side === 'enemy') {
-            const hit = now + 480; impactAt = Math.max(impactAt, hit);
-            this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: now + 160, dur: 320, size: 1.2 });
+            const hit = windup + 480; impactAt = Math.max(impactAt, hit);
+            this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
             this.addFx({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: a.target, t0: hit, dur: 420, size: 1.6 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
-            this.play(this.attackShot(a.actor, a.target, 520), now); this.play(this.impactShot(a.actor, a.target, 700), hit);
-          } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); this.play(this.focusShot(a.actor, 1200), now); }
+            this.busyUntil = Math.max(this.busyUntil, hit + 700);
+          } else { this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target || a.actor, t0: now + 200, dur: 800, size: 1.3 }); }
           sfx('summon');
         } else if (a.type === 'block') {
-          this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 }); this.play(this.pushShot(a.actor, 1100), now); sfx('block');
+          this.motion.set(a.actor, { kind: 'guard', t0: now, dur: 850 });
+          this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 }); sfx('block');
         } else if (a.type === 'blitz') {
           this.motion.set(a.actor, { kind: 'shake', t0: now, dur: 450 });
-          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); this.play(this.focusShot(a.actor, 1200), now); sfx('blitz');
+          this.addFx({ kind: 'burst', key: 'fx_RECKLESS', at: a.actor, t0: now, dur: 550, size: 2 }); sfx('blitz');
         } else if (a.type === 'resolve') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 1000, color: '#ffd36b' });
           this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 900, size: 1.4 });
-          this.play(this.spinShot(a.actor, 1700), now); sfx('resolve');
+          sfx('resolve');
         } else if (a.type === 'focus') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
@@ -412,7 +491,6 @@
         } else if (a.type === 'ko') {
           this.motion.set(a.actor, { kind: 'ko', t0: impactAt, dur: 700 });
           this.addFx({ kind: 'rise', key: 'ui_skull', at: a.actor, t0: impactAt, dur: 1000, size: 1 });
-          this.play(this.pushShot(a.actor, 1300), impactAt + 150);
           sfx('ko', impactAt - now + 120);
         }
       }
@@ -421,14 +499,19 @@
         if (!this.U(e.uid)) continue;
         const n = stack.get(e.uid) || 0; stack.set(e.uid, n + 1);
         const heal = e.kind === 'heal';
-        const label = e.amount === 0 ? ({ miss: 'MISS', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
+        const label = e.amount === 0 ? ({ miss: 'DODGE', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL', resist: 'RESIST' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
         const color = heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#dddddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
         this.pops.push({ uid: e.uid, text: label, color, big: e.kind === 'crit', n, t0: impactAt + n * 110, dur: 1200 });
-        const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
+        const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel', 'resist'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
         if (s && (!snd || s === 'crit')) snd = s;
         if (e.kind === 'crit') this.shakeAt = impactAt;
       }
       if (snd) sfx(snd, impactAt - now);
+      if (announced) {
+        this.beforeImpact = this.vitals; this.revealAt = impactAt;
+      }
+      this.vitals = R.battleVitals(B);
+      return announced ? impactAt : null;
     }
     addFx(f) {
       if (f.kind === 'flash') { this.fx.push(f); return; }
@@ -455,7 +538,7 @@
       this.direct(now);
       // camera pose + shake
       const cam = this.camera, p = this.pose;
-      cam.position.copy(p.pos);
+      cam.position.copy(p.pos).lerp(p.look, 1 - (p.pullback || this.portraitPullback));
       if (this.shakeAt && now >= this.shakeAt && now < this.shakeAt + 320) { const a = 0.12 * (1 - (now - this.shakeAt) / 320); cam.position.add(V3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a)); }
       cam.fov = p.fov * (this.fovBoost || 1); cam.updateProjectionMatrix();
       cam.lookAt(p.look);
@@ -484,7 +567,9 @@
     }
     updateUnit(x, now, t) {
       const u = x.u, m = this.motion.get(u.uid);
-      let off = V3(0, 0, 0), flash = false, alpha = u.dead ? 0 : 1, lift = 0;
+      const protection = R.shownVitals(this, u, now);
+      const { dead } = protection;
+      let off = V3(0, 0, 0), flash = false, alpha = dead ? 0 : 1, lift = 0;
       if (m && now >= m.t0) {
         const k = Math.min(1, (now - m.t0) / m.dur);
         if (k >= 1 && m.kind !== 'ko') this.motion.delete(u.uid);
@@ -492,10 +577,13 @@
         if (m.kind === 'dash' && tgt) { const p = Math.sin(Math.PI * k); const dir = tgt.clone().sub(x.home); const len = dir.length(); dir.normalize(); off = dir.multiplyScalar(Math.max(0, len - 1.1) * p * 0.92); lift = p * 0.5; }
         else if (m.kind === 'cast' && tgt) { const dir = tgt.clone().sub(x.home).normalize(); off = dir.multiplyScalar(0.3 * Math.sin(Math.PI * k)); lift = 0.18 * Math.sin(Math.PI * k); }
         else if (m.kind === 'hit') { const away = x.home.clone().sub(this.teamCenter(u.side === 'party' ? 'enemy' : 'party')).setY(0).normalize(); off = away.multiplyScalar(0.35 * Math.sin(Math.PI * k)); off.x += (Math.random() - 0.5) * 0.06; flash = k < 0.45; }
+        else if (m.kind === 'dodge') { const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party'); const d = foe.clone().sub(x.home).setY(0).normalize(); off = V3(-d.z, 0, d.x).multiplyScalar(1.2 * Math.sin(Math.PI * k)); lift = 0.22 * Math.sin(Math.PI * k); }
+        else if (m.kind === 'guard') { const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party'); off = foe.clone().sub(x.home).setY(0).normalize().multiplyScalar(-0.16 * Math.sin(Math.PI * k)); lift = 0.12 * Math.sin(Math.PI * k); }
+        else if (m.kind === 'resist') { off = V3(0, 0, 0.12 * Math.sin(Math.PI * k)); flash = k < 0.2; }
         else if (m.kind === 'shake') off = V3((Math.random() - 0.5) * 0.15, 0, (Math.random() - 0.5) * 0.15);
         else if (m.kind === 'ko') { alpha = 1 - k; lift = -k * 0.3; flash = k < 0.2; }
       }
-      const bob = u.dead ? 0 : Math.sin(t / 380 + u.uid.length) * 0.03;
+      const bob = dead ? 0 : Math.sin(t / 380 + u.uid.length) * 0.03;
       x.g.position.set(x.home.x + off.x, lift + bob, x.home.z + off.z);
       x.g.visible = alpha > 0.01;
       x.sh.position.y = 0.02 - lift - bob; x.sh.material.opacity = clamp(1 - lift, 0.3, 1) * alpha;
@@ -507,12 +595,30 @@
       if (mode !== x.mode) { x.spr.material.map = spriteTex(x.key, mode); x.mode = mode; }
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));
       const crowd = this.shot && this.shot.uid === u.uid ? 1 : clamp((camD - 2.2) / 2.2, 0.12, 1);
-      x.spr.material.opacity = alpha * (u.dead ? 0.5 : 1) * crowd;
+      x.spr.material.opacity = alpha * (dead ? 0.5 : 1) * crowd;
       // selection rings: gold = current turn, cyan pulse = valid target
       const cur = this.B.current === u.uid && !this.B.over, tg = this.targetable.has(u.uid);
       x.ring.material.color.set(tg ? 0x3be8ff : 0xffcf4a);
       x.ring.material.opacity = tg ? 0.55 + 0.45 * Math.sin(now / 120) : cur ? 0.7 + 0.3 * Math.sin(now / 160) : 0;
-      x.bubble.material.opacity = u.dead ? 0 : (u.barrier > 0 ? 0.18 : 0) + (u.blocking ? 0.14 : 0);
+      const { barrier, shield, parry, glow, sparks } = x.defenses;
+      barrier.visible = !dead && protection.barrier > 0;
+      shield.visible = !dead && protection.shield > 0;
+      parry.visible = !dead && protection.parry > 0;
+      if (barrier.visible) {
+        barrier.rotation.y = t / 2700;
+        barrier.material.opacity = 0.48 + Math.sin(t / 350) * 0.1;
+      }
+      if (shield.visible) {
+        const forward = foe.clone().sub(x.g.position).setY(0).normalize();
+        shield.position.copy(forward).multiplyScalar(x.size * 0.58).setY(x.size * 0.52);
+        shield.rotation.y = Math.atan2(forward.x, forward.z);
+      }
+      if (parry.visible) {
+        const pulse = 0.5 + Math.sin(t / 230) * 0.23;
+        glow.material.opacity = 0.62 + pulse * 0.35;
+        sparks.material.opacity = 0.58 + pulse * 0.42;
+        sparks.rotation.y = t / 510;
+      }
     }
     updateFx(f, now) {
       if (f.kind === 'flash') return;
@@ -543,7 +649,7 @@
       const toScreen = v => { const p = v.clone().project(this.camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
       g.textAlign = 'center';
       for (const x of this.units.values()) {
-        const u = x.u; if (u.dead || !x.g.visible) continue;
+        const u = x.u, vitals = R.shownVitals(this, u, now); if (vitals.dead || !x.g.visible) continue;
         const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.05, 0)));
         if (z > 1 || sx < -50 || sx > W + 50) continue;
         const bw = (u.isBoss ? 64 : 46) * d, bh = 4 * d;
@@ -551,7 +657,7 @@
         g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(u.name, sx, sy - 9 * d);
         g.fillStyle = u.side === 'party' ? '#ffffff' : '#ffc6d6'; g.fillText(u.name, sx, sy - 9 * d);
         g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(sx - bw / 2 - d, sy - 6 * d, bw + 2 * d, bh + 4 * d);
-        const hp = clamp(u.hp / u.maxHp, 0, 1);
+        const hp = clamp(vitals.hp / vitals.maxHp, 0, 1);
         g.fillStyle = hp < 0.3 ? '#ff4d4d' : '#38d47a'; g.fillRect(sx - bw / 2, sy - 5 * d, bw * hp, bh);
         g.fillStyle = '#3d9bff'; g.fillRect(sx - bw / 2, sy - 5 * d + bh + d, bw * clamp(u.stamina / 100, 0, 1), d * 1.5);
         const icons = (u.stunned ? '💫' : '') + (u.rest > 0 ? '💤' : '') + (u.burn > 0 ? '🔥' : '') + (u.poison > 0 ? '🧪' : '') + (u.rot > 0 ? '🩻' : '') + (u.frozen ? '❄️' : '');
@@ -571,15 +677,30 @@
         g.fillStyle = p.color; g.fillText(p.text, xx, y);
         g.globalAlpha = 1;
       }
+      this.callouts = this.callouts.filter(c => now < c.t0 + c.dur);
+      for (const c of this.callouts) {
+        if (now < c.t0) continue;
+        const x = this.U(c.uid); if (!x || !x.g.visible) continue;
+        const [sx, sy, z] = toScreen(x.g.position.clone().add(V3(0, x.size + 0.75, 0)));
+        if (z > 1 || sx < -80 || sx > W + 80) continue;
+        const k = (now - c.t0) / c.dur, alpha = Math.min(1, k * 5, (1 - k) * 4);
+        const label = c.text.length > 28 ? c.text.slice(0, 27) + '…' : c.text;
+        const y = sy - (c.trait ? 63 : 38) * d - Math.sin(Math.PI * k) * 8 * d;
+        g.globalAlpha = alpha;
+        g.font = `900 ${Math.round((c.trait ? 16 : 18) * d)}px Inter, system-ui, sans-serif`;
+        g.lineWidth = 5 * d; g.strokeStyle = 'rgba(0,0,0,.9)'; g.strokeText(label, sx, y);
+        g.fillStyle = c.trait ? '#dcb3ff' : '#fff2a6'; g.fillText(label, sx, y);
+        g.globalAlpha = 1;
+      }
       for (const f of this.fx) if (f.kind === 'flash' && now >= f.t0) { g.fillStyle = `rgba(255,255,255,${0.45 * (1 - (now - f.t0) / f.dur)})`; g.fillRect(0, 0, W, H); }
       // letterbox bars during cinematic close-ups
-      const cine = this.shot && ['spin', 'attack', 'impact'].includes(this.shot.name);
+      const cine = this.shot && ['behind', 'projectile', 'defender-pov', 'attacker-pov'].includes(this.shot.name);
       this.bars = lerp(this.bars || 0, cine ? 1 : 0, 0.12);
       if (this.bars > 0.01) { const bh = H * 0.06 * this.bars; g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
     }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
-      this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move);
+      this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
       this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
       this.renderer.dispose();

@@ -21,8 +21,8 @@
     'League Of Legends': {
       name: 'Turret Shot · Pentakill',
       desc: 'On Focus, a turret shot hits a foe. On Resolve, Pentakill deals heavy damage scaled by focus count.',
-      focus(B, u, H) { const t = pick(H.foesOf(B, u)); if (!t) return; const d = Math.round((20 * u.tier + B.round * 6) * lvlScale(u)); H.dealRaw(B, u, t, d, 'turret'); H.log(B, `🏰 Turret Shot hits ${t.name} for ${H.fmt(d)}.`, 'eff'); },
-      resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; const d = Math.round(40 * u.tier * Math.max(1, u.focusCount) * lvlScale(u)); H.dealRaw(B, u, t, d, 'crit'); H.log(B, `🏆 PENTAKILL! ${t.name} takes ${H.fmt(d)}.`, 'crit'); },
+      focus(B, u, H) { const t = pick(H.foesOf(B, u)); if (!t) return; const d = H.dealRaw(B, u, t, (20 * u.tier + B.round * 6) * lvlScale(u), 'turret'); H.log(B, d ? `🏰 Turret Shot hits ${t.name} for ${H.fmt(d)}.` : `🏰 ${t.name} dodges Turret Shot.`, 'eff'); },
+      resolve(B, u, H) { const t = H.foesOf(B, u)[0]; if (!t) return; const d = H.dealRaw(B, u, t, 40 * u.tier * Math.max(1, u.focusCount) * lvlScale(u), 'crit'); H.log(B, d ? `🏆 PENTAKILL! ${t.name} takes ${H.fmt(d)}.` : `🏆 ${t.name} dodges Pentakill.`, d ? 'crit' : 'eff'); },
     },
     'Pokemon': {
       name: 'Evolution · Mega · Gigantamax',
@@ -43,9 +43,13 @@
     },
     'Naruto': {
       name: 'Substitution · Hashirama Cells · Chakra Control',
-      desc: 'After focusing, the next hit is replaced by a log (stored as Hashirama Cells, which heal on Resolve). Attacks made above 100 ST deal 60% more damage.',
-      focus(B, u) { u.tr.sub = true; },
-      dmgIn(B, u, H, x) { if (u.tr.sub && x.dmg > 0) { u.tr.sub = false; u.tr.cells = (u.tr.cells || 0) + x.dmg; H.log(B, `🪵 Substitution! ${u.name} dodges with a log.`, 'prot'); return 0; } return x.dmg; },
+      desc: 'At 0 ST, incoming hits are replaced by a log. Avoided damage is stored as Hashirama Cells, which heal on Resolve. Attacks made above 100 ST deal 60% more damage.',
+      substitute(B, u, H, damage) {
+        if (u.stamina !== 0) return false;
+        u.tr.cells = (u.tr.cells || 0) + damage;
+        H.log(B, `🪵 Substitution! ${u.name} dodges with a log.`, 'prot');
+        return true;
+      },
       dmgOut(B, u, H, x) { return x.staminaBefore > 100 ? x.dmg * 1.6 : x.dmg; },
       resolve(B, u, H) { if (u.tr.cells) { const h = H.heal(B, u, u.tr.cells); H.log(B, `🌳 Hashirama Cells restore ${H.fmt(h)} HP.`, 'heal'); u.tr.cells = 0; } },
     },
@@ -131,9 +135,9 @@
     },
     'Persona': {
       name: 'Summon Persona · Summon Blitz',
-      desc: 'Your summon also strikes with your Basic attack. Blitzing calls your summon for free.',
+      desc: 'Your summon also strikes with your Basic attack. Once your summon is unlocked, Blitz calls it for free.',
       summon(B, u, H, x) { if (x.t && u.moves.basic && !x.t.dead) H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap); },
-      blitz(B, u, H) { if (u.summon) { H.log(B, `🎭 Summon Blitz!`, 'eff'); H.summon(B, u, H.foesOf(B, u)[0], true); } },
+      blitz(B, u, H) { if (u.summon && H.summonUnlocked(u)) { H.log(B, `🎭 Summon Blitz!`, 'eff'); H.summon(B, u, H.foesOf(B, u)[0], true); } },
     },
     'YuYu Hakusho': {
       name: 'Energy Resolved · Meditation',
@@ -247,7 +251,12 @@
   function run(B, hook, u, x, H) {
     let out = x;
     const T = TRAITS[u.universe];
-    if (T && typeof T[hook] === 'function') { const r = T[hook](B, u, H, out); if (hook === 'dmgIn' || hook === 'dmgOut' || hook === 'attackAp') out = r; else if (r !== undefined) out = r; }
+    if (T && typeof T[hook] === 'function') {
+      const before = B.log.length;
+      const r = T[hook](B, u, H, out);
+      if (B.log.length > before) H.trait(B, u, hook === 'substitute' ? 'Substitution' : T.name);
+      if (hook === 'dmgIn' || hook === 'dmgOut' || hook === 'attackAp') out = r; else if (r !== undefined) out = r;
+    }
     if (hook === 'turnStart' && u.title) {
       for (const [ab, p] of u.title.a) if (TITLE_FX[ab]) TITLE_FX[ab](B, u, p || 10, H);
       if (titleHas(u, 'DIVINITY') && u.hp < u.maxHp * 0.3) H.heal(B, u, u.maxHp * 0.05);

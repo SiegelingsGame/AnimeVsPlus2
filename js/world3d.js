@@ -1,5 +1,5 @@
 /* ANIME VS+ Adventure — 3D town renderer (HD-2D style), three.js r149.
- * Draws the explorer's current town in real 3D: pixel-textured ground (cobblestone plazas, grass), timber-frame
+ * Draws the explorer's current area in real 3D: pixel-textured ground (cobblestone plazas, grass), timber-frame
  * buildings with pitched roofs and glowing windows, chunky 3D trees, lamp posts that are real point lights, a
  * fountain, and pixel-art characters/props as upright cut-outs that cast real shadows. A golden-hour sun casts
  * long shadows; a post pass adds tilt-shift depth of field, glow, warm grading and a vignette. The scene renders
@@ -14,10 +14,18 @@
   const K = W.K;
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = THREE.MathUtils.lerp, smooth = THREE.MathUtils.smoothstep;
+  const angleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
   const col = c => new THREE.Color(c);
   function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
   const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const PX = 16; // texture pixels per tile
+  const CHUNK = 16;
+  const HEADING = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
+  const CARDINAL = ['up', 'right', 'down', 'left'];
+  const FLAT_PITCH = Math.PI * 0.3;
+  const FLAT_HANDOFF_MS = 125;
+  const FLAT_REVEAL_START = 0.64;
 
   // ------------------------------------------------------------------ look per biome (golden hour, frosty afternoon, neon night...)
   const LOOK = {
@@ -34,6 +42,7 @@
     rift: { grass: ['#3d3a7a', '#35326e', '#4a468f', '#2f2c63'], stone: ['#d8daf5', '#c8cbec', '#e6e8ff', '#b8bce0'], mortar: '#6a62b0', dirt: ['#5a56a0', '#4e4a92', '#6662ae'],
       sky: '#1a1648', fog: '#2a2460', sun: '#c9b6ff', sunI: 0.6, hemiS: '#9a8aff', hemiG: '#1a1640', hemiI: 0.65, lampI: 1.8, leaf: ['#5a8fd0', '#6a9fe0', '#4a7fc0', '#7ab0f0'], trunk: '#2a2660', grade: [0.98, 0.98, 1.1], night: 0.7 },
   };
+  LOOK.cave = { ...LOOK.abyss, grass: ['#56505c', '#494550', '#655b68', '#3d3945'], sky: '#160e21', fog: '#241a32' };
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
@@ -48,6 +57,7 @@
     if (sprCache.has(k)) return sprCache.get(k);
     const c = document.createElement('canvas'); c.width = c.height = 16;
     const t = nearest(new THREE.CanvasTexture(c));
+    t.isSharedSprite = true;
     const draw = () => { const f = META.frames[key]; if (!f) return; const g = c.getContext('2d'); if (flip) { g.translate(16, 0); g.scale(-1, 1); } g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); t.needsUpdate = true; };
     if (sheetReady) draw(); else waiters.push(draw);
     sprCache.set(k, t); return t;
@@ -165,11 +175,11 @@
     constructor(ex) {
       this.ex = ex; this.active = false;
       this.canvas = document.createElement('canvas'); this.canvas.className = 'x3d';
-      ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
-      this.canvas.addEventListener('click', e => ex.onClick(e));
       this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+      ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
+      this.bindLook();
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-      this.camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
+      this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
       this.postScene = new THREE.Scene(); this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -178,7 +188,43 @@
       this.resize();
     }
     static supported() { return supported(); }
-    static handles(m) { return m && m.kind === 'town'; }
+    static handles(m) { return m && ['town', 'world', 'cave', 'interior'].includes(m.kind); }
+
+    resetFirstAim() { this.firstAim = null; }
+    firstHeading() { return this.camPos ? this.firstYaw : HEADING[this.ex.p.dir]; }
+    firstFacing() {
+      const cardinal = Math.round(this.firstHeading() / (Math.PI / 2));
+      return CARDINAL[((cardinal % 4) + 4) % 4];
+    }
+    firstMovement(right, back) {
+      const yaw = this.firstHeading(), sin = Math.sin(yaw), cos = Math.cos(yaw);
+      return [right * cos - back * sin, right * sin + back * cos];
+    }
+    bindLook() {
+      const canvas = this.canvas, ex = this.ex;
+      let drag = null, suppressClick = false;
+      canvas.addEventListener('pointerdown', e => {
+        suppressClick = false;
+        if (e.button !== 0 || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (drag?.id !== e.pointerId || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        if (!drag.moved) canvas.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: true };
+        suppressClick = true;
+        const aim = this.firstAim || { yaw: this.firstYaw ?? HEADING[ex.p.dir], pitch: -0.14 };
+        this.firstAim = { yaw: aim.yaw + dx * 0.006, pitch: clamp(aim.pitch - dy * 0.006, -1.1, 0.85) };
+        const cardinal = Math.round(this.firstAim.yaw / (Math.PI / 2));
+        ex.p.dir = CARDINAL[((cardinal % 4) + 4) % 4];
+      });
+      const end = () => { drag = null; };
+      canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
+      canvas.addEventListener('pointerleave', () => { if (!drag?.moved) end(); });
+      canvas.addEventListener('click', e => { if (!suppressClick) ex.onClick(e); suppressClick = false; });
+    }
 
     resize() {
       const host = this.ex.canvas.parentNode; if (!host) return;
@@ -190,27 +236,29 @@
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
       this.camera.aspect = w / h;
       // narrow (portrait) screens: wider lens so the street still reads
-      this.camera.fov = w / h < 0.8 ? 46 : w / h < 1.2 ? 38 : 30;
+      this.camera.fov = this.viewFov(this.ex.viewMode);
       this.camera.updateProjectionMatrix();
     }
     hide() { this.active = false; this.canvas.style.display = 'none'; }
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.mapId = m.id; this.build(m); this.camPos = null;
+      this.build(m); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
     }
 
     // ------------------------------------------------------------ scene
     build(m) {
       if (this.scene) this.dispose();
-      const biome = m.biomeAt ? m.biomeAt(0, 0) : 'outskirts';
+      const biome = m.biomeAt(this.ex.p.x, this.ex.p.y);
       const L = this.L = LOOK[biome] || LOOK.outskirts;
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
+      this.warningRings = [];
       S.background = col(L.sky); S.fog = new THREE.Fog(col(L.fog), 26, 60);
       this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
       // lights: low warm sun from the back-left → long shadows toward the camera
-      S.add(new THREE.HemisphereLight(col(L.hemiS), col(L.hemiG), L.hemiI));
+      this.hemi = new THREE.HemisphereLight(col(L.hemiS), col(L.hemiG), L.hemiI);
+      S.add(this.hemi);
       const sun = this.sun = new THREE.DirectionalLight(col(L.sun), L.sunI);
       sun.castShadow = true; const mobile = Math.min(root.innerWidth, root.innerHeight) < 600;
       sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
@@ -218,6 +266,13 @@
       sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
       S.add(sun, sun.target);
       this.sunOff = V3(-9, 13, -7);
+      this.lightBiome = biome;
+      this.adventure = m.kind !== 'town';
+      this.ladders = m.ladders.map(l => ({ l, mesh: this.makeLadder(l) }));
+      if (this.adventure) {
+        S.fog.near = 16; S.fog.far = 38; S.fog.color.copy(S.background);
+        this.buildAdventure(m); return;
+      }
       const rnd = rng(hash(m.id));
       // ---- ground
       const tilesOf = kind => { const out = []; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (W.get(m, x, y) === kind) out.push([x, y]); return out; };
@@ -235,7 +290,17 @@
       };
       const plaza = tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
       // each 2x2-pixel-tile texture is UV-scaled to one tile: use half of it per tile for 16px density
-      const half = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.5, 0.5); return t; };
+      const half = t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(0.5, 0.5);
+        // The offset camera views the floor at a shallow angle. Mipmaps and
+        // anisotropic sampling stop distant texels from aliasing into stripes.
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true;
+        t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+        t.needsUpdate = true;
+        return t;
+      };
       const cob = [0, 1, 2, 3].map(i => half(cobbleTex(L, 11 + i)));
       const gr = [0, 1, 2].map(i => half(grassTex(L, 31 + i)));
       groundSet(plaza, cob); groundSet(grass, gr);
@@ -261,13 +326,15 @@
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
         this.addCutout(o.key, o.x + 0.5, o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
-      // a forest ring beyond the map edge so the town never ends in a void (gap for the south road)
+      // Forest beyond the map edge, with an opening for the exit road.
       for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
-        if (y >= m.h && x >= 14 && x <= 17) continue;
+        if ((m.exitNorth ? y < 0 : y >= m.h) && x >= 14 && x <= 17) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
-      const road = []; for (let y = m.h; y < m.h + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      const road = [];
+      const roadStart = m.exitNorth ? -8 : m.h;
+      for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
       groundSet(road, cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
@@ -280,6 +347,199 @@
       pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
       this.motes = new THREE.Points(pg, new THREE.PointsMaterial({ color: col(L.night > 0.5 ? '#ffe08a' : '#fff0c8'), size: 0.06, transparent: true, opacity: 0.75, depthWrite: false }));
       S.add(this.motes);
+    }
+
+    buildAdventure(m) {
+      this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
+      this.motes = null; this.treeData = null;
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set();
+      this.terrainMaterials = new Map(); this.propMaterials = new Map();
+      this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
+      this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
+      this.floorProp = new THREE.PlaneGeometry(1, 1); this.floorProp.rotateX(-Math.PI / 2);
+      const index = (object, type) => {
+        const key = W.key(Math.floor(object.x / CHUNK), Math.floor(object.y / CHUNK));
+        if (!this.chunkIndex.has(key)) this.chunkIndex.set(key, { props: [], buildings: [] });
+        this.chunkIndex.get(key)[type].push(object);
+      };
+      for (const o of this.ex.objs) index(o, 'props');
+      for (const b of m.buildings) index(b, 'buildings');
+      if (m.kind === 'cave' || m.kind === 'interior') {
+        this.explorationLight = new THREE.PointLight(0xffcc89, m.kind === 'cave' ? 1.8 : 0.65, 12, 1.5);
+        this.scene.add(this.explorationLight);
+        if (m.kind === 'cave' && !m.outdoor) for (const o of m.objs) {
+          if (!o.light) continue;
+          const light = new THREE.PointLight(o.light, 2.4, 7, 1.4);
+          light.position.set(o.x + 0.5, 1.4, o.y + 0.5);
+          this.scene.add(light);
+        }
+        if (m.kind === 'interior') {
+          this.scene.background.set('#17101e'); this.scene.fog.color.copy(this.scene.background);
+          this.sun.intensity = 0.55; this.hemi.intensity = 0.7;
+        }
+      }
+    }
+
+    terrainTop(m, x, y, kind = W.get(m, x, y)) {
+      if (kind === K.CLIFF) return 0.72 + 0.85 * (m.height[W.idx(m, x, y)] || 2);
+      if (kind === K.WALL) return y < 2 ? 3 : 2.25;
+      if (kind === K.WATER) return -0.14;
+      return 0;
+    }
+    makeLadder(l) {
+      const group = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#976343' });
+      const dark = new THREE.MeshLambertMaterial({ color: '#181022' });
+      const rung = new THREE.MeshLambertMaterial({ color: '#d9a46e' });
+      const box = (w, h, d, x, y, z, material) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(x, y, z); mesh.receiveShadow = true; group.add(mesh);
+      };
+      box(0.72, 0.045, 0.76, 0, 0.018, 0, wood);
+      box(0.56, 0.048, 0.62, 0, 0.025, 0, dark);
+      for (const side of [-1, 1]) box(0.07, 0.09, 0.66, side * 0.21, 0.055, 0, wood);
+      for (let z = -0.23; z <= 0.24; z += 0.15) box(0.4, 0.04, 0.045, 0, 0.065, z, rung);
+      const high = l.climb === 'up' ? 1.35 : 0.26;
+      for (const side of [-1, 1]) box(0.07, high, 0.07, side * 0.21, high * 0.5, 0.29, wood);
+      for (let y = 0.22; y < high; y += 0.23) box(0.4, 0.05, 0.045, 0, y, 0.29, rung);
+      group.position.set(l.x + 0.5, 0, l.y + 0.5);
+      this.scene.add(group);
+      return group;
+    }
+
+    terrainMaterial(m, biome, kind) {
+      const key = `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
+      if (!this.terrainMaterials.has(key)) {
+        const floors = { wood: ['#926342', '#a37350', '#ad7d55', '#815638'], tatami: ['#bc9e68', '#b09561', '#c9ac75', '#a48655'] };
+        let palette = L.grass;
+        if (kind === K.WATER) palette = biome === 'ember' ? ['#d64c22', '#e56128', '#ff8e3c', '#a83418'] : ['#315c84', '#366b95', '#5a98b8', '#234a74'];
+        else if (kind === K.FLOOR || kind === K.BRIDGE) palette = floors[kind === K.BRIDGE ? 'wood' : m.floorStyle] || L.stone;
+        else if (kind === K.ROAD) palette = [...L.dirt, L.dirt[0]];
+        else if ([K.PLAZA, K.CLIFF, K.WALL, K.BLDG].includes(kind)) palette = L.stone;
+        else if (kind === K.GATE) palette = ['#9972ad', '#b18bc0', '#c5a2d4', '#77578d'];
+        this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: grassTex({ grass: palette }, hash(key)) }));
+      }
+      return this.terrainMaterials.get(key);
+    }
+
+    buildChunk(m, cx, cy, indexed) {
+      const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
+      const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
+      const matrix = new THREE.Matrix4();
+      for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
+        const kind = W.get(m, x, y);
+        if (kind !== K.VOID) append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind), [x, y, this.terrainTop(m, x, y, kind)]);
+      }
+      for (const [material, tiles] of bins) {
+        const mesh = new THREE.InstancedMesh(this.terrainBox, material, tiles.length);
+        tiles.forEach(([x, y, top], i) => {
+          const height = top + 0.34;
+          matrix.makeScale(1, height, 1).setPosition(x + 0.5, top - height / 2, y + 0.5);
+          mesh.setMatrixAt(i, matrix);
+          if (top > 1.5) walls.set(W.key(x, y), { mesh, i, x, y, top, visibleTop: top });
+        });
+        mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
+      }
+      const sprites = new Map();
+      for (const o of indexed?.props || []) {
+        const key = o.town != null ? 'sign_guild' : o.key;
+        if (META.frames[key]) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
+      }
+      const props = new Map();
+      for (const [id, objects] of sprites) {
+        const [key, flip, flat] = id.split('|');
+        if (!this.propMaterials.has(id)) this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map: spriteTex(key, flip === 'true'), alphaTest: 0.5, side: THREE.DoubleSide }));
+        const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
+        objects.forEach((o, i) => {
+          const size = o.scale || 1, top = this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          matrix.makeScale(size, size, size).setPosition(o.x + 0.5, top, o.y + 0.58);
+          mesh.setMatrixAt(i, matrix);
+          if (o.act || o.uid) props.set(o, { mesh, i });
+        });
+        mesh.userData.shared = true; group.add(mesh);
+      }
+      const buildings = [];
+      for (const b of indexed?.buildings || []) {
+        this.addBuilding(b, W.THEMES[b.theme] || W.THEMES.timber, LOOK[m.biomeAt(b.x, b.y)] || this.L, rng(hash(`${b.x}:${b.y}`)));
+        const entry = this.buildings.at(-1);
+        group.add(...entry.parts);
+        buildings.push(entry);
+      }
+      this.scene.add(group);
+      return { group, terrain, walls, props, buildings };
+    }
+
+    syncChunks(m) {
+      // Keep the whole visible frustum resident, including the distant ground in the low view.
+      const camera = this.camera, far = this.scene.fog.far;
+      const p = camera.projectionMatrix.elements, bounds = new THREE.Box3();
+      for (const depth of [camera.near, far]) {
+        const clipW = p[15] - p[11] * depth, halfX = clipW / p[0], halfY = clipW / p[5];
+        for (const dx of [-halfX, halfX]) for (const dy of [-halfY, halfY]) {
+          bounds.expandByPoint(V3(dx, dy, -depth).applyMatrix4(camera.matrixWorld));
+        }
+      }
+      const margin = 6;
+      const minX = Math.max(0, Math.floor((bounds.min.x - margin) / CHUNK));
+      const maxX = Math.min(Math.ceil(m.w / CHUNK) - 1, Math.floor((bounds.max.x + margin) / CHUNK));
+      const minY = Math.max(0, Math.floor((bounds.min.z - margin) / CHUNK));
+      const maxY = Math.min(Math.ceil(m.h / CHUNK) - 1, Math.floor((bounds.max.z + margin) / CHUNK));
+      const windowKey = `${minX},${maxX},${minY},${maxY}`;
+      if (this.chunkWindow === windowKey) return;
+      this.chunkWindow = windowKey;
+      const keep = new Set();
+      for (let cy = minY; cy <= maxY; cy++) {
+        for (let cx = minX; cx <= maxX; cx++) {
+          const key = W.key(cx, cy);
+          keep.add(key);
+          if (!this.chunks.has(key)) this.chunks.set(key, this.buildChunk(m, cx, cy, this.chunkIndex.get(key)));
+        }
+      }
+      for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
+        for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
+        this.disposeObjects(chunk.group);
+        chunk.group.removeFromParent();
+        this.chunks.delete(key);
+      }
+      this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
+    }
+
+    cutTerrain(ray, distance, first) {
+      const walls = new Set(), checked = new Set(), box = new THREE.Box3(), hit = V3(0, 0, 0), matrix = new THREE.Matrix4();
+      if (!first) for (let step = 0; step < distance; step += 0.35) {
+        ray.at(step, hit);
+        const cx = Math.floor(hit.x), cy = Math.floor(hit.z);
+        for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+          const key = W.key(x, y);
+          if (checked.has(key)) continue;
+          checked.add(key);
+          const wall = this.chunks.get(W.key(Math.floor(x / CHUNK), Math.floor(y / CHUNK)))?.walls.get(key);
+          if (!wall) continue;
+          box.min.set(x - 0.62, 0, y - 0.62); box.max.set(x + 1.62, wall.top, y + 1.62);
+          if (ray.intersectBox(box, hit) && hit.distanceTo(ray.origin) < distance) walls.add(wall);
+        }
+      }
+      const restore = new Set();
+      for (const wall of new Set([...this.cutWalls, ...walls])) {
+        const { mesh, i, x, y, top } = wall, goal = walls.has(wall) ? 0.28 : top;
+        wall.visibleTop = first || Math.abs(goal - wall.visibleTop) < 0.015 ? goal : wall.visibleTop + (goal - wall.visibleTop) * 0.32;
+        const h = wall.visibleTop + 0.34;
+        matrix.makeScale(1, h, 1).setPosition(x + 0.5, wall.visibleTop - h / 2, y + 0.5);
+        mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true;
+        if (wall.visibleTop !== top) restore.add(wall);
+      }
+      this.cutWalls = restore;
+    }
+
+    removeObject(o) {
+      if (!this.adventure) return;
+      const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK));
+      const indexed = this.chunkIndex.get(key);
+      if (indexed) indexed.props = indexed.props.filter(prop => prop !== o);
+      const prop = this.chunks.get(key)?.props.get(o);
+      if (prop) {
+        prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
+        prop.mesh.instanceMatrix.needsUpdate = true;
+      }
     }
     addBuilding(b, theme, L, rnd) {
       const S = this.scene;
@@ -361,7 +621,7 @@
       spots.forEach(([x, z, sc], i) => {
         const s = 0.75 + (sc - 1) * 0.35 + rnd() * 0.25;
         m4.compose(V3(x, 0, z), q, V3(s, s, s)); trunks.setMatrixAt(i, m4);
-        const td = { x, z, i, b0: bi, full: [], cut: false }; this.treeData.push(td); td.trunk = m4.clone();
+        const td = { x, z, i, b0: bi, full: [], size: s, scale: 1 }; this.treeData.push(td); td.trunk = m4.clone();
         for (let k = 0; k < 4; k++) {
           const a = rnd() * 6.28, r = k === 0 ? 0 : 0.42 * s;
           const bs = (k === 0 ? 0.85 : 0.55 + rnd() * 0.2) * s;
@@ -375,16 +635,29 @@
       S.add(trunks, blobs);
       this.trunks = trunks; this.blobs = blobs;
     }
-    /** Shrink trees standing between the camera and the player (cut-away), restore them when clear. */
-    cutTrees(px, pz) {
+    /** Ease trees out of the camera's sightline and restore them as the party passes. */
+    cutTrees(target, offset, first) {
       if (!this.treeData) return;
-      let dirty = false; const tiny = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001);
+      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), size = V3(1, 1, 1);
+      let dirty = false;
       for (const td of this.treeData) {
-        const cut = td.z > pz + 0.3 && td.z - pz < 3.4 && Math.abs(td.x - px) < 1.7;
-        if (cut === td.cut) continue;
-        td.cut = cut; dirty = true;
-        td.full.forEach((mm, k) => this.blobs.setMatrixAt(td.b0 + k, cut ? tiny : mm));
-        this.trunks.setMatrixAt(td.i, cut ? tiny : td.trunk);
+        const gap = td.z - target.z, along = gap / (offset.z || 1);
+        const across = Math.abs(td.x - target.x - offset.x * along);
+        const height = target.y + offset.y * along;
+        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.85, 1))
+          * (1 - smooth(across, 0.6 * td.size, 1.4 * td.size)) * (1 - smooth(height, 1.3 * td.size, 2.7 * td.size));
+        const want = first ? 1 : 1 - 0.92 * cut;
+        if (Math.abs(td.scale - want) < 0.002) continue;
+        td.scale += (want - td.scale) * 0.24;
+        size.setScalar(td.scale);
+        matrix.copy(td.trunk).scale(size);
+        this.trunks.setMatrixAt(td.i, matrix);
+        td.full.forEach((full, k) => {
+          const e = full.elements;
+          matrix.copy(full).scale(size).setPosition(td.x + (e[12] - td.x) * td.scale, e[13] * td.scale, td.z + (e[14] - td.z) * td.scale);
+          this.blobs.setMatrixAt(td.b0 + k, matrix);
+        });
+        dirty = true;
       }
       if (dirty) { this.blobs.instanceMatrix.needsUpdate = true; this.trunks.instanceMatrix.needsUpdate = true; }
     }
@@ -437,66 +710,256 @@
       if (flip !== a.flip) { a.flip = flip; a.mesh.material.map = a.mesh.material.emissiveMap = spriteTex(key, flip); a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true; }
       const bob = moving ? Math.abs(Math.sin(t / 95)) * 0.07 : 0;
       a.mesh.position.set(px + 0.5, bob, py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
+      a.mesh.rotation.y = this.ex.viewMode === 'first' ? Math.atan2(this.camPos.x - a.mesh.position.x, this.camPos.z - a.mesh.position.z) : 0;
+    }
+
+    drawWarningAuras() {
+      const aura = this.ex.battleWarningAura();
+      for (let i = 0; i < this.ex.party.length; i++) {
+        const actor = this.actors.get(i === 0 ? 'player' : 'party' + i);
+        let ring = this.warningRings[i];
+        if (!aura || !actor?.seen) { if (ring) ring.visible = false; continue; }
+        if (!ring) {
+          const geometry = new THREE.RingGeometry(0.49, 0.54, 36);
+          geometry.rotateX(-Math.PI / 2);
+          ring = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+          this.warningRings[i] = ring;
+          this.scene.add(ring);
+        }
+        ring.visible = true;
+        ring.position.copy(actor.shadow.position).setY(0.035);
+        ring.scale.setScalar(aura.scale);
+        ring.material.color.set(aura.color);
+        ring.material.opacity = aura.opacity;
+      }
+      for (let i = this.ex.party.length; i < this.warningRings.length; i++) {
+        if (this.warningRings[i]) this.warningRings[i].visible = false;
+      }
     }
 
     // ------------------------------------------------------------ picking
+    projectMarker(x, y, lift) {
+      const height = this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y));
+      const p = V3(x + 0.5, height + lift, y + 0.58).project(this.camera);
+      if (Math.abs(p.z) >= 1) return null;
+      return { x: (p.x + 1) * this.canvas.clientWidth / 2, y: (1 - p.y) * this.canvas.clientHeight / 2 };
+    }
     pickTile(e) {
       const r = this.canvas.getBoundingClientRect();
       const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
       // characters first (they're tall), then the ground plane
       const ex = this.ex;
-      const hits = ray.intersectObjects([...this.actors.values()].map(a => a.mesh), false);
-      if (hits.length) { const p = hits[0].object.position; return { x: Math.floor(p.x), y: Math.floor(p.z - 0.12) }; }
+      const hits = ray.intersectObjects([...this.actors.values()].filter(a => a.mesh.visible).map(a => a.mesh), false);
+      const ladders = ray.intersectObjects(this.ladders.filter(l => l.mesh.visible).map(l => l.mesh), true);
+      let selection = hits[0];
+      if (ladders[0] && (!selection || ladders[0].distance < selection.distance)) selection = ladders[0];
+      if (this.adventure) {
+        const hit = ray.intersectObjects([...this.chunks.values()].flatMap(chunk => chunk.terrain), false)[0];
+        if (selection && (!hit || selection.distance < hit.distance)) return this.pickObject(selection, ladders[0]);
+        if (!hit) return null;
+        const p = hit.point.clone().addScaledVector(ray.ray.direction, 0.001);
+        return { x: Math.floor(p.x), y: Math.floor(p.z) };
+      }
+      if (selection) return this.pickObject(selection, ladders[0]);
       const t = -ray.ray.origin.y / ray.ray.direction.y; if (!(t > 0)) return null;
       const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
       return { x: clamp(Math.floor(p.x), 0, ex.map.w - 1), y: clamp(Math.floor(p.z), 0, ex.map.h - 1) };
+    }
+    pickObject(hit, ladderHit) {
+      if (hit === ladderHit) return this.ladders.find(l => l.mesh === hit.object.parent).l;
+      const p = hit.object.position;
+      return { x: Math.floor(p.x), y: Math.floor(p.z - 0.12) };
+    }
+
+    viewFov(mode) {
+      const ratio = this.camera.aspect;
+      if (mode === 'first') return ratio < 0.8 ? 72 : 55;
+      return ratio < 0.8 ? 46 : ratio < 1.2 ? 38 : 30;
+    }
+    leaderTarget() {
+      const ex = this.ex, f = ex.camFollow || ex.p;
+      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
+    }
+    viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
+      const fov = this.viewFov(mode), indoors = this.ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
+      if (mode === '2d') {
+        const { x, z } = this.ex.flatCameraFrame(), look = V3(x, 0, z);
+        return { pos: look.clone().add(V3(0, 20 * Math.sin(FLAT_PITCH), 20 * Math.cos(FLAT_PITCH))), look, fov };
+      }
+      if (mode === 'first') {
+        const p = this.ex.p, pos = V3(p.px + 0.5, 1.36, p.py + 0.5), pitch = this.firstAim?.pitch ?? -0.20;
+        return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))), fov };
+      }
+      const off = mode === 'offset'
+        ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
+        : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
+      return { pos: target.clone().add(off), look: target, fov };
+    }
+    beginViewMove(from, to) {
+      const flat = from === '2d' || to === '2d';
+      const origin = from === '2d' || !this.camPos ? null : { pos: this.camPos.clone(), look: this.camLook.clone(), fov: this.camera.fov };
+      this.viewMove = { from, to, origin, flat, elapsed: 0, last: null, duration: from === 'first' || to === 'first' ? 790 : 650 };
+      if (from === '2d') this.canvas.style.opacity = '0';
+    }
+    endViewMove() {
+      this.viewMove = null;
+      this.canvas.style.opacity = '';
+    }
+    sampleViewMove(now, target) {
+      const m = this.viewMove;
+      m.elapsed += m.last == null ? 0 : Math.min(68, now - m.last);
+      m.last = now;
+      const delay = m.from === '2d' ? FLAT_HANDOFF_MS : 0;
+      const total = delay + m.duration;
+      const p = smooth(m.elapsed, delay, total);
+      const from = m.origin || this.viewPose(m.from, target), to = this.viewPose(m.to, target);
+      let pos, look;
+      if (m.from === 'first' || m.to === 'first') {
+        // Pan the look direction separately so pulling in to eye level never crosses its focal point.
+        const a = from.look.clone().sub(from.pos).normalize(), b = to.look.clone().sub(to.pos).normalize();
+        const yaw = Math.atan2(a.x, -a.z), pitch = lerp(Math.asin(a.y), Math.asin(b.y), p);
+        const turn = yaw + angleDelta(yaw, Math.atan2(b.x, -b.z)) * p;
+        pos = from.pos.clone().lerp(to.pos, p);
+        look = pos.clone().add(V3(Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), -Math.cos(turn) * Math.cos(pitch)));
+      } else {
+        look = from.look.clone().lerp(to.look, p);
+        const a = from.pos.clone().sub(from.look), b = to.pos.clone().sub(to.look);
+        const heading = Math.atan2(a.x, a.z), turn = heading + angleDelta(heading, Math.atan2(b.x, b.z)) * p;
+        const distance = lerp(Math.hypot(a.x, a.z), Math.hypot(b.x, b.z), p);
+        pos = look.clone().add(V3(Math.sin(turn) * distance, lerp(a.y, b.y, p), Math.cos(turn) * distance));
+      }
+      if (m.flat) {
+        // Reveal the flat art during the rise, with both views aligned as the blend finishes.
+        const alpha = m.from === '2d' ? smooth(m.elapsed, 0, delay) : 1 - smooth(m.elapsed, total * FLAT_REVEAL_START, total);
+        this.canvas.style.opacity = String(alpha);
+      }
+      return {
+        pos, look, fov: lerp(from.fov, to.fov, p),
+        flat: m.from === '2d' ? 1 - p : m.to === '2d' ? p : 0,
+        eye: m.from === 'first' ? 1 - p : m.to === 'first' ? p : 0,
+        done: m.elapsed >= total ? m.to : null,
+      };
+    }
+    setViewProjection(fov, flat, target) {
+      const camera = this.camera;
+      if (!this.viewMove && camera.fov === fov && !this.flatProjection) return;
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      this.flatProjection = flat > 0;
+      if (!flat) return;
+      const { width, depth } = this.ex.flatCameraFrame(), halfX = width / 2, halfY = depth * Math.sin(FLAT_PITCH) / 2;
+      const ortho = new THREE.Matrix4().makeOrthographic(-halfX, halfX, halfY, -halfY, camera.near, camera.far);
+      const p = camera.projectionMatrix.elements, focus = Math.max(2, camera.position.distanceTo(target));
+      for (let i = 0; i < p.length; i++) p[i] = lerp(p[i] / focus, ortho.elements[i], flat);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
 
     // ------------------------------------------------------------ frame
     render() {
       if (!this.scene) return;
       const ex = this.ex, now = performance.now(), t = ex.t;
+      if (this.adventure) {
+        if (ex.map.kind === 'world' && ex.biome !== this.lightBiome) {
+          this.lightBiome = ex.biome;
+          const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
+          this.scene.background.set(L.sky); this.scene.fog.color.copy(this.scene.background);
+          this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
+          this.hemi.color.set(L.hemiS); this.hemi.groundColor.set(L.hemiG); this.hemi.intensity = L.hemiI;
+          this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
+        }
+        if (this.explorationLight) this.explorationLight.position.set(ex.p.px + 0.5, 2.4, ex.p.py + 0.5);
+      }
+      const tgt = this.leaderTarget(), move = this.viewMove && this.sampleViewMove(now, tgt);
+      const eye = move ? move.eye : Number(ex.viewMode === 'first'), first = eye > 0.92;
+      let pose = move || this.viewPose(ex.viewMode, tgt);
+      if (move) {
+        this.camPos = move.pos; this.camLook = move.look;
+      } else if (first) {
+        const heading = this.firstAim?.yaw ?? HEADING[ex.p.dir];
+        if (!this.camPos) this.firstYaw = heading;
+        this.firstYaw += angleDelta(this.firstYaw, heading) * 0.28;
+        pose = this.viewPose('first', tgt, this.firstYaw);
+        this.camPos = pose.pos; this.camLook = pose.look;
+      } else {
+        if (!this.camPos) { this.camPos = pose.pos.clone(); this.camLook = pose.look.clone(); }
+        const k = ex.o.demo ? 0.03 : ex.viewMode === 'offset' ? 0.12 : 1;
+        this.camPos.lerp(pose.pos, k); this.camLook.lerp(pose.look, k);
+      }
+      this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
+      this.camera.updateMatrixWorld();
+      this.setViewProjection(pose.fov, move?.flat || 0, tgt);
+      if (this.adventure) {
+        this.scene.fog.near = lerp(16 - 4 * eye, 28, move?.flat || 0);
+        this.scene.fog.far = lerp(38 - 10 * eye, 52, move?.flat || 0);
+        this.syncChunks(ex.map);
+      }
+      for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
       for (let i = ex.party.length - 1; i >= 1; i--) { const f = ex.party[i]; if (f.px === ex.p.px && f.py === ex.p.py) continue; if (pk[i]) this.placeActor('party' + i, pk[i], f.px, f.py, ex.p.dir, !!ex.p.mv, t + i * 60); }
-      if (pk[0]) this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
-      for (const n of ex.npcs) this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
-      for (const [id, a] of this.actors) if (!a.seen) { a.mesh.visible = a.shadow.visible = false; } else { a.mesh.visible = a.shadow.visible = true; }
-      // camera: high 3/4 view, smoothly following (or the attract-mode subject)
-      const f = ex.camFollow || ex.p;
-      const tgt = V3(f.px + 0.5, 0, f.py + 0.5 + (ex.o.camLookZ || 0)); // attract mode can frame the subject lower/higher
-      const off = this.camera.aspect < 0.8 ? V3(0, 14, 11.5) : V3(0, 13.5, 12.5);
-      const want = tgt.clone().add(off);
-      if (!this.camPos) this.camPos = want.clone(), this.camLook = tgt.clone();
-      const k = ex.o.demo ? 0.03 : 0.12;
-      this.camPos.lerp(want, k); this.camLook.lerp(tgt, k);
-      this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook.clone().add(V3(0, 0.6, 0)));
+      if (pk[0] && !first) {
+        this.placeActor('player', pk[0], ex.p.px, ex.p.py, ex.p.dir, !!ex.p.mv, t);
+        this.actors.get('player').mesh.material.opacity = 1 - smooth(eye, 0.72, 0.92);
+      }
+      for (const n of ex.npcs) {
+        if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
+        this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
+      }
+      for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
+      this.drawWarningAuras();
       // sun + shadow box follow the camera target
-      this.sun.position.copy(this.camLook).add(this.sunOff); this.sun.target.position.copy(this.camLook); this.sun.target.updateMatrixWorld();
-      // see-through buildings that hide the player (in front of them, toward the camera)
-      const pz = ex.p.py + 0.5, px = ex.p.px + 0.5;
-      const sub = ex.camFollow || ex.p; this.cutTrees(sub.px + 0.5, sub.py + 0.5);
+      const sunTarget = first || move ? tgt : this.camLook;
+      this.sun.position.copy(sunTarget).add(this.sunOff); this.sun.target.position.copy(sunTarget); this.sun.target.updateMatrixWorld();
+      // Use the camera's actual line to the leader for occlusion in both angles.
+      const sight = this.camPos.clone().sub(tgt), distance = sight.length();
+      this.cutTrees(tgt, sight, first);
+      const ray = new THREE.Ray(tgt, sight.normalize());
+      if (this.adventure) this.cutTerrain(ray, distance, first);
+      const box = new THREE.Box3(), hit = V3(0, 0, 0);
       for (const bd of this.buildings) {
-        const hides = px > bd.x0 - 0.3 && px < bd.x1 + 0.3 && pz < bd.z0 + 0.2 && pz > bd.z0 - bd.top * 0.95;
-        const op = hides ? 0.35 : 1;
-        for (const p of bd.parts) { const ms = Array.isArray(p.material) ? p.material : [p.material]; for (const mm of ms) mm.opacity += (op - mm.opacity) * 0.15; }
+        box.min.set(bd.x0 - 0.3, 0, bd.z0 - 0.3); box.max.set(bd.x1 + 0.3, bd.top, bd.z1 + 0.3);
+        const hides = !first && (box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance));
+        const op = hides ? 0.08 : 1;
+        for (const p of bd.parts) for (const mat of [].concat(p.material)) {
+          mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
+        }
       }
       // motes, fountain spray, lamp flicker
-      const mp = this.motes.geometry.attributes.position;
-      for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
-      mp.needsUpdate = true;
+      if (this.motes) {
+        const mp = this.motes.geometry.attributes.position;
+        for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
+        mp.needsUpdate = true;
+      }
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
       // render → post
       this.renderer.setRenderTarget(this.rt); this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null); this.renderer.render(this.postScene, this.postCam);
+      return move?.done;
+    }
+    disposeObjects(parent) {
+      parent.traverse(o => {
+        if (o.userData.shared) { o.dispose?.(); return; }
+        o.geometry?.dispose();
+        for (const material of [].concat(o.material || [], o.customDepthMaterial || [])) {
+          if (material.map && !material.map.isSharedSprite) material.map.dispose();
+          if (material.emissiveMap && !material.emissiveMap.isSharedSprite) material.emissiveMap.dispose();
+          material.dispose();
+        }
+      });
     }
     dispose() {
       if (!this.scene) return;
-      this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mm => { if (mm.map && !mm.map.isSharedSprite) mm.map.dispose(); mm.dispose(); }); });
+      this.disposeObjects(this.scene);
+      for (const material of this.terrainMaterials?.values() || []) { material.map.dispose(); material.dispose(); }
+      for (const material of this.propMaterials?.values() || []) material.dispose();
+      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.floorProp?.dispose();
+      this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
+      this.chunks = this.chunkIndex = null; this.treeData = null;
+      this.sun?.shadow.map?.dispose();
       this.scene = null; this.spray = null; this.water = null;
     }
-    destroy() { this.dispose(); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
+    destroy() { this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
   }
   const LIGHT_OF = o => o.light || (o.key === 't_torch' ? '#ff9a3a' : '#ffc46a');
   root.AVWorld3D = World3D;

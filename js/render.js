@@ -225,13 +225,75 @@
   const NEED = [430, 262]; // internal px the arena needs; extra space becomes scenery
   const SND = { basic: 'swing', special: 'swing', ultimate: 'swing', block: 'block', blitz: 'blitz', resolve: 'resolve', focus: 'focus', summon: 'summon' };
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
+  const ATTACK_NAME_MS = 1000;
+  function attackNameHold(a) {
+    return a.name && (['basic', 'special', 'ultimate'].includes(a.type) || (a.type === 'summon' && a.side === 'enemy')) ? ATTACK_NAME_MS : 0;
+  }
+  const battleVitals = B => new Map(B.units.map(u => [u.uid, {
+    hp: u.hp, maxHp: u.maxHp, dead: u.dead, barrier: u.barrier, shield: u.shield, parry: u.parry,
+  }]));
+  const shownVitals = (scene, unit, now) => (now < scene.revealAt && scene.beforeImpact?.get(unit.uid)) || unit;
+  function updateHoveredUnit(scene, uid, source) {
+    const input = scene.hoverInput || (scene.hoverInput = {});
+    input[source] = uid;
+    const next = input.card || input.arena || null;
+    scene.hoverUid = next;
+  }
+  const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff' };
+  const SHIELD_PROFILE = [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
+  const BARRIER_SHELL = [[0, -21], [8, -18], [11, -10], [8, -2], [0, 2], [-8, -2], [-11, -10], [-8, -18]];
+  const BARRIER_BELT = [[0, -15], [6, -14], [8, -10], [6, -6], [0, -4], [-6, -6], [-8, -10], [-6, -14]];
+
+  function drawDefense(g, x, y, scale, time, side, protection) {
+    if (protection.dead || (!protection.barrier && !protection.shield && !protection.parry)) return;
+    g.save();
+    g.translate(x, y);
+    g.scale(scale, scale);
+    if (protection.parry > 0) {
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.parry;
+      g.lineWidth = 1;
+      g.globalAlpha = 0.55 + 0.16 * Math.sin(time / 220);
+      g.beginPath(); g.ellipse(0, 0, 10, 3.3, 0, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 5; i++) {
+        const angle = time / 370 + i * Math.PI * 2 / 5;
+        const rise = ((time / 100 + i * 3.5) % 17 + 17) % 17;
+        g.fillRect(Math.cos(angle) * 9, -rise + Math.sin(angle) * 2, 1.5, 1.5);
+      }
+    }
+    if (protection.barrier > 0) {
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.barrier;
+      g.lineWidth = 0.6;
+      g.beginPath(); BARRIER_SHELL.forEach(([sx, sy]) => g.lineTo(sx, sy)); g.closePath();
+      g.globalAlpha = 0.12; g.fill();
+      g.globalAlpha = 0.62; g.stroke();
+      g.beginPath(); BARRIER_BELT.forEach(([bx, by]) => g.lineTo(bx, by)); g.closePath();
+      BARRIER_SHELL.forEach(([sx, sy], i) => {
+        g.moveTo(sx, sy); g.lineTo(...BARRIER_BELT[i]);
+        g.moveTo(sx, sy); g.lineTo(...BARRIER_BELT[(i + 1) % BARRIER_BELT.length]);
+      });
+      g.stroke();
+    }
+    if (protection.shield > 0) {
+      const forward = side === 'party' ? 1 : -1;
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.shield;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (8 + sx * 8 + sy * 1.7), -8.5 - sy * 11);
+      g.closePath();
+      g.globalAlpha = 0.35; g.fill();
+      g.globalAlpha = 0.95; g.stroke();
+    }
+    g.restore();
+  }
 
   class BattleScene {
     /** opts: { biome, spriteFor(unit) -> key, onPick(uid) } */
     constructor(canvas, B, opts) {
       this.B = B; this.o = opts; this.biome = BIOMES[opts.biome] ? opts.biome : 'outskirts';
       this.S = makeSurface(canvas, NEED[0], NEED[1], { need: NEED });
-      this.fx = []; this.pops = []; this.motion = new Map(); this.parts = [];
+      this.fx = []; this.pops = []; this.callouts = []; this.motion = new Map(); this.parts = [];
+      this.speed = 1; this.busyUntil = 0;
+      this.vitals = battleVitals(B);
       this.targetable = new Set();
       this.t0 = performance.now(); this.last = this.t0;
       this.cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, until: 0, shake: 0 };
@@ -261,10 +323,12 @@
       this.layout();
       this._dead = false;
       this._click = e => { const u = this.pick(this.S.toInternal(e)); if (u && this.o.onPick) this.o.onPick(u); };
-      this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hover = u; canvas.style.cursor = u && this.targetable.has(u) ? 'pointer' : 'default'; };
+      this._move = e => { const u = this.pick(this.S.toInternal(e)); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
+      this._leave = () => this.hoverUnit(null);
       this._resize = () => this.S.resize();
       canvas.addEventListener('click', this._click);
       canvas.addEventListener('mousemove', this._move);
+      canvas.addEventListener('mouseleave', this._leave);
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
       onReady(() => this.loop());
@@ -307,30 +371,57 @@
       return best;
     }
     /** Point the camera at a spot for a while (attack close-ups). */
-    focusCam(a, b, zoom, ms) {
+    focusCam(a, b, zoom, ms, start = performance.now()) {
       const mx = b ? (a.x + b.x) / 2 : a.x, my = (b ? (a.y + b.y) / 2 : a.y) - 18;
-      this.cam.tx = mx; this.cam.ty = my; this.cam.tz = this.baseZoom() * zoom; this.cam.until = performance.now() + ms;
+      this.cam.next = { start, tx: mx, ty: my, tz: this.baseZoom() * zoom, until: start + ms };
     }
+    setSpeed(speed) { this.speed = speed || 1; }
+    remainingActionMs() { return Math.max(0, this.busyUntil - performance.now()); }
     /** Pull anims + events from the battle and schedule them (with sound). */
     consume() {
       const B = this.B;
       const now = performance.now();
       let impactAt = now;
+      let announced = false;
+      const outcomes = new Map();
+      for (const e of B.events) {
+        if (!outcomes.has(e.uid)) outcomes.set(e.uid, new Set());
+        outcomes.get(e.uid).add(e.kind);
+      }
       for (const a of B.anims.splice(0)) {
         const actor = this.pos.get(a.actor), tgt = a.target ? this.pos.get(a.target) : null;
-        if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
+        const hold = attackNameHold(a), start = now + hold;
+        announced ||= !!hold;
+        const cue = a.name === 'Substitution' ? impactAt : now;
+        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
+        if (a.type === 'trait') {
+          this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: cue + 180 + (a.delay || 0), dur: 900 });
+          this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: cue + 180 + (a.delay || 0), dur: 850, scale: 1.5 });
+          this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
+        } else if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
           const melee = MELEE.includes(a.element);
-          const dur = a.type === 'ultimate' ? 620 : 460;
-          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: now, dur, to: tgt });
-          const hit = now + (melee ? dur * 0.45 : dur * 0.7);
+          const actorUnit = B.units.find(u => u.uid === a.actor);
+          const spd = Math.max(10, Math.min(100, actorUnit?.spd || 50));
+          const pace = Math.max(0.9, Math.min(1.28, 1.28 - (spd - 10) * 0.004));
+          const dur = Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[a.type] * pace / Math.sqrt(this.speed));
+          const result = outcomes.get(a.target) || new Set();
+          const miss = result.has('miss'), defended = ['immune', 'barrier', 'shield', 'repel'].some(k => result.has(k)), resisted = result.has('resist');
+          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt });
+          const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
-          if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: now + dur * 0.15, dur: dur * 0.55, scale: a.type === 'ultimate' ? 2 : 1.5 });
-          this.fx.push({ kind: 'burst', key: `fx_${a.element}`, at: tgt, t0: hit, dur: 420, scale: a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
-          if (a.type === 'ultimate') { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
-          this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
-          this.focusCam(actor, tgt, a.type === 'ultimate' ? 1.4 : a.type === 'special' ? 1.25 : 1.15, dur + 450);
-          if (a.type !== 'basic') this.cam.shakeAt = hit;
-          sfx(melee ? 'swing' : 'cast');
+          if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: start + dur * 0.18, dur: dur * 0.68, scale: a.type === 'ultimate' ? 2 : 1.5 });
+          if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${a.element}`, at: tgt, t0: hit, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
+          if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
+          if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
+          this.motion.set(a.target, { kind: miss ? 'dodge' : defended || B.units.find(u => u.uid === a.target)?.blocking ? 'guard' : resisted ? 'resist' : 'hit', t0: hit - (miss ? 100 : 0), dur: 480 });
+          const hp = B.units.find(u => u.uid === a.target)?.maxHp;
+          if (cameraHit(B, a.target, hp) && now >= (this.nextCameraHit || 0)) {
+            this.nextCameraHit = hit + 6500;
+            this.focusCam(actor, tgt, 1.22, dur + 300, start);
+          }
+          this.busyUntil = Math.max(this.busyUntil, hit + 800);
+          if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
+          sfx(melee ? 'swing' : 'cast', hold);
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           const at = tgt || actor;
@@ -338,19 +429,20 @@
           this.fx.push({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at, t0: now + 200, dur: 700, scale: 1.5 });
           if (!self) this.motion.set(a.target, { kind: 'hit', t0: now + 250, dur: 220 });
           impactAt = Math.max(impactAt, now + 250);
-          this.focusCam(actor, at === actor ? null : at, 1.15, 700);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
           this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: now, dur: 600 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 600, scale: 1.6 });
           if (tgt && a.side === 'enemy') {
-            const hit = now + 420; impactAt = Math.max(impactAt, hit);
-            this.fx.push({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: actor, to: tgt, t0: now + 150, dur: 300, scale: 1.8 });
+            const hit = start + 450; impactAt = Math.max(impactAt, hit);
+            this.fx.push({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: actor, to: tgt, t0: start + 150, dur: 300, scale: 1.8 });
             this.fx.push({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: tgt, t0: hit, dur: 420, scale: 2 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 240 });
+            this.busyUntil = Math.max(this.busyUntil, hit + 650);
           } else if (tgt) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: now + 200, dur: 700, scale: 1.8 });
           sfx('summon');
         } else if (a.type === 'block') {
+          this.motion.set(a.actor, { kind: 'guard', t0: now, dur: 850 });
           this.fx.push({ kind: 'hold', key: 'fx_shield', at: actor, t0: now, dur: 900, scale: 2 }); sfx('block');
         } else if (a.type === 'blitz') {
           this.motion.set(a.actor, { kind: 'shake', t0: now, dur: 400 });
@@ -359,7 +451,7 @@
           this.fx.push({ kind: 'aura', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'pillar', color: '#ffd36b', at: actor, t0: now, dur: 900 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: now, dur: 800, scale: 2 });
-          this.focusCam(actor, null, 1.35, 1100); sfx('resolve');
+          sfx('resolve');
         } else if (a.type === 'focus') {
           this.fx.push({ kind: 'aura', color: a.blitz ? '#ff8f5a' : '#3be8ff', at: actor, t0: now, dur: 700 }); sfx('focus');
         } else if (a.type === 'ko') {
@@ -374,18 +466,23 @@
         const p = this.pos.get(e.uid); if (!p) continue;
         const n = stack.get(e.uid) || 0; stack.set(e.uid, n + 1);
         const heal = e.kind === 'heal';
-        const label = e.amount === 0 ? ({ miss: 'MISS', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
+        const label = e.amount === 0 ? ({ miss: 'DODGE', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL', resist: 'RESIST' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
         const color = heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#ddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
         const u = this.B.units.find(x => x.uid === e.uid);
         this.pops.push({ x: p.x + (n % 2 ? 8 : -6), y: p.y - 16 * this.scaleOf(u) - 4 - n * 7, text: label, color, size: e.kind === 'crit' ? 11 : 8, t0: impactAt + n * 90, dur: 1100 });
-        const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : (e.kind === 'barrier' || e.kind === 'shield' || e.kind === 'immune' || e.kind === 'repel') ? 'barrier' : e.amount > 0 ? 'hit' : null;
+        const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel', 'resist'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
         if (s && (!snd || s === 'crit')) snd = s;
         if (e.kind === 'crit') this.cam.shakeAt = impactAt;
       }
       if (snd) sfx(snd, impactAt - now);
+      if (announced) { this.beforeImpact = this.vitals; this.revealAt = impactAt; }
+      this.vitals = battleVitals(B);
+      return announced ? impactAt : null;
     }
     setTargets(uids) { this.targetable = new Set(uids); }
-    setInsets() { /* the 2D diorama frames itself */ }
+    hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
+    setInsets(ins) { this.insets = ins; }
+    inspectUnit(uid) { this.inspectUid = uid && this.pos.has(uid) ? uid : null; this.inspectAt = performance.now(); }
     loop() {
       if (this._dead) return;
       const now = performance.now();
@@ -395,8 +492,20 @@
     }
     update(now, dt) {
       const c = this.cam;
-      if (now > c.until) { c.tx = this.S.w / 2; c.ty = this.homeY; c.tz = this.baseZoom(); }
-      const k = Math.min(1, dt * 5);
+      if (c.next && now >= c.next.start) { Object.assign(c, c.next); c.next = null; }
+      if (now > c.until) {
+        c.tx = this.S.w / 2;
+        c.ty = this.homeY;
+        c.tz = this.baseZoom();
+      }
+      if (this.inspectUid && now > c.until) {
+        const p = this.pos.get(this.inspectUid);
+        const phase = Math.floor((now - this.inspectAt) / 5000) % 3;
+        c.tz = this.baseZoom() * [1.38, 1.12, 1.25][phase];
+        c.tx = p.x - (this.insets?.left || 0) / (2 * c.tz);
+        c.ty = p.y - 20;
+      }
+      const k = Math.min(1, dt * 3.2);
       c.x += (c.tx - c.x) * k; c.y += (c.ty - c.y) * k; c.z += (c.tz - c.z) * k;
       let sx = 0, sy = 0;
       if (c.shakeAt && now >= c.shakeAt && now < c.shakeAt + 260) { const a = 2.5 * (1 - (now - c.shakeAt) / 260); sx = (Math.random() - 0.5) * a * 2; sy = (Math.random() - 0.5) * a * 2; }
@@ -420,6 +529,9 @@
       }
       if (m.kind === 'cast') return { x: base.x + (u.side === 'party' ? 4 : -4) * Math.sin(Math.PI * k), y: base.y - 3 * Math.sin(Math.PI * k), flash: false, alpha: 1 };
       if (m.kind === 'hit') return { x: base.x + (u.side === 'party' ? -1 : 1) * 6 * Math.sin(Math.PI * k) + (Math.random() - 0.5) * 2, y: base.y, flash: k < 0.5, alpha: 1 };
+      if (m.kind === 'dodge') return { x: base.x + (u.side === 'party' ? -1 : 1) * 16 * Math.sin(Math.PI * k), y: base.y - 5 * Math.sin(Math.PI * k), flash: false, alpha: 1 };
+      if (m.kind === 'guard') return { x: base.x + (u.side === 'party' ? -1 : 1) * 3 * Math.sin(Math.PI * k), y: base.y - 3 * Math.sin(Math.PI * k), flash: false, alpha: 1 };
+      if (m.kind === 'resist') return { x: base.x, y: base.y - 2 * Math.sin(Math.PI * k), flash: k < 0.2, alpha: 1 };
       if (m.kind === 'shake') return { x: base.x + (Math.random() - 0.5) * 4, y: base.y, flash: false, alpha: 1 };
       if (m.kind === 'ko') return { x: base.x, y: base.y + k * 4, flash: k < 0.2, alpha: 1 - k };
       return { x: base.x, y: base.y, flash: false, alpha: 1 };
@@ -474,9 +586,10 @@
           if (cur === u.uid && !this.B.over) { g.strokeStyle = `rgba(255,207,74,${0.6 + 0.4 * Math.sin(t / 150)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x, o.y + 1, 6.5 * sc, 2.8 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (this.targetable.has(u.uid)) { g.strokeStyle = `rgba(59,232,255,${0.5 + 0.5 * Math.sin(t / 120)})`; g.beginPath(); g.ellipse(o.x, o.y + 1, 7 * sc, 3.2 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.blocking) { g.fillStyle = 'rgba(120,180,255,.18)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8 * sc, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
-          if (u.barrier > 0) { g.strokeStyle = 'rgba(120,220,255,.6)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8.5 * sc, 9.5 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.frozen) { g.fillStyle = 'rgba(160,220,255,.35)'; g.fillRect(o.x - 6 * sc, o.y - 15 * sc, 12 * sc, 15 * sc); }
-          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (u.dead ? 0.4 : 1) });
+          const protection = shownVitals(this, u, now);
+          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
+          drawDefense(g, o.x, o.y - bob, sc, t, u.side, protection);
           if (u.stunned) sprite(g, 'fx_dizzy', o.x, o.y - 16 * sc - 2 + Math.sin(t / 100) * 2, 0.75);
           if (u.rest > 0) sprite(g, 'fx_SLEEP', o.x + 6 * sc, o.y - 14 * sc, 0.75);
           if (u.burn > 0 && (Math.floor(t / 150) % 2)) sprite(g, 'fx_FIRE', o.x - 5 * sc, o.y - 4, 0.75);
@@ -517,12 +630,13 @@
       this.S.present();
       // HUD over sprites (display resolution)
       for (const u of this.B.units) {
-        if (u.dead) continue;
+        const { hp, maxHp, dead } = shownVitals(this, u, now);
+        if (dead) continue;
         const o = this.unitOffset(u, now), sc = this.scaleOf(u);
         const top = o.y - 16 * sc - 9;
         const bw = u.isBoss ? 44 : 30;
         this.S.text(u.name.length > 18 ? u.name.slice(0, 17) + '…' : u.name, o.x, top - 1, { size: 5, color: u.side === 'party' ? '#fff' : '#ffc6d6' });
-        this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, u.hp / u.maxHp, u.hp / u.maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
+        this.S.bar(o.x - bw / 2, top + 1, bw, 2.2, hp / maxHp, hp / maxHp < 0.3 ? '#ff4d4d' : '#38d47a');
         this.S.bar(o.x - bw / 2, top + 4, bw, 1.3, Math.min(1, u.stamina / 100), '#3d9bff');
       }
       this.pops = this.pops.filter(pp => now < pp.t0 + pp.dur);
@@ -532,11 +646,20 @@
         const pop = k < 0.15 ? 0.6 + k / 0.15 * 0.5 : 1;
         this.S.text(pp.text, pp.x, pp.y - k * 14, { size: pp.size * pop, color: pp.color, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 });
       }
+      this.callouts = this.callouts.filter(c => now < c.t0 + c.dur);
+      for (const c of this.callouts) {
+        if (now < c.t0) continue;
+        const u = this.B.units.find(x => x.uid === c.uid); if (!u) continue;
+        const o = this.unitOffset(u, now), k = (now - c.t0) / c.dur;
+        const text = c.text.length > 28 ? c.text.slice(0, 27) + '…' : c.text;
+        this.S.text(text, o.x, o.y - 16 * this.scaleOf(u) - (c.trait ? 26 : 17) - Math.sin(Math.PI * k) * 5, { size: c.trait ? 8 : 9, color: c.trait ? '#dcb3ff' : '#fff2a6', alpha: Math.min(1, k * 5, (1 - k) * 4) });
+      }
     }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       this.S.canvas.removeEventListener('click', this._click);
       this.S.canvas.removeEventListener('mousemove', this._move);
+      this.S.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize);
       if (this._ro) this._ro.disconnect();
     }
@@ -558,5 +681,8 @@
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${256 * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
-  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES };
+  function cameraHit(battle, target, maxHp) {
+    return maxHp > 0 && battle.events.some(e => e.uid === target && e.kind === 'crit' && e.amount >= maxHp * 0.35);
+  }
+  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

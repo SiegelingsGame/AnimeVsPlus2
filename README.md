@@ -20,7 +20,7 @@ Progress saves automatically in your browser (localStorage).
 
 **Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
 
-## 3D towns (HD-2D)
+## 3D exploration (HD-2D)
 
 Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games. Gameplay is unchanged: movement, collision, NPCs, doors and shops still run in `js/explore.js`; only the drawing differs.
 - **Ground:** cobblestone plazas and streets (generated irregular stones), and grass with curbs.
@@ -30,8 +30,9 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
 - **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
-- **Resolution:** the scene renders about 330 px tall and scales up crisp, at a 3/4 camera angle of ~47° that follows the player.
-- **Toggle:** the **3D / 2D** button in the world HUD switches views (the choice is saved). The overworld, caves and interiors use the 2D explorer for now.
+- **Views:** use the view button or `V` to cycle through 2D, centered 3D, Offset and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
+- **Hidden routes:** Offset reveals the survey hatch near the far Willowmere scouting waypoint. Inspect its latch in first person to unlock the ladder and mark it on the overworld map.
+- **Underground travel:** interact with ladders to descend into the survey cache, Willowmere Inn Cellar or Crystal Caverns. Each route has a return ladder.
 
 ## Title screen
 
@@ -51,11 +52,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **Arena:** a floating 13×13 stadium of pixel-textured blocks, with a cliff base and floating rocks.
 - **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
-- **Camera director:** mixes Pokémon-Stadium style sweeps with cinematic cuts:
-  - Slow orbits of the arena, and close orbits around single fighters.
-  - An over-the-shoulder shot on each turn, and side-on attack shots that cut to the impact.
-  - 360° spins for Ultimates and Resolve, plus shakes and letterbox bars during close-ups.
-  - Each shot picks the side with the clearest view, and fighters or props that get too close to the lens fade out.
+- **Camera director:** the 3D camera keeps orbiting through regular attacks. Idle close-ups alternate between an enemy and a party fighter. Critical hits can follow a projectile or move to the defender’s perspective. Click a fighter card to inspect their moves, stats, and affinities, or hover over a fighter for brief camera focus.
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 
@@ -92,10 +89,10 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
 
-- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 3, Enhancer at Lv 5, Ultimate at Lv 7). Or build a **custom fighter** and pick a universe.
+- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4). Or build a **custom fighter** and pick a universe.
 - **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups, the Dojo and scrolls draw from arms of your element (favoring your universe). The enhancer is the 4th move.
-- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes the next hit after focusing, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
-- **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action once per focus: damage, protection or an enhancer). Everyone starts with Starter / Stock / Chick.
+- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
+- **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action for damage, protection, or an enhancer). Resolve grants one summon charge, and Focus restores it while resolved. Summoners start with two charges and refill both on Focus. Everyone starts with Starter / Stock / Chick.
 - **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
 - **Abyss Tower** (any Guild Hall): 100 floors of database fighters wearing that floor's gear. Each new floor rewards its title, arm and summon.
 - **Crown Rifts** (Guild Hall, after Abyss floor 10): the 27 universe bosses with their card, tactics, title, arm and summon. Winning grants their gear plus their universe's legendary gear.
@@ -111,6 +108,11 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
   - 🏢🌆🌃 city blocks become towers along sidewalks; some have doors.
   - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
 - Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
+- Biome crossings are three tiles wide with destination signs. Locked routes display a lock until the required boss is defeated.
+- Three marked trails lead to Copperleaf Highlands, Aurora Flats and Cinderfen Marsh. The ferry in Oasis City goes to Tideglass Isle in the southwest.
+- Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, and blue marks active side quest objectives.
+- Talk to a town Gatekeeper marked `!` to take a scouting quest. Visit both blue waypoints, then return to the Gatekeeper marked `?` to collect gold. The Quests tab tracks story and side quest progress.
+- The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
 
 The areas are stitched together using the original north/south/east/west and door connections:
@@ -155,12 +157,12 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 
 ## Progression
 
-- **Move slots unlock by level:** Basic at Lv 1, Special at Lv 3, Enhancer at Lv 5, Ultimate at Lv 7.
-- **Slowly gaining moves:** you get a guaranteed move whenever a slot unlocks, then a new move every other level. You can also learn moves from **scrolls** dropped by enemies (any element) and train them at the **Dojo** for gold.
+- **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
+- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** dropped by enemies (any element), teach attack arms, and train new moves at the **Dojo** for gold. After the slot unlocks, you also gain a new move every other level.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
-- The battle screen has **Auto** and **speed** toggles.
+- The battle screen has **Auto** and **speed** toggles. At normal speed, move names appear over the acting fighter; trait activations get their own cue. Camera shots blend between viewpoints, and attack pacing follows the fighter's SPD.
 
 ## Project layout
 
@@ -174,7 +176,7 @@ js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, un
 js/adventure_maps.js  adventure-mode emoji maps converted from the Discord version
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
-js/world3d.js     3D town renderer (HD-2D look) used by the explorer
+js/world3d.js     3D adventure renderer used by the explorer
 js/battle3d.js    full-screen 3D battle stadium + cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects
