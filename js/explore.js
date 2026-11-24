@@ -15,6 +15,9 @@
   SHEET.onload = () => { ready = true; waiters.splice(0).forEach(f => f()); };
   SHEET.src = 'assets/sprites.png';
   const flipC = new Map();
+  const modernTiles = new Map();
+  for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `assets/expansion/rug_${i}.png`; modernTiles.set(`modern_rug_${i}`, im); }
+  for (const asset of ['counter', 'shelf', 'cabinet', 'wares']) { const im = new Image(); im.src = `assets/expansion/shop_${asset}.png`; modernTiles.set(`modern_shop_${asset}`, im); }
   function spr(g, k, x, y, sc = 1, o = {}) {
     const f = META.frames[k]; if (!f || !ready) return;
     let src = SHEET, sx = f[0], sy = f[1];
@@ -42,6 +45,14 @@
     cave: { g: ['#4a4038', '#41382f', '#544840', '#3a322b'], tall: ['#5a5048', '#4d443c', '#665a50'], road: ['#5f5448', '#54493e', '#6a5e52'], plaza: ['#6a6e84', '#5e6278', '#767a90'], top: ['#2e2823', '#28221d'], face: ['#3a312a', '#2e2620', '#463b33'], water: ['#1d3a5a', '#24476b', '#16304d'], glowWater: '#3b8fd0', dark: 0.72, tint: 'rgba(255,170,90,0.06)' },
     rift: { g: ['#3d3a7a', '#35326e', '#4a468f', '#2f2c63'], tall: ['#5a8fd0', '#4a7fc0', '#6a9fe0'], road: ['#c9b6ff', '#b8a2f5', '#dccdff'], plaza: ['#e6e8ff', '#d4d8f5', '#f0f2ff'], top: ['#2f2c63', '#2a275a'], face: ['#211e4d', '#18163a', '#2a2660'], water: ['#0e0b2a', '#15113a', '#1a1648'], stars: true, dark: 0.38, tint: 'rgba(120,80,255,0.10)' },
   };
+  PAL.meadow = { ...PAL.outskirts, g: ['#83b94f', '#74ac43', '#9aca62', '#68a13b'], tall: ['#67a743', '#579739', '#83bb54'], road: ['#d4b77b', '#c5a76c', '#e2c48b'], water: ['#48a5d4', '#59b3df', '#378fc2'], tint: 'rgba(255,244,166,0.07)' };
+  PAL.coast = { ...PAL.outskirts, g: ['#c9c486', '#b8b878', '#dad097', '#a9ae70'], tall: ['#8da868', '#7b9759', '#a4b978'], road: ['#e0cb99', '#d1bb88', '#ebd6a7'], water: ['#329fc7', '#46b4d8', '#248db9'], tint: 'rgba(128,217,255,0.08)' };
+  PAL.highlands = { ...PAL.frost, g: ['#87997d', '#778b72', '#9aab8e', '#6d8268'], tall: ['#6f8d70', '#5e7d61', '#829e7f'], road: ['#b4aaa0', '#a69b92', '#c6bbb0'], water: ['#6c9eb7', '#7db1c9', '#598da9'], tint: 'rgba(190,219,255,0.08)' };
+  PAL.grove = { ...PAL.outskirts, g: ['#39764a', '#306b40', '#498756', '#285f38'], tall: ['#265d3b', '#1f5134', '#36714a'], road: ['#a49368', '#92815b', '#b4a276'], tint: 'rgba(69,161,93,0.12)' };
+  PAL.marsh = { ...PAL.coast, g: ['#627e63', '#56735a', '#728c6d', '#4b6851'], tall: ['#456e59', '#395f4b', '#578068'], water: ['#397d85', '#438e96', '#2e707b'], tint: 'rgba(69,150,142,0.12)' };
+  PAL.volcanic = { ...PAL.ember, g: ['#514540', '#453b39', '#62514a', '#393333'], tall: ['#705145', '#60443c', '#8a5d49'], road: ['#a16b49', '#8c5b40', '#bb7b50'], water: ['#ec5b22', '#ff8235', '#ce461f'], tint: 'rgba(255,96,40,0.13)' };
+  PAL.crypt = { ...PAL.abyss, g: ['#4b4b59', '#40414e', '#5a5865', '#373943'], tall: ['#53515e', '#464450', '#65626d'], road: ['#8b8190', '#776e7e', '#a297a4'], tint: 'rgba(149,122,187,0.11)' };
+  PAL.ruins = { ...PAL.cave, g: ['#77766c', '#68685f', '#8a897c', '#5e6059'], tall: ['#6e725f', '#5f6553', '#828570'], road: ['#a79b83', '#938871', '#b8aa90'], dark: 0.2, tint: 'rgba(204,189,139,0.08)' };
   const FLOORS = { wood: ['#8a5a36', '#7a4e2e', '#9a6a40', '#6e4428'], stone: ['#7a7488', '#6d6779', '#86809a', '#625d6e'], tatami: ['#c8b878', '#b8a868', '#d6c888', '#a89858'] };
 
   const texCache = new Map();
@@ -101,10 +112,10 @@
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const TOWN_PROMPT_RADIUS = 2.5;
   const BATTLE_WARNING_RADIUS = 5;
-  const WILD_GRACE_STEPS = 10, WILD_WARNING_STEPS = 3;
-  const WILD_RED_MS = 4000;
+  const WILD_GRACE_STEPS = 6, WILD_WARNING_STEPS = 3;
+  const WILD_RED_MS = 1800;
   const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
-  const wildChance = tile => tile === K.TALL ? 0.065 : tile === K.GROUND ? 0.025 : 0;
+  const wildChance = tile => tile === K.TALL ? 0.1 : tile === K.GROUND ? 0.05 : tile === K.ROAD ? 0.018 : 0;
   const WARNING_AURA = {
     1: { color: '#f5f6ff', period: 1200 },
     2: { color: '#ffce56', period: 930 },
@@ -123,15 +134,20 @@
           <div class="xencounter-status" role="status"></div>
           <div class="xtop"><span class="xgold"></span><button class="btn xview" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
           <div class="xmap">
-            <canvas class="xmini" width="120" height="72" title="World map · click to enlarge" tabindex="0" role="button" aria-label="Toggle world map size" aria-expanded="false"></canvas>
+            <div class="xmap-controls" hidden role="group" aria-label="Map scale">
+              <button type="button" data-map-mode="world">World</button><button type="button" data-map-mode="region">Region</button><button type="button" data-map-mode="local">Local</button>
+              <button type="button" class="xmap-close" aria-label="Close map">×</button>
+            </div>
+            <div class="xmap-caption" hidden></div>
+            <div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div>
             <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>◇ Side quest</span></div>
           </div>
           <div class="xparty"></div>
-          <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk</div>
+          <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Click to walk · Map: World / Region / Local</div>
           <div class="xbanner"></div>
           <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
           <button class="btn primary xladder" type="button" hidden></button>
-          <div class="xdialog" hidden><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
+          <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <button class="xa">A</button>
           <div class="xfade"></div>
@@ -145,6 +161,7 @@
       this.keys = new Set(); this.path = []; this.particles = []; this.t = 0; this.paused = false; this.dialog = null;
       this.cam = { x: 0, y: 0 }; this.labels = [];
       this.markerNodes = new Map();
+      this.mapMode = 'world'; this.mapExpanded = false; this.mapBases = new Map(); this.lastWorldPosition = null;
       this.stepsSince = 0;
       this.wildRolls = Array.from({ length: WILD_WARNING_STEPS }, () => Math.random());
       this.reducedMotion = root.matchMedia('(prefers-reduced-motion: reduce)');
@@ -175,6 +192,9 @@
         if (this.o.demo) return; // attract mode: no player input
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
         if (e.target === this.$('.xmini') && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.toggleMap(); return; }
+        if (this.mapExpanded && e.key === 'Escape') { e.preventDefault(); this.toggleMap(false); return; }
+        if (this.mapExpanded && ['1', '2', '3'].includes(e.key)) { e.preventDefault(); this.setMapMode(['world', 'region', 'local'][+e.key - 1]); return; }
+        if (e.target?.closest?.('.xmap') && e.key === 'Tab') return;
         const k = e.key.toLowerCase();
         if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
         if (this.paused) return;
@@ -246,12 +266,33 @@
       const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home(); };
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
       this.$('.xmini').addEventListener('click', () => this.toggleMap());
+      this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
+      for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
     }
 
-    toggleMap() {
-      const big = this.$('.xmini').classList.toggle('big');
-      this.$('.xmini').setAttribute('aria-expanded', String(big));
-      this.$('.xmap-key').hidden = !big || this.map.kind !== 'world';
+    toggleMap(open = !this.mapExpanded) {
+      this.mapExpanded = open;
+      this.$('.xmap').classList.toggle('is-open', open);
+      this.$('.xmini').classList.toggle('big', open);
+      this.$('.xmini').setAttribute('aria-expanded', String(open));
+      this.$('.xmini').setAttribute('aria-label', open ? 'Close detailed map' : 'Open detailed map');
+      this.$('.xmap-controls').hidden = !open;
+      this.$('.xmap-caption').hidden = !open;
+      this.$('.xmap-key').hidden = !open;
+      this.updateMapControls();
+      this.drawMinimap(this.o.questMarkers?.(this.map) || []);
+    }
+    setMapMode(mode) {
+      this.mapMode = mode;
+      if (!this.mapExpanded) this.toggleMap(true);
+      else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); }
+    }
+    updateMapControls() {
+      for (const button of this.host.querySelectorAll('[data-map-mode]')) {
+        const active = button.dataset.mapMode === this.mapMode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      }
     }
 
     // ------------------------------------------------------------ maps
@@ -273,6 +314,7 @@
       }
       this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
+      if (m.kind === 'world') this.lastWorldPosition = { x: sp.x, y: sp.y };
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
       this.dismissedTown = dismissedTown;
@@ -301,6 +343,9 @@
       return state;
     }
     warpTo(w) {
+      if (this.wildWarningMs > 0) {
+        this.wildWarningMs = 0; this.encounter(); return;
+      }
       let id, x, y, dir = 'down';
       if (w.to === 'world' && w.town != null) { id = 'world'; ({ x, y, dir } = W.overworld().pois[w.town].outside); }
       else if (w.to === 'world') { id = 'world'; x = w.x; y = w.y; dir = w.dir || 'down'; }
@@ -354,9 +399,9 @@
       const m = this.map;
       const R = root.AVData.REGIONS[this.region];
       const areaName = this.areaName || '';
-      this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${R.name} · Lv ${R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${R.minLevel + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
-      this.$('.xmini').style.display = m.kind === 'world' ? '' : 'none';
-      this.$('.xmap-key').hidden = m.kind !== 'world' || !this.$('.xmini').classList.contains('big');
+      const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
+      this.$('.xloc').innerHTML = m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
+      this.$('.xmap-key').hidden = !this.mapExpanded;
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
     }
 
@@ -376,7 +421,7 @@
 
     battleWarning() {
       if (this.wildWarningMs > 0) {
-        return { level: 3, title: 'Wild battle imminent', detail: 'Battle starts in four seconds if you stay on risky terrain' };
+        return { level: 3, title: 'Wild battle imminent', detail: 'Battle starts shortly' };
       }
       const { x, y } = this.p;
       const tile = this.tile(x, y), chance = wildChance(tile);
@@ -385,13 +430,13 @@
         const roll = this.wildRolls.findIndex(value => value < chance);
         const steps = Math.max(0, WILD_GRACE_STEPS - this.stepsSince) + roll + 1;
         if (roll >= 0 && steps <= WILD_WARNING_STEPS) {
-          return { level: steps === 3 ? 1 : 2, title: 'Wild battle close', detail: `Red warning starts ${steps === 1 ? 'next step' : `in ${steps} steps`} on this terrain` };
+          return { level: steps === 3 ? 1 : 2, title: 'Wild battle close', detail: `Encounter chance in ${steps === 1 ? 'the next step' : `${steps} steps`} on this terrain` };
         }
       }
       let closest = BATTLE_WARNING_RADIUS + 1, warning = null;
       const consider = (tx, ty, title, detail) => {
         const distance = Math.abs(tx - x) + Math.abs(ty - y);
-        if (distance < closest) { closest = distance; warning = { level: distance <= 1 ? 3 : distance <= 3 ? 2 : 1, title, detail }; }
+        if (distance < closest) { closest = distance; warning = { level: distance <= 3 ? 2 : 1, title, detail }; }
       };
       for (const [ri, poi] of this.map.pois.entries()) {
         if (!this.o.regionOpen(ri)) continue;
@@ -406,39 +451,156 @@
 
     // ------------------------------------------------------------ minimap
     buildMinimap() {
-      if (this.map.kind !== 'world') return;
-      const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
-      c.width = m.w; c.height = m.h; c.style.aspectRatio = `${m.w} / ${m.h}`;
-      const col = { [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8' };
+      this.mapBase(this.map);
+    }
+    mapBase(m) {
+      if (this.mapBases.has(m.id)) return this.mapBases.get(m.id);
+      const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
+      const g = c.getContext('2d');
+      const col = { [K.VOID]: '#101525', [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8', [K.FLOOR]: '#937c68', [K.WALL]: '#363243' };
       const img = g.createImageData(m.w, m.h);
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const t = W.get(m, x, y);
         let c2 = col[t];
-        if (!c2) c2 = t === K.FOREST ? PAL[m.biomeAt(x, y)].tall[1] : PAL[m.biomeAt(x, y)].g[t === K.TALL ? 3 : 0];
+        if (!c2) { const p = PAL[m.biomeAt(x, y)] || PAL.outskirts; c2 = t === K.FOREST ? p.tall[1] : p.g[t === K.TALL ? 3 : 0]; }
         const i = (y * m.w + x) * 4; const n = parseInt(c2.slice(1), 16);
         img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
       }
       for (const o of m.objs) if (o.tree) { const i = (o.y * m.w + o.x) * 4; img.data[i] *= 0.6; img.data[i + 1] *= 0.6; img.data[i + 2] *= 0.6; }
-      this.miniBase = img;
+      g.putImageData(img, 0, 0);
+      this.mapBases.set(m.id, c);
+      return c;
+    }
+    worldMapPosition() {
+      if (this.map.kind === 'world') return this.p;
+      if (this.lastWorldPosition) return this.lastWorldPosition;
+      const world = W.overworld(), parts = this.map.id.split(':');
+      if (parts[0] === 'int' && parts.length >= 5) return { x: +parts[3], y: +parts[4] };
+      if (parts[0] === 'cave' && world.caveDoors[parts[1]]) return world.caveDoors[parts[1]];
+      return { x: world.pois[this.map.region || 0].town[0], y: world.pois[this.map.region || 0].town[1] };
+    }
+    mapWindow(m, mode, anchor) {
+      if (mode === 'world') return { x: 0, y: 0, w: m.w, h: m.h };
+      const size = mode === 'region' ? W.AREA_TILES * 3 : W.AREA_TILES;
+      const w = Math.min(size, m.w), h = Math.min(size, m.h);
+      return { x: Math.max(0, Math.min(m.w - w, Math.round(anchor.x - w / 2))), y: Math.max(0, Math.min(m.h - h, Math.round(anchor.y - h / 2))), w, h };
     }
     drawMinimap(markers) {
-      if (this.map.kind !== 'world' || !this.miniBase) return;
-      const c = this.$('.xmini'), g = c.getContext('2d'), m = this.map;
-      g.putImageData(this.miniBase, 0, 0);
-      for (const d of Object.values(m.caveDoors || {})) { g.fillStyle = '#c47aff'; g.fillRect(d.x - 1, d.y - 1, 3, 3); }
-      for (const l of m.ladders) if (this.ladderKnown(l)) { g.fillStyle = '#d9b8ff'; g.fillRect(l.x - 2, l.y - 2, 5, 5); }
-      for (const p of m.passages || []) { g.fillStyle = '#ffebaa'; g.fillRect(p.x - 2, p.y - 2, 5, 5); }
-      m.pois.forEach((p, ri) => {
-        const done = this.o.cleared(ri);
-        g.fillStyle = '#fff'; g.fillRect(p.town[0] - 2, p.town[1] - 2, 4, 4);
-        p.stages.forEach(([x, y], si) => { g.fillStyle = si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777'; g.fillRect(x - 1, y - 1, 3, 3); });
-      });
-      if (Math.floor(this.t / 300) % 2) { g.fillStyle = '#ff3d7f'; g.fillRect(this.p.x - 2, this.p.y - 2, 5, 5); }
+      const mode = this.mapExpanded ? this.mapMode : 'local';
+      const m = mode === 'local' ? this.map : W.overworld();
+      const anchor = mode === 'local' ? this.p : this.worldMapPosition();
+      const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
+      const pixelScale = mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
+      if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
+      c.style.aspectRatio = `${view.w} / ${view.h}`;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(this.mapBase(m), view.x, view.y, view.w, view.h, 0, 0, c.width, c.height);
+      g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+      const visible = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h;
+      const cssScale = (c.clientWidth || 150) / view.w;
+      const mark = (x, y, color, size = 2) => { if (!visible(x, y)) return; const s = mode === 'local' ? Math.min(size, 12 / cssScale) : size; g.fillStyle = color; g.fillRect(x - view.x - s / 2, y - view.y - s / 2, s, s); };
+      const labels = this.$('.xmap-area-labels'), labelKey = mode === 'region' ? `${view.x},${view.y}` : '';
+      if (labelKey !== this.mapLabelViewKey) {
+        this.mapLabelViewKey = labelKey; labels.replaceChildren();
+        if (mode === 'region') for (let y = Math.floor(view.y / W.AREA_TILES) * W.AREA_TILES + 27; y < view.y + view.h; y += W.AREA_TILES)
+          for (let x = Math.floor(view.x / W.AREA_TILES) * W.AREA_TILES + 27; x < view.x + view.w; x += W.AREA_TILES) {
+            if (!visible(x, y)) continue;
+            const name = m.areaAt(x, y); if (!name) continue;
+            const label = document.createElement('span'); label.className = 'xmap-area-label'; label.textContent = name;
+            label.style.left = `${(x - view.x) / view.w * 100}%`; label.style.top = `${(y - view.y - 10) / view.h * 100}%`;
+            labels.appendChild(label);
+          }
+      }
+      if (mode === 'region') {
+        g.strokeStyle = '#fff5'; g.lineWidth = 0.5;
+        for (let x = Math.ceil(view.x / W.AREA_TILES) * W.AREA_TILES; x < view.x + view.w; x += W.AREA_TILES) { g.beginPath(); g.moveTo(x - view.x, 0); g.lineTo(x - view.x, view.h); g.stroke(); }
+        for (let y = Math.ceil(view.y / W.AREA_TILES) * W.AREA_TILES; y < view.y + view.h; y += W.AREA_TILES) { g.beginPath(); g.moveTo(0, y - view.y); g.lineTo(view.w, y - view.y); g.stroke(); }
+      }
+      // Location badges use the game's sprite atlas. Rebuild only when the
+      // viewport changes; the terrain and quest markers can still update each frame.
+      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}`;
+      if (poiKey !== this.mapPoiViewKey) {
+        this.mapPoiViewKey = poiKey;
+        const layer = this.$('.xmap-pois'); layer.replaceChildren();
+        const addPoi = (x, y, kind, sprite, title) => {
+          if (!visible(x, y) || !META.frames[sprite]) return;
+          const badge = document.createElement('span'), art = document.createElement('i');
+          const frame = META.frames[sprite];
+          badge.className = `xmap-poi xmap-poi-${kind}`;
+          badge.style.left = `${(x - view.x + .5) / view.w * 100}%`;
+          badge.style.top = `${(y - view.y + .5) / view.h * 100}%`;
+          badge.title = title; badge.setAttribute('aria-label', title);
+          art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
+          badge.appendChild(art); layer.appendChild(badge);
+        };
+        const buildingIcon = b => {
+          if (b.noDoor && b.type !== 'ruin') return;
+          const kind = b.type === 'ruin' ? 'ruin' : b.type === 'inn' ? 'inn' : b.type === 'house' || b.type === 'owhouse' ? 'house' : b.type === 'tower' ? 'tower' : 'shop';
+          const sprite = kind === 'ruin' ? 'o_pillar' : kind === 'inn' ? 'sign_inn' : kind === 'house' ? 'lm_house' : kind === 'tower' ? 'lm_castle' : b.type === 'guild' ? 'sign_guild' : 'sign_item';
+          addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
+        };
+        if (mode === 'world') {
+          for (const p of m.pois || []) addPoi(p.town[0], p.town[1], 'town', 'lm_castle', 'Town');
+          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          const seen = new Set();
+          for (const b of m.buildings || []) {
+            const kind = b.type === 'ruin' ? 'ruin' : b.type === 'shop' ? 'shop' : null;
+            if (!kind || (kind === 'shop' && b.noDoor)) continue;
+            const sector = `${kind}:${Math.floor(b.x / (W.AREA_TILES * 3))},${Math.floor(b.y / (W.AREA_TILES * 3))}`;
+            if (seen.has(sector)) continue;
+            seen.add(sector); buildingIcon(b);
+          }
+        } else if (mode === 'region') {
+          for (const p of m.pois || []) addPoi(p.town[0], p.town[1], 'town', 'lm_castle', 'Town');
+          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          for (const b of m.buildings || []) if (b.type !== 'tower') buildingIcon(b);
+        } else {
+          for (const b of m.buildings || []) buildingIcon(b);
+          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
+          for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) addPoi(l.x, l.y, 'ladder', 'o_ladder', l.name || 'Ladder');
+          const exits = new Set();
+          for (const [tile, warp] of Object.entries(m.warps || {})) {
+            if (warp.to !== 'world') continue;
+            const [x, y] = tile.split(',').map(Number), exit = m.kind === 'town' ? `gate:${y}` : tile;
+            if (exits.has(exit)) continue;
+            exits.add(exit); addPoi(x, Math.max(1, Math.min(m.h - 2, y)), 'exit', 't_signpost', m.exitNorth ? 'North Gate · World Exit' : 'World Exit');
+          }
+        }
+      }
+      if (mode !== 'local') {
+        for (const d of Object.values(m.caveDoors || {})) mark(d.x, d.y, '#d9b8ff', mode === 'world' ? 3 : 2);
+        for (const p of m.passages || []) mark(p.x, p.y, '#ffebaa', mode === 'world' ? 3 : 2);
+        m.pois.forEach((p, ri) => {
+          const done = this.o.cleared(ri);
+          mark(p.town[0], p.town[1], '#fff', mode === 'world' ? 4 : 3);
+          p.stages.forEach(([x, y], si) => mark(x, y, si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777', mode === 'world' ? 3 : 2));
+        });
+      }
+      if (mode !== 'world') {
+        for (const b of m.buildings || []) mark(b.door.x, b.door.y, b.type === 'shop' ? '#ffd05d' : b.type === 'ruin' ? '#c49bff' : '#fff0d0', mode === 'local' ? 2 : 1);
+        for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) mark(l.x, l.y, '#d9b8ff', 2);
+        if (mode === 'local') {
+          for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
+          for (const n of this.npcs) mark(n.x, n.y, n.shop ? '#ffd05d' : '#71e7ff', 1);
+          for (const k of Object.keys(m.warps || {})) { const [x, y] = k.split(',').map(Number); mark(x, y, '#ffebaa', 2); }
+        }
+      }
       for (const { x, y, kind } of markers) {
-        const size = kind === 'boss' ? 7 : 5;
-        g.fillStyle = MARKER_STYLES[kind][1]; g.strokeStyle = '#151628'; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(x, y - size); g.lineTo(x + size, y); g.lineTo(x, y + size); g.lineTo(x - size, y); g.closePath(); g.stroke(); g.fill();
-        if (kind === 'boss') { g.fillStyle = '#fff'; g.fillRect(x - 1, y - 2, 3, 5); }
+        if (m !== this.map || !visible(x, y)) continue;
+        const size = mode === 'world' ? 5 : mode === 'region' ? 3 : 2;
+        g.fillStyle = MARKER_STYLES[kind]?.[1] || '#71e7ff'; g.strokeStyle = '#151628'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x - view.x, y - view.y - size); g.lineTo(x - view.x + size, y - view.y); g.lineTo(x - view.x, y - view.y + size); g.lineTo(x - view.x - size, y - view.y); g.closePath(); g.stroke(); g.fill();
+      }
+      const player = this.$('.xmap-player'); player.hidden = false;
+      player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
+      player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
+      if (this.mapExpanded) {
+        this.$('.xmap-caption').textContent = mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
+        if (this.mapLegendMode !== mode) {
+          this.mapLegendMode = mode;
+          this.$('.xmap-key').innerHTML = mode === 'local' ? '<span>👑 You</span><span>🛍 Shop</span><span>⌂ House / inn</span><span>↥ Exit / ladder</span><span>◆ Quest</span>' : mode === 'region' ? '<span>👑 You</span><span>♜ Town</span><span>🛍 Shop</span><span>⌂ House</span><span>✦ Cave / ruins</span><span>◆ Quest</span>' : '<span>👑 You</span><span>♜ Town</span><span>🛍 Shop</span><span>✦ Cave / ruins</span><span>◆ Quest</span>';
+        }
       }
     }
 
@@ -449,7 +611,7 @@
       for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
       for (const route of this.map.routes || []) {
         const arrow = route.dx > 0 ? '→' : route.dx < 0 ? '←' : route.dy > 0 ? '↓' : '↑';
-        marks.push({ ...route, kind: 'route', label: `${route.gate && !this.o.gateOpen(route.gate) ? '🔒' : arrow} ${route.name}` });
+        marks.push({ ...route, kind: 'route', label: `${route.gate && !this.o.gateOpen(route.gate) ? '🔒' : arrow} ${route.name}${route.level ? ` · Lv ${route.level}+` : ''}` });
       }
       for (const npc of this.npcs) {
         const mark = npc.quest != null && this.o.questNpcMark?.(npc);
@@ -547,7 +709,7 @@
     }
     ladderAt(x, y) { return this.map.ladders.find(l => l.x === x && l.y === y); }
     ladderKnown(l) { return !l.discovery || this.o.discovered?.(l.discovery); }
-    ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'offset' || this.viewMode === 'first'; }
+    ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'first'; }
     nearbyLadder() {
       const tile = this.facingTile();
       return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
@@ -596,25 +758,40 @@
 
     // ------------------------------------------------------------ dialog
     say(name, lines, cb) {
-      this.dialog = { lines: lines.slice(), cb, i: 0, shown: 0, name };
-      if (root.AVAudio) root.AVAudio.sfx('talk');
+      const speaker = name && this.npcs.find(n => n.name === name && Math.abs(n.px - this.p.px) + Math.abs(n.py - this.p.py) <= 5);
+      this.dialog = { lines: lines.slice(), cb, i: 0, shown: 0, name, speaker, started: this.t, lastBeep: -100 };
       this.keys.clear(); this.path = [];
       const d = this.$('.xdialog'); d.hidden = false;
+      const portrait = this.$('.xportrait');
+      portrait.hidden = !speaker;
+      if (speaker) portrait.style.cssText = root.AVRender.spriteCss(speaker.key, 64);
       this.$('.xname').textContent = name || '';
       this.$('.xname').style.display = name ? '' : 'none';
+      this.o.onDialogue?.(name, lines);
+    }
+    dialogFocus() {
+      const dg = this.dialog;
+      if (!dg?.speaker || this.o.dialogueCamera?.() === false) return null;
+      const shot = (dg.i + Math.floor((this.t - dg.started) / 2400)) % 2;
+      return { actor: shot ? this.p : dg.speaker, shot };
     }
     advanceDialog() {
       const dg = this.dialog; if (!dg) return;
       const line = dg.lines[dg.i];
       if (dg.shown < line.length) { dg.shown = line.length; return; }
-      dg.i++; dg.shown = 0;
+      dg.i++; dg.shown = 0; dg.started = this.t;
       if (root.AVAudio) root.AVAudio.sfx('blip');
-      if (dg.i >= dg.lines.length) { this.$('.xdialog').hidden = true; this.dialog = null; dg.cb && dg.cb(); }
+      if (dg.i >= dg.lines.length) { this.$('.xdialog').hidden = true; this.dialog = null; this.dialogCameraUntil = this.t + 550; dg.cb && dg.cb(); }
     }
     tickDialog(dt) {
       const dg = this.dialog; if (!dg) return;
       const line = dg.lines[dg.i];
+      const before = Math.floor(dg.shown);
       dg.shown = Math.min(line.length, dg.shown + dt * 0.06);
+      const after = Math.floor(dg.shown);
+      if (after > before && /\S/.test(line[after - 1] || '') && this.t - dg.lastBeep >= 65 && this.o.dialogueBeeps?.() !== false) {
+        root.AVAudio?.sfx('dialogue'); dg.lastBeep = this.t;
+      }
       this.$('.xtext').textContent = line.slice(0, Math.floor(dg.shown));
       this.$('.xmore').style.visibility = dg.shown >= line.length ? 'visible' : 'hidden';
     }
@@ -720,22 +897,27 @@
     enterTile() {
       const k = W.key(this.p.x, this.p.y);
       const m = this.map;
+      // A red warning has already committed a wild battle; don't let a stage
+      // transition discard it before the countdown finishes.
+      if (this.wildWarningMs && m.triggers?.[k]?.type === 'stage') {
+        this.wildWarningMs = 0; this.encounter(); return;
+      }
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
       if (m.kind === 'cave' && m.encounters && !this.ladderAt(this.p.x, this.p.y)) {
         const t = this.tile(this.p.x, this.p.y);
-        if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 8 && Math.random() < 0.06) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
+        if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 6 && Math.random() < 0.09) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
       }
       if (m.kind === 'world') {
+        this.lastWorldPosition = { x: this.p.x, y: this.p.y };
         this.o.onQuestTile?.(this.p.x, this.p.y);
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
         if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(r >= 4 ? 'abyss' : 'field'); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const chance = wildChance(this.tile(this.p.x, this.p.y));
-        if (!chance) this.wildWarningMs = 0;
-        else if (!this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
+        if (chance && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
           const roll = this.wildRolls.shift();
           this.wildRolls.push(Math.random());
           if (roll < chance) { this.stepsSince = 0; this.wildWarningMs = WILD_RED_MS; }
@@ -779,7 +961,7 @@
       this.updateTownPrompt();
       this.updateLadderPrompt();
       // camera
-      const f = this.camFollow || this.p; // attract mode can follow any character
+      const f = this.dialogFocus()?.actor || this.camFollow || this.p; // dialogue shots or attract mode
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
       const lag = this.o.demo ? 520 : 120;
       if (!this.switchingView) {
@@ -828,7 +1010,7 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
-    nextViewMode() { return { '2d': 'centered', centered: 'offset', offset: 'first', first: '2d' }[this.viewMode]; }
+    nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: '2d' }[this.viewMode]; }
 
     flatCameraFrame() {
       const width = this.canvas.width / (this.scale * T), depth = this.canvas.height / (this.scale * DP);
@@ -893,7 +1075,7 @@
         this.v3?.hide();
         this.canvas.style.visibility = '';
       }
-      const label = { '2d': '2D', centered: '3D', offset: 'Offset', first: '1st Person' }[this.nextViewMode()];
+      const label = { '2d': '2D', centered: '3D', first: '1st Person' }[this.nextViewMode()];
       button.textContent = label;
       button.title = `Switch to ${label} (V)`;
       button.setAttribute('aria-label', button.title);
@@ -939,7 +1121,7 @@
       }
       // x-ray silhouette so the player is never lost behind tall scenery
       const pa = actors.find(a => a.player);
-      if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E); spr(g, pa.key, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left', alpha: 0.32 }); }
+      if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E), artKey = root.AVSpriteAnim.frame(pa.key, pa.moving ? 'walk' : 'idle', this.t, pa.dir); spr(g, artKey, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left' && artKey === pa.key, alpha: 0.32 }); }
       this.drawParticles(g);
       this.drawLighting(g);
       this.present();
@@ -950,6 +1132,7 @@
     drawTile(g, x, y, frame) {
       const m = this.map; const t = this.tile(x, y);
       const sx = this.sx(x), sy = this.sy(y);
+      if (t === K.VOID) { g.fillStyle = '#101525'; g.fillRect(sx, sy, T, DP); return; }
       if (m.kind === 'interior') {
         if (t === K.FLOOR) g.drawImage(floorTex(m.floorStyle, m.variant[W.idx(m, x, y)]), sx, sy);
         else this.drawInteriorWall(g, x, y, sx, sy);
@@ -1041,9 +1224,23 @@
       for (let i = 3; i < 10; i += 2) g.fillRect(x + 5, y + i, 6, 1);
     }
     drawObj(g, o) {
+      if (modernTiles.has(o.key)) {
+        const im = modernTiles.get(o.key);
+        if (im?.complete && im.naturalWidth) {
+          if (o.key.startsWith('modern_rug_')) g.drawImage(im, this.sx(o.x), this.sy(o.y), T, DP);
+          else g.drawImage(im, this.sx(o.x) - 2, this.sy(o.y) - 13, 20, 25);
+        }
+        return;
+      }
       if (o.key === 'none') return;
       const x = this.sx(o.x) + 8, h = this.heightAt(o.x, o.y);
       const base = this.sy(o.y + 1) - 1 - h * E;
+      const dry = W.get(this.map, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(this.map, o.x + dx, o.y + dy) !== K.WATER);
+      const art = this.map.kind === 'world' && dry && root.AVEgypt.isDesert(this.map.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(o.key, o.x, o.y) : null;
+      if (art) {
+        root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
+        return;
+      }
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
       if (o.key === 'cave_door') {
         g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
@@ -1094,7 +1291,8 @@
       const bob = a.moving ? (Math.floor(this.t / 110) % 2) : 0;
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, base - 1, 5, 2, 0, 0, Math.PI * 2); g.fill();
       const tall = this.tile(Math.round(a.x), Math.round(a.y)) === K.TALL;
-      spr(g, a.key, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' });
+      const artKey = root.AVSpriteAnim.frame(a.key, a.moving ? 'walk' : 'idle', this.t, a.dir);
+      spr(g, artKey, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' && artKey === a.key });
       if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (warningAura && (a.player || a.follower)) {
         const { color, scale, opacity } = warningAura;

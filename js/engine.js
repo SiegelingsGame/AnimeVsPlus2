@@ -232,6 +232,7 @@
       burn: 0, poison: 0, rest: 0, sleepDmg: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
       counters: {}, blocking: 0, blockDisabled: false, frozen: false, stunned: false, recover: false,
       focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
+      focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0 },
       universe: src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
@@ -301,8 +302,8 @@
       case 'TANK': u.shield += u.tier * 250 + u.level * 20; break;
       case 'HEALER': u.healRate = v.heal; break;
       case 'ASSASSIN': u.sneak += v.value; break;
-      case 'SWORDSMAN': u.critStrikes += v.value; break;
-      case 'MONSTROSITY': u.doubleStrikes += v.value - 1; break;
+      case 'SWORDSMAN':
+      case 'MONSTROSITY': break; // offensive charges unlock on Resolve
       case 'SUMMONER': break; // handled when summoning
       case 'TACTICIAN': break; // strategy points on Block
     }
@@ -490,6 +491,21 @@
     return false;
   }
 
+  const EFFECT_FIELDS = ['atk', 'def', 'stamina', 'maxHp', 'apBuff', 'shield', 'barrier', 'parry', 'critStrikes', 'doubleStrikes', 'summonUses'];
+  function effectSnapshot(u) {
+    const values = { healed: u.stats.healed, hp: u.hp };
+    for (const field of EFFECT_FIELDS) values[field] = u[field] || 0;
+    return values;
+  }
+  function recordEffectGains(u, key, before, B, logStart) {
+    const gains = u[key] || { healed: 0, hp: 0, notes: [] };
+    gains.healed += u.stats.healed - before.healed;
+    gains.hp += u.hp - before.hp;
+    for (const field of EFFECT_FIELDS) gains[field] = (gains[field] || 0) + (u[field] || 0) - before[field];
+    if (key === 'resolveGains') gains.notes = B.log.slice(logStart).filter(entry => entry.cls !== 'resolve' || !entry.text.includes('RESOLVES!')).map(entry => entry.text).slice(0, 5);
+    u[key] = gains;
+  }
+
   /** Focus: returns true if the turn is consumed. */
   function focus(B, u) {
     if (u.rest > 0) {
@@ -506,6 +522,7 @@
       log(B, `🌕 Stored light detonates on ${u.name} as they focus for ${fmt(l)}!`, 'dot');
       if (u.dead) return true;
     }
+    const before = effectSnapshot(u), logStart = B.log.length;
     u.focusCount++;
     u.stamina = D.FOCUS_RECOVERY;
     refreshSummon(u);
@@ -531,11 +548,13 @@
       u.atk += atkG; u.def += defG;
       u.usedBlitz = false; u.blitzBuff = 0;
       log(B, `💢 ${u.name} focuses from the blitz [+🗡️${atkG} | +🛡️${defG}] and keeps the turn!`, 'focus');
+      recordEffectGains(u, 'focusGains', before, B, logStart);
       return false;
     }
     const healed = heal(B, u, healAmt);
     u.atk += atkG; u.def += defG;
     log(B, `🌀 ${u.name} focuses [+❤️${fmt(healed)} | +🗡️${atkG} | +🛡️${defG}] · ST ${u.stamina}`, 'focus');
+    recordEffectGains(u, 'focusGains', before, B, logStart);
     return true;
   }
 
@@ -630,6 +649,34 @@
     return list;
   }
 
+  function penetration(u, el, crit, sneak) {
+    const all = sneak || el === 'DARK' || el === 'DRACONIC' || (el === 'ENERGY' && crit);
+    return {
+      barrier: all || ['PSYCHIC', 'GRAVITY', 'TIME'].includes(el),
+      parry: all || !!titleHas(u, 'OBLITERATE') || ['GRAVITY', 'TIME', 'EARTH', 'BLEED', 'POISON', 'SLEEP', 'ROT'].includes(el),
+      shield: all || !!titleHas(u, 'PIERCE') || ['POISON', 'SLEEP', 'GUN', 'ROT'].includes(el),
+    };
+  }
+
+  /** Read-only move preview, using the same protection rules as strike(). */
+  function moveMatchup(u, t, m) {
+    if (!u || !t || !m?.element) return { affinity: null, defenses: [] };
+    const el = m.element, defenses = [];
+    let affinity = null;
+    if (t.immune.includes(el)) affinity = { text: 'IMMUNE', tone: 'danger' };
+    else if (t.absorb.includes(el)) affinity = { text: 'ABSORBS', tone: 'danger' };
+    else if (t.repel.includes(el)) affinity = { text: 'REPELS', tone: 'danger' };
+    else if (t.weak.includes(el) || t.tr.exposed) affinity = { text: 'WEAK ×1.6', tone: 'strong' };
+    else if (t.resist.includes(el) && !u.isBoss) affinity = { text: 'RESISTS ×0.45', tone: 'resist' };
+    if (affinity?.tone === 'danger') return { affinity, defenses };
+    const pierce = penetration(u, el, !!(u.tr.cursed || u.critStrikes > 0), u.sneak > 0);
+    if (t.barrier > 0) defenses.push({ text: pierce.barrier ? 'Pierces Barrier' : el === 'ENERGY' ? 'Crit pierces Barrier' : 'Barrier blocks', tone: pierce.barrier ? 'pierce' : 'guard' });
+    if (t.parry > 0) defenses.push({ text: pierce.parry ? 'Bypasses Parry' : el === 'ENERGY' ? 'Crit bypasses Parry' : 'Parry counters', tone: pierce.parry ? 'pierce' : 'guard' });
+    if (t.shield > 0) defenses.push({ text: pierce.shield ? 'Pierces Shield' : el === 'ENERGY' ? 'Crit pierces Shield' : 'Shield absorbs', tone: pierce.shield ? 'pierce' : 'guard' });
+    if (t.blocking && el === 'GRAVITY') defenses.push({ text: 'Disables Block on hit', tone: 'pierce' });
+    return { affinity, defenses };
+  }
+
   /** Perform an action. Returns {ok, msg}. On ok the turn is over. */
   function act(B, u, action, targetUid) {
     if (B.over) return { ok: false, msg: 'Battle is over.' };
@@ -714,6 +761,7 @@
   }
 
   function resolve(B, u) {
+    const before = effectSnapshot(u), logStart = B.log.length;
     const fort = Math.round(u.hp * rand(0.25, 0.34)) + Math.round(0.5 * D.RESOLVE_STAMINA * u.tier);
     const atkG = Math.round(u.atk * 0.3), defL = Math.round(u.def * 0.3);
     u.stamina += D.RESOLVE_STAMINA;
@@ -726,9 +774,11 @@
       log(B, `🧬 ${u.name} can now summon ${u.summon.name}!`, 'summon');
     }
     if (u.mechanics.includes('OVERWHELMING_POWER')) { u.parry += 6; log(B, `🔄 OVERWHELMING POWER! ${u.name} gains 6 Parries!`, 'boss'); }
-    if (u.cls === 'SWORDSMAN') { u.critStrikes += 1; log(B, `⚔️ ${u.name} gains a Critical Strike.`); }
-    if (u.cls === 'MONSTROSITY') { u.doubleStrikes += 1; log(B, `👹 ${u.name} gains a Double Strike.`); }
+    const classValue = D.classValues(u.side === 'enemy' ? Math.min(u.tier, 4) : u.tier).value;
+    if (u.cls === 'SWORDSMAN') { u.critStrikes += classValue + 1; log(B, `⚔️ ${u.name} gains ${classValue + 1} Critical Strikes.`); }
+    if (u.cls === 'MONSTROSITY') { u.doubleStrikes += classValue; log(B, `👹 ${u.name} gains ${classValue} Double Strikes.`); }
     hook(B, 'resolve', u);
+    recordEffectGains(u, 'resolveGains', before, B, logStart);
   }
 
   function speedMod(speed) {
@@ -852,25 +902,22 @@
     const r2 = hook(B, 'dmgIn', t, { dmg, el, crit, u });
     if (typeof r2 === 'number') dmg = Math.round(r2);
     if (dmg <= 0) { ev(B, t, 0, 'miss'); return; }
-    const penAll = o.sneak || el === 'DARK' || el === 'DRACONIC' || (el === 'ENERGY' && crit);
-    const penBarrier = penAll || ['PSYCHIC', 'GRAVITY', 'TIME'].includes(el);
-    const penParry = penAll || !!titleHas(u, 'OBLITERATE') || ['GRAVITY', 'TIME', 'EARTH', 'BLEED', 'POISON', 'SLEEP', 'ROT'].includes(el);
-    const penShield = penAll || !!titleHas(u, 'PIERCE') || ['POISON', 'SLEEP', 'GUN', 'ROT'].includes(el);
+    const pierce = penetration(u, el, crit, o.sneak);
     const verb = crit ? 'CRITICALLY hits' : 'hits';
-    if (t.barrier > 0 && !penBarrier) {
+    if (t.barrier > 0 && !pierce.barrier) {
       t.barrier--;
       log(B, `💠 ${t.name}'s barrier nullifies ${u.name}'s ${m.name}! [${t.barrier} left]`, 'prot');
       ev(B, t, 0, 'barrier');
       return;
     }
-    if (t.parry > 0 && !penParry) {
+    if (t.parry > 0 && !pierce.parry) {
       t.parry--;
       const back = Math.round(dmg * 0.25);
       dmg = Math.round(dmg * 0.75);
       applyDamage(B, t, u, back, 'parry');
       log(B, `🔄 ${t.name} parries, returning ${fmt(back)} to ${u.name}! [${t.parry} left]`, 'prot');
     }
-    if (t.shield > 0 && !penShield) {
+    if (t.shield > 0 && !pierce.shield) {
       const abs = Math.min(t.shield, dmg);
       t.shield -= abs; dmg -= abs;
       log(B, `🌐 ${t.name}'s shield absorbs ${fmt(abs)}${t.shield <= 0 ? ' and shatters!' : ` [${fmt(t.shield)} left]`}`, 'prot');
@@ -913,7 +960,7 @@
         if (c % 3 === 0) { u.parry++; log(B, `🔄 ${u.name} gains a Parry from relentless strikes.`); }
         break;
       case 'FIRE':
-        if (!t.dead) { t.burn += dmg * (mage ? 0.75 : 0.5); }
+        if (!t.dead) { const first = t.burn <= 0; t.burn += dmg * (mage ? 0.75 : 0.5); if (first) log(B, `🔥 ${t.name} is burning — damage at the start of each turn.`, 'eff'); }
         break;
       case 'ICE':
         if (c % 3 === 0 && !t.dead) {
@@ -966,10 +1013,10 @@
         break;
       }
       case 'POISON':
-        if (!t.dead) t.poison = Math.min(t.poison + dmg * (mage ? 0.5 : 0.35), t.maxHp * 0.3);
+        if (!t.dead) { const first = t.poison <= 0; t.poison = Math.min(t.poison + dmg * (mage ? 0.5 : 0.35), t.maxHp * 0.3); if (first) log(B, `🧪 ${t.name} is poisoned — damage when attacking.`, 'eff'); }
         break;
       case 'ROT':
-        if (!t.dead) { t.rot = Math.min(t.rot + dmg * (mage ? 0.25 : 0.15), t.maxHp * 0.2); }
+        if (!t.dead) { const first = t.rot <= 0; t.rot = Math.min(t.rot + dmg * (mage ? 0.25 : 0.15), t.maxHp * 0.2); if (first) log(B, `🩻 ${t.name} is rotting — damage when attacking.`, 'eff'); }
         break;
       case 'NATURE': {
         if (!t.dead) { lowerStat(t, 'atk', dmg * 0.06); lowerStat(t, 'def', dmg * 0.06); }
@@ -983,6 +1030,7 @@
         if (c % 2 === 0) { t.rest++; log(B, `💤 ${t.name} grows drowsy [+1 Rest → ${t.rest}].`); }
         break;
       case 'BLEED':
+        if (c % 2 === 1) log(B, `🩸 ${u.name}'s next BLEED attack triggers bonus damage [1/2].`, 'eff');
         if (c % 2 === 0 && !t.dead) {
           const b = Math.round(10 * B.turn + 0.05 * t.hp) * (mage ? 1.5 : 1);
           applyDamage(B, u, t, b, '🩸 bleed'); log(B, `🩸 ${t.name} bleeds for ${fmt(b)}!`, 'dot');
@@ -1111,6 +1159,6 @@
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
     slotUnlocked, ensureUnlockedMoves, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, aiChoose, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

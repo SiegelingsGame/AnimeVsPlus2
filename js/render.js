@@ -60,6 +60,14 @@
     cave:      { top: ['#4a4038', '#41382f', '#544840', '#3a322b'], side: ['#2e2620', '#221c17'], path: ['#5f5448', '#54493e', '#6a5e52'], sky: ['#0a0806', '#2a1f18'], water: '#24476b', deco: ['a', 'b', 'c'], big: ['a'] },
     rift:      { top: ['#3d3a7a', '#35326e', '#4a468f', '#2f2c63'], side: ['#211e4d', '#18163a'], path: ['#c9b6ff', '#b8a2f5', '#dccdff'], sky: ['#120f3a', '#6b3fb0'], water: '#ffd36b', deco: ['a', 'b', 'c', 'd', 'e'], big: ['a', 'c'] },
   };
+  BIOMES.meadow = { ...BIOMES.outskirts, top: ['#83b94f', '#74ac43', '#9aca62', '#68a13b'], sky: ['#80cfff', '#d8f3ff'] };
+  BIOMES.coast = { ...BIOMES.outskirts, top: ['#c9c486', '#b8b878', '#dad097', '#a9ae70'], water: '#329fc7', sky: ['#7acde5', '#dbf3ef'] };
+  BIOMES.highlands = { ...BIOMES.frost, top: ['#87997d', '#778b72', '#9aab8e', '#6d8268'], sky: ['#9ab9d2', '#e3eaf2'] };
+  BIOMES.grove = { ...BIOMES.outskirts, top: ['#39764a', '#306b40', '#498756', '#285f38'], sky: ['#73af87', '#c8e3cd'] };
+  BIOMES.marsh = { ...BIOMES.coast, top: ['#627e63', '#56735a', '#728c6d', '#4b6851'], water: '#397d85', sky: ['#729e9d', '#c5dcd2'] };
+  BIOMES.volcanic = { ...BIOMES.ember, top: ['#514540', '#453b39', '#62514a', '#393333'], water: '#ec5b22', sky: ['#9b473d', '#e9aa6e'] };
+  BIOMES.crypt = { ...BIOMES.abyss, top: ['#4b4b59', '#40414e', '#5a5865', '#373943'], sky: ['#342c45', '#786683'] };
+  BIOMES.ruins = { ...BIOMES.cave, top: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: ['#a39c86', '#d9cbb0'] };
   const tileCache = new Map();
   /** Pre-rendered 32x16 diamond top texture with dithered noise. */
   function topTile(biome, kind, v) {
@@ -216,7 +224,7 @@
   // ======================================================================
   //  Battle scene — a floating 2.5D diorama with a cinematic camera
   // ======================================================================
-  const decoKey = (b, k) => (b === 'cave' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble' }[k] : `map_${b}_${k}`);
+  const decoKey = (b, k) => (b === 'cave' || b === 'ruins' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble', d: 'o_pillar', e: 'o_rubble' }[k] : `map_${({ grove: 'outskirts', marsh: 'outskirts', volcanic: 'ember', crypt: 'abyss' }[b] || b)}_${k}`);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   const BGRID = 11, CLIFF = 44;
   // Staggered formations (grid coords may be fractional): leader in the middle, one behind, one in front.
@@ -343,6 +351,7 @@
       this.oy = Math.round(H / 2 - islandH / 2 + 22);
       this.horizon = this.oy + 18;
       this.back = backdrop(this.biome, W, H, this.horizon);
+      this.landback = this.makeLandscape();
       this.place();
       // Rest the camera on the fighters (not the box centre) so they stay in the middle of the view.
       const ys = [...this.pos.values()].map(p => p.y);
@@ -410,6 +419,7 @@
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
           if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: start + dur * 0.18, dur: dur * 0.68, scale: a.type === 'ultimate' ? 2 : 1.5 });
+          if (a.element === 'GUN') this.fx.push({ kind: 'burst', key: 'muzzle_GUN', at: actor, t0: start + dur * 0.18, dur: 210, scale: 1.1 });
           if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${a.element}`, at: tgt, t0: hit, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
           if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
           if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
@@ -421,7 +431,7 @@
           }
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
           if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
-          sfx(melee ? 'swing' : 'cast', hold);
+          sfx(melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast', hold + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           const at = tgt || actor;
@@ -470,6 +480,10 @@
         const color = heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#ddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
         const u = this.B.units.find(x => x.uid === e.uid);
         this.pops.push({ x: p.x + (n % 2 ? 8 : -6), y: p.y - 16 * this.scaleOf(u) - 4 - n * 7, text: label, color, size: e.kind === 'crit' ? 11 : 8, t0: impactAt + n * 90, dur: 1100 });
+        if (String(e.kind).includes('bleed')) {
+          this.pops.push({ x: p.x + 8, y: p.y - 16 * this.scaleOf(u) - 12, text: 'BLEED', color: '#ff4565', size: 9, t0: impactAt + n * 90, dur: 1000 });
+          this.fx.push({ kind: 'burst', key: 'fx_BLEED', at: p, t0: impactAt, dur: 650, scale: 1.5 });
+        }
         const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel', 'resist'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
         if (s && (!snd || s === 'crit')) snd = s;
         if (e.kind === 'crit') this.cam.shakeAt = impactAt;
@@ -561,6 +575,52 @@
       g.fillStyle = lg;
       g.beginPath(); g.moveTo(this.iso(0, 0).x, this.iso(0, 0).y - hh); g.lineTo(fr.x, fr.y); g.lineTo(fb.x, fb.y); g.lineTo(fl.x, fl.y); g.closePath(); g.fill();
     }
+    makeLandscape() {
+      const W = this.S.w, H = this.S.h, P = BIOMES[this.biome], site = this.o.site || 'wild';
+      const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+      const g = canvas.getContext('2d'), rnd = mulberry(hashStr(this.biome + site + 'land'));
+      g.fillStyle = P.top[0]; g.fillRect(0, this.horizon, W, H - this.horizon);
+      g.save(); g.beginPath(); g.rect(0, this.horizon, W, H - this.horizon); g.clip();
+      const tiles = [];
+      for (let x = -22; x <= 32; x++) for (let y = -22; y <= 32; y++) {
+        const p = this.iso(x, y);
+        if (p.x < -TW || p.x > W + TW || p.y < this.horizon - TH || p.y > H + TH) continue;
+        tiles.push({ x, y, p });
+      }
+      tiles.sort((a, b) => a.x + a.y - b.x - b.y);
+      for (const { x, y, p } of tiles) block(g, this.biome, site === 'town' && Math.abs(x - y) < 2 ? 'path' : 'top', p.x, p.y, 2, (Math.abs(x * 7 + y * 11) % 3));
+      g.restore();
+      if (site === 'town' || site === 'castle') {
+        const wall = site === 'castle';
+        g.fillStyle = P.side[1];
+        if (wall) {
+          g.fillRect(0, this.horizon - 43, W, 47);
+          for (let x = 0; x < W; x += 13) g.fillRect(x, this.horizon - 49, 8, 7);
+        }
+        for (let i = 0; i < (wall ? 6 : 18); i++) {
+          const x = Math.round(i * W / (wall ? 5 : 17) - 8), width = wall ? 32 : 19 + rnd() * 15, height = wall ? 46 + rnd() * 9 : 28 + rnd() * 37;
+          g.fillStyle = wall ? (i % 3 ? '#66677a' : '#51566c') : P.side[i % 3 ? 0 : 1]; g.fillRect(x, this.horizon - height, width, height + 7);
+          g.fillStyle = wall ? '#303348' : '#794537';
+          g.beginPath(); g.moveTo(x - 3, this.horizon - height); g.lineTo(x + width / 2, this.horizon - height - (wall ? 16 : 12)); g.lineTo(x + width + 3, this.horizon - height); g.fill();
+          g.fillStyle = wall ? '#d4c5a0' : '#ffe39b'; for (let wy = this.horizon - height + 11; wy < this.horizon - 4; wy += wall ? 25 : 14) for (let wx = x + 5; wx < x + width - 3; wx += wall ? 24 : 10) g.fillRect(wx, wy, wall ? 2 : 3, 5);
+        }
+      } else if (site === 'cave') {
+        g.fillStyle = '#17131b'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, this.horizon - 25);
+        for (let x = W; x >= 0; x -= 19) g.lineTo(x, this.horizon - 22 + rnd() * 34);
+        g.closePath(); g.fill();
+        g.fillStyle = P.side[1];
+        for (let i = 0; i < 26; i++) { const x = rnd() * W, y = this.horizon + rnd() * 37, w = 6 + rnd() * 12; g.beginPath(); g.moveTo(x - w, y + 12); g.lineTo(x, y - 12 - rnd() * 20); g.lineTo(x + w, y + 12); g.fill(); }
+      } else {
+        const dense = this.biome === 'grove' || this.biome === 'outskirts';
+        const count = dense ? 72 : ['meadow', 'marsh', 'coast', 'frost', 'highlands'].includes(this.biome) ? 36 : 18;
+        for (let i = 0; i < count; i++) {
+          const x = rnd() * W, y = this.horizon + 2 + rnd() * (dense ? 76 : 48);
+          if (y > this.horizon + 45 && x > W * 0.25 && x < W * 0.75) continue;
+          sprite(g, decoKey(this.biome, BIOMES[this.biome].deco[i % BIOMES[this.biome].deco.length]), x, y, y > this.horizon + 35 ? 1.5 : 0.9);
+        }
+      }
+      return canvas;
+    }
     draw(now) {
       const g = this.S.lctx, W = this.S.w, H = this.S.h, t = now - this.t0;
       g.drawImage(this.back, 0, 0);
@@ -569,9 +629,19 @@
         g.fillStyle = 'rgba(255,255,255,.55)';
         for (let i = 0; i < 5; i++) { const cx = ((i * 97 + t / (60 + i * 15)) % (W + 80)) - 40, cy = 14 + i * 13; g.fillRect(Math.round(cx), cy, 30, 4); g.fillRect(Math.round(cx) + 6, cy - 3, 16, 3); }
       }
-      this.drawIsland(g);
+      g.drawImage(this.landback, 0, 0);
+      if (this.o.site === 'river') {
+        const y = this.horizon + 13;
+        g.fillStyle = BIOMES[this.biome].water;
+        g.beginPath();
+        for (let x = 0; x <= W; x += 4) g.lineTo(x, y + Math.sin(x / 31) * 6);
+        for (let x = W; x >= 0; x -= 4) g.lineTo(x, y + 19 + Math.sin(x / 31) * 6);
+        g.closePath(); g.fill();
+        g.fillStyle = 'rgba(215,247,255,.55)';
+        for (let i = 0; i < 17; i++) g.fillRect(((i * 41 + t / 33) % (W + 24)) - 12, y + 5 + i % 3 * 4, 9 + i % 5 * 3, 1);
+      }
       const list = [];
-      for (const d of this.deco) { const s = this.iso(d.x, d.y, this.heights.get(d.x + ',' + d.y) || 0); list.push({ d: d.x + d.y - 0.5, f: () => sprite(g, d.key, s.x, s.y + 3, d.big ? 2.2 : 1.6) }); }
+      for (const d of this.deco) { if (this.o.site === 'castle') continue; const s = this.iso(d.x, d.y, this.heights.get(d.x + ',' + d.y) || 0); list.push({ d: d.x + d.y - 0.5, f: () => { if (this.biome === 'ember' && /map_ember_[ab]/.test(d.key)) root.AVEgypt.draw(g, d.key.endsWith('_a') ? 'pyramid' : 'pillar', s.x, s.y + 3, d.big ? 34 : 24); else sprite(g, d.key, s.x, s.y + 3, d.big ? 2.2 : 1.6); } }); }
       const cur = this.B.current;
       for (const u of this.B.units) {
         const o = this.unitOffset(u, now);
@@ -586,9 +656,29 @@
           if (cur === u.uid && !this.B.over) { g.strokeStyle = `rgba(255,207,74,${0.6 + 0.4 * Math.sin(t / 150)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(o.x, o.y + 1, 6.5 * sc, 2.8 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (this.targetable.has(u.uid)) { g.strokeStyle = `rgba(59,232,255,${0.5 + 0.5 * Math.sin(t / 120)})`; g.beginPath(); g.ellipse(o.x, o.y + 1, 7 * sc, 3.2 * sc, 0, 0, Math.PI * 2); g.stroke(); }
           if (u.blocking) { g.fillStyle = 'rgba(120,180,255,.18)'; g.beginPath(); g.ellipse(o.x, o.y - 8 * sc, 8 * sc, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
-          if (u.frozen) { g.fillStyle = 'rgba(160,220,255,.35)'; g.fillRect(o.x - 6 * sc, o.y - 15 * sc, 12 * sc, 15 * sc); }
+          const statuses = root.AVStatus.list(u);
+          const buffed = statuses.some(s => s.tone === 'buff' && !['shield', 'barrier', 'parry'].includes(s.id));
+          const debuffed = statuses.some(s => s.tone === 'debuff' && s.id !== 'frozen');
+          if (buffed || debuffed) {
+            g.strokeStyle = buffed && debuffed ? '#e3b8ff' : buffed ? '#63ffc0' : '#ff6a83';
+            g.globalAlpha = 0.45 + 0.25 * Math.sin(t / 240);
+            g.lineWidth = 1.5;
+            g.beginPath(); g.ellipse(o.x, o.y + 1, 8.5 * sc, 3.4 * sc, 0, 0, Math.PI * 2); g.stroke();
+            g.globalAlpha = 1; g.lineWidth = 1;
+          }
           const protection = shownVitals(this, u, now);
-          sprite(g, this.o.spriteFor(u), o.x, o.y - bob, sc, { flip: u.side === 'enemy', flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
+          const baseKey = this.o.spriteFor(u);
+          const motion = this.motion.get(u.uid);
+          const active = motion && now >= motion.t0 && now < motion.t0 + motion.dur;
+          const state = active && ['dash', 'cast'].includes(motion.kind) ? 'attack' : active && motion.kind === 'hit' ? 'hurt' : active && motion.kind === 'guard' ? 'pose' : 'idle';
+          const artKey = root.AVSpriteAnim.frame(baseKey, state, t, u.side === 'enemy' ? 'left' : 'right');
+          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
+          if (u.frozen) {
+            g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
+            g.strokeStyle = 'rgba(205,250,255,.9)'; g.lineWidth = 1;
+            g.strokeRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
+            g.beginPath(); g.moveTo(o.x - 5 * sc, o.y - 8 * sc); g.lineTo(o.x + 4 * sc, o.y - 14 * sc); g.moveTo(o.x - 2 * sc, o.y - 3 * sc); g.lineTo(o.x + 5 * sc, o.y - 7 * sc); g.stroke();
+          }
           drawDefense(g, o.x, o.y - bob, sc, t, u.side, protection);
           if (u.stunned) sprite(g, 'fx_dizzy', o.x, o.y - 16 * sc - 2 + Math.sin(t / 100) * 2, 0.75);
           if (u.rest > 0) sprite(g, 'fx_SLEEP', o.x + 6 * sc, o.y - 14 * sc, 0.75);
@@ -603,8 +693,8 @@
       for (const f of this.fx) {
         if (now < f.t0) continue;
         const k = (now - f.t0) / f.dur;
-        if (f.kind === 'proj') { const x = f.from.x + (f.to.x - f.from.x) * k, y = f.from.y - 18 + (f.to.y - f.from.y) * k - Math.sin(Math.PI * k) * 16; sprite(g, has(f.key) ? f.key : 'fx_star', x, y + 8, f.scale, { flip: f.to.x < f.from.x }); }
-        else if (f.kind === 'burst') { sprite(g, has(f.key) ? f.key : 'fx_star', f.at.x, f.at.y - 6 + k * -6, f.scale * (0.7 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.4))), { alpha: 1 - k * k }); }
+        if (f.kind === 'proj') { const x = f.from.x + (f.to.x - f.from.x) * k, y = f.from.y - 18 + (f.to.y - f.from.y) * k - Math.sin(Math.PI * k) * 16; if (!root.AVExpansionFx.draw(g, f.key, 'proj', x, y, 34 * f.scale, now - f.t0, 1, Math.atan2(f.to.y - f.from.y, f.to.x - f.from.x))) sprite(g, has(f.key) ? f.key : 'fx_star', x, y + 8, f.scale, { flip: f.to.x < f.from.x }); }
+        else if (f.kind === 'burst') { if (!root.AVExpansionFx.draw(g, f.key, 'burst', f.at.x, f.at.y - 10, 42 * f.scale, now - f.t0, 1 - k * k)) sprite(g, has(f.key) ? f.key : 'fx_star', f.at.x, f.at.y - 6 + k * -6, f.scale * (0.7 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.4))), { alpha: 1 - k * k }); }
         else if (f.kind === 'rise') { sprite(g, f.key, f.at.x, f.at.y - 30 - k * 18, f.scale, { alpha: 1 - k }); }
         else if (f.kind === 'hold') { sprite(g, f.key, f.at.x + 12, f.at.y - 14, f.scale, { alpha: 1 - k * k }); }
         else if (f.kind === 'aura') { g.strokeStyle = f.color; g.globalAlpha = 1 - k; g.lineWidth = 2; g.beginPath(); g.ellipse(f.at.x, f.at.y - 2, 8 + k * 16, 3 + k * 6, 0, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1; g.globalAlpha = 1; }
@@ -678,7 +768,7 @@
   function spriteCss(key, size = 32) {
     const f = frame(key); if (!f) return '';
     const sc = size / 16;
-    return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${256 * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
+    return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
   function cameraHit(battle, target, maxHp) {

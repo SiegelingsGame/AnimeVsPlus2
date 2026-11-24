@@ -134,8 +134,8 @@
     TANK:       { emoji: '🛡️', hp: 1.25, atk: 0.9, def: 1.15, spd: 35, desc: 'Starts with a large Shield. Block triples DEF instead of doubling it.' },
     HEALER:     { emoji: '❤️‍🩹', hp: 1.0, atk: 0.9, def: 1.0, spd: 50, desc: 'Stores 30% of damage taken; Focus heals that amount and raises max HP.' },
     ASSASSIN:   { emoji: '🥷', hp: 0.85, atk: 1.15, def: 0.85, spd: 75, desc: 'Starts with Sneak Attacks (free, ignore protections). Can Blitz at any stamina; Blitz grants a Sneak Attack.' },
-    SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Starts with guaranteed Critical Strikes.' },
-    MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Starts with Double Strikes (attacks hit twice).' },
+    SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Resolve grants guaranteed Critical Strikes.' },
+    MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Resolve grants Double Strikes (attacks hit twice).' },
     SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Summons are available before Resolve, hit 50% harder, and get two charges per Focus. Protective summons grant more.' },
     TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: 'Each Block earns a Strategy Point: 2 crafts Shield, Barrier & Parry; 4 makes every foe weak to all your damage.' },
   };

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AnimeVs Adventure">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff3d9e"/>
+      <stop offset="1" stop-color="#7139dc"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff5a6"/>
+      <stop offset="0.5" stop-color="#ffe768"/>
+      <stop offset="1" stop-color="#ffc52f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#2a0f4a"/>
+  <rect x="5" y="5" width="54" height="54" rx="11" fill="url(#bg)"/>
+  <path d="M32 8 37.8 26.2 56 32 37.8 37.8 32 56 26.2 37.8 8 32 26.2 26.2Z" fill="#2a0f4a" stroke="#2a0f4a" stroke-linejoin="round" stroke-width="5" transform="translate(0 2)"/>
+  <path d="M32 8 37.8 26.2 56 32 37.8 37.8 32 56 26.2 37.8 8 32 26.2 26.2Z" fill="url(#star)" stroke="#2a0f4a" stroke-linejoin="round" stroke-width="2"/>
+  <path d="M32 23 34.6 29.4 41 32 34.6 34.6 32 41 29.4 34.6 23 32 29.4 29.4Z" fill="#fffdf0"/>
+</svg>

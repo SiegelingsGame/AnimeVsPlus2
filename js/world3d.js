@@ -43,6 +43,14 @@
       sky: '#1a1648', fog: '#2a2460', sun: '#c9b6ff', sunI: 0.6, hemiS: '#9a8aff', hemiG: '#1a1640', hemiI: 0.65, lampI: 1.8, leaf: ['#5a8fd0', '#6a9fe0', '#4a7fc0', '#7ab0f0'], trunk: '#2a2660', grade: [0.98, 0.98, 1.1], night: 0.7 },
   };
   LOOK.cave = { ...LOOK.abyss, grass: ['#56505c', '#494550', '#655b68', '#3d3945'], sky: '#160e21', fog: '#241a32' };
+  LOOK.meadow = { ...LOOK.outskirts, grass: ['#83b94f', '#74ac43', '#9aca62', '#68a13b'], sky: '#aedcff', fog: '#c5e3bc', night: 0.15 };
+  LOOK.coast = { ...LOOK.outskirts, grass: ['#c9c486', '#b8b878', '#dad097', '#a9ae70'], sky: '#92d7ec', fog: '#a8d8dc', night: 0.18 };
+  LOOK.highlands = { ...LOOK.frost, grass: ['#87997d', '#778b72', '#9aab8e', '#6d8268'], sky: '#b7cbdc', fog: '#aebfca', night: 0.3 };
+  LOOK.grove = { ...LOOK.outskirts, grass: ['#39764a', '#306b40', '#498756', '#285f38'], sky: '#a3d0ae', fog: '#8ab99c', night: 0.3 };
+  LOOK.marsh = { ...LOOK.coast, grass: ['#627e63', '#56735a', '#728c6d', '#4b6851'], sky: '#9fc9c6', fog: '#8db3b0', night: 0.36 };
+  LOOK.volcanic = { ...LOOK.ember, grass: ['#514540', '#453b39', '#62514a', '#393333'], sky: '#bb644a', fog: '#9c5647', night: 0.5 };
+  LOOK.crypt = { ...LOOK.abyss, grass: ['#4b4b59', '#40414e', '#5a5865', '#373943'], sky: '#52405c', fog: '#4b3b52', night: 0.75 };
+  LOOK.ruins = { ...LOOK.cave, grass: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: '#a8a293', fog: '#979184', night: 0.42 };
 
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
@@ -59,6 +67,7 @@
     const t = nearest(new THREE.CanvasTexture(c));
     t.isSharedSprite = true;
     const draw = () => { const f = META.frames[key]; if (!f) return; const g = c.getContext('2d'); if (flip) { g.translate(16, 0); g.scale(-1, 1); } g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); t.needsUpdate = true; };
+    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; sprCache.set(k, t); return t; }
     if (sheetReady) draw(); else waiters.push(draw);
     sprCache.set(k, t); return t;
   }
@@ -265,6 +274,9 @@
       Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
       sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
       S.add(sun, sun.target);
+      // A small view light lifts nearby faces in first person without flattening the biome lighting.
+      this.viewLight = new THREE.PointLight(col(L.sun), 0, 8, 2);
+      S.add(this.viewLight);
       this.sunOff = V3(-9, 13, -7);
       this.lightBiome = biome;
       this.adventure = m.kind !== 'town';
@@ -441,20 +453,27 @@
       }
       const sprites = new Map();
       for (const o of indexed?.props || []) {
-        const key = o.town != null ? 'sign_guild' : o.key;
-        if (META.frames[key]) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
+        let key = o.town != null ? 'sign_guild' : o.key;
+        const dry = W.get(m, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(m, o.x + dx, o.y + dy) !== K.WATER);
+        const art = m.kind === 'world' && dry && root.AVEgypt.isDesert(m.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(key, o.x, o.y) : null;
+        if (art) key = `egypt_${art}`;
+        if (META.frames[key] || key.startsWith('egypt_') || key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
       }
-      const props = new Map();
+      const props = new Map(), billboards = [];
       for (const [id, objects] of sprites) {
         const [key, flip, flat] = id.split('|');
-        if (!this.propMaterials.has(id)) this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map: spriteTex(key, flip === 'true'), alphaTest: 0.5, side: THREE.DoubleSide }));
+        if (!this.propMaterials.has(id)) this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map: key.startsWith('egypt_') ? root.AVEgypt.texture(THREE, key.slice(6)) : spriteTex(key, flip === 'true'), alphaTest: 0.5, side: THREE.DoubleSide }));
         const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
+        const facing = [];
         objects.forEach((o, i) => {
-          const size = o.scale || 1, top = this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
-          matrix.makeScale(size, size, size).setPosition(o.x + 0.5, top, o.y + 0.58);
+          const size = key === 'egypt_pyramid' ? 1.85 : key === 'egypt_pillar' ? 1.65 : key === 'egypt_vase' ? 0.9 : o.scale || 1, top = this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          const width = key === 'egypt_pillar' ? size * 35 / 83 : key === 'egypt_pyramid' ? size * 138 / 130 : size;
+          matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, o.y + 0.58);
           mesh.setMatrixAt(i, matrix);
+          if (flat !== 'true') facing.push({ x: o.x + 0.5, y: top, z: o.y + 0.58, width, size });
           if (o.act || o.uid) props.set(o, { mesh, i });
         });
+        if (facing.length) billboards.push({ mesh, facing, lastX: NaN, lastZ: NaN, turned: false });
         mesh.userData.shared = true; group.add(mesh);
       }
       const buildings = [];
@@ -465,7 +484,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings };
+      return { group, terrain, walls, props, buildings, billboards };
     }
 
     syncChunks(m) {
@@ -501,6 +520,22 @@
         this.chunks.delete(key);
       }
       this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
+    }
+
+    faceScenery(first) {
+      const matrix = new THREE.Matrix4(), camera = this.camPos;
+      for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
+        if (!first && !batch.turned) continue;
+        if (first && Math.abs(camera.x - batch.lastX) < 0.025 && Math.abs(camera.z - batch.lastZ) < 0.025) continue;
+        batch.facing.forEach((p, i) => {
+          matrix.makeRotationY(first ? Math.atan2(camera.x - p.x, camera.z - p.z) : 0);
+          matrix.scale(V3(p.width, p.size, p.size));
+          matrix.setPosition(p.x, p.y, p.z);
+          batch.mesh.setMatrixAt(i, matrix);
+        });
+        batch.mesh.instanceMatrix.needsUpdate = true;
+        batch.turned = first; batch.lastX = camera.x; batch.lastZ = camera.z;
+      }
     }
 
     cutTerrain(ray, distance, first) {
@@ -643,9 +678,10 @@
       for (const td of this.treeData) {
         const gap = td.z - target.z, along = gap / (offset.z || 1);
         const across = Math.abs(td.x - target.x - offset.x * along);
-        const height = target.y + offset.y * along;
-        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.85, 1))
-          * (1 - smooth(across, 0.6 * td.size, 1.4 * td.size)) * (1 - smooth(height, 1.3 * td.size, 2.7 * td.size));
+        // In portrait, a nearby canopy can cover the leader's whole sprite even
+        // when the exact camera-to-leader ray passes above the leaves.
+        const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05))
+          * (1 - smooth(across, 0.7 * td.size, 2.3 * td.size));
         const want = first ? 1 : 1 - 0.92 * cut;
         if (Math.abs(td.scale - want) < 0.002) continue;
         td.scale += (want - td.scale) * 0.24;
@@ -687,6 +723,7 @@
       const mesh = new THREE.Mesh(geo, mat);
       mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
       mesh.scale.set(size, size, 1); mesh.position.set(x, lift, z); mesh.rotation.x = -0.12;
+      mesh.userData.faceCamera = lift === 0;
       mesh.castShadow = true; S.add(mesh);
       if (light) { const pl = new THREE.PointLight(col(light), this.L.lampI * 0.7, 4, 2); pl.position.set(x, 0.9 * size, z + 0.2); S.add(pl); }
       this.cutouts.push(mesh);
@@ -697,17 +734,23 @@
       if (!a || a.key !== key) {
         if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); }
         const mesh = this.addCutout(key, 0, 0, 1.25, false, null);
+        mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
         shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow);
-        a = { key, mesh, shadow, flip: false }; this.actors.set(id, a);
+        a = { key, mesh, shadow, frameKey: key, flip: false }; this.actors.set(id, a);
       }
       a.seen = true;
       return a;
     }
     placeActor(id, key, px, py, dir, moving, t) {
       const a = this.actor(id, key);
-      const flip = dir === 'left';
-      if (flip !== a.flip) { a.flip = flip; a.mesh.material.map = a.mesh.material.emissiveMap = spriteTex(key, flip); a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true; }
+      const frameKey = root.AVSpriteAnim.frame(key, moving ? 'walk' : 'idle', t, dir);
+      const flip = dir === 'left' && frameKey === key;
+      if (flip !== a.flip || frameKey !== a.frameKey) {
+        a.flip = flip; a.frameKey = frameKey;
+        a.mesh.material.map = a.mesh.material.emissiveMap = spriteTex(frameKey, flip);
+        a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true;
+      }
       const bob = moving ? Math.abs(Math.sin(t / 95)) * 0.07 : 0;
       a.mesh.position.set(px + 0.5, bob, py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
       a.mesh.rotation.y = this.ex.viewMode === 'first' ? Math.atan2(this.camPos.x - a.mesh.position.x, this.camPos.z - a.mesh.position.z) : 0;
@@ -777,7 +820,7 @@
       return ratio < 0.8 ? 46 : ratio < 1.2 ? 38 : 30;
     }
     leaderTarget() {
-      const ex = this.ex, f = ex.camFollow || ex.p;
+      const ex = this.ex, f = ex.dialogFocus?.()?.actor || ex.camFollow || ex.p;
       return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
     }
     viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
@@ -789,6 +832,12 @@
       if (mode === 'first') {
         const p = this.ex.p, pos = V3(p.px + 0.5, 1.36, p.py + 0.5), pitch = this.firstAim?.pitch ?? -0.20;
         return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))), fov };
+      }
+      const conversation = !this.ex.o.demo && this.ex.dialogFocus?.();
+      if (conversation) {
+        const side = conversation.shot ? 1 : -1;
+        const off = portrait ? V3(side * 1.5, 2.6, 5.2) : V3(side * 2.4, 2.35, 4.6);
+        return { pos: target.clone().add(off), look: target.clone().add(V3(0, 0.15, 0)), fov: portrait ? 37 : 30 };
       }
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
@@ -882,7 +931,7 @@
         this.camPos = pose.pos; this.camLook = pose.look;
       } else {
         if (!this.camPos) { this.camPos = pose.pos.clone(); this.camLook = pose.look.clone(); }
-        const k = ex.o.demo ? 0.03 : ex.viewMode === 'offset' ? 0.12 : 1;
+        const k = ex.o.demo ? 0.03 : ex.dialog || ex.t < (ex.dialogCameraUntil || 0) ? 0.1 : ex.viewMode === 'offset' ? 0.12 : 1;
         this.camPos.lerp(pose.pos, k); this.camLook.lerp(pose.look, k);
       }
       this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
@@ -892,7 +941,15 @@
         this.scene.fog.near = lerp(16 - 4 * eye, 28, move?.flat || 0);
         this.scene.fog.far = lerp(38 - 10 * eye, 52, move?.flat || 0);
         this.syncChunks(ex.map);
+        this.faceScenery(eye > 0.8);
+      } else {
+        for (const mesh of this.cutouts) if (mesh.userData.faceCamera) {
+          mesh.rotation.y = eye > 0.8 ? Math.atan2(this.camPos.x - mesh.position.x, this.camPos.z - mesh.position.z) : 0;
+        }
       }
+      this.viewLight.position.copy(this.camPos).add(V3(0, -0.12, 0));
+      this.viewLight.color.set(this.L.sun);
+      this.viewLight.intensity = (0.35 + this.L.night * 0.9) * smooth(eye, 0.45, 0.95) * (0.97 + Math.sin(now / 290) * 0.03);
       for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();

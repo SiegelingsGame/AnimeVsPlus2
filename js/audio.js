@@ -50,6 +50,11 @@
     savePrefs(); unlock(); applyPrefs();
     return A.prefs.mode;
   }
+  function setMode(mode) {
+    if (!['all', 'sfx', 'off'].includes(mode)) return A.prefs.mode;
+    A.prefs.mode = mode; savePrefs(); unlock(); applyPrefs();
+    return mode;
+  }
   const icon = () => ({ all: '🔊', sfx: '🔉', off: '🔇' })[A.prefs.mode];
   const label = () => ({ all: 'Music & sound on', sfx: 'Sound effects only', off: 'Muted' })[A.prefs.mode];
 
@@ -206,6 +211,7 @@
     click: t => tone(A.sfxBus, 'square', 880, t, 0.04, 0.05),
     blip: t => tone(A.sfxBus, 'square', 1320, t, 0.03, 0.03),
     talk: t => { tone(A.sfxBus, 'square', 660, t, 0.05, 0.05); tone(A.sfxBus, 'square', 990, t + 0.05, 0.06, 0.05); },
+    dialogue: t => tone(A.sfxBus, 'square', 690, t, 0.028, 0.018, { rel: 0.012 }),
     door: t => { noise(A.sfxBus, t, 0.18, 0.25, { freq: 600 }); tone(A.sfxBus, 'triangle', 140, t + 0.02, 0.16, 0.3, { slide: 90 }); },
     bump: t => tone(A.sfxBus, 'triangle', 90, t, 0.07, 0.25, { slide: 60 }),
     item: t => [0, 4, 7, 12].forEach((s, i) => tone(A.sfxBus, 'square', mtof(76 + s), t + i * 0.06, 0.09, 0.06)),
@@ -216,6 +222,8 @@
     // battle
     swing: t => noise(A.sfxBus, t, 0.14, 0.18, { type: 'bandpass', freq: 900, sweep: 3500, q: 1.2 }),
     cast: t => tone(A.sfxBus, 'triangle', 400, t, 0.25, 0.12, { slide: 1200 }),
+    arrow: t => { tone(A.sfxBus, 'triangle', 620, t, 0.16, 0.12, { slide: 155 }); noise(A.sfxBus, t + 0.025, 0.1, 0.1, { type: 'highpass', freq: 2600 }); },
+    gun: t => { noise(A.sfxBus, t, 0.1, 0.48, { type: 'highpass', freq: 1400, sweep: 350 }); tone(A.sfxBus, 'square', 105, t, 0.11, 0.16, { slide: 48 }); },
     hit: t => { noise(A.sfxBus, t, 0.12, 0.45, { freq: 2500, sweep: 300 }); tone(A.sfxBus, 'square', 220, t, 0.1, 0.12, { slide: 70 }); },
     crit: t => { noise(A.sfxBus, t, 0.22, 0.6, { freq: 4000, sweep: 200 }); tone(A.sfxBus, 'sawtooth', 330, t, 0.2, 0.14, { slide: 55 }); tone(A.sfxBus, 'square', 1760, t, 0.12, 0.05); },
     miss: t => noise(A.sfxBus, t, 0.2, 0.15, { type: 'highpass', freq: 3000, sweep: 800 }),
@@ -258,5 +266,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, stopMusic, sfx, step, bump, cycle, icon, label, get mode() { return A.prefs.mode; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, stopMusic, sfx, step, bump, cycle, setMode, icon, label, get mode() { return A.prefs.mode; }, TRACKS: Object.keys(TRACKS) };
 })(window);

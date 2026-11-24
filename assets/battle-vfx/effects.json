@@ -1,0 +1,152 @@
+{
+  "Explosion_Small": {
+    "w": 36,
+    "h": 36,
+    "frames": 22,
+    "pivot": [
+      18,
+      35
+    ],
+    "loop": false
+  },
+  "Explosion_Electric": {
+    "w": 64,
+    "h": 64,
+    "frames": 18,
+    "pivot": [
+      32,
+      63
+    ],
+    "loop": false
+  },
+  "Hit_Spark_Small": {
+    "w": 24,
+    "h": 24,
+    "frames": 4,
+    "pivot": [
+      12,
+      12
+    ],
+    "loop": false
+  },
+  "Hit_Spark_Medium": {
+    "w": 40,
+    "h": 40,
+    "frames": 4,
+    "pivot": [
+      20,
+      20
+    ],
+    "loop": false
+  },
+  "Hit_Heavy": {
+    "w": 56,
+    "h": 56,
+    "frames": 6,
+    "pivot": [
+      28,
+      55
+    ],
+    "loop": false
+  },
+  "Hit_Critical": {
+    "w": 56,
+    "h": 56,
+    "frames": 7,
+    "pivot": [
+      28,
+      55
+    ],
+    "loop": false
+  },
+  "Hit_Block": {
+    "w": 40,
+    "h": 40,
+    "frames": 4,
+    "pivot": [
+      20,
+      39
+    ],
+    "loop": false
+  },
+  "Fire_Impact": {
+    "w": 56,
+    "h": 56,
+    "frames": 9,
+    "pivot": [
+      28,
+      28
+    ],
+    "loop": false
+  },
+  "Ice_Impact": {
+    "w": 56,
+    "h": 56,
+    "frames": 7,
+    "pivot": [
+      28,
+      28
+    ],
+    "loop": false
+  },
+  "Fire_MuzzleShockwave": {
+    "w": 44,
+    "h": 52,
+    "frames": 3,
+    "pivot": [
+      7,
+      26
+    ],
+    "loop": false
+  },
+  "Arcane_Impact": {
+    "w": 56,
+    "h": 56,
+    "frames": 18,
+    "pivot": [
+      28,
+      55
+    ],
+    "loop": false
+  },
+  "Poison_Splash": {
+    "w": 62,
+    "h": 42,
+    "frames": 18,
+    "pivot": [
+      31,
+      41
+    ],
+    "loop": false
+  },
+  "Heal_Burst": {
+    "w": 44,
+    "h": 76,
+    "frames": 18,
+    "pivot": [
+      22,
+      75
+    ],
+    "loop": false
+  },
+  "Shield_Hit": {
+    "w": 44,
+    "h": 44,
+    "frames": 18,
+    "pivot": [
+      22,
+      43
+    ],
+    "loop": false
+  },
+  "Dust_Dash": {
+    "w": 52,
+    "h": 20,
+    "frames": 18,
+    "pivot": [
+      26,
+      19
+    ],
+    "loop": false
+  }
+}

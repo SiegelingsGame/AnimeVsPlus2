@@ -1,5 +1,5 @@
-/* ANIME VS+ Adventure — full-screen 3D battle stadium with a cinematic camera.
- * Three.js (js/vendor/three.min.js, MIT). Pixel-art fighters are billboards in a real 3D arena, the scene is
+/* ANIME VS+ Adventure — full-screen 3D battle locations with a cinematic camera.
+ * Three.js (js/vendor/three.min.js, MIT). Pixel-art fighters are billboards in a continuous 3D landscape, the scene is
  * rendered at low resolution and scaled up with nearest-neighbour for an HD-2D look.
  * Slow arena orbits and attack sweeps, with closer perspectives on critical hits.
  * Same interface as AVRender.BattleScene: new Battle3D(canvas, B, {biome, spriteFor, onPick}); consume();
@@ -60,10 +60,9 @@
   }
 
   // ------------------------------------------------------------------ arena layout (world units: 1 = one tile)
-  const N = 13, HALF = 6;
   const PARTY = [[-3.2, 0], [-4.7, -2.3], [-4.7, 2.3]];
   const FOES = [[3.2, 0], [4.7, 2.3], [4.7, -2.3]];
-  const decoKey = (b, k) => (b === 'cave' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble' }[k] : `map_${b}_${k}`);
+  const decoKey = (b, k) => (b === 'cave' || b === 'ruins' ? { a: 'o_boulder', b: 'o_crystal', c: 'o_rubble', d: 'o_pillar', e: 'o_rubble' }[k] : `map_${({ grove: 'outskirts', marsh: 'outskirts', volcanic: 'ember', crypt: 'abyss' }[b] || b)}_${k}`);
 
   class Battle3D {
     constructor(canvas, B, opts) {
@@ -107,10 +106,10 @@
 
     // ------------------------------------------------------------ world
     build() {
-      const S = this.scene, P = this.P, rnd = rng(hash(this.biome + 'stadium'));
+      const S = this.scene, P = this.P, rnd = rng(hash(this.biome + (this.o.site || 'wild')));
       const dark = DARK.includes(this.biome);
       const fogC = col(P.sky[1]).lerp(col(P.sky[0]), 0.25);
-      S.fog = new THREE.Fog(fogC, 26, 150);
+      S.fog = new THREE.Fog(fogC, this.o.site === 'cave' ? 18 : 45, this.o.site === 'cave' ? 75 : 150);
       // sky dome with a vertical gradient (top → horizon → below)
       const skyG = new THREE.SphereGeometry(200, 32, 16);
       const top = col(P.sky[0]), hor = col(P.sky[1]), low = col(P.sky[1]).multiplyScalar(dark ? 0.35 : 0.6);
@@ -145,50 +144,7 @@
       // lights
       S.add(new THREE.HemisphereLight(col(P.sky[0]).lerp(col('#ffffff'), 0.5), col(P.side[1]), dark ? 0.75 : 0.95));
       const sunL = new THREE.DirectionalLight(dark ? 0xc8b8ff : 0xfff0d0, dark ? 0.55 : 0.85); sunL.position.set(-8, 14, -6); S.add(sunL);
-      // ----- stadium floor: an instanced grid of pixel-textured blocks
-      const noise = canvasTex(16, 16, (g) => { const r = rng(7); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = r(); g.fillStyle = v < 0.6 ? '#ffffff' : v < 0.85 ? '#e6e6e6' : v < 0.96 ? '#d0d0d0' : '#f6f6f6'; g.fillRect(x, y, 1, 1); } g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, 0, 16, 1); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 15, 16, 1); g.fillRect(15, 0, 1, 16); });
-      const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, -0.5, 0);
-      const tiles = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: noise }), N * N);
-      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = V3(1, 1, 1), p3 = V3(0, 0, 0);
-      const units = [...PARTY, ...FOES];
-      const nearUnit = (x, z) => units.some(([ux, uz]) => Math.abs(ux - x) < 1.2 && Math.abs(uz - z) < 1.2);
-      this.decoSpots = [];
-      let i = 0;
-      for (let gx = 0; gx < N; gx++) for (let gz = 0; gz < N; gz++) {
-        const x = gx - HALF, z = gz - HALF;
-        const rim = Math.abs(x) === HALF || Math.abs(z) === HALF;
-        const h = rim ? 0.25 + Math.floor(rnd() * 3) * 0.25 : (!nearUnit(x, z) && (Math.abs(x) === HALF - 1 || Math.abs(z) === HALF - 1) && rnd() < 0.15 ? 0.25 : 0);
-        const path = !rim && (Math.abs(z) <= 1 && rnd() < 0.7 || (Math.abs(x) + Math.abs(z) <= 2 && rnd() < 0.8));
-        p3.set(x, h, z); sc.set(1, 0.7 + h, 1); m4.compose(p3, q, sc); tiles.setMatrixAt(i, m4);
-        const pal = path ? P.path : P.top;
-        const c = col(pal[Math.floor(rnd() * Math.min(3, pal.length))]); if (rim) c.multiplyScalar(0.9);
-        tiles.setColorAt(i, c); i++;
-        if (rim && rnd() < 0.55) this.decoSpots.push([x, h, z]);
-      }
-      S.add(tiles);
-      // cliff base + rocky underside
-      const strata = canvasTex(32, 32, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 32, 32); const r = rng(3); for (let y = 2; y < 32; y += 5) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, y, 32, 1); for (let x = 0; x < 32; x += 2) if (r() < 0.3) g.fillRect(x, y + 2, 2, 1); } }, [6, 2]);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(N, 3, N), new THREE.MeshLambertMaterial({ map: strata, color: col(P.side[0]) }));
-      base.position.y = -0.7 - 1.5; S.add(base);
-      const under = new THREE.Mesh(new THREE.ConeGeometry(N * 0.72, 9, 4, 3), new THREE.MeshLambertMaterial({ map: strata, color: col(P.side[1]) }));
-      under.rotation.y = Math.PI / 4; under.rotation.x = Math.PI; under.position.y = -3.7 - 4.5; S.add(under);
-      // decorations on the rim and a few floating rocks around the stadium
-      const BB = this.P;
-      for (const [x, h, z] of this.decoSpots) {
-        const k = BB.deco[Math.floor(rnd() * BB.deco.length)];
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex(decoKey(this.biome, k)), alphaTest: 0.5 }));
-        const big = BB.big.includes(k) ? 1.8 : 1.15;
-        s.center.set(0.5, 0.05); s.position.set(x + (rnd() - 0.5) * 0.3, h, z + (rnd() - 0.5) * 0.3); s.scale.set(big, big, 1); S.add(s);
-        s.material.transparent = true; (this.decos = this.decos || []).push(s);
-      }
-      for (let r2 = 0; r2 < 7; r2++) {
-        const a = rnd() * Math.PI * 2, d = 16 + rnd() * 18, s = 1 + rnd() * 2.2;
-        const rock = new THREE.Mesh(new THREE.ConeGeometry(s, s * 2.2, 5), new THREE.MeshLambertMaterial({ map: strata, color: col(P.side[0]) }));
-        rock.rotation.x = Math.PI; rock.position.set(Math.cos(a) * d, -2 - rnd() * 6, Math.sin(a) * d); S.add(rock);
-        const capT = new THREE.Mesh(new THREE.CylinderGeometry(s, s, 0.4, 5), new THREE.MeshLambertMaterial({ map: noise, color: col(P.top[0]) }));
-        capT.position.copy(rock.position); capT.position.y += s * 1.1 + 0.2; S.add(capT);
-        this.floaters = this.floaters || []; this.floaters.push({ a: rock, b: capT, y: rock.position.y, ph: rnd() * 6 });
-      }
+      this.buildLandscape(S, P, rnd);
       // drifting particles
       const PC = { outskirts: ['#d8f0a8', 0.9], ember: ['#ffb35a', -1], frost: ['#ffffff', 1.2], storm: ['#8af4ff', -0.4], abyss: ['#c79aff', -0.5], cave: ['#e8d7a8', 0.3], rift: ['#ffe58a', -0.6] }[this.biome] || ['#ffffff', 1];
       const pg = new THREE.BufferGeometry(), pp = [];
@@ -202,6 +158,136 @@
       this.ringGeo = new THREE.RingGeometry(0.62, 0.78, 40); this.ringGeo.rotateX(-Math.PI / 2);
       this.shadowGeo = new THREE.PlaneGeometry(1.6, 0.9); this.shadowGeo.rotateX(-Math.PI / 2);
       this.buildDefenseGeometry();
+    }
+    buildLandscape(S, P, rnd) {
+      const site = this.o.site || 'wild';
+      const ground = canvasTex(128, 128, (g, w, h) => {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const v = rnd();
+          g.fillStyle = P.top[v < 0.5 ? 0 : v < 0.78 ? 1 : v < 0.94 ? 2 : 3];
+          g.fillRect(x, y, 1, 1);
+        }
+        for (let i = 0; i < 600; i++) {
+          g.fillStyle = i % 3 ? '#ffffff1f' : '#00000024';
+          g.fillRect(rnd() * w | 0, rnd() * h | 0, 1, 2);
+        }
+      }, [22, 22]);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshLambertMaterial({ map: ground, side: THREE.DoubleSide }));
+      floor.rotation.x = -Math.PI / 2; floor.position.y = -0.035; floor.receiveShadow = true; S.add(floor);
+      if (site === 'town' || site === 'castle') {
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(site === 'castle' ? 7 : 5, 150), new THREE.MeshLambertMaterial({ color: P.path[0], transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+        road.rotation.x = -Math.PI / 2; road.position.y = -0.018; S.add(road);
+      }
+      if (site === 'river') this.buildRiver(S, P, rnd);
+      if (site === 'cave') this.buildCave(S, P, rnd);
+      else if (site === 'town' || site === 'castle') this.buildTown(S, P, rnd, site === 'castle');
+      else this.buildWilderness(S, P, rnd);
+      this.landscape = { site, biome: this.biome };
+    }
+    buildWilderness(S, P, rnd) {
+      const forest = ['outskirts', 'grove', 'meadow', 'marsh', 'coast', 'highlands', 'frost'].includes(this.biome);
+      const fullCount = forest ? this.biome === 'grove' ? 720 : this.biome === 'outskirts' ? 500 : this.biome === 'coast' ? 170 : 350 : 100;
+      const count = this.o.preview ? Math.round(fullCount * 0.35) : fullCount;
+      const trunk = new THREE.InstancedMesh(forest ? new THREE.CylinderGeometry(0.28, 0.42, 1, 6) : new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: forest ? 0x705438 : 0xffffff }), count);
+      const crown = forest ? new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), count) : null;
+      const palette = this.biome === 'frost' || this.biome === 'highlands' ? ['#d4e9e8', '#a9c8c6', '#e6f2ef', '#8daead'] : this.biome === 'marsh' ? ['#416f60', '#517e63', '#63886b', '#355b58'] : this.biome === 'grove' ? ['#285b39', '#327246', '#498858', '#204f38'] : ['#568b3e', '#689946', '#427937', '#79a54c'];
+      const mat = new THREE.Matrix4(), trees = [];
+      for (let i = 0; i < count; i++) {
+        const near = forest && i < (this.biome === 'grove' ? 7 : 3);
+        const angle = near ? (i + 0.4) * Math.PI * 2 / (this.biome === 'grove' ? 7 : 3) : rnd() * Math.PI * 2;
+        const minRadius = this.o.site === 'river' ? 32 : 22;
+        const radius = near ? 6.5 + rnd() * 1.5 : minRadius + Math.sqrt(rnd()) * (88 - minRadius);
+        const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+        const height = near ? 1.1 + rnd() * 0.6 : forest ? 2.6 + rnd() * 2.8 : 0.7 + rnd() * 2.1;
+        const spread = near ? 0.55 + rnd() * 0.25 : forest ? 1.8 + rnd() * 1.2 : 0.8 + rnd() * 1.5;
+        mat.makeScale(forest ? 1 : spread, height, forest ? 1 : spread * 0.8).setPosition(x, forest ? height / 2 : height * 0.35, z); trunk.setMatrixAt(i, mat);
+        if (crown) {
+          mat.makeScale(spread, spread * 0.9, spread).setPosition(x, height + 0.1, z); crown.setMatrixAt(i, mat);
+          crown.setColorAt(i, col(palette[Math.floor(rnd() * palette.length)]));
+        } else trunk.setColorAt(i, col(P.side[Math.floor(rnd() * 2)]));
+        trees.push({ x, z });
+      }
+      trunk.instanceMatrix.needsUpdate = true;
+      if (crown) crown.instanceMatrix.needsUpdate = true;
+      S.add(trunk); if (crown) S.add(crown);
+      if (this.biome === 'ember' && root.AVEgypt) for (const [key, a, distance, size] of [['pyramid', 0.7, 31, 7], ['pillar', 3.2, 17, 4], ['vase', 5.0, 11, 1.4]]) {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: root.AVEgypt.texture(THREE, key), transparent: true, alphaTest: 0.1 }));
+        sprite.center.set(0.5, 0); sprite.position.set(Math.cos(a) * distance, 0, Math.sin(a) * distance); sprite.scale.set(size, size, 1); S.add(sprite);
+      }
+      this.landscapeTrees = trees;
+    }
+    buildRiver(S, P, rnd) {
+      const strip = (width, y, material) => {
+        const vertices = [], uv = [], indices = [];
+        for (let i = 0; i <= 128; i++) {
+          const angle = i * Math.PI * 2 / 128, bend = 23 + Math.sin(angle * 3) * 2.2 + Math.sin(angle * 5) * 0.8;
+          const inner = bend - width / 2, outer = bend + width / 2;
+          vertices.push(Math.cos(angle) * inner, y, Math.sin(angle) * inner, Math.cos(angle) * outer, y, Math.sin(angle) * outer);
+          uv.push(i / 5, 0, i / 5, 1);
+          if (i < 128) { const n = i * 2; indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(indices); geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, material); S.add(mesh);
+      };
+      strip(10, 0.005, new THREE.MeshLambertMaterial({ color: P.path[1], side: THREE.DoubleSide }));
+      this.waterTex = canvasTex(64, 32, (g, w, h) => {
+        g.fillStyle = P.water; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 36; i++) { g.fillStyle = i % 2 ? '#ffffff55' : '#072b5744'; g.fillRect(rnd() * w | 0, rnd() * h | 0, 3 + rnd() * 11, 1); }
+      }, [1, 1]);
+      strip(7, 0.02, new THREE.MeshLambertMaterial({ map: this.waterTex, color: 0xcceeff, transparent: true, opacity: 0.88, side: THREE.DoubleSide }));
+      this.buildWilderness(S, P, rnd);
+    }
+    buildTown(S, P, rnd, castle) {
+      const stone = castle ? canvasTex(64, 32, (g, w, h) => {
+        g.fillStyle = '#545365'; g.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 8) for (let x = -(y / 8 % 2) * 8; x < w; x += 16) {
+          g.fillStyle = (x + y) % 3 ? '#9693a1' : '#827e8f'; g.fillRect(x + 1, y + 1, 15, 7);
+        }
+      }, [3, 2]) : null;
+      const wallMat = new THREE.MeshLambertMaterial(castle ? { map: stone, color: 0xb9b4c6 } : { color: col(P.side[0]).lerp(col('#d8c7a5'), 0.45) });
+      const roofMat = new THREE.MeshLambertMaterial({ color: castle ? 0x3b3d57 : 0x71473c });
+      const windowMat = new THREE.MeshBasicMaterial({ color: castle ? 0xe6b86c : 0xffdf96 });
+      if (castle) {
+        for (const [x, z, w, d] of [[0, -49, 100, 3], [0, 49, 100, 3], [-49, 0, 3, 100], [49, 0, 3, 100]]) {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 7, d), wallMat); wall.position.set(x, 3.5, z); S.add(wall);
+        }
+        for (let x = -47; x <= 47; x += 6) for (const z of [-49, 49]) {
+          const merlon = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 3.3), wallMat); merlon.position.set(x, 7.9, z); S.add(merlon);
+        }
+        for (const x of [-48, -24, 0, 24, 48]) for (const z of [-48, 48]) {
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 14, 8), wallMat); tower.position.set(x, 7, z); S.add(tower);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 8), roofMat); cap.position.set(x, 16.5, z); S.add(cap);
+          for (const y of [5, 9]) { const slit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.12), windowMat); slit.position.set(x, y, z > 0 ? z - 3.05 : z + 3.05); S.add(slit); }
+        }
+      } else {
+        for (let i = 0; i < 34; i++) {
+          const angle = i * Math.PI * 2 / 34 + rnd() * 0.13, radius = 49 + rnd() * 20;
+          const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+          const w = 4 + rnd() * 5, h = 5 + rnd() * 5;
+          const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.8), wallMat); building.position.set(x, h / 2, z); S.add(building);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.75, 3.5, 4), roofMat); roof.rotation.y = Math.PI / 4; roof.position.set(x, h + 1.5, z); S.add(roof);
+          const toward = V3(-x, 0, -z).normalize();
+          for (const y of [2.4, Math.min(h - 1.2, 5)]) for (const shift of [-1.1, 1.1]) {
+            const window = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.12), windowMat);
+            window.position.set(x + toward.x * w * 0.45 + shift * -toward.z, y, z + toward.z * w * 0.45 + shift * toward.x);
+            window.rotation.y = Math.atan2(toward.x, toward.z); S.add(window);
+          }
+        }
+      }
+    }
+    buildCave(S, P, rnd) {
+      const rock = new THREE.MeshLambertMaterial({ color: P.side[0], side: THREE.DoubleSide });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(73, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: P.side[1], side: THREE.DoubleSide }));
+      dome.scale.y = 0.45; S.add(dome);
+      for (let i = 0; i < 150; i++) {
+        const angle = rnd() * Math.PI * 2, radius = 13 + Math.sqrt(rnd()) * 54;
+        const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius, h = 2 + rnd() * 11;
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.9 + rnd() * 2, h, 5), rock);
+        spire.position.set(x, h / 2 - 0.1, z); S.add(spire);
+      }
+      for (const [x, z, color] of [[-14, -18, 0x8ac8ff], [21, 12, 0xe8a267]]) {
+        const light = new THREE.PointLight(color, 1.8, 20, 1.4); light.position.set(x, 3, z); S.add(light);
+      }
     }
     buildDefenseGeometry() {
       this.barrierGeo = new THREE.IcosahedronGeometry(1, 1);
@@ -240,6 +326,17 @@
       for (const effect of [barrier, shield, parry]) effect.visible = false;
       return { barrier, shield, parry, glow, sparks };
     }
+    makeStatusVisuals(size) {
+      const ring = color => {
+        const mesh = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide }));
+        mesh.position.y = 0.075; mesh.scale.setScalar(size * 1.45); mesh.visible = false;
+        return mesh;
+      };
+      const buff = ring(0x5effb0), debuff = ring(0xff6a83);
+      const ice = new THREE.Mesh(this.barrierGeo, new THREE.MeshBasicMaterial({ color: 0x9feeff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+      ice.position.y = size * 0.5; ice.scale.set(size * 0.56, size * 0.62, size * 0.56); ice.visible = false;
+      return { buff, debuff, ice };
+    }
     makeUnits() {
       const party = this.B.units.filter(u => u.side === 'party'), foes = this.B.units.filter(u => u.side === 'enemy');
       const add = (u, [x, z]) => {
@@ -253,8 +350,9 @@
         const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0, depthWrite: false }));
         ring.position.y = 0.04; ring.scale.setScalar(s / 1.75);
         const defenses = this.makeDefenses(s);
-        g.add(sh, ring, spr, defenses.barrier, defenses.shield, defenses.parry); this.scene.add(g);
-        this.units.set(u.uid, { u, g, spr, sh, ring, defenses, key, size: s, home: V3(x, 0, z), mode: '' });
+        const statusVisuals = this.makeStatusVisuals(s);
+        g.add(sh, ring, statusVisuals.buff, statusVisuals.debuff, spr, defenses.barrier, defenses.shield, defenses.parry, statusVisuals.ice); this.scene.add(g);
+        this.units.set(u.uid, { u, g, spr, sh, ring, defenses, statusVisuals, key, size: s, home: V3(x, 0, z), mode: '' });
       };
       party.forEach((u, i) => add(u, PARTY[i % 3]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
@@ -442,6 +540,7 @@
           impactAt = Math.max(impactAt, hit);
           const projStart = start + dur * 0.18;
           if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
+          if (a.element === 'GUN') this.addFx({ kind: 'burst', key: 'muzzle_GUN', at: a.actor, t0: projStart, dur: 210, size: 0.95 });
           if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
           if (!miss && !defended && a.type !== 'basic') this.addFx({ kind: 'ring', at: a.target, t0: hit, dur: 620, color: (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff' });
           if (crit) this.addFx({ kind: 'flash', t0: hit, dur: 150 });
@@ -454,7 +553,7 @@
             this.play(shot, melee ? start : projStart);
           }
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
-          sfx(melee ? 'swing' : 'cast', hold + lead);
+          sfx(melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast', hold + lead + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
@@ -502,6 +601,10 @@
         const label = e.amount === 0 ? ({ miss: 'DODGE', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL', resist: 'RESIST' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
         const color = heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#dddddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
         this.pops.push({ uid: e.uid, text: label, color, big: e.kind === 'crit', n, t0: impactAt + n * 110, dur: 1200 });
+        if (String(e.kind).includes('bleed')) {
+          this.pops.push({ uid: e.uid, text: 'BLEED', color: '#ff4565', big: false, n: n + 1, t0: impactAt + n * 110, dur: 1050 });
+          this.addFx({ kind: 'burst', key: 'fx_BLEED', at: e.uid, t0: impactAt, dur: 700, size: 1.7 });
+        }
         const s = heal ? 'heal' : e.kind === 'crit' ? 'crit' : e.kind === 'miss' ? 'miss' : ['barrier', 'shield', 'immune', 'repel', 'resist'].includes(e.kind) ? 'barrier' : e.amount > 0 ? 'hit' : null;
         if (s && (!snd || s === 'crit')) snd = s;
         if (e.kind === 'crit') this.shakeAt = impactAt;
@@ -520,7 +623,7 @@
       } else if (f.kind === 'pillar') {
         f.mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 7, 20, 1, true), new THREE.MeshBasicMaterial({ color: col(f.color), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       } else {
-        f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex(META.frames[f.key] ? f.key : 'fx_star'), transparent: true, depthWrite: false, depthTest: f.kind !== 'rise', opacity: 0 }));
+        f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: root.AVExpansionFx.texture(THREE, f.key, f.kind, 0) || spriteTex(META.frames[f.key] ? f.key : 'fx_star'), transparent: true, depthWrite: false, depthTest: f.kind !== 'rise', opacity: 0 }));
       }
       f.mesh.visible = false; this.scene.add(f.mesh); this.fx.push(f);
     }
@@ -548,6 +651,7 @@
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
       // floating rocks + particles
       if (this.floaters) for (const f of this.floaters) { const dy = Math.sin(t / 1400 + f.ph) * 0.35; f.a.position.y = f.y + dy; f.b.position.y = f.y + dy + (f.b.geometry.parameters.radiusTop * 1.1 + 0.2); }
+      if (this.waterTex) this.waterTex.offset.x = (t / 4500) % 1;
       const pa = this.parts.geometry.attributes.position;
       for (let i = 0; i < pa.count; i++) {
         let y = pa.getY(i) - this.partFall * dt * 0.8; let x = pa.getX(i) + Math.sin(t / 900 + i) * dt * 0.4;
@@ -591,8 +695,11 @@
       const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party');
       const a = x.home.clone().project(this.camera), b = foe.clone().project(this.camera);
       const flip = b.x < a.x;
-      const mode = (flip ? 'f' : '') + (flash ? 'w' : '');
-      if (mode !== x.mode) { x.spr.material.map = spriteTex(x.key, mode); x.mode = mode; }
+      const active = m && now >= m.t0 && now < m.t0 + m.dur;
+      const state = active && ['dash', 'cast'].includes(m.kind) ? 'attack' : active && m.kind === 'hit' ? 'hurt' : active && m.kind === 'guard' ? 'pose' : 'idle';
+      const frameKey = root.AVSpriteAnim.frame(x.key, state, t, flip ? 'left' : 'right');
+      const mode = (flip && frameKey === x.key ? 'f' : '') + (flash ? 'w' : '');
+      if (mode !== x.mode || frameKey !== x.frameKey) { x.spr.material.map = spriteTex(frameKey, mode); x.mode = mode; x.frameKey = frameKey; }
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));
       const crowd = this.shot && this.shot.uid === u.uid ? 1 : clamp((camD - 2.2) / 2.2, 0.12, 1);
       x.spr.material.opacity = alpha * (dead ? 0.5 : 1) * crowd;
@@ -619,6 +726,16 @@
         sparks.material.opacity = 0.58 + pulse * 0.42;
         sparks.rotation.y = t / 510;
       }
+      const status = root.AVStatus.list(u);
+      const buffed = status.some(s => s.tone === 'buff' && !['shield', 'barrier', 'parry'].includes(s.id));
+      const debuffed = status.some(s => s.tone === 'debuff' && s.id !== 'frozen');
+      const sv = x.statusVisuals;
+      sv.buff.visible = !dead && buffed;
+      sv.debuff.visible = !dead && debuffed;
+      sv.ice.visible = !dead && !!u.frozen;
+      if (sv.buff.visible) { sv.buff.material.opacity = 0.35 + 0.18 * Math.sin(t / 310); sv.buff.rotation.y = t / 1600; }
+      if (sv.debuff.visible) { sv.debuff.material.opacity = 0.42 + 0.16 * Math.sin(t / 230); sv.debuff.rotation.y = -t / 1300; }
+      if (sv.ice.visible) { sv.ice.rotation.y = t / 1800; sv.ice.material.opacity = 0.22 + 0.08 * Math.sin(t / 260); }
     }
     updateFx(f, now) {
       if (f.kind === 'flash') return;
@@ -626,10 +743,16 @@
       if (now < f.t0) { m.visible = false; return; }
       m.visible = true;
       const k = (now - f.t0) / f.dur;
+      if (f.kind === 'proj' || f.kind === 'burst') {
+        const frame = root.AVExpansionFx.texture(THREE, f.key, f.kind, now - f.t0);
+        if (frame && m.material.map !== frame) m.material.map = frame;
+      }
       if (f.kind === 'proj') {
         const a = this.chest(f.from), b = this.chest(f.to);
         m.position.copy(a.lerp(b, k)).add(V3(0, Math.sin(Math.PI * k) * 1.2, 0));
-        m.scale.set(f.size, f.size, 1); m.material.opacity = 1;
+        const shot = f.key === 'fx_RANGED' || f.key === 'fx_GUN';
+        if (shot) { const sa = this.chest(f.from).project(this.camera), sb = this.chest(f.to).project(this.camera); m.material.rotation = Math.atan2(sb.y - sa.y, sb.x - sa.x); }
+        m.scale.set(f.size, shot ? f.size * 0.5 : f.size, 1); m.material.opacity = 1;
       } else if (f.kind === 'burst') {
         m.position.copy(this.chest(f.at)); const s = f.size * (0.6 + 0.7 * Math.sin(Math.PI * Math.min(1, k * 1.3))); m.scale.set(s, s, 1); m.material.opacity = 1 - k * k;
       } else if (f.kind === 'rise') {
@@ -660,8 +783,14 @@
         const hp = clamp(vitals.hp / vitals.maxHp, 0, 1);
         g.fillStyle = hp < 0.3 ? '#ff4d4d' : '#38d47a'; g.fillRect(sx - bw / 2, sy - 5 * d, bw * hp, bh);
         g.fillStyle = '#3d9bff'; g.fillRect(sx - bw / 2, sy - 5 * d + bh + d, bw * clamp(u.stamina / 100, 0, 1), d * 1.5);
-        const icons = (u.stunned ? '💫' : '') + (u.rest > 0 ? '💤' : '') + (u.burn > 0 ? '🔥' : '') + (u.poison > 0 ? '🧪' : '') + (u.rot > 0 ? '🩻' : '') + (u.frozen ? '❄️' : '');
-        if (icons) { g.font = `${Math.round(11 * d)}px system-ui`; g.fillText(icons, sx, sy - 22 * d); }
+        const status = root.AVStatus.list(u);
+        const visible = status.filter(s => s.tone === 'debuff' || s.id === 'strategy').slice(0, 3);
+        if (visible.length) {
+          g.font = `800 ${Math.round(10 * d)}px Inter, system-ui, sans-serif`;
+          g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.9)';
+          const label = visible.map(s => s.id === 'strategy' ? `${s.icon}${s.value}/4` : s.icon).join('  ');
+          g.strokeText(label, sx, sy - 23 * d); g.fillStyle = '#fff3dc'; g.fillText(label, sx, sy - 23 * d);
+        }
       }
       this.pops = this.pops.filter(p => now < p.t0 + p.dur);
       for (const p of this.pops) {

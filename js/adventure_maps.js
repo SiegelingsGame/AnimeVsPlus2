@@ -268,3 +268,14 @@ window.AVAdventureMaps = {
     ["🌃","🌃","🌃","🌃","🌃","🟪","🌃","🌃","🌃","🌃","🌃"]
   ] },
 };
+
+// New cardinal-region dungeons use the same 11×11 blueprint scale as the original caves.
+const cardinalCaveGrid = (rows, ground) => rows.map(row => [...row].map(ch => ({ '#': '⬛', '.': ground, '~': '🟦', v: '🆚', '$': '🎁', g: '🪦' })[ch]));
+window.AVAdventureMaps.volcano_cave = { name: 'Heart of the Volcano', area: 'Magma Chamber', grid: cardinalCaveGrid([
+  '###########', '#...#...v.#', '#.#...#...#', '#..~~~....#', '#..~.~..#.#',
+  '#....~....#', '#.v..~..$.#', '#....~....#', '#..#......#', '#.........#', '#####.#####',
+], '🟨') };
+window.AVAdventureMaps.crypt_cave = { name: 'Sunken Crypt', area: 'Burial Vault', grid: cardinalCaveGrid([
+  '###########', '#g..g..v.g#', '#...#.....#', '#..g...g..#', '#.###.###.#',
+  '#..g...g..#', '#..$..v...#', '#...#.....#', '#.g...g...#', '#.........#', '#####.#####',
+], '🟫') };

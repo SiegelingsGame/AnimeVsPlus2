@@ -1,0 +1,1165 @@
+{
+  "Abomasnow": {
+    "species": "Abomasnow",
+    "dex": "0460",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0460"
+  },
+  "Abra": {
+    "species": "Abra",
+    "dex": "0063",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0063"
+  },
+  "Alakazam": {
+    "species": "Alakazam",
+    "dex": "0065",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0065"
+  },
+  "Arceus": {
+    "species": "Arceus",
+    "dex": "0493",
+    "primary": "baronessfaron",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0493"
+  },
+  "Articuno": {
+    "species": "Articuno",
+    "dex": "0144",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0144"
+  },
+  "Ash Pikachu": {
+    "species": "Pikachu",
+    "dex": "0025",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0025"
+  },
+  "Azelf": {
+    "species": "Azelf",
+    "dex": "0482",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0482"
+  },
+  "Bastiodon": {
+    "species": "Bastiodon",
+    "dex": "0411",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0411"
+  },
+  "Bayleef": {
+    "species": "Bayleef",
+    "dex": "0153",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0153"
+  },
+  "Beautifly": {
+    "species": "Beautifly",
+    "dex": "0267",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0267"
+  },
+  "Bidoof": {
+    "species": "Bidoof",
+    "dex": "0399",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0399"
+  },
+  "Blastoise": {
+    "species": "Blastoise",
+    "dex": "0009",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0009"
+  },
+  "Blaziken": {
+    "species": "Blaziken",
+    "dex": "0257",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0257"
+  },
+  "Blissy": {
+    "species": "Blissey",
+    "dex": "0242",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0242"
+  },
+  "Bulbasaur": {
+    "species": "Bulbasaur",
+    "dex": "0001",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0001"
+  },
+  "Butterfree": {
+    "species": "Butterfree",
+    "dex": "0012",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0012"
+  },
+  "Camerupt": {
+    "species": "Camerupt",
+    "dex": "0323",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0323"
+  },
+  "Caterpie": {
+    "species": "Caterpie",
+    "dex": "0010",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0010"
+  },
+  "Celebi": {
+    "species": "Celebi",
+    "dex": "0251",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Smalusion",
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0251"
+  },
+  "Charizard": {
+    "species": "Charizard",
+    "dex": "0006",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emboarger"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0006"
+  },
+  "Charmander": {
+    "species": "Charmander",
+    "dex": "0004",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0004"
+  },
+  "Charmeleon": {
+    "species": "Charmeleon",
+    "dex": "0005",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "bwappi",
+      "Grimlin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0005"
+  },
+  "Chikorita": {
+    "species": "Chikorita",
+    "dex": "0152",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0152"
+  },
+  "Chimchar": {
+    "species": "Chimchar",
+    "dex": "0390",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0390"
+  },
+  "Clefairy": {
+    "species": "Clefairy",
+    "dex": "0035",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0035"
+  },
+  "Combusken": {
+    "species": "Combusken",
+    "dex": "0256",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0256"
+  },
+  "Cresselia": {
+    "species": "Cresselia",
+    "dex": "0488",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "baronessfaron"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0488"
+  },
+  "Crobat": {
+    "species": "Crobat",
+    "dex": "0169",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0169"
+  },
+  "Croconaw": {
+    "species": "Croconaw",
+    "dex": "0159",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0159"
+  },
+  "Cyndaquil": {
+    "species": "Cyndaquil",
+    "dex": "0155",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0155"
+  },
+  "Darkrai": {
+    "species": "Darkrai",
+    "dex": "0491",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "baronessfaron"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0491"
+  },
+  "Delibird": {
+    "species": "Delibird",
+    "dex": "0225",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "G\u301c",
+      "FlowerSnek"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0225"
+  },
+  "Deoxys Attack Forme": {
+    "species": "Deoxys",
+    "dex": "0386",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0386"
+  },
+  "Deoxys Invasion": {
+    "species": "Deoxys",
+    "dex": "0386",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0386"
+  },
+  "Deoxys Normal Forme": {
+    "species": "Deoxys",
+    "dex": "0386",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0386"
+  },
+  "Deoxys Shield Forme": {
+    "species": "Deoxys",
+    "dex": "0386",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0386"
+  },
+  "Deoxys Speed Forme": {
+    "species": "Deoxys",
+    "dex": "0386",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0386"
+  },
+  "Detective Pikachu": {
+    "species": "Pikachu",
+    "dex": "0025",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0025"
+  },
+  "Dialga": {
+    "species": "Dialga",
+    "dex": "0483",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0483"
+  },
+  "Dustox": {
+    "species": "Dustox",
+    "dex": "0269",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0269"
+  },
+  "Eevee": {
+    "species": "Eevee",
+    "dex": "0133",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0133"
+  },
+  "Electivire": {
+    "species": "Electivire",
+    "dex": "0466",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0466"
+  },
+  "Empoleon": {
+    "species": "Empoleon",
+    "dex": "0395",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0395"
+  },
+  "Entei": {
+    "species": "Entei",
+    "dex": "0244",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0244"
+  },
+  "Espeon": {
+    "species": "Espeon",
+    "dex": "0196",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0196"
+  },
+  "Feebas": {
+    "species": "Feebas",
+    "dex": "0349",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0349"
+  },
+  "Feraligtr": {
+    "species": "Feraligatr",
+    "dex": "0160",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0160"
+  },
+  "Flareon": {
+    "species": "Flareon",
+    "dex": "0136",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Ginnie",
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0136"
+  },
+  "Flygon": {
+    "species": "Flygon",
+    "dex": "0330",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0330"
+  },
+  "Gardevoir": {
+    "species": "Gardevoir",
+    "dex": "0282",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0282"
+  },
+  "Gengar": {
+    "species": "Gengar",
+    "dex": "0094",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emboarger"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0094"
+  },
+  "Geodude": {
+    "species": "Geodude",
+    "dex": "0074",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0074"
+  },
+  "Gigantomax Pikachu": {
+    "species": "Pikachu",
+    "dex": "0025",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0025"
+  },
+  "Giratina": {
+    "species": "Giratina",
+    "dex": "0487",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0487"
+  },
+  "Glaceon": {
+    "species": "Glaceon",
+    "dex": "0471",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain",
+      "baronessfaron"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0471"
+  },
+  "Grotle": {
+    "species": "Grotle",
+    "dex": "0388",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Caitemis"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0388"
+  },
+  "Groudon": {
+    "species": "Groudon",
+    "dex": "0383",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0383"
+  },
+  "Grovyle": {
+    "species": "Grovyle",
+    "dex": "0253",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Deeshura",
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0253"
+  },
+  "Gyrados": {
+    "species": "Gyarados",
+    "dex": "0130",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0130"
+  },
+  "Heatran": {
+    "species": "Heatran",
+    "dex": "0485",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0485"
+  },
+  "Hitmonchan": {
+    "species": "Hitmonchan",
+    "dex": "0107",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0107"
+  },
+  "Hitmonlee": {
+    "species": "Hitmonlee",
+    "dex": "0106",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0106"
+  },
+  "Hitmontop": {
+    "species": "Hitmontop",
+    "dex": "0237",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0237"
+  },
+  "Ho-Oh": {
+    "species": "Ho_Oh",
+    "dex": "0250",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0250"
+  },
+  "Infernape": {
+    "species": "Infernape",
+    "dex": "0392",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Caitemis"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0392"
+  },
+  "Ivysaur": {
+    "species": "Ivysaur",
+    "dex": "0002",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0002"
+  },
+  "Jigglypuff": {
+    "species": "Jigglypuff",
+    "dex": "0039",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0039"
+  },
+  "Jirachi": {
+    "species": "Jirachi",
+    "dex": "0385",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Grimlin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0385"
+  },
+  "Jolteon": {
+    "species": "Jolteon",
+    "dex": "0135",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "dmDash"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0135"
+  },
+  "Kadabra": {
+    "species": "Kadabra",
+    "dex": "0064",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0064"
+  },
+  "Kingdra": {
+    "species": "Kingdra",
+    "dex": "0230",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0230"
+  },
+  "Koffing": {
+    "species": "Koffing",
+    "dex": "0109",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0109"
+  },
+  "Kyogre": {
+    "species": "Kyogre",
+    "dex": "0382",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0382"
+  },
+  "Latias": {
+    "species": "Latias",
+    "dex": "0380",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0380"
+  },
+  "Latios": {
+    "species": "Latios",
+    "dex": "0381",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0381"
+  },
+  "Latios And Latias": {
+    "species": "Latios",
+    "dex": "0381",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0381"
+  },
+  "Leafeon": {
+    "species": "Leafeon",
+    "dex": "0470",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "baronessfaron"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0470"
+  },
+  "Lickilicky": {
+    "species": "Lickilicky",
+    "dex": "0463",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0463"
+  },
+  "Lucario": {
+    "species": "Lucario",
+    "dex": "0448",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0448"
+  },
+  "Lugia": {
+    "species": "Lugia",
+    "dex": "0249",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0249"
+  },
+  "Luxray": {
+    "species": "Luxray",
+    "dex": "0405",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0405"
+  },
+  "Magikarp": {
+    "species": "Magikarp",
+    "dex": "0129",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0129"
+  },
+  "Magmortar": {
+    "species": "Magmortar",
+    "dex": "0467",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0467"
+  },
+  "Manaphy": {
+    "species": "Manaphy",
+    "dex": "0490",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0490"
+  },
+  "Marshstomp": {
+    "species": "Marshtomp",
+    "dex": "0259",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0259"
+  },
+  "Meganium": {
+    "species": "Meganium",
+    "dex": "0154",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0154"
+  },
+  "Mesprit": {
+    "species": "Mesprit",
+    "dex": "0481",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "baronessfaron"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0481"
+  },
+  "Mew": {
+    "species": "Mew",
+    "dex": "0151",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0151"
+  },
+  "Mewtwo": {
+    "species": "Mewtwo",
+    "dex": "0150",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0150"
+  },
+  "Mightyena": {
+    "species": "Mightyena",
+    "dex": "0262",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "KCN015"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0262"
+  },
+  "Milotic": {
+    "species": "Milotic",
+    "dex": "0350",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0350"
+  },
+  "Moltres": {
+    "species": "Moltres",
+    "dex": "0146",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0146"
+  },
+  "Monferno": {
+    "species": "Monferno",
+    "dex": "0391",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0391"
+  },
+  "Mr. Mime": {
+    "species": "Mr_Mime",
+    "dex": "0122",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0122"
+  },
+  "Mudkip": {
+    "species": "Mudkip",
+    "dex": "0258",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0258"
+  },
+  "Onix": {
+    "species": "Onix",
+    "dex": "0095",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0095"
+  },
+  "Palkia": {
+    "species": "Palkia",
+    "dex": "0484",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0484"
+  },
+  "Phanpy": {
+    "species": "Phanpy",
+    "dex": "0231",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0231"
+  },
+  "Phione": {
+    "species": "Phione",
+    "dex": "0489",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0489"
+  },
+  "Pichu": {
+    "species": "Pichu",
+    "dex": "0172",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Spikey-Valentine"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0172"
+  },
+  "Pikachu": {
+    "species": "Pikachu",
+    "dex": "0025",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0025"
+  },
+  "Piplup": {
+    "species": "Piplup",
+    "dex": "0393",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0393"
+  },
+  "Poochyena": {
+    "species": "Poochyena",
+    "dex": "0261",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Smalusion"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0261"
+  },
+  "Prinplup": {
+    "species": "Prinplup",
+    "dex": "0394",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0394"
+  },
+  "Psyduck": {
+    "species": "Psyduck",
+    "dex": "0054",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0054"
+  },
+  "Quilava": {
+    "species": "Quilava",
+    "dex": "0156",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0156"
+  },
+  "Raikou": {
+    "species": "Raikou",
+    "dex": "0243",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0243"
+  },
+  "Rampardos": {
+    "species": "Rampardos",
+    "dex": "0409",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0409"
+  },
+  "Rayquaza": {
+    "species": "Rayquaza",
+    "dex": "0384",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0384"
+  },
+  "Regice": {
+    "species": "Regice",
+    "dex": "0378",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0378"
+  },
+  "Regidrago": {
+    "species": "Regidrago",
+    "dex": "0895",
+    "primary": "baronessfaron",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0895"
+  },
+  "Regieleki": {
+    "species": "Regieleki",
+    "dex": "0894",
+    "primary": "baronessfaron",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0894"
+  },
+  "Regigigas": {
+    "species": "Regigigas",
+    "dex": "0486",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0486"
+  },
+  "Regirock": {
+    "species": "Regirock",
+    "dex": "0377",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0377"
+  },
+  "Registeel": {
+    "species": "Registeel",
+    "dex": "0379",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0379"
+  },
+  "Salamence": {
+    "species": "Salamence",
+    "dex": "0373",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0373"
+  },
+  "Sceptile": {
+    "species": "Sceptile",
+    "dex": "0254",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0254"
+  },
+  "Scizor": {
+    "species": "Scizor",
+    "dex": "0212",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0212"
+  },
+  "Scyther": {
+    "species": "Scyther",
+    "dex": "0123",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0123"
+  },
+  "Seadra": {
+    "species": "Seadra",
+    "dex": "0117",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0117"
+  },
+  "Shaymin": {
+    "species": "Shaymin",
+    "dex": "0492",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0492"
+  },
+  "Shinx": {
+    "species": "Shinx",
+    "dex": "0403",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0403"
+  },
+  "Skorupi": {
+    "species": "Skorupi",
+    "dex": "0451",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0451"
+  },
+  "Spearow": {
+    "species": "Spearow",
+    "dex": "0021",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0021"
+  },
+  "Squirtle": {
+    "species": "Squirtle",
+    "dex": "0007",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0007"
+  },
+  "Staraptor": {
+    "species": "Staraptor",
+    "dex": "0398",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Audino"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0398"
+  },
+  "Starly": {
+    "species": "Starly",
+    "dex": "0396",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emboarger",
+      "JFain"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0396"
+  },
+  "Starmie": {
+    "species": "Starmie",
+    "dex": "0121",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0121"
+  },
+  "Staryu": {
+    "species": "Staryu",
+    "dex": "0120",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0120"
+  },
+  "Steelix": {
+    "species": "Steelix",
+    "dex": "0208",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0208"
+  },
+  "Suicune": {
+    "species": "Suicune",
+    "dex": "0245",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0245"
+  },
+  "Swampert": {
+    "species": "Swampert",
+    "dex": "0260",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0260"
+  },
+  "Tangrowth": {
+    "species": "Tangrowth",
+    "dex": "0465",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0465"
+  },
+  "Togepi": {
+    "species": "Togepi",
+    "dex": "0175",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0175"
+  },
+  "Torchic": {
+    "species": "Torchic",
+    "dex": "0255",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0255"
+  },
+  "Torterra": {
+    "species": "Torterra",
+    "dex": "0389",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0389"
+  },
+  "Totodile": {
+    "species": "Totodile",
+    "dex": "0158",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0158"
+  },
+  "Treecko": {
+    "species": "Treecko",
+    "dex": "0252",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0252"
+  },
+  "Tropius": {
+    "species": "Tropius",
+    "dex": "0357",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0357"
+  },
+  "Turtwig": {
+    "species": "Turtwig",
+    "dex": "0387",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0387"
+  },
+  "Typlosion": {
+    "species": "Typhlosion",
+    "dex": "0157",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0157"
+  },
+  "Tyranitar": {
+    "species": "Tyranitar",
+    "dex": "0248",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0248"
+  },
+  "Tyrogue": {
+    "species": "Tyrogue",
+    "dex": "0236",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Caitemis"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0236"
+  },
+  "Umbreon": {
+    "species": "Umbreon",
+    "dex": "0197",
+    "primary": "CHUNSOFT",
+    "secondary": [
+      "Emmuffin"
+    ],
+    "source": "https://sprites.pmdcollab.org/#/0197"
+  },
+  "Unknown Swarm": {
+    "species": "Unown",
+    "dex": "0201",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0201"
+  },
+  "Uxie": {
+    "species": "Uxie",
+    "dex": "0480",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0480"
+  },
+  "Vaporeon": {
+    "species": "Vaporeon",
+    "dex": "0134",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0134"
+  },
+  "Venusaur": {
+    "species": "Venusaur",
+    "dex": "0003",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0003"
+  },
+  "Wailmer": {
+    "species": "Wailmer",
+    "dex": "0320",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0320"
+  },
+  "Wailord": {
+    "species": "Wailord",
+    "dex": "0321",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0321"
+  },
+  "Wartortle": {
+    "species": "Wartortle",
+    "dex": "0008",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0008"
+  },
+  "Wurmple": {
+    "species": "Wurmple",
+    "dex": "0265",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0265"
+  },
+  "Zapdos": {
+    "species": "Zapdos",
+    "dex": "0145",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0145"
+  },
+  "Zubat": {
+    "species": "Zubat",
+    "dex": "0041",
+    "primary": "CHUNSOFT",
+    "secondary": [],
+    "source": "https://sprites.pmdcollab.org/#/0041"
+  }
+}

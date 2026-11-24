@@ -5,3 +5,27 @@ https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m
 
 License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The sprites are AI-generated (Krea 2 Turbo + a pixel-art LoRA); see the dataset card for provenance notes.
 Rebuild with `tools/build_assets.py` (selection in `tools/asset_manifest.json`).
+
+## Pokémon card sprites
+
+The 154 Pokémon card sprite sets appended to `sprites.png` are resized frames of
+idle, walk, pose, attack, and hurt animations from the [PMD Sprite Repository](https://sprites.pmdcollab.org/)
+and [PMDCollab/SpriteCollab](https://github.com/PMDCollab/SpriteCollab).
+They are used in the fighter picker, party UI, exploration, and battles. Pose
+frames are used when a Pokémon guards in battle; species without a pose sheet
+fall back to their idle frames.
+`pokemon-credits.json` records each card's source page and the primary and
+secondary sprite artists credited by the repository. The repository's
+[use policy](https://github.com/PMDCollab/SpriteCollab/blob/master/README.md#submission-and-use-policy)
+requires noncommercial use and attribution (CC BY-NC 4.0 for submitted art).
+Original Chunsoft sprites in the collection are credited to CHUNSOFT.
+Pokémon and related characters belong to their respective rights holders.
+Rebuild these atlas rows with `python tools/build_pokemon_sprites.py`.
+
+## Expansion effects and interiors
+
+- Pixel Burst VFX: Elemental Spells by dotplays. Free game-use license in the supplied archive; eight projectile sheets are used in combat.
+- Super Pixel Effects Gigapack (Free Version) by Will Tice / unTied Games. Its impact sheets are used in combat; attribution requested by the license.
+- Modern Interiors Free v2.2 by LimeZu. Six rug tiles and four shop furniture sprites are used in interiors. The supplied free license allows **noncommercial use only**; replace or relicense these tiles before commercial release.
+- AW VFX Mega Pack Free v1.1 by artistworld. Selected impact and muzzle sheets are used in combat at 15 fps. [Source and license](https://artistworld.itch.io/aw-vfx-mega-pack); the license allows game use and requests that the sprites not be redistributed as a reusable asset pack. Arrow and bullet projectiles are original code-drawn effects.
+- Pixel Art Ancient Egypt, supplied archives. Pyramid, pillar, and vase images are used as desert scenery. The supplied archives contain no license text; confirm usage rights before distributing the game.

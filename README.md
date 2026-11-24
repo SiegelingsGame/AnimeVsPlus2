@@ -1,4 +1,4 @@
-# ANIME VS+ Adventure
+# AnimeVs Adventure
 
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
@@ -14,7 +14,9 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 Progress saves automatically in your browser (localStorage).
 
-**Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Only `index.html`, `css/`, `js/` and `assets/` are deployed.
+The installable web app is named **AnimeVs Adventure**. Its female adventurer app icon artwork is in `assets/animevs-logo.png`, the wide title-screen logo is in `assets/animevs-title-logo.png`, and the earlier heroine artwork is preserved in `assets/animevs-heroine.png`. Browser and home-screen icon sizes are in `assets/animevs-icon-*.png`; the tab favicon is in `favicon.svg`, `favicon-32.png`, and `favicon.ico`. Install settings are in `manifest.webmanifest`.
+
+**Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Deploy `index.html`, `manifest.webmanifest`, `favicon.svg`, `favicon-32.png`, `favicon.ico`, `css/`, `js/` and `assets/`.
 
 ## 3D exploration (HD-2D)
 
@@ -24,10 +26,10 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Trees and lamps:** chunky 3D trees, and a forest ring past the town edge. Each lamp post is a real point light with a glow halo.
 - **Fountain:** a modelled basin with water and spray.
 - **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
-- **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on.
+- **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on. First person adds a soft light near the camera to reveal nearby faces without losing the biome's mood.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
-- **Views:** use the view button or `V` to cycle through 2D, centered 3D, Offset and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
-- **Hidden routes:** Offset reveals the survey hatch near the far Willowmere scouting waypoint. Inspect its latch in first person to unlock the ladder and mark it on the overworld map.
+- **Views:** use the view button or `V` to cycle through 2D, centered 3D and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, characters and upright scenery sprites turn toward the camera. Drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
+- **Hidden routes:** Explore in first person to reveal the survey hatch near the far Willowmere scouting waypoint. Inspect its latch to unlock the ladder and mark it on the overworld map.
 - **Underground travel:** interact with ladders to descend into the survey cache, Willowmere Inn Cellar or Crystal Caverns. Each route has a return ladder.
 
 ## Title screen
@@ -36,21 +38,27 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 - Your party (or a showcase party on a new install) walks between shop doors and stops to shop.
 - The camera sometimes cuts away to follow a villager, and every ~50 seconds it moves on to the next of the six towns.
 - On top sits a bold ANIME VS+ poster layout:
-  - An outlined gradient logo with a tilted "ADVENTURE" badge.
+  - A bold Anime Vs Adventure logo using the menu's cream, yellow, magenta and violet colors over the live town scene.
   - A JRPG-style location tag showing where the party is and what it's doing.
   - Manga halftone corners.
-  - A slanted magenta-to-violet band with feature chips (cards, universe traits, regions) and chunky skewed buttons: Continue, New Game, How to Play, Sound.
+  - A slanted magenta-to-violet band with feature chips (combat, exploration, universe traits, regions) and **New Game**, **How to Play**, and **Sound**. Continue appears when a save exists.
 - The menu works with the mouse, touch, or the arrow keys and Enter.
+
+New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A Premade**, and **Settings**. Custom creation is a five-step carousel for class, element, enhancer, universe trait, and sprite. Each choice plays an ability preview in a rotating 3D battle arena, with full details available on demand. Class previews demonstrate their mechanics: dummy attacks trigger Parry, Barrier, Shield, and healing; Resolve leads into critical or double strikes; summons attack; and Tactician blocks earn Strategy Points before crafting protections. Premade selection starts with a universe picker, then a fighter carousel with a large rotating battle viewport. The preview cycles through each fighter’s attacks, enhancer, class, and universe trait; a compact move and trait summary stays visible. Both paths can enter the world directly or play a short Willowmere tutorial that teaches movement and interaction.
+
+Settings save default manual/auto battle control, battle speed, sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
 ## Battle stadium (3D)
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at about 400 px tall and scales up with nearest-neighbour, for an HD-2D look:
-- **Arena:** a floating 13×13 stadium of pixel-textured blocks, with a cliff base and floating rocks.
+- **Battle locations:** continuous pixel-textured ground extends beyond the camera. Forest fights take place in clearings ringed by trees, rivers flow beside coastal and marsh fights, towns and walled castles rise on the horizon, and caves have enclosing rock formations. The 2D fallback uses matching location backdrops.
 - **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
 - **Camera director:** the 3D camera keeps orbiting through regular attacks. Idle close-ups alternate between an enemy and a party fighter. Critical hits can follow a projectile or move to the defender’s perspective. Click a fighter card to inspect their moves, stats, and affinities, or hover over a fighter for brief camera focus.
+- **Fighter scan:** underlined class, element, trait, enhancer, gear, status, and move terms open linked explanations on hover or tap. Related terms lead to Focus, Resolve, AP, protections, and other rules without lengthening the scan panel.
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
+- **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
 
 ## Sound
 
@@ -75,6 +83,7 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 - Every fighter has **100 stamina**.
 - **Damage** follows the original formula: ATK vs DEF engagement, then ±5% variance, then a d20 hit roll (miss / low / normal / high / **crit ×2.5**). Speed adjusts both accuracy and evasion.
 - **Affinities:** hitting a weakness does ×1.6 damage and a resistance takes ×0.45. Some bosses absorb an element instead.
+- **Move previews:** attack buttons show the current enemy's weakness, resistance, immunity, absorption or reflection, plus interactions with active Barrier, Parry, Shield and Gravity's Block disruption. Inspect or hover over another enemy to preview that target before choosing a move. Conditional Energy critical penetration is labeled as conditional.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
 - **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Rot (stacking decay that goes through Shields and Parry), Draconic, and more.
 - **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Blocks earn Strategy Points: 2 craft Shield, Barrier and Parry; 4 expose every foe).
@@ -95,6 +104,10 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 
 ## Open world
 
+The original **275×330 tile** adventure grid remains at the center of a **495×550 tile** world. Four regions extend north, east, south, and west, and additional highland, coast, grove, marsh, and ruins areas fill the corners. All outer regions are divided into 55×55 tile areas with smaller biome pockets. Wildwood March has farms and groves; Azure Littoral has coastal settlements, marshes, and Azure Port; Cinder Crown has highlands, volcanic ground, ruins, and a volcano cave; Gravewind Reach has cryptlands, ruins, and a sunken crypt. Older empty sea cells in the center now grow into connected shorelines, bringing the central and outer water coverage closer together. Winding trails and bridges join every outer area to the original map. Players may travel anywhere from the start; wild creature levels rise by biome.
+
+New games can begin in Willowmere or in the Meadow, Coast, Highlands, Volcanic Crown, or Cryptlands. Houses, shops, and ruined archives have enterable interiors. Shop furniture and rugs use Modern Interiors Free tiles; combat effects use Pixel Burst and Super Pixel Effects. See `assets/ATTRIBUTION.md` for asset licenses before distributing a build.
+
 The overworld layout comes from the Discord version's **adventure mode**: the maps in `cogs/classes/maps/unbound.py` and `souls_maps.py`, with the tile rules from `cogs/classes/rpg_class.py`. They're converted to `js/adventure_maps.js`. The 11×11 emoji grid was a limit of Discord, so here each map is a **layout blueprint** for a full 55×55-tile 2.5D area (`realize()` in `js/world.js`):
 
 - Terrain is sampled through a noise warp, so forests, rivers, lakes, mountain ridges and graveyards get organic edges while keeping the original shapes.
@@ -104,9 +117,11 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
   - 🏢🌆🌃 city blocks become towers along sidewalks; some have doors.
   - 🏚️ ruins, 🏛️ temple walls and 🚪 cave mouths in cliff faces.
 - Dirt footpaths are routed between each area's town, story battles, shops, cave mouths and exits.
-- Biome crossings are three tiles wide with destination signs. Locked routes display a lock until the required boss is defeated.
+- Biome crossings are three tiles wide with destination signs and are open from the start. Later biomes have stronger wild creatures; story battles within each region still follow their own stage order.
+- Meadow creatures begin at level 1, groves at 4, coast at 7, marshes at 10, highlands at 12, volcanic ground at 16, ruins at 18, and cryptlands at 23. Existing story biomes retain their region level ranges.
 - Three marked trails lead to Copperleaf Highlands, Aurora Flats and Cinderfen Marsh. The ferry in Oasis City goes to Tideglass Isle in the southwest.
 - Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, and blue marks active side quest objectives.
+- The map has three scales: **World** shows the full overworld, **Region** shows a 165×165 tile neighborhood with area names, and **Local** shows nearby terrain, doors, buildings, NPCs, and exits. A gold crown marks the player's position at every scale. The small map stays on Local; open it to switch scales. Local maps also work inside towns, caves, and interiors.
 - Talk to a town Gatekeeper marked `!` to take a scouting quest. Visit both blue waypoints, then return to the Gatekeeper marked `?` to collect gold. The Quests tab tracks story and side quest progress.
 - The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
@@ -140,7 +155,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 
 ## Art
 
-- All characters, enemies, NPCs, wildlife, tools, ores, loot, furniture, props, scenery, items and effects are 16×16 sprites from the CC0 [Pixel Art Atlas dataset on Hugging Face](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) (`Angais/pixel-art-atlas-1.4m`). There are 255 of them, packed into one atlas.
+- Most characters, enemies, NPCs, wildlife, tools, ores, loot, furniture, props, scenery, items and effects are 16×16 sprites from the CC0 [Pixel Art Atlas dataset on Hugging Face](https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m) (`Angais/pixel-art-atlas-1.4m`). Pokémon card fighters use resized idle, walk, pose, attack, and hurt frames from the [PMD Sprite Repository](https://sprites.pmdcollab.org/), packed into the same atlas. All 146 mapped species have idle and walk animations; 51 have pose animations. The 13 human or team cards in the Pokémon universe retain generic art. See `assets/ATTRIBUTION.md` and `assets/pokemon-credits.json` for source and artist credits.
 - Ground tiles, buildings (walls, windows, doors, pitched roofs) and lighting are generated procedurally.
 - Battles still use the isometric 2.5D arena, with attack and projectile animations.
 - `tools/asset_manifest.json` maps each game key (e.g. `npc_innkeeper`, `en_Frost Wolf`, `fx_FIRE`, `f_bed`) to a dataset subject and candidate index. `tools/build_assets.py` packs them into `assets/sprites.png`. To swap art:
@@ -150,6 +165,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   # edit the index in tools/asset_manifest.json, then rebuild:
   python3 tools/build_assets.py <extracted-dir>
   ```
+  After rebuilding the base atlas, run `python3 tools/build_pokemon_sprites.py` to append the PMD Pokémon sprites again.
 
 ## Progression
 
@@ -159,6 +175,8 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
 - The battle screen has **Auto** and **speed** toggles. At normal speed, move names appear over the acting fighter; trait activations get their own cue. Camera shots blend between viewpoints, and attack pacing follows the fighter's SPD.
+- Battle statuses appear as compact, color coded chips on fighter cards, including on phones. Inspect a fighter for each effect's meaning and remaining count. The arena shows buff and debuff auras, an ice shell when frozen, and a bleed cue on bonus bleed damage; a short ribbon announces status changes. Tactician Strategy Points and active trait counters are visible during combat.
+- Animated Pokémon use the PMDCollab directional frames for idle, movement, poses, attacks, and hits. Their horizontal facing is corrected at frame selection so party and enemy Pokémon face each other in 3D and 2D battles and follow movement direction in the world.
 
 ## Project layout
 
