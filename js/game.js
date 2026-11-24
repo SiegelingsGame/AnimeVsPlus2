@@ -379,6 +379,34 @@
       else st.sprite = next;
       renderCustom();
     }
+    function previewStrike(scene, element, actor, target, now, options = {}) {
+      const effect = scene.elFx(element);
+      const melee = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'].includes(element);
+      const start = now + (options.delay || 0);
+      const hit = start + 1080;
+      scene.motion.set(actor, { kind: melee ? 'dash' : 'cast', t0: start + 250, dur: 900, to: target });
+      if (effect) {
+        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: start + 450 });
+        if (effect.proj && !melee) {
+          const count = options.ultimate ? effect.volley || 1 : 1;
+          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: start + 520 + i * 85, dur: 560, size: options.ultimate ? 1.15 : 1 });
+        }
+        const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
+        if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
+        if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
+        if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
+      } else {
+        if (!melee) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: start + 520, dur: 560, size: 1.25 });
+        scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
+      }
+      scene.motion.set(target, { kind: 'hit', t0: hit, dur: 400 });
+      return hit;
+    }
+    function previewEnhancer(scene, type, actor, target, now) {
+      const id = D.FX.enhancers[type];
+      if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
+      scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
+    }
     function mountStudioPreview(info) {
       const canvas = document.getElementById('studio-arena');
       if (!canvas || !R.Battle3D?.supported()) return;
@@ -413,28 +441,22 @@
           hero.barrier = st.step === 'cls' && key === 'RANGER' ? 1 : 0;
           hero.shield = st.step === 'cls' && key === 'TANK' ? 450 : 0;
           const ring = (at, color, delay = 200) => scene.addFx({ kind: 'ring', at, color, t0: now + delay, dur: 850 });
-          const pulse = (at, color, delay = 0) => { ring(at, color, delay + 200); scene.addFx({ kind: 'pillar', at, color, t0: now + delay + 220, dur: 900 }); scene.addFx({ kind: 'rise', key: 'fx_star', at, t0: now + delay + 240, dur: 900, size: 1.2 }); };
+          const pulse = (at, color, delay = 0, event = 'focus') => { ring(at, color, delay + 200); scene.fxSheet(scene.evFx(event), { at, t0: now + delay + 220 }); };
           const strike = (element, double = false, delay = 0, actor = hero.uid) => {
-            const melee = ['PHYSICAL', 'SWORD', 'RANGED', 'GUN', 'RECKLESS', 'BLEED', 'DEATH', 'EARTH'].includes(element);
-            scene.motion.set(actor, { kind: melee ? 'dash' : 'cast', t0: now + delay + 320, dur: 1050, to: foe.uid });
-            if (!melee) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: foe.uid, t0: now + delay + 610, dur: 650, size: 1.25 });
-            scene.addFx({ kind: 'burst', key: `fx_${element}`, at: foe.uid, t0: now + delay + 1260, dur: 650, size: 2.1 });
-            if (double) scene.addFx({ kind: 'burst', key: `fx_${element}`, at: foe.uid, t0: now + delay + 1570, dur: 470, size: 1.5 });
-            scene.motion.set(foe.uid, { kind: 'hit', t0: now + delay + 1260, dur: 440 });
-            ring(foe.uid, ELEMENTS[element]?.color || '#ffffff', delay + 1250);
+            previewStrike(scene, element, actor, foe.uid, now, { delay, double, ultimate: double });
           };
           const dummyAttack = (delay, result, defended = true) => later(delay, () => {
             const hit = performance.now() + 760;
             scene.motion.set(foe.uid, { kind: 'dash', t0: performance.now(), dur: 960, to: hero.uid });
             scene.motion.set(hero.uid, { kind: defended ? 'guard' : 'hit', t0: hit - 100, dur: 600 });
-            scene.addFx({ kind: 'burst', key: 'fx_PHYSICAL', at: hero.uid, t0: hit, dur: 530, size: 1.6 });
+            scene.fxSheet(scene.evFx(defended ? hero.parry ? 'parry' : hero.barrier ? 'barrier' : 'block' : 'crit'), { at: hero.uid, t0: hit });
             scene.pops.push({ uid: hero.uid, text: result, color: defended ? '#8beaff' : '#ff8f8f', big: false, n: 0, t0: hit, dur: 1100 });
             caption('Training Dummy attacks → ' + result);
           });
           if (st.step === 'cls') {
             if (['FIGHTER', 'RANGER', 'TANK'].includes(key)) {
               dummyAttack(260, { FIGHTER: 'PARRY', RANGER: 'NULLIFIED', TANK: 'ABSORBED' }[key]);
-              if (key === 'FIGHTER') later(1320, () => { scene.addFx({ kind: 'burst', key: 'fx_PHYSICAL', at: foe.uid, t0: performance.now(), dur: 490, size: 1.2 }); scene.pops.push({ uid: foe.uid, text: 'REFLECT', color: '#e1a1ff', big: false, n: 0, t0: performance.now(), dur: 950 }); caption('Parry reflects the strike'); });
+              if (key === 'FIGHTER') later(1320, () => { scene.fxSheet(scene.evFx('parry'), { at: foe.uid, t0: performance.now() }); scene.pops.push({ uid: foe.uid, text: 'REFLECT', color: '#e1a1ff', big: false, n: 0, t0: performance.now(), dur: 950 }); caption('Parry reflects the strike'); });
               return;
             }
             if (key === 'TACTICIAN') {
@@ -443,12 +465,12 @@
               dummyAttack(1650, 'BLOCK');
               later(2670, () => { points.textContent = '2 / 2 STRATEGY'; caption('Block earns Strategy Point 2'); });
               ring(hero.uid, '#ffcf4a', 3100);
-              later(3100, () => { hero.shield = 450; hero.barrier = 1; hero.parry = 1; scene.addFx({ kind: 'hold', key: 'fx_shield', at: hero.uid, t0: performance.now(), dur: 1150, size: 2 }); caption('Shield · Barrier · Parry crafted'); });
+              later(3100, () => { hero.shield = 450; hero.barrier = 1; hero.parry = 1; scene.fxSheet(scene.evFx('shield'), { at: hero.uid, t0: performance.now() }); caption('Shield · Barrier · Parry crafted'); });
               return;
             }
-            if (key === 'HEALER') { dummyAttack(240, 'DAMAGE STORED', false); pulse(hero.uid, '#6cf0a5', 1450); later(1450, () => { scene.pops.push({ uid: hero.uid, text: '+HP', color: '#6cf0a5', big: false, n: 0, t0: performance.now() + 300, dur: 1100 }); caption('Focus restores stored damage'); }); return; }
+            if (key === 'HEALER') { dummyAttack(240, 'DAMAGE STORED', false); pulse(hero.uid, '#6cf0a5', 1450, 'heal'); later(1450, () => { scene.pops.push({ uid: hero.uid, text: '+HP', color: '#6cf0a5', big: false, n: 0, t0: performance.now() + 300, dur: 1100 }); caption('Focus restores stored damage'); }); return; }
             if (key === 'SWORDSMAN' || key === 'MONSTROSITY') {
-              pulse(hero.uid, '#ffd36b'); caption('Resolve activates');
+              pulse(hero.uid, '#ffd36b', 0, 'resolve'); caption('Resolve activates');
               strike(key === 'SWORDSMAN' ? 'SWORD' : 'PHYSICAL', key === 'MONSTROSITY', 950);
               later(1900, () => caption(key === 'SWORDSMAN' ? 'Guaranteed Critical Strike' : 'Double Strike · hit 1 + hit 2'));
               const impact = now + 2210;
@@ -457,21 +479,22 @@
               else scene.pops.push({ uid: foe.uid, text: 'HIT 2', color: '#ffcf4a', big: true, n: 1, t0: impact + 320, dur: 1200 });
               return;
             }
-            if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff'); caption('Summon enters battle'); strike('ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
+            if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike('ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
             if (key === 'MAGE') pulse(hero.uid, ELEMENTS[st.element].color);
             strike(key === 'ASSASSIN' ? 'DARK' : st.element);
           } else if (st.step === 'el') strike(key);
           else if (st.step === 'enh') {
             scene.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: target });
-            if (target === hero.uid) { pulse(hero.uid, info.color); if (['HLT', 'CREATION'].includes(key)) scene.pops.push({ uid: hero.uid, text: '+HP', color: '#6cf0a5', big: false, n: 0, t0: now + 650, dur: 1100 }); }
-            else { scene.addFx({ kind: 'proj', key: 'fx_ENERGY', from: hero.uid, to: foe.uid, t0: now + 570, dur: 580, size: 1.1 }); scene.addFx({ kind: 'burst', key: 'fx_DARK', at: foe.uid, t0: now + 1150, dur: 600, size: 1.8 }); scene.motion.set(foe.uid, { kind: 'hit', t0: now + 1150, dur: 390 }); ring(foe.uid, info.color, 1150); }
+            previewEnhancer(scene, key, hero.uid, target, now);
+            if (target === hero.uid) { ring(hero.uid, info.color); if (['HLT', 'CREATION'].includes(key)) scene.pops.push({ uid: hero.uid, text: '+HP', color: '#6cf0a5', big: false, n: 0, t0: now + 650, dur: 1100 }); }
+            else { scene.motion.set(foe.uid, { kind: 'hit', t0: now + 1150, dur: 390 }); ring(foe.uid, info.color, 550); }
           } else if (st.step === 'uni') {
             pulse(hero.uid, info.color);
             const trait = traitOf(key);
             if (key === 'Naruto' || trait?.substitute) scene.motion.set(hero.uid, { kind: 'dodge', t0: now + 470, dur: 900 });
-            else if (trait?.block && !trait?.resolve) { scene.motion.set(hero.uid, { kind: 'guard', t0: now + 400, dur: 850 }); scene.addFx({ kind: 'hold', key: 'fx_shield', at: hero.uid, t0: now + 450, dur: 900, size: 1.8 }); }
-            else if (trait?.focus && !trait?.resolve) scene.addFx({ kind: 'pillar', at: hero.uid, color: '#3be8ff', t0: now + 480, dur: 1000 });
-            else if (trait?.resolve) scene.addFx({ kind: 'burst', key: 'fx_ENERGY', at: hero.uid, t0: now + 740, dur: 780, size: 2.2 });
+            else if (trait?.block && !trait?.resolve) { scene.motion.set(hero.uid, { kind: 'guard', t0: now + 400, dur: 850 }); scene.fxSheet(scene.evFx('block'), { at: hero.uid, t0: now + 450 }); }
+            else if (trait?.focus && !trait?.resolve) scene.fxSheet(scene.evFx('focus'), { at: hero.uid, t0: now + 480 });
+            else if (trait?.resolve) scene.fxSheet(scene.evFx('resolve'), { at: hero.uid, t0: now + 740 });
             else strike(st.element);
           } else strike(st.element);
         };
@@ -596,26 +619,18 @@
         const badge = document.getElementById('premade-preview-phase'), caption = document.getElementById('premade-preview-action'), detail = document.getElementById('premade-current-detail');
         const delayed = new Set();
         const later = (ms, fn) => { const id = setTimeout(() => { delayed.delete(id); if (!scene._dead) fn(); }, ms); delayed.add(id); };
-        const strike = (el, now, actor = hero.uid, double = false) => {
-          const melee = ['PHYSICAL', 'SWORD', 'RANGED', 'GUN', 'RECKLESS', 'BLEED', 'DEATH', 'EARTH'].includes(el);
-          scene.motion.set(actor, { kind: melee ? 'dash' : 'cast', t0: now + 250, dur: 900, to: foe.uid });
-          if (!melee) scene.addFx({ kind: 'proj', key: `fx_${el}`, from: actor, to: foe.uid, t0: now + 530, dur: 600, size: 1.25 });
-          scene.addFx({ kind: 'burst', key: `fx_${el}`, at: foe.uid, t0: now + 1130, dur: 620, size: 2 });
-          if (double) scene.addFx({ kind: 'burst', key: `fx_${el}`, at: foe.uid, t0: now + 1440, dur: 480, size: 1.5 });
-          scene.motion.set(foe.uid, { kind: 'hit', t0: now + 1130, dur: 400 });
-        };
+        const strike = (el, now, actor = hero.uid, options = {}) => previewStrike(scene, el, actor, foe.uid, now, options);
         const play = () => {
           if (scene._dead) return;
           const now = performance.now(), a = actions[phase++ % actions.length];
           badge.textContent = `${a.label} · ${phase % actions.length || actions.length} / ${actions.length}`;
           caption.textContent = a.name; detail.textContent = a.detail;
           hero.shield = hero.barrier = hero.parry = 0; hero.strategy = 0; hero.resolved = false; hero.frozen = false;
-          if (a.kind === 'attack') { strike(a.element, now); return; }
+          if (a.kind === 'attack') { strike(a.element, now, hero.uid, { special: a.label === 'SPECIAL', ultimate: a.label === 'ULTIMATE' }); return; }
           if (a.kind === 'enhancer') {
             const type = ENHANCERS[c.e[1]] || ENHANCERS.ATK;
             scene.motion.set(hero.uid, { kind: 'cast', t0: now + 220, dur: 750, to: type.target === 'enemy' ? foe.uid : hero.uid });
-            if (type.target === 'enemy') { scene.addFx({ kind: 'proj', key: 'fx_ENERGY', from: hero.uid, to: foe.uid, t0: now + 540, dur: 560, size: 1.1 }); scene.addFx({ kind: 'burst', key: 'fx_DARK', at: foe.uid, t0: now + 1080, dur: 600, size: 1.7 }); }
-            else { scene.addFx({ kind: 'ring', at: hero.uid, color: '#6df0ad', t0: now + 350, dur: 900 }); scene.addFx({ kind: 'pillar', at: hero.uid, color: '#6df0ad', t0: now + 370, dur: 800 }); }
+            previewEnhancer(scene, c.e[1], hero.uid, type.target === 'enemy' ? foe.uid : hero.uid, now);
             return;
           }
           if (a.kind === 'class') {
@@ -625,16 +640,15 @@
               if (c.c === 'TANK') hero.shield = 450;
               scene.motion.set(foe.uid, { kind: 'dash', t0: now + 250, dur: 900, to: hero.uid });
               scene.motion.set(hero.uid, { kind: 'guard', t0: now + 850, dur: 600 });
-              scene.addFx({ kind: 'burst', key: 'fx_PHYSICAL', at: hero.uid, t0: now + 980, dur: 570, size: 1.5 });
+              scene.fxSheet(scene.evFx(c.c === 'FIGHTER' ? 'parry' : c.c === 'RANGER' ? 'barrier' : 'block'), { at: hero.uid, t0: now + 980 });
               if (c.c === 'TACTICIAN') later(1250, () => { hero.strategy = 1; caption.textContent = 'Block earns Strategy Point'; });
-              if (c.c === 'HEALER') later(1250, () => { scene.addFx({ kind: 'ring', at: hero.uid, color: '#6df0ad', t0: performance.now(), dur: 850 }); caption.textContent = 'Stored damage becomes healing'; });
-            } else if (c.c === 'SUMMONER' && summon) { scene.addFx({ kind: 'ring', at: summon.uid, color: '#c48bff', t0: now, dur: 850 }); strike('ENERGY', now, summon.uid); }
-            else if (['SWORDSMAN', 'MONSTROSITY'].includes(c.c)) { hero.resolved = true; scene.addFx({ kind: 'pillar', at: hero.uid, color: '#ffd36b', t0: now, dur: 850 }); strike(c.c === 'SWORDSMAN' ? 'SWORD' : 'PHYSICAL', now + 350, hero.uid, c.c === 'MONSTROSITY'); }
+              if (c.c === 'HEALER') later(1250, () => { scene.fxSheet(scene.evFx('heal'), { at: hero.uid, t0: performance.now() }); caption.textContent = 'Stored damage becomes healing'; });
+            } else if (c.c === 'SUMMONER' && summon) { scene.fxSheet(scene.evFx('summon'), { at: summon.uid, t0: now }); strike('ENERGY', now, summon.uid); }
+            else if (['SWORDSMAN', 'MONSTROSITY'].includes(c.c)) { hero.resolved = true; scene.fxSheet(scene.evFx('resolve'), { at: hero.uid, t0: now }); strike(c.c === 'SWORDSMAN' ? 'SWORD' : 'PHYSICAL', now + 350, hero.uid, { double: c.c === 'MONSTROSITY', ultimate: true }); }
             else strike(E.cardElement(c), now);
             return;
           }
-          scene.addFx({ kind: 'ring', at: hero.uid, color: '#c58cff', t0: now + 220, dur: 950 });
-          scene.addFx({ kind: 'pillar', at: hero.uid, color: '#c58cff', t0: now + 240, dur: 850 });
+          scene.fxSheet(scene.evFx(traitOf(c.u)?.resolve ? 'resolve' : traitOf(c.u)?.block ? 'block' : 'focus'), { at: hero.uid, t0: now + 240 });
           if (c.u === 'Naruto' || traitOf(c.u)?.substitute) scene.motion.set(hero.uid, { kind: 'dodge', t0: now + 470, dur: 800 });
           else if (traitOf(c.u)?.block) { scene.motion.set(hero.uid, { kind: 'guard', t0: now + 450, dur: 800 }); hero.shield = 350; }
           else if (traitOf(c.u)?.resolve) hero.resolved = true;
