@@ -4,6 +4,10 @@ An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based b
 
 The battle rules are adapted from the Discord version of the game ([simmch/animevs](https://github.com/simmch/animevs)). The main sources were `card_class.damage_cal`, `focusing`, `use_block`, `use_blitz`, `standard_resolve_effect`, `crown_utilities.element_mapping` / `enhancer_mapping`, and the boss tactics in `tactics.txt`.
 
+## Roadmap: web now, Godot later
+
+The game is built for the web first, because a link is easy to test and share. The long-term goal is a **Godot 4** version. Changes follow the portability rules in [`CLAUDE.md`](CLAUDE.md), and [`docs/GODOT_PORT.md`](docs/GODOT_PORT.md) maps every module to its Godot equivalent.
+
 ## Play
 
 No build step and nothing to install. Open `index.html` in a browser, or serve the folder:
@@ -51,6 +55,24 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **Camera director:** the 3D camera keeps orbiting through regular attacks. Idle close-ups alternate between an enemy and a party fighter. Critical hits can follow a projectile or move to the defender’s perspective. Click a fighter card to inspect their moves, stats, and affinities, or hover over a fighter for brief camera focus.
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
+
+## Battle effects (pixelfx)
+
+Attacks, shields and status effects use pixel-art effect sprite sheets from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, by Patch and Hugo Duprez):
+- **Gun:** a muzzle flash, bullet tracers (a volley on Ultimates) and a bullet impact.
+- **Every element** has its own hit, and some add a projectile or a bigger Ultimate. Light uses the holy smite and Reckless the ground pound.
+- **Shields and guarding:** divine shield, force-field barrier, shield block and parry.
+- **Other moments:** heal, buff and curse, focus charge-up, Resolve pillar, summon rise, KO soul rise, and crit hits.
+- **Enhancers** each have their own effect: RAGE and BZRK use rage, STAM uses haste, CONFUSE uses confused, FEAR and WITHER use cursed, SOULCHAIN uses charmed, CRYSTAL uses petrified, DRAIN uses slowed, and so on.
+- **Element after-effects:** Bleed hits leave bleeding, Psychic leaves confused, and Dark and Time leave slowed.
+- **Status overlays** loop while the condition lasts:
+  - burning, poisoned, frozen, stunned and asleep;
+  - petrified while Gravity stops a fighter from blocking;
+  - cursed while intimidated or terrified;
+  - rage while a boss is enraged;
+  - haste after a Blitz.
+
+What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (69 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
 
 ## Sound
 
@@ -173,6 +195,9 @@ js/adventure_maps.js  adventure-mode emoji maps converted from the Discord versi
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
 js/world3d.js     3D adventure renderer used by the explorer
+js/fx_data.js     generated effect sheet metadata (frames, fps, pivot, impact frame)
+assets/fx/        pixelfx effect sprite sheets (MIT), built by tools/build_fx.py
+fxlab.html        effect preview page
 js/battle3d.js    full-screen 3D battle stadium + cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects
