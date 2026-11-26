@@ -247,32 +247,58 @@
     const next = input.card || input.arena || null;
     scene.hoverUid = next;
   }
-  const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff' };
+  const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff', siphon: '#ff4f7a' };
   const SHIELD_PROFILE = [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
   const BARRIER_SHELL = [[0, -21], [8, -18], [11, -10], [8, -2], [0, 2], [-8, -2], [-11, -10], [-8, -18]];
   const BARRIER_BELT = [[0, -15], [6, -14], [8, -10], [6, -6], [0, -4], [-6, -6], [-8, -10], [-6, -14]];
 
-  function drawDefense(g, x, y, scale, time, side, protection) {
-    if (protection.dead || (!protection.barrier && !protection.shield && !protection.parry)) return;
+  // 2D fallback of js/defense_fx.js: same four auras drawn in sprite pixels (a fighter is 16 px tall).
+  function drawDefense(g, x, y, scale, time, side, protection, siphon) {
+    if (protection.dead || (!protection.barrier && !protection.shield && !protection.parry && !(siphon > 0))) return;
     g.save();
     g.translate(x, y);
     g.scale(scale, scale);
+    const forward = side === 'party' ? 1 : -1;
+    // Same nesting as js/defense_fx.js: barrier shell innermost, shield just outside it on the
+    // enemy side, parry ring outside both, siphon sigil widest on the ground.
+    const hasB = protection.barrier > 0, hasS = protection.shield > 0;
+    const parryR = hasB ? 14 : hasS ? 12 : 10, sigilR = hasB || hasS ? 13 : 10;
+    if (siphon > 0) {
+      // drain sigil + motes spiralling inward and up into the fighter
+      g.fillStyle = g.strokeStyle = DEFENSE_COLOR.siphon;
+      g.lineWidth = 0.8;
+      g.globalAlpha = 0.6;
+      g.setLineDash([2.5, 2]); g.lineDashOffset = -time / 60;
+      g.beginPath(); g.ellipse(0, 0, sigilR, 3, 0, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      for (let i = 0; i < 10; i++) {
+        const ph = (time / 1500 + i / 10) % 1, ang = i * 2.399 + ph * 4.2, r = (hasB ? 10 : 0.5) + (1 - ph) * (sigilR + 1 - (hasB ? 10 : 0.5));
+        g.globalAlpha = Math.sin(Math.PI * ph);
+        g.fillRect(Math.round(Math.cos(ang) * r), Math.round(-ph * 9 + Math.sin(ang) * r * 0.3), 1, 1);
+      }
+    }
     if (protection.parry > 0) {
-      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.parry;
+      // crescent blades orbiting at chest height, one per charge (up to 3)
+      g.strokeStyle = DEFENSE_COLOR.parry;
       g.lineWidth = 1;
-      g.globalAlpha = 0.55 + 0.16 * Math.sin(time / 220);
-      g.beginPath(); g.ellipse(0, 0, 10, 3.3, 0, 0, Math.PI * 2); g.stroke();
-      for (let i = 0; i < 5; i++) {
-        const angle = time / 370 + i * Math.PI * 2 / 5;
-        const rise = ((time / 100 + i * 3.5) % 17 + 17) % 17;
-        g.fillRect(Math.cos(angle) * 9, -rise + Math.sin(angle) * 2, 1.5, 1.5);
+      for (let i = 0; i < Math.min(3, protection.parry); i++) {
+        const a0 = -time / 380 + i * 2.1, tilt = [0, -1.5, 1.5][i];
+        for (let k = 0; k < 6; k++) {
+          const a = a0 + k * 0.3;
+          g.globalAlpha = (k + 1) / 6;
+          g.strokeStyle = k === 5 ? '#ffffff' : DEFENSE_COLOR.parry;
+          const tl = hasB ? tilt * 0.25 : tilt; // flatten into a ring around the bubble
+          g.beginPath(); g.moveTo(Math.cos(a) * parryR, -9 + tl + Math.sin(a) * 3); g.lineTo(Math.cos(a + 0.3) * parryR, -9 + tl + Math.sin(a + 0.3) * 3); g.stroke();
+        }
       }
     }
     if (protection.barrier > 0) {
+      // mesh sphere: outer shell, inner belt and the struts between them
       g.strokeStyle = g.fillStyle = DEFENSE_COLOR.barrier;
       g.lineWidth = 0.6;
       g.beginPath(); BARRIER_SHELL.forEach(([sx, sy]) => g.lineTo(sx, sy)); g.closePath();
       g.globalAlpha = 0.12; g.fill();
+      if (siphon > 0) { g.fillStyle = DEFENSE_COLOR.siphon; g.globalAlpha = 0.12 + 0.05 * Math.sin(time / 350); g.fill(); g.fillStyle = DEFENSE_COLOR.barrier; }
       g.globalAlpha = 0.62; g.stroke();
       g.beginPath(); BARRIER_BELT.forEach(([bx, by]) => g.lineTo(bx, by)); g.closePath();
       BARRIER_SHELL.forEach(([sx, sy], i) => {
@@ -282,11 +308,12 @@
       g.stroke();
     }
     if (protection.shield > 0) {
-      const forward = side === 'party' ? 1 : -1;
+      // mesh shield wrapped round the enemy side: outside the barrier shell when both are up
+      const off = hasB ? 11 : 8;
       g.strokeStyle = g.fillStyle = DEFENSE_COLOR.shield;
       g.lineWidth = 1;
       g.beginPath();
-      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (8 + sx * 8 + sy * 1.7), -8.5 - sy * 11);
+      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (off + sx * 5 + (0.3 - sx * sx) * 4 + sy * 1.7), -8.5 - sy * 11);
       g.closePath();
       g.globalAlpha = 0.35; g.fill();
       g.globalAlpha = 0.95; g.stroke();
@@ -682,7 +709,7 @@
             g.strokeRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
             g.beginPath(); g.moveTo(o.x - 5 * sc, o.y - 8 * sc); g.lineTo(o.x + 4 * sc, o.y - 14 * sc); g.moveTo(o.x - 2 * sc, o.y - 3 * sc); g.lineTo(o.x + 5 * sc, o.y - 7 * sc); g.stroke();
           }
-          drawDefense(g, o.x, o.y - bob, sc, t, u.side, protection);
+          drawDefense(g, o.x, o.y - bob, sc, t, u.side, protection, u.siphon);
           if (u.stunned) sprite(g, 'fx_dizzy', o.x, o.y - 16 * sc - 2 + Math.sin(t / 100) * 2, 0.75);
           if (u.rest > 0) sprite(g, 'fx_SLEEP', o.x + 6 * sc, o.y - 14 * sc, 0.75);
           if (u.burn > 0 && (Math.floor(t / 150) % 2)) sprite(g, 'fx_FIRE', o.x - 5 * sc, o.y - 4, 0.75);
