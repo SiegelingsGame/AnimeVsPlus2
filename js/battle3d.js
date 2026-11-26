@@ -536,8 +536,11 @@
         const cue = a.name === 'Substitution' ? impactAt : now;
         if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
         if (a.type === 'trait') {
-          this.addFx({ kind: 'ring', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 900, color: '#c48bff' });
-          this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 850, size: 1.2 });
+          const traitId = this.traitFx(A.u);
+          if (!(traitId && this.fxSheet(traitId, { at: a.actor, t0: cue + 180 + (a.delay || 0) }))) {
+            this.addFx({ kind: 'ring', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 900, color: '#c48bff' });
+            this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: cue + 180 + (a.delay || 0), dur: 850, size: 1.2 });
+          }
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
           const melee = MELEE.includes(a.element), big = a.type === 'ultimate';
@@ -611,7 +614,9 @@
           sfx('blitz');
         } else if (a.type === 'resolve') {
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 1000, color: '#ffd36b' });
-          if (!this.fxSheet(this.evFx('resolve'), { at: a.actor, t0: now })) this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
+          // Most universe traits pay off on Resolve, so the fighter's own trait effect replaces the generic pillar.
+          const traitId = this.traitFx(A.u);
+          if (!(traitId && this.fxSheet(traitId, { at: a.actor, t0: now })) && !this.fxSheet(this.evFx('resolve'), { at: a.actor, t0: now })) this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 1300, color: '#ffd36b' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 900, size: 1.4 });
           sfx('resolve');
         } else if (a.type === 'focus') {
@@ -657,9 +662,11 @@
         const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt', 'after']) if (e[k]) ids.add(e[k]);
         if (m.type && T.enhancers && T.enhancers[m.type]) ids.add(T.enhancers[m.type]);
       }
+      for (const x of this.units.values()) { const t = this.traitFx(x.u); if (t) ids.add(t); }
       for (const id of ids) if (D[id]) fxImage(id);
     }
     elFx(el) { const T = FXT(); return T && FXD() ? T.elements[el] || null : null; }
+    traitFx(u) { const T = FXT(), D = FXD(), id = T && D && T.traits && u && T.traits[u.universe]; return id && D[id] ? id : null; }
     evFx(kind) { const T = FXT(); return T && FXD() && T.events[kind] && FXD()[T.events[kind]] ? T.events[kind] : null; }
     /** Play a pixelfx sheet. o: {mode: 'impact'|'travel'|'cast'|'status', at, from, to, t0, align: 'hit', dur, size, loop}. */
     fxSheet(id, o) {
@@ -670,7 +677,7 @@
       const img = fxImage(id), tex = nearest(new THREE.Texture(img));
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 });
       const f = { kind: 'sheet', id, M, img, tex, mesh: new THREE.Sprite(mat), mode: o.mode || 'impact', at: o.at, from: o.from, to: o.to, t0,
-        dur: o.dur || (M.loop && !o.loop ? 1200 : o.loop ? 1e9 : M.n / M.fps * 1000), loop: M.loop || !!o.loop, ground: T.ground.includes(id), size: o.size || 1, y: o.y };
+        dur: o.dur || (M.loop && !o.loop ? 1200 : o.loop ? 1e9 : M.n / M.fps * 1000), loop: M.loop || !!o.loop, ground: T.ground.includes(id) || !!M.ground, size: o.size || 1, y: o.y };
       const k = T.scale * f.size; f.mesh.scale.set(M.fw * k, M.fh * k, 1);
       f.mesh.visible = false; f.mesh.renderOrder = 5; this.scene.add(f.mesh); this.fx.push(f);
       return f;

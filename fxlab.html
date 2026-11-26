@@ -34,9 +34,11 @@
   <a href="pixelforge/">PixelForge generator ▶</a>
 </header>
 <main class="grid" id="grid"></main>
-<p class="credit">Effects: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch and Hugo Duprez (MIT), exported with <code>tools/build_fx.py</code>. The mapping lives in <code>FX</code> in <code>js/data.js</code>.</p>
+<p class="credit">Element, enhancer and trait effects: PixelForge (<code>tools/pfx_specs.js</code>, baked by <code>tools/build_pfx.js</code>; design new ones in <a href="pixelforge/">pixelforge/</a>). Battle events and status loops: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch and Hugo Duprez (MIT), exported with <code>tools/build_fx.py</code>. The mapping lives in <code>FX</code> in <code>js/data.js</code>.</p>
 <script src="js/data.js"></script>
+<script src="js/traits.js"></script>
 <script src="js/fx_data.js"></script>
+<script src="js/pfx_data.js"></script>
 <script>
 (function () {
   'use strict';
@@ -53,6 +55,7 @@
     events: () => Object.entries(T.events).map(([k, id]) => [id, k]),
     status: () => Object.entries(T.status).map(([k, id]) => [id, k]),
     enhancers: () => Object.entries(T.enhancers).map(([k, id]) => [id, `${(window.AVData.ENHANCERS[k] || {}).emoji || ''} ${k} enhancer`]),
+    traits: () => Object.entries(T.traits || {}).map(([k, id]) => [id, `✴️ ${k}${window.AVTraits && window.AVTraits.TRAITS[k] ? ' · ' + window.AVTraits.TRAITS[k].name : ''}`]),
     all: () => Object.keys(D).map(id => [id, '']),
   };
   let cards = [];
@@ -86,7 +89,7 @@
     requestAnimationFrame(frame);
   }
   const tabs = document.getElementById('tabs');
-  for (const [v, l] of [['elements', 'Elements'], ['enhancers', 'Enhancers'], ['events', 'Battle events'], ['status', 'Status'], ['all', 'All effects']]) {
+  for (const [v, l] of [['elements', 'Elements'], ['enhancers', 'Enhancers'], ['traits', 'Traits'], ['events', 'Battle events'], ['status', 'Status'], ['all', 'All effects']]) {
     const b = document.createElement('button'); b.textContent = l; b.dataset.v = v; b.onclick = () => show(v); tabs.appendChild(b);
   }
   show('elements');
