@@ -303,42 +303,11 @@
       }
     }
     buildDefenseGeometry() {
+      // barrierGeo still backs the frozen-status shell; the protection auras live in js/defense_fx.js
       this.barrierGeo = new THREE.IcosahedronGeometry(1, 1);
-      const rim = R.SHIELD_PROFILE.map(([x, y]) => V3(x, y, 0.23 * (1 - Math.abs(x) / 0.55)));
-      const face = [];
-      for (let i = 0; i < rim.length; i++) face.push(0, 0, 0.4, ...rim[i].toArray(), ...rim[(i + 1) % rim.length].toArray());
-      this.shieldGeo = new THREE.BufferGeometry();
-      this.shieldGeo.setAttribute('position', new THREE.Float32BufferAttribute(face, 3));
-      this.shieldRimGeo = new THREE.BufferGeometry().setFromPoints(rim);
-      const sparks = Array.from({ length: 7 }, (_, i) => {
-        const a = i * Math.PI * 2 / 7;
-        return V3(Math.cos(a) * 0.67, 0.18 + (i % 4) * 0.27, Math.sin(a) * 0.67);
-      });
-      this.parrySparksGeo = new THREE.BufferGeometry().setFromPoints(sparks);
+      this.defenseGeo = root.AVDefenseFx.geometry(THREE);
     }
-    makeDefenses(size) {
-      const colors = R.DEFENSE_COLOR;
-      const material = (color, options = {}) => ({ color: col(color), transparent: true, depthWrite: false, ...options });
-      const barrier = new THREE.Mesh(this.barrierGeo, new THREE.MeshBasicMaterial(material(colors.barrier, { wireframe: true })));
-      barrier.position.y = size * 0.52;
-      barrier.scale.set(size * 0.65, size * 0.70, size * 0.65);
-
-      const shield = new THREE.Group();
-      shield.scale.setScalar(size * 0.85);
-      const face = new THREE.Mesh(this.shieldGeo, new THREE.MeshBasicMaterial(material(colors.shield, { opacity: 0.44, side: THREE.DoubleSide })));
-      const rim = new THREE.LineLoop(this.shieldRimGeo, new THREE.LineBasicMaterial(material(colors.shield)));
-      shield.add(face, rim);
-
-      const parry = new THREE.Group();
-      parry.scale.setScalar(size);
-      const glow = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial(material(colors.parry, { side: THREE.DoubleSide })));
-      glow.position.y = 0.22;
-      glow.scale.setScalar(0.98);
-      const sparks = new THREE.Points(this.parrySparksGeo, new THREE.PointsMaterial(material(colors.parry, { size: 3, sizeAttenuation: false })));
-      parry.add(glow, sparks);
-      for (const effect of [barrier, shield, parry]) effect.visible = false;
-      return { barrier, shield, parry, glow, sparks };
-    }
+    makeDefenses(size) { return root.AVDefenseFx.make(THREE, this.defenseGeo, size); }
     makeStatusVisuals(size) {
       const ring = color => {
         const mesh = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide }));
@@ -364,7 +333,7 @@
         ring.position.y = 0.04; ring.scale.setScalar(s / 1.75);
         const defenses = this.makeDefenses(s);
         const statusVisuals = this.makeStatusVisuals(s);
-        g.add(sh, ring, statusVisuals.buff, statusVisuals.debuff, spr, defenses.barrier, defenses.shield, defenses.parry, statusVisuals.ice); this.scene.add(g);
+        g.add(sh, ring, statusVisuals.buff, statusVisuals.debuff, defenses.siphon, spr, defenses.barrier, defenses.shield, defenses.parry, statusVisuals.ice); this.scene.add(g);
         this.units.set(u.uid, { u, g, spr, sh, ring, defenses, statusVisuals, key, size: s, home: V3(x, 0, z), mode: '' });
       };
       party.forEach((u, i) => add(u, PARTY[i % 3]));
@@ -564,6 +533,7 @@
             if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: 'hit', size: 0.9 });
             if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
             if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: 'hit' });
+            if (defended === 'barrier') T.barrierHit = hit;
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
           } else {
             if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
@@ -787,25 +757,9 @@
       const cur = this.B.current === u.uid && !this.B.over, tg = this.targetable.has(u.uid);
       x.ring.material.color.set(tg ? 0x3be8ff : 0xffcf4a);
       x.ring.material.opacity = tg ? 0.55 + 0.45 * Math.sin(now / 120) : cur ? 0.7 + 0.3 * Math.sin(now / 160) : 0;
-      const { barrier, shield, parry, glow, sparks } = x.defenses;
-      barrier.visible = !dead && protection.barrier > 0;
-      shield.visible = !dead && protection.shield > 0;
-      parry.visible = !dead && protection.parry > 0;
-      if (barrier.visible) {
-        barrier.rotation.y = t / 2700;
-        barrier.material.opacity = 0.48 + Math.sin(t / 350) * 0.1;
-      }
-      if (shield.visible) {
-        const forward = foe.clone().sub(x.g.position).setY(0).normalize();
-        shield.position.copy(forward).multiplyScalar(x.size * 0.58).setY(x.size * 0.52);
-        shield.rotation.y = Math.atan2(forward.x, forward.z);
-      }
-      if (parry.visible) {
-        const pulse = 0.5 + Math.sin(t / 230) * 0.23;
-        glow.material.opacity = 0.62 + pulse * 0.35;
-        sparks.material.opacity = 0.58 + pulse * 0.42;
-        sparks.rotation.y = t / 510;
-      }
+      const forward = foe.clone().sub(x.g.position).setY(0).normalize();
+      root.AVDefenseFx.update(x.defenses, { barrier: protection.barrier, shield: protection.shield, parry: protection.parry, siphon: u.siphon, dead, fade: crowd < 0.35 ? 0 : crowd }, t, forward);
+      root.AVDefenseFx.flashBarrier(x.defenses, x.barrierHit && now >= x.barrierHit ? 1 - (now - x.barrierHit) / 450 : 0);
       const status = root.AVStatus.list(u);
       const buffed = status.some(s => s.tone === 'buff' && !['shield', 'barrier', 'parry'].includes(s.id));
       const debuffed = status.some(s => s.tone === 'debuff' && s.id !== 'frozen');

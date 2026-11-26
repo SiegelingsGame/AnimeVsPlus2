@@ -82,6 +82,12 @@ Attacks, shields and status effects use pixel-art effect sprite sheets from [pix
 
 What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (69 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
 
+Protection auras on fighters come from `js/defense_fx.js`, and the 2D view uses `drawDefense` in `js/render.js`:
+- **Barrier**: a see-through bubble with a geodesic lattice. It gets brighter with more charges and flashes when it stops a hit.
+- **Shield**: a chain-link energy wall in front of the fighter, facing the enemy.
+- **Parry**: crescent blades orbiting the fighter, one per charge, up to 3.
+- **Siphon**: life motes spiralling into the fighter over a drain sigil. This shows for arms with SIPHON.
+
 Element hits/ultimates/projectiles, every enhancer and every universe trait use **PixelForge** sheets: the specs live in `tools/pfx_specs.js`, and `node tools/build_pfx.js` bakes them into `assets/pfx/` + `js/pfx_data.js` (and checks that every element, enhancer and trait has an effect). Trait effects play when the trait is announced and when the fighter Resolves. FX Lab has an Elements, Enhancers and Traits tab for all of them. Battle events (crit, block, parry…) and status loops are still pixelfx.
 
 To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the procedural pixel effect generator shared with Siegelings TCG and Generations). Its sheet JSON has a `pf` block with the same fields as an `AVFX` record, and `node pixelforge/cli.js <preset> --out assets/fx` bakes sheets from the command line. See `pixelforge/README.md`.

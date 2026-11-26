@@ -46,6 +46,7 @@ retires something the port has to handle.
 ## Web-only work the port will have to redo
 Add an entry whenever a change adds presentation work with no direct Godot equivalent.
 - The sheet player in `battle3d.js` (`fxSheet`/`updateSheet`: frame stepping, impact-frame alignment, aiming projectiles on screen, status overlays). Godot: `AnimatedSprite3D` + a small script for alignment and aiming. The 2D fallback (`render.js`) still uses the old 16 px effect sprites.
+- Protection auras in `js/defense_fx.js` (barrier bubble, chain-link shield wall, orbiting parry blades, siphon motes and sigil): small ShaderMaterials with fresnel, lattice and ordered-dither maths plus CPU-animated points. Godot: `MeshInstance3D` + `ShaderMaterial` with the same formulas (dither on `FRAGCOORD`), and `GPUParticles3D` for the motes.
 - Hand-written post-processing shader in `world3d.js` (tilt-shift, glow, grade, vignette). Godot: `WorldEnvironment` + `CameraAttributes`.
 - Camera director in `battle3d.js` (orbit, focus, turn, attack, impact, spin, push shots). Godot: the same shot list as functions driving a `Camera3D`, or AnimationPlayer tracks.
 - Procedural cobblestone, grass, wall and shingle textures in `world3d.js`. Godot: paint or generate them once as image files.
