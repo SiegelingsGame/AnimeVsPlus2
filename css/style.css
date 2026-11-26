@@ -933,3 +933,11 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xw[data-view="first"] .xstick-base { left: 80px; top: 80px; opacity: .7; }
 }
 @media (orientation: landscape) and (max-height: 560px) { .xstick-base { top: calc(100% - 80px); } }
+
+/* No double-tap zoom: "manipulation" keeps taps, scrolling and panning but drops double-tap-to-zoom (and the 300 ms
+   tap delay). Areas that need raw touch (map, thumbstick, battle canvas) still set touch-action: none themselves. */
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button, a, input, select, textarea, label, canvas, [role="button"] { touch-action: manipulation; }
+/* Double-tapping on labels and HUD text selects words on iOS; only form fields stay selectable. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
