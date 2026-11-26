@@ -52,6 +52,7 @@
     return { id: newId('m'), slot, name: a.n, element: a.e, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, universe: a.u, arm: true };
   }
   function generateAttackMove(slot, element, level, known, universe) {
+    if (element === 'DRACONIC' && slot !== 'ultimate') element = 'FIRE';
     const knownNames = new Set((known || []).map(m => m.name));
     const pool = armPool(slot, element).filter(a => !knownNames.has(a.n));
     if (pool.length) {
@@ -127,7 +128,7 @@
     const t = Math.min(10, Math.max(1, D.tierForLevel(level)));
     const med = VS().medians.ap[SLOT_IDX[slot]];
     const ratio = clamp(cm[1] / (med[t] || med[Object.keys(med).pop()]), 0.85, 1.25);
-    const el = cm[2] === 'DRACONIC' && !ch.isBoss ? 'FIRE' : cm[2];
+    const el = cm[2] === 'DRACONIC' && slot !== 'ultimate' ? 'FIRE' : cm[2];
     return { id: newId('m'), slot, name: cm[0], element: el, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, signature: true };
   }
   /** A new persistent character modeled on a database card. */
@@ -143,13 +144,35 @@
 
   function slotUnlocked(ch, slot) { return ch.level >= D.SLOT_UNLOCK[slot]; }
 
+  function standardChoices(ch, slot) {
+    const tree = D.MOVE_TREES[ch.cls];
+    if (!tree || ch.cardMoves) return [];
+    if (slot === 'special') return Object.entries(tree).map(([element, [name]]) => ({ element, name }));
+    if (slot !== 'ultimate') return [];
+    const branch = tree[ch.subclass?.element || ch.moves.find(m => m.slot === 'special')?.element];
+    return branch ? branch[1].map(([element, name]) => ({ element, name })) : [];
+  }
+
+  function chooseStandardMove(ch, slot, element) {
+    if (!(ch.pendingChoices || []).includes(slot)) return null;
+    const choice = standardChoices(ch, slot).find(c => c.element === element);
+    if (!choice) return null;
+    const move = generateAttackMove(slot, element, ch.level, ch.moves, ch.universe);
+    move.standard = true;
+    learnMove(ch, move, true);
+    if (slot === 'special') ch.subclass = { element, name: choice.name };
+    else ch.speciality = { element, name: choice.name };
+    ch.pendingChoices.splice(ch.pendingChoices.indexOf(slot), 1);
+    return move;
+  }
+
   /** Fill slots newly available to characters created before the unlock levels changed. */
   function ensureUnlockedMoves(ch) {
     ch.moves = ch.moves || [];
     ch.equipped = ch.equipped || {};
     const learned = [];
     for (const slot of D.SLOT_ORDER) {
-      if (!slotUnlocked(ch, slot)) continue;
+      if (!slotUnlocked(ch, slot) || ch.pendingChoices?.includes(slot)) continue;
       let moves = ch.moves.filter(m => m.slot === slot);
       if (!moves.length) {
         const mv = cardMove(ch, slot, D.SLOT_UNLOCK[slot]) || (slot === 'enhancer'
@@ -169,6 +192,11 @@
     const learned = [];
     for (const slot of D.SLOT_ORDER) {
       if (D.SLOT_UNLOCK[slot] === ch.level) {
+        if (!ch.cardMoves && (slot === 'special' || slot === 'ultimate') && D.MOVE_TREES[ch.cls]) {
+          (ch.pendingChoices ||= []).push(slot);
+          if (silent) learned.push(chooseStandardMove(ch, slot, standardChoices(ch, slot)[0].element));
+          continue;
+        }
         // New slot unlocked: guaranteed move.
         const mv = cardMove(ch, slot, ch.level) || (slot === 'enhancer'
           ? generateEnhancer(ch._preferredEnhancer || pick(D.COMMON_ENHANCERS), ch.level, ch.moves)
@@ -177,7 +205,7 @@
       }
     }
     // Slowly gain moves: every 2nd level learn a new move for an unlocked slot.
-    if (!learned.length && ch.level % 2 === 0) {
+    if (!learned.length && ch.level % 2 === 0 && !ch.pendingChoices?.length) {
       const open = D.SLOT_ORDER.filter(s => slotUnlocked(ch, s));
       const slot = pick(open);
       const mv = slot === 'enhancer'
@@ -350,7 +378,6 @@
       if (opts.side !== 'party' && !opts.isBoss && level < D.SLOT_UNLOCK[slot] - 1) continue;
       moves[slot] = cardMove(ch, slot, level);
     }
-    if (opts.isBoss && card.m.some(m => m[2] === 'DRACONIC')) moves.ultimate.element = 'DRACONIC';
     const side = opts.side || 'enemy';
     return makeUnit({ ...ch, cls: ch.cls, gear: opts.gear || null }, side, {
       hpMult: side === 'party' ? 1 : (opts.hpMult || 0.5), statMult: side === 'party' ? 1 : (opts.isBoss ? 1.08 : 0.88),
@@ -678,6 +705,7 @@
   function moveMatchup(u, t, m) {
     if (!u || !t || !m?.element) return { affinity: null, defenses: [] };
     const el = m.element, defenses = [];
+    if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => ({ text: `Pierces ${name}`, tone: 'pierce' })) };
     let affinity = null;
     if (t.immune.includes(el)) affinity = { text: 'IMMUNE', tone: 'danger' };
     else if (t.absorb.includes(el)) affinity = { text: 'ABSORBS', tone: 'danger' };
@@ -706,7 +734,7 @@
     if (entry.target === 'self') target = u;
 
     const mv = u.moves[action];
-    if (action !== 'summon') anim(B, { type: action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, enh: mv && mv.type ? mv.type : null, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
+    if (action !== 'summon') anim(B, { type: action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? [u.moves.basic?.element, u.moves.special?.element].filter(Boolean) : null, enh: mv && mv.type ? mv.type : null, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
     if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target);
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
@@ -813,11 +841,10 @@
     let ap = m.ap + u.apBuff + u.shock;
     if (el === 'WATER') ap += u.waterBuff;
     if (el === 'TIME') ap += Math.min(300, B.turn * 4);
-    if (el === 'DRACONIC') ap += (u.moves.basic ? u.moves.basic.ap : 0) + (u.moves.special ? u.moves.special.ap : 0);
     ap = hook(B, 'attackAp', u, ap);
     if (sneak) log(B, `🥷 Sneak Attack! ${u.name}'s move is free and ignores protections [${u.sneak} left].`);
     let hits = 1;
-    if (u.doubleStrikes > 0) { hits = 2; u.doubleStrikes--; log(B, `👹 Double Strike! [${u.doubleStrikes} left]`); }
+    if (el !== 'DRACONIC' && u.doubleStrikes > 0) { hits = 2; u.doubleStrikes--; log(B, `👹 Double Strike! [${u.doubleStrikes} left]`); }
     for (let i = 0; i < hits && !t.dead; i++) strike(B, u, t, m, ap, { slot, sneak, staminaBefore, cost });
     if (el === 'GUN' && !t.dead && chance(0.4)) {
       log(B, '🔫 Double tap!');
@@ -846,6 +873,25 @@
 
   function strike(B, u, t, m, ap, o) {
     const el = m.element;
+    if (el === 'DRACONIC' && o.slot === 'ultimate') {
+      const basic = u.moves.basic, special = u.moves.special;
+      const damage = Math.max(0, Math.round((basic?.ap || 0) + (special?.ap || 0)));
+      log(B, `🐲 ${u.name}'s ${m.name} hits ${t.name} for ${fmt(damage)} fixed damage (${basic?.element || 'Basic'} + ${special?.element || 'Special'})!`, u.side === 'party' ? 'hit' : 'ehit');
+      const dealt = applyDamage(B, u, t, damage, 'dmg');
+      if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
+      hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
+      if (basic && ELEMENTS[basic.element]) elementEffect(B, u, t, basic, basic.ap, o);
+      if (special && ELEMENTS[special.element]) elementEffect(B, u, t, special, special.ap, o);
+      for (const source of [basic, special]) {
+        if (source?.element === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`, 'eff'); }
+        if (source?.element === 'RECKLESS' && !u.dead) {
+          const recoil = Math.min(Math.round(source.ap * (u.resolved ? 0.5 : 0.4)), Math.max(0, u.hp - 1));
+          u.hp -= recoil; u.stats.taken += recoil; ev(B, u, recoil, 'recoil'); u.recover = true;
+          log(B, `♻️ ${u.name} takes ${fmt(recoil)} recoil and must recover next turn.`, 'dot');
+        }
+      }
+      return;
+    }
     // --- base damage (engagement) ---
     const defensePower = Math.max(0, t.def - u.atk);
     const attackPower = Math.max(25, Math.round(u.atk + ap));
@@ -1173,7 +1219,7 @@
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
-    slotUnlocked, ensureUnlockedMoves, charStats, equippedMove, moveApAt,
+    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };

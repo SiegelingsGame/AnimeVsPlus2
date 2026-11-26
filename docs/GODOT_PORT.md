@@ -49,3 +49,4 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - Procedural cobblestone, grass, wall and shingle textures in `world3d.js`. Godot: paint or generate them once as image files.
 - Floating thumbstick in `explore.js`. Godot: a `TouchScreenButton`-based joystick scene, or an addon.
 - The title screen layout and attract director in `game.js`. Godot: a title scene running an `AnimationTree`/director over a town scene.
+- Class move choices use the data-driven `MOVE_TREES` table in `data.js` and persistent `pendingChoices`, `subclass`, and `speciality` fields on characters. Godot should read the same tree, save the choices, and present them at Lv 2 and Lv 4. Draconic Ultimate damage is the fixed sum of equipped Basic and Special AP and applies both element effects; its battle animation layers both moves' effects.

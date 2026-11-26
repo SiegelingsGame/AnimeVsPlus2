@@ -418,9 +418,12 @@
           this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt });
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
-          if (!melee) this.fx.push({ kind: 'proj', key: `fx_${a.element}`, from: actor, to: tgt, t0: start + dur * 0.18, dur: dur * 0.68, scale: a.type === 'ultimate' ? 2 : 1.5 });
-          if (a.element === 'GUN') this.fx.push({ kind: 'burst', key: 'muzzle_GUN', at: actor, t0: start + dur * 0.18, dur: 210, scale: 1.1 });
-          if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${a.element}`, at: tgt, t0: hit, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
+          const visualElements = a.comboElements || [a.element];
+          visualElements.forEach((element, i) => {
+            if (!MELEE.includes(element)) this.fx.push({ kind: 'proj', key: `fx_${element}`, from: actor, to: tgt, t0: start + dur * 0.18 + i * 120, dur: dur * 0.68 - i * 120, scale: a.type === 'ultimate' ? 2 : 1.5 });
+            if (element === 'GUN') this.fx.push({ kind: 'burst', key: 'muzzle_GUN', at: actor, t0: start + dur * 0.18 + i * 120, dur: 210, scale: 1.1 });
+            if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${element}`, at: tgt, t0: hit + i * 100, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
+          });
           if (defended || B.units.find(u => u.uid === a.target)?.blocking) this.fx.push({ kind: 'hold', key: 'fx_shield', at: tgt, t0: hit - 60, dur: 650, scale: 2 });
           if (a.type === 'ultimate' && !miss && !defended) { this.fx.push({ kind: 'flash', t0: hit, dur: 160 }); this.fx.push({ kind: 'ring', at: tgt, t0: hit, dur: 500, color: ELEMENT_COLOR(a.element) }); }
           this.motion.set(a.target, { kind: miss ? 'dodge' : defended || B.units.find(u => u.uid === a.target)?.blocking ? 'guard' : resisted ? 'resist' : 'hit', t0: hit - (miss ? 100 : 0), dur: 480 });

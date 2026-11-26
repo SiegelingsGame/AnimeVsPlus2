@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+const assert = require('node:assert/strict');
+const path = require('node:path');
+for (const file of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '..', 'js', file));
+const E = globalThis.AVEngine;
+
+function run(atk, def) {
+  const hero = E.makeUnit({ name: 'Dragon', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: {
+    basic: { slot: 'basic', name: 'Flame', element: 'FIRE', ap: 120 },
+    special: { slot: 'special', name: 'Venom', element: 'POISON', ap: 80 },
+    ultimate: { slot: 'ultimate', name: 'Dragon Fusion', element: 'DRACONIC', ap: 999 },
+  } });
+  const foe = E.makeUnit({ name: 'Dummy', cls: 'TANK', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
+  hero.atk = atk; hero.apBuff = 1000; hero.shock = 1000;
+  foe.def = def; foe.barrier = 2; foe.parry = 2; foe.shield = 1000;
+  const battle = E.newBattle([hero], [foe]);
+  const before = foe.hp;
+  assert.equal(E.act(battle, hero, 'ultimate', foe.uid).ok, true);
+  assert.equal(before - foe.hp, 200, 'only the two source moves base AP count');
+  assert.equal(foe.burn, 60, 'Basic Fire effect uses Basic AP');
+  assert.equal(foe.poison, 28, 'Special Poison effect uses Special AP');
+  assert.deepEqual([foe.barrier, foe.parry, foe.shield], [2, 2, 1000], 'protections are bypassed');
+  assert.deepEqual(battle.anims.find(a => a.type === 'ultimate').comboElements, ['FIRE', 'POISON']);
+  return before - foe.hp;
+}
+
+assert.equal(run(25, 5000), run(5000, 25), 'ATK and DEF cannot change Draconic damage');
+const temporal = E.makeUnit({ name: 'Temporal Dragon', cls: 'FIGHTER', element: 'TIME', level: 10 }, 'party', { moves: {
+  basic: { slot: 'basic', name: 'Time', element: 'TIME', ap: 100 },
+  special: { slot: 'special', name: 'Reckless', element: 'RECKLESS', ap: 100 },
+  ultimate: { slot: 'ultimate', name: 'Fusion', element: 'DRACONIC', ap: 900 },
+} });
+const target = E.makeUnit({ name: 'Target', cls: 'FIGHTER', element: 'EARTH', level: 10 }, 'enemy', { hpMult: 10, moves: {} });
+const temporalBattle = E.newBattle([temporal], [target]);
+const oldDef = temporal.def, oldHp = temporal.hp, oldTargetHp = target.hp;
+E.act(temporalBattle, temporal, 'ultimate', target.uid);
+assert.equal(oldTargetHp - target.hp, 200);
+assert.equal(temporal.def, Math.round(oldDef * 1.5), 'Time source braces the user');
+assert.equal(temporal.hp, oldHp - 40, 'Reckless source applies recoil from its own AP');
+assert.equal(temporal.recover, true);
+assert.equal(E.generateAttackMove('basic', 'DRACONIC', 10, []).element, 'FIRE');
+assert.equal(E.generateAttackMove('special', 'DRACONIC', 10, []).element, 'FIRE');
+assert.equal(E.generateAttackMove('ultimate', 'DRACONIC', 10, []).element, 'DRACONIC');
+const charizard = E.charFromCard(E.findCard('Charizard'), { level: 4 });
+assert.equal(E.equippedMove(charizard, 'ultimate').element, 'DRACONIC', 'signature Draconic Ultimate is available to party members');
+console.log('Draconic checks passed.');

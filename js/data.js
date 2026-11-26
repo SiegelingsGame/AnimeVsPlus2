@@ -46,9 +46,63 @@
     TIME:     { emoji: '⌛', color: '#e6c36a', desc: 'Goes through Barrier & Parry. After striking you brace (DEF x1.5 until your next turn). AP grows with the turn count.', weak: ['DARK', 'GRAVITY'], resist: ['TIME'] },
     ENERGY:   { emoji: '🧿', color: '#3be8ff', desc: 'Much higher critical chance. Critical hits go through all protections.', weak: ['DARK', 'GRAVITY'], resist: ['ELECTRIC'] },
     RECKLESS: { emoji: '♻️', color: '#ff9f1c', desc: 'Deals 2x damage (3x when resolved) but you take 40% as recoil and lose your next turn. Recoil cannot kill.', weak: ['SLEEP', 'GRAVITY'], resist: ['PHYSICAL'] },
-    DRACONIC: { emoji: '🐲', color: '#ff3d7f', desc: 'Ultimate-only. Penetrates all protections and adds your Basic and Special AP into one blow.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
+    DRACONIC: { emoji: '🐲', color: '#ff3d7f', desc: 'Ultimate-only. Deals the combined base AP of your equipped Basic and Special as fixed damage, ignoring ATK, DEF and protections. Applies both moves\' element effects and shows both effects.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
   };
   const PLAYABLE_ELEMENTS = Object.keys(ELEMENTS).filter(e => e !== 'DRACONIC');
+  // Each class chooses a Special branch at Lv 2, then one of its Ultimate specialities at Lv 4.
+  // Entries are [subclass name, [[ultimate element, speciality name], ...]].
+  const MOVE_TREES = {
+    FIGHTER: {
+      PHYSICAL: ['Brawler', [['PHYSICAL', 'Iron Fist'], ['RANGED', 'Battle Archer'], ['RECKLESS', 'Berserker']]],
+      RECKLESS: ['Vanguard', [['RECKLESS', 'Warbringer'], ['SWORD', 'Blade Vanguard'], ['BLEED', 'Blood Vanguard']]],
+      SWORD: ['Duelist', [['SWORD', 'Blademaster'], ['PHYSICAL', 'Close Quarters Expert'], ['BLEED', 'Blood Duelist']]],
+    },
+    MAGE: {
+      FIRE: ['Pyromancer', [['FIRE', 'Inferno Mage'], ['ELECTRIC', 'Stormcaller'], ['LIGHT', 'Sun Mage']]],
+      WATER: ['Tidecaller', [['WATER', 'Tide Master'], ['ICE', 'Frostweaver'], ['LIFE', 'Springkeeper']]],
+      EARTH: ['Geomancer', [['EARTH', 'Stone Shaper'], ['NATURE', 'Grove Mage'], ['WIND', 'Sky Shaper']]],
+    },
+    RANGER: {
+      RANGED: ['Marksman', [['RANGED', 'Eagle Eye'], ['GUN', 'Sharpshooter'], ['ENERGY', 'Arcane Sniper']]],
+      GUN: ['Gunslinger', [['GUN', 'Deadeye'], ['RANGED', 'Trail Shooter'], ['RECKLESS', 'Outlaw']]],
+      SLEEP: ['Trapper', [['SLEEP', 'Dream Hunter'], ['POISON', 'Venom Trapper'], ['RANGED', 'Ambusher']]],
+    },
+    TANK: {
+      PHYSICAL: ['Juggernaut', [['PHYSICAL', 'Iron Wall'], ['RECKLESS', 'Rampart Breaker'], ['LIFE', 'Life Guard']]],
+      LIFE: ['Warden', [['LIFE', 'Vital Warden'], ['DEATH', 'Grave Warden'], ['DARK', 'Night Warden']]],
+      EARTH: ['Bulwark', [['EARTH', 'Stone Bulwark'], ['GRAVITY', 'Gravity Anchor'], ['LIFE', 'Living Bastion']]],
+    },
+    HEALER: {
+      LIFE: ['Restorer', [['LIFE', 'Life Weaver'], ['NATURE', 'Herbalist'], ['SLEEP', 'Dream Healer']]],
+      DEATH: ['Soulmender', [['DEATH', 'Reaper Medic'], ['BLEED', 'Blood Mender'], ['POISON', 'Toxic Surgeon']]],
+      SLEEP: ['Dreamkeeper', [['SLEEP', 'Dream Guardian'], ['DEATH', 'Last Rites'], ['ROT', 'Plague Doctor']]],
+    },
+    ASSASSIN: {
+      SWORD: ['Shadowblade', [['SWORD', 'Silent Blade'], ['BLEED', 'Bloodblade'], ['DARK', 'Nightblade']]],
+      POISON: ['Venomist', [['POISON', 'Toxin Master'], ['ROT', 'Blight Stalker'], ['DEATH', 'Death Dealer']]],
+      GUN: ['Hitman', [['GUN', 'Quickdraw'], ['RANGED', 'Longshot'], ['SWORD', 'Gunblade']]],
+    },
+    SWORDSMAN: {
+      SWORD: ['Sword Saint', [['SWORD', 'Master of Blades'], ['RECKLESS', 'Frenzied Blade'], ['BLEED', 'Crimson Blade']]],
+      RECKLESS: ['Ravager', [['RECKLESS', 'Wild Edge'], ['SWORD', 'Tempered Edge'], ['BLEED', 'Blood Edge']]],
+      BLEED: ['Blood Knight', [['BLEED', 'Hemomancer'], ['RECKLESS', 'Blood Frenzy'], ['SWORD', 'Scarlet Sword']]],
+    },
+    MONSTROSITY: {
+      PHYSICAL: ['Behemoth', [['PHYSICAL', 'Colossus'], ['RECKLESS', 'Rampager'], ['BLEED', 'Rending Beast']]],
+      DARK: ['Nightmare', [['DARK', 'Abyssal Horror'], ['LIFE', 'Life Eater'], ['DEATH', 'Doombringer']]],
+      BLEED: ['Ravener', [['BLEED', 'Blood Beast'], ['POISON', 'Venom Beast'], ['ROT', 'Blight Beast']]],
+    },
+    SUMMONER: {
+      PSYCHIC: ['Mindbinder', [['PSYCHIC', 'Mind Sovereign'], ['ENERGY', 'Astral Conjurer'], ['DRACONIC', 'Dragon Caller']]],
+      ENERGY: ['Arcanist', [['ENERGY', 'Arcane Master'], ['ELECTRIC', 'Storm Conjurer'], ['NATURE', 'Grove Conjurer']]],
+      TIME: ['Chronomancer', [['TIME', 'Time Weaver'], ['GRAVITY', 'Void Conjurer'], ['DARK', 'Shadow Conjurer']]],
+    },
+    TACTICIAN: {
+      TIME: ['Strategist', [['TIME', 'Grand Strategist'], ['GRAVITY', 'Gravity Marshal'], ['DARK', 'Shadow Marshal']]],
+      POISON: ['Saboteur', [['POISON', 'Toxin Strategist'], ['ROT', 'Blight Planner'], ['SLEEP', 'Silent Schemer']]],
+      SLEEP: ['Controller', [['SLEEP', 'Dream Strategist'], ['BLEED', 'Crimson Planner'], ['DEATH', 'Endgame Master']]],
+    },
+  };
   // Moves that are "physical" for the Mage bonus.
   const NON_MAGIC = ['PHYSICAL', 'RANGED', 'RECKLESS', 'SWORD', 'GUN'];
 
@@ -362,7 +416,7 @@
 
   const NAMES = {
     COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };
