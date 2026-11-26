@@ -449,7 +449,7 @@
       'Crown Rift Awakening': 'pf/trait-crown-rift-awakening',
     },
     // Looping overlays while a fighter has the condition (see syncStatus in js/battle3d.js for each condition).
-    status: { burn: 'pf/st-burn', poison: 'pf/st-poison', frozen: 'pf/st-frozen', stunned: 'pf/st-stunned', rest: 'pf/st-rest',
+    status: { burn: 'pf/st-burn', poison: 'pf/st-poison', rot: 'pf/status-rot', frozen: 'pf/st-frozen', stunned: 'pf/st-stunned', rest: 'pf/st-rest',
       pinned: 'pf/st-pinned', feared: 'pf/st-feared', enraged: 'pf/st-enraged', blitzed: 'pf/st-blitzed' },
     // effects whose pivot is the ground (placed at the target's feet); the rest are centred on the chest
     ground: ['holy/smite', 'holy/holy-pillar', 'holy/heal', 'holy/blessing', 'moves/ground-pound', 'fire/flame-pillar', 'fire/meteor',
@@ -457,6 +457,11 @@
       'nature/quake', 'nature/tornado', 'nature/poison-cloud', 'nature/toxic-puddle', 'nature/thorns', 'spawn/summon-rise', 'spawn/soul-rise',
       'shadow/shadow-tendrils', 'shadow/necro-skulls', 'explosions/small-explosion', 'explosions/plasma-explosion', 'shadow/dark-explosion'],
   };
+
+  for (const [element, effects] of Object.entries(FX.elements))
+    if (!effects.cast) effects.cast = `pf/${element.toLowerCase()}-cast`;
+  for (const element of ['ELECTRIC', 'WIND', 'LIFE', 'POISON', 'ROT', 'SLEEP', 'TIME'])
+    FX.elements[element].proj = `pf/${element.toLowerCase()}-proj`;
 
   const NAMES = {
     COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,

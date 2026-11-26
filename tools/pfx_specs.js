@@ -124,7 +124,11 @@ S['pf/ranged-proj'] = clip(48, 16, 4, 16, 243, [
 
 S['pf/gun-hit'] = clip(48, 48, 8, 16, 251, [burst(R.GOLD, 24, 24, 5, 10, 2), sparks(R.GUN, 24, 24, 12, 90, { shape: 'spark', gravity: 120 }), puff(R.SMOKE, { x: 24, y: 24, count: 5, radius: ft(2, 4), spread: ft(1, 6), start: 0.2 })]);
 S['pf/gun-ult'] = clip(64, 64, 16, 16, 252, [0, 1, 2, 3].map(i => burst(R.GOLD, [20, 42, 30, 46][i], [24, 30, 42, 18][i], 5, 10, 2)).map((L, i) => Object.assign(L, { start: i * 0.15, end: Math.min(1, i * 0.15 + 0.4) })).concat([sparks(R.GUN, 32, 32, 30, 90, { spawn: 0.6, gravity: 140 }), puff(R.SMOKE, { start: 0.4, count: 7 })]));
-S['pf/gun-proj'] = clip(48, 12, 3, 16, 253, [{ type: 'beam', x0: 4, y0: 6, x1: 44, y1: 6, width: 1.2, extend: 1, wobble: 0, core: 0.8, ramp: R.GOLD }], { loop: true, pivot: [44, 6] });
+// A compact bullet, not the full-width tracer that used to span most of a fighter.
+S['pf/gun-proj'] = clip(16, 8, 4, 16, 253, [
+  { type: 'beam', x0: 4, y0: 4, x1: 13, y1: 4, width: 1.25, extend: 1, wobble: 0, core: 0.9, ramp: R.GUN, dither: 0 },
+  { type: 'beam', x0: 10, y0: 3, x1: 14, y1: 3, width: 0.6, extend: 1, wobble: 0, core: 1, ramp: R.GOLD, dither: 0 }
+], { loop: true, pivot: [13, 4] });
 
 S['pf/nature-hit'] = clip(64, 64, 14, 14, 261, [{ type: 'spikes', x: 14, y: 56, count: 4, spacing: 12, height: 26, width: 3, lean: 0.8, ramp: R.NATURE, stagger: 0.06 }, icon(R.NATURE, 'leaf', { scale: 1, count: 3, spacing: 14, stagger: 0.1, y: 36, rise: ft(0, -18), arc: 14 }), { type: 'particles', x: 32, y: 50, count: 14, spawn: 0.5, life: 0.6, angle: -90, spread: 120, speed: 50, gravity: 40, size: 1.2, shape: 'square', ramp: R.NATURE }], { pivot: [32, 56], ground: true });
 S['pf/nature-ult'] = clip(96, 80, 18, 14, 262, [0, 1, 2, 3, 4].map(i => ({ type: 'bolt', start: i * 0.06, x0: 20 + i * 14, y0: 76, x1: 30 + i * 9, y1: 22 + (i % 2) * 10, depth: 4, jag: 0.5, branches: 2, width: 2, glow: 0.5, regen: 30, ramp: R.NATURE, bright: k([[0, 1], [0.75, 1], [1, 0]]), extend: ft(0, 1, 'outQuad', 0, 0.35) })).concat([icon(R.NATURE, 'leaf', { x: 48, y: 30, count: 4, spacing: 16, stagger: 0.08, scale: 1, rise: ft(0, -20), start: 0.3 }), ring(R.HEAL, 48, 76, 4, 40, 0.25)]), { pivot: [48, 76], ground: true });
@@ -258,5 +262,32 @@ S['pf/gun-cast-ult'] = clip(40, 24, 10, 16, 722, [0, 1, 2].map(i => ({ type: 'ra
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const TRAIT_IDS = {};
 for (const [universe, spec] of Object.entries(T)) { const id = 'pf/trait-' + slug(universe); S[id] = spec; TRAIT_IDS[universe] = id; }
+
+// Every attack visibly charges at its caster before a dash or projectile leaves them.
+const ATTACK_ELEMENTS = ['PHYSICAL', 'FIRE', 'ICE', 'WATER', 'EARTH', 'ELECTRIC', 'WIND', 'PSYCHIC', 'DEATH', 'LIFE', 'LIGHT', 'DARK', 'POISON', 'ROT', 'RANGED', 'NATURE', 'SLEEP', 'BLEED', 'SWORD', 'GRAVITY', 'TIME', 'ENERGY', 'RECKLESS'];
+for (const [i, element] of ATTACK_ELEMENTS.entries()) {
+  const ramp = R[element];
+  S[`pf/${element.toLowerCase()}-cast`] = clip(24, 24, 8, 20, 600 + i, [
+    ring(ramp, 12, 12, 1, 10, 1, { thickness: ft(2, 0.5), end: 0.75 }),
+    sparks(ramp, 12, 12, 7, 24, { spawn: 0.3, life: 0.35, size: 0.8, areaX: 4, areaY: 4 })
+  ], { pivot: [12, 12] });
+}
+
+// Traveling sheets for ranged elements that previously appeared only at the target.
+S['pf/electric-proj'] = clip(28, 18, 6, 20, 650, [
+  { type: 'bolt', x0: 3, y0: 9, x1: 25, y1: 9, depth: 4, jag: 0.45, branches: 2, width: 1, glow: 0.7, regen: 2, ramp: R.ELECTRIC },
+  sparks(R.ELECTRIC, 18, 9, 5, 25, { spawn: 0.6, life: 0.3, size: 0.7 })
+], { loop: true, pivot: [24, 9] });
+S['pf/wind-proj'] = projOrb(R.WIND, 651, { radius: 3, size: 0.8, extra: [
+  { type: 'vortex', x: 40, y: 12, radius: 8, arms: 3, twist: 3, spin: 540, ramp: R.WIND, gain: 0.8 }
+] });
+for (const [i, element] of ['LIFE', 'POISON', 'ROT', 'SLEEP', 'TIME'].entries())
+  S[`pf/${element.toLowerCase()}-proj`] = projOrb(R[element], 652 + i, { radius: 3.5, size: 0.9 });
+
+// Rot has its own decay overlay; burn and poison use the shared PixelForge status sheets.
+S['pf/status-rot'] = clip(32, 32, 10, 12, 662, [
+  puff(R.ROT, { x: 16, y: 27, count: 4, radius: 2.5, spread: 7, rise: ft(0, -9), bright: 0.8 }),
+  { type: 'particles', x: 16, y: 25, count: 10, spawn: 1, life: 0.8, angle: 90, spread: 100, speed: 8, gravity: 25, size: 0.8, shape: 'square', ramp: R.ROT, areaX: 10 }
+], { loop: true, pivot: [16, 28], ground: true });
 
 module.exports = { SPECS: S, TRAIT_IDS, RAMPS: R };

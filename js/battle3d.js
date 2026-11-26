@@ -519,7 +519,7 @@
           }
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
-          const melee = MELEE.includes(a.element), big = a.type === 'ultimate';
+          const melee = a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element), big = a.type === 'ultimate';
           const result = outcomes.get(a.target) || new Set();
           const crit = result.has('crit'), miss = result.has('miss');
           const defended = ['immune', 'barrier', 'shield', 'repel'].find(kind => result.has(kind));
@@ -536,8 +536,8 @@
             const comboFx = this.elFx(element);
             const cue = projStart + i * 120;
             if (comboFx) {
-              if (comboFx.cast) this.fxSheet(comboFx.cast, { mode: 'cast', from: a.actor, to: a.target, t0: cue - 40 });
-              if (comboFx.proj) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, hit - cue), size: 1.15 });
+              if (comboFx.cast) this.fxSheet(comboFx.cast, { mode: 'cast', from: a.actor, to: a.target, t0: element === 'GUN' ? cue - 40 : start - 140 + i * 120 });
+              if (comboFx.proj && !MELEE.includes(element)) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, hit - cue), size: element === 'GUN' ? 0.85 : 1.15 });
               if (!miss && !defended) this.fxSheet((i && comboFx.special) || comboFx.hit || comboFx.ult, { at: a.target, from: a.actor, t0: hit + i * 100, align: 'hit', size: 1.2 });
               if (comboFx.after && !miss && !defended) this.fxSheet(comboFx.after, { mode: 'status', at: a.target, t0: hit + 260 + i * 100, y: 0.7, size: 1.1 });
             } else {
@@ -547,8 +547,8 @@
           }
           if (EF) {
             const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
-            if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: projStart - 40 });
-            if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart), size: big ? 1.15 : 1 }); }
+            if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: a.element === 'GUN' ? projStart - 40 : start - 140 });
+            if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart - v * 85), size: a.element === 'GUN' ? 0.85 : big ? 1.15 : 1 }); }
             if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: 'hit', size: resisted ? 0.75 : big ? 1.25 : 1 });
             if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: 'hit', size: 0.9 });
             if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
@@ -675,13 +675,13 @@
     /** Looping status overlays (burning, poisoned, frozen, stunned, asleep) that follow a fighter. */
     syncStatus(x, now, dead) {
       const T = FXT(); if (!T || !FXD()) return;
-      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0 || u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0,
+      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0, rot: u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0,
         pinned: !!u.blockDisabled, feared: !!(u.intimidate || (u.tr && u.tr.fearDef)), enraged: !!u.enraged, blitzed: !!u.usedBlitz };
       const HIGH = { stunned: 1, rest: 1, feared: 1, enraged: 1 };
       x.status = x.status || {};
       for (const [k, id] of Object.entries(T.status)) {
         const want = on[k] && !dead;
-        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: HIGH[k] ? 1.05 : 0.45 });
+        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: k === 'rot' ? 0.02 : HIGH[k] ? 1.05 : 0.45 });
         else if (!want && x.status[k]) { x.status[k].dur = 0; x.status[k] = null; }
       }
     }
