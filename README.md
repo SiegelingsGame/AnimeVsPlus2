@@ -82,6 +82,8 @@ Attacks, shields and status effects use pixel-art effect sprite sheets from [pix
 
 What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (69 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
 
+To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the procedural pixel effect generator shared with Siegelings TCG and Generations). Its sheet JSON has a `pf` block with the same fields as an `AVFX` record, and `node pixelforge/cli.js <preset> --out assets/fx` bakes sheets from the command line. See `pixelforge/README.md`.
+
 ## Sound
 
 All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
@@ -216,6 +218,7 @@ js/world3d.js     3D adventure renderer used by the explorer
 js/fx_data.js     generated effect sheet metadata (frames, fps, pivot, impact frame)
 assets/fx/        pixelfx effect sprite sheets (MIT), built by tools/build_fx.py
 fxlab.html        effect preview page
+pixelforge/       PixelForge: procedural attack-effect and cutscene generator (editor, CLI, runtime player)
 js/battle3d.js    full-screen 3D battle landscapes + rotating cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects

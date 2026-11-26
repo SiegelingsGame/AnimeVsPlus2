@@ -21,6 +21,7 @@ retires something the port has to handle.
 | `js/audio.js` | Synthesized chiptune music and sound effects | Real audio files on `AudioStreamPlayer` buses; keep the same track/sfx names | Rebuild (assets) |
 | `js/game.js`, `css/style.css` | All screens: title, creation, hub tabs, gear, shops, battle HUD, results | Control-node scenes with a shared Theme; one scene per screen | **Largest** |
 | `assets/fx/*.png` + `js/fx_data.js` + `FX` in `js/data.js` | pixelfx battle effects: sheets, metadata (fps, loop, pivot, impact frame) and the element/event mapping | `SpriteFrames` per sheet on `AnimatedSprite3D` billboards, with the pivot as the offset; the `FX` table loaded as JSON | Easy |
+| `pixelforge/core.js` + `presets.js` | Procedural effect/cutscene generator: seeded JSON specs → RGBA frames, sheets, Aseprite JSON | Keep baking with the Node CLI and import the sheets as `SpriteFrames`. If runtime generation is needed, port `core.js` (pure, seeded, no DOM) to GDScript and check it against `node pixelforge/test.js` output | Easy (baked) / Medium (runtime) |
 | `assets/sprites.png` + `sprites.json` | 16×16 sprite atlas by key | AtlasTexture/SpriteFrames from the same sheet and keys | Trivial |
 | `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
 | `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
