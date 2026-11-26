@@ -1,3 +1,7 @@
+Latest request (2026-11-26): Make the shield more shield shaped.
+Implementation: The shield aura in `js/defense_fx.js` now uses the same curved, enemy-facing energy surface, cut to a heater-shield silhouette in the fragment shader. It has a slightly arched top, straight upper sides, and lower sides that curve to a point. It also has a bright rim plus inner bevel along the outline, a centre boss, the chain-link lattice inside, and the rising scan line. It is sized about 0.9 × 0.95 of the sprite and held a little off the ground. The 2D fallback (`render.js` `drawDefense`) draws the same heater outline with a clipped chain-link face, scan line and boss on each fighter's enemy side.
+Verification: Playwright screenshots of the live Battle3D scene (shield fighter, all-auras fighter, barrier shot) and the 2D BattleScene show the shield silhouette facing the enemy in both views, with no console errors. `node --check` passes on `defense_fx.js` and `render.js`.
+
 Latest request (2026-11-26): Replace the barrier, shield, parry and siphon auras on characters. Barrier should be a see-through, impenetrable bubble, and shield a mesh wall in front facing the enemy. Choose the best look for parry and siphon.
 Implementation: New presentation module `js/defense_fx.js`, wired into `battle3d.js` in place of the old wireframe icosahedron, badge and ring.
 - Barrier: a double-sided fresnel bubble with a clear centre, bright rim, sweeping sheen, specular spot and faint geodesic lattice. It strengthens with charges and flashes when it absorbs a hit.

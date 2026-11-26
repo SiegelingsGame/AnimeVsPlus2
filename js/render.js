@@ -295,15 +295,23 @@
       g.globalAlpha = 0.9; g.fillStyle = '#ffffff'; g.fillRect(-6, -16, 2, 1); g.fillRect(-6, -15, 1, 1);
     }
     if (protection.shield > 0) {
-      // chain-link energy wall standing in front of the fighter, toward the enemy
-      const x0 = forward * 9, w = 3, top = -17, bot = 0;
-      g.strokeStyle = DEFENSE_COLOR.shield; g.lineWidth = 0.6;
-      g.globalAlpha = 0.18; g.fillStyle = DEFENSE_COLOR.shield; g.fillRect(Math.min(x0, x0 + forward * w), top, w, bot - top);
-      g.globalAlpha = 0.6; g.beginPath();
-      for (let yy = top; yy < bot; yy += 3) { g.moveTo(x0, yy); g.lineTo(x0 + forward * w, yy + 1.5); g.lineTo(x0, yy + 3); }
+      // heater shield held in front of the fighter, toward the enemy, with a chain-link face
+      const cx = forward * 9, path = () => {
+        g.beginPath();
+        g.moveTo(cx - 5, -17); g.quadraticCurveTo(cx, -18.5, cx + 5, -17);
+        g.lineTo(cx + 5, -10); g.quadraticCurveTo(cx + 5, -4, cx, -1);
+        g.quadraticCurveTo(cx - 5, -4, cx - 5, -10); g.closePath();
+      };
+      g.fillStyle = g.strokeStyle = DEFENSE_COLOR.shield;
+      path(); g.globalAlpha = 0.2; g.fill();
+      g.save(); path(); g.clip();
+      g.globalAlpha = 0.55; g.lineWidth = 0.5; g.beginPath();
+      for (let d = -24; d < 12; d += 3) { g.moveTo(cx - 6, d); g.lineTo(cx + 6, d + 12); g.moveTo(cx - 6, d + 12); g.lineTo(cx + 6, d); }
       g.stroke();
-      g.globalAlpha = 0.95; g.lineWidth = 1; g.strokeRect(Math.min(x0, x0 + forward * w), top, w, bot - top);
-      g.globalAlpha = 0.8; g.fillStyle = '#fff6d8'; g.fillRect(Math.min(x0, x0 + forward * w), Math.round(bot - ((time / 30) % (bot - top))), w, 1);
+      g.globalAlpha = 0.8; g.fillStyle = '#fff6d8'; g.fillRect(cx - 6, Math.round(-1 - ((time / 30) % 17)), 12, 1);
+      g.restore();
+      g.globalAlpha = 0.95; g.lineWidth = 1; g.strokeStyle = DEFENSE_COLOR.shield; path(); g.stroke();
+      g.fillStyle = '#fff6d8'; g.fillRect(cx - 1, -11, 2, 2);
     }
     g.restore();
   }

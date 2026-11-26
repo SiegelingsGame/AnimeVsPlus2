@@ -1,6 +1,6 @@
 /* ANIME VS+ — protection auras drawn on fighters in the 3D battle view (presentation only).
  *   barrier: see-through bubble with a geodesic lattice (each charge nullifies one attack)
- *   shield:  curved chain-link energy wall in front of the fighter, turned toward the enemy
+ *   shield:  heater-shaped chain-link energy shield in front of the fighter, turned toward the enemy
  *   parry:   crescent blades orbiting at chest height, one per charge (up to 3), ready to deflect
  *   siphon:  life motes spiralling inward and up into the fighter over a drain sigil (arm SIPHON)
  * Shaders quantise alpha with a screen-space Bayer dither so the auras keep the pixel-art look of
@@ -52,16 +52,25 @@
     varying vec2 vUv;
     float line(float x, float w) { float f = abs(fract(x) - 0.5); return smoothstep(w, 0.0, 0.5 - f); }
     void main() {
-      // chain-link diamond lattice: two diagonal line sets across the curved wall
-      vec2 g = vec2(vUv.x * 9.0, vUv.y * 7.0);
+      // Heater-shield silhouette in uv space: x in [-1,1], y up. Upper sides are straight,
+      // the lower 58% curve in to a point, and the top edge arches slightly.
+      float x = vUv.x * 2.0 - 1.0, y = vUv.y;
+      float halfW = y >= 0.58 ? 1.0 : 1.0 - pow(1.0 - y / 0.58, 1.7);
+      float top = 0.93 + 0.06 * (1.0 - x * x);
+      float side = (halfW - abs(x)) * 0.5, cap = top - y;
+      float edge = min(side, cap);
+      if (edge < 0.0) discard;
+      float rim = step(edge, 0.035);
+      float inner = step(edge, 0.075) * (1.0 - rim);
+      // chain-link diamond lattice inside, a boss at the centre and a scan line rising through it
+      vec2 g = vec2(vUv.x * 9.0, vUv.y * 8.0);
       float mesh = max(line(g.x + g.y, 0.08), line(g.x - g.y, 0.08));
-      float frame = max(step(vUv.x, 0.035) + step(0.965, vUv.x), step(0.96, vUv.y) + step(vUv.y, 0.02));
-      float scan = smoothstep(0.07, 0.0, abs(vUv.y - fract(uTime * 0.0006)));
-      float fade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - 0.35 * vUv.y);
-      float a = (0.10 + mesh * 0.75 + scan * 0.5) * fade * uPower + frame;
+      float boss = step(length(vec2(x * 0.55, y - 0.6)), 0.075);
+      float scan = smoothstep(0.06, 0.0, abs(y - fract(uTime * 0.0006)));
+      float a = (0.10 + mesh * 0.7 + scan * 0.45) * uPower + rim + inner * 0.35 + boss * 0.8;
       a = steps(a * uFade, 4.0);
       if (a <= 0.0) discard;
-      vec3 c = mix(uColor, vec3(1.0, 0.97, 0.85), clamp(frame + scan * 0.8 + mesh * 0.25, 0.0, 1.0));
+      vec3 c = mix(uColor, vec3(1.0, 0.97, 0.85), clamp(rim + boss + scan * 0.8 + mesh * 0.25, 0.0, 1.0));
       gl_FragColor = vec4(c, a * 0.9);
     }`;
 
@@ -126,7 +135,9 @@
 
     const shield = new THREE.Mesh(G.wall, shader(WALL_VS, WALL_FS, COLORS.shield));
     shield.material.side = THREE.DoubleSide;
-    shield.scale.set(size * 0.78, size * 1.02, size * 0.78);
+    // held off the ground at the fighter's front; ~0.9 x 0.95 of the sprite like a tower shield
+    shield.scale.set(size * 0.74, size * 0.92, size * 0.74);
+    shield.position.y = size * 0.08;
 
     const parry = new THREE.Group(), blades = [];
     for (let i = 0; i < PARRY_MAX; i++) {
