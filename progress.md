@@ -1,3 +1,13 @@
+Latest request (2026-11-26): Design the protections to complement each other when several are active, and make the shield wrap around more.
+Implementation: `js/defense_fx.js` now lays the auras out as nested layers with a shared pulse clock.
+- Barrier: the inner shell (mesh sphere over a bubble, radius 0.62 of the sprite height).
+- Shield: rebuilt as the badge outline wrapped onto a cylinder around the fighter, about 130° of the enemy-facing side, with a slight outward bulge. It uses a ring-subdivided face, and a grid of horizontal/vertical mesh lines clipped to the outline echoes the barrier's lattice. It sits at radius 0.74 just outside a barrier, or 0.5 without one. The face is faint so the fighter stays readable through it.
+- Parry: blades orbit outside everything (0.58 → 0.70 with a shield → 0.84–0.92 with a barrier) and flatten into a planetary ring around a bubble.
+- Siphon: the ground sigil widens to stay the outermost ring. With a barrier, its motes stop at the bubble surface and the bubble's lower half washes rose.
+- Radii ease toward their targets each frame, so layers slide in or out when one appears or breaks.
+- The 2D fallback (`drawDefense`) applies the same nesting: the shield is offset outside the barrier, the parry ring widens and flattens, the siphon motes end at the shell, and the shell gets a rose tint.
+Verification: Playwright screenshots of a live Battle3D scene covering barrier+shield, shield+parry, siphon+barrier, parry+barrier and all four, plus the 2D BattleScene. They show the nested layers without the shield face hiding the fighter, and no console errors. `node --check` passes on `defense_fx.js` and `render.js`.
+
 Latest request (2026-11-26): Bring back the mesh circle for barrier and a mesh shield for shield.
 Implementation: In `js/defense_fx.js`, the barrier is again the original wireframe icosahedron mesh sphere (0.5 opacity, slow spin and pulse). It now sits over the see-through fresnel bubble shell, which still brightens with charges and flashes on a blocked hit. The shield is again the original 3D mesh badge: a convex face from `SHIELD_PROFILE` plus a rim line, held at chest height in front of the fighter and turned to the enemy team. The heater-cut chain-link wall shader is gone. Both auras keep the near-camera fade. The 2D fallback (`render.js` `drawDefense`) again draws the original barrier shell/belt mesh and the shield badge. Parry blades and siphon motes are unchanged.
 Verification: Playwright screenshots of the live Battle3D scene (shield, all-auras and barrier inspect shots) and the 2D BattleScene show the mesh sphere around the bubble and the mesh shield on the enemy side, with no console errors. `node --check` passes on `defense_fx.js` and `render.js`.

@@ -259,16 +259,20 @@
     g.translate(x, y);
     g.scale(scale, scale);
     const forward = side === 'party' ? 1 : -1;
+    // Same nesting as js/defense_fx.js: barrier shell innermost, shield just outside it on the
+    // enemy side, parry ring outside both, siphon sigil widest on the ground.
+    const hasB = protection.barrier > 0, hasS = protection.shield > 0;
+    const parryR = hasB ? 14 : hasS ? 12 : 10, sigilR = hasB || hasS ? 13 : 10;
     if (siphon > 0) {
       // drain sigil + motes spiralling inward and up into the fighter
       g.fillStyle = g.strokeStyle = DEFENSE_COLOR.siphon;
       g.lineWidth = 0.8;
       g.globalAlpha = 0.6;
       g.setLineDash([2.5, 2]); g.lineDashOffset = -time / 60;
-      g.beginPath(); g.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.ellipse(0, 0, sigilR, 3, 0, 0, Math.PI * 2); g.stroke();
       g.setLineDash([]);
       for (let i = 0; i < 10; i++) {
-        const ph = (time / 1500 + i / 10) % 1, ang = i * 2.399 + ph * 4.2, r = (1 - ph) * 11 + 0.5;
+        const ph = (time / 1500 + i / 10) % 1, ang = i * 2.399 + ph * 4.2, r = (hasB ? 10 : 0.5) + (1 - ph) * (sigilR + 1 - (hasB ? 10 : 0.5));
         g.globalAlpha = Math.sin(Math.PI * ph);
         g.fillRect(Math.round(Math.cos(ang) * r), Math.round(-ph * 9 + Math.sin(ang) * r * 0.3), 1, 1);
       }
@@ -283,7 +287,8 @@
           const a = a0 + k * 0.3;
           g.globalAlpha = (k + 1) / 6;
           g.strokeStyle = k === 5 ? '#ffffff' : DEFENSE_COLOR.parry;
-          g.beginPath(); g.moveTo(Math.cos(a) * 10, -8 + tilt + Math.sin(a) * 3); g.lineTo(Math.cos(a + 0.3) * 10, -8 + tilt + Math.sin(a + 0.3) * 3); g.stroke();
+          const tl = hasB ? tilt * 0.25 : tilt; // flatten into a ring around the bubble
+          g.beginPath(); g.moveTo(Math.cos(a) * parryR, -9 + tl + Math.sin(a) * 3); g.lineTo(Math.cos(a + 0.3) * parryR, -9 + tl + Math.sin(a + 0.3) * 3); g.stroke();
         }
       }
     }
@@ -293,6 +298,7 @@
       g.lineWidth = 0.6;
       g.beginPath(); BARRIER_SHELL.forEach(([sx, sy]) => g.lineTo(sx, sy)); g.closePath();
       g.globalAlpha = 0.12; g.fill();
+      if (siphon > 0) { g.fillStyle = DEFENSE_COLOR.siphon; g.globalAlpha = 0.12 + 0.05 * Math.sin(time / 350); g.fill(); g.fillStyle = DEFENSE_COLOR.barrier; }
       g.globalAlpha = 0.62; g.stroke();
       g.beginPath(); BARRIER_BELT.forEach(([bx, by]) => g.lineTo(bx, by)); g.closePath();
       BARRIER_SHELL.forEach(([sx, sy], i) => {
@@ -302,11 +308,12 @@
       g.stroke();
     }
     if (protection.shield > 0) {
-      // mesh shield badge held on the enemy side
+      // mesh shield wrapped round the enemy side: outside the barrier shell when both are up
+      const off = hasB ? 11 : 8;
       g.strokeStyle = g.fillStyle = DEFENSE_COLOR.shield;
       g.lineWidth = 1;
       g.beginPath();
-      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (8 + sx * 8 + sy * 1.7), -8.5 - sy * 11);
+      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (off + sx * 5 + (0.3 - sx * sx) * 4 + sy * 1.7), -8.5 - sy * 11);
       g.closePath();
       g.globalAlpha = 0.35; g.fill();
       g.globalAlpha = 0.95; g.stroke();

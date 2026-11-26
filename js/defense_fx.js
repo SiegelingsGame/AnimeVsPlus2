@@ -1,8 +1,14 @@
 /* ANIME VS+ — protection auras drawn on fighters in the 3D battle view (presentation only).
  *   barrier: wireframe mesh sphere over a see-through bubble shell (each charge nullifies one attack)
- *   shield:  the original 3D mesh shield (badge face + rim) held in front of the fighter, facing the enemy
+ *   shield:  a mesh shield that wraps ~130 degrees around the fighter's front, facing the enemy
  *   parry:   crescent blades orbiting at chest height, one per charge (up to 3), ready to deflect
  *   siphon:  life motes spiralling inward and up into the fighter over a drain sigil (arm SIPHON)
+ * The four are designed as nested layers so any combination reads as one defence, not a pile-up:
+ *   barrier = inner shell; shield wraps just outside it on the enemy side (or hugs the body without
+ *   it); parry blades orbit outside everything, flattening into a ring round the bubble; the siphon
+ *   sigil is the outermost ground ring, and with a barrier its motes stop at the bubble and tint it
+ *   rose (life pouring through). All layers pulse on one shared clock and ease between radii when a
+ *   layer appears or breaks.
  * Shaders quantise alpha with a screen-space Bayer dither so the auras keep the pixel-art look of
  * the low-res, nearest-upscaled battle render instead of smooth gradients.
  * Godot: each aura is a MeshInstance3D with a ShaderMaterial (same maths: fresnel, diamond lattice,
@@ -28,6 +34,7 @@
     }`;
   const BARRIER_FS = DITHER + `
     uniform vec3 uColor; uniform float uTime; uniform float uPower; uniform float uFlash; uniform float uFade;
+    uniform vec3 uTint; uniform float uTintK;
     varying vec3 vN; varying vec3 vV; varying vec3 vP;
     void main() {
       vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -40,7 +47,9 @@
       float a = (0.05 + rim * 0.95 + band * 0.22) * uPower * back + spec * 0.9 * back + uFlash;
       a = steps(a * uFade, 4.0);
       if (a <= 0.0) discard;
-      vec3 c = mix(uColor, vec3(1.0), clamp(spec * 1.5 + rim * 0.35 + band * 0.3, 0.0, 1.0));
+      // siphon flowing through the bubble washes its lower half rose
+      vec3 base = mix(uColor, uTint, uTintK * smoothstep(0.4, -0.8, vP.y));
+      vec3 c = mix(base, vec3(1.0), clamp(spec * 1.5 + rim * 0.35 + band * 0.3, 0.0, 1.0));
       gl_FragColor = vec4(c, a * 0.85);
     }`;
 
@@ -79,17 +88,46 @@
 
   /** Shared geometry, built once per scene. */
   function geometry(THREE) {
-    // Shield badge: a convex fan from a centre point pushed toward the enemy (+z) to the outline.
+    // Shield: the badge outline wrapped onto a unit cylinder around the fighter (+z = enemy side),
+    // bulging slightly outward mid-height. Built as a ring-subdivided fan so the curve stays smooth.
     const profile = (root.AVRender && root.AVRender.SHIELD_PROFILE) || [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
-    const rim = profile.map(([x, y]) => new THREE.Vector3(x, y, 0.23 * (1 - Math.abs(x) / 0.55)));
+    const WRAP = 2.05; // radians per profile unit: the 1.1-wide outline covers ~130 degrees
+    const SUB = 5, RINGS = 6, outline = [];
+    profile.forEach((p, i) => { const q = profile[(i + 1) % profile.length]; for (let k = 0; k < SUB; k++) outline.push([p[0] + (q[0] - p[0]) * k / SUB, p[1] + (q[1] - p[1]) * k / SUB]); });
+    const wrapPt = (x, y, lift) => { const r = (1 + 0.07 * (1 - y * y / 0.42)) * (lift || 1); return [Math.sin(x * WRAP) * r, y, Math.cos(x * WRAP) * r]; };
     const face = [];
-    for (let i = 0; i < rim.length; i++) face.push(0, 0, 0.4, ...rim[i].toArray(), ...rim[(i + 1) % rim.length].toArray());
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length];
+      for (let j = 0; j < RINGS; j++) {
+        const k0 = j / RINGS, k1 = (j + 1) / RINGS;
+        const p00 = wrapPt(a[0] * k0, a[1] * k0), p01 = wrapPt(a[0] * k1, a[1] * k1), p10 = wrapPt(b[0] * k0, b[1] * k0), p11 = wrapPt(b[0] * k1, b[1] * k1);
+        face.push(...p00, ...p01, ...p11);
+        if (j > 0) face.push(...p00, ...p11, ...p10);
+      }
+    });
     const shieldFace = new THREE.BufferGeometry();
     shieldFace.setAttribute('position', new THREE.Float32BufferAttribute(face, 3));
+    const rim = outline.map(([x, y]) => new THREE.Vector3(...wrapPt(x, y, 1.01)));
+    // Grid lines clipped to the outline (instead of the fan's wireframe, which reads as a web).
+    const span = (axis, v) => { // [min, max] of the outline along the other axis at axis-coordinate v
+      let lo = Infinity, hi = -Infinity;
+      profile.forEach((p, i) => {
+        const q = profile[(i + 1) % profile.length], a0 = p[axis], a1 = q[axis];
+        if ((v - a0) * (v - a1) > 0 || a0 === a1) return;
+        const w = p[1 - axis] + (q[1 - axis] - p[1 - axis]) * (v - a0) / (a1 - a0);
+        lo = Math.min(lo, w); hi = Math.max(hi, w);
+      });
+      return lo < hi ? [lo, hi] : null;
+    };
+    const grid = [], seg = (pts) => { for (let i = 1; i < pts.length; i++) grid.push(...pts[i - 1], ...pts[i]); };
+    for (let y = -0.5; y < 0.62; y += 0.14) { const r = span(1, y); if (r) seg(Array.from({ length: 13 }, (_, k) => wrapPt(r[0] + (r[1] - r[0]) * k / 12, y, 1.005))); }
+    for (let x = -0.44; x <= 0.45; x += 0.11) { const r = span(0, x); if (r) seg(Array.from({ length: 9 }, (_, k) => wrapPt(x, r[0] + (r[1] - r[0]) * k / 8, 1.005))); }
+    const shieldGrid = new THREE.BufferGeometry();
+    shieldGrid.setAttribute('position', new THREE.Float32BufferAttribute(grid, 3));
     return {
       bubble: new THREE.SphereGeometry(1, 36, 22),
       mesh: new THREE.IcosahedronGeometry(1, 1),
-      shieldFace,
+      shieldFace, shieldGrid,
       shieldRim: new THREE.BufferGeometry().setFromPoints(rim),
       blade: new THREE.TorusGeometry(1, 0.045, 3, 28, 1.9),
       sigil: (() => { const g = new THREE.RingGeometry(0.55, 0.72, 48, 1); g.rotateX(-Math.PI / 2); return g; })()
@@ -105,7 +143,7 @@
     });
 
     const barrier = new THREE.Group();
-    const shell = new THREE.Mesh(G.bubble, shader(BARRIER_VS, BARRIER_FS, COLORS.barrier, { uFlash: { value: 0 } }));
+    const shell = new THREE.Mesh(G.bubble, shader(BARRIER_VS, BARRIER_FS, COLORS.barrier, { uFlash: { value: 0 }, uTint: { value: col(COLORS.siphon) }, uTintK: { value: 0 } }));
     shell.material.side = THREE.DoubleSide;
     const lattice = new THREE.Mesh(G.mesh, new THREE.MeshBasicMaterial({ color: col(COLORS.barrier), wireframe: true, transparent: true, opacity: 0.5, depthWrite: false }));
     lattice.scale.setScalar(1.05);
@@ -116,8 +154,10 @@
     const shield = new THREE.Group();
     const shieldFace = new THREE.Mesh(G.shieldFace, new THREE.MeshBasicMaterial({ color: col(COLORS.shield), transparent: true, opacity: 0.44, side: THREE.DoubleSide, depthWrite: false }));
     const shieldRim = new THREE.LineLoop(G.shieldRim, new THREE.LineBasicMaterial({ color: col(COLORS.shield), transparent: true, depthWrite: false }));
-    shield.add(shieldFace, shieldRim);
-    shield.scale.setScalar(size * 0.85);
+    // wireframe overlay speaks the barrier's mesh language, so the two read as one set
+    const shieldWire = new THREE.LineSegments(G.shieldGrid, new THREE.LineBasicMaterial({ color: col(COLORS.shield), transparent: true, opacity: 0.4, depthWrite: false }));
+    shield.add(shieldFace, shieldWire, shieldRim);
+    shield.position.y = size * 0.5;
 
     const parry = new THREE.Group(), blades = [];
     for (let i = 0; i < PARRY_MAX; i++) {
@@ -137,7 +177,6 @@
     glints.geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(PARRY_MAX), 1));
     parry.add(glints);
     parry.position.y = size * 0.5;
-    parry.scale.setScalar(size * 0.58);
 
     const siphon = new THREE.Group();
     const sigil = new THREE.Mesh(G.sigil, shader(WALL_VS, SIGIL_FS, COLORS.siphon));
@@ -149,7 +188,9 @@
     siphon.add(sigil, motes);
 
     for (const o of [barrier, shield, parry, siphon]) { o.visible = false; o.renderOrder = 4; }
-    return { barrier, shield, parry, siphon, shell, lattice, shieldFace, shieldRim, blades, glints, sigil, motes, size };
+    const shell0 = { barrierR: 0.62, shieldR: 0.5, parryR: 0.58, flat: 0, sigilR: 0.9, tint: 0 };
+    blades.forEach((b, i) => { b.userData.tilt = [b.rotation.x, b.rotation.z]; });
+    return { barrier, shield, parry, siphon, shell, lattice, shieldFace, shieldWire, shieldRim, blades, glints, sigil, motes, size, cur: Object.assign({}, shell0) };
   }
 
   /**
@@ -166,25 +207,44 @@
     d.parry.visible = live && p.parry > 0;
     d.siphon.visible = live && p.siphon > 0;
 
-    if (d.barrier.visible) {
+    // Layer layout (radii in sprite heights). Targets depend on which other layers are up, and
+    // the current values ease toward them so layers slide into place instead of popping.
+    const B = d.barrier.visible, Sh = d.shield.visible, c = d.cur, ease = 0.12;
+    const target = {
+      shieldR: B ? 0.74 : 0.5,
+      parryR: B ? (Sh ? 0.92 : 0.84) : Sh ? 0.7 : 0.58,
+      flat: B ? 1 : 0,
+      sigilR: B || Sh ? 1.1 : 0.9,
+      tint: B && d.siphon.visible ? 1 : 0
+    };
+    for (const k in target) c[k] += (target[k] - c[k]) * ease;
+    const s = d.size, pulse = Math.sin(t / 350); // one clock for every layer
+
+    if (B) {
       const u = d.shell.material.uniforms;
       u.uTime.value = t;
       u.uPower.value = Math.min(1.25, 0.75 + 0.15 * p.barrier);
+      u.uTintK.value = c.tint * (0.8 + 0.2 * pulse);
       d.lattice.rotation.y = t / 2700;
-      d.lattice.material.opacity = (0.48 + Math.sin(t / 350) * 0.1 + Math.min(0.15, 0.05 * (p.barrier - 1))) * fade;
+      d.lattice.material.opacity = (0.48 + pulse * 0.1 + Math.min(0.15, 0.05 * (p.barrier - 1))) * fade;
     }
-    if (d.shield.visible) {
-      // held at chest height a little in front of the fighter, face turned to the enemy team
-      d.shield.position.set(forward.x * d.size * 0.58, d.size * 0.52, forward.z * d.size * 0.58);
+    if (Sh) {
+      // wraps the fighter's front at chest height, centred on the direction of the enemy team
+      d.shield.scale.set(s * c.shieldR, s * 0.82, s * c.shieldR);
       d.shield.rotation.y = Math.atan2(forward.x, forward.z);
-      d.shieldFace.material.opacity = 0.44 * fade;
+      d.shieldFace.material.opacity = (0.16 + 0.04 * pulse) * fade;
+      d.shieldWire.material.opacity = (0.38 + 0.1 * pulse) * fade;
       d.shieldRim.material.opacity = fade;
     }
     if (d.parry.visible) {
       const n = Math.min(PARRY_MAX, p.parry), pos = d.glints.geometry.attributes.position, al = d.glints.geometry.attributes.aAlpha;
+      d.parry.scale.setScalar(s * c.parryR);
       d.parry.rotation.y = -t / 380; // negative spin so the bright uv.x = 1 end leads
       d.blades.forEach((b, i) => {
         b.visible = i < n;
+        // around a bubble the blades settle into a near-flat ring, like a planet's
+        const keep = 1 - 0.75 * c.flat;
+        b.rotation.x = b.userData.tilt[0] * keep; b.rotation.z = b.userData.tilt[1] * keep;
         // the glint rides each blade's leading tip and flickers like light catching steel
         const tip = new (b.position.constructor)(Math.cos(1.9), 0, Math.sin(1.9)).applyEuler(b.rotation);
         pos.setXYZ(i, tip.x, tip.y, tip.z);
@@ -193,12 +253,14 @@
       pos.needsUpdate = true; al.needsUpdate = true;
     }
     if (d.siphon.visible) {
-      const pos = d.motes.geometry.attributes.position, al = d.motes.geometry.attributes.aAlpha, s = d.size;
+      const pos = d.motes.geometry.attributes.position, al = d.motes.geometry.attributes.aAlpha;
       d.sigil.material.uniforms.uTime.value = t;
       d.sigil.rotation.y = -t / 2600;
+      d.sigil.scale.setScalar(s * c.sigilR * (1 + 0.02 * pulse));
+      // with a barrier the motes end on the bubble's surface instead of the fighter's chest
+      const endR = c.tint * c.barrierR * s * 0.95, startR = s * c.sigilR * 0.75;
       for (let i = 0; i < MOTES; i++) {
-        // each mote starts wide and low, then spirals inward and up into the fighter's chest
-        const ph = (t / 1500 + i / MOTES) % 1, ang = i * 2.399 + ph * 4.2, r = (1 - ph) * s * 0.75 + 0.06;
+        const ph = (t / 1500 + i / MOTES) % 1, ang = i * 2.399 + ph * 4.2, r = endR + (1 - ph) * (startR - endR) + 0.06;
         pos.setXYZ(i, Math.cos(ang) * r, 0.1 + ph * s * 0.55, Math.sin(ang) * r);
         al.setX(i, Math.min(1, 1.4 * Math.sin(Math.PI * ph)));
       }

@@ -84,9 +84,11 @@ What plays when is the `FX` table in `js/data.js`. The sheets are built by `tool
 
 Protection auras on fighters come from `js/defense_fx.js`, and the 2D view uses `drawDefense` in `js/render.js`:
 - **Barrier**: a wireframe mesh sphere over a see-through bubble. It gets brighter with more charges and flashes when it stops a hit.
-- **Shield**: a translucent mesh shield held in front of the fighter, facing the enemy.
+- **Shield**: a mesh shield that wraps about 130° around the fighter's front, facing the enemy.
 - **Parry**: crescent blades orbiting the fighter, one per charge, up to 3.
 - **Siphon**: life motes spiralling into the fighter over a drain sigil. This shows for arms with SIPHON.
+
+They nest when several are active. The barrier is the inner shell. The shield sits just outside it, or hugs the fighter when there's no barrier. Parry blades orbit outside both and flatten into a ring around a bubble. The siphon sigil is the widest ground ring, and with a barrier its motes stop at the bubble and tint it rose. All layers pulse on one clock and ease into place when one appears or breaks.
 
 Element hits/ultimates/projectiles, every enhancer and every universe trait use **PixelForge** sheets: the specs live in `tools/pfx_specs.js`, and `node tools/build_pfx.js` bakes them into `assets/pfx/` + `js/pfx_data.js` (and checks that every element, enhancer and trait has an effect). Trait effects play when the trait is announced and when the fighter Resolves. FX Lab has an Elements, Enhancers and Traits tab for all of them. Battle events (crit, block, parry…) and status loops are still pixelfx.
 
