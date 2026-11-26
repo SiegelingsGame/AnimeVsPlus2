@@ -1,6 +1,6 @@
 /* ANIME VS+ — protection auras drawn on fighters in the 3D battle view (presentation only).
- *   barrier: see-through bubble with a geodesic lattice (each charge nullifies one attack)
- *   shield:  heater-shaped chain-link energy shield in front of the fighter, turned toward the enemy
+ *   barrier: wireframe mesh sphere over a see-through bubble shell (each charge nullifies one attack)
+ *   shield:  the original 3D mesh shield (badge face + rim) held in front of the fighter, facing the enemy
  *   parry:   crescent blades orbiting at chest height, one per charge (up to 3), ready to deflect
  *   siphon:  life motes spiralling inward and up into the fighter over a drain sigil (arm SIPHON)
  * Shaders quantise alpha with a screen-space Bayer dither so the auras keep the pixel-art look of
@@ -47,33 +47,6 @@
   const WALL_VS = `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-  const WALL_FS = DITHER + `
-    uniform vec3 uColor; uniform float uTime; uniform float uPower; uniform float uFade;
-    varying vec2 vUv;
-    float line(float x, float w) { float f = abs(fract(x) - 0.5); return smoothstep(w, 0.0, 0.5 - f); }
-    void main() {
-      // Heater-shield silhouette in uv space: x in [-1,1], y up. Upper sides are straight,
-      // the lower 58% curve in to a point, and the top edge arches slightly.
-      float x = vUv.x * 2.0 - 1.0, y = vUv.y;
-      float halfW = y >= 0.58 ? 1.0 : 1.0 - pow(1.0 - y / 0.58, 1.7);
-      float top = 0.93 + 0.06 * (1.0 - x * x);
-      float side = (halfW - abs(x)) * 0.5, cap = top - y;
-      float edge = min(side, cap);
-      if (edge < 0.0) discard;
-      float rim = step(edge, 0.035);
-      float inner = step(edge, 0.075) * (1.0 - rim);
-      // chain-link diamond lattice inside, a boss at the centre and a scan line rising through it
-      vec2 g = vec2(vUv.x * 9.0, vUv.y * 8.0);
-      float mesh = max(line(g.x + g.y, 0.08), line(g.x - g.y, 0.08));
-      float boss = step(length(vec2(x * 0.55, y - 0.6)), 0.075);
-      float scan = smoothstep(0.06, 0.0, abs(y - fract(uTime * 0.0006)));
-      float a = (0.10 + mesh * 0.7 + scan * 0.45) * uPower + rim + inner * 0.35 + boss * 0.8;
-      a = steps(a * uFade, 4.0);
-      if (a <= 0.0) discard;
-      vec3 c = mix(uColor, vec3(1.0, 0.97, 0.85), clamp(rim + boss + scan * 0.8 + mesh * 0.25, 0.0, 1.0));
-      gl_FragColor = vec4(c, a * 0.9);
-    }`;
-
   const BLADE_FS = DITHER + `
     uniform vec3 uColor; uniform float uFade; varying vec2 vUv;
     void main() {
@@ -106,12 +79,18 @@
 
   /** Shared geometry, built once per scene. */
   function geometry(THREE) {
-    const wall = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true, -0.62, 1.24);
-    wall.translate(0, 0.5, 0);
+    // Shield badge: a convex fan from a centre point pushed toward the enemy (+z) to the outline.
+    const profile = (root.AVRender && root.AVRender.SHIELD_PROFILE) || [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
+    const rim = profile.map(([x, y]) => new THREE.Vector3(x, y, 0.23 * (1 - Math.abs(x) / 0.55)));
+    const face = [];
+    for (let i = 0; i < rim.length; i++) face.push(0, 0, 0.4, ...rim[i].toArray(), ...rim[(i + 1) % rim.length].toArray());
+    const shieldFace = new THREE.BufferGeometry();
+    shieldFace.setAttribute('position', new THREE.Float32BufferAttribute(face, 3));
     return {
       bubble: new THREE.SphereGeometry(1, 36, 22),
-      lattice: new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.01, 2)),
-      wall,
+      mesh: new THREE.IcosahedronGeometry(1, 1),
+      shieldFace,
+      shieldRim: new THREE.BufferGeometry().setFromPoints(rim),
       blade: new THREE.TorusGeometry(1, 0.045, 3, 28, 1.9),
       sigil: (() => { const g = new THREE.RingGeometry(0.55, 0.72, 48, 1); g.rotateX(-Math.PI / 2); return g; })()
     };
@@ -128,16 +107,17 @@
     const barrier = new THREE.Group();
     const shell = new THREE.Mesh(G.bubble, shader(BARRIER_VS, BARRIER_FS, COLORS.barrier, { uFlash: { value: 0 } }));
     shell.material.side = THREE.DoubleSide;
-    const lattice = new THREE.LineSegments(G.lattice, new THREE.LineBasicMaterial({ color: col(COLORS.barrier), transparent: true, opacity: 0.22, depthWrite: false }));
+    const lattice = new THREE.Mesh(G.mesh, new THREE.MeshBasicMaterial({ color: col(COLORS.barrier), wireframe: true, transparent: true, opacity: 0.5, depthWrite: false }));
+    lattice.scale.setScalar(1.05);
     barrier.add(shell, lattice);
     barrier.position.y = size * 0.5;
     barrier.scale.set(size * 0.62, size * 0.66, size * 0.62);
 
-    const shield = new THREE.Mesh(G.wall, shader(WALL_VS, WALL_FS, COLORS.shield));
-    shield.material.side = THREE.DoubleSide;
-    // held off the ground at the fighter's front; ~0.9 x 0.95 of the sprite like a tower shield
-    shield.scale.set(size * 0.74, size * 0.92, size * 0.74);
-    shield.position.y = size * 0.08;
+    const shield = new THREE.Group();
+    const shieldFace = new THREE.Mesh(G.shieldFace, new THREE.MeshBasicMaterial({ color: col(COLORS.shield), transparent: true, opacity: 0.44, side: THREE.DoubleSide, depthWrite: false }));
+    const shieldRim = new THREE.LineLoop(G.shieldRim, new THREE.LineBasicMaterial({ color: col(COLORS.shield), transparent: true, depthWrite: false }));
+    shield.add(shieldFace, shieldRim);
+    shield.scale.setScalar(size * 0.85);
 
     const parry = new THREE.Group(), blades = [];
     for (let i = 0; i < PARRY_MAX; i++) {
@@ -169,7 +149,7 @@
     siphon.add(sigil, motes);
 
     for (const o of [barrier, shield, parry, siphon]) { o.visible = false; o.renderOrder = 4; }
-    return { barrier, shield, parry, siphon, shell, lattice, blades, glints, sigil, motes, size };
+    return { barrier, shield, parry, siphon, shell, lattice, shieldFace, shieldRim, blades, glints, sigil, motes, size };
   }
 
   /**
@@ -179,7 +159,7 @@
   function update(d, p, t, forward) {
     const live = !p.dead, fade = p.fade == null ? 1 : p.fade;
     // Match the sprite's near-camera fade so a close fighter's aura never fills the screen.
-    for (const m of [d.shell, d.shield, d.sigil, d.motes, d.glints]) m.material.uniforms.uFade.value = fade;
+    for (const m of [d.shell, d.sigil, d.motes, d.glints]) m.material.uniforms.uFade.value = fade;
     for (const b of d.blades) b.children[0].material.uniforms.uFade.value = fade;
     d.barrier.visible = live && p.barrier > 0;
     d.shield.visible = live && p.shield > 0;
@@ -190,12 +170,15 @@
       const u = d.shell.material.uniforms;
       u.uTime.value = t;
       u.uPower.value = Math.min(1.25, 0.75 + 0.15 * p.barrier);
-      d.lattice.rotation.y = t / 5200;
-      d.lattice.material.opacity = (0.16 + 0.08 * Math.sin(t / 420) + Math.min(0.12, 0.04 * p.barrier)) * fade;
+      d.lattice.rotation.y = t / 2700;
+      d.lattice.material.opacity = (0.48 + Math.sin(t / 350) * 0.1 + Math.min(0.15, 0.05 * (p.barrier - 1))) * fade;
     }
     if (d.shield.visible) {
-      d.shield.material.uniforms.uTime.value = t;
+      // held at chest height a little in front of the fighter, face turned to the enemy team
+      d.shield.position.set(forward.x * d.size * 0.58, d.size * 0.52, forward.z * d.size * 0.58);
       d.shield.rotation.y = Math.atan2(forward.x, forward.z);
+      d.shieldFace.material.opacity = 0.44 * fade;
+      d.shieldRim.material.opacity = fade;
     }
     if (d.parry.visible) {
       const n = Math.min(PARRY_MAX, p.parry), pos = d.glints.geometry.attributes.position, al = d.glints.geometry.attributes.aAlpha;

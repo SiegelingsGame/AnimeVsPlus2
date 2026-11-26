@@ -83,8 +83,8 @@ Attacks, shields and status effects use pixel-art effect sprite sheets from [pix
 What plays when is the `FX` table in `js/data.js`. The sheets are built by `tools/build_fx.py` into `assets/fx/` and `js/fx_data.js` (69 effects, about 1.1 MB). Each one is trimmed, cut to 10 fps and stored as an 8-bit PNG, and its impact frame lines up with the moment damage lands. Open **`fxlab.html`** to preview every effect and the element mapping.
 
 Protection auras on fighters come from `js/defense_fx.js`, and the 2D view uses `drawDefense` in `js/render.js`:
-- **Barrier**: a see-through bubble with a geodesic lattice. It gets brighter with more charges and flashes when it stops a hit.
-- **Shield**: a chain-link energy wall in front of the fighter, facing the enemy.
+- **Barrier**: a wireframe mesh sphere over a see-through bubble. It gets brighter with more charges and flashes when it stops a hit.
+- **Shield**: a translucent mesh shield held in front of the fighter, facing the enemy.
 - **Parry**: crescent blades orbiting the fighter, one per charge, up to 3.
 - **Siphon**: life motes spiralling into the fighter over a drain sigil. This shows for arms with SIPHON.
 

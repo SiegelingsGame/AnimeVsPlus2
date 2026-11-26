@@ -249,6 +249,8 @@
   }
   const DEFENSE_COLOR = { barrier: '#69ddff', shield: '#ffc06c', parry: '#e1a1ff', siphon: '#ff4f7a' };
   const SHIELD_PROFILE = [[-0.55, 0.52], [0, 0.64], [0.55, 0.52], [0.48, -0.15], [0.29, -0.44], [0, -0.62], [-0.29, -0.44], [-0.48, -0.15]];
+  const BARRIER_SHELL = [[0, -21], [8, -18], [11, -10], [8, -2], [0, 2], [-8, -2], [-11, -10], [-8, -18]];
+  const BARRIER_BELT = [[0, -15], [6, -14], [8, -10], [6, -6], [0, -4], [-6, -6], [-8, -10], [-6, -14]];
 
   // 2D fallback of js/defense_fx.js: same four auras drawn in sprite pixels (a fighter is 16 px tall).
   function drawDefense(g, x, y, scale, time, side, protection, siphon) {
@@ -286,32 +288,28 @@
       }
     }
     if (protection.barrier > 0) {
-      // see-through bubble: faint fill, bright rim, sheen band and a highlight spot
-      g.fillStyle = g.strokeStyle = DEFENSE_COLOR.barrier;
-      g.globalAlpha = 0.08; g.beginPath(); g.ellipse(0, -9, 10, 11, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.75 + Math.min(0.2, 0.05 * protection.barrier); g.lineWidth = 0.9; g.stroke();
-      const band = -20 + ((time / 25) % 24);
-      g.globalAlpha = 0.35; g.fillRect(-7, Math.round(band), 14, 1);
-      g.globalAlpha = 0.9; g.fillStyle = '#ffffff'; g.fillRect(-6, -16, 2, 1); g.fillRect(-6, -15, 1, 1);
+      // mesh sphere: outer shell, inner belt and the struts between them
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.barrier;
+      g.lineWidth = 0.6;
+      g.beginPath(); BARRIER_SHELL.forEach(([sx, sy]) => g.lineTo(sx, sy)); g.closePath();
+      g.globalAlpha = 0.12; g.fill();
+      g.globalAlpha = 0.62; g.stroke();
+      g.beginPath(); BARRIER_BELT.forEach(([bx, by]) => g.lineTo(bx, by)); g.closePath();
+      BARRIER_SHELL.forEach(([sx, sy], i) => {
+        g.moveTo(sx, sy); g.lineTo(...BARRIER_BELT[i]);
+        g.moveTo(sx, sy); g.lineTo(...BARRIER_BELT[(i + 1) % BARRIER_BELT.length]);
+      });
+      g.stroke();
     }
     if (protection.shield > 0) {
-      // heater shield held in front of the fighter, toward the enemy, with a chain-link face
-      const cx = forward * 9, path = () => {
-        g.beginPath();
-        g.moveTo(cx - 5, -17); g.quadraticCurveTo(cx, -18.5, cx + 5, -17);
-        g.lineTo(cx + 5, -10); g.quadraticCurveTo(cx + 5, -4, cx, -1);
-        g.quadraticCurveTo(cx - 5, -4, cx - 5, -10); g.closePath();
-      };
-      g.fillStyle = g.strokeStyle = DEFENSE_COLOR.shield;
-      path(); g.globalAlpha = 0.2; g.fill();
-      g.save(); path(); g.clip();
-      g.globalAlpha = 0.55; g.lineWidth = 0.5; g.beginPath();
-      for (let d = -24; d < 12; d += 3) { g.moveTo(cx - 6, d); g.lineTo(cx + 6, d + 12); g.moveTo(cx - 6, d + 12); g.lineTo(cx + 6, d); }
-      g.stroke();
-      g.globalAlpha = 0.8; g.fillStyle = '#fff6d8'; g.fillRect(cx - 6, Math.round(-1 - ((time / 30) % 17)), 12, 1);
-      g.restore();
-      g.globalAlpha = 0.95; g.lineWidth = 1; g.strokeStyle = DEFENSE_COLOR.shield; path(); g.stroke();
-      g.fillStyle = '#fff6d8'; g.fillRect(cx - 1, -11, 2, 2);
+      // mesh shield badge held on the enemy side
+      g.strokeStyle = g.fillStyle = DEFENSE_COLOR.shield;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (const [sx, sy] of SHIELD_PROFILE) g.lineTo(forward * (8 + sx * 8 + sy * 1.7), -8.5 - sy * 11);
+      g.closePath();
+      g.globalAlpha = 0.35; g.fill();
+      g.globalAlpha = 0.95; g.stroke();
     }
     g.restore();
   }
