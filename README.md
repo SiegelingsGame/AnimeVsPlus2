@@ -52,6 +52,10 @@ New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A 
 
 Settings save default manual/auto battle control, battle speed, sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
+## Class move trees
+
+Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+
 ## Battle stadium (3D)
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at about 400 px tall and scales up with nearest-neighbour, for an HD-2D look:
@@ -63,6 +67,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 - **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
+- **Draconic:** An Ultimate-only element available from signature cards or Dojo training. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
 
 ## Battle effects (pixelfx)
 

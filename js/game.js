@@ -107,7 +107,7 @@
     const starts = { meadow: { map: 'world', x: 82, y: 137, dir: 'down' }, coast: { map: 'world', x: 412, y: 247, dir: 'down' }, highlands: { map: 'world', x: 192, y: 82, dir: 'down' }, volcanic: { map: 'world', x: 247, y: 27, dir: 'down' }, crypt: { map: 'world', x: 247, y: 467, dir: 'down' } };
     const start = localStorage.getItem('animevs_start_biome') || 'classic';
     return {
-      v: 6, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 7, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
@@ -150,6 +150,21 @@
         }
       }
       st.v = 6;
+    }
+    if (st.v < 7) {
+      for (const c of st.roster) {
+        c.pendingChoices ||= [];
+        if (c.cardMoves) continue;
+        const special = E.equippedMove(c, 'special');
+        const branch = D.MOVE_TREES[c.cls]?.[special?.element];
+        if (branch) {
+          c.subclass ||= { element: special.element, name: branch[0] };
+          const ultimate = E.equippedMove(c, 'ultimate');
+          const match = branch[1].find(([element]) => element === ultimate?.element);
+          if (match) c.speciality ||= { element: match[0], name: match[1] };
+        }
+      }
+      st.v = 7;
     }
     return st;
   }
@@ -380,6 +395,10 @@
       renderCustom();
     }
     function previewStrike(scene, element, actor, target, now, options = {}) {
+      if (element === 'DRACONIC' && options.comboElements) {
+        options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
+        return now + (options.delay || 0) + 1200;
+      }
       const effect = scene.elFx(element);
       const melee = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'].includes(element);
       const start = now + (options.delay || 0);
@@ -626,7 +645,7 @@
           badge.textContent = `${a.label} · ${phase % actions.length || actions.length} / ${actions.length}`;
           caption.textContent = a.name; detail.textContent = a.detail;
           hero.shield = hero.barrier = hero.parry = 0; hero.strategy = 0; hero.resolved = false; hero.frozen = false;
-          if (a.kind === 'attack') { strike(a.element, now, hero.uid, { special: a.label === 'SPECIAL', ultimate: a.label === 'ULTIMATE' }); return; }
+          if (a.kind === 'attack') { strike(a.element, now, hero.uid, { special: a.label === 'SPECIAL', ultimate: a.label === 'ULTIMATE', comboElements: a.element === 'DRACONIC' ? [c.m[0][2], c.m[1][2]] : null }); return; }
           if (a.kind === 'enhancer') {
             const type = ENHANCERS[c.e[1]] || ENHANCERS.ATK;
             scene.motion.set(hero.uid, { kind: 'cast', t0: now + 220, dur: 750, to: type.target === 'enemy' ? foe.uid : hero.uid });
@@ -810,7 +829,7 @@
       const en = ENHANCERS[m.type];
       return `<div class="mv" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${m.type} · AP ${ap}</span>${extra}<span class="cost">${COST.enhancer}</span></div>`;
     }
-    return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${D.SLOT_LABEL[m.slot]} · AP ${ap}</span>${extra}<span class="cost">${COST[m.slot]}</span></div>`;
+    return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${D.SLOT_LABEL[m.slot]} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}<span class="cost">${COST[m.slot]}</span></div>`;
   }
 
   // ---------------- Party ----------------
@@ -882,11 +901,13 @@
     S.editChar = c.id;
     t.innerHTML = `
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
+      ${(c.pendingChoices || []).slice(0, 1).map(slot => `<div class="panel move-choice" style="margin-bottom:12px"><h3>✦ Choose ${slot === 'special' ? 'your subclass' : 'your speciality'}</h3><p class="muted small">${slot === 'special' ? `${esc(c.cls)} · Special move` : `${esc(c.subclass?.name || c.cls)} · Ultimate move`}. This becomes your standard kit; arms and scrolls can still be equipped later.</p><div class="grid g3">${E.standardChoices(c, slot).map(choice => `<button class="btn pick" data-standard="${choice.element}" data-standard-slot="${slot}" style="${elc(choice.element)}" title="${esc(ELEMENTS[choice.element].desc)}"><b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><p>${choice.element}</p></button>`).join('')}</div></div>`).join('')}
       <div class="grid g2">
         <div>${charCard(c)}</div>
         <div class="panel">
           <h3>Learned moves (${c.moves.length})</h3>
-          <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Your signature moves equip automatically. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : 'Equip one move per slot. Moves grow stronger as the fighter levels.'}</p>
+          <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose your Special subclass at Lv 2 and your Ultimate speciality at Lv 4. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : 'Equip one move per slot. Moves grow stronger as the fighter levels.'}</p>
+          ${c.subclass ? `<p class="small"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : 'Ultimate speciality unlocks at Lv 4'}</p>` : ''}
           ${D.SLOT_ORDER.map(slot => {
             const list = c.moves.filter(m => m.slot === slot);
             const unlocked = E.slotUnlocked(c, slot);
@@ -901,6 +922,7 @@
         <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
+    on('[data-standard]', 'click', b => { const move = E.chooseStandardMove(c, b.dataset.standardSlot, b.dataset.standard); if (!move) return; save(); toast(`${esc(c.name)} became ${esc((b.dataset.standardSlot === 'special' ? c.subclass : c.speciality).name)} and learned ${esc(move.name)}!`); hub('moves'); }, t);
     on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); if (c.level < D.TRAIN_UNLOCK || !m || !E.slotUnlocked(c, m.slot)) return; c.equipped[m.slot] = m.id; hub('moves'); }, t);
     on('[data-teach]', 'click', b => {
       const scroll = S.scrolls[+b.dataset.teach];
@@ -933,17 +955,17 @@
           <h3 style="font-size:17px;margin-top:12px">Enhancer</h3>
           <div class="grid g4">${D.COMMON_ENHANCERS.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}"><b>${ENHANCERS[k].emoji} ${k}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>` : `
           <h3 style="font-size:17px;margin-top:12px">Element</h3>
-          <div class="row">${D.PLAYABLE_ELEMENTS.map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
+          <div class="row">${(st.slot === 'ultimate' ? [...D.PLAYABLE_ELEMENTS, 'DRACONIC'] : D.PLAYABLE_ELEMENTS).map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
           <p class="muted small">${esc(ELEMENTS[st.element].desc)}</p>`}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><span class="gold">Cost: 🪙 ${cost}</span>
           <button class="btn primary" id="train" ${c.level >= D.TRAIN_UNLOCK && S.gold >= cost ? '' : 'disabled'}>Train</button></div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
-    on('[data-slot]', 'click', b => { st.slot = b.dataset.slot; hub('dojo'); }, t);
+    on('[data-slot]', 'click', b => { st.slot = b.dataset.slot; if (st.element === 'DRACONIC' && st.slot !== 'ultimate') st.element = c.element; hub('dojo'); }, t);
     on('[data-el]', 'click', b => { st.element = b.dataset.el; hub('dojo'); }, t);
     on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; hub('dojo'); }, t);
     on('#train', 'click', () => {
-      if (c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, st.slot) || S.gold < cost) return;
+      if (c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, st.slot) || S.gold < cost || (st.element === 'DRACONIC' && st.slot !== 'ultimate')) return;
       S.gold -= cost;
       const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves, c.universe);
       E.learnMove(c, m, false);
@@ -1778,12 +1800,12 @@
           const en = ENHANCERS[m.type];
           return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP ${m.ap}</span></button>`;
         }
-        const ap = m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
+        const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
         const matchup = E.moveMatchup(u, preview, m);
         const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
         const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
         const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
-        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · AP ${ap}</span>${badges}</button>`;
+        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
       if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
@@ -1853,7 +1875,7 @@
     if (u.arm) add('arm', u.arm.n, 'Equipped arm', armDesc(u.arm), ['arm-rule', 'ap', 'shield']);
     if (u.summon) add('summon', u.summon.name, 'Equipped summon', `${u.summon.ability} · ${u.summon.power} power · ${u.summonUses} charge${u.summonUses === 1 ? '' : 's'} ready.`, ['summon-rule', 'focus', 'resolve']);
     for (const status of statuses) add(`status:${status.id}`, status.label, 'Active effect', status.detail, ['focus', 'resolve']);
-    for (const [slot, move] of Object.entries(u.moves)) add(`move:${slot}`, move.name, `${D.SLOT_LABEL[slot] || slot} move`, `${move.ap} AP · ${move.element || move.type || 'effect'}. ${move.element && ELEMENTS[move.element] ? ELEMENTS[move.element].desc : en?.desc || ''}`, [slot === 'enhancer' ? 'enhancer-rule' : 'ap', 'st']);
+    for (const [slot, move] of Object.entries(u.moves)) add(`move:${slot}`, move.name, `${D.SLOT_LABEL[slot] || slot} move`, `${move.element === 'DRACONIC' ? `${(u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)} fixed AP` : `${move.ap} AP`} · ${move.element || move.type || 'effect'}. ${move.element && ELEMENTS[move.element] ? ELEMENTS[move.element].desc : en?.desc || ''}`, [slot === 'enhancer' ? 'enhancer-rule' : 'ap', 'st']);
     for (const [element, detail] of Object.entries(ELEMENTS)) add(`element:${element}`, element, 'Element', detail.desc, ['ap']);
     return entries;
   }
@@ -1900,7 +1922,7 @@
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
-      <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
+      <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${m.element === 'DRACONIC' ? fmt((u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)) : fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
     if (scanStatuses.length > 4) BT.scanEntries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
@@ -2190,7 +2212,7 @@
     const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore;
     const fighterResults = xpRows.map(r => {
       const need = E.xpToNext(r.c.level), pct = r.c.level >= 50 ? 100 : Math.min(100, r.c.xp / need * 100);
-      return `<div class="result-fighter" style="${elc(r.c.element)}">
+      return `<div class="result-fighter" data-char-id="${r.c.id}" style="${elc(r.c.element)}">
         ${pxIcon(spriteForChar(r.c), 42)}<div class="result-fighter-main"><div class="result-fighter-head"><b>${esc(r.c.name)}</b><span>LV ${r.c.level}${r.levels ? ` <em>LEVEL UP!</em>` : ''}</span></div>
         <div class="result-xp-bar"><i style="width:${pct}%"></i></div><div class="result-xp-caption"><span>${S.party.includes(r.c.id) ? 'PARTY' : 'RESERVE'} · ${fmt(r.c.xp)} / ${fmt(need)} XP</span><strong>+${fmt(r.share)} XP</strong></div></div></div>`;
     }).join('');
@@ -2215,6 +2237,7 @@
       <header class="results-header"><div class="results-kicker">${win ? 'BATTLE COMPLETE' : 'PARTY DEFEATED'}</div><h2>${win ? 'VICTORY' : 'DEFEAT'}</h2><p>${esc(enc.title)} · ${B.turn} turns${mvp ? ` · MVP ${esc(mvp.name)}` : ''}</p></header>
       <div class="results-summary"><div><small>EXPERIENCE</small><strong>+${fmt(xp)} XP</strong></div><div><small>GOLD</small><strong>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</strong></div>${gemsChange ? `<div><small>GEMS</small><strong>+${fmt(gemsChange)}</strong></div>` : ''}</div>
       <section class="results-section"><h3>FIGHTER PROGRESS</h3><div class="result-fighters">${fighterResults}</div>${levelNotes}</section>
+      ${S.roster.some(c => c.pendingChoices?.length) ? '<section class="results-section level-choice" id="result-choice"></section>' : ''}
       <section class="results-section"><h3>REWARDS &amp; SPOILS</h3><div class="result-spoils">${spoils}</div></section>
       ${notes.length ? `<div class="result-notes">${notes.map(n => `<p>${n}</p>`).join('')}</div>` : ''}
       <footer class="results-actions">${levelUps.length || itemDrops.length || scrollsFound.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}<button class="btn primary" id="x">Continue</button></footer>
@@ -2222,8 +2245,73 @@
       m.parentElement.dataset.dismiss = 'no';
       m.classList.add('battle-results-modal');
       m.parentElement.classList.add('battle-results-backdrop');
-      on('#x', 'click', () => { BT = null; closeModal(); enterWorld(!wiped); }, m);
-      on('#menu2', 'click', () => { BT = null; closeModal(); hub(gearGot.length ? 'gear' : scrollsFound.length ? 'moves' : levelUps.length ? 'party' : 'bag'); }, m);
+      let preview = null, previewTimer = null;
+      const stopPreview = () => { clearInterval(previewTimer); previewTimer = null; if (preview) { preview.destroy(); preview = null; } };
+      const pending = () => S.roster.find(c => c.pendingChoices?.length);
+      const renderChoice = () => {
+        stopPreview();
+        const fighter = pending(), section = m.querySelector('#result-choice');
+        m.querySelector('#x').disabled = !!fighter;
+        if (m.querySelector('#menu2')) m.querySelector('#menu2').disabled = !!fighter;
+        if (!section) return;
+        if (!fighter) { section.innerHTML = '<h3>✦ MOVE PATH SET</h3><p>Your new move is ready. Continue your adventure.</p>'; return; }
+        const slot = fighter.pendingChoices[0], choices = E.standardChoices(fighter, slot);
+        let selected = choices[0];
+        section.innerHTML = `<div class="level-choice-head"><span>LEVEL ${D.SLOT_UNLOCK[slot]} · ${esc(fighter.name)}</span><h3>${slot === 'special' ? 'Choose your subclass' : 'Choose your speciality'}</h3><p>${slot === 'special' ? 'Your class shapes your Special move and changes your sprite.' : `Your ${esc(fighter.subclass?.name || fighter.cls)} path shapes your Ultimate.`}</p></div>
+          <div class="level-choice-stage" style="${elc(selected.element)}"><canvas id="level-choice-arena"></canvas><div class="level-choice-fallback">${pxIcon(D.SUBCLASS_SPRITES[fighter.cls]?.[selected.element] || spriteForChar(fighter), 96)}</div><span class="level-choice-caption">${esc(selected.name)} · ${selected.element}</span></div>
+          <div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option ${choice === selected ? 'sel' : ''}" data-choice="${choice.element}" style="${elc(choice.element)}"><b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><small>${choice.element}</small></button>`).join('')}</div>
+          <p class="level-choice-desc">${esc(ELEMENTS[selected.element].desc)}</p><button class="btn primary level-choice-confirm" id="confirm-path">Choose ${esc(selected.name)}</button>`;
+        const showPreview = () => {
+          clearInterval(previewTimer); previewTimer = null;
+          section.querySelectorAll('[data-choice]').forEach(b => b.classList.toggle('sel', b.dataset.choice === selected.element));
+          section.querySelector('.level-choice-desc').textContent = ELEMENTS[selected.element].desc;
+          section.querySelector('#confirm-path').textContent = `Choose ${selected.name}`;
+          section.querySelector('.level-choice-stage').style.setProperty('--elc', ELEMENTS[selected.element].color);
+          section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${selected.element}`;
+          const sprite = slot === 'special' ? D.SUBCLASS_SPRITES[fighter.cls]?.[selected.element] || spriteForChar(fighter) : spriteForChar(fighter);
+          section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
+          const canvas = section.querySelector('#level-choice-arena');
+          if (!R.Battle3D?.supported()) return;
+          try {
+            const hero = { uid: 'level-hero', side: 'party', name: fighter.name, cls: fighter.cls, hp: 1000, maxHp: 1000, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 };
+            const foe = { uid: 'level-foe', side: 'enemy', name: 'Training Dummy', cls: 'FIGHTER', hp: 1000, maxHp: 1000, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
+            if (!preview) {
+              canvas.style.display = 'block';
+              preview = new R.Battle3D(canvas, { units: [hero, foe], events: [], anims: [], current: null, over: false }, { biome: 'outskirts', preview: true, spriteFor: u => u.side === 'party' ? sprite : 'en_Hill Bandit' });
+              const V3 = window.THREE.Vector3;
+              preview.shots.length = 0; preview.shot = null;
+              const focus = preview.units.get(hero.uid).home.clone().lerp(preview.units.get(foe.uid).home, 0.25);
+              preview.play({ name: 'orbit', dur: Infinity, startAngle: Math.PI / 2, fn: (_, elapsed) => { const angle = Math.PI / 2 + elapsed * 0.00028; return { pos: focus.clone().add(new V3(Math.cos(angle) * 7.2, 3.7, Math.sin(angle) * 7.2)), look: focus.clone().add(new V3(0, 0.85, 0)), fov: 37, pullback: 1 }; } });
+            } else preview.setUnitSprite(hero.uid, sprite);
+            const pulse = () => {
+              if (!preview || preview._dead) return;
+              const now = performance.now(), elements = selected.element === 'DRACONIC' ? [E.equippedMove(fighter, 'basic')?.element, E.equippedMove(fighter, 'special')?.element].filter(Boolean) : [selected.element];
+              preview.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 850, to: foe.uid });
+              elements.forEach((el, i) => {
+                const fx = preview.elFx(el), at = now + i * 140;
+                if (fx) {
+                  if (fx.cast) preview.fxSheet(fx.cast, { mode: 'cast', from: hero.uid, to: foe.uid, t0: at + 220 });
+                  if (fx.proj) preview.fxSheet(fx.proj, { mode: 'travel', from: hero.uid, to: foe.uid, t0: at + 380, dur: 560, size: 1.1 });
+                  preview.fxSheet(fx.ult || fx.special || fx.hit, { at: foe.uid, from: hero.uid, t0: at + 960, align: 'hit', size: 1.2 });
+                } else preview.addFx({ kind: 'burst', key: `fx_${el}`, at: foe.uid, t0: at + 960, dur: 550, size: 2 });
+              });
+            };
+            pulse(); previewTimer = setInterval(pulse, 2800);
+          } catch (error) { console.warn('Level preview unavailable', error); stopPreview(); }
+        };
+        section.querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => { selected = choices.find(choice => choice.element === b.dataset.choice); showPreview(); }));
+        section.querySelector('#confirm-path').addEventListener('click', () => {
+          const move = E.chooseStandardMove(fighter, slot, selected.element);
+          if (!move) return;
+          const thumb = m.querySelector(`[data-char-id="${fighter.id}"] .pxi`);
+          if (thumb) thumb.style.cssText = R.spriteCss(spriteForChar(fighter), 42);
+          save(); renderChoice();
+        });
+        showPreview();
+      };
+      renderChoice();
+      on('#x', 'click', () => { if (pending()) return; stopPreview(); BT = null; closeModal(); enterWorld(!wiped); }, m);
+      on('#menu2', 'click', () => { if (pending()) return; stopPreview(); BT = null; closeModal(); hub(gearGot.length ? 'gear' : scrollsFound.length ? 'moves' : levelUps.length ? 'party' : 'bag'); }, m);
     });
   }
 
@@ -2237,6 +2325,7 @@
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
     tutorial: document.querySelector('.xtutorial')?.textContent || null,
+    levelChoice: document.querySelector('#result-choice [data-choice]') ? { title: document.querySelector('.level-choice-head h3')?.textContent, options: [...document.querySelectorAll('#result-choice [data-choice]')].map(b => b.dataset.choice), selected: document.querySelector('#result-choice [data-choice].sel')?.dataset.choice || null } : null,
     battle: BT ? { turn: BT.B.turn, auto: S.settings.auto, scan: BT.inspectUid ? { fighter: E.byUid(BT.B, BT.inspectUid)?.name, term: BT.scanStack?.at(-1) || null } : null } : null,
   });
   window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };

@@ -933,3 +933,32 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xw[data-view="first"] .xstick-base { left: 80px; top: 80px; opacity: .7; }
 }
 @media (orientation: landscape) and (max-height: 560px) { .xstick-base { top: calc(100% - 80px); } }
+
+/* Level-up move path in the battle results. */
+.level-choice { background: linear-gradient(160deg, #17234d, #0c1430); border-block: 1px solid #6c78bc; }
+.level-choice-head { text-align: center; }
+.level-choice-head > span { color: #ffc865; font-size: 11px; font-weight: 900; letter-spacing: .18em; }
+.level-choice-head h3 { margin: 4px 0; color: #fff2b3; font-size: clamp(24px, 5vw, 36px); }
+.level-choice-head p { margin: 0 0 12px; color: #bfccef; }
+.level-choice-stage { height: clamp(170px, 27vh, 240px); position: relative; overflow: hidden; border: 2px solid var(--elc); border-radius: 12px; background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--elc) 30%, transparent), #101939 65%); }
+.level-choice-stage canvas { width: 100%; height: 100%; display: none; }
+.level-choice-fallback { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.level-choice-stage:has(canvas[style*="block"]) .level-choice-fallback { display: none; }
+.level-choice-caption { position: absolute; right: 8px; bottom: 8px; padding: 4px 9px; border-radius: 5px; background: #0a102ad9; color: #fff; font-size: 12px; font-weight: 800; }
+.level-choice-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+.level-choice-option { min-height: 65px; text-align: left; border-color: color-mix(in srgb, var(--elc) 45%, #6172a1); }
+.level-choice-option.sel { border-color: var(--elc); box-shadow: inset 0 0 0 2px var(--elc), 0 0 16px color-mix(in srgb, var(--elc) 35%, transparent); }
+.level-choice-option b, .level-choice-option small { display: block; }
+.level-choice-option b { color: #fff; font-size: 14px; }
+.level-choice-option small { color: #aebce2; margin-top: 4px; font-size: 11px; }
+.level-choice-desc { min-height: 2.5em; color: #c6d6f7; margin: 10px 0; }
+.level-choice-confirm { width: 100%; }
+@media (max-width: 480px) { .level-choice-option { padding: 7px 5px; } .level-choice-option b { font-size: 12px; } }
+
+/* No double-tap zoom: "manipulation" keeps taps, scrolling and panning but drops double-tap-to-zoom (and the 300 ms
+   tap delay). Areas that need raw touch (map, thumbstick, battle canvas) still set touch-action: none themselves. */
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button, a, input, select, textarea, label, canvas, [role="button"] { touch-action: manipulation; }
+/* Double-tapping on labels and HUD text selects words on iOS; only form fields stay selectable. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }

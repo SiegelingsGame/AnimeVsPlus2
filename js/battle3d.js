@@ -339,6 +339,13 @@
       party.forEach((u, i) => add(u, PARTY[i % 3]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
     }
+    setUnitSprite(uid, key) {
+      const unit = this.units.get(uid);
+      if (!unit || unit.key === key) return;
+      unit.key = key;
+      unit.spr.material.map = spriteTex(key);
+      unit.spr.material.needsUpdate = true;
+    }
 
     // ------------------------------------------------------------ sizing / input
     setInsets(ins) { this.insets = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, ins); this.applyView(); }
@@ -524,7 +531,20 @@
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
           const projStart = start + dur * 0.18;
-          const EF = this.elFx(a.element);
+          const EF = a.comboElements ? null : this.elFx(a.element);
+          if (a.comboElements) for (const [i, element] of a.comboElements.entries()) {
+            const comboFx = this.elFx(element);
+            const cue = projStart + i * 120;
+            if (comboFx) {
+              if (comboFx.cast) this.fxSheet(comboFx.cast, { mode: 'cast', from: a.actor, to: a.target, t0: cue - 40 });
+              if (comboFx.proj) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, hit - cue), size: 1.15 });
+              if (!miss && !defended) this.fxSheet((i && comboFx.special) || comboFx.hit || comboFx.ult, { at: a.target, from: a.actor, t0: hit + i * 100, align: 'hit', size: 1.2 });
+              if (comboFx.after && !miss && !defended) this.fxSheet(comboFx.after, { mode: 'status', at: a.target, t0: hit + 260 + i * 100, y: 0.7, size: 1.1 });
+            } else {
+              if (!MELEE.includes(element)) this.addFx({ kind: 'proj', key: `fx_${element}`, from: a.actor, to: a.target, t0: cue, dur: hit - cue, size: 1.2 });
+              if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${element}`, at: a.target, t0: hit + i * 100, dur: 550, size: 2 });
+            }
+          }
           if (EF) {
             const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
             if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: projStart - 40 });
@@ -535,7 +555,7 @@
             if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: 'hit' });
             if (defended === 'barrier') T.barrierHit = hit;
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
-          } else {
+          } else if (!a.comboElements) {
             if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
             if (a.element === 'GUN') this.addFx({ kind: 'burst', key: 'muzzle_GUN', at: a.actor, t0: projStart, dur: 210, size: 0.95 });
             if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
