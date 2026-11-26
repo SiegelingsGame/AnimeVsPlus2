@@ -360,6 +360,80 @@
     const spriteLabel = k => k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite']];
+    const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
+    function openTextEntry(field, renderPage) {
+      if (document.querySelector('.text-entry-overlay')) return;
+      const kind = field.id;
+      const title = { nm: 'Name your fighter', q: `Find a ${st.uf} fighter`, 'universe-query': 'Find a universe', 'sprite-query': 'Find a sprite' }[kind];
+      if (!title) return;
+      const startHeight = window.visualViewport?.height || window.innerHeight;
+      const scrollY = window.scrollY;
+      const oldBody = { position: document.body.style.position, top: document.body.style.top, width: document.body.style.width };
+      document.body.classList.add('text-entry-open');
+      document.body.style.setProperty('--text-entry-stage-height', `${window.innerHeight}px`);
+      document.body.style.position = 'fixed'; document.body.style.top = `-${scrollY}px`; document.body.style.width = '100%';
+      const overlay = document.createElement('div'); overlay.className = 'text-entry-overlay'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', title);
+      overlay.innerHTML = `<div class="text-entry-panel"><header class="text-entry-head"><div><small>CHARACTER STUDIO</small><h2>${esc(title)}</h2></div><button type="button" class="text-entry-close" aria-label="Cancel text entry">✕</button></header><div class="text-entry-field"><input id="text-entry-input" type="${kind === 'nm' ? 'text' : 'search'}" autocomplete="off" autocapitalize="${kind === 'nm' ? 'words' : 'off'}" enterkeyhint="done" ${kind === 'nm' ? 'maxlength="24"' : ''} placeholder="${esc(field.placeholder)}" value="${esc(field.value)}" aria-label="${esc(title)}"><button type="button" class="text-entry-clear" aria-label="Clear text">Clear</button></div><div class="text-entry-summary" aria-live="polite"></div><div class="text-entry-results"></div><footer class="text-entry-actions"><button type="button" class="btn ghost" data-text-cancel>Cancel</button><button type="button" class="btn primary" data-text-done>${kind === 'nm' ? 'Save name' : 'Use search'} →</button></footer></div>`;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector('#text-entry-input'), results = overlay.querySelector('.text-entry-results'), summary = overlay.querySelector('.text-entry-summary');
+      let matches = [], closing = false;
+      const place = () => { const v = window.visualViewport; overlay.style.top = `${v?.offsetTop || 0}px`; overlay.style.left = `${v?.offsetLeft || 0}px`; overlay.style.width = `${v?.width || window.innerWidth}px`; overlay.style.height = `${v?.height || window.innerHeight}px`; };
+      const choices = query => {
+        const q = query.trim().toLowerCase();
+        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 34) })) }; }
+        if (kind === 'universe-query') { const found = presetUnis.filter(u => !q || u.toLowerCase().includes(q)); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, label: u, detail: `${presets.filter(c => c.u === u).length} fighters`, icon: '✴️' })) }; }
+        if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 34) })) }; }
+        return { total: 0, items: [] };
+      };
+      const update = () => {
+        const value = input.value;
+        overlay.querySelector('.text-entry-clear').hidden = !value;
+        if (kind === 'nm') { summary.textContent = `${value.length} / 24 characters`; results.innerHTML = `<div class="text-entry-name-preview">${pxIcon(st.sprite, 48)}<span><small>YOUR FIGHTER</small><strong>${esc(value.trim() || 'Your fighter')}</strong></span></div>`; return; }
+        const found = choices(value); matches = found.items;
+        summary.textContent = `${found.total} ${kind === 'q' ? 'fighters' : kind === 'universe-query' ? 'universes' : 'sprites'} found · tap one to select`;
+        results.innerHTML = matches.length ? matches.map((item, i) => `<button type="button" class="text-entry-result" data-text-pick="${i}"><span class="text-entry-result-icon">${item.icon}</span><span class="text-entry-result-copy"><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span><span class="text-entry-result-arrow">›</span></button>`).join('') : '<p class="text-entry-empty">No matches. Try a shorter search.</p>';
+      };
+      const finish = (commit, picked) => {
+        if (closing) return; closing = true; input.blur();
+        const complete = () => {
+          window.visualViewport?.removeEventListener('resize', onViewport); window.visualViewport?.removeEventListener('resize', place); window.visualViewport?.removeEventListener('scroll', place); window.removeEventListener('resize', place); clearTimeout(fallback);
+          overlay.remove(); document.body.classList.remove('text-entry-open'); document.body.style.removeProperty('--text-entry-stage-height');
+          document.body.style.position = oldBody.position; document.body.style.top = oldBody.top; document.body.style.width = oldBody.width;
+          window.scrollTo(0, scrollY);
+          if (!commit) return;
+          const value = input.value;
+          if (kind === 'nm') st.name = value;
+          else if (kind === 'q') { st.q = value; if (picked) st.card = presets.find(c => c.u === st.uf && c.n === picked) || st.card; }
+          else if (kind === 'universe-query') { st.uq = value; if (picked) { st.uf = picked; st.card = presets.find(c => c.u === picked); st.q = ''; st.presetStage = 'fighter'; } }
+          else if (kind === 'sprite-query') { st.spriteQuery = value; if (picked) st.sprite = picked; }
+          renderPage();
+        };
+        let done = false;
+        const once = () => { if (done) return; done = true; complete(); };
+        const onViewport = () => { place(); if ((window.visualViewport?.height || window.innerHeight) >= startHeight - 40) once(); };
+        window.visualViewport?.addEventListener('resize', onViewport);
+        const fallback = setTimeout(once, 450);
+        onViewport();
+      };
+      overlay.querySelector('.text-entry-close').addEventListener('click', () => finish(false));
+      overlay.querySelector('[data-text-cancel]').addEventListener('click', () => finish(false));
+      overlay.querySelector('[data-text-done]').addEventListener('click', () => finish(true));
+      overlay.querySelector('.text-entry-clear').addEventListener('click', () => { input.value = ''; update(); input.focus({ preventScroll: true }); });
+      results.addEventListener('click', e => { const button = e.target.closest('[data-text-pick]'); if (button) finish(true, matches[+button.dataset.textPick]?.key); });
+      input.addEventListener('input', update);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+      window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place); window.addEventListener('resize', place);
+      place(); update(); input.focus({ preventScroll: true }); input.select();
+    }
+    function bindMobileTextFields(renderPage) {
+      if (!mobileTextEntry()) return;
+      for (const field of $app.querySelectorAll('#nm, #q, #universe-query, #sprite-query')) {
+        field.readOnly = true; field.setAttribute('aria-haspopup', 'dialog');
+        field.addEventListener('pointerdown', e => e.preventDefault());
+        field.addEventListener('click', e => { e.preventDefault(); openTextEntry(field, renderPage); });
+        field.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTextEntry(field, renderPage); } });
+      }
+    }
     const classPreview = { FIGHTER: 'Parry Counter', MAGE: 'Elemental Surge', RANGER: 'Barrier Defense', TANK: 'Shield Defense', HEALER: 'Stored Damage → Healing Focus', ASSASSIN: 'Sneak Attack', SWORDSMAN: 'Resolve → Critical Strike', MONSTROSITY: 'Resolve → Double Strike', SUMMONER: 'Summon Attack', TACTICIAN: 'Strategy Points → Protections' };
     function studioOptions() {
       if (st.step === 'cls') return Object.keys(CLASSES);
@@ -568,6 +642,7 @@
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; renderCustom(); });
       const sq = document.getElementById('sprite-query');
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; renderCustom(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+      bindMobileTextFields(renderCustom);
     }
     function cardPanel(c) {
       const T = traitOf(c.u);
@@ -698,6 +773,7 @@
         on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; renderPremade(); });
         const uq = document.getElementById('universe-query');
         uq.addEventListener('input', () => { st.uq = uq.value; renderPremade(); const next = document.getElementById('universe-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+        bindMobileTextFields(renderPremade);
         return;
       }
       const list = premadeRoster();
@@ -722,6 +798,7 @@
       }
       on('#premade-more', 'click', () => { modal(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="close-premade-detail">Close</button></div>`); on('#close-premade-detail', 'click', closeModal); });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+      bindMobileTextFields(renderPremade);
       on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(); });
       on('#go', 'click', () => begin(false)); on('#tutorial', 'click', () => begin(true));
     }
@@ -775,6 +852,7 @@
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; render(); });
       const sq = document.getElementById('sprite-query');
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; render(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+      bindMobileTextFields(render);
       const sel = $app.querySelector('.cardlist .sel, .chips .sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
       on('[data-uni]', 'click', b => { st.universe = b.dataset.uni; render(); });
       on('[data-cls]', 'click', b => { if (st.sprite === 'cls_' + st.cls) st.sprite = 'cls_' + b.dataset.cls; st.cls = b.dataset.cls; render(); });

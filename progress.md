@@ -181,3 +181,6 @@ Verification: PixelForge bake coverage and self-test, Draconic/move-tree/class-t
 Latest request (2026-11-26): Start impact animation after a projectile reaches its target.
 Implementation: Ranged PixelForge hit, crit, and protection sheets now start at projectile arrival instead of aligning their peak frame there. Combined attacks stagger each projectile's arrival to match its own impact in 3D and the 2D fallback.
 Verification: Browser timing checks cover gun, electric, wind, poison, and combined electric/wind projectiles; Draconic and syntax checks pass.
+Latest request (2026-11-26): Keep mobile character creation steady when the keyboard opens, with an overlay for entering and reviewing text.
+Implementation: Mobile name, fighter, universe, and sprite fields open a fixed text overlay. The studio is locked at its original height; the overlay follows the visual viewport above the keyboard, shows live matches or a name preview, and applies one selection when dismissed. Cancel preserves the prior value.
+Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprite, and a custom name; a simulated 844→540 px keyboard resize kept the studio at 844 px while the overlay fit 540 px. No page errors; desktop input path remains unchanged.
