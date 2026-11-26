@@ -27,7 +27,9 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html manifest.webmanifest favicon.svg favicon.ico favicon-32.png css js assets _site/
+          cp -r index.html manifest.webmanifest favicon.svg favicon.ico favicon-32.png css js assets pixelforge _site/
+          # the game loads pixelforge/core.js for cutscenes; its Node build tools are not needed
+          rm -f _site/pixelforge/cli.js _site/pixelforge/test.js _site/pixelforge/sync.sh
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
         with:

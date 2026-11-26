@@ -4,7 +4,8 @@
  * tools/build_pfx.js into assets/pfx/*.png + js/pfx_data.js. Edit a spec here, or design it in
  * pixelforge/index.html and paste the exported spec back in.
  *
- * Ids: pf/<element>-hit|ult|proj|special|cast, pf/enh-<enhancer>, pf/trait-<slug>.
+ * Ids: pf/<element>-hit|ult|proj|special|cast, pf/enh-<enhancer>, pf/trait-<slug>, pf/ev-<event>,
+ * pf/st-<status loop>, pf/af-<after-effect>, pf/gun-cast[-ult].
  * Canvas conventions (world scale is FX.scale = 0.048 units per pixel, a fighter is ~36 px tall):
  *   hit 64x64, pivot centre (chest); ground effects pivot at their base and set ground: true;
  *   projectiles point right with the pivot on the head, and loop; ultimates/traits are 80-112 px.
@@ -218,6 +219,41 @@ T['Jujutsu Kaisen'] = TR(525, [{ type: 'circle', x: 32, y: 56, radius: ft(0, 30,
 T['That Time I Got Reincarnated as a Slime'] = TR(526, [{ type: 'cloud', x: 32, y: 78, count: 6, radius: k([[0, 2], [0.3, 12], [0.8, 12], [1, 2]], 'outBack'), spread: 6, rise: 0, squash: 0.7, dissolve: 0.05, bright: 1, ramp: R.WATER }, icon(R.ICE, 'gem', { y: 44, scale: 2, rise: ft(0, -10), start: 0.2 }), ups(R.ICE, 'up', { x: 32, y: 66, start: 0.35 })]);
 T['Full Metal Alchemist'] = TR(527, [sigil(R.GOLD, { y: 88, radius: ft(0, 28, 'outBack', 0, 0.25), star: 6, starStep: 2, rings: 2 }), { type: 'bolt', start: 0.25, x0: 6, y0: 86, x1: 30, y1: 50, depth: 4, jag: 0.7, branches: 2, width: 1, regen: 2, ramp: R.ENERGY }, { type: 'bolt', start: 0.35, x0: 58, y0: 86, x1: 36, y1: 48, depth: 4, jag: 0.7, branches: 2, width: 1, regen: 2, ramp: R.ENERGY }]);
 T['Crown Rift Awakening'] = TR(528, [aura(R.BLOOD, { y: 88, width: 18 }), burst(R.BLOOD, 32, 48, 8, 30, 3), icon(R.GOLD, 'crown', { y: 30, scale: 2, rise: ft(6, 0, 'outBack'), start: 0.2 }), base(R.BLOOD)]);
+
+// ── Battle events (crit, guards, focus/resolve/blitz, summon, KO) ─────────
+const EV = (seed, layers, o) => clip(64, 64, 14, 14, seed, layers, o);
+S['pf/ev-crit'] = EV(601, [burst(R.GOLD, 32, 32, 8, 26, 4), ring(R.WHITE, 32, 32, 1, 22, 1, { end: 0.6, thickness: ft(1.5, 0.3) }), icon(R.GOLD, 'star', { scale: 2, rise: ft(0, -10), pop: 0.1, fade: 0.6 }), sparks(R.FIRE, 32, 32, 16, 90)]);
+S['pf/ev-block'] = EV(602, [icon(R.METAL, 'shield', { scale: 3, rise: 0, pop: 0.1, fade: 0.55 }), burst(R.WHITE, 32, 30, 6, 16, 2, { end: 0.6 }), sparks(R.GOLD, 32, 30, 10, 60, { angle: -90, spread: 200 })]);
+S['pf/ev-barrier'] = EV(603, [ring(R.ICE, 32, 32, 18, 24, 1, { thickness: ft(4, 0.5), breakup: 0.4 }), { type: 'circle', x: 32, y: 32, radius: 20, rings: 1, runes: 6, star: 6, starStep: 1, squash: 1, spin: 0, ramp: R.ICE, bright: k([[0, 1], [0.5, 1], [1, 0]]) }, sparks(R.WHITE, 32, 32, 12, 50)]);
+S['pf/ev-shield'] = EV(604, [icon(R.GOLD, 'shield', { scale: 3, rise: 0, pop: 0.1, fade: 0.6 }), ring(R.GOLD, 32, 32, 4, 24, 1, { end: 0.6 }), { type: 'shards', x: 32, y: 32, count: 8, speed: 60, size: 1.6, shape: 'diamond', gravity: 60, ramp: R.GOLD }]);
+S['pf/ev-parry'] = EV(605, [slash(R.PSYCHIC, { radius: 22, arc: 200, thickness: 9, angle: -120, squash: 0.8, tilt: 0 }), slash(R.WHITE, { start: 0.1, radius: 16, arc: 160, thickness: 5, angle: 60, flip: 'ccw', squash: 0.8, tilt: 0 }), burst(R.PSYCHIC, 32, 32, 6, 18, 2.5, { start: 0.15 }), sparks(R.WHITE, 32, 32, 16, 90, { start: 0.15 })]);
+S['pf/ev-heal'] = clip(48, 64, 16, 12, 606, [ring(R.HEAL, 24, 58, 4, 16, 0.3, { end: 0.7 }), { type: 'particles', x: 24, y: 56, count: 26, spawn: 0.7, life: 0.5, angle: -90, spread: 20, speed: 60, size: 1.6, sizeEnd: 0.4, shape: 'spark', ramp: R.HEAL, areaX: 10 }, icon(R.HEAL, 'plus', { x: 24, y: 40, scale: 2, rise: ft(0, -14) })], { pivot: [24, 58], ground: true });
+S['pf/ev-buff'] = clip(48, 64, 14, 12, 607, [ups(R.HEAL, 'up', { x: 24, y: 52, scale: 2, spacing: 12 }), ring(R.HEAL, 24, 58, 4, 16, 0.3)], { pivot: [24, 58], ground: true });
+S['pf/ev-debuff'] = clip(48, 64, 14, 12, 608, [ups(R.BLOOD, 'down', { x: 24, y: 28, rise: ft(0, 18), scale: 2, spacing: 12 }), puff(R.DARK, { x: 24, y: 50, count: 6, radius: ft(2, 6), spread: ft(2, 10), squash: 0.5 })], { pivot: [24, 58], ground: true });
+S['pf/ev-focus'] = clip(48, 80, 16, 14, 609, [pillar(R.ENERGY, { x: 24, y: 74, width: 7, height: k([[0, 0], [0.25, 70], [0.75, 70], [1, 0]]) }), { type: 'particles', x: 24, y: 40, count: 26, spawn: 0.7, life: 0.4, speed: -60, drag: 0, areaX: 22, areaY: 26, size: 1, shape: 'streak', ramp: R.ENERGY }, ring(R.ENERGY, 24, 74, 2, 18, 0.3)], { pivot: [24, 74], ground: true });
+S['pf/ev-resolve'] = clip(64, 96, 18, 14, 610, [aura(R.GOLD, { y: 90, width: 18, height: k([[0, 0], [0.2, 80], [0.8, 84], [1, 0]]), taper: 0.4 }), burst(R.GOLD, 32, 50, 10, 30, 3), ring(R.GOLD, 32, 90, 4, 30, 0.3)], { pivot: [32, 90], ground: true });
+S['pf/ev-blitz'] = EV(611, [burst(R.RECKLESS, 32, 32, 12, 26, 4), { type: 'speedlines', x: 32, y: 32, count: 24, inner: 10, length: 10, width: 1, ramp: R.WHITE }, icon(R.RECKLESS, 'bolt', { scale: 3, rise: 0, pop: 0.1, fade: 0.6 })]);
+S['pf/ev-summon'] = clip(80, 96, 20, 14, 612, [sigil(R.ARCANE, { x: 40, y: 88, radius: ft(0, 30, 'outBack', 0, 0.25), rings: 3, runes: 20, star: 6 }), pillar(R.ARCANE, { x: 40, y: 88, width: 12, height: k([[0, 0], [0.3, 92], [0.7, 92], [1, 0]]), start: 0.15 }), { type: 'particles', start: 0.2, x: 40, y: 84, count: 30, spawn: 0.7, life: 0.5, angle: -90, spread: 20, speed: 90, size: 1, shape: 'square', ramp: R.WHITE, areaX: 14 }], { pivot: [40, 88], ground: true });
+S['pf/ev-ko'] = clip(48, 80, 18, 12, 613, [icon(R.DEATH, 'skull', { x: 24, y: 56, scale: 2, rise: ft(0, -36, 'outQuad'), fade: 0.6, bob: 1 }), { type: 'particles', x: 24, y: 70, count: 18, spawn: 0.6, life: 0.6, angle: -90, spread: 30, speed: 50, size: 1.4, ramp: R.WHITE, areaX: 8 }, puff(R.SMOKE, { x: 24, y: 72, count: 6, squash: 0.4, spread: ft(2, 12), radius: ft(2, 5) })], { pivot: [24, 74], ground: true });
+
+// ── Status loops (follow a fighter while the condition lasts) ─────────────
+const ST = (seed, layers, o) => clip(32, 32, 8, 10, seed, layers, Object.assign({ loop: true, pivot: [16, 16] }, o));
+S['pf/st-burn'] = ST(701, [{ type: 'flame', x: 16, y: 30, width: 6, height: 22, ramp: R.FIRE }]);
+S['pf/st-poison'] = ST(702, [{ type: 'particles', x: 16, y: 28, count: 8, spawn: 1, life: 0.9, angle: -90, spread: 20, speed: 24, size: 1.4, sizeEnd: 2, ramp: R.POISON, areaX: 6, hard: 1 }]);
+S['pf/st-frozen'] = ST(703, [{ type: 'shards', x: 16, y: 18, count: 6, speed: 0, size: 4, spin: 0.5, shape: 'diamond', gravity: 0, life: 1, ramp: R.ICE }, { type: 'particles', x: 16, y: 16, count: 6, spawn: 1, life: 0.6, speed: 6, size: 0.8, shape: 'square', ramp: R.WHITE, areaX: 10, areaY: 10 }]);
+S['pf/st-stunned'] = ST(704, [{ type: 'circle', x: 16, y: 16, radius: 12, rings: 1, runes: 0, star: 0, squash: 0.35, spin: 0, ramp: R.GOLD, gain: 0.5 }, icon(R.GOLD, 'star', { x: { keys: [[0, 16], [0.25, 27], [0.5, 16], [0.75, 5], [1, 16]] }, y: { keys: [[0, 20], [0.25, 16], [0.5, 12], [0.75, 16], [1, 20]] }, scale: 1, rise: 0, pop: 0, fade: 1 })], { pivot: [16, 18] });
+S['pf/st-rest'] = ST(705, [icon(R.SLEEP, 'z', { x: 12, y: 24, count: 2, spacing: 8, stagger: 0.3, scale: 1, rise: ft(0, -14), arc: -10 })]);
+S['pf/st-pinned'] = ST(706, [{ type: 'ring', x: 16, y: 26, radius: 10, thickness: 1, squash: 0.35, breakup: 0.3, ramp: R.GRAVITY }, icon(R.GRAVITY, 'down', { x: 16, y: 10, scale: 1, rise: { keys: [[0, 0], [0.5, 6], [1, 0]] }, pop: 0, fade: 1 })]);
+S['pf/st-feared'] = ST(707, [icon(R.DARK, 'skull', { x: 16, scale: 1, y: 16, rise: 0, pop: 0, fade: 1, bob: 1 }), { type: 'particles', x: 16, y: 20, count: 6, spawn: 1, life: 0.7, angle: 90, spread: 40, speed: 12, size: 1, ramp: R.DARK }]);
+S['pf/st-enraged'] = ST(708, [{ type: 'flame', x: 16, y: 30, width: 8, height: 20, ramp: R.BLOOD, turbulence: 1.2 }, icon(R.FIRE, 'up', { x: 16, y: 8, scale: 1, rise: { keys: [[0, 2], [0.5, -2], [1, 2]] }, pop: 0, fade: 1 })]);
+S['pf/st-blitzed'] = ST(709, [{ type: 'particles', x: 16, y: 16, count: 10, spawn: 1, life: 0.4, angle: 180, spread: 20, speed: 60, drag: 0, size: 1, shape: 'streak', ramp: R.RECKLESS, areaY: 10 }, icon(R.RECKLESS, 'bolt', { x: 16, scale: 1, rise: 0, pop: 0, fade: 1 })]);
+// after-effects that play once on a target right after certain elements hit
+S['pf/af-confused'] = clip(32, 24, 12, 12, 711, [{ type: 'circle', x: 16, y: 12, radius: 11, rings: 1, runes: 0, star: 0, squash: 0.35, ramp: R.PSYCHIC, gain: 0.6 }, icon(R.PSYCHIC, 'spiral', { x: 16, y: 12, scale: 1, rise: 0, pop: 0.2, fade: 0.7 })], { pivot: [16, 12] });
+S['pf/af-slowed'] = clip(32, 24, 12, 12, 712, [icon(R.TIME, 'hourglass', { x: 16, y: 12, scale: 1, rise: ft(0, -4), fade: 0.7 }), { type: 'particles', x: 16, y: 14, count: 8, spawn: 0.6, life: 0.6, angle: 90, spread: 30, speed: 10, size: 1, ramp: R.TIME, areaX: 8 }], { pivot: [16, 12] });
+S['pf/af-bleeding'] = clip(32, 32, 12, 12, 713, [icon(R.BLOOD, 'drop', { x: 16, count: 2, spacing: 10, stagger: 0.2, y: 12, scale: 1, rise: ft(0, 12, 'inQuad') }), { type: 'particles', x: 16, y: 14, count: 10, spawn: 0.5, life: 0.6, angle: 90, spread: 40, speed: 10, gravity: 80, size: 1.2, ramp: R.BLOOD, hard: 1 }], { pivot: [16, 12] });
+// GUN muzzle flashes (cast mode: drawn at the shooter, aimed at the target, pointing right)
+S['pf/gun-cast'] = clip(32, 24, 6, 16, 721, [{ type: 'rays', x: 4, y: 12, count: 3, length: k([[0, 4], [0.3, 16], [1, 6]]), inner: 0, width: 3, variance: 0.2, rotate: -20, ramp: R.GOLD, squash: 1 }, sparks(R.FIRE, 6, 12, 6, 60, { angle: 0, spread: 50 })], { pivot: [4, 12] });
+S['pf/gun-cast-ult'] = clip(40, 24, 10, 16, 722, [0, 1, 2].map(i => ({ type: 'rays', start: i * 0.25, end: Math.min(1, i * 0.25 + 0.4), x: 4, y: 12, count: 3, length: k([[0, 4], [0.3, 18], [1, 6]]), inner: 0, width: 3, variance: 0.3, rotate: -20, ramp: R.GOLD })).concat([sparks(R.FIRE, 6, 12, 14, 70, { angle: 0, spread: 60, spawn: 0.8 })]), { pivot: [4, 12] });
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const TRAIT_IDS = {};

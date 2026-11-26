@@ -95,7 +95,7 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
@@ -269,6 +269,7 @@
           <section class="panel setting-card"><h2>Battle pace</h2><p>Control the speed of animations and turn timing.</p><div class="seg">${choices('speed', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}</div></section>
           <section class="panel setting-card"><h2>Sound</h2><p>Music and effects can be adjusted independently.</p><div class="seg">${choices('sound', [['all', 'Music + sound'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}</div></section>
           <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
+          <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
@@ -501,24 +502,34 @@
             if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike('ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
             if (key === 'MAGE') pulse(hero.uid, ELEMENTS[st.element].color);
             strike(key === 'ASSASSIN' ? 'DARK' : st.element);
-          } else if (st.step === 'el') strike(key);
+          } else if (st.step === 'el') {
+            // Show the element's full kit: basic hit, special, then the ultimate effect.
+            const moves = D.MOVE_NAMES[key] || [];
+            previewStrike(scene, key, hero.uid, foe.uid, now, {});
+            caption(`Basic · ${moves[0]?.[0] || key + ' Strike'}`);
+            later(1700, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { special: true }); caption(`Special · ${moves[1]?.[0] || info.name}`); });
+            later(3400, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { ultimate: true }); caption(`Ultimate · ${moves[2]?.[0] || key + ' Ultimate'}`); });
+          }
           else if (st.step === 'enh') {
             scene.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: target });
             previewEnhancer(scene, key, hero.uid, target, now);
             if (target === hero.uid) { ring(hero.uid, info.color); if (['HLT', 'CREATION'].includes(key)) scene.pops.push({ uid: hero.uid, text: '+HP', color: '#6cf0a5', big: false, n: 0, t0: now + 650, dur: 1100 }); }
             else { scene.motion.set(foe.uid, { kind: 'hit', t0: now + 1150, dur: 390 }); ring(foe.uid, info.color, 550); }
           } else if (st.step === 'uni') {
-            pulse(hero.uid, info.color);
-            const trait = traitOf(key);
+            const trait = traitOf(key), traitFx = scene.traitFx({ universe: key });
+            // The universe's own PixelForge trait animation; the generic pulse is only a fallback.
+            if (traitFx) { ring(hero.uid, info.color); scene.fxSheet(traitFx, { at: hero.uid, t0: now + 200 }); caption(info.name); }
+            else pulse(hero.uid, info.color);
             if (key === 'Naruto' || trait?.substitute) scene.motion.set(hero.uid, { kind: 'dodge', t0: now + 470, dur: 900 });
-            else if (trait?.block && !trait?.resolve) { scene.motion.set(hero.uid, { kind: 'guard', t0: now + 400, dur: 850 }); scene.fxSheet(scene.evFx('block'), { at: hero.uid, t0: now + 450 }); }
+            else if (trait?.block && !trait?.resolve) { scene.motion.set(hero.uid, { kind: 'guard', t0: now + 400, dur: 850 }); if (!traitFx) scene.fxSheet(scene.evFx('block'), { at: hero.uid, t0: now + 450 }); }
+            else if (traitFx) scene.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: hero.uid });
             else if (trait?.focus && !trait?.resolve) scene.fxSheet(scene.evFx('focus'), { at: hero.uid, t0: now + 480 });
             else if (trait?.resolve) scene.fxSheet(scene.evFx('resolve'), { at: hero.uid, t0: now + 740 });
             else strike(st.element);
           } else strike(st.element);
         };
         action();
-        const timer = setInterval(action, st.step === 'cls' ? 5500 : 4300);
+        const timer = setInterval(action, st.step === 'cls' ? 5500 : st.step === 'el' ? 5600 : 4300);
         setView({ destroy() { clearInterval(timer); for (const pending of delayed) clearTimeout(pending); scene.destroy(); scene.renderer.forceContextLoss?.(); } });
       } catch (e) { console.warn('Studio battle preview unavailable', e); canvas.parentElement.classList.add('studio-preview-fallback'); canvas.parentElement.insertAdjacentHTML('beforeend', pxIcon(st.sprite, 128)); }
     }
@@ -667,7 +678,7 @@
             else strike(E.cardElement(c), now);
             return;
           }
-          scene.fxSheet(scene.evFx(traitOf(c.u)?.resolve ? 'resolve' : traitOf(c.u)?.block ? 'block' : 'focus'), { at: hero.uid, t0: now + 240 });
+          scene.fxSheet(scene.traitFx({ universe: c.u }) || scene.evFx(traitOf(c.u)?.resolve ? 'resolve' : traitOf(c.u)?.block ? 'block' : 'focus'), { at: hero.uid, t0: now + 240 });
           if (c.u === 'Naruto' || traitOf(c.u)?.substitute) scene.motion.set(hero.uid, { kind: 'dodge', t0: now + 470, dur: 800 });
           else if (traitOf(c.u)?.block) { scene.motion.set(hero.uid, { kind: 'guard', t0: now + 450, dur: 800 }); hero.shield = 350; }
           else if (traitOf(c.u)?.resolve) hero.resolved = true;
@@ -1630,6 +1641,31 @@
   //  Battle screen
   // ------------------------------------------------------------------
   let BT = null; // { B, spec, enc, pending, waiting, timer }
+  // ---- Battle cutscenes: specs from js/cutscene_data.js, played by js/cutscene.js ----
+  const CUT = window.AVCutscenes, CUTP = window.AVCutscenePlayer;
+  const cutsceneMode = () => (S && S.settings.cutscenes) || 'all';
+  function playCutscene(spec, label, then) {
+    if (cutsceneMode() === 'off' || !CUT || !CUTP) return then();
+    CUTP.play(spec, { speed: S.settings.speed, label, onDone: then });
+  }
+  // Runs `then` (the real action) after an Ultimate or Summon cut-in, or straight away otherwise.
+  function actionCutscene(u, action, then) {
+    if (!BT || !u || cutsceneMode() === 'off' || !CUT) return then();
+    const entry = E.actionList(BT.B, u).find(a => a.action === action);
+    if (!entry || !entry.enabled) return then();
+    if (action === 'ultimate' && u.moves.ultimate) {
+      BT.cutSeen = BT.cutSeen || {};
+      if (cutsceneMode() === 'first' && BT.cutSeen[u.uid]) return then();
+      BT.cutSeen[u.uid] = true;
+      const m = u.moves.ultimate;
+      return playCutscene(CUT.ultimate({ name: m.name, color: (ELEMENTS[m.element] || {}).color, sprite: spriteForUnit(u), side: u.side, fighter: u.name }), `${u.name}: ${m.name}`, then);
+    }
+    if (action === 'summon' && u.summon) {
+      return playCutscene(CUT.summon({ name: u.summon.name, color: (ELEMENTS[u.summon.type] || {}).color || '#6c4cff', sprite: spriteForUnit({ name: u.summon.name, cls: 'SUMMONER' }) }), `Summon: ${u.summon.name}`, then);
+    }
+    then();
+  }
+
   function startBattle(spec, enc) {
     const units = partyChars().map(c => { const u = E.makeUnit(c, 'party'); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
@@ -1641,7 +1677,7 @@
     AU.sfx('encounter');
     const battle = BT, entry = document.querySelector('.battle-entry');
     const ready = () => {
-      if (BT !== battle || !battle.entering) return;
+      if (BT !== battle || !battle.entering || battle.held) return;
       clearTimeout(battle.timer);
       battle.entering = false;
       entry.remove();
@@ -1651,6 +1687,12 @@
     };
     entry.addEventListener('animationend', e => { if (!e.pseudoElement && e.target === entry) ready(); });
     battle.timer = setTimeout(ready, 1500);
+    if (enc.boss && cutsceneMode() !== 'off') {
+      const boss = B.units.find(x => x.side === 'enemy' && x.isBoss) || B.units.find(x => x.side === 'enemy');
+      const el = boss && boss.moves && (boss.moves.ultimate || boss.moves.basic);
+      battle.held = true;
+      playCutscene(CUT.bossIntro({ name: boss ? boss.name : enc.title, title: enc.title !== (boss && boss.name) ? enc.title : '', color: (ELEMENTS[(el && el.element) || boss?.element] || {}).color || '#7832b4', sprite: boss ? spriteForUnit(boss) : 'cls_FIGHTER' }), 'Boss battle', () => { battle.held = false; ready(); });
+    }
   }
 
   const delay = ms => ms / (S.settings.speed || 1);
@@ -1668,13 +1710,16 @@
       BT.waiting = false;
       BT.timer = setTimeout(() => {
         if (!BT || BT.ended) return;
-        const c = E.aiChoose(B, u);
-        const res = E.act(B, u, c.action, c.target);
-        if (!res.ok) E.act(B, u, 'block');
-        renderBattle();
-        // Summons are free actions: the same fighter acts again.
-        if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, actionDelay(800)); return; }
-        BT.timer = setTimeout(loop, actionDelay(1000));
+        const c = E.aiChoose(B, u), battle = BT;
+        actionCutscene(u, c.action, () => {
+          if (BT !== battle || BT.ended) return;
+          const res = E.act(B, u, c.action, c.target);
+          if (!res.ok) E.act(B, u, 'block');
+          renderBattle();
+          // Summons are free actions: the same fighter acts again.
+          if (res.ok && res.keepTurn) { BT.timer = setTimeout(() => { if (BT && !BT.ended) aiAgain(u); }, actionDelay(800)); return; }
+          BT.timer = setTimeout(loop, actionDelay(1000));
+        });
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
       BT.waiting = true; BT.pending = null;
@@ -1688,9 +1733,13 @@
     if (u.side === 'party' && !S.settings.auto) { BT.waiting = true; BT.pending = null; return renderBattle(); }
     let c = E.aiChoose(B, u);
     if (c.action === 'summon') c = { action: 'basic', target: (E.foesOf(B, u)[0] || {}).uid };
-    if (!E.act(B, u, c.action, c.target).ok) E.act(B, u, 'block');
-    renderBattle();
-    BT.timer = setTimeout(loop, actionDelay(1000));
+    const battle = BT;
+    actionCutscene(u, c.action, () => {
+      if (BT !== battle || BT.ended) return;
+      if (!E.act(B, u, c.action, c.target).ok) E.act(B, u, 'block');
+      renderBattle();
+      BT.timer = setTimeout(loop, actionDelay(1000));
+    });
   }
   function chooseAction(action) {
     const B = BT.B; const u = E.byUid(B, B.current);
@@ -1706,6 +1755,12 @@
     doAct(action, null);
   }
   function doAct(action, target) {
+    const B = BT.B; const u = E.byUid(B, B.current), battle = BT;
+    if (BT.cutting) return;
+    BT.cutting = true;
+    actionCutscene(u, action, () => { if (BT === battle) { BT.cutting = false; resolveAct(action, target); } });
+  }
+  function resolveAct(action, target) {
     const B = BT.B; const u = E.byUid(B, B.current);
     const res = E.act(B, u, action, target);
     if (!res.ok) return toast(res.msg);
@@ -2099,6 +2154,11 @@
   }
   function endBattle() {
     if (!BT || BT.ended) return;
+    if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
+      BT.victoryShown = true;
+      const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
+    }
     BT.ended = true; clearTimeout(BT.timer);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';

@@ -20,7 +20,7 @@ Progress saves automatically in your browser (localStorage).
 
 The installable web app is named **AnimeVs Adventure**. Its female adventurer app icon artwork is in `assets/animevs-logo.png`, the wide title-screen logo is in `assets/animevs-title-logo.png`, and the earlier heroine artwork is preserved in `assets/animevs-heroine.png`. Browser and home-screen icon sizes are in `assets/animevs-icon-*.png`; the tab favicon is in `favicon.svg`, `favicon-32.png`, and `favicon.ico`. Install settings are in `manifest.webmanifest`.
 
-**Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Deploy `index.html`, `manifest.webmanifest`, `favicon.svg`, `favicon-32.png`, `favicon.ico`, `css/`, `js/` and `assets/`.
+**Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Deploy `index.html`, `manifest.webmanifest`, `favicon.svg`, `favicon-32.png`, `favicon.ico`, `css/`, `js/`, `assets/` and `pixelforge/` (the game loads `pixelforge/core.js` to render cutscenes; `fxlab.html` is optional).
 
 ## 3D exploration (HD-2D)
 
@@ -95,7 +95,15 @@ Protection auras on fighters come from `js/defense_fx.js`, and the 2D view uses 
 
 They nest when several are active. The barrier is the inner shell. The shield sits just outside it, or hugs the fighter when there's no barrier. Parry blades orbit outside both and flatten into a ring around a bubble. The siphon sigil is the widest ground ring, and with a barrier its motes stop at the bubble and tint it rose. All layers pulse on one clock and ease into place when one appears or breaks.
 
-Element hits/ultimates/projectiles, every enhancer and every universe trait use **PixelForge** sheets: the specs live in `tools/pfx_specs.js`, and `node tools/build_pfx.js` bakes them into `assets/pfx/` + `js/pfx_data.js` (and checks that every element, enhancer and trait has an effect). Trait effects play when the trait is announced and when the fighter Resolves. FX Lab has an Elements, Enhancers and Traits tab for all of them. Battle events (crit, block, parry…) and status loops are still pixelfx.
+**Cutscenes.** Battles play short anime cut-ins rendered by PixelForge (`js/cutscene_data.js` builds the specs, `js/cutscene.js` plays them):
+- **Ultimate:** shows the fighter's sprite and the move name in the element's colours, then an impact frame, slash and flash. It plays before the attack lands.
+- **Summon:** shows the summon circle, a light pillar and the summon's name.
+- **Boss battle:** shows the boss's silhouette, then a reveal with its name and title.
+- **Victory:** shows the party.
+
+Tap, click or any key skips a cutscene. Settings → Cutscenes picks *Every Ultimate*, *First per fighter* or *Off*. Battle pace ×2/×4 plays them faster. `node tools/test_cutscenes_browser.cjs` (with the repo served on port 8765) tests the flow end to end.
+
+Every battle effect is a PixelForge sheet: battle events (crit, block, barrier, shield, parry, heal, buff/debuff, focus, resolve, blitz, summon, KO), status loops and after-effects, as well element hits/ultimates/projectiles, every enhancer and every universe trait use **PixelForge** sheets: the specs live in `tools/pfx_specs.js`, and `node tools/build_pfx.js` bakes them into `assets/pfx/` + `js/pfx_data.js` (and checks that every element, enhancer and trait has an effect). Trait effects play when the trait is announced and when the fighter Resolves. FX Lab has an Elements, Enhancers and Traits tab for all of them. The old pixelfx sheets in `assets/fx/` are no longer referenced by `FX`.
 
 To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the procedural pixel effect generator shared with Siegelings TCG and Generations). Its sheet JSON has a `pf` block with the same fields as an `AVFX` record, and `node pixelforge/cli.js <preset> --out assets/fx` bakes sheets from the command line. See `pixelforge/README.md`.
 

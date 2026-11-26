@@ -1,3 +1,27 @@
+Latest request (2026-11-26): Add the anime cutscenes to ANIME VS+, and update all move animations to the PixelForge versions (they did not show in the character builder).
+Implementation:
+- Every remaining pixelfx reference is now a PixelForge sheet, via 27 new specs in `tools/pfx_specs.js` (138 sheets total):
+  - battle events: crit, block, barrier, shield, parry, heal, buff, debuff, focus, resolve, blitz, summon, KO
+  - status loops: burn, poison, frozen, stunned, rest, pinned, feared, enraged, blitzed
+  - after-effects: confused, slowed, bleeding
+  - GUN muzzle flashes
+- Character builder: the Element step now cycles Basic → Special → Ultimate with each move's name. The Universe step plays the universe's own trait animation, and so does the premade preview.
+- Cutscenes:
+  - `js/cutscene_data.js` holds pure spec builders: Ultimate cut-in (fighter sprite, move name wrapped to fit, element ramp, impact frame, slash, flash), Summon, Boss intro (silhouette → reveal, name and title) and Victory (party sprites).
+  - `js/cutscene.js` renders a spec with `pixelforge/core.js` and plays it as a full-screen overlay. Tap, click or any key skips.
+  - `game.js` plays the Ultimate/Summon cut-in before the action resolves (player, AI and summon follow-ups), holds the battle start for boss intros, and shows victory before the results.
+  - Settings → Cutscenes offers Every Ultimate, First per fighter or Off. Battle pace speeds them up.
+- `pages.yml` and the README deploy list now include `pixelforge/`.
+Verification:
+- `node tools/build_pfx.js` coverage passes, and I inspected frame strips of the new sheets.
+- New `tools/test_cutscenes_browser.cjs` (Playwright, 390×844 touch) passes:
+  - the boss intro holds the battle and is released on skip
+  - the Ultimate cut-in plays before the attack resolves
+  - victory shows before results
+  - Off plays nothing
+- The existing `test_level_result_browser`, `test_move_tree_browser`, `test_draconic`, `test_move_trees` and `test_class_timing` tests and `simulate.js` pass.
+- A Playwright run of the builder shows Element captions cycling Basic · Ember Jab → Special · Blazing Arc → Ultimate · Phoenix Cataclysm and the Universe step showing the trait, with no errors.
+
 Latest request (2026-11-26): Design the protections to complement each other when several are active, and make the shield wrap around more.
 Implementation: `js/defense_fx.js` now lays the auras out as nested layers with a shared pulse clock.
 - Barrier: the inner shell (mesh sphere over a bubble, radius 0.62 of the sprite height).
