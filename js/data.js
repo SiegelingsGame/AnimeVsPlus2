@@ -377,7 +377,6 @@
   const FX = {
     scale: 0.048,                 // world units per effect pixel (a fighter is ~1.75 units tall)
     // Element hits, ultimates and projectiles are PixelForge sheets (tools/pfx_specs.js -> assets/pfx, js/pfx_data.js);
-    // GUN's muzzle flashes and the after-effects are still pixelfx.
     elements: {
       PHYSICAL: { hit: 'pf/physical-hit', ult: 'pf/physical-ult' },
       FIRE:     { proj: 'pf/fire-proj', hit: 'pf/fire-hit', ult: 'pf/fire-ult' },
@@ -386,29 +385,29 @@
       EARTH:    { hit: 'pf/earth-hit', ult: 'pf/earth-ult' },
       ELECTRIC: { hit: 'pf/electric-hit', ult: 'pf/electric-ult' },
       WIND:     { hit: 'pf/wind-hit', ult: 'pf/wind-ult' },
-      PSYCHIC:  { proj: 'pf/psychic-proj', hit: 'pf/psychic-hit', ult: 'pf/psychic-ult', after: 'status/confused' },
+      PSYCHIC:  { proj: 'pf/psychic-proj', hit: 'pf/psychic-hit', ult: 'pf/psychic-ult', after: 'pf/af-confused' },
       DEATH:    { hit: 'pf/death-hit', ult: 'pf/death-ult' },
       LIFE:     { hit: 'pf/life-hit', ult: 'pf/life-ult' },
       LIGHT:    { proj: 'pf/light-proj', hit: 'pf/light-hit', ult: 'pf/light-ult' },
-      DARK:     { proj: 'pf/dark-proj', hit: 'pf/dark-hit', ult: 'pf/dark-ult', after: 'status/slowed' },
+      DARK:     { proj: 'pf/dark-proj', hit: 'pf/dark-hit', ult: 'pf/dark-ult', after: 'pf/af-slowed' },
       POISON:   { hit: 'pf/poison-hit', ult: 'pf/poison-ult' },
       ROT:      { hit: 'pf/rot-hit', ult: 'pf/rot-ult' },
       RANGED:   { proj: 'pf/ranged-proj', hit: 'pf/ranged-hit', ult: 'pf/ranged-ult', volley: 3 },
-      GUN:      { cast: 'projectiles/muzzle-pistol', castUlt: 'projectiles/muzzle-smg', proj: 'pf/gun-proj', hit: 'pf/gun-hit', ult: 'pf/gun-ult', volley: 4 },
+      GUN:      { cast: 'pf/gun-cast', castUlt: 'pf/gun-cast-ult', proj: 'pf/gun-proj', hit: 'pf/gun-hit', ult: 'pf/gun-ult', volley: 4 },
       NATURE:   { hit: 'pf/nature-hit', ult: 'pf/nature-ult' },
       SLEEP:    { hit: 'pf/sleep-hit', ult: 'pf/sleep-ult' },
-      BLEED:    { hit: 'pf/bleed-hit', ult: 'pf/bleed-ult', after: 'status/bleeding' },
+      BLEED:    { hit: 'pf/bleed-hit', ult: 'pf/bleed-ult', after: 'pf/af-bleeding' },
       SWORD:    { hit: 'pf/sword-hit', special: 'pf/sword-special', ult: 'pf/sword-ult' },
       GRAVITY:  { hit: 'pf/gravity-hit', ult: 'pf/gravity-ult' },
-      TIME:     { hit: 'pf/time-hit', ult: 'pf/time-ult', after: 'status/slowed' },
+      TIME:     { hit: 'pf/time-hit', ult: 'pf/time-ult', after: 'pf/af-slowed' },
       ENERGY:   { proj: 'pf/energy-proj', hit: 'pf/energy-hit', ult: 'pf/energy-ult' },
       RECKLESS: { hit: 'pf/reckless-hit', ult: 'pf/reckless-ult' },
       DRACONIC: { cast: 'pf/draconic-cast', hit: 'pf/draconic-hit', ult: 'pf/draconic-ult' },
     },
     events: {
-      crit: 'impacts/crit-hit', block: 'impacts/shield-block', barrier: 'scifi/force-field', shield: 'holy/divine-shield',
-      parry: 'impacts/parry', heal: 'holy/heal', buff: 'holy/blessing', debuff: 'shadow/curse', focus: 'lightning/charge-up',
-      resolve: 'holy/holy-pillar', blitz: 'explosions/cartoon-pow', summon: 'spawn/summon-rise', ko: 'spawn/soul-rise',
+      crit: 'pf/ev-crit', block: 'pf/ev-block', barrier: 'pf/ev-barrier', shield: 'pf/ev-shield',
+      parry: 'pf/ev-parry', heal: 'pf/ev-heal', buff: 'pf/ev-buff', debuff: 'pf/ev-debuff', focus: 'pf/ev-focus',
+      resolve: 'pf/ev-resolve', blitz: 'pf/ev-blitz', summon: 'pf/ev-summon', ko: 'pf/ev-ko',
     },
     // Each enhancer's own effect, played on whoever it targets.
     enhancers: {
@@ -450,8 +449,8 @@
       'Crown Rift Awakening': 'pf/trait-crown-rift-awakening',
     },
     // Looping overlays while a fighter has the condition (see syncStatus in js/battle3d.js for each condition).
-    status: { burn: 'status/burning', poison: 'status/poisoned', frozen: 'status/frozen', stunned: 'status/stunned', rest: 'status/sleep',
-      pinned: 'status/petrified', feared: 'status/cursed', enraged: 'status/rage', blitzed: 'status/haste' },
+    status: { burn: 'pf/st-burn', poison: 'pf/st-poison', frozen: 'pf/st-frozen', stunned: 'pf/st-stunned', rest: 'pf/st-rest',
+      pinned: 'pf/st-pinned', feared: 'pf/st-feared', enraged: 'pf/st-enraged', blitzed: 'pf/st-blitzed' },
     // effects whose pivot is the ground (placed at the target's feet); the rest are centred on the chest
     ground: ['holy/smite', 'holy/holy-pillar', 'holy/heal', 'holy/blessing', 'moves/ground-pound', 'fire/flame-pillar', 'fire/meteor',
       'lightning/lightning-strike', 'lightning/charge-up', 'ice/frost-nova', 'ice/ice-shatter', 'water/wave-crash', 'water/splash', 'nature/earth-spike',
