@@ -535,24 +535,26 @@
           if (a.comboElements) for (const [i, element] of a.comboElements.entries()) {
             const comboFx = this.elFx(element);
             const cue = projStart + i * 120;
+            const impact = hit + i * 100;
             if (comboFx) {
               if (comboFx.cast) this.fxSheet(comboFx.cast, { mode: 'cast', from: a.actor, to: a.target, t0: element === 'GUN' ? cue - 40 : start - 140 + i * 120 });
-              if (comboFx.proj && !MELEE.includes(element)) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, hit - cue), size: element === 'GUN' ? 0.85 : 1.15 });
-              if (!miss && !defended) this.fxSheet((i && comboFx.special) || comboFx.hit || comboFx.ult, { at: a.target, from: a.actor, t0: hit + i * 100, align: 'hit', size: 1.2 });
-              if (comboFx.after && !miss && !defended) this.fxSheet(comboFx.after, { mode: 'status', at: a.target, t0: hit + 260 + i * 100, y: 0.7, size: 1.1 });
+              if (comboFx.proj && !MELEE.includes(element)) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, impact - cue), size: element === 'GUN' ? 0.85 : 1.15 });
+              if (!miss && !defended) this.fxSheet((i && comboFx.special) || comboFx.hit || comboFx.ult, { at: a.target, from: a.actor, t0: impact, align: MELEE.includes(element) ? 'hit' : undefined, size: 1.2 });
+              if (comboFx.after && !miss && !defended) this.fxSheet(comboFx.after, { mode: 'status', at: a.target, t0: impact + 260, y: 0.7, size: 1.1 });
             } else {
-              if (!MELEE.includes(element)) this.addFx({ kind: 'proj', key: `fx_${element}`, from: a.actor, to: a.target, t0: cue, dur: hit - cue, size: 1.2 });
-              if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${element}`, at: a.target, t0: hit + i * 100, dur: 550, size: 2 });
+              if (!MELEE.includes(element)) this.addFx({ kind: 'proj', key: `fx_${element}`, from: a.actor, to: a.target, t0: cue, dur: impact - cue, size: 1.2 });
+              if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${element}`, at: a.target, t0: impact, dur: 550, size: 2 });
             }
+            impactAt = Math.max(impactAt, impact);
           }
           if (EF) {
             const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
             if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: a.element === 'GUN' ? projStart - 40 : start - 140 });
             if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart - v * 85), size: a.element === 'GUN' ? 0.85 : big ? 1.15 : 1 }); }
-            if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: 'hit', size: resisted ? 0.75 : big ? 1.25 : 1 });
-            if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: 'hit', size: 0.9 });
+            if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: resisted ? 0.75 : big ? 1.25 : 1 });
+            if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: 0.9 });
             if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
-            if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: 'hit' });
+            if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: melee ? 'hit' : undefined });
             if (defended === 'barrier') T.barrierHit = hit;
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
           } else if (!a.comboElements) {

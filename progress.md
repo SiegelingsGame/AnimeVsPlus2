@@ -178,3 +178,6 @@ Builder and premade animation preview (2026-11-24): Connected both rotating 3D s
 Latest request (2026-11-26): Make gun projectiles small bullets; add burn, poison and rot triggers; launch every attack from the character, including wind and electric.
 Implementation: PixelForge now bakes a compact gun bullet, caster charge sheets, wind/electric and other missing ranged projectiles, and separate looping burn/poison/rot overlays. Battle3D schedules each cast before travel or melee dash; the 2D fallback adds a small attacker-side cue and scales down gun shots.
 Verification: PixelForge bake coverage and self-test, Draconic/move-tree/class-timing checks, and a headless Battle3D check for gun/electric/wind/poison travel, physical melee, and all three status overlays passed. Preview strips and browser screenshot inspected.
+Latest request (2026-11-26): Start impact animation after a projectile reaches its target.
+Implementation: Ranged PixelForge hit, crit, and protection sheets now start at projectile arrival instead of aligning their peak frame there. Combined attacks stagger each projectile's arrival to match its own impact in 3D and the 2D fallback.
+Verification: Browser timing checks cover gun, electric, wind, poison, and combined electric/wind projectiles; Draconic and syntax checks pass.

@@ -18,11 +18,11 @@ const path = require('node:path');
         const battle = E.newBattle([hero], [foe]); battle.anims.length = 0; battle.events.length = 0;
         document.body.innerHTML = '<div style="position:fixed;inset:0"><canvas id="fx-arena" style="width:100%;height:100%"></canvas></div>';
         const scene = new R.Battle3D(document.getElementById('fx-arena'), battle, { biome: 'outskirts', spriteFor: u => u.side === 'party' ? 'cls_RANGER' : 'en_Hill Bandit' });
-        window.__fxCase = element => {
+        window.__fxCase = (element, comboElements) => {
           const before = scene.fx.length;
-          battle.anims.push({ type: 'basic', actor: hero.uid, target: foe.uid, element, name: element });
+          battle.anims.push({ type: 'basic', actor: hero.uid, target: foe.uid, element, comboElements, name: element });
           scene.consume();
-          return { effects: scene.fx.slice(before).filter(f => f.kind === 'sheet').map(f => ({ id: f.id, mode: f.mode, from: f.from, to: f.to, t0: f.t0, width: f.M.fw })), motion: scene.motion.get(hero.uid)?.kind };
+          return { effects: scene.fx.slice(before).filter(f => f.kind === 'sheet').map(f => ({ id: f.id, mode: f.mode, from: f.from, to: f.to, t0: f.t0, dur: f.dur, width: f.M.fw })), motion: scene.motion.get(hero.uid)?.kind };
         };
         window.__fxStatus = () => { foe.burn = 10; foe.poison = 10; foe.rot = 10; return { foe: foe.uid, scene }; };
       }; titleScreen();
@@ -37,14 +37,22 @@ const path = require('node:path');
       const result = await page.evaluate(element => window.__fxCase(element), element);
       const cast = result.effects.find(f => f.mode === 'cast');
       const projectile = result.effects.find(f => f.mode === 'travel');
+      const impact = result.effects.find(f => f.mode === 'impact');
       if (!cast) throw Error(`${element}: no attacker-side effect`);
       if (element === 'PHYSICAL') {
         if (projectile || result.motion !== 'dash') throw Error('Physical attack did not use melee dash');
       } else {
         if (!projectile || cast.t0 >= projectile.t0 || !projectile.from || !projectile.to) throw Error(`${element}: projectile did not launch after cast`);
+        if (!impact || impact.t0 < projectile.t0 + projectile.dur - 1) throw Error(`${element}: impact started before projectile arrived`);
         if (element === 'GUN' && projectile.width > 16) throw Error(`Gun projectile too wide: ${projectile.width}`);
       }
     }
+    const combo = await page.evaluate(() => window.__fxCase('DRACONIC', ['ELECTRIC', 'WIND']));
+    const comboTravel = combo.effects.filter(f => f.mode === 'travel');
+    const comboImpact = combo.effects.filter(f => f.mode === 'impact');
+    if (comboTravel.length !== 2 || comboImpact.length !== 2) throw Error('Combined attack lost a projectile or impact');
+    for (let i = 0; i < 2; i++)
+      if (comboImpact[i].t0 < comboTravel[i].t0 + comboTravel[i].dur - 1) throw Error(`Combined impact ${i + 1} started before arrival`);
     await page.evaluate(() => window.__fxStatus());
     await page.waitForTimeout(400);
     const status = await page.evaluate(() => { const x = window.__fxStatus(); return Object.fromEntries(['burn', 'poison', 'rot'].map(k => [k, x.scene.units.get(x.foe).status[k]?.id])); });

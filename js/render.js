@@ -448,7 +448,7 @@
           const visualElements = a.comboElements || [a.element];
           visualElements.forEach((element, i) => {
             if (element !== 'GUN') this.fx.push({ kind: 'burst', key: `fx_${element}`, at: actor, t0: start - 130 + i * 120, dur: 260, scale: 0.65 });
-            if (!MELEE.includes(element)) this.fx.push({ kind: 'proj', key: `fx_${element}`, from: actor, to: tgt, t0: start + dur * 0.18 + i * 120, dur: dur * 0.68 - i * 120, scale: element === 'GUN' ? 0.5 : a.type === 'ultimate' ? 2 : 1.5 });
+            if (!MELEE.includes(element)) this.fx.push({ kind: 'proj', key: `fx_${element}`, from: actor, to: tgt, t0: start + dur * 0.18 + i * 120, dur: dur * 0.68 - i * 20, scale: element === 'GUN' ? 0.5 : a.type === 'ultimate' ? 2 : 1.5 });
             if (element === 'GUN') this.fx.push({ kind: 'burst', key: 'muzzle_GUN', at: actor, t0: start + dur * 0.18 + i * 120, dur: 210, scale: 1.1 });
             if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${element}`, at: tgt, t0: hit + i * 100, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
           });
