@@ -54,7 +54,7 @@ Settings save default manual/auto battle control, battle speed, sound mode, dial
 
 ## Class move trees
 
-Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. The choice supplies the standard move for that slot; found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
 ## Battle stadium (3D)
 

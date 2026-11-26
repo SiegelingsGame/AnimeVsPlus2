@@ -370,6 +370,13 @@
       party.forEach((u, i) => add(u, PARTY[i % 3]));
       foes.forEach((u, i) => add(u, FOES[i % 3]));
     }
+    setUnitSprite(uid, key) {
+      const unit = this.units.get(uid);
+      if (!unit || unit.key === key) return;
+      unit.key = key;
+      unit.spr.material.map = spriteTex(key);
+      unit.spr.material.needsUpdate = true;
+    }
 
     // ------------------------------------------------------------ sizing / input
     setInsets(ins) { this.insets = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, ins); this.applyView(); }

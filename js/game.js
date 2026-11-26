@@ -2212,7 +2212,7 @@
     const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore;
     const fighterResults = xpRows.map(r => {
       const need = E.xpToNext(r.c.level), pct = r.c.level >= 50 ? 100 : Math.min(100, r.c.xp / need * 100);
-      return `<div class="result-fighter" style="${elc(r.c.element)}">
+      return `<div class="result-fighter" data-char-id="${r.c.id}" style="${elc(r.c.element)}">
         ${pxIcon(spriteForChar(r.c), 42)}<div class="result-fighter-main"><div class="result-fighter-head"><b>${esc(r.c.name)}</b><span>LV ${r.c.level}${r.levels ? ` <em>LEVEL UP!</em>` : ''}</span></div>
         <div class="result-xp-bar"><i style="width:${pct}%"></i></div><div class="result-xp-caption"><span>${S.party.includes(r.c.id) ? 'PARTY' : 'RESERVE'} · ${fmt(r.c.xp)} / ${fmt(need)} XP</span><strong>+${fmt(r.share)} XP</strong></div></div></div>`;
     }).join('');
@@ -2237,6 +2237,7 @@
       <header class="results-header"><div class="results-kicker">${win ? 'BATTLE COMPLETE' : 'PARTY DEFEATED'}</div><h2>${win ? 'VICTORY' : 'DEFEAT'}</h2><p>${esc(enc.title)} · ${B.turn} turns${mvp ? ` · MVP ${esc(mvp.name)}` : ''}</p></header>
       <div class="results-summary"><div><small>EXPERIENCE</small><strong>+${fmt(xp)} XP</strong></div><div><small>GOLD</small><strong>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</strong></div>${gemsChange ? `<div><small>GEMS</small><strong>+${fmt(gemsChange)}</strong></div>` : ''}</div>
       <section class="results-section"><h3>FIGHTER PROGRESS</h3><div class="result-fighters">${fighterResults}</div>${levelNotes}</section>
+      ${S.roster.some(c => c.pendingChoices?.length) ? '<section class="results-section level-choice" id="result-choice"></section>' : ''}
       <section class="results-section"><h3>REWARDS &amp; SPOILS</h3><div class="result-spoils">${spoils}</div></section>
       ${notes.length ? `<div class="result-notes">${notes.map(n => `<p>${n}</p>`).join('')}</div>` : ''}
       <footer class="results-actions">${levelUps.length || itemDrops.length || scrollsFound.length || gearGot.length ? '<button class="btn" id="menu2">Open Menu</button>' : ''}<button class="btn primary" id="x">Continue</button></footer>
@@ -2244,8 +2245,73 @@
       m.parentElement.dataset.dismiss = 'no';
       m.classList.add('battle-results-modal');
       m.parentElement.classList.add('battle-results-backdrop');
-      on('#x', 'click', () => { BT = null; closeModal(); const pending = S.roster.find(c => c.pendingChoices?.length); if (pending) { S.editChar = pending.id; hub('moves'); } else enterWorld(!wiped); }, m);
-      on('#menu2', 'click', () => { BT = null; closeModal(); const pending = S.roster.find(c => c.pendingChoices?.length); if (pending) S.editChar = pending.id; hub(pending ? 'moves' : gearGot.length ? 'gear' : scrollsFound.length ? 'moves' : levelUps.length ? 'party' : 'bag'); }, m);
+      let preview = null, previewTimer = null;
+      const stopPreview = () => { clearInterval(previewTimer); previewTimer = null; if (preview) { preview.destroy(); preview = null; } };
+      const pending = () => S.roster.find(c => c.pendingChoices?.length);
+      const renderChoice = () => {
+        stopPreview();
+        const fighter = pending(), section = m.querySelector('#result-choice');
+        m.querySelector('#x').disabled = !!fighter;
+        if (m.querySelector('#menu2')) m.querySelector('#menu2').disabled = !!fighter;
+        if (!section) return;
+        if (!fighter) { section.innerHTML = '<h3>✦ MOVE PATH SET</h3><p>Your new move is ready. Continue your adventure.</p>'; return; }
+        const slot = fighter.pendingChoices[0], choices = E.standardChoices(fighter, slot);
+        let selected = choices[0];
+        section.innerHTML = `<div class="level-choice-head"><span>LEVEL ${D.SLOT_UNLOCK[slot]} · ${esc(fighter.name)}</span><h3>${slot === 'special' ? 'Choose your subclass' : 'Choose your speciality'}</h3><p>${slot === 'special' ? 'Your class shapes your Special move and changes your sprite.' : `Your ${esc(fighter.subclass?.name || fighter.cls)} path shapes your Ultimate.`}</p></div>
+          <div class="level-choice-stage" style="${elc(selected.element)}"><canvas id="level-choice-arena"></canvas><div class="level-choice-fallback">${pxIcon(D.SUBCLASS_SPRITES[fighter.cls]?.[selected.element] || spriteForChar(fighter), 96)}</div><span class="level-choice-caption">${esc(selected.name)} · ${selected.element}</span></div>
+          <div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option ${choice === selected ? 'sel' : ''}" data-choice="${choice.element}" style="${elc(choice.element)}"><b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><small>${choice.element}</small></button>`).join('')}</div>
+          <p class="level-choice-desc">${esc(ELEMENTS[selected.element].desc)}</p><button class="btn primary level-choice-confirm" id="confirm-path">Choose ${esc(selected.name)}</button>`;
+        const showPreview = () => {
+          clearInterval(previewTimer); previewTimer = null;
+          section.querySelectorAll('[data-choice]').forEach(b => b.classList.toggle('sel', b.dataset.choice === selected.element));
+          section.querySelector('.level-choice-desc').textContent = ELEMENTS[selected.element].desc;
+          section.querySelector('#confirm-path').textContent = `Choose ${selected.name}`;
+          section.querySelector('.level-choice-stage').style.setProperty('--elc', ELEMENTS[selected.element].color);
+          section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${selected.element}`;
+          const sprite = slot === 'special' ? D.SUBCLASS_SPRITES[fighter.cls]?.[selected.element] || spriteForChar(fighter) : spriteForChar(fighter);
+          section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
+          const canvas = section.querySelector('#level-choice-arena');
+          if (!R.Battle3D?.supported()) return;
+          try {
+            const hero = { uid: 'level-hero', side: 'party', name: fighter.name, cls: fighter.cls, hp: 1000, maxHp: 1000, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 };
+            const foe = { uid: 'level-foe', side: 'enemy', name: 'Training Dummy', cls: 'FIGHTER', hp: 1000, maxHp: 1000, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
+            if (!preview) {
+              canvas.style.display = 'block';
+              preview = new R.Battle3D(canvas, { units: [hero, foe], events: [], anims: [], current: null, over: false }, { biome: 'outskirts', preview: true, spriteFor: u => u.side === 'party' ? sprite : 'en_Hill Bandit' });
+              const V3 = window.THREE.Vector3;
+              preview.shots.length = 0; preview.shot = null;
+              const focus = preview.units.get(hero.uid).home.clone().lerp(preview.units.get(foe.uid).home, 0.25);
+              preview.play({ name: 'orbit', dur: Infinity, startAngle: Math.PI / 2, fn: (_, elapsed) => { const angle = Math.PI / 2 + elapsed * 0.00028; return { pos: focus.clone().add(new V3(Math.cos(angle) * 7.2, 3.7, Math.sin(angle) * 7.2)), look: focus.clone().add(new V3(0, 0.85, 0)), fov: 37, pullback: 1 }; } });
+            } else preview.setUnitSprite(hero.uid, sprite);
+            const pulse = () => {
+              if (!preview || preview._dead) return;
+              const now = performance.now(), elements = selected.element === 'DRACONIC' ? [E.equippedMove(fighter, 'basic')?.element, E.equippedMove(fighter, 'special')?.element].filter(Boolean) : [selected.element];
+              preview.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 850, to: foe.uid });
+              elements.forEach((el, i) => {
+                const fx = preview.elFx(el), at = now + i * 140;
+                if (fx) {
+                  if (fx.cast) preview.fxSheet(fx.cast, { mode: 'cast', from: hero.uid, to: foe.uid, t0: at + 220 });
+                  if (fx.proj) preview.fxSheet(fx.proj, { mode: 'travel', from: hero.uid, to: foe.uid, t0: at + 380, dur: 560, size: 1.1 });
+                  preview.fxSheet(fx.ult || fx.special || fx.hit, { at: foe.uid, from: hero.uid, t0: at + 960, align: 'hit', size: 1.2 });
+                } else preview.addFx({ kind: 'burst', key: `fx_${el}`, at: foe.uid, t0: at + 960, dur: 550, size: 2 });
+              });
+            };
+            pulse(); previewTimer = setInterval(pulse, 2800);
+          } catch (error) { console.warn('Level preview unavailable', error); stopPreview(); }
+        };
+        section.querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => { selected = choices.find(choice => choice.element === b.dataset.choice); showPreview(); }));
+        section.querySelector('#confirm-path').addEventListener('click', () => {
+          const move = E.chooseStandardMove(fighter, slot, selected.element);
+          if (!move) return;
+          const thumb = m.querySelector(`[data-char-id="${fighter.id}"] .pxi`);
+          if (thumb) thumb.style.cssText = R.spriteCss(spriteForChar(fighter), 42);
+          save(); renderChoice();
+        });
+        showPreview();
+      };
+      renderChoice();
+      on('#x', 'click', () => { if (pending()) return; stopPreview(); BT = null; closeModal(); enterWorld(!wiped); }, m);
+      on('#menu2', 'click', () => { if (pending()) return; stopPreview(); BT = null; closeModal(); hub(gearGot.length ? 'gear' : scrollsFound.length ? 'moves' : levelUps.length ? 'party' : 'bag'); }, m);
     });
   }
 
@@ -2259,6 +2325,7 @@
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
     tutorial: document.querySelector('.xtutorial')?.textContent || null,
+    levelChoice: document.querySelector('#result-choice [data-choice]') ? { title: document.querySelector('.level-choice-head h3')?.textContent, options: [...document.querySelectorAll('#result-choice [data-choice]')].map(b => b.dataset.choice), selected: document.querySelector('#result-choice [data-choice].sel')?.dataset.choice || null } : null,
     battle: BT ? { turn: BT.B.turn, auto: S.settings.auto, scan: BT.inspectUid ? { fighter: E.byUid(BT.B, BT.inspectUid)?.name, term: BT.scanStack?.at(-1) || null } : null } : null,
   });
   window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };

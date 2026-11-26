@@ -160,7 +160,7 @@
     const move = generateAttackMove(slot, element, ch.level, ch.moves, ch.universe);
     move.standard = true;
     learnMove(ch, move, true);
-    if (slot === 'special') ch.subclass = { element, name: choice.name };
+    if (slot === 'special') { ch.subclass = { element, name: choice.name }; ch.sprite = D.SUBCLASS_SPRITES[ch.cls]?.[element] || ch.sprite; }
     else ch.speciality = { element, name: choice.name };
     ch.pendingChoices.splice(ch.pendingChoices.indexOf(slot), 1);
     return move;

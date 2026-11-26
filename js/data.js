@@ -103,6 +103,18 @@
       SLEEP: ['Controller', [['SLEEP', 'Dream Strategist'], ['BLEED', 'Crimson Planner'], ['DEATH', 'Endgame Master']]],
     },
   };
+  const SUBCLASS_SPRITES = {
+    FIGHTER: { PHYSICAL: 'cls_FIGHTER', RECKLESS: 'rec_onimaru', SWORD: 'rec_kaede' },
+    MAGE: { FIRE: 'cls_MAGE', WATER: 'rec_lumi', EARTH: 'en_Magma Golem' },
+    RANGER: { RANGED: 'cls_RANGER', GUN: 'rec_garrow', SLEEP: 'en_Psi Agent' },
+    TANK: { PHYSICAL: 'cls_TANK', LIFE: 'rec_brakk', EARTH: 'en_Magma Golem' },
+    HEALER: { LIFE: 'cls_HEALER', DEATH: 'en_Plague Doctor', SLEEP: 'en_Glacier Witch' },
+    ASSASSIN: { SWORD: 'cls_ASSASSIN', POISON: 'en_Sand Viper', GUN: 'en_Syndicate Gunner' },
+    SWORDSMAN: { SWORD: 'cls_SWORDSMAN', RECKLESS: 'en_Grave Knight', BLEED: 'rec_kaede' },
+    MONSTROSITY: { PHYSICAL: 'cls_MONSTROSITY', DARK: 'en_Shade Stalker', BLEED: 'en_Bone Colossus' },
+    SUMMONER: { PSYCHIC: 'cls_SUMMONER', ENERGY: 'en_Psi Agent', TIME: 'en_Chrono Wraith' },
+    TACTICIAN: { TIME: 'cls_TACTICIAN', POISON: 'en_Plague Doctor', SLEEP: 'npc_scholar' },
+  };
   // Moves that are "physical" for the Mage bonus.
   const NON_MAGIC = ['PHYSICAL', 'RANGED', 'RECKLESS', 'SWORD', 'GUN'];
 
@@ -416,7 +428,7 @@
 
   const NAMES = {
     COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };

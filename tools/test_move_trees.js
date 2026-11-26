@@ -18,6 +18,7 @@ for (const [cls, branches] of Object.entries(D.MOVE_TREES)) {
     const special = E.chooseStandardMove(ch, 'special', specialElement);
     assert.equal(special.element, specialElement);
     assert.equal(ch.subclass.name, name);
+    assert.equal(ch.sprite, D.SUBCLASS_SPRITES[cls][specialElement], 'subclass changes the persistent sprite');
     E.gainXp(ch, E.xpToNext(2) + E.xpToNext(3));
     assert.deepEqual(ch.pendingChoices, ['ultimate']);
     assert.deepEqual(E.standardChoices(ch, 'ultimate').map(c => c.element), ultimates.map(([element]) => element));
