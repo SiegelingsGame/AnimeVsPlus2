@@ -189,6 +189,15 @@
     SOULCHAIN: ['Soul Chain', 'Bound Fate'], GAMBLE: ['All In', 'Coin Flip'],
   };
   // Enhancers available from level-ups / dojo (GAMBLE and SOULCHAIN are rare drops).
+  // Starting enhancer choices per class (character creation and the Dojo). Other enhancers are learned in the
+  // world (level-ups, scrolls, quests, stories); using one ENHANCER_MASTERY times with a class unlocks it for that
+  // class forever (profile-wide, see recordEnhancerUses in js/engine.js).
+  const CLASS_ENHANCERS = {
+    FIGHTER: ['ATK', 'RAGE'], MAGE: ['STAM', 'WAVE'], RANGER: ['BLAST', 'CONFUSE'], TANK: ['GROWTH', 'DEF'],
+    ASSASSIN: ['FLOG', 'WITHER'], HEALER: ['HLT', 'CRYSTAL'], SUMMONER: ['CREATION', 'LIFE'], SWORDSMAN: ['STANCE', 'BRACE'],
+    TACTICIAN: ['DRAIN', 'DESTRUCTION'], MONSTROSITY: ['FEAR', 'BZRK'],
+  };
+  const ENHANCER_MASTERY = 10;
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
 
   // ---------- Classes ----------
@@ -466,7 +475,7 @@
   const NAMES = {
     COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASSES, classValues, tierForLevel,
+    MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };
   root.AVData = NAMES;

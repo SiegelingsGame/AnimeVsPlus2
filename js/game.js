@@ -91,6 +91,14 @@
   // ------------------------------------------------------------------
   let S = null; // game state
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
+  // Player profile: progress that outlives a save file, like enhancers mastered per class.
+  // Godot: user://profile.json with the same shape.
+  const PROFILE_KEY = 'animevs_profile_v1';
+  const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
+  function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  /** Enhancers this class may pick at creation and train at the Dojo (two starters + mastered ones). */
+  const allowedEnh = cls => E.classEnhancers(cls, PROFILE.enhMastery.unlocked);
+  const masteredEnh = (cls, k) => !(D.CLASS_ENHANCERS[cls] || []).includes(k);
   function load() { try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
@@ -438,7 +446,7 @@
     function studioOptions() {
       if (st.step === 'cls') return Object.keys(CLASSES);
       if (st.step === 'el') return D.PLAYABLE_ELEMENTS;
-      if (st.step === 'enh') return D.COMMON_ENHANCERS;
+      if (st.step === 'enh') return allowedEnh(st.cls);
       if (st.step === 'uni') return unis;
       return spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!st.spriteQuery || spriteLabel(k).toLowerCase().includes(st.spriteQuery.toLowerCase())));
     }
@@ -454,7 +462,7 @@
     function studioInfo(key) {
       if (st.step === 'cls') return { name: classPreview[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
       if (st.step === 'el') return { name: D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
-      if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: ENHANCERS[key].desc, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
+      if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
     }
@@ -462,7 +470,7 @@
       const options = studioOptions(); if (!options.length) return;
       const index = Math.max(0, options.indexOf(studioValue()));
       const next = options[(index + delta + options.length) % options.length];
-      if (st.step === 'cls') { if (st.sprite === 'cls_' + st.cls) st.sprite = 'cls_' + next; st.cls = next; }
+      if (st.step === 'cls') { if (st.sprite === 'cls_' + st.cls) st.sprite = 'cls_' + next; st.cls = next; if (!allowedEnh(next).includes(st.enh)) st.enh = allowedEnh(next)[0]; }
       else if (st.step === 'el') st.element = next;
       else if (st.step === 'enh') st.enh = next;
       else if (st.step === 'uni') st.universe = next;
@@ -680,11 +688,12 @@
       if (st.step === 'uni') return unis.map(u => `<button class="chip ${st.universe === u ? 'sel' : ''}" data-uni="${esc(u)}" title="${esc(traitDesc(u))}">✴️ ${esc(u)}${traitOf(u) ? '' : ' <span class="muted">·</span>'}</button>`).join('');
       if (st.step === 'cls') return Object.entries(CLASSES).map(([k, c]) => `<button class="chip ${st.cls === k ? 'sel' : ''}" data-cls="${k}" title="${esc(c.desc)}">${c.emoji} ${k}</button>`).join('');
       if (st.step === 'el') return D.PLAYABLE_ELEMENTS.map(k => `<button class="chip ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}</button>`).join('');
-      return D.COMMON_ENHANCERS.map(k => `<button class="chip ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}">${ENHANCERS[k].emoji} ${k}</button>`).join('');
+      return allowedEnh(st.cls).map(k => `<button class="chip ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}">${ENHANCERS[k].emoji} ${k}${masteredEnh(st.cls, k) ? ' ★' : ''}</button>`).join('');
     }
     function begin(tutorial) {
       if (load() && !confirm('Start a new game? Your current save will be overwritten.')) return;
       const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
+      if (!allowedEnh(st.cls).includes(st.enh)) st.enh = allowedEnh(st.cls)[0];
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, enhancer: st.enh, universe: st.universe, gear: { ...STARTER_GEAR } });
@@ -1031,6 +1040,8 @@
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const st = S.dojo || (S.dojo = { slot: 'basic', element: c.element, enh: 'ATK' });
+    const dojoEnh = allowedEnh(c.cls);
+    if (!dojoEnh.includes(st.enh)) st.enh = dojoEnh[0];
     if (!E.slotUnlocked(c, st.slot)) st.slot = 'basic';
     const cost = dojoCost(c, st);
     t.innerHTML = `
@@ -1042,7 +1053,8 @@
         <div class="row">${D.SLOT_ORDER.map(s => `<button class="btn ${st.slot === s ? 'sel' : ''}" data-slot="${s}" ${E.slotUnlocked(c, s) ? '' : 'disabled'}>${D.SLOT_LABEL[s]} · ${COST[s]} ST${E.slotUnlocked(c, s) ? '' : ` 🔒${D.SLOT_UNLOCK[s]}`}</button>`).join('')}</div>
         ${st.slot === 'enhancer' ? `
           <h3 style="font-size:17px;margin-top:12px">Enhancer</h3>
-          <div class="grid g4">${D.COMMON_ENHANCERS.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}"><b>${ENHANCERS[k].emoji} ${k}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>` : `
+          <p class="muted small">${CLASSES[c.cls].emoji} ${c.cls}s train their starting enhancers and any they have mastered. Others are learned on the road; use one ${D.ENHANCER_MASTERY} times as a ${c.cls} to master it.</p>
+          <div class="grid g4">${dojoEnh.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}"><b>${ENHANCERS[k].emoji} ${k}${masteredEnh(c.cls, k) ? ' ★' : ''}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>` : `
           <h3 style="font-size:17px;margin-top:12px">Element</h3>
           <div class="row">${(st.slot === 'ultimate' ? [...D.PLAYABLE_ELEMENTS, 'DRACONIC'] : D.PLAYABLE_ELEMENTS).map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
           <p class="muted small">${esc(ELEMENTS[st.element].desc)}</p>`}
@@ -1570,7 +1582,8 @@
         <table class="codex">${Object.entries(ENHANCERS).map(([k, e]) => `<tr><td>${e.emoji} <b>${k}</b></td><td>${esc(e.desc)}</td><td class="muted">${e.target === 'enemy' ? 'Targets a foe' : e.target === 'ally' ? 'Targets an ally' : 'Self'}</td></tr>`).join('')}</table>
         <p class="muted small">Enhancers have a 1 in 20 chance to critically double their AP.</p></div>
       <div class="panel" style="margin-bottom:12px"><h3>Classes</h3>
-        <table class="codex">${Object.entries(CLASSES).map(([k, c]) => `<tr><td>${c.emoji} <b>${k}</b></td><td>${esc(c.desc)}</td></tr>`).join('')}</table></div>
+        <p class="muted small">Each class starts with two enhancers. Learn others by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with a class to master it for that class forever (★).</p>
+        <table class="codex">${Object.entries(CLASSES).map(([k, c]) => `<tr><td>${c.emoji} <b>${k}</b></td><td>${esc(c.desc)}</td><td class="muted">${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★' : ''}`).join('<br>')}</td></tr>`).join('')}</table></div>
       <div class="panel" style="margin-bottom:12px"><h3>Universe Traits</h3>
         <p class="muted small">Every fighter belongs to a universe. Fighter presets inherit theirs; custom fighters pick one at creation. Traits are always active in battle.</p>
         <table class="codex">${Object.entries(TR.TRAITS).map(([u, T]) => `<tr><td><b>✴️ ${esc(u)}</b></td><td><b>${esc(T.name)}</b><br><span class="muted">${esc(T.desc)}</span></td></tr>`).join('')}</table></div>
@@ -2238,6 +2251,16 @@
       return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
     }
     BT.ended = true; clearTimeout(BT.timer);
+    // Enhancer mastery: off-class enhancers used in this battle count toward unlocking them for the class.
+    const mastery = { unlocked: [], progress: [] };
+    for (const u of BT.B.units) {
+      if (u.side !== 'party' || !u.charId || !u.stats.enh) continue;
+      const c = char(u.charId); if (!c) continue;
+      const r = E.recordEnhancerUses(PROFILE.enhMastery, c.cls, u.stats.enh);
+      mastery.unlocked.push(...r.unlocked); mastery.progress.push(...r.progress);
+    }
+    if (mastery.unlocked.length || mastery.progress.length) saveProfile();
+    if (mastery.unlocked.length) AU.sfx('levelup', 900);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
     const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
@@ -2370,10 +2393,12 @@
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — Crown Rifts are now open!' : ''}`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
+    for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${m.type} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
     if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
     modal(`<div class="battle-results ${win ? 'is-victory' : 'is-defeat'}">
       <header class="results-header"><div class="results-kicker">${win ? 'BATTLE COMPLETE' : 'PARTY DEFEATED'}</div><h2>${win ? 'VICTORY' : 'DEFEAT'}</h2><p>${esc(enc.title)} · ${B.turn} turns${mvp ? ` · MVP ${esc(mvp.name)}` : ''}</p></header>
       <div class="results-summary"><div><small>EXPERIENCE</small><strong>+${fmt(xp)} XP</strong></div><div><small>GOLD</small><strong>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</strong></div>${gemsChange ? `<div><small>GEMS</small><strong>+${fmt(gemsChange)}</strong></div>` : ''}</div>
+      ${mastery.unlocked.length ? `<section class="results-section result-achievement"><h3>🏆 ACHIEVEMENT UNLOCKED</h3>${mastery.unlocked.map(m => `<div class="result-achievement-row"><span class="ach-icon">${ENHANCERS[m.type].emoji}</span><div><b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}</b><small>Used ${D.ENHANCER_MASTERY} times. Every ${m.cls} can now start with ${m.type} and train it at the Dojo.</small></div></div>`).join('')}</section>` : ''}
       <section class="results-section"><h3>FIGHTER PROGRESS</h3><div class="result-fighters">${fighterResults}</div>${levelNotes}</section>
       ${S.roster.some(c => c.pendingChoices?.length) ? '<section class="results-section level-choice" id="result-choice"></section>' : ''}
       <section class="results-section"><h3>REWARDS &amp; SPOILS</h3><div class="result-spoils">${spoils}</div></section>

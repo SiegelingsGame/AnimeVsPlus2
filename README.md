@@ -52,6 +52,26 @@ New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A 
 
 Settings save default manual/auto battle control, battle speed, sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
+## Class enhancers and mastery
+
+Each class starts with a choice of two enhancers, in character creation and at the Dojo:
+
+| Class | Starting enhancers | | Class | Starting enhancers |
+|---|---|---|---|---|
+| Fighter | ATK, RAGE | | Healer | HLT (Heal), CRYSTAL |
+| Mage | STAM, WAVE | | Summoner | CREATION, LIFE |
+| Ranger | BLAST, CONFUSE | | Swordsman | STANCE, BRACE |
+| Tank | GROWTH, DEF | | Tactician (Strategist) | DRAIN, DESTRUCTION |
+| Assassin | FLOG, WITHER | | Monstrosity | FEAR, BZRK |
+
+- **Learning more:** other enhancers come from the world: level-ups, move scrolls, shops, quests and stories. A fighter can equip and use any enhancer they have learned.
+- **Mastery:** using an off-class enhancer **10 times** with a class earns an achievement and unlocks it for that class forever. Every future fighter of that class can pick it at creation and train it at the Dojo (marked ★).
+  - Uses are counted per class across battles, and the battle results show progress such as "FIGHTER · WAVE mastery 4 / 10".
+  - Mastery lives in a player profile (`animevs_profile_v1` in localStorage), separate from the save, so it carries over to new games.
+- **Card presets** keep their card's signature enhancer.
+
+The rules are data (`CLASS_ENHANCERS` and `ENHANCER_MASTERY` in `js/data.js`), and the mastery bookkeeping is a pure engine function (`recordEnhancerUses` in `js/engine.js`).
+
 ## Class move trees
 
 Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.

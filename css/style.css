@@ -999,3 +999,12 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .cutscene-canvas { width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 .cutscene-skip { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); font: 600 12px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; color: rgba(255, 255, 255, .72); text-transform: uppercase; pointer-events: none; }
 @keyframes cutscene-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Enhancer mastery achievement on the battle results screen */
+.result-achievement { border: 1px solid rgba(255,207,74,.55); border-radius: 12px; background: linear-gradient(120deg, rgba(255,207,74,.16), rgba(255,61,127,.12)); box-shadow: 0 0 24px rgba(255,207,74,.15); animation: achPop .6s cubic-bezier(.2,1.5,.4,1) both; }
+.result-achievement h3 { color: #ffcf4a; }
+.result-achievement-row { display: flex; gap: 12px; align-items: center; padding: 4px 0; }
+.result-achievement-row .ach-icon { font-size: 28px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,207,74,.18); border: 2px solid #ffcf4a; flex: none; }
+.result-achievement-row b { display: block; color: #fff4cf; }
+.result-achievement-row small { color: #d6cfae; }
+@keyframes achPop { from { opacity: 0; transform: scale(.92); } }

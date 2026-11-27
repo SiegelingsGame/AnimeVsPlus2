@@ -80,7 +80,7 @@
     const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null } };
     if (card) applyCardTemplate(ch, card);
     learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe), true);
-    ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null);
+    ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
     for (let l = 2; l <= level; l++) levelUp(ch, true);
     return ch;
   }
@@ -176,7 +176,7 @@
       let moves = ch.moves.filter(m => m.slot === slot);
       if (!moves.length) {
         const mv = cardMove(ch, slot, D.SLOT_UNLOCK[slot]) || (slot === 'enhancer'
-          ? generateEnhancer(ch._preferredEnhancer || pick(D.COMMON_ENHANCERS), D.SLOT_UNLOCK[slot], ch.moves)
+          ? generateEnhancer(ch._preferredEnhancer || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS), D.SLOT_UNLOCK[slot], ch.moves)
           : generateAttackMove(slot, ch.element, D.SLOT_UNLOCK[slot], ch.moves, ch.universe));
         learned.push(learnMove(ch, mv, true));
         moves = [mv];
@@ -184,6 +184,25 @@
       if (!moves.some(m => m.id === ch.equipped[slot])) ch.equipped[slot] = moves[0].id;
     }
     return learned;
+  }
+
+  /** Enhancers a class may pick at creation and train at the Dojo: its two starting ones plus any it has mastered. */
+  function classEnhancers(cls, unlocked) {
+    return [...new Set([...(D.CLASS_ENHANCERS[cls] || D.COMMON_ENHANCERS), ...((unlocked && unlocked[cls]) || [])])];
+  }
+  /** Record a battle's enhancer uses for one class. prog = { uses: {cls: {type: n}}, unlocked: {cls: [type]} } (plain,
+   *  saved in the player profile). Off-class enhancers used ENHANCER_MASTERY times become unlocked for the class.
+   *  Returns { unlocked: [{cls, type}], progress: [{cls, type, uses}] }. */
+  function recordEnhancerUses(prog, cls, counts) {
+    prog.uses ||= {}; prog.unlocked ||= {};
+    const start = D.CLASS_ENHANCERS[cls] || [], done = (prog.unlocked[cls] ||= []), out = { unlocked: [], progress: [] };
+    for (const [type, n] of Object.entries(counts || {})) {
+      if (!n || !D.ENHANCERS[type] || start.includes(type) || done.includes(type)) continue;
+      const uses = (prog.uses[cls] ||= {}); uses[type] = (uses[type] || 0) + n;
+      if (uses[type] >= D.ENHANCER_MASTERY) { done.push(type); out.unlocked.push({ cls, type }); }
+      else out.progress.push({ cls, type, uses: uses[type] });
+    }
+    return out;
   }
 
   /** Level up; returns array of learned moves. */
@@ -199,7 +218,7 @@
         }
         // New slot unlocked: guaranteed move.
         const mv = cardMove(ch, slot, ch.level) || (slot === 'enhancer'
-          ? generateEnhancer(ch._preferredEnhancer || pick(D.COMMON_ENHANCERS), ch.level, ch.moves)
+          ? generateEnhancer(ch._preferredEnhancer || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS), ch.level, ch.moves)
           : generateAttackMove(slot, ch.element, ch.level, ch.moves, ch.universe));
         learned.push(learnMove(ch, mv, true));
       }
@@ -1121,6 +1140,7 @@
   function enhance(B, u, t) {
     const m = u.moves.enhancer;
     const type = m.type;
+    (u.stats.enh ||= {})[type] = (u.stats.enh[type] || 0) + 1; // counted toward class mastery after the battle
     let ap = m.ap;
     const crit = chance(0.05);
     if (crit) ap *= 2;
@@ -1218,7 +1238,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp,
+    xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

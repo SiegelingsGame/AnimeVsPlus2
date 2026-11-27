@@ -25,6 +25,7 @@ retires something the port has to handle.
 | `pixelforge/core.js` + `presets.js` | Procedural effect/cutscene generator: seeded JSON specs → RGBA frames, sheets, Aseprite JSON | Keep baking with the Node CLI and import the sheets as `SpriteFrames`. If runtime generation is needed, port `core.js` (pure, seeded, no DOM) to GDScript and check it against `node pixelforge/test.js` output | Easy (baked) / Medium (runtime) |
 | `assets/sprites.png` + `sprites.json` | 16×16 sprite atlas by key | AtlasTexture/SpriteFrames from the same sheet and keys | Trivial |
 | `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
+| `localStorage` player profile (`animevs_profile_v1`: enhancer mastery per class) | Progress that outlives a save file | `user://profile.json` with the same shape; `recordEnhancerUses` ports with the engine | Easy |
 | `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
 
 ## Planned phases (when the port starts)
