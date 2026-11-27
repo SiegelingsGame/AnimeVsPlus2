@@ -190,4 +190,10 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - Added: cheapest finisher, Death Blow block, Resolve timed for an Ultimate, barrier popping, no Ultimate into a block, burst windows, poison guard, immune-aware targeting, and value-scored stat enhancers via `estimateHit`.
   - Verified: `node tools/test_ai.js` passes 31 cases. Mirror duels vs the old AI: 52% (lv 5), 58% (lv 12), 54% (lv 30). `node tools/simulate.js 1 20` and the `tools/test_*.js` scripts pass. A browser auto-battle reached victory with no page errors.
   - Bosses using the smarter AI are tougher, e.g. Director Null 25% → about 10% party wins in AI-vs-AI simulation.
+- Boss tactics in the AI (`bossState` in `js/engine.js`):
+  - Damage Check bosses block the check's last turn when the party is one hit from passing.
+  - Bloodlust, Enraged and revive-pending bosses go all-out with no defensive blocks.
+  - Party blocks against a Bloodlust boss count the denied healing (`AI.bloodlustHeal`).
+  - Tested and dropped: Petrified Fear opening buffs (made the boss weaker), holding the Ultimate while Intimidated (made the party weaker), and stalling every Damage Check turn (made the boss weaker).
+  - `tools/test_ai.js` has 35 cases.
 

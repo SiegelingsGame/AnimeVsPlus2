@@ -105,5 +105,21 @@ check('avoids a foe that is immune to its element', {}, {}, (B, u, t) => {
   u.stamina = 40;
 }, { target: 'foe2' });
 
+// --- Boss tactics ---
+check('boss blocks the last turn of its Damage Check when the party is one hit from passing', {}, {}, (B, u, t) => {
+  u.isBoss = true; u.mechanics = ['DAMAGE_CHECK']; u.dmgCheck = { start: u.hp, turns: 1, need: 300, round: 4 }; t.stamina = 90;
+}, { action: 'block', why: 'boss:stallCheck' });
+check('boss does not stall a Damage Check the party cannot reach', {}, {}, (B, u, t) => {
+  u.isBoss = true; u.mechanics = ['DAMAGE_CHECK']; u.dmgCheck = { start: u.hp, turns: 1, need: 99999, round: 4 }; u.def = 3000; t.stamina = 90; t.hp = 99999;
+}, { why: 'special' });
+check('Bloodlust boss under 75% HP attacks instead of blocking', {}, {}, (B, u, t) => {
+  u.isBoss = true; u.mechanics = ['BLOODLUST']; u.hp = Math.round(u.baseMaxHp * 0.5);
+  u.stamina = 40; u.def = 300; u.atk = 300; t.atk = 520; t.def = 900; t.stamina = 90; t.hp = 99999;
+}, { why: 'special' });
+check('blocking a Bloodlust boss counts the healing it denies', {}, {}, (B, u, t) => {
+  t.isBoss = true; t.mechanics = ['BLOODLUST']; t.hp = Math.round(t.baseMaxHp * 0.5);
+  u.stamina = 40; u.def = 300; u.atk = 300; t.atk = 520; t.def = 900; t.stamina = 90;
+}, { action: 'block', why: 'block' });
+
 console.log(fails ? `\n${fails} AI case(s) failed` : '\nall AI cases passed');
 process.exit(fails ? 1 : 0);

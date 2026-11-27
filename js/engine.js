@@ -1232,6 +1232,16 @@
     if (el !== 'DRACONIC' && u.doubleStrikes > 0) dmg *= 2;
     return Math.round(dmg);
   }
+  /** Boss tactic state the AI reads (see MECHANICS in js/data.js). */
+  function bossState(f) {
+    const m = f.mechanics || [];
+    return {
+      bloodlust: m.includes('BLOODLUST') && f.hp < f.baseMaxHp * 0.75,          // its hits heal it 35%
+      revive: (m.includes('REGENERATION') && !f.regenUsed) || (m.includes('ALMIGHTY_WILL') && !f.tr.will), // falling is not the end
+      enraged: !!f.enraged,
+      checking: !!(f.dmgCheck && f.dmgCheck.turns > 0),                        // a Damage Check is running on it
+    };
+  }
   /** True when the unit's next turn is lost to a focus, rest, stun, freeze or recovery. */
   function losesNextTurn(f) {
     return f.stamina < D.FOCUS_THRESHOLD || f.rest > 0 || f.stunned || f.frozen || f.recover;
@@ -1370,6 +1380,18 @@
     //    Classes whose Resolve grants Crit or Double Strikes resolve at once.
     const resolveReachesUlt = !u.moves.ultimate || A.resolveNow.includes(u.cls) || u.stamina + D.RESOLVE_STAMINA >= A.ultStamina;
     if (can('resolve') && (u.isBoss || (hpPct < A.lowHpResolve && (resolveReachesUlt || hpPct < A.criticalHp)))) return choose('resolve', null, 'resolve');
+    // Boss tactics, used by the boss itself:
+    //  - Damage Check about to be passed: block its last turn so the party falls short and it powers up.
+    //  - Bloodlust (its hits heal it), Enrage, or a revive still in hand: all-out offence, no defensive turns.
+    const me = bossState(u);
+    if (me.checking && can('block') && u.dmgCheck.turns === 1) {
+      // Only on the check's last turn, when the party is close: one hit's worth from passing.
+      const left = u.dmgCheck.need - (u.dmgCheck.start - u.hp);
+      const reach = Math.max(0, ...foes.map(f => estimateHit(B, f, u, likelySlot(f))));
+      if (left > 0 && left <= reach * foes.length) return choose('block', null, 'boss:stallCheck');
+    }
+    const bossAllIn = me.bloodlust || me.enraged || me.revive && u.isBoss;
+
     // 4. Poison / rot would kill you if you attack: protect or buff instead.
     const selfHarm = (u.poison || 0) + (u.rot || 0);
     const attackSafe = selfHarm < u.hp;
@@ -1379,7 +1401,8 @@
       if (kill) return choose(sl, kill, 'finish');
     }
     // 6. Burst windows: free Sneak Attacks, stored Crit/Double Strikes, exposed foes (Checkmate), a damage check.
-    const burst = u.sneak > 0 || u.critStrikes > 0 || u.doubleStrikes > 0 || !!target.tr.exposed || (target.dmgCheck && target.dmgCheck.turns > 0);
+    const burst = u.sneak > 0 || u.critStrikes > 0 || u.doubleStrikes > 0 || !!target.tr.exposed || bossState(target).checking
+      || foes.some(f => f.intimidate && f.intimidate.turns > 0);            // a boss presses while your party is intimidated
     // Barriers nullify a hit unless the element pierces them.
     const barred = sl => !!u.moves[sl] && target.barrier > 0 && !penetration(u, u.moves[sl].element, u.critStrikes > 0, u.sneak > 0).barrier;
     // Ultimate at 80+ stamina, but not into a block (pick an unblocking foe, or wait).
@@ -1414,9 +1437,11 @@
     //    Only when the damage the block saves is worth more than the hit you would land instead.
     const threatSlot = likelySlot;
     //    With allies beside you, the foe may hit one of them instead, so the saving is shared out.
-    const saved = threat ? (estimateHit(B, threat, u, threatSlot(threat)) - estimateHit(B, threat, u, threatSlot(threat), u.def * mult)) / alliesOf(B, u).length : 0;
+    //    Against Bloodlust, damage you block is also healing the boss does not get.
+    const saved = threat ? (estimateHit(B, threat, u, threatSlot(threat)) - estimateHit(B, threat, u, threatSlot(threat), u.def * mult)) / alliesOf(B, u).length
+      * (bossState(threat).bloodlust ? 1 + A.bloodlustHeal : 1) : 0;
     const myHit = Math.max(0, ...attacks.map(sl => estimateHit(B, u, target, sl)));
-    if (can('block') && threat && u.def < threat.atk && u.def * mult > threat.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
+    if (!bossAllIn && can('block') && threat && u.def < threat.atk && u.def * mult > threat.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
     // Tactician: Strategy Points. Block into a real attack (the block still saves damage), mainly when the point
     // completes a payoff: 2 crafts Shield/Barrier/Parry, 4 is Checkmate. Never instead of an Ultimate.
     const payoff = u.strategy === 1 || u.strategy === 3;
@@ -1425,7 +1450,7 @@
 
     // 9. Enhancer: only when its rule says this is the right moment.
     if (enh) return { action: 'enhancer', target: enh, why: 'enh:' + u.moves.enhancer.type };
-    if (hpPct < A.blockLowHp && can('block') && threat && chance(0.3)) return choose('block', null, 'lowHp');
+    if (!bossAllIn && hpPct < A.blockLowHp && can('block') && threat && chance(0.3)) return choose('block', null, 'lowHp');
     if (!attackSafe) return can('block') ? choose('block', null, 'poisoned') : choose('blitz', null, 'poisoned');
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.

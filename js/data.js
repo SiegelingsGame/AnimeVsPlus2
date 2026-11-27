@@ -219,6 +219,7 @@
     gambleHp: 0.3,           // GAMBLE when your HP share is below this and the foe is healthier
     earlyRounds: 2,          // CREATION is also used in the first rounds
     targetJitter: 10,        // random tie-break when ranking targets
+    bloodlustHeal: 0.35,     // Bloodlust heals the boss for this share of its damage, so blocking it is worth more
   };
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
 

@@ -193,6 +193,12 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - No attacking when poison or rot would kill you.
 - Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
 
+**Boss tactics:**
+- A boss blocks the last turn of its **Damage Check** if the party is one hit from passing, so the check fails and the boss heals and grows stronger.
+- A boss in **Bloodlust** (under 75% HP, its hits heal it), **Enraged**, or with a **Regeneration / Almighty Will** revive still unused goes all-out and skips defensive turns.
+- Your fighters count the healing they deny a Bloodlust boss when deciding to block.
+- They block its **Death Blow** with the healthiest fighter, and go all-out during its Damage Check.
+
 `node tools/test_ai.js` checks each rule against a hand-built battle state.
 
 In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats the previous random-enhancer AI in **52–58%** of duels, depending on level.
