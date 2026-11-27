@@ -198,6 +198,28 @@
     TACTICIAN: ['DRAIN', 'DESTRUCTION'], MONSTROSITY: ['FEAR', 'BZRK'],
   };
   const ENHANCER_MASTERY = 10;
+
+  // ---------- Battle AI tuning (used by aiChoose in js/engine.js) ----------
+  // Thresholds for the rule-based AI, which picks moves the way the Discord bot did.
+  const AI = {
+    ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
+    holdUltBarriers: 2,      // hold the Ultimate while the target has at most this many barriers left (pop them first)
+    dangerStamina: 30,       // a foe at or above this can Special or Ultimate next turn (worth blocking)
+    blockWorth: 1,           // block only if the damage it saves is at least this share of the hit you'd land instead
+    tacticianBlockWorth: 0.5, // Tacticians also earn a Strategy Point, so they block for less
+    lowHpResolve: 0.55,      // Resolve below this HP share, on a turn where its stamina lets you Ultimate next
+    criticalHp: 0.3,         // ...or at once below this HP share
+    resolveNow: ['SWORDSMAN', 'MONSTROSITY'], // their Resolve grants Crit / Double Strikes, so no waiting
+    blockLowHp: 0.35,        // fallback defensive block below this HP share
+    healAllyBelow: 0.5,      // HLT targets an ally under this HP share
+    creationAllyBelow: 0.75, // CREATION also raises max HP, so it is used earlier
+    statHorizon: 3,          // stat enhancers: turns of better trades counted against the hit you skip
+    enhancerWorth: 1,        // an enhancer must be worth this share of the hit it replaces
+    enhancerWorthBy: { RAGE: 2.5, BRACE: 1.5, STAM: 1.5 }, // trades that cost a stat or a turn need a bigger edge
+    gambleHp: 0.3,           // GAMBLE when your HP share is below this and the foe is healthier
+    earlyRounds: 2,          // CREATION is also used in the first rounds
+    targetJitter: 10,        // random tie-break when ranking targets
+  };
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
 
   // ---------- Classes ----------
@@ -473,7 +495,7 @@
     FX.elements[element].proj = `pf/${element.toLowerCase()}-proj`;
 
   const NAMES = {
-    COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
+    AI, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,

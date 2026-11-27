@@ -157,6 +157,46 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
 
+### Battle AI
+
+Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `js/engine.js`), modelled on the Discord bot. Each choice carries a `why` rule key, and its thresholds are in `AI` in `js/data.js`.
+
+**Turn order of rules:**
+1. Free summons.
+2. Block for a boss Death Blow (only the healthiest fighter, who is the one it targets).
+3. Resolve when hurt. It's timed so the +60 stamina reaches an Ultimate; Swordsman and Monstrosity resolve at once for their Crit/Double Strikes.
+4. Finish a foe with the **cheapest** attack that kills.
+5. Burst: Sneak Attacks, Crit/Double Strikes, Checkmate-exposed foes and boss damage checks go into the big moves.
+
+**Ultimate and barriers:**
+- Ultimate at 80+ stamina, never into a block (it picks an unblocking foe or waits).
+- Against one or two barriers, it pops them first (Basic if that keeps 80 stamina, otherwise Special). Against a stack, it fires anyway, because stamina spent brings the next Focus and its stat gains sooner.
+
+**Tempo:**
+- If every foe loses its next turn (focusing, resting, stunned), a fighter with 20–29 stamina Basics instead of using its enhancer. It keeps 10+ stamina and strikes twice.
+- It doesn't block a foe who is about to focus.
+
+**Block:**
+- When a foe can Special or Ultimate next turn, your DEF is below its ATK, and Block lifts it above, as long as the damage saved beats the hit you'd land instead.
+- A barrier already stops the next hit, so it doesn't block on top of one.
+- **Tacticians** block into real attacks to earn Strategy Points, especially for the 2-point (Shield/Barrier/Parry) and 4-point (Checkmate) payoffs. They never block instead of an Ultimate.
+
+**Enhancers:**
+- **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.
+- **STAM** up to 80 for an Ultimate.
+- **FLOG** a foe with higher ATK; **WITHER** so your ATK beats their DEF.
+- **WAVE** on its full-power turns (round 1 and every 10th) or when it still beats an attack; **BLAST** and **DESTRUCTION** once ramped to their cap.
+- **HLT/CREATION** on hurt allies, **LIFE** when hurt.
+- Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
+
+**Safety and targeting:**
+- No attacking when poison or rot would kill you.
+- Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
+
+`node tools/test_ai.js` checks each rule against a hand-built battle state.
+
+In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats the previous random-enhancer AI in **52–58%** of duels, depending on level.
+
 ## ANIME VS+ database
 
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
@@ -272,4 +312,5 @@ assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
 tools/build_assets.py, tools/asset_manifest.json  asset pipeline
 tools/build_vs_data.py  converts the PCGPROD_*.json database exports into js/vs_data.js
 tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles] [seed]
+tools/test_ai.js  battle AI scenario tests (one case per tactic)
 ```

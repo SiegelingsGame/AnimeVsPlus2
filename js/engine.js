@@ -1199,39 +1199,241 @@
   }
 
   // ---------------------------------------------------------------------
-  //  AI (adapted from battle_class AI move selection)
+  //  AI: rule-based move choice, modelled on the Discord bot's battle AI.
+  //  Every choice carries `why` (a rule key) so tests and the Godot port can check decisions.
+  //  Thresholds live in D.AI. Pure: reads battle state only, randomness via the seeded helpers.
   // ---------------------------------------------------------------------
+  /** Deterministic damage estimate for one hit (average roll, no crits), mirroring strike(). */
+  function estimateHit(B, u, t, slot, defOverride) {
+    const m = u.moves[slot]; if (!m || !t) return 0;
+    const el = m.element;
+    if (el === 'DRACONIC' && slot === 'ultimate') return (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0);
+    if (t.immune.includes(el) || t.absorb.includes(el) || t.repel.includes(el)) return 0;
+    const sneak = u.sneak > 0;
+    const pierce = penetration(u, el, u.critStrikes > 0, sneak);
+    if (t.barrier > 0 && !pierce.barrier) return 0;
+    let ap = m.ap + u.apBuff + u.shock + (el === 'WATER' ? u.waterBuff : 0) + (el === 'TIME' ? Math.min(300, B.turn * 4) : 0);
+    const def = defOverride === undefined ? t.def : defOverride;
+    let dmg = Math.max(25, Math.round(u.atk + ap)) - Math.max(0, def - u.atk);
+    if (dmg <= 0) dmg = ap;
+    dmg = clamp(dmg, ap / 3, ap * 2);
+    const [lo, hi] = engagement(u.atk, def);
+    dmg = Math.max(50, dmg * (lo + hi) / 2);
+    if (u.critStrikes > 0) dmg *= 2.5;
+    if (el === 'RANGED' && slot !== 'basic') dmg *= 1.4;
+    if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
+    if (el === 'PHYSICAL' && slot === 'ultimate' && u.stamina > 80) dmg *= 1.5;
+    if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
+    if (el === 'WIND') dmg += B.wind || 0;
+    if (t.weak.includes(el) || t.tr.exposed) dmg *= 1.6;
+    else if (t.resist.includes(el) && !u.isBoss) dmg *= 0.45;
+    if (t.parry > 0 && !pierce.parry) dmg *= 0.75;
+    if (t.shield > 0 && !pierce.shield) dmg = Math.max(0, dmg - t.shield);
+    if (el !== 'DRACONIC' && u.doubleStrikes > 0) dmg *= 2;
+    return Math.round(dmg);
+  }
+  /** True when the unit's next turn is lost to a focus, rest, stun, freeze or recovery. */
+  function losesNextTurn(f) {
+    return f.stamina < D.FOCUS_THRESHOLD || f.rest > 0 || f.stunned || f.frozen || f.recover;
+  }
+  /** A foe's likely next move, judged by its stamina. */
+  function likelySlot(f) {
+    return f.moves.ultimate && f.stamina >= D.AI.ultStamina ? 'ultimate' : f.moves.special && f.stamina >= COST.special ? 'special' : 'basic';
+  }
+  /** Stat enhancers: what the change is worth over the next few turns (damage gained plus damage prevented,
+   *  minus any HP it costs), from estimateHit on copies of the two units. Pure: the real units are untouched. */
+  function statValue(B, u, t, me, foe, hpCost) {
+    const mine = estimateHit(B, me, foe, 'basic') + estimateHit(B, me, foe, u.moves.special ? 'special' : 'basic');
+    const base = estimateHit(B, u, t, 'basic') + estimateHit(B, u, t, u.moves.special ? 'special' : 'basic');
+    const ts = t.moves.special ? 'special' : 'basic';
+    const theirs = (estimateHit(B, t, u, 'basic') + estimateHit(B, t, u, ts) - estimateHit(B, foe, me, 'basic') - estimateHit(B, foe, me, ts)) / 2;
+    return D.AI.statHorizon * ((mine - base) / 2 + theirs) - (hpCost || 0);
+  }
+  function statChange(u, t, type, ap) {
+    const me = { ...u }, foe = { ...t };
+    switch (type) {
+      case 'ATK': me.atk += Math.round(u.atk * ap / 100); break;
+      case 'DEF': me.def += Math.round(u.def * ap / 100); break;
+      case 'FLOG': { const x = Math.round(Math.min(t.atk, 3000) * ap / 100); foe.atk = Math.max(25, t.atk - x); me.atk += x; break; }
+      case 'WITHER': { const x = Math.round(Math.min(t.def, 3000) * ap / 100); foe.def = Math.max(25, t.def - x); me.def += x; break; }
+      case 'RAGE': { const x = Math.round(Math.min(u.def, 3000) * ap / 100); me.def = Math.max(25, u.def - x); me.apBuff += x; break; }
+      case 'BRACE': { const x = Math.round(Math.min(u.atk, 3000) * ap / 100); me.atk = Math.max(25, u.atk - x); me.apBuff += x; break; }
+      case 'BZRK': { const x = Math.round(u.hp * ap / 100); me.atk += Math.round(x * 0.25); return { me, foe, hpCost: x }; }
+      case 'CRYSTAL': { const x = Math.round(u.hp * ap / 100); me.def += Math.round(x * 0.25); return { me, foe, hpCost: x }; }
+      case 'GROWTH': me.atk += Math.round(ap); me.def += Math.round(ap); me.apBuff += Math.round(ap); return { me, foe, hpCost: Math.max(0, u.hp - (u.maxHp - Math.round(u.maxHp * 0.1))) };
+      case 'STANCE': me.atk = u.def; me.def = u.atk + Math.round(ap); break;
+      case 'CONFUSE': foe.atk = t.def; foe.def = Math.max(25, t.atk - Math.round(ap)); break;
+      case 'FEAR': foe.atk = Math.max(25, t.atk - Math.round(ap)); foe.def = Math.max(25, t.def - Math.round(ap)); foe.apBuff -= Math.round(ap);
+        return { me, foe, hpCost: u.universe === 'Chainsawman' ? 0 : Math.max(0, u.hp - (u.maxHp - Math.round(u.maxHp * 0.1))) };
+      default: return null;
+    }
+    return { me, foe, hpCost: 0 };
+  }
+
+  /** Rules per enhancer type: returns a target uid when the enhancer is worth using now, else null.
+   *  DRAIN against an incoming Ultimate returns { uid, urgent: true }: it outranks blocking. */
+  function enhancerPlan(B, u, foes, target) {
+    const A = D.AI, m = u.moves.enhancer, type = m.type, ap = m.ap, r = Math.max(1, B.round);
+    const hpPct = u.hp / u.maxHp, hasUlt = !!u.moves.ultimate;
+    const after = u.stamina - COST.enhancer;           // stamina left once the enhancer is paid
+    const maxBy = (list, f) => list.slice().sort((a, b) => f(b) - f(a))[0];
+    const allies = alliesOf(B, u);
+    const hurt = allies.filter(a => a.hp / a.maxHp < A.healAllyBelow).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    const fullTurn = B.round === 1 || B.round % 10 === 0;  // WAVE / CREATION hit at full power
+    const ramped = ap * r >= 300 + 60 * u.level;            // BLAST / DESTRUCTION reached their cap
+    // The enhancer replaces this turn's attack, so it has to be worth more than that hit.
+    const bestHit = Math.max(estimateHit(B, u, target, 'basic'), estimateHit(B, u, target, u.stamina >= COST.special ? 'special' : 'basic'));
+    const ultGain = hasUlt ? estimateHit(B, u, target, 'ultimate') - estimateHit(B, u, target, u.moves.special ? 'special' : 'basic') : 0;
+    const worth = (tgt, v) => v > bestHit * (A.enhancerWorthBy[type] || A.enhancerWorth) ? tgt.uid : null;
+    // Stat enhancers: the stat swap has to pay for the turn. The class rules pick who to aim it at.
+    const statPlan = (tgt, foe) => { const c = statChange(u, foe, type, ap); return c ? worth(tgt, statValue(B, u, foe, c.me, c.foe, c.hpCost)) : null; };
+    switch (type) {
+      case 'DRAIN': {
+        // Steal from a foe with more stamina, deny an incoming Ultimate, or drain up to 80 for your own.
+        const rich = maxBy(foes, f => f.stamina);
+        if (!rich || rich.stamina <= 0) return null;
+        const gain = Math.min(rich.stamina, ap);
+        // Stamina taken from them is a share of a Special they no longer throw.
+        const denied = gain / COST.special * estimateHit(B, rich, u, rich.moves.special ? 'special' : 'basic');
+        if (rich.moves.ultimate && rich.stamina >= A.ultStamina && rich.stamina - gain < A.ultStamina) return { uid: rich.uid, urgent: true }; // deny their Ultimate
+        if (hasUlt && after < A.ultStamina && after + gain >= A.ultStamina) return worth(rich, ultGain + denied);                           // reach yours
+        if (rich.stamina > u.stamina && gain >= ap) return worth(rich, gain / COST.special * bestHit + denied);                             // out-stamina them
+        return null;
+      }
+      case 'STAM': {
+        if (hasUlt && u.stamina < A.ultStamina && after + ap >= A.ultStamina) return worth(u, ultGain);
+        const ally = allies.find(a => a !== u && a.moves.ultimate && a.stamina < A.ultStamina && a.stamina + ap >= A.ultStamina);
+        return ally ? ally.uid : null;
+      }
+      case 'FLOG': { const f = maxBy(foes.filter(f => f.atk > u.atk), f => f.atk); return f ? statPlan(f, f) : null; }
+      case 'WITHER': {
+        // Steal DEF so your ATK beats theirs: aim at the foe whose DEF stands in the way.
+        const f = maxBy(foes.filter(f => u.atk <= f.def * 1.05), f => -f.def) || target;
+        return statPlan(f, f);
+      }
+      case 'CONFUSE': case 'FEAR': { const f = maxBy(foes, f => f.atk); return statPlan(f, f); }
+      case 'ATK': case 'DEF': case 'RAGE': case 'BRACE': case 'BZRK': case 'CRYSTAL': case 'GROWTH': case 'STANCE':
+        return statPlan(u, likelySlot(target) === 'basic' ? maxBy(foes, f => f.atk) : target);
+      case 'HLT': return hurt ? hurt.uid : null;
+      case 'CREATION': {
+        const low = allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        return fullTurn || B.round <= A.earlyRounds || low.hp / low.maxHp < A.creationAllyBelow ? low.uid : null;
+      }
+      case 'LIFE': return hpPct < 0.8 || ap + 0.09 * target.hp >= bestHit ? target.uid : null;
+      case 'WAVE': {
+        const v = fullTurn ? ap : ap / (1 + 0.15 * (r - 1));
+        if (fullTurn || v >= bestHit) return target.uid;   // full power on round 1 and every 10th round
+        const kill = foes.find(f => f.hp <= v);              // a decayed wave can still finish someone
+        return kill ? kill.uid : null;
+      }
+      case 'BLAST': case 'DESTRUCTION': return ramped || Math.min(ap * r, 300 + 60 * u.level) >= bestHit ? target.uid : null;
+      case 'SOULCHAIN': { const f = maxBy(foes, f => f.stamina); return f && u.stamina < ap && f.stamina > ap ? f.uid : null; }
+      case 'GAMBLE': {
+        const avg = (500 + ap) / 2, f = maxBy(foes, f => f.hp);
+        return f && hpPct < A.gambleHp && u.hp < avg && f.hp > avg ? f.uid : null;
+      }
+    }
+    return null;
+  }
+
   function aiChoose(B, u) {
+    const A = D.AI;
     const acts = actionList(B, u);
     const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
     const foes = foesOf(B, u);
+    const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
+    const hpPct = u.hp / u.maxHp;
+    const attacks = ['basic', 'special', 'ultimate'].filter(can);
     const score = f => {
-      let s = random() * 30;
-      const el = (u.moves.basic || {}).element;
-      if (f.weak.includes(el)) s += 40;
+      let s = random() * A.targetJitter;
+      const best = attacks.length ? Math.max(...attacks.map(sl => estimateHit(B, u, f, sl))) : 0;
+      if (best >= f.hp) s += 100;                       // can be finished this turn
+      if (best === 0 && attacks.length) s -= 60;        // immune / absorbs / barrier
+      if (f.weak.includes((u.moves.basic || {}).element)) s += 40;
       s += (1 - f.hp / f.maxHp) * 40;
       if (f.barrier) s -= 25;
+      if (f.blocking) s -= 20;
       return s;
     };
     const target = foes.slice().sort((a, b) => score(b) - score(a))[0];
-    const hpPct = u.hp / u.maxHp;
-    if (can('summon') && chance(0.6)) {
-      const st = summonTarget(u.summon);
-      return { action: 'summon', target: st === 'enemy' ? target.uid : u.uid };
+    if (!target) return { action: 'block', why: 'none' };
+
+    // 1. Free actions first: summons never spend the turn.
+    if (can('summon')) return choose('summon', summonTarget(u.summon) === 'enemy' ? target : u, 'summon');
+    // 2. Boss Death Blow: be blocking when it lands (it hits on every 6th round, warned a round early).
+    //    It strikes the healthiest fighter, so only they need to block.
+    const deathBlow = foes.find(f => f.mechanics.includes('DEATH_BLOW'));
+    const healthiest = alliesOf(B, u).every(a => a.hp <= u.hp);
+    if (deathBlow && healthiest && can('block') && (B.round % 6 === 5 || (B.round % 6 === 0 && B.queue.includes(deathBlow.uid)))) return choose('block', null, 'deathBlow');
+    // 3. Resolve when hurt (bosses resolve as soon as they can).
+    //    Resolve adds stamina, so time it to land an Ultimate next (unless HP is critical).
+    //    Classes whose Resolve grants Crit or Double Strikes resolve at once.
+    const resolveReachesUlt = !u.moves.ultimate || A.resolveNow.includes(u.cls) || u.stamina + D.RESOLVE_STAMINA >= A.ultStamina;
+    if (can('resolve') && (u.isBoss || (hpPct < A.lowHpResolve && (resolveReachesUlt || hpPct < A.criticalHp)))) return choose('resolve', null, 'resolve');
+    // 4. Poison / rot would kill you if you attack: protect or buff instead.
+    const selfHarm = (u.poison || 0) + (u.rot || 0);
+    const attackSafe = selfHarm < u.hp;
+    // 5. Finish a foe with the cheapest attack that kills.
+    if (attackSafe) for (const sl of attacks) {
+      const kill = foes.find(f => estimateHit(B, u, f, sl) >= f.hp);
+      if (kill) return choose(sl, kill, 'finish');
     }
-    if (can('resolve') && (hpPct < 0.55 || u.isBoss)) return { action: 'resolve' };
-    if (u.stamina >= 80 && can('ultimate')) return { action: 'ultimate', target: target.uid };
-    if (can('enhancer') && chance(0.22)) {
-      const tt = ENHANCERS[u.moves.enhancer.type].target;
-      const allies = alliesOf(B, u);
-      const ally = tt === 'ally' ? allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] : null;
-      return { action: 'enhancer', target: tt === 'enemy' ? target.uid : (ally || u).uid };
+    // 6. Burst windows: free Sneak Attacks, stored Crit/Double Strikes, exposed foes (Checkmate), a damage check.
+    const burst = u.sneak > 0 || u.critStrikes > 0 || u.doubleStrikes > 0 || !!target.tr.exposed || (target.dmgCheck && target.dmgCheck.turns > 0);
+    // Barriers nullify a hit unless the element pierces them.
+    const barred = sl => !!u.moves[sl] && target.barrier > 0 && !penetration(u, u.moves[sl].element, u.critStrikes > 0, u.sneak > 0).barrier;
+    // Ultimate at 80+ stamina, but not into a block (pick an unblocking foe, or wait).
+    //    Into a barrier: hold it only for a last barrier that a Basic can pop while keeping 80 stamina; against a stack of
+    //    barriers, firing anyway spends the stamina and brings the next Focus sooner.
+    const holdUlt = barred('ultimate') && target.barrier <= A.holdUltBarriers && u.stamina - COST.basic >= A.ultStamina;
+    if (attackSafe && can('ultimate') && (u.stamina >= A.ultStamina || u.sneak > 0) && !holdUlt) {
+      if (!target.blocking || burst) return choose('ultimate', target, 'ultimate');
+      const open = foes.find(f => !f.blocking && estimateHit(B, u, f, 'ultimate') > 0);
+      if (open) return choose('ultimate', open, 'ultimate');
     }
-    if (hpPct < 0.35 && can('block') && chance(0.3)) return { action: 'block' };
-    if (u.stamina >= 30 && can('special') && (u.stamina < 80 || !u.moves.ultimate)) return { action: 'special', target: target.uid };
-    if (can('basic')) return { action: 'basic', target: target.uid };
-    if (can('blitz')) return { action: 'blitz' };
-    return { action: 'block' };
+    if (attackSafe && burst && can('special') && !barred('special')) return choose('special', target, 'burst');
+    // Pop a barrier with a Special when you can: stamina spent brings the next Focus (and its stat gains) sooner.
+    if (attackSafe && target.barrier > 0 && (barred('special') || barred('ultimate'))) {
+      const popper = !holdUlt && can('special') ? 'special' : can('basic') ? 'basic' : null;
+      if (popper) return choose(popper, target, 'popBarrier');
+    }
+
+    // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
+    //    With 20–29 stamina a basic leaves 10+, so you strike again instead of focusing alongside them.
+    const foeSkips = foes.length && foes.every(losesNextTurn);
+    if (attackSafe && foeSkips && can('basic') && u.stamina - COST.enhancer < D.FOCUS_THRESHOLD && u.stamina - COST.basic >= D.FOCUS_THRESHOLD) return choose('basic', target, 'doubleTurn');
+
+    // 8. DRAIN a foe's Ultimate away before it lands (better than blocking it).
+    const enh = can('enhancer') ? enhancerPlan(B, u, foes, target) : null;
+    if (enh && enh.urgent) return { action: 'enhancer', target: enh.uid, why: 'enh:' + u.moves.enhancer.type };
+
+    // Block: a foe can hit hard next turn, your DEF is below their ATK, and blocking lifts it above.
+    const mult = u.cls === 'TANK' ? 3 : 2;
+    // (A barrier already nullifies the next hit, so blocking on top of one wastes the turn.)
+    const threat = u.barrier > 0 ? null : foes.filter(f => !losesNextTurn(f) && f.stamina >= A.dangerStamina).sort((a, b) => b.atk - a.atk)[0];
+    //    Only when the damage the block saves is worth more than the hit you would land instead.
+    const threatSlot = likelySlot;
+    //    With allies beside you, the foe may hit one of them instead, so the saving is shared out.
+    const saved = threat ? (estimateHit(B, threat, u, threatSlot(threat)) - estimateHit(B, threat, u, threatSlot(threat), u.def * mult)) / alliesOf(B, u).length : 0;
+    const myHit = Math.max(0, ...attacks.map(sl => estimateHit(B, u, target, sl)));
+    if (can('block') && threat && u.def < threat.atk && u.def * mult > threat.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
+    // Tactician: Strategy Points. Block into a real attack (the block still saves damage), mainly when the point
+    // completes a payoff: 2 crafts Shield/Barrier/Parry, 4 is Checkmate. Never instead of an Ultimate.
+    const payoff = u.strategy === 1 || u.strategy === 3;
+    if (u.cls === 'TACTICIAN' && can('block') && threat && u.stamina < A.ultStamina && u.stamina - COST.block >= D.FOCUS_THRESHOLD
+      && (payoff || saved >= myHit * A.tacticianBlockWorth)) return choose('block', null, 'strategy');
+
+    // 9. Enhancer: only when its rule says this is the right moment.
+    if (enh) return { action: 'enhancer', target: enh, why: 'enh:' + u.moves.enhancer.type };
+    if (hpPct < A.blockLowHp && can('block') && threat && chance(0.3)) return choose('block', null, 'lowHp');
+    if (!attackSafe) return can('block') ? choose('block', null, 'poisoned') : choose('blitz', null, 'poisoned');
+
+    // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.
+    const saving = u.moves.ultimate && u.stamina >= A.ultStamina;
+    if (can('special') && !saving && !barred('special')) return choose('special', target, 'special');
+    if (can('basic')) return choose('basic', target, 'basic');
+    if (can('blitz')) return choose('blitz', null, 'blitz');
+    return choose('block', null, 'fallback');
   }
 
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
@@ -1241,6 +1443,6 @@
     xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

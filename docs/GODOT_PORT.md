@@ -27,6 +27,7 @@ retires something the port has to handle.
 | `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
 | `localStorage` player profile (`animevs_profile_v1`: enhancer mastery per class) | Progress that outlives a save file | `user://profile.json` with the same shape; `recordEnhancerUses` ports with the engine | Easy |
 | `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
+| `aiChoose` / `enhancerPlan` / `estimateHit` in `js/engine.js`, `AI` in `js/data.js`, `tools/test_ai.js` | Rule-based battle AI. Pure: reads state, returns `{action, target, why}`; uses the seeded RNG only for target tie-breaks | `BattleAI.gd` next to `BattleEngine.gd`, with `AI` loaded as JSON. Port `tools/test_ai.js` cases so both versions pick the same `why` for each state | Medium |
 
 ## Planned phases (when the port starts)
 1. **Data + engine:**
