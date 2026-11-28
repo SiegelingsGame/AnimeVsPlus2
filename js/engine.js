@@ -76,6 +76,46 @@
     return { id: newId('m'), slot: 'enhancer', name, type, ap: ENHANCERS[type].ap(level), learnedAt: level };
   }
 
+  /**
+   * Shop / Dojo stock: a random *actual* attack arm from the VS+ database (not a generic
+   * slot+element roll). Falls back to generateAttackMove only if the arm table is empty.
+   * opts: { slot?, slots?, elements?, known?, universe? }
+   */
+  function generateShopMove(level, opts = {}) {
+    const slot = opts.slot || pick(opts.slots || ['basic', 'special', 'ultimate']);
+    if (slot === 'enhancer') {
+      return generateEnhancer(pick(opts.enhancers || D.COMMON_ENHANCERS), level, opts.known);
+    }
+    if (!VS()) return generateAttackMove(slot, pick(opts.elements || D.PLAYABLE_ELEMENTS), level, opts.known, opts.universe);
+    const kind = KIND[slot];
+    const knownNames = new Set((opts.known || []).map(m => m.name));
+    const els = opts.elements && opts.elements.length ? new Set(opts.elements) : null;
+    let pool = VS().arms.filter(a => a.k === kind && a.av !== false && D.ELEMENTS[a.e] && !knownNames.has(a.n));
+    if (els) {
+      const narrowed = pool.filter(a => els.has(a.e));
+      if (narrowed.length) pool = narrowed;
+    }
+    if (opts.universe) {
+      const own = pool.filter(a => a.u === opts.universe);
+      if (own.length && chance(0.35)) pool = own;
+    }
+    if (!pool.length) {
+      const el = pick(opts.elements || D.PLAYABLE_ELEMENTS);
+      return generateAttackMove(slot, el === 'DRACONIC' && slot !== 'ultimate' ? 'FIRE' : el, level, opts.known, opts.universe);
+    }
+    return moveFromArm(pick(pool), level);
+  }
+
+  /**
+   * Gold cost for a shop/Dojo move. Scales with slot tier and the move's AP so strong
+   * Ultimates are the most expensive listings.
+   */
+  function moveShopPrice(m) {
+    const slotBase = { basic: 30, special: 70, ultimate: 160, enhancer: 90 }[m.slot] || 50;
+    const apMul = { basic: 0.45, special: 0.55, ultimate: 0.7, enhancer: 0.5 }[m.slot] || 0.5;
+    return Math.max(20, Math.round(slotBase + (m.ap || 0) * apMul));
+  }
+
   function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
     const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null } };
     if (card) applyCardTemplate(ch, card);
@@ -1465,7 +1505,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, generateAttackMove, generateEnhancer, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses,
+    xpToNext, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
