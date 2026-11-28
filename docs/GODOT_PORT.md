@@ -15,6 +15,7 @@ retires something the port has to handle.
 | `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |
 | `js/world.js`, `js/adventure_maps.js` | Overworld/town/cave/interior generation from the emoji maps | Keep it as a generator script that writes TileMap/GridMap data, or bake to `.tscn` once and hand-edit in the editor | Medium |
 | `js/explore.js` | Movement (free/omni, foot-box collision), NPCs, doors, triggers, dialogue, minimap | `CharacterBody3D` + `move_and_slide()`, Area3D triggers, a dialogue UI scene; TileMap layers for the 2D fallback | Medium |
+| `js/willowmere_quests.js` | Willowmere quest graph, objective sites and rewards | Load quest definitions as Resources. Generate nearby world sites during map creation and save progress by quest ID with visited objective indices. | Easy |
 | `js/world3d.js` | 3D towns: generated textures, buildings, trees, lamps, post FX | GridMap/MeshLibrary + editor-built town scenes; `WorldEnvironment` (glow, DOF, fog, tonemap), `OmniLight3D` lamps, `DirectionalLight3D` shadows | Rebuild (better in the editor) |
 | `js/battle3d.js` | Extended 3D battle locations, billboards, camera director | Battle scene with `Sprite3D` billboards, `Camera3D` + AnimationPlayer/Tween shots, GPUParticles3D effects | Rebuild |
 | `js/render.js` | 2D isometric battle fallback, sprite helpers | Not needed (Godot is always 3D-capable) | Drop |

@@ -5,6 +5,7 @@
   const E = window.AVEngine;
   const R = window.AVRender;
   const WD = window.AVWorld;
+  const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
@@ -1279,7 +1280,8 @@
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
   function questMarkers(map) {
-    if (map.kind !== 'world') return [];
+    const local = willowmereMarkers(map);
+    if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
     const add = (x, y, kind, label) => markers.push({ x, y, kind, label });
     if (story) {
@@ -1293,16 +1295,22 @@
       if (state.visited.length === quest.points.length) add(...map.pois[ri].town, 'side', `Return to ${WD.TOWNS[ri].name}`);
       else quest.points.forEach(({ x, y }, i) => { if (!state.visited.includes(i)) add(x, y, 'side', `${quest.name} · ${i + 1}`); });
     });
-    return markers;
+    return [...markers, ...local];
   }
   function questNpcMark(npc) {
     if (npc.quest == null) return null;
+    if (typeof npc.quest === 'string') {
+      const choices = willowmereOffers(npc.quest);
+      if (choices.some(([id, quest]) => WQ.ready(quest, S.quests[id]))) return '?';
+      return choices.some(([id]) => !S.quests[id]) ? '!' : null;
+    }
     const state = S.quests[npc.quest], quest = WD.overworld().sideQuests[npc.quest];
     if (!quest?.points.length || state?.done) return null;
     return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
   }
   function questNpc(npc) {
     if (npc.quest == null) return false;
+    if (typeof npc.quest === 'string') return willowmereNpc(npc.quest);
     const ri = npc.quest, quest = WD.overworld().sideQuests[ri], state = S.quests[ri];
     if (!quest.points.length || state?.done) return false;
     const ready = state && state.visited.length === quest.points.length;
@@ -1331,15 +1339,152 @@
       toast(state.visited.length === quest.points.length ? `Report back to the Gatekeeper in ${esc(WD.TOWNS[ri].name)}.` : `Waypoint checked · ${state.visited.length} / ${quest.points.length}`);
     });
   }
+  const QUEST_SITE_KINDS = { clue: 'side', fight: 'questFight', cache: 'questCache', shop: 'questShop' };
+  const QUEST_REWARD_LABELS = { arms: 'Arm', titles: 'Title', pets: 'Summon' };
+  function willowmereSiteVisible(site) {
+    const quest = WQ.quests[site.id], state = S.quests[site.id];
+    if (site.index === -1) return !state && WQ.available(quest, S.quests);
+    if (!state) return false;
+    if (quest.objectives[site.index].kind === 'shop' && state.visited.includes(site.index)) return true;
+    return !state.done && !state.visited.includes(site.index);
+  }
+  function willowmereMarkers(map) {
+    const markers = [];
+    for (const site of map.willowmereSites || []) {
+      if (!willowmereSiteVisible(site)) continue;
+      const quest = WQ.quests[site.id], objective = site.index < 0 ? quest.start : quest.objectives[site.index];
+      markers.push({ x: site.x, y: site.y, kind: QUEST_SITE_KINDS[objective.kind], label: objective.label });
+    }
+    if (map.kind === 'world' && WQ.entries.some(([id, quest]) => WQ.ready(quest, S.quests[id]))) {
+      const [x, y] = map.pois[0].town;
+      markers.push({ x, y, kind: 'side', label: 'Report back in Willowmere' });
+    }
+    return markers;
+  }
+  function willowmereOffers(giver) {
+    return WQ.entries.filter(([id, quest]) => quest.giver === giver && !S.quests[id]?.done &&
+      (S.quests[id] || (!quest.start && WQ.available(quest, S.quests))));
+  }
+  function willowmereStatus(id, quest) {
+    const state = S.quests[id];
+    const giver = WQ.givers[quest.giver].name;
+    if (!state) return `Available from ${giver}`;
+    if (state.done) return 'Complete';
+    if (WQ.ready(quest, state)) return `Return to ${giver} in Willowmere`;
+    return quest.objectives.filter((_, i) => !state.visited.includes(i)).map(point =>
+      `${point.label} · ${point.distance == null ? 'Willowmere' : 'Overworld'}`).join(' / ');
+  }
+  function willowmereReward(reward) {
+    const lines = [];
+    if (reward.gold) lines.push(`${fmt(reward.gold)} gold`);
+    for (const [kind, label] of Object.entries(QUEST_REWARD_LABELS)) {
+      if (reward[kind]) lines.push(`${label} · ${reward[kind]}`);
+    }
+    if (reward.recruit) lines.push(`${D.RECRUITS[reward.recruit].name} joins your roster`);
+    return lines.join(' / ');
+  }
+  function willowmereNpc(giver) {
+    const offers = willowmereOffers(giver);
+    if (!offers.length) return false;
+    modal(`<h2>${esc(WQ.givers[giver].name)}</h2><div class="movelist">${offers.map(([id, quest]) =>
+      `<button class="btn mv" data-quest="${id}"><div><b>${esc(quest.name)}</b><div class="small muted">${esc(willowmereStatus(id, quest))}</div></div></button>`).join('')}</div>
+      <div class="row"><span class="spacer"></span><button class="btn" id="quest-close">Leave</button></div>`, panel => {
+      on('#quest-close', 'click', closeModal, panel);
+      on('[data-quest]', 'click', button => willowmereDetails(button.dataset.quest), panel);
+    });
+    return true;
+  }
+  function willowmereDetails(id) {
+    const quest = WQ.quests[id], state = S.quests[id], ready = WQ.ready(quest, state);
+    const objectives = quest.objectives.map((point, i) => `<li>${state?.visited.includes(i) ? '✓ ' : ''}${esc(point.label)} · ${point.distance == null ? 'Willowmere' : 'Overworld'}</li>`).join('');
+    modal(`<h2>${esc(quest.name)}</h2><ul>${objectives}</ul>
+      <p class="gold">Reward · ${esc(willowmereReward(quest.reward))}</p>
+      <div class="row"><span class="spacer"></span><button class="btn" id="quest-back">Back</button>
+      ${!state || ready ? `<button class="btn primary" id="quest-go">${ready ? 'Claim reward' : 'Accept quest'}</button>` : ''}</div>`, panel => {
+      on('#quest-back', 'click', () => willowmereNpc(quest.giver), panel);
+      on('#quest-go', 'click', () => {
+        if (!state) {
+          S.quests[id] = { visited: [], done: false };
+          toast(`Quest accepted · ${esc(quest.name)}`);
+        } else {
+          state.done = true;
+          const reward = quest.reward;
+          if (reward.gold) grantGold(reward.gold);
+          for (const kind of Object.keys(QUEST_REWARD_LABELS)) grantGear(kind, reward[kind]);
+          if (reward.recruit) grantRecruit(reward.recruit);
+          const followups = WQ.entries.filter(([, next]) => next.requires.includes(id) && WQ.available(next, S.quests));
+          const contacts = [...new Set(followups.map(([, next]) => WQ.givers[next.giver].name))];
+          toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
+        }
+        save();
+        closeModal();
+        if (ready && quest.reward.recruit) enterWorld(true);
+        else VIEW?.updateHud?.();
+      }, panel);
+    });
+  }
+  function completeWillowmereObjective(id, index) {
+    const state = S.quests[id];
+    if (!state || state.done || state.visited.includes(index)) return false;
+    state.visited.push(index);
+    return true;
+  }
+  function reachWillowmereSite(x, y, exp) {
+    const site = exp.map.willowmereSites?.find(p => p.x === x && p.y === y);
+    if (!site || !willowmereSiteVisible(site)) return false;
+    const { id, index } = site, quest = WQ.quests[id];
+    if (index === -1) {
+      S.quests[id] = { visited: [], done: false };
+      save();
+      toast(`Quest discovered · ${esc(quest.name)}`);
+      return false;
+    }
+    const point = quest.objectives[index];
+    if (point.kind === 'fight') {
+      preBattle({ type: 'willowmere', id, index, ri: 0, biome: exp.map.biomeAt(x, y) });
+      return true;
+    }
+    if (completeWillowmereObjective(id, index)) {
+      const loot = point.kind === 'cache' ? grantItem(point.item, point.count) : '';
+      save();
+      toast(`${esc(point.label)} ${loot ? `· Found ${esc(loot)}` : 'checked'}${WQ.ready(quest, S.quests[id]) ? `<br>Return to ${esc(WQ.givers[quest.giver].name)}` : ''}`);
+    }
+    if (point.kind === 'shop') {
+      openWillowmereShop(point);
+      return true;
+    }
+    return false;
+  }
+  function openWillowmereShop(point) {
+    modal(`<h2>${esc(point.label)}</h2><p class="gold">${fmt(S.gold)} gold</p>
+      <div class="movelist">${point.stock.map(({ item, price }, i) => `<div class="mv">${pxIcon(ITEMS[item].icon, 26)}
+        <div><b>${esc(ITEMS[item].name)}</b><div class="small muted">${esc(ITEMS[item].desc)}</div></div>
+        <span class="spacer"></span><button class="btn" data-buy="${i}" ${S.gold < price ? 'disabled' : ''}>Buy ${price}</button></div>`).join('')}</div>
+      <div class="row"><span class="spacer"></span><button class="btn" id="shop-close">Leave</button></div>`, panel => {
+      on('#shop-close', 'click', closeModal, panel);
+      on('[data-buy]', 'click', button => {
+        const { item, price } = point.stock[+button.dataset.buy];
+        if (S.gold < price) return;
+        S.gold -= price;
+        grantItem(item);
+        save();
+        VIEW?.updateHud?.();
+        openWillowmereShop(point);
+      }, panel);
+    });
+  }
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
+    const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
     t.innerHTML = `<div class="panel"><h2>Main quest</h2>${story ? `<p>${esc(story.region.name)} · Next fight <b>${esc(stages[story.next].name)}</b></p><p>Boss <b>${esc(stages[story.boss].name)}</b></p>` : '<p>All regions cleared.</p>'}</div>
       <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
       const state = S.quests[ri];
       if (!state) return '';
       const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? 'Return to the Gatekeeper for your reward' : `${state.visited.length} / ${quest.points.length} waypoints checked`;
       return `<p><b>${esc(quest.name)}</b> · ${esc(WD.TOWNS[ri].name)}<br>${detail}</p>`;
-    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a quest.</p>'}</div>`;
+    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a scouting quest.</p>'}</div>
+    <div class="panel" style="margin-top:12px"><h2>Willowmere quests <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
+      ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>`).join('')}</div>`;
   }
   function enterWorld(quiet, tutorial = false) {
     BT = null;
@@ -1365,7 +1510,7 @@
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
-      questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint,
+      questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint, onQuestSite: reachWillowmereSite,
       discovered: id => !!S.ws.discovered?.[id],
       discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
       gateOpen,
@@ -1791,6 +1936,10 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'willowmere') {
+      const point = WQ.quests[spec.id].objectives[spec.index];
+      return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
+    }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
       const names = fl.en.filter(n => E.findCard(n));
@@ -2407,6 +2556,16 @@
       if (c.hp >= mx) c.hp = null;
     }
   }
+  function grantRecruit(id) {
+    if (S.recruited.includes(id)) return null;
+    const def = D.RECRUITS[id], level = Math.max(1, partyAvgLevel() - 1);
+    const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level, recruitId: id,
+      universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
+    S.roster.push(ch);
+    S.recruited.push(id);
+    if (S.party.length < MAX_PARTY) S.party.push(ch.id);
+    return { ch, def };
+  }
   function endBattle() {
     if (!BT || BT.ended) return;
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
@@ -2511,19 +2670,13 @@
     }
 
     // Progress & recruits
+    const questObjectiveDone = win && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
       if (spec.si === cleared(r.id)) S.progress[r.id] = spec.si + 1;
       const st = r.stages[spec.si];
-      if (st.recruit && !S.recruited.includes(st.recruit)) {
-        const def = D.RECRUITS[st.recruit];
-        const lvl = Math.max(1, Math.round(partyChars().reduce((a, c) => a + c.level, 0) / partyChars().length) - 1);
-        const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level: lvl, recruitId: st.recruit, universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
-        S.roster.push(ch); S.recruited.push(st.recruit);
-        if (S.party.length < MAX_PARTY) S.party.push(ch.id);
-        recruit = { ch, def };
-      }
+      if (st.recruit) recruit = grantRecruit(st.recruit);
       if (st.boss && spec.si === r.stages.length - 1) {
         regionClear = r;
         if (spec.ri === D.REGIONS.length - 1) S.finished = true;
@@ -2555,6 +2708,7 @@
     const notes = [];
     if (!win) notes.push(`You wake up at the ${esc(WD.TOWNS[S.lastInn].name)} Inn. Train, change your moves, and try again.`);
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — Crown Rifts are now open!' : ''}`);
+    if (questObjectiveDone) notes.push(`Quest objective complete · Report to ${esc(WQ.givers[WQ.quests[spec.id].giver].name)} in Willowmere.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
     for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${m.type} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
