@@ -36,6 +36,15 @@ const enh = E.generateShopMove(5, { slot: 'enhancer' });
 assert.equal(enh.slot, 'enhancer');
 assert.ok(E.moveShopPrice(enh) >= 20);
 
+// learnedAt must stay with the stock AP baseline so moveApAt matches the shop preview.
+const stockUlt = E.generateShopMove(10, { slot: 'ultimate' });
+assert.equal(stockUlt.learnedAt, 10);
+const previewAt5 = E.moveApAt(stockUlt, 5);
+const trained = { ...stockUlt, id: 't1' }; // dojo keeps learnedAt
+assert.equal(E.moveApAt(trained, 5), previewAt5);
+const broken = { ...stockUlt, id: 't2', learnedAt: 5 };
+assert.notEqual(E.moveApAt(broken, 5), previewAt5);
+
 console.log('ok: shop arms + AP/slot pricing', {
   avgBasic: Math.round(avg(prices.basic)),
   avgSpecial: Math.round(avg(prices.special)),

@@ -1054,12 +1054,21 @@
     if (m.slot !== 'enhancer' && m.element === c.element) p = Math.round(p * 0.75);
     return p;
   }
+  /** Region for Dojo stock: shop open arg, else int:<ri>:dojo / town:<ri>, else last inn. */
+  function dojoRegion() {
+    if (S.dojoRi != null) return S.dojoRi;
+    const map = S.world && S.world.map;
+    if (typeof map === 'string') {
+      const parts = map.split(':');
+      if (parts[0] === 'int' && parts.length >= 3) return +parts[1] || 0;
+      if (parts[0] === 'town') return +parts[1] || 0;
+    }
+    return S.lastInn || 0;
+  }
   function dojoTab(t) {
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
-    const ri = (S.world && typeof S.world.map === 'string' && S.world.map.startsWith('town:'))
-      ? (+S.world.map.split(':')[1] || 0)
-      : (S.lastInn || 0);
+    const ri = dojoRegion();
     const stock = dojoStock(ri);
     const locked = c.level < D.TRAIN_UNLOCK;
     t.innerHTML = `
@@ -1091,7 +1100,8 @@
       S.gold -= price;
       mv.sold = true;
       const { price: _p, sold: _s, ...clean } = mv;
-      const m = { ...clean, id: E.newId('m'), learnedAt: c.level };
+      // Keep stock learnedAt/ap so moveApAt matches the preview (same as teaching a scroll).
+      const m = { ...clean, id: E.newId('m') };
       E.learnMove(c, m, false);
       modal(`<h2>Training complete!</h2><p>${esc(c.name)} learned:</p>${moveLine(m, c.level)}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip now</button></div>`, md => {
@@ -1445,7 +1455,11 @@
       render(); return;
     }
     if (['general', 'outfitter', 'healer', 'wizard', 'black'].includes(type)) return openMerchant(type, ri, npc, exp);
-    if (type === 'dojo') { exp.say(npc.name, ['Train hard. Gold buys real techniques here — pick a named arm from the board. Strong Ultimates cost the most.'], () => { S.inDojo = true; hub('dojo'); }); return; }
+    if (type === 'dojo') {
+      S.dojoRi = ri;
+      exp.say(npc.name, ['Train hard. Gold buys real techniques here — pick a named arm from the board. Strong Ultimates cost the most.'], () => { S.inDojo = true; hub('dojo'); });
+      return;
+    }
     if (type === 'guild') {
       const bench = S.roster.filter(c => !S.party.includes(c.id));
       modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
