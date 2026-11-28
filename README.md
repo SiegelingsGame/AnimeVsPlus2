@@ -54,7 +54,7 @@ Settings save default manual/auto battle control, battle speed, sound mode, dial
 
 ## Class move trees
 
-Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
 ## Battle stadium (3D)
 
@@ -67,7 +67,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 - **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
-- **Draconic:** An Ultimate-only element available from signature cards or Dojo training. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
+- **Draconic:** An Ultimate-only element available from signature cards or Dojo stock. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
 
 ## Battle effects (pixelfx)
 
@@ -142,7 +142,7 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
 
 - **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4). Or build a **custom fighter** and pick a universe.
-- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups, the Dojo and scrolls draw from arms of your element (favoring your universe). The enhancer is the 4th move.
+- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups draw from arms of your element (favoring your universe). The **Arcana** and **Dojo** sell random named arms from that pool — prices scale with AP and slot, so strong Ultimates cost the most. The enhancer is the 4th move.
 - **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
 - **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action for damage, protection, or an enhancer). Resolve grants one summon charge, and Focus restores it while resolved. Summoners start with two charges and refill both on Focus. Everyone starts with Starter / Stock / Chick.
 - **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
@@ -217,7 +217,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 ## Progression
 
 - **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
-- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** dropped by enemies (any element), teach attack arms, and train new moves at the **Dojo** for gold. After the slot unlocks, you also gain a new move every other level.
+- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and buy named arms at the **Dojo** (own-element discount). After the slot unlocks, you also gain a new move every other level.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.

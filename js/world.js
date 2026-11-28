@@ -53,7 +53,7 @@
       ['Old Wren', 'npc_oldwoman', 'Stamina is everything, dear. An Ultimate costs 80 — spend it and you\'ll need to Focus.'],
       ['Pip', 'npc_child', 'If you Blitz when you\'re low on stamina, you skip the heal but you keep your turn! Neat, huh?'],
       ['Guard Holt', 'npc_guard', 'The eastern pass to the Ember Wastes stays sealed until the Bandit King falls.'],
-      ['Maren', 'npc_girl', 'The Arcana sells move scrolls. Any element, any fighter — as long as the slot is unlocked.'],
+      ['Maren', 'npc_girl', 'The Arcana and the Dojo sell named arms. Ultimates go for more.'],
     ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog'] },
     { name: 'Sunscar', theme: 'sandstone', lines: [
       ['Trader Qasim', 'npc_merchant', 'Water beats Fire here. The cultists hate it. Bring a water fighter.'],
