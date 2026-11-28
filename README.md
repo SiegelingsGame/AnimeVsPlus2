@@ -54,7 +54,7 @@ Settings save default manual/auto battle control, battle speed, sound mode, dial
 
 ## Class move trees
 
-Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
 ## Battle stadium (3D)
 
@@ -67,7 +67,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 - **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
-- **Draconic:** An Ultimate-only element available from signature cards or Dojo training. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
+- **Draconic:** An Ultimate-only element available from signature cards or Dojo stock. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
 
 ## Battle effects (pixelfx)
 
@@ -217,7 +217,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 ## Progression
 
 - **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
-- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and train listed named arms at the **Dojo** for gold (own-element discount). After the slot unlocks, you also gain a new move every other level.
+- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and buy named arms at the **Dojo** (own-element discount). After the slot unlocks, you also gain a new move every other level.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.

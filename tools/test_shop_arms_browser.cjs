@@ -75,12 +75,14 @@ async function tapA(page, times = 1) {
     await page.waitForFunction(() => !!document.querySelector('.xa'), null, { timeout: 10000 });
 
     await enterWorldAt(page, { map: 'int:0:dojo', x: 7, y: 4, dir: 'up' });
-    await tapA(page, 8);
-    if (!(await page.locator('text=The Dojo').count())) throw new Error('Dojo hub did not open');
+    await tapA(page, 2); // talk to Dojo Master → opens shop immediately
+    if (!(await page.locator('text=Arms').count()) && !(await page.locator('[data-tab="dojo"]').count())) {
+      throw new Error('Dojo shop did not open');
+    }
     if (await page.locator('[data-slot]').count()) throw new Error('Dojo still shows slot picker');
     if (await page.locator('[data-el]').count()) throw new Error('Dojo still shows element picker');
-    const trainCount = await page.locator('[data-train]').count();
-    if (!trainCount) throw new Error('Dojo has no Train buttons');
+    const buyCount = await page.locator('#tab [data-buy]').count();
+    if (!buyCount) throw new Error('Dojo has no Buy buttons');
     const dojoNames = await page.locator('#tab .mv b').evaluateAll(nodes => nodes.map(n => n.textContent.trim()));
     if (dojoNames.length < 3) throw new Error(`Expected named arms in Dojo, got ${JSON.stringify(dojoNames)}`);
 
@@ -88,9 +90,9 @@ async function tapA(page, times = 1) {
     await page.screenshot({ path: dojoShot, fullPage: false });
     fs.copyFileSync(dojoShot, path.join(ART, 'dojo-named-arms.png'));
 
-    await page.locator('[data-train]').first().click();
+    await page.locator('#tab [data-buy]').first().click();
     await page.waitForTimeout(300);
-    if (!(await page.locator('text=Training complete').count())) throw new Error('Training failed');
+    if (!(await page.locator('text=Bought').count())) throw new Error('Buy failed');
     await page.locator('#eq').click();
     await page.waitForTimeout(200);
 

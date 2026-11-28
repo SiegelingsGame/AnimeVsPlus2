@@ -1049,7 +1049,7 @@
     }
     return S.dojoStock.stock;
   }
-  function dojoTrainPrice(m, c) {
+  function dojoBuyPrice(m, c) {
     let p = m.price != null ? m.price : E.moveShopPrice(m);
     if (m.slot !== 'enhancer' && m.element === c.element) p = Math.round(p * 0.75);
     return p;
@@ -1074,28 +1074,26 @@
     t.innerHTML = `
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)} <span class="muted small">Lv ${x.level}</span></button>`).join('')}</div>
       <div class="panel">
-        <h3>🏯 The Dojo</h3>
-        <p class="muted">${locked
-          ? `Move training unlocks at Lv ${D.TRAIN_UNLOCK} for ${esc(c.name)}.`
-          : `Real techniques from across universes. Train <b>${esc(c.name)}</b> in a listed arm — stronger Ultimates cost more. Own-element arms are 25% off. New stock after your next victory.`}</p>
+        <h3>🏯 Arms</h3>
+        ${locked ? `<p class="muted">Unlocks at Lv ${D.TRAIN_UNLOCK}.</p>` : ''}
         <div class="movelist">${stock.map((mv, i) => {
-          const price = dojoTrainPrice(mv, c);
+          const price = dojoBuyPrice(mv, c);
           const knows = c.moves.some(x => x.name === mv.name);
           const slotOk = E.slotUnlocked(c, mv.slot);
           const can = !locked && !mv.sold && !knows && slotOk && S.gold >= price;
           const why = mv.sold ? '<span class="tag">Sold</span>'
-            : knows ? '<span class="tag">Known</span>'
+            : knows ? '<span class="tag">Owned</span>'
             : !slotOk ? `<span class="tag">🔒 Lv ${D.SLOT_UNLOCK[mv.slot]}</span>`
-            : `<button class="btn small" data-train="${i}" ${can ? '' : 'disabled'}>Train 🪙${price}</button>`;
+            : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>Buy 🪙${price}</button>`;
           return moveLine(mv, c.level, ` <span class="spacer"></span>${why}`);
         }).join('')}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
-    on('[data-train]', 'click', b => {
-      const mv = stock[+b.dataset.train];
+    on('[data-buy]', 'click', b => {
+      const mv = stock[+b.dataset.buy];
       if (!mv || mv.sold || c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, mv.slot)) return;
       if (c.moves.some(x => x.name === mv.name)) return;
-      const price = dojoTrainPrice(mv, c);
+      const price = dojoBuyPrice(mv, c);
       if (S.gold < price) return;
       S.gold -= price;
       mv.sold = true;
@@ -1103,8 +1101,8 @@
       // Keep stock learnedAt/ap so moveApAt matches the preview (same as teaching a scroll).
       const m = { ...clean, id: E.newId('m') };
       E.learnMove(c, m, false);
-      modal(`<h2>Training complete!</h2><p>${esc(c.name)} learned:</p>${moveLine(m, c.level)}
-        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip now</button></div>`, md => {
+      modal(`<h2>Bought!</h2>${moveLine(m, c.level)}
+        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip</button></div>`, md => {
         on('#x', 'click', () => { closeModal(); hub('dojo'); }, md);
         on('#eq', 'click', () => { c.equipped[m.slot] = m.id; closeModal(); hub('dojo'); }, md);
       });
@@ -1446,7 +1444,7 @@
       render(); return;
     }
     if (type === 'arcana') {
-      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Named techniques copied from real arms. Strong Ultimates cost the most. Teach them from Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
         <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : `<button class="btn small" data-buy="${i}" ${S.gold >= mv.price ? '' : 'disabled'}>Buy ${mv.price}</button>`}`)).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
@@ -1457,7 +1455,7 @@
     if (['general', 'outfitter', 'healer', 'wizard', 'black'].includes(type)) return openMerchant(type, ri, npc, exp);
     if (type === 'dojo') {
       S.dojoRi = ri;
-      exp.say(npc.name, ['Train hard. Gold buys real techniques here — pick a named arm from the board. Strong Ultimates cost the most.'], () => { S.inDojo = true; hub('dojo'); });
+      S.inDojo = true; hub('dojo');
       return;
     }
     if (type === 'guild') {
