@@ -2025,40 +2025,47 @@
   }
 
   function actionsHtml(B) {
+    const wrap = (label, moves = '', utils = '') =>
+      `<div class="turnlabel">${label}</div><div class="actions"><div class="act-moves">${moves}</div><div class="act-utils">${utils}</div></div>`;
     const u = E.byUid(B, B.current);
-    if (B.over) return '<div class="turnlabel">Battle over.</div>';
-    if (!u) return '<div class="turnlabel">Battle starting…</div>';
-    if (u.side === 'enemy' || !BT.waiting) return `<div class="turnlabel"><b>${esc(u.name)}</b> is acting…</div>`;
+    if (B.over) return wrap('Battle over.');
+    if (!u) return wrap('Battle starting…');
+    if (u.side === 'enemy' || !BT.waiting) return wrap(`<b>${esc(u.name)}</b> is acting…`);
     const list = E.actionList(B, u);
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
-    const btn = a => {
-      if (['basic', 'special', 'ultimate', 'enhancer'].includes(a.action)) {
-        if (a.locked) return `<button class="act" disabled><span class="ac">${a.cost}</span><span class="an">🔒 ${D.SLOT_LABEL[a.action]}</span><span class="ad">Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
-        const m = a.move;
-        if (a.action === 'enhancer') {
-          const en = ENHANCERS[m.type];
-          return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP ${m.ap}</span></button>`;
-        }
-        const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
-        const matchup = E.moveMatchup(u, preview, m);
-        const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
-        const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
-        const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
-        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
+    const moveBtn = a => {
+      if (a.locked) return `<button class="act" disabled><span class="ac">${a.cost}</span><span class="an">🔒 ${D.SLOT_LABEL[a.action]}</span><span class="ad">Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
+      const m = a.move;
+      if (a.action === 'enhancer') {
+        const en = ENHANCERS[m.type];
+        return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP ${m.ap}</span></button>`;
       }
-      if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
-      if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
+      const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
+      const matchup = E.moveMatchup(u, preview, m);
+      const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
+      const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
+      const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
+      return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
+    };
+    const utilBtn = a => {
+      if (a.action === 'block') return `<button class="act util" data-act="block" ${a.enabled ? '' : 'disabled'} title="DEF x${u.cls === 'TANK' ? 3 : 2} until next turn"><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2}</span></button>`;
+      if (a.action === 'blitz') return `<button class="act util" data-act="blitz" ${a.enabled ? '' : 'disabled'} title="${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn"><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤${D.BLITZ_MAX} ST`}</span></button>`;
       if (a.action === 'summon') {
         const sm = a.summon;
         const detail = a.requiresResolve ? 'Resolve to unlock' : u.summonUses ? `${esc(sm.ability)} · ${u.summonUses} left` : 'Focus to recharge';
-        return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">${a.requiresResolve ? '🔒' : 'FREE'}</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${detail}</span></button>`;
+        return `<button class="act util summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">${a.requiresResolve ? '🔒' : 'FREE'}</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${detail}</span></button>`;
       }
-      if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
+      if (a.action === 'resolve') return `<button class="act util" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}"><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
       return '';
     };
-    return `<div class="turnlabel">Your turn: <b>${esc(u.name)}</b> · 🌀 ${u.stamina} ST${preview ? ` · Preview vs <b>${esc(preview.name)}</b>` : ''}${BT.pending ? ` — <span style="color:var(--accent2)">choose a target</span>` : ''}</div>
-      <div class="actions">${list.map(btn).join('')}</div>`;
+    const moves = list.filter(a => ['basic', 'special', 'ultimate', 'enhancer'].includes(a.action)).map(moveBtn).join('');
+    const utils = list.filter(a => ['block', 'blitz', 'summon', 'resolve'].includes(a.action)).map(utilBtn).join('');
+    return wrap(
+      `Your turn: <b>${esc(u.name)}</b> · 🌀 ${u.stamina} ST${preview ? ` · Preview vs <b>${esc(preview.name)}</b>` : ''}${BT.pending ? ` — <span style="color:var(--accent2)">choose a target</span>` : ''}`,
+      moves,
+      utils
+    );
   }
 
   function targetUids() {
@@ -2193,7 +2200,7 @@
             <div class="inspect-content"></div>
           </aside>
         </div>
-        <div class="console">
+        <div class="console fight-console">
           <div id="actions"></div>
           <div class="log" id="log"></div>
         </div>

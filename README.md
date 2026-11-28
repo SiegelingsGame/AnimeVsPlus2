@@ -64,7 +64,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
 - **Camera director:** the 3D camera keeps orbiting through regular attacks. Idle close-ups alternate between an enemy and a party fighter. Critical hits can follow a projectile or move to the defender’s perspective. Click a fighter card to inspect their moves, stats, and affinities, or hover over a fighter for brief camera focus.
 - **Fighter scan:** underlined class, element, trait, enhancer, gear, status, and move terms open linked explanations on hover or tap. Related terms lead to Focus, Resolve, AP, protections, and other rules without lengthening the scan panel.
-- **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
+- **HUD:** sits over the arena, and the camera frames the open space between the HUD rows. On portrait phones the fight dock is right-hand biased: attack moves sit in a lower-right 2×2 pad, Block/Blitz/Summon/Resolve run along the bottom, and the battle log stays on the left above them.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 - **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
 - **Draconic:** An Ultimate-only element available from signature cards or Dojo stock. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
