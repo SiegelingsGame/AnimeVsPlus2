@@ -142,7 +142,7 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
 
 - **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4). Or build a **custom fighter** and pick a universe.
-- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups, the Dojo and scrolls draw from arms of your element (favoring your universe). The enhancer is the 4th move.
+- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups draw from arms of your element (favoring your universe). The **Arcana** and **Dojo** sell random named arms from that pool — prices scale with AP and slot, so strong Ultimates cost the most. The enhancer is the 4th move.
 - **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
 - **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action for damage, protection, or an enhancer). Resolve grants one summon charge, and Focus restores it while resolved. Summoners start with two charges and refill both on Focus. Everyone starts with Starter / Stock / Chick.
 - **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
@@ -217,7 +217,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 ## Progression
 
 - **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
-- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** dropped by enemies (any element), teach attack arms, and train new moves at the **Dojo** for gold. After the slot unlocks, you also gain a new move every other level.
+- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and train listed named arms at the **Dojo** for gold (own-element discount). After the slot unlocks, you also gain a new move every other level.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.

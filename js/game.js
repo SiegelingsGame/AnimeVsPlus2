@@ -110,7 +110,7 @@
       v: 7, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
-      items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
+      items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
       gear: { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] }, abyss: 0, rifts: {},
     };
@@ -121,7 +121,7 @@
     st.items = st.items || { herb: 3, potion: 1 };
     st.world = st.world || { map: 'town:0', x: 15, y: 20, dir: 'up' };
     if (st.lastInn == null) st.lastInn = 0;
-    st.shopSeed = st.shopSeed || 1; st.arcana = st.arcana || {};
+    st.shopSeed = st.shopSeed || 1; st.arcana = st.arcana || {}; st.dojoStock = st.dojoStock || {};
     if (!st.tab || st.tab === 'map') st.tab = 'party';
     // v3: the overworld layout changed to the adventure-mode maps — restart outside Willowmere's inn.
     if (!st.v || st.v < 3) { st.world = { map: 'town:0', x: 15, y: 20, dir: 'up' }; st.v = 3; }
@@ -1024,39 +1024,74 @@
     }, t);
     on('[data-sell]', 'click', b => { const m = S.scrolls.splice(+b.dataset.sell, 1)[0]; S.gold += scrollValue(m); hub('moves'); }, t);
   }
-  const scrollValue = m => 20 + m.learnedAt * 6;
+  const scrollValue = m => Math.max(10, Math.round(E.moveShopPrice(m) * 0.35));
 
   // ---------------- Dojo ----------------
+  /** Dojo listings: random real arms (and a couple of enhancers), priced by AP + slot. */
+  function dojoStock(ri) {
+    const key = `arms:${ri}:${S.shopSeed}`;
+    if (!S.dojoStock || S.dojoStock.key !== key) {
+      const r = D.REGIONS[ri] || D.REGIONS[0];
+      const lvl = Math.max(r.minLevel, partyAvgLevel());
+      const els = [...new Set([...(r.enemies || []).map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
+      const slots = ['basic', 'basic', 'special', 'special', 'ultimate', 'enhancer'];
+      const stock = [];
+      for (const slot of slots) {
+        const known = stock;
+        const m = E.generateShopMove(lvl, {
+          slot,
+          elements: slot === 'ultimate' ? [...els.slice(0, 8 + ri * 2), 'DRACONIC'] : els.slice(0, 8 + ri * 2),
+          known,
+        });
+        stock.push({ ...m, price: E.moveShopPrice(m) });
+      }
+      S.dojoStock = { key, stock };
+    }
+    return S.dojoStock.stock;
+  }
+  function dojoTrainPrice(m, c) {
+    let p = m.price != null ? m.price : E.moveShopPrice(m);
+    if (m.slot !== 'enhancer' && m.element === c.element) p = Math.round(p * 0.75);
+    return p;
+  }
   function dojoTab(t) {
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
-    const st = S.dojo || (S.dojo = { slot: 'basic', element: c.element, enh: 'ATK' });
-    if (!E.slotUnlocked(c, st.slot)) st.slot = 'basic';
-    const cost = dojoCost(c, st);
+    const ri = (S.world && typeof S.world.map === 'string' && S.world.map.startsWith('town:'))
+      ? (+S.world.map.split(':')[1] || 0)
+      : (S.lastInn || 0);
+    const stock = dojoStock(ri);
+    const locked = c.level < D.TRAIN_UNLOCK;
     t.innerHTML = `
       <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)} <span class="muted small">Lv ${x.level}</span></button>`).join('')}</div>
       <div class="panel">
         <h3>🏯 The Dojo</h3>
-        <p class="muted">${c.level < D.TRAIN_UNLOCK ? `Move training unlocks at Lv ${D.TRAIN_UNLOCK} for ${esc(c.name)}.` : `Spend gold to train <b>${esc(c.name)}</b> in a new move. Training in your own element is cheaper.`}</p>
-        <h3 style="font-size:17px">Slot</h3>
-        <div class="row">${D.SLOT_ORDER.map(s => `<button class="btn ${st.slot === s ? 'sel' : ''}" data-slot="${s}" ${E.slotUnlocked(c, s) ? '' : 'disabled'}>${D.SLOT_LABEL[s]} · ${COST[s]} ST${E.slotUnlocked(c, s) ? '' : ` 🔒${D.SLOT_UNLOCK[s]}`}</button>`).join('')}</div>
-        ${st.slot === 'enhancer' ? `
-          <h3 style="font-size:17px;margin-top:12px">Enhancer</h3>
-          <div class="grid g4">${D.COMMON_ENHANCERS.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}"><b>${ENHANCERS[k].emoji} ${k}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>` : `
-          <h3 style="font-size:17px;margin-top:12px">Element</h3>
-          <div class="row">${(st.slot === 'ultimate' ? [...D.PLAYABLE_ELEMENTS, 'DRACONIC'] : D.PLAYABLE_ELEMENTS).map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
-          <p class="muted small">${esc(ELEMENTS[st.element].desc)}</p>`}
-        <div class="row" style="margin-top:12px"><span class="spacer"></span><span class="gold">Cost: 🪙 ${cost}</span>
-          <button class="btn primary" id="train" ${c.level >= D.TRAIN_UNLOCK && S.gold >= cost ? '' : 'disabled'}>Train</button></div>
+        <p class="muted">${locked
+          ? `Move training unlocks at Lv ${D.TRAIN_UNLOCK} for ${esc(c.name)}.`
+          : `Real techniques from across universes. Train <b>${esc(c.name)}</b> in a listed arm — stronger Ultimates cost more. Own-element arms are 25% off. New stock after your next victory.`}</p>
+        <div class="movelist">${stock.map((mv, i) => {
+          const price = dojoTrainPrice(mv, c);
+          const knows = c.moves.some(x => x.name === mv.name);
+          const slotOk = E.slotUnlocked(c, mv.slot);
+          const can = !locked && !mv.sold && !knows && slotOk && S.gold >= price;
+          const why = mv.sold ? '<span class="tag">Sold</span>'
+            : knows ? '<span class="tag">Known</span>'
+            : !slotOk ? `<span class="tag">🔒 Lv ${D.SLOT_UNLOCK[mv.slot]}</span>`
+            : `<button class="btn small" data-train="${i}" ${can ? '' : 'disabled'}>Train 🪙${price}</button>`;
+          return moveLine(mv, c.level, ` <span class="spacer"></span>${why}`);
+        }).join('')}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
-    on('[data-slot]', 'click', b => { st.slot = b.dataset.slot; if (st.element === 'DRACONIC' && st.slot !== 'ultimate') st.element = c.element; hub('dojo'); }, t);
-    on('[data-el]', 'click', b => { st.element = b.dataset.el; hub('dojo'); }, t);
-    on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; hub('dojo'); }, t);
-    on('#train', 'click', () => {
-      if (c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, st.slot) || S.gold < cost || (st.element === 'DRACONIC' && st.slot !== 'ultimate')) return;
-      S.gold -= cost;
-      const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves, c.universe);
+    on('[data-train]', 'click', b => {
+      const mv = stock[+b.dataset.train];
+      if (!mv || mv.sold || c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, mv.slot)) return;
+      if (c.moves.some(x => x.name === mv.name)) return;
+      const price = dojoTrainPrice(mv, c);
+      if (S.gold < price) return;
+      S.gold -= price;
+      mv.sold = true;
+      const { price: _p, sold: _s, ...clean } = mv;
+      const m = { ...clean, id: E.newId('m'), learnedAt: c.level };
       E.learnMove(c, m, false);
       modal(`<h2>Training complete!</h2><p>${esc(c.name)} learned:</p>${moveLine(m, c.level)}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip now</button></div>`, md => {
@@ -1065,10 +1100,6 @@
       });
       save();
     }, t);
-  }
-  function dojoCost(c, st) {
-    const base = { basic: 40, special: 80, ultimate: 160, enhancer: 100 }[st.slot] + c.level * 12;
-    return st.slot !== 'enhancer' && st.element !== c.element ? Math.round(base * 1.75) : base;
   }
 
   // ---------------- Bag ----------------
@@ -1258,7 +1289,7 @@
   function grantItem(id, n = 1) { S.items[id] = (S.items[id] || 0) + n; return `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`; }
   function grantScroll(level, slot) {
     const s2 = slot || E.pick(['basic', 'special', 'special', 'ultimate', 'enhancer']);
-    const mv = s2 === 'enhancer' ? E.generateEnhancer(E.pick(D.COMMON_ENHANCERS), level, []) : E.generateAttackMove(s2, E.pick(D.PLAYABLE_ELEMENTS), level, []);
+    const mv = E.generateShopMove(level, { slot: s2 });
     S.scrolls.push({ ...mv, id: E.newId('s') });
     return `a ${D.SLOT_LABEL[mv.slot]} scroll: ${mv.name}`;
   }
@@ -1358,18 +1389,22 @@
   function partyAvgLevel() { const p = partyChars(); return Math.max(1, Math.round(p.reduce((a, c) => a + c.level, 0) / p.length)); }
   function innCost() { return 10 + partyAvgLevel() * 5; }
   function arcanaStock(ri) {
-    const key = `${ri}:${S.shopSeed}`;
-    if (S.arcana.key !== key) {
-      const r = D.REGIONS[ri];
+    const key = `arms:${ri}:${S.shopSeed}`;
+    if (!S.arcana || S.arcana.key !== key) {
+      const r = D.REGIONS[ri] || D.REGIONS[0];
       const lvl = Math.max(r.minLevel, partyAvgLevel());
-      const els = [...new Set([...r.enemies.map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
+      const els = [...new Set([...(r.enemies || []).map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
       const stock = [];
       const slots = ['basic', 'special', 'special', 'ultimate', 'enhancer', 'basic'];
       for (const slot of slots) {
-        if (slot === 'enhancer') stock.push(E.generateEnhancer(E.pick(D.COMMON_ENHANCERS), lvl, stock));
-        else stock.push(E.generateAttackMove(slot, E.pick(els.slice(0, 8 + ri * 2)), lvl, stock));
+        const m = E.generateShopMove(lvl, {
+          slot,
+          elements: slot === 'ultimate' ? [...els.slice(0, 8 + ri * 2), 'DRACONIC'] : els.slice(0, 8 + ri * 2),
+          known: stock,
+        });
+        stock.push({ ...m, price: E.moveShopPrice(m) });
       }
-      S.arcana = { key, stock: stock.map(m => ({ ...m, price: Math.round(({ basic: 50, special: 110, ultimate: 260, enhancer: 140 }[m.slot]) * (1 + lvl / 10)) })) };
+      S.arcana = { key, stock };
     }
     return S.arcana.stock;
   }
@@ -1401,7 +1436,7 @@
       render(); return;
     }
     if (type === 'arcana') {
-      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move scrolls, freshly inked. Teach them to any fighter from the Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Named techniques copied from real arms. Strong Ultimates cost the most. Teach them from Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
         <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : `<button class="btn small" data-buy="${i}" ${S.gold >= mv.price ? '' : 'disabled'}>Buy ${mv.price}</button>`}`)).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
@@ -1410,7 +1445,7 @@
       render(); return;
     }
     if (['general', 'outfitter', 'healer', 'wizard', 'black'].includes(type)) return openMerchant(type, ri, npc, exp);
-    if (type === 'dojo') { exp.say(npc.name, ['Train hard. Gold buys technique here — choose a fighter, a slot and an element.'], () => { S.inDojo = true; hub('dojo'); }); return; }
+    if (type === 'dojo') { exp.say(npc.name, ['Train hard. Gold buys real techniques here — pick a named arm from the board. Strong Ultimates cost the most.'], () => { S.inDojo = true; hub('dojo'); }); return; }
     if (type === 'guild') {
       const bench = S.roster.filter(c => !S.party.includes(c.id));
       modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
@@ -1499,7 +1534,7 @@
     } else if (type === 'wizard') {
       goods = [
         { id: 'tome', name: 'Tome of Experience', icon: 'o_xp', desc: `Every party member gains ${60 * lvl} XP.`, gems: 90, buy: () => { for (const c of partyChars()) { const r = E.gainXp(c, 60 * lvl); if (r.levels) c.hp = null; } return 'Tome of Experience'; } },
-        { id: 'ult', name: 'Arcane Ultimate Scroll', icon: 'i_tome', desc: 'A powerful Ultimate move scroll of any element (+3 levels).', gems: 160, buy: () => grantScroll(lvl + 3, 'ultimate') },
+        { id: 'ult', name: 'Arcane Ultimate Scroll', icon: 'i_tome', desc: 'A named Ultimate arm copied into a scroll (+3 levels). Stronger arms cost the same gems here.', gems: 160, buy: () => grantScroll(lvl + 3, 'ultimate') },
         { id: 'elixir', name: ITEMS.elixir.name, icon: ITEMS.elixir.icon, desc: ITEMS.elixir.desc, gems: 70, buy: () => grantItem('elixir') },
       ];
     } else if (type === 'black') {
