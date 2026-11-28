@@ -77,8 +77,14 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
 .xpbar i { display: block; height: 100%; background: var(--gold); }
 .movelist { margin-top: 8px; display: grid; gap: 4px; }
 .mv { display: flex; gap: 6px; align-items: center; font-size: 13px; background: var(--bg2); border-radius: 8px; padding: 5px 8px; border-left: 3px solid var(--elc, var(--line)); }
-.mv .cost { margin-left: auto; color: var(--st); font-weight: 800; font-size: 12px; }
+.mv .cost { margin-left: auto; color: var(--slotc, var(--st)); font-weight: 800; font-size: 12px; }
 .mv.locked { opacity: .45; }
+.slot-tag {
+  display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: .04em; line-height: 1.2;
+  padding: 2px 7px; border-radius: 999px; vertical-align: 1px; white-space: nowrap;
+  color: var(--slotc); background: color-mix(in srgb, var(--slotc) 18%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--slotc) 70%, #000);
+}
 
 /* Map */
 .region { display: flex; flex-direction: column; gap: 8px; }
@@ -401,7 +407,12 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   background: #f4eefc; border: 2px solid #2a0f4a; border-left-width: 5px; border-radius: 10px;
   color: #2a1840; padding: 8px 10px;
 }
-.hub-shell .mv .muted, .hub-shell .mv .cost { color: #7a5a96; }
+.hub-shell .mv .muted { color: #7a5a96; }
+.hub-shell .mv .cost { color: var(--slotc, #7a5a96); }
+.hub-shell .slot-tag {
+  background: color-mix(in srgb, var(--slotc) 22%, #fff);
+  border-color: color-mix(in srgb, var(--slotc) 75%, #2a0f4a);
+}
 .hub-shell .tag {
   background: rgba(42, 15, 74, .1); border: 1px solid rgba(42, 15, 74, .35); color: #2a1840;
 }
@@ -436,7 +447,12 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   background: #f4eefc; border: 2px solid #2a0f4a; border-left-width: 5px; border-radius: 10px;
   color: #2a1840;
 }
-.modal .mv .muted, .modal .mv .cost { color: #7a5a96; }
+.modal .mv .muted { color: #7a5a96; }
+.modal .mv .cost { color: var(--slotc, #7a5a96); }
+.modal .slot-tag {
+  background: color-mix(in srgb, var(--slotc) 22%, #fff);
+  border-color: color-mix(in srgb, var(--slotc) 75%, #2a0f4a);
+}
 .modal .gold { color: #b8860b; }
 .modal .tag { background: rgba(42,15,74,.08); border-color: rgba(42,15,74,.3); color: #2a1840; }
 /* Keep battle results on their own dark theme (overrides sticker modal look) */

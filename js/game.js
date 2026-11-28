@@ -908,19 +908,27 @@
       ${extra}
     </div>`;
   }
+  function slotTag(slot) {
+    const color = D.SLOT_COLOR[slot] || 'var(--muted)';
+    return `<span class="slot-tag" style="--slotc:${color}">${D.SLOT_LABEL[slot] || slot}</span>`;
+  }
+  function costTag(slot) {
+    const color = D.SLOT_COLOR[slot] || 'var(--st)';
+    return `<span class="cost" style="--slotc:${color}">${COST[slot]}</span>`;
+  }
   function moveRow(c, slot) {
-    if (!E.slotUnlocked(c, slot)) return `<div class="mv locked">🔒 ${D.SLOT_LABEL[slot]} <span class="muted small">— unlocks at Lv ${D.SLOT_UNLOCK[slot]}</span><span class="cost">${COST[slot]}</span></div>`;
+    if (!E.slotUnlocked(c, slot)) return `<div class="mv locked">🔒 ${slotTag(slot)} <span class="muted small">— unlocks at Lv ${D.SLOT_UNLOCK[slot]}</span>${costTag(slot)}</div>`;
     const m = E.equippedMove(c, slot);
-    if (!m) return `<div class="mv">${D.SLOT_LABEL[slot]}: <span class="muted">empty</span><span class="cost">${COST[slot]}</span></div>`;
+    if (!m) return `<div class="mv">${slotTag(slot)}: <span class="muted">empty</span>${costTag(slot)}</div>`;
     return moveLine(m, c.level);
   }
   function moveLine(m, level, extra = '') {
     const ap = level ? E.moveApAt(m, level) : m.ap;
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${m.type} · AP ${ap}</span>${extra}<span class="cost">${COST.enhancer}</span></div>`;
+      return `<div class="mv" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
-    return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${D.SLOT_LABEL[m.slot]} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}<span class="cost">${COST[m.slot]}</span></div>`;
+    return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
 
   // ---------------- Party ----------------
@@ -1002,7 +1010,7 @@
           ${D.SLOT_ORDER.map(slot => {
             const list = c.moves.filter(m => m.slot === slot);
             const unlocked = E.slotUnlocked(c, slot);
-            return `<h3 style="font-size:17px;margin-top:10px">${D.SLOT_LABEL[slot]} <span class="muted small">${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}</span></h3>
+            return `<h3 style="font-size:17px;margin-top:10px">${slotTag(slot)} <span class="muted small" style="color:var(--slotc, var(--muted)); --slotc:${D.SLOT_COLOR[slot]}">${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}</span></h3>
               <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
           }).join('')}
         </div>
