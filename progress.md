@@ -196,4 +196,9 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - Party blocks against a Bloodlust boss count the denied healing (`AI.bloodlustHeal`).
   - Tested and dropped: Petrified Fear opening buffs (made the boss weaker), holding the Ultimate while Intimidated (made the party weaker), and stalling every Damage Check turn (made the boss weaker).
   - `tools/test_ai.js` has 35 cases.
+- Mobile HUD and menu redesign, in the landing page's sticker style:
+  - **World HUD:** the location plate and gold/gems pill no longer overlap. The thumb cluster at the bottom right is A plus view, Bag, Menu and Options (sound, view, all settings, Quit to title with confirm).
+  - **Menu screens:** compact header (title, gold, red Quit with confirm). On phones, a bottom dock holds World and the tabs.
+  - **Pages:** each page splits into sub-tabs with pages sized to the screen height. The Codex is rebuilt as chip tabs with expandable rows (it was 12,354 px of scrolling).
+  - **Verified with Playwright:** at 390×844 every tab fits without scrolling. Phone, desktop (1280×760) and landscape (844×390) all work: options, quit confirm, Bag shortcut and Quit to title. No page errors.
 

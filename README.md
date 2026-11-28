@@ -132,7 +132,7 @@ To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the
 All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
 - **Music:** a chiptune sequencer generates seeded loops for the title, towns, houses, the overworld, caves, battles, the Abyss and bosses, plus victory, defeat and level-up jingles.
 - **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
-- The 🔊 button (world HUD and battle bar) cycles between music + sound, sound only, and mute. The choice is remembered.
+- Sound cycles between music + sound, sound only, and mute: in the world it is under ⚙ Options, in battle it is the 🔊 button. The choice is remembered.
 
 ## Battle system
 
@@ -263,6 +263,14 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).
   - **Click or tap** to walk somewhere.
   - **Interact:** Space, Enter or the A button. Esc opens the menu.
+  - **World HUD (one hand):**
+    - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
+    - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
+    - Options holds sound, view, all settings and **Quit to title**. Quitting always asks first; the game autosaves.
+  - **Menu screens:**
+    - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
+    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).
+    - Long lists page with ◀ ▶ buttons sized to the screen height, and Codex entries expand when tapped.
   - **Under the hood:** the player slides along walls and gets nudged into doorways. Doors, battles and encounters still trigger when you step onto their tile, and followers walk your trail.
 - **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.
 

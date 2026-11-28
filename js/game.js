@@ -87,6 +87,16 @@
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
     if (onMount) onMount($modal.querySelector('.modal'));
   }
+  /** Quit to the title screen after a confirmation. The game autosaves, so nothing is lost. */
+  function confirmQuit() {
+    modal(`<div class="quit-confirm"><div class="quit-icon">⏏</div><h2>Quit to title?</h2>
+      <p>Your adventure is saved automatically. You can continue from the title screen any time.</p>
+      <div class="row"><button class="btn" id="quit-stay">Keep playing</button><span class="spacer"></span><button class="btn primary danger" id="quit-go">Quit to title</button></div></div>`, panel => {
+      on('#quit-stay', 'click', closeModal, panel);
+      on('#quit-go', 'click', () => { closeModal(); S.inDojo = false; save(); titleScreen(); }, panel);
+      panel.querySelector('#quit-stay')?.focus();
+    });
+  }
   function closeModal() { $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false); }
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
   let VIEW = null;
@@ -928,6 +938,34 @@
   //  Hub
   // ------------------------------------------------------------------
   const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
+  // ---------------- Hub page helpers ----------------
+  // Sub-tabs and pages keep every hub screen inside one phone screen instead of a long scroll.
+  // UI holds the current sub-tab and page per screen; it is view state only and is not saved.
+  const UI = {};
+  function subnav(key, items, def, cls = '') {
+    const cur = items.some(([k]) => k === UI[key]) ? UI[key] : def;
+    UI[key] = cur;
+    return { cur, html: `<div class="subnav ${cls}" role="tablist">${items.map(([k, l]) => `<button class="btn chip ${k === cur ? 'sel' : ''}" role="tab" aria-selected="${k === cur}" data-sub="${key}|${k}">${l}</button>`).join('')}</div>` };
+  }
+  /** Rows of about rowH px that fit below the hub header, sub-tabs and pager. */
+  function fitRows(rowH, reserved = 0) {
+    return Math.max(3, Math.floor(((window.innerHeight || 800) - 250 - reserved) / rowH));
+  }
+  function paged(key, list, per) {
+    const pages = Math.max(1, Math.ceil(list.length / per));
+    const pg = Math.min(Math.max(0, UI[key + ':pg'] || 0), pages - 1);
+    UI[key + ':pg'] = pg;
+    return {
+      items: list.slice(pg * per, pg * per + per), offset: pg * per,
+      html: pages > 1 ? `<div class="pager"><button class="btn" data-pg="${key}|-1" ${pg ? '' : 'disabled'} aria-label="Previous page">◀</button><span>Page ${pg + 1} / ${pages}</span><button class="btn" data-pg="${key}|1" ${pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">▶</button></div>` : '',
+    };
+  }
+  function rosterChips(c) {
+    if (S.roster.length < 2) return '';
+    return `<div class="subnav roster-chips">${S.roster.map(x => `<button class="btn chip ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${pxIcon(spriteForChar(x), 18, 'vertical-align:-4px;')} ${esc(x.name)}${S.party.includes(x.id) ? '' : ' <span class="muted small">bench</span>'}</button>`).join('')}</div>`;
+  }
+  const tabParts = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
+
   function hub(tab) {
     setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
@@ -935,22 +973,31 @@
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
     save();
     const tabs = S.inDojo ? [['dojo', '🏯 Dojo'], ...TABS] : TABS;
+    const scrollY = document.getElementById('tab')?.scrollTop || 0;
     $app.innerHTML = `
       <div class="hub-shell">
-        <div class="topbar">
-          <button class="btn primary" id="back">◀ ${S.inDojo ? 'Leave Dojo' : 'Back to world'}</button>
-          <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
-          <span class="spacer"></span>
-          <span class="gold hub-gold">${pxIcon('ui_coin', 20, 'vertical-align:-4px;')} ${fmt(S.gold)}</span>
-          <button class="btn ghost" id="menu" title="Save & quit to title">⏏ Title</button>
+        <div class="topbar hub-top">
+          <div class="hub-row">
+            <button class="btn primary hub-back" id="back" title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}">◀ <span>${S.inDojo ? 'Leave Dojo' : 'World'}</span></button>
+            <h2 class="hub-title">${tabParts(tabs.find(([k]) => k === S.tab)[1])[1]}</h2>
+            <span class="gold hub-gold">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}</span>
+            <button class="btn hub-quit" id="menu" title="Quit to the title screen">⏏ <span>Quit</span></button>
+          </div>
         </div>
-        <div class="wrap" id="tab"></div>
+        <div class="wrap hub-page" id="tab"></div>
+        <nav class="hub-tabs" style="--n:${tabs.length}" role="tablist" aria-label="Menu pages">
+          <button class="hub-tab hub-dock-back" data-back title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}"><i aria-hidden="true">◀</i><span>${S.inDojo ? 'Leave' : 'World'}</span></button>
+          ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'moves' && S.scrolls.length ? `<em>${S.scrolls.length}</em>` : ''}</button>`; }).join('')}
+        </nav>
       </div>`;
     on('[data-tab]', 'click', b => hub(b.dataset.tab));
-    on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
-    on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
+    on('#back, [data-back]', 'click', () => { S.inDojo = false; enterWorld(true); });
+    on('#menu', 'click', confirmQuit);
     const t = document.getElementById('tab');
     ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
+    on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
+    if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
   }
 
   function charCard(c, extra = '') {
@@ -992,15 +1039,16 @@
 
   // ---------------- Party ----------------
   function partyTab(t) {
+    const c = char(S.editChar) || S.roster[0];
+    S.editChar = c.id;
+    const inParty = S.party.includes(c.id);
     t.innerHTML = `
-      <p class="muted">Choose up to ${MAX_PARTY} active fighters. Benched fighters earn half XP.</p>
-      <div class="grid g2">${S.roster.map(c => {
-        const inParty = S.party.includes(c.id);
-        return charCard(c, `<div class="row" style="margin-top:8px">
-          <span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
-          <button class="btn" data-edit="${c.id}">Moves</button>
-          <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`);
-      }).join('')}</div>`;
+      <p class="muted small hub-help">Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.</p>
+      ${rosterChips(c)}
+      ${charCard(c, `<div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
+        <button class="btn" data-edit="${c.id}">Moves</button>
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`)}`;
+    on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
       if (S.party.includes(id)) {
@@ -1020,22 +1068,25 @@
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const g = gearOf(c);
-    const kinds = [['titles', 'title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
-      ['arms', 'arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
-      ['pets', 'pet', '🧬 Summons', 'Resolve unlocks your summon. Focus then restores its charge. Summoners start with two charges and refill both on Focus.', n => E.findPet(n), petDesc]];
-    t.innerHTML = `
-      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
-      <div class="grid g2">
-        <div>${charCard(c)}
-          <div class="panel" style="margin-top:12px"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(traitDesc(c.universe))}</p>
-          <p class="muted small">Gear from ${esc(c.universe)} drops more often when you fight its fighters.</p></div></div>
-        <div>${kinds.map(([k, slot, label, help, find, desc]) => `
-          <div class="panel" style="margin-bottom:12px"><h3>${label} <span class="muted small">(${S.gear[k].length})</span></h3><p class="muted small">${help}</p>
-            <div class="movelist gearlist">${S.gear[k].map(n => { const r = find(n); if (!r) return ''; const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
-              return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
-                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
-                ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('')}</div></div>`).join('')}</div>
-      </div>`;
+    const kinds = {
+      titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
+      arms: ['arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
+      pets: ['pet', '🧬 Summons', 'Resolve unlocks your summon. Focus then restores its charge. Summoners start with two charges and refill both on Focus.', n => E.findPet(n), petDesc],
+    };
+    const sub = subnav('gear', [['loadout', 'Loadout'], ...Object.entries(kinds).map(([k, v]) => [k, `${v[1]} · ${S.gear[k].length}`]), ['universe', `✴️ ${esc(c.universe)}`]], 'loadout');
+    let body;
+    if (sub.cur === 'loadout') body = charCard(c);
+    else if (sub.cur === 'universe') body = `<div class="panel"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(traitDesc(c.universe))}</p><p class="muted small">Gear from ${esc(c.universe)} drops more often when you fight its fighters.</p></div>`;
+    else {
+      const [slot, label, help, find, desc] = kinds[sub.cur];
+      const pg = paged('gear-' + sub.cur, S.gear[sub.cur].filter(n => find(n)), fitRows(78, 70));
+      body = `<div class="panel"><h3>${label} <span class="muted small">(${S.gear[sub.cur].length})</span></h3><p class="muted small">${help}</p>
+        <div class="movelist gearlist">${pg.items.map(n => { const r = find(n); const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
+          return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
+            ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
+            ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('') || '<div class="muted small">Nothing here yet. Win battles and explore to find gear.</div>'}</div>${pg.html}</div>`;
+    }
+    t.innerHTML = `${rosterChips(c)}${sub.html}${body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('gear'); }, t);
     on('[data-eq]', 'click', b => {
       const [slot, n] = b.dataset.eq.split(/\|(.*)/s);
@@ -1057,28 +1108,25 @@
   function movesTab(t) {
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
-    t.innerHTML = `
-      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
-      ${(c.pendingChoices || []).slice(0, 1).map(slot => `<div class="panel move-choice" style="margin-bottom:12px"><h3>✦ Choose ${slot === 'special' ? 'your subclass' : 'your speciality'}</h3><p class="muted small">${slot === 'special' ? `${esc(c.cls)} · Special move` : `${esc(c.subclass?.name || c.cls)} · Ultimate move`}. This becomes your standard kit; arms and scrolls can still be equipped later.</p><div class="grid g3">${E.standardChoices(c, slot).map(choice => `<button class="btn pick" data-standard="${choice.element}" data-standard-slot="${slot}" style="${elc(choice.element)}" title="${esc(ELEMENTS[choice.element].desc)}"><b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><p>${choice.element}</p></button>`).join('')}</div></div>`).join('')}
-      <div class="grid g2">
-        <div>${charCard(c)}</div>
-        <div class="panel">
-          <h3>Learned moves (${c.moves.length})</h3>
-          <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose your Special subclass at Lv 2 and your Ultimate speciality at Lv 4. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : 'Equip one move per slot. Moves grow stronger as the fighter levels.'}</p>
-          ${c.subclass ? `<p class="small"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : 'Ultimate speciality unlocks at Lv 4'}</p>` : ''}
-          ${D.SLOT_ORDER.map(slot => {
-            const list = c.moves.filter(m => m.slot === slot);
-            const unlocked = E.slotUnlocked(c, slot);
-            return `<h3 style="font-size:17px;margin-top:10px">${slotTag(slot)} <span class="muted small" style="color:var(--slotc, var(--muted)); --slotc:${D.SLOT_COLOR[slot]}">${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}</span></h3>
-              <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
-          }).join('')}
-        </div>
-      </div>
-      <div class="panel" style="margin-top:12px">
-        <h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK} — any element works once its slot is unlocked.</p>
-        <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
-      </div>`;
+    const choice = (c.pendingChoices || []).slice(0, 1).map(slot => `<div class="panel move-choice" style="margin-bottom:10px"><h3>✦ Choose ${slot === 'special' ? 'your subclass' : 'your speciality'}</h3><p class="muted small">${slot === 'special' ? `${esc(c.cls)} · Special move` : `${esc(c.subclass?.name || c.cls)} · Ultimate move`}. This becomes your standard kit; arms and scrolls can still be equipped later.</p><div class="grid g3">${E.standardChoices(c, slot).map(ch => `<button class="btn pick" data-standard="${ch.element}" data-standard-slot="${slot}" style="${elc(ch.element)}" title="${esc(ELEMENTS[ch.element].desc)}"><b>${ELEMENTS[ch.element].emoji} ${esc(ch.name)}</b><p>${ch.element}</p></button>`).join('')}</div></div>`).join('');
+    const sub = subnav('moves', [['equipped', 'Equipped'], ['learned', `Learned · ${c.moves.length}`], ['scrolls', `📜 Scrolls · ${S.scrolls.length}`]], 'equipped');
+    let body;
+    if (sub.cur === 'equipped') {
+      body = charCard(c, c.subclass ? `<p class="small" style="margin:8px 0 0"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : 'Ultimate speciality unlocks at Lv 4'}</p>` : '');
+    } else if (sub.cur === 'learned') {
+      const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
+      const slot = slots.cur, unlocked = E.slotUnlocked(c, slot);
+      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(50, 110));
+      body = `<div class="panel">${slots.html}
+        <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose your Special subclass at Lv 2 and your Ultimate speciality at Lv 4. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels.`}</p>
+        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
+    } else {
+      const pg = paged('scrolls', S.scrolls, fitRows(52, 80));
+      body = `<div class="panel"><h3>📜 Move Scrolls (${S.scrolls.length})</h3>
+        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK}: any element works once its slot is unlocked.</p>
+        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
+    }
+    t.innerHTML = `${rosterChips(c)}${choice}${sub.html}${body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
     on('[data-standard]', 'click', b => { const move = E.chooseStandardMove(c, b.dataset.standardSlot, b.dataset.standard); if (!move) return; save(); toast(`${esc(c.name)} became ${esc((b.dataset.standardSlot === 'special' ? c.subclass : c.speciality).name)} and learned ${esc(move.name)}!`); hub('moves'); }, t);
     on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); if (c.level < D.TRAIN_UNLOCK || !m || !E.slotUnlocked(c, m.slot)) return; c.equipped[m.slot] = m.id; hub('moves'); }, t);
@@ -1196,18 +1244,23 @@
     return true;
   }
   function bagTab(t) {
-    const ids = Object.keys(ITEMS);
-    t.innerHTML = `<div class="grid g2">
-      <div class="panel"><h3>🎒 Bag</h3><p class="muted small">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
-        <div class="movelist">${ids.filter(id => !ITEMS[id].noShop || S.items[id]).map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div></div>
-      <div class="panel"><h3>🧰 Tools & Treasures</h3>
-        <div class="movelist">
-          ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.4'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned — sold by Outfitters (🏯)'}</div></div></div>`).join('')}
-          <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
-          ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
-        </div></div>
-      <div class="panel"><h3>Party condition</h3><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:140px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>
-    </div>`;
+    const ids = Object.keys(ITEMS).filter(id => !ITEMS[id].noShop || S.items[id]);
+    const sub = subnav('bag', [['items', '🎒 Items'], ['tools', '🧰 Tools & Treasures'], ['party', '❤️ Party']], 'items');
+    let body;
+    if (sub.cur === 'items') {
+      const pg = paged('bag-items', ids, fitRows(66, 60));
+      body = `<div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
+        <div class="movelist">${pg.items.map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div>${pg.html}</div>`;
+    } else if (sub.cur === 'tools') {
+      body = `<div class="panel"><div class="movelist">
+        ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
+        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
+        ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
+      </div></div>`;
+    } else {
+      body = `<div class="panel"><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:110px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>`;
+    }
+    t.innerHTML = `${sub.html}${body}`;
     on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
   }
 
@@ -1325,6 +1378,9 @@
         }
       },
       onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
+      onBag: () => { S.inDojo = false; hub('bag'); },
+      onSettings: () => settingsScreen(() => enterWorld(true)),
+      onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
@@ -1677,29 +1733,33 @@
       </ul>`;
   }
   function codexTab(t) {
-    t.innerHTML = `
-      <div class="panel" style="margin-bottom:12px">${rulesHtml()}</div>
-      <div class="panel" style="margin-bottom:12px"><h3>Elements</h3>
-        <table class="codex"><tr><th>Element</th><th>Effect</th><th>Weak to</th><th>Resists</th></tr>
-        ${Object.entries(ELEMENTS).map(([k, e]) => `<tr><td>${elTag(k)}</td><td>${esc(e.desc)}</td><td>${e.weak.map(w => ELEMENTS[w].emoji + ' ' + w).join('<br>')}</td><td>${e.resist.map(w => ELEMENTS[w].emoji + ' ' + w).join('<br>')}</td></tr>`).join('')}</table></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Enhancers (20 ST)</h3>
-        <table class="codex">${Object.entries(ENHANCERS).map(([k, e]) => `<tr><td>${e.emoji} <b>${k}</b></td><td>${esc(e.desc)}</td><td class="muted">${e.target === 'enemy' ? 'Targets a foe' : e.target === 'ally' ? 'Targets an ally' : 'Self'}</td></tr>`).join('')}</table>
-        <p class="muted small">Enhancers have a 1 in 20 chance to critically double their AP.</p></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Classes</h3>
-        <p class="muted small">Each class starts with two enhancers. Learn others by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with a class to master it for that class forever (★).</p>
-        <table class="codex">${Object.entries(CLASSES).map(([k, c]) => `<tr><td>${c.emoji} <b>${k}</b></td><td>${esc(c.desc)}</td><td class="muted">${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★' : ''}`).join('<br>')}</td></tr>`).join('')}</table></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Universe Traits</h3>
-        <p class="muted small">Every fighter belongs to a universe. Fighter presets inherit theirs; custom fighters pick one at creation. Traits are always active in battle.</p>
-        <table class="codex">${Object.entries(TR.TRAITS).map(([u, T]) => `<tr><td><b>✴️ ${esc(u)}</b></td><td><b>${esc(T.name)}</b><br><span class="muted">${esc(T.desc)}</span></td></tr>`).join('')}</table></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Gear</h3>
-        <ul class="rules"><li><b>🎖️ Titles</b> tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).</li>
-        <li><b>🦾 Arms</b>: Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves — teach them from the Gear tab.</li>
-        <li><b>🧬 Summons</b> unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.</li></ul></div>
-      <div class="panel"><h3>Boss Tactics</h3>
-        <table class="codex">${Object.entries(D.MECHANICS).map(([k, m]) => `<tr><td><b>${m.name}</b></td><td>${esc(m.desc)}</td></tr>`).join('')}</table></div>
-      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="wipe">Delete save</button></div>`;
+    const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
+    const rules = rulesHtml().split('<li>').slice(1).map(li => li.replace(/<\/li>[\s\S]*$/, '').trim());
+    const lists = {
+      rules: rules.map(li => { const m = li.match(/^<b>(.*?)<\/b>/); return row(m ? m[1] : /stamina/i.test(li) ? '⚡ Stamina & costs' : '🌈 Element effects', '', li); }),
+      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${esc(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
+      elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${esc(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${esc(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      traits: Object.entries(TR.TRAITS).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), esc(T.desc))),
+      gear: [
+        row('🎖️ Titles', '', 'Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).'),
+        row('🦾 Arms', '', 'Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves: teach them from the Gear tab.'),
+        row('🧬 Summons', '', 'Unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.'),
+      ],
+      bosses: Object.entries(D.MECHANICS).map(([k, m]) => row(esc(m.name), '', esc(m.desc))),
+    };
+    const sub = subnav('codex', [['rules', 'Rules'], ['classes', 'Classes'], ['elements', 'Elements'], ['enhancers', 'Enhancers'], ['traits', 'Traits'], ['gear', 'Gear'], ['bosses', 'Bosses']], 'rules');
+    const pg = paged('codex-' + sub.cur, lists[sub.cur], fitRows(50, 90));
+    const help = {
+      classes: `Each class starts with two enhancers. Learn others on the road, then use one ${D.ENHANCER_MASTERY} times with a class to master it for that class forever (★).`,
+      traits: 'Every fighter belongs to a universe. Traits are always active in battle.',
+      elements: 'Weaknesses take ×1.6 damage, resistances ×0.45.',
+    }[sub.cur];
+    t.innerHTML = `${sub.html}<div class="panel codex-panel">${help ? `<p class="muted small" style="margin-top:0">${help}</p>` : ''}<div class="cx-list">${pg.items.join('')}</div>${pg.html}
+      ${sub.cur === 'rules' ? '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost small" id="wipe">Delete save</button></div>' : ''}</div>`;
     on('#wipe', 'click', () => { if (confirm('Delete your save permanently?')) { wipe(); S = null; titleScreen(); } }, t);
   }
+
 
   // ------------------------------------------------------------------
   //  Battle setup

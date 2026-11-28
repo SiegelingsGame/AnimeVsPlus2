@@ -130,9 +130,8 @@
           <canvas class="xcanvas"></canvas>
           <div class="xmarkers" aria-hidden="true"></div>
           <div class="xreticle" aria-hidden="true" hidden></div>
-          <div class="xloc"></div>
           <div class="xencounter-status" role="status"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xview" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xhud-top"><div class="xloc"></div><div class="xtop"><span class="xgold"></span></div></div>
           <div class="xmap">
             <div class="xmap-controls" hidden role="group" aria-label="Map scale">
               <button type="button" data-map-mode="world">World</button><button type="button" data-map-mode="region">Region</button><button type="button" data-map-mode="local">Local</button>
@@ -149,7 +148,20 @@
           <button class="btn primary xladder" type="button" hidden></button>
           <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
-          <button class="xa">A</button>
+          <div class="xcluster" role="toolbar" aria-label="Actions">
+            <button class="xc xview" type="button" hidden><i aria-hidden="true">👁</i><span>3D</span></button>
+            <button class="xc xbag" type="button" title="Bag (B)" aria-label="Bag"><i aria-hidden="true">🎒</i><span>Bag</span></button>
+            <button class="xc xmenu" type="button" title="Menu (Esc)" aria-label="Menu"><i aria-hidden="true">☰</i><span>Menu</span></button>
+            <button class="xc xset" type="button" title="Options" aria-label="Options" aria-expanded="false" aria-haspopup="menu"><i aria-hidden="true">⚙</i><span>Options</span></button>
+            <button class="xa" type="button" aria-label="Interact (Space)">A</button>
+          </div>
+          <div class="xsettings" role="menu" hidden>
+            <div class="xs-title">Options</div>
+            <button class="xs-row xsound" type="button" role="menuitem"></button>
+            <button class="xs-row xs-view" type="button" role="menuitem"></button>
+            <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes</small></span></button>
+            <button class="xs-row xs-quit" type="button" role="menuitem"><i>⏏</i><span>Quit to title<small>Your progress is saved</small></span></button>
+          </div>
           <div class="xfade"></div>
         </div>`;
       this.$ = s => host.querySelector(s);
@@ -203,7 +215,9 @@
           if (e.target?.tagName === 'BUTTON') return;
           if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
         }
+        if (k === 'escape' && !this.$('.xsettings').hidden) { e.preventDefault(); this.toggleOptions(false); return; }
         if (k === 'escape' || k === 'm' || k === 'tab') { e.preventDefault(); this.o.onMenu(); return; }
+        if (k === 'b') { e.preventDefault(); this.o.onBag ? this.o.onBag() : this.o.onMenu(); return; }
         if ([' ', 'enter', 'e', 'z'].includes(k)) {
           if (e.target?.tagName === 'BUTTON' && (k === ' ' || k === 'enter')) return;
           e.preventDefault(); if (!e.repeat) this.interact(); return;
@@ -224,14 +238,34 @@
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
       this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
+      this.$('.xbag').addEventListener('click', () => !this.dialog && (this.o.onBag ? this.o.onBag() : this.o.onMenu()));
       this.$('.xview').addEventListener('click', () => this.changeView());
+      // Options popover (sound, view, all settings, quit). Godot: a PopupMenu anchored to the action cluster.
+      const pop = this.$('.xsettings'), setBtn = this.$('.xset');
+      this.toggleOptions = open => {
+        open = open ?? pop.hidden;
+        pop.hidden = !open; setBtn.setAttribute('aria-expanded', String(open)); setBtn.classList.toggle('on', open);
+        if (open) { this.refreshOptions(); pop.querySelector('button')?.focus({ preventScroll: true }); }
+      };
+      setBtn.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog) this.toggleOptions(); });
+      this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
+      pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
+      pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
+      pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xladder').addEventListener('click', () => {
         const l = this.nearbyLadder();
         if (l) this.interact(l);
       });
       const snd = this.$('.xsound');
-      const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
+      const showSnd = () => { if (root.AVAudio) snd.innerHTML = `<i>${root.AVAudio.icon()}</i><span>Sound<small>${root.AVAudio.label()} · tap to change</small></span>`; else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
+      this.refreshOptions = () => {
+        showSnd();
+        const v = this.$('.xs-view'), can = !this.$('.xview').hidden;
+        v.hidden = !can;
+        const names = { '2d': '2D map', centered: '3D', first: '1st Person' };
+        if (can) v.innerHTML = `<i>👁</i><span>View: ${names[this.viewMode] || '3D'}<small>Tap for ${names[this.nextViewMode()]} · V</small></span>`;
+      };
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
@@ -1076,7 +1110,7 @@
         this.canvas.style.visibility = '';
       }
       const label = { '2d': '2D', centered: '3D', first: '1st Person' }[this.nextViewMode()];
-      button.textContent = label;
+      button.querySelector('span').textContent = { '2d': '2D', centered: '3D', first: '1st' }[this.nextViewMode()];
       button.title = `Switch to ${label} (V)`;
       button.setAttribute('aria-label', button.title);
       this.$('.xreticle').hidden = this.viewMode !== 'first';
