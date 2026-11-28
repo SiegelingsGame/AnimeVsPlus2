@@ -24,6 +24,19 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = E.fmt;
   const elc = el => `--elc:${(ELEMENTS[el] || {}).color || '#888'}`;
+  /** Element / enhancer glyph + color for decorative button / row silhouettes. */
+  function elFlair(key) {
+    const el = ELEMENTS[key];
+    if (el) return { glyph: el.emoji, color: el.color };
+    const en = ENHANCERS[key];
+    if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer };
+    return { glyph: '✨', color: '#9aa0c7' };
+  }
+  const elFlairStyle = key => { const f = elFlair(key); return `--elflair:'${f.glyph}';--elc:${f.color}`; };
+  const buyBtn = (i, price, mv, disabled) => {
+    const key = mv.element || mv.type || 'PHYSICAL';
+    return `<button class="btn small el-flair" style="${elFlairStyle(key)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
+  };
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
   function toast(msg) {
@@ -926,9 +939,9 @@
     const ap = level ? E.moveApAt(m, level) : m.ap;
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
+      return `<div class="mv el-flair" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
-    return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
+    return `<div class="mv el-flair" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
 
   // ---------------- Party ----------------
@@ -1094,7 +1107,7 @@
           const why = mv.sold ? '<span class="tag">Sold</span>'
             : knows ? '<span class="tag">Owned</span>'
             : !slotOk ? `<span class="tag">🔒 Lv ${D.SLOT_UNLOCK[mv.slot]}</span>`
-            : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>Buy 🪙${price}</button>`;
+            : buyBtn(i, price, mv, !can);
           return moveLine(mv, c.level, ` <span class="spacer"></span>${why}`);
         }).join('')}</div>
       </div>`;
@@ -1455,7 +1468,7 @@
     }
     if (type === 'arcana') {
       const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
-        <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : `<button class="btn small" data-buy="${i}" ${S.gold >= mv.price ? '' : 'disabled'}>Buy ${mv.price}</button>`}`)).join('')}</div>
+        <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
         on('[data-buy]', 'click', b => { const mv = stock[+b.dataset.buy]; if (S.gold < mv.price || mv.sold) return; S.gold -= mv.price; mv.sold = true; const { price, sold, ...clean } = mv; S.scrolls.push({ ...clean, id: E.newId('s') }); save(); toast(`Bought <b>${esc(mv.name)}</b> scroll.`); render(); }, m);
