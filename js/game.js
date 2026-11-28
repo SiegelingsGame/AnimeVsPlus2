@@ -24,18 +24,37 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = E.fmt;
   const elc = el => `--elc:${(ELEMENTS[el] || {}).color || '#888'}`;
-  /** Element / enhancer glyph + color for decorative button / row silhouettes. */
+  /** Motif groups: how silhouettes relate to the Buy button on the right. */
+  const EL_MOTIF = {
+    FIRE: 'surge', ENERGY: 'surge', RECKLESS: 'surge', DRACONIC: 'surge',
+    ICE: 'drift', SLEEP: 'drift', WIND: 'drift', LIGHT: 'drift',
+    ELECTRIC: 'strike', SWORD: 'strike', TIME: 'strike',
+    WATER: 'pool', POISON: 'pool', BLEED: 'pool', LIFE: 'pool', ROT: 'pool',
+    EARTH: 'rise', NATURE: 'rise', PHYSICAL: 'rise',
+    PSYCHIC: 'orbit', GRAVITY: 'orbit', DARK: 'orbit', DEATH: 'orbit',
+    RANGED: 'aim', GUN: 'aim',
+  };
+  /** Element / enhancer glyph + color for decorative row silhouettes. */
   function elFlair(key) {
     const el = ELEMENTS[key];
-    if (el) return { glyph: el.emoji, color: el.color };
+    if (el) return { glyph: el.emoji, color: el.color, motif: EL_MOTIF[key] || 'drift', key };
     const en = ENHANCERS[key];
-    if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer };
-    return { glyph: '✨', color: '#9aa0c7' };
+    if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer, motif: 'boost', key };
+    return { glyph: '✨', color: '#9aa0c7', motif: 'drift', key: 'NONE' };
   }
-  const elFlairStyle = key => { const f = elFlair(key); return `--elflair:'${f.glyph}';--elc:${f.color}`; };
+  const elFlairStyle = key => {
+    const f = elFlair(key);
+    return `--elflair:'${f.glyph}';--elc:${f.color}`;
+  };
+  /** Artistic watermark: 4 glyphs staged by motif (surge/drift/strike/…). */
+  const elFlairBg = key => {
+    const f = elFlair(key);
+    const glyphs = ['a', 'b', 'c', 'd'].map(s => `<i class="${s}">${f.glyph}</i>`).join('');
+    return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${glyphs}</span>`;
+  };
   const buyBtn = (i, price, mv, disabled) => {
-    const key = mv.element || mv.type || 'PHYSICAL';
-    return `<button class="btn small el-flair" style="${elFlairStyle(key)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
+    const key = (mv && (mv.element || mv.type)) || 'PHYSICAL';
+    return `<button class="btn small el-buy" style="${elFlairStyle(key)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
   };
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
@@ -939,9 +958,9 @@
     const ap = level ? E.moveApAt(m, level) : m.ap;
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv el-flair" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
+      return `<div class="mv el-flair" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
-    return `<div class="mv el-flair" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
+    return `<div class="mv el-flair" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
 
   // ---------------- Party ----------------

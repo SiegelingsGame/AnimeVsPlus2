@@ -89,6 +89,7 @@ async function tapA(page, times = 1) {
     const dojoShot = path.join(OUT, 'dojo-named-arms.png');
     await page.screenshot({ path: dojoShot, fullPage: false });
     fs.copyFileSync(dojoShot, path.join(ART, 'dojo-named-arms.png'));
+    fs.copyFileSync(dojoShot, path.join(ART, 'dojo-element-flair.png'));
 
     await page.locator('#tab [data-buy]').first().click();
     await page.waitForTimeout(300);
@@ -105,6 +106,7 @@ async function tapA(page, times = 1) {
     const arcanaShot = path.join(OUT, 'arcana-named-arms.png');
     await page.screenshot({ path: arcanaShot, fullPage: false });
     fs.copyFileSync(arcanaShot, path.join(ART, 'arcana-named-arms.png'));
+    fs.copyFileSync(arcanaShot, path.join(ART, 'arcana-element-flair.png'));
 
     await browser.close();
     if (errors.length) throw new Error(`page errors: ${errors.join(' | ')}`);
