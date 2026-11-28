@@ -270,6 +270,7 @@
 
   // ---------- Recruits ----------
   const RECRUITS = {
+    tessa: { name: 'Scout Tessa', cls: 'RANGER', element: 'RANGED', blurb: 'A Willowmere scout who knows the trails by heart.' },
     kaede: { name: 'Kaede Hoshiro', cls: 'SWORDSMAN', element: 'SWORD', universe: 'Demon Slayer', blurb: 'A wandering swordswoman searching for a worthy rival.' },
     brakk: { name: 'Brakk Ironhide', cls: 'TANK', element: 'EARTH', universe: 'Attack On Titan', blurb: 'A mountain of a man who never takes a step back.' },
     lumi:  { name: 'Lumi Sorel', cls: 'HEALER', element: 'LIFE', universe: 'Fairy Tail', blurb: 'A field medic who heals with a warm, stubborn smile.' },
