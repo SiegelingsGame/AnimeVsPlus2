@@ -46,11 +46,29 @@
     const f = elFlair(key);
     return `--elflair:'${f.glyph}';--elc:${f.color}`;
   };
-  /** Artistic watermark: 4 glyphs staged by motif (surge/drift/strike/…). */
+  /** Full-row thematic SVG silhouettes (flames, waves, bolts, peaks…). */
+  const EL_FLAIR_SVG = {
+    // Fire / energy — flames rising toward the Buy button
+    surge: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 C18 48 28 22 42 40 C52 18 66 6 78 28 C90 8 108 0 122 24 C138 4 156 2 170 26 C186 6 204 0 222 22 C238 4 256 8 270 30 C286 10 304 4 322 26 C336 12 348 28 360 44 L360 64 Z"/><path d="M48 64 C60 42 74 30 88 48 C100 28 118 18 132 40 C148 22 164 16 178 38 C194 20 214 14 230 36 C246 18 266 22 282 42 C298 24 318 20 340 44 L340 64 Z" opacity=".55"/></svg>`,
+    // Ice / wind — drifting crystals / swirls gathering at the button
+    drift: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M24 18 L32 8 L40 18 L32 28 Z M78 40 L88 28 L98 40 L88 52 Z M130 14 L142 2 L154 14 L142 26 Z M190 36 L204 20 L218 36 L204 52 Z M258 10 L274 0 L290 10 L274 28 Z M318 30 L336 14 L354 30 L336 50 Z"/><path d="M0 58 Q60 42 120 56 T240 48 T360 40 L360 64 L0 64 Z" opacity=".45"/></svg>`,
+    // Lightning / sword — jagged bolt arcing into the Buy button
+    strike: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M8 50 L70 18 L58 34 L130 6 L112 28 L200 2 L178 26 L268 8 L248 30 L340 4 L300 36 L360 22 L348 48 L280 40 L220 56 L150 42 L90 58 L40 46 Z"/><path d="M40 60 L90 36 L78 48 L140 24 L126 40 L200 18 L186 36 L270 14 L252 36 L330 16 L310 44 L360 28 L352 52 L280 48 L200 60 L120 52 L60 62 Z" opacity=".5"/></svg>`,
+    // Water / bleed — rolling waves across the row
+    pool: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 C40 28 70 56 110 40 C150 24 180 52 220 36 C260 20 300 48 360 30 L360 64 L0 64 Z"/><path d="M0 54 C50 42 90 62 140 50 C190 38 230 60 280 48 C320 40 340 56 360 50 L360 64 L0 64 Z" opacity=".55"/><path d="M20 28 C50 12 80 34 110 20 C140 8 170 30 200 16 C230 4 270 26 310 12 C330 6 350 18 360 14 L360 36 C320 48 280 22 240 36 C200 50 160 28 120 42 C80 54 40 36 0 48 Z" opacity=".35"/></svg>`,
+    // Earth / nature — mountain range cresting toward Buy
+    rise: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 L36 34 L58 48 L96 16 L128 40 L168 8 L204 36 L248 4 L286 32 L320 14 L360 40 L360 64 Z"/><path d="M0 64 L48 44 L76 54 L120 30 L156 48 L200 24 L240 46 L280 28 L320 44 L360 36 L360 64 Z" opacity=".5"/></svg>`,
+    // Psychic / gravity — rings orbiting the Buy button
+    orbit: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="300" cy="32" rx="78" ry="28" fill="none" stroke="currentColor" stroke-width="7"/><ellipse cx="300" cy="32" rx="48" ry="16" fill="none" stroke="currentColor" stroke-width="5" opacity=".7"/><circle cx="250" cy="18" r="7"/><circle cx="340" cy="44" r="9"/><circle cx="210" cy="40" r="5" opacity=".7"/><circle cx="160" cy="22" r="4" opacity=".5"/><circle cx="110" cy="38" r="3" opacity=".4"/></svg>`,
+    // Ranged / gun — trail converging on the Buy button
+    aim: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L250 28 L250 36 L0 48 Z" opacity=".45"/><path d="M40 22 L270 12 L270 20 L40 30 Z" opacity=".35"/><path d="M80 48 L290 42 L290 50 L80 56 Z" opacity=".3"/><path d="M250 18 L340 8 L360 18 L340 28 L270 36 Z"/><path d="M260 36 L350 28 L360 38 L345 48 L270 46 Z" opacity=".65"/></svg>`,
+    // Enhancer — rising chevrons into the Buy button
+    boost: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M40 52 L70 28 L100 52 L88 52 L70 38 L52 52 Z" opacity=".4"/><path d="M120 48 L160 18 L200 48 L184 48 L160 30 L136 48 Z" opacity=".55"/><path d="M210 46 L260 8 L310 46 L290 46 L260 22 L230 46 Z"/><path d="M280 54 L320 28 L360 54 L346 54 L320 36 L294 54 Z" opacity=".7"/></svg>`,
+  };
   const elFlairBg = key => {
     const f = elFlair(key);
-    const glyphs = ['a', 'b', 'c', 'd'].map(s => `<i class="${s}">${f.glyph}</i>`).join('');
-    return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${glyphs}</span>`;
+    const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
+    return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;
   };
   const buyBtn = (i, price, mv, disabled) => {
     const key = (mv && (mv.element || mv.type)) || 'PHYSICAL';

@@ -86,7 +86,7 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
   border: 1.5px solid color-mix(in srgb, var(--slotc) 70%, #000);
 }
 
-/* Elemental silhouette flair — artistic motifs that play toward the Buy button */
+/* Elemental silhouette flair — full-row thematic SVG shapes (Godot: TextureRect deco) */
 .el-flair { position: relative; overflow: hidden; isolation: isolate; }
 .el-flair > * { position: relative; z-index: 1; }
 .mv.el-flair::before {
@@ -94,20 +94,29 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(ellipse 55% 140% at 92% 50%, color-mix(in srgb, var(--elc) 28%, transparent), transparent 70%),
-    linear-gradient(100deg, color-mix(in srgb, var(--elc) 14%, transparent), transparent 45%);
+    radial-gradient(ellipse 50% 130% at 90% 55%, color-mix(in srgb, var(--elc) 22%, transparent), transparent 72%),
+    linear-gradient(100deg, color-mix(in srgb, var(--elc) 12%, transparent), transparent 48%);
 }
 .mv.el-flair > .el-flair-bg {
   position: absolute; inset: 0; z-index: 0;
   pointer-events: none; color: var(--elc);
-  font-style: normal; font-weight: 400; line-height: 1;
+  display: block; overflow: hidden; border-radius: inherit;
 }
-.mv.el-flair > .el-flair-bg > i {
-  position: absolute; font-style: normal; line-height: 1;
-  opacity: .28; pointer-events: none;
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--elc) 40%, #000);
-  transition: none;
+.mv.el-flair > .el-flair-bg > .el-sil {
+  position: absolute; inset: -4% -2% -8% -2%;
+  width: 104%; height: 112%;
+  fill: currentColor; color: var(--elc);
+  opacity: .28;
 }
+.el-motif-surge > .el-sil { opacity: .3; }
+.el-motif-drift > .el-sil { opacity: .28; }
+.el-motif-strike > .el-sil { opacity: .32; }
+.el-motif-pool > .el-sil { opacity: .3; }
+.el-motif-rise > .el-sil { opacity: .28; }
+.el-motif-orbit > .el-sil { opacity: .3; stroke: currentColor; }
+.el-motif-aim > .el-sil { opacity: .28; }
+.el-motif-boost > .el-sil { opacity: .3; }
+
 /* Buy button drinks a bit of the element color so flair + CTA feel connected */
 .btn.el-buy {
   position: relative; overflow: hidden; isolation: isolate;
@@ -118,61 +127,6 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
   content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(circle at 100% 120%, color-mix(in srgb, var(--elc) 50%, transparent), transparent 55%);
 }
-.btn.el-buy::after {
-  content: var(--elflair, '');
-  position: absolute; right: -4px; bottom: -10px; z-index: 0;
-  font-size: 1.55em; line-height: 1; opacity: .28; pointer-events: none;
-  filter: grayscale(1) brightness(0); transform: rotate(-18deg);
-}
-
-/* —— Motifs: a→d grow toward the Buy button (Godot: TextureRect deco layers) —— */
-/* Surge — fire/energy climbing the floor into the Buy button */
-.el-motif-surge > .a { left: 4%;  bottom: -18%; font-size: 1.9em; opacity: .18; transform: rotate(-22deg); }
-.el-motif-surge > .b { left: 24%; bottom: -10%; font-size: 2.6em; opacity: .24; transform: rotate(10deg) scaleX(-1); }
-.el-motif-surge > .c { left: 48%; bottom: -4%;  font-size: 3.3em; opacity: .3;  transform: rotate(-8deg); }
-.el-motif-surge > .d { right: 10%; bottom: -14%; font-size: 4.0em; opacity: .38; transform: rotate(14deg); }
-
-/* Drift — ice/wind flakes floating across, gathering by the button */
-.el-motif-drift > .a { left: 6%;  top: 4%;     font-size: 1.4em; opacity: .18; transform: rotate(-24deg); }
-.el-motif-drift > .b { left: 28%; top: 36%;    font-size: 2.0em; opacity: .22; transform: rotate(16deg); }
-.el-motif-drift > .c { left: 52%; top: 2%;     font-size: 2.6em; opacity: .28; transform: rotate(-10deg); }
-.el-motif-drift > .d { right: 8%;  top: 10%;   font-size: 3.6em; opacity: .36; transform: rotate(20deg); }
-
-/* Strike — bolt/blade arcing into the Buy button */
-.el-motif-strike > .a { left: 2%;  top: 48%;   font-size: 1.6em; opacity: .16; transform: rotate(-38deg); }
-.el-motif-strike > .b { left: 22%; top: 14%;   font-size: 2.3em; opacity: .22; transform: rotate(-22deg); }
-.el-motif-strike > .c { left: 46%; top: -16%;  font-size: 3.1em; opacity: .3;  transform: rotate(-10deg); }
-.el-motif-strike > .d { right: 6%;  top: -22%; font-size: 4.0em; opacity: .4;  transform: rotate(18deg); }
-
-/* Pool — liquid collecting under the Buy button */
-.el-motif-pool > .a { left: 8%;  bottom: -22%; font-size: 1.7em; opacity: .16; transform: rotate(12deg); }
-.el-motif-pool > .b { left: 30%; bottom: -26%; font-size: 2.4em; opacity: .22; transform: rotate(-8deg); }
-.el-motif-pool > .c { left: 54%; bottom: -18%; font-size: 3.0em; opacity: .3;  transform: rotate(14deg) scaleX(-1); }
-.el-motif-pool > .d { right: 8%;  bottom: -16%; font-size: 3.8em; opacity: .38; transform: rotate(-4deg); }
-
-/* Rise — earth/nature peaks along the baseline, cresting at the button */
-.el-motif-rise > .a { left: 2%;  bottom: -28%; font-size: 2.0em; opacity: .18; transform: none; }
-.el-motif-rise > .b { left: 24%; bottom: -22%; font-size: 2.6em; opacity: .24; transform: scaleX(-1); }
-.el-motif-rise > .c { left: 48%; bottom: -14%; font-size: 3.2em; opacity: .3;  transform: none; }
-.el-motif-rise > .d { right: 8%;  bottom: -10%; font-size: 3.9em; opacity: .38; transform: scaleX(-1); }
-
-/* Orbit — psychic/gravity glyphs circling the Buy button */
-.el-motif-orbit > .a { right: 42%; top: -18%;    font-size: 1.5em; opacity: .18; transform: rotate(-32deg); }
-.el-motif-orbit > .b { right: 4%;  top: -12%;    font-size: 2.3em; opacity: .26; transform: rotate(22deg); }
-.el-motif-orbit > .c { right: -2%; bottom: -22%; font-size: 2.8em; opacity: .3;  transform: rotate(-14deg); }
-.el-motif-orbit > .d { right: 22%; bottom: -26%; font-size: 3.5em; opacity: .36; transform: rotate(30deg); }
-
-/* Aim — ranged/gun pointing into the Buy button */
-.el-motif-aim > .a { left: 4%;  top: 28%;    font-size: 1.5em; opacity: .16; transform: rotate(10deg); }
-.el-motif-aim > .b { left: 26%; top: 18%;    font-size: 2.2em; opacity: .22; transform: rotate(5deg); }
-.el-motif-aim > .c { left: 50%; top: 6%;     font-size: 2.9em; opacity: .3;  transform: rotate(2deg); }
-.el-motif-aim > .d { right: 8%;  top: -6%;   font-size: 3.8em; opacity: .4;  transform: rotate(-8deg); }
-
-/* Boost — enhancer glyphs stacking into the Buy button */
-.el-motif-boost > .a { left: 14%; bottom: -14%; font-size: 1.5em; opacity: .16; transform: rotate(-12deg); }
-.el-motif-boost > .b { left: 36%; bottom: -2%;  font-size: 2.1em; opacity: .22; transform: rotate(8deg); }
-.el-motif-boost > .c { right: 28%; top: -10%;   font-size: 2.7em; opacity: .3;  transform: rotate(-6deg); }
-.el-motif-boost > .d { right: 6%;  top: 2%;     font-size: 3.5em; opacity: .38; transform: rotate(14deg); }
 
 /* Map */
 .region { display: flex; flex-direction: column; gap: 8px; }
