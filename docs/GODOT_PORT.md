@@ -25,7 +25,9 @@ retires something the port has to handle.
 | `pixelforge/core.js` + `presets.js` | Procedural effect/cutscene generator: seeded JSON specs → RGBA frames, sheets, Aseprite JSON | Keep baking with the Node CLI and import the sheets as `SpriteFrames`. If runtime generation is needed, port `core.js` (pure, seeded, no DOM) to GDScript and check it against `node pixelforge/test.js` output | Easy (baked) / Medium (runtime) |
 | `assets/sprites.png` + `sprites.json` | 16×16 sprite atlas by key | AtlasTexture/SpriteFrames from the same sheet and keys | Trivial |
 | `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
+| `localStorage` player profile (`animevs_profile_v1`: enhancer mastery per class) | Progress that outlives a save file | `user://profile.json` with the same shape; `recordEnhancerUses` ports with the engine | Easy |
 | `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
+| `aiChoose` / `enhancerPlan` / `estimateHit` in `js/engine.js`, `AI` in `js/data.js`, `tools/test_ai.js` | Rule-based battle AI. Pure: reads state, returns `{action, target, why}`; uses the seeded RNG only for target tie-breaks | `BattleAI.gd` next to `BattleEngine.gd`, with `AI` loaded as JSON. Port `tools/test_ai.js` cases so both versions pick the same `why` for each state | Medium |
 
 ## Planned phases (when the port starts)
 1. **Data + engine:**
@@ -52,6 +54,8 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - Camera director in `battle3d.js` (orbit, focus, turn, attack, impact, spin, push shots). Godot: the same shot list as functions driving a `Camera3D`, or AnimationPlayer tracks.
 - Procedural cobblestone, grass, wall and shingle textures in `world3d.js`. Godot: paint or generate them once as image files.
 - Floating thumbstick in `explore.js`. Godot: a `TouchScreenButton`-based joystick scene, or an addon.
+- World HUD v2 (`explore.js` markup + the "World HUD v2" block in `css/style.css`). It has a location plate and wallet row, plus a thumb cluster: A, with view / bag / menu / options on a 112 px arc. The Options popover holds sound, view, settings and quit. Godot: a CanvasLayer HUD scene with anchored Controls and a PopupMenu. The quit confirmation is a ConfirmationDialog.
+- Hub v2 (`hub()`, `subnav()`, `paged()` and `fitRows()` in `game.js`): sub-tabs plus pages sized to the viewport, with a bottom dock on phones. Godot: a TabContainer per screen, and an ItemList with page index state. The bottom dock is an HBoxContainer anchored to the bottom.
 - The title screen layout and attract director in `game.js`. Godot: a title scene running an `AnimationTree`/director over a town scene.
 - Class move choices use the data-driven `MOVE_TREES` table in `data.js` and persistent `pendingChoices`, `subclass`, and `speciality` fields on characters. Godot should read the same tree, save the choices, and present them at Lv 2 and Lv 4. Draconic Ultimate damage is the fixed sum of equipped Basic and Special AP and applies both element effects; its battle animation layers both moves' effects.
 - Battle results now host the Lv 2/Lv 4 choice preview. `SUBCLASS_SPRITES` selects the persistent Lv 2 sprite, and the preview orbits a fighter while playing the chosen element effect. Godot should make this a result-screen scene using its battle camera and Sprite3D assets.

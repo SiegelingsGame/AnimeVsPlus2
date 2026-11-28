@@ -52,6 +52,26 @@ New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A 
 
 Settings save default manual/auto battle control, battle speed, sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
+## Class enhancers and mastery
+
+Each class starts with a choice of two enhancers in character creation:
+
+| Class | Starting enhancers | | Class | Starting enhancers |
+|---|---|---|---|---|
+| Fighter | ATK, RAGE | | Healer | HLT (Heal), CRYSTAL |
+| Mage | STAM, WAVE | | Summoner | CREATION, LIFE |
+| Ranger | BLAST, CONFUSE | | Swordsman | STANCE, BRACE |
+| Tank | GROWTH, DEF | | Tactician (Strategist) | DRAIN, DESTRUCTION |
+| Assassin | FLOG, WITHER | | Monstrosity | FEAR, BZRK |
+
+- **Learning more:** other enhancers come from the world: level-ups, move scrolls, shops, quests and stories. A fighter can equip and use any enhancer they have learned.
+- **Mastery:** using an off-class enhancer **10 times** with a class earns an achievement and unlocks it for that class forever. Every future fighter of that class can pick it at creation (marked ★).
+  - Uses are counted per class across battles, and the battle results show progress such as "FIGHTER · WAVE mastery 4 / 10".
+  - Mastery lives in a player profile (`animevs_profile_v1` in localStorage), separate from the save, so it carries over to new games.
+- **Card presets** keep their card's signature enhancer.
+
+The rules are data (`CLASS_ENHANCERS` and `ENHANCER_MASTERY` in `js/data.js`), and the mastery bookkeeping is a pure engine function (`recordEnhancerUses` in `js/engine.js`).
+
 ## Class move trees
 
 Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
@@ -112,7 +132,7 @@ To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the
 All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
 - **Music:** a chiptune sequencer generates seeded loops for the title, towns, houses, the overworld, caves, battles, the Abyss and bosses, plus victory, defeat and level-up jingles.
 - **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
-- The 🔊 button (world HUD and battle bar) cycles between music + sound, sound only, and mute. The choice is remembered.
+- Sound cycles between music + sound, sound only, and mute: in the world it is under ⚙ Options, in battle it is the 🔊 button. The choice is remembered.
 
 ## Battle system
 
@@ -136,6 +156,52 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 - **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Blocks earn Strategy Points: 2 craft Shield, Barrier and Parry; 4 expose every foe).
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
+
+### Battle AI
+
+Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `js/engine.js`), modelled on the Discord bot. Each choice carries a `why` rule key, and its thresholds are in `AI` in `js/data.js`.
+
+**Turn order of rules:**
+1. Free summons.
+2. Block for a boss Death Blow (only the healthiest fighter, who is the one it targets).
+3. Resolve when hurt. It's timed so the +60 stamina reaches an Ultimate; Swordsman and Monstrosity resolve at once for their Crit/Double Strikes.
+4. Finish a foe with the **cheapest** attack that kills.
+5. Burst: Sneak Attacks, Crit/Double Strikes, Checkmate-exposed foes and boss damage checks go into the big moves.
+
+**Ultimate and barriers:**
+- Ultimate at 80+ stamina, never into a block (it picks an unblocking foe or waits).
+- Against one or two barriers, it pops them first (Basic if that keeps 80 stamina, otherwise Special). Against a stack, it fires anyway, because stamina spent brings the next Focus and its stat gains sooner.
+
+**Tempo:**
+- If every foe loses its next turn (focusing, resting, stunned), a fighter with 20–29 stamina Basics instead of using its enhancer. It keeps 10+ stamina and strikes twice.
+- It doesn't block a foe who is about to focus.
+
+**Block:**
+- When a foe can Special or Ultimate next turn, your DEF is below its ATK, and Block lifts it above, as long as the damage saved beats the hit you'd land instead.
+- A barrier already stops the next hit, so it doesn't block on top of one.
+- **Tacticians** block into real attacks to earn Strategy Points, especially for the 2-point (Shield/Barrier/Parry) and 4-point (Checkmate) payoffs. They never block instead of an Ultimate.
+
+**Enhancers:**
+- **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.
+- **STAM** up to 80 for an Ultimate.
+- **FLOG** a foe with higher ATK; **WITHER** so your ATK beats their DEF.
+- **WAVE** on its full-power turns (round 1 and every 10th) or when it still beats an attack; **BLAST** and **DESTRUCTION** once ramped to their cap.
+- **HLT/CREATION** on hurt allies, **LIFE** when hurt.
+- Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
+
+**Safety and targeting:**
+- No attacking when poison or rot would kill you.
+- Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
+
+**Boss tactics:**
+- A boss blocks the last turn of its **Damage Check** if the party is one hit from passing, so the check fails and the boss heals and grows stronger.
+- A boss in **Bloodlust** (under 75% HP, its hits heal it), **Enraged**, or with a **Regeneration / Almighty Will** revive still unused goes all-out and skips defensive turns.
+- Your fighters count the healing they deny a Bloodlust boss when deciding to block.
+- They block its **Death Blow** with the healthiest fighter, and go all-out during its Damage Check.
+
+`node tools/test_ai.js` checks each rule against a hand-built battle state.
+
+In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats the previous random-enhancer AI in **52–58%** of duels, depending on level.
 
 ## ANIME VS+ database
 
@@ -197,6 +263,14 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).
   - **Click or tap** to walk somewhere.
   - **Interact:** Space, Enter or the A button. Esc opens the menu.
+  - **World HUD (one hand):**
+    - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
+    - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
+    - Options holds sound, view, all settings and **Quit to title**. Quitting always asks first; the game autosaves.
+  - **Menu screens:**
+    - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
+    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).
+    - Long lists page with ◀ ▶ buttons sized to the screen height, and Codex entries expand when tapped.
   - **Under the hood:** the player slides along walls and gets nudged into doorways. Doors, battles and encounters still trigger when you step onto their tile, and followers walk your trail.
 - **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.
 
@@ -252,4 +326,5 @@ assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
 tools/build_assets.py, tools/asset_manifest.json  asset pipeline
 tools/build_vs_data.py  converts the PCGPROD_*.json database exports into js/vs_data.js
 tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles] [seed]
+tools/test_ai.js  battle AI scenario tests (one case per tactic)
 ```

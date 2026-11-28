@@ -184,3 +184,21 @@ Verification: Browser timing checks cover gun, electric, wind, poison, and combi
 Latest request (2026-11-26): Keep mobile character creation steady when the keyboard opens, with an overlay for entering and reviewing text.
 Implementation: Mobile name, fighter, universe, and sprite fields open a fixed text overlay. The studio is locked at its original height; the overlay follows the visual viewport above the keyboard, shows live matches or a name preview, and applies one selection when dismissed. Cancel preserves the prior value.
 Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprite, and a custom name; a simulated 844→540 px keyboard resize kept the studio at 844 px while the overlay fit 540 px. No page errors; desktop input path remains unchanged.
+- Enhancers are now class-limited at creation and the Dojo (`CLASS_ENHANCERS` in `js/data.js`): Fighter ATK/RAGE, Mage STAM/WAVE, Ranger BLAST/CONFUSE, Tank GROWTH/DEF, Assassin FLOG/WITHER, Healer HLT/CRYSTAL, Summoner CREATION/LIFE, Swordsman STANCE/BRACE, Tactician (Strategist) DRAIN/DESTRUCTION, Monstrosity FEAR/BZRK. Off-class enhancers learned in the world count their uses per class. After 10 uses, a results-screen achievement unlocks the enhancer for that class forever. It's stored in the player profile `animevs_profile_v1` and shown with ★ in creation, the Dojo and the Codex. New fighters default to a class enhancer. Card presets keep their signature enhancer. Verified: an engine unit check (9 uses → progress, 10th → unlock, starters not counted); the studio cycles only ATK/RAGE for Fighter and STAM/WAVE for Mage, plus WAVE once mastered; a live Abyss battle with WAVE at 9/10 showed the achievement banner and saved the unlock. No page errors; `node tools/simulate.js 1 20` and the `tools/test_*.js` scripts passed.
+- Battle AI rewritten as rules modelled on the Discord bot (`aiChoose` in `js/engine.js`; thresholds in `AI` in `js/data.js`). Each choice has a `why` key.
+  - Your tactics: Block when it lifts DEF above an attacker's ATK; Tactician strategy blocks; DRAIN (richer foe, reach 80, deny Ultimate); STAM to 80; FLOG/WITHER; Basic at 20–29 stamina when the foe will focus (hit twice); WAVE full-power turns; BLAST at cap.
+  - Added: cheapest finisher, Death Blow block, Resolve timed for an Ultimate, barrier popping, no Ultimate into a block, burst windows, poison guard, immune-aware targeting, and value-scored stat enhancers via `estimateHit`.
+  - Verified: `node tools/test_ai.js` passes 31 cases. Mirror duels vs the old AI: 52% (lv 5), 58% (lv 12), 54% (lv 30). `node tools/simulate.js 1 20` and the `tools/test_*.js` scripts pass. A browser auto-battle reached victory with no page errors.
+  - Bosses using the smarter AI are tougher, e.g. Director Null 25% → about 10% party wins in AI-vs-AI simulation.
+- Boss tactics in the AI (`bossState` in `js/engine.js`):
+  - Damage Check bosses block the check's last turn when the party is one hit from passing.
+  - Bloodlust, Enraged and revive-pending bosses go all-out with no defensive blocks.
+  - Party blocks against a Bloodlust boss count the denied healing (`AI.bloodlustHeal`).
+  - Tested and dropped: Petrified Fear opening buffs (made the boss weaker), holding the Ultimate while Intimidated (made the party weaker), and stalling every Damage Check turn (made the boss weaker).
+  - `tools/test_ai.js` has 35 cases.
+- Mobile HUD and menu redesign, in the landing page's sticker style:
+  - **World HUD:** the location plate and gold/gems pill no longer overlap. The thumb cluster at the bottom right is A plus view, Bag, Menu and Options (sound, view, all settings, Quit to title with confirm).
+  - **Menu screens:** compact header (title, gold, red Quit with confirm). On phones, a bottom dock holds World and the tabs.
+  - **Pages:** each page splits into sub-tabs with pages sized to the screen height. The Codex is rebuilt as chip tabs with expandable rows (it was 12,354 px of scrolling).
+  - **Verified with Playwright:** at 390×844 every tab fits without scrolling. Phone, desktop (1280×760) and landscape (844×390) all work: options, quit confirm, Bag shortcut and Quit to title. No page errors.
+
