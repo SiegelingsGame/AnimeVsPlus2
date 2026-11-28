@@ -335,10 +335,119 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .xdialog { bottom: 180px; }
   .xloc b { font-size: 18px; }
 }
-.shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
-.shop-head h2 { margin: 0; }
+.shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px solid rgba(42,15,74,.18); }
+.shop-head h2 { margin: 0; color: #2a0f4a; text-shadow: 2px 2px 0 #ffe066; }
 .shop-head p { margin: 4px 0 0; }
 .mv .small.muted { font-size: 11px; }
+
+/* Hub + shop UI — match the landing page (magenta band, yellow CTA, thick purple edges) */
+.hub-shell {
+  min-height: 100vh; min-height: 100dvh; position: relative;
+  background:
+    radial-gradient(ellipse at 85% -10%, rgba(255, 61, 127, .45), transparent 42%),
+    radial-gradient(ellipse at 5% 110%, rgba(122, 92, 255, .5), transparent 44%),
+    linear-gradient(155deg, #2a1050 0%, #0b0d1c 48%, #152060 100%);
+}
+.hub-shell::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: repeating-linear-gradient(100deg, rgba(255,255,255,.055) 0 2px, transparent 2px 22px);
+}
+.hub-shell > * { position: relative; z-index: 1; }
+.hub-shell .topbar {
+  background: linear-gradient(100deg, rgba(255, 61, 127, .94), rgba(122, 92, 255, .92));
+  border-bottom: 3px solid #2a0f4a;
+  box-shadow: 0 8px 24px rgba(42, 15, 74, .35);
+  backdrop-filter: none;
+}
+.hub-shell .topbar .btn {
+  background: rgba(20, 8, 40, .3); border: 2px solid rgba(255,255,255,.4); border-radius: 999px;
+  color: #fff; font-weight: 800; box-shadow: none;
+}
+.hub-shell .topbar .btn:hover:not(:disabled) { background: rgba(20, 8, 40, .5); border-color: #fff; }
+.hub-shell .topbar .btn.sel {
+  background: #ffe066; color: #2a1840; border-color: #2a0f4a;
+  box-shadow: 0 3px 0 #2a0f4a;
+}
+.hub-shell .topbar .btn.primary {
+  background: #ffe066; color: #2a1840; border: 3px solid #2a0f4a; border-radius: 12px;
+  box-shadow: 0 4px 0 #2a0f4a; font-weight: 900;
+}
+.hub-shell .topbar .btn.primary:hover:not(:disabled) { filter: brightness(1.05); background: #ffe066; }
+.hub-shell .topbar .btn.ghost { background: rgba(255,255,255,.92); color: #2a1840; border: 2px solid #2a0f4a; }
+.hub-shell .hub-gold {
+  background: rgba(20, 8, 40, .35); color: #ffe066; border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px; padding: 5px 12px; font-weight: 900;
+}
+.hub-shell .panel {
+  background: rgba(255, 255, 255, .96); color: #2a1840;
+  border: 3px solid #2a0f4a; border-radius: 14px;
+  box-shadow: 0 6px 0 #2a0f4a, 0 14px 28px rgba(0,0,0,.28);
+}
+.hub-shell .panel h3 { color: #2a0f4a; text-shadow: 2px 2px 0 #ffe066; letter-spacing: 1.5px; }
+.hub-shell .panel .muted { color: #7a5a96; }
+.hub-shell .panel .btn {
+  background: #fff; color: #2a1840; border: 2px solid #2a0f4a; border-radius: 10px;
+  font-weight: 800; box-shadow: 0 3px 0 #2a0f4a;
+}
+.hub-shell .panel .btn:hover:not(:disabled) { background: #fff8d6; border-color: #2a0f4a; }
+.hub-shell .panel .btn.sel { background: #ffe066; box-shadow: 0 3px 0 #2a0f4a, 0 0 0 2px rgba(255,61,127,.45); }
+.hub-shell .panel .btn.primary,
+.hub-shell .panel .btn.small[data-buy],
+.hub-shell .panel .btn[data-buy] {
+  background: #ffe066; color: #2a1840; border: 2px solid #2a0f4a; font-weight: 900;
+}
+.hub-shell .panel .btn.ghost { background: #fff; box-shadow: 0 2px 0 #2a0f4a; }
+.hub-shell .mv {
+  background: #f4eefc; border: 2px solid #2a0f4a; border-left-width: 5px; border-radius: 10px;
+  color: #2a1840; padding: 8px 10px;
+}
+.hub-shell .mv .muted, .hub-shell .mv .cost { color: #7a5a96; }
+.hub-shell .tag {
+  background: rgba(42, 15, 74, .1); border: 1px solid rgba(42, 15, 74, .35); color: #2a1840;
+}
+.hub-shell .ccard { background: linear-gradient(160deg, #fff, #f3e9ff); }
+.hub-shell .ccard .stats div { background: #efe6fb; color: #2a1840; }
+.hub-shell .avatar { background: #efe6fb; }
+
+/* Shop / general modals — same sticker look as landing menu buttons */
+.modal {
+  background: linear-gradient(160deg, #fff, #f6edff);
+  color: #2a1840;
+  border: 3px solid #2a0f4a;
+  border-radius: 16px;
+  box-shadow: 0 8px 0 #2a0f4a, 0 22px 50px rgba(0,0,0,.45);
+}
+.modal h2 { color: #2a0f4a; text-shadow: 2px 2px 0 #ffe066; }
+.modal .muted { color: #7a5a96; }
+.modal-bg {
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(255, 61, 127, .35), transparent 50%),
+    rgba(12, 6, 28, .72);
+}
+.modal .btn {
+  background: #fff; color: #2a1840; border: 2px solid #2a0f4a; border-radius: 10px;
+  font-weight: 800; box-shadow: 0 3px 0 #2a0f4a;
+}
+.modal .btn.primary, .modal .btn[data-buy], .modal .btn.small[data-buy] {
+  background: #ffe066; color: #2a1840; border: 2px solid #2a0f4a; font-weight: 900;
+}
+.modal .btn.ghost { background: #fff; }
+.modal .mv {
+  background: #f4eefc; border: 2px solid #2a0f4a; border-left-width: 5px; border-radius: 10px;
+  color: #2a1840;
+}
+.modal .mv .muted, .modal .mv .cost { color: #7a5a96; }
+.modal .gold { color: #b8860b; }
+.modal .tag { background: rgba(42,15,74,.08); border-color: rgba(42,15,74,.3); color: #2a1840; }
+/* Keep battle results on their own dark theme (overrides sticker modal look) */
+.modal.battle-results-modal {
+  background: #091326; color: #eef5ff; border: 1px solid #779ad3; border-radius: 8px;
+  box-shadow: 0 0 0 3px #050a17, 0 0 40px #4f8dff55, 0 24px 70px #000c; padding: 0;
+}
+.modal.battle-results-modal h2 { color: #fff4c0; text-shadow: 0 3px 0 #57446b, 0 0 22px #f9c94d88; }
+.modal-bg.battle-results-backdrop {
+  background: radial-gradient(ellipse at 50% 30%, #18265dcc, #050711f2 72%);
+}
 
 /* ---------- One-screen layouts (no page scrolling) ---------- */
 .scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }

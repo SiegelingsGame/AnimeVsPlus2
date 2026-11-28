@@ -877,14 +877,16 @@
     save();
     const tabs = S.inDojo ? [['dojo', '🏯 Dojo'], ...TABS] : TABS;
     $app.innerHTML = `
-      <div class="topbar">
-        <button class="btn primary" id="back">◀ ${S.inDojo ? 'Leave Dojo' : 'Back to world'}</button>
-        <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
-        <span class="spacer"></span>
-        <span class="gold">${pxIcon('ui_coin', 20, 'vertical-align:-4px;')} ${fmt(S.gold)}</span>
-        <button class="btn ghost" id="menu" title="Save & quit to title">⏏ Title</button>
-      </div>
-      <div class="wrap" id="tab"></div>`;
+      <div class="hub-shell">
+        <div class="topbar">
+          <button class="btn primary" id="back">◀ ${S.inDojo ? 'Leave Dojo' : 'Back to world'}</button>
+          <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
+          <span class="spacer"></span>
+          <span class="gold hub-gold">${pxIcon('ui_coin', 20, 'vertical-align:-4px;')} ${fmt(S.gold)}</span>
+          <button class="btn ghost" id="menu" title="Save & quit to title">⏏ Title</button>
+        </div>
+        <div class="wrap" id="tab"></div>
+      </div>`;
     on('[data-tab]', 'click', b => hub(b.dataset.tab));
     on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
