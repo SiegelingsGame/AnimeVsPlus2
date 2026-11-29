@@ -64,6 +64,9 @@ const shots = path.join(__dirname, '..', 'output');
     // icons: the class sprite CSS points at an LPC sheet
     const css = await page.evaluate(() => window.AVRender.spriteCss('cls_MAGE', 48));
     if (!/assets\/lpc\//.test(css)) throw Error(`Icon CSS is not LPC: ${css}`);
+    // subclassed fighters (level 12 picks a Lv 2 subclass) keep the LPC look through their sc_<id> key
+    const sub = await page.evaluate(() => { const c = window.AVEngine.createCharacter({ name: 'Sub', cls: 'FIGHTER', element: 'SWORD', level: 12, universe: 'Naruto' }); return { sprite: c.sprite, lpc: window.AVLpc.resolve(c.sprite) }; });
+    if (!/^sc_/.test(sub.sprite || '') || !/^SUB_/.test(sub.lpc || '')) throw Error(`Subclass sprite not LPC: ${JSON.stringify(sub)}`);
     if (errors.length) throw Error(`Page errors: ${errors.join('; ')}`);
     console.log(JSON.stringify({ party: party.map(u => `${u.name}:${u.key}`), attacker: who, attackFrames: attackFrames.length }));
   } finally { await browser.close(); }

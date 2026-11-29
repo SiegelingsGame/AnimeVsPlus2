@@ -1,7 +1,7 @@
 /* ANIME VS+ — LPC class sprites (presentation only).
  * Sheets are built by tools/build_lpc.js into assets/lpc/ with metadata in js/lpc_data.js (AVLpcData).
  * Keys: 'lpc:<CLASS>_<weapon>' picks a specific weapon set; the classic 'cls_<CLASS>' atlas key resolves to the
- * class's default (first) set, so existing saves upgrade without migration.
+ * class's default (first) set and a subclass's 'sc_<id>' key to its SUB_<id> set, so saves upgrade without migration.
  * Frames are 64px (128/192px for oversize weapon swings) with the character's feet at `feet` px from the top.
  * Godot: each sheet + record maps to a SpriteFrames resource (clip_dir animations) with an offset from `feet`.
  */
@@ -16,6 +16,7 @@
     if (!key) return null;
     if (key.startsWith('lpc:')) return DATA.sheets[key.slice(4)] ? key.slice(4) : null;
     if (key.startsWith('cls_')) { const list = DATA.byClass[key.slice(4)]; return list && list[0]; }
+    if (key.startsWith('sc_')) { const list = DATA.byClass['SUB_' + key.slice(3)]; return list && list[0]; }
     return null;
   }
   function sheet(id) { return DATA.sheets[id]; }
@@ -74,7 +75,8 @@
   function label(key) {
     const id = resolve(key); if (!id) return null;
     const s = DATA.sheets[id];
-    return `${s.cls[0] + s.cls.slice(1).toLowerCase()} · ${s.label}`;
+    // subclass labels already name their class, e.g. "Duelist (Fighter)"
+    return id.startsWith('SUB_') ? s.label : `${s.cls[0] + s.cls.slice(1).toLowerCase()} · ${s.label}`;
   }
   function keysFor(cls) { return (DATA.byClass[cls] || []).map(id => 'lpc:' + id); }
   function allKeys() { return Object.keys(DATA.sheets).map(id => 'lpc:' + id); }

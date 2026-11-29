@@ -18,7 +18,8 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.dirname(__dirname);
 const { encodePNG, decodePNG } = require(path.join(ROOT, 'pixelforge/cli.js'));
-const CLASSES = require('./lpc_classes.js');
+// Base classes (hand-written loadouts) + the 30 subclasses (derived from tools/subclass_sprites.js).
+const CLASSES = Object.assign({}, require('./lpc_classes.js'), require('./lpc_subclasses.js'));
 
 const LPC = path.resolve(process.argv[2] || '');
 const PLAN = process.argv.includes('--plan');
@@ -53,6 +54,28 @@ function palettes(material) {
   const all = {};
   for (const f of fs.readdirSync(dir)) if (!f.startsWith('meta_')) Object.assign(all, JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
   return { base: all[meta.base], all, baseName: meta.base };
+}
+// Every named colour ramp across all materials, for matching spec hex colours to LPC names.
+const NAMED = {};
+for (const m of fs.readdirSync(path.join(LPC, 'palette_definitions'))) {
+  if (!fs.statSync(path.join(LPC, 'palette_definitions', m)).isDirectory()) continue;
+  for (const [name, ramp] of Object.entries(palettes(m).all)) if (Array.isArray(ramp)) (NAMED[m] = NAMED[m] || {})[name] = ramp;
+}
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// Distance from a spec colour to a ramp: its closest step in the ramp's mid-to-light range (where base colours sit).
+function rampDist(hex, ramp) {
+  const c = rgb(hex);
+  return Math.min(...ramp.slice(Math.floor(ramp.length / 3)).map(r => { const d = rgb(r); return (c[0] - d[0]) ** 2 * 0.3 + (c[1] - d[1]) ** 2 * 0.59 + (c[2] - d[2]) ** 2 * 0.11; }));
+}
+function nearestName(hex, names, material) {
+  let best = null, bd = Infinity;
+  for (const n of names) {
+    const ramp = (material && NAMED[material] && NAMED[material][n]) || Object.values(NAMED).map(m => m[n]).find(Boolean);
+    if (!ramp) continue;
+    const d = rampDist(hex, ramp);
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
 }
 // Recolour = map the item's base ramp onto the chosen ramp; null when the variant is a separate PNG.
 function recolorFor(def, variant) {
@@ -99,9 +122,14 @@ function resolveCustom(base, variant) {
  */
 function layersFor(items, bodyType, motion, problems) {
   const out = [];
-  for (const [ref, wanted] of items) {
+  for (let [ref, wanted] of items) {
     const def = findDef(ref);
     if (!def) { problems.push(`unknown definition ${ref}`); continue; }
+    // spec hex colours pick the nearest named variant / palette ramp
+    if (wanted && wanted[0] === '#') {
+      const r = def.json.recolors, rec = r && (r.material ? r : r.color_1);
+      wanted = def.json.variants ? nearestName(wanted, def.json.variants, null) : rec && rec.material ? nearestName(wanted, Object.keys(NAMED[rec.material] || {}), rec.material) : null;
+    }
     const fileVariant = def.json.variants ? (wanted && def.json.variants.includes(wanted) ? wanted : def.json.variants[0]) : null;
     if (wanted && def.json.variants && !def.json.variants.includes(wanted)) problems.push(`${ref}: no variant "${wanted}" (has ${def.json.variants.slice(0, 12).join(', ')})`);
     const recolor = def.json.variants ? null : recolorFor(def, wanted);
@@ -132,13 +160,14 @@ function loadout(cls, w) {
 }
 function attackMotion(cls, w) {
   if (w.attack) return w.attack;
+  if (!w.layers.length) return CLASSES[cls].attack;
   const def = findDef(w.layers[0][0]), anims = def.json.animations || [];
   return ATTACK_PRIORITY.find(a => anims.includes(a)) || CLASSES[cls].attack;
 }
 // Clips the game plays: idle = standing walk frame (every weapon supports walk), attack = the weapon's own
 // motion, cast = spellcast for casters' staves (their attack is the staff thrust), ko = hurt.
 function clipsFor(cls, w) {
-  const att = attackMotion(cls, w), wdef = findDef(w.layers[0][0]), anims = wdef.json.animations || [];
+  const att = attackMotion(cls, w), wdef = w.layers.length && findDef(w.layers[0][0]), anims = (wdef && wdef.json.animations) || [];
   const walk = anims.includes('walk_128') ? 'walk_128' : 'walk';
   return {
     idle: { motion: walk, fps: 2, loop: true, only: [0] },
@@ -254,7 +283,7 @@ for (const e of plan) {
   for (const [name, c] of Object.entries(clips)) for (const dir of ['left', 'right']) rowsSpec.push({ name, dir, F: c[dir].F, frames: c[dir].frames });
   const W = Math.max(...rowsSpec.map(r => r.F * r.frames.length)), H = rowsSpec.reduce((a, r) => a + r.F, 0);
   const sheet = new Uint8ClampedArray(W * H * 4);
-  const rec = { img: `assets/lpc/${e.id.toLowerCase()}.png`, cls: e.cls, weapon: e.weapon, label: e.label, clips: {} };
+  const rec = { img: `assets/lpc/${e.id.toLowerCase()}.png`, cls: CLASSES[e.cls].cls || e.cls, weapon: e.weapon, label: e.label, clips: {} };
   let y = 0;
   for (const r of rowsSpec) {
     r.frames.forEach((fr, i) => { for (let yy = 0; yy < r.F; yy++) sheet.set(fr.subarray(yy * r.F * 4, (yy + 1) * r.F * 4), ((y + yy) * W + i * r.F) * 4); });
@@ -271,7 +300,7 @@ for (const e of plan) {
   console.log(e.id.padEnd(22), `${W}x${H}`, Object.entries(rec.clips).map(([n, c]) => `${n}:${c.left.n}@${c.left.f}`).join(' '));
 }
 const byClass = {};
-for (const [id, r] of Object.entries(records)) (byClass[r.cls] = byClass[r.cls] || []).push(id);
+for (const e of plan) (byClass[e.cls] = byClass[e.cls] || []).push(e.id);
 fs.writeFileSync(path.join(ROOT, 'js/lpc_data.js'), '/* Generated by tools/build_lpc.js from tools/lpc_classes.js (LPC art, see assets/lpc/CREDITS.csv). Do not edit by hand. */\n' +
   `(function (root) { root.AVLpcData = ${JSON.stringify({ sheets: records, byClass })}; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 const csv = ['file,definition,licence_used,all_licences,authors,urls'];

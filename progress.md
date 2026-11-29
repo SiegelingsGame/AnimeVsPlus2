@@ -1,3 +1,22 @@
+Latest request (2026-11-29): Do the subclasses in LPC too.
+Implementation:
+- `tools/lpc_subclasses.js` derives LPC loadouts for all 30 Lv 2 subclasses from `tools/subclass_sprites.js`:
+  - body by build
+  - hair style, and its colour matched to the nearest LPC ramp
+  - headgear: headband, hood, wizard, helm/viking, cap, bicorne, glasses, mask
+  - armour by class
+  - spec colours for body, trim, legs, boots and cape
+  - the weapon mapped to the closest CC0/OGA-BY/CC-BY art, with its attack motion. Axes, scythes, guns and polearms only exist as BY-SA/GPL, so they become a mace, longsword, crossbow or staff.
+  - Monstrosity subclasses get troll, skeleton and lizard heads.
+- `build_lpc.js` now matches spec hex colours to the nearest named LPC variant or palette ramp.
+- `js/lpc_sprites.js` resolves `sc_<id>` to its `SUB_<id>` sheet, so subclassed fighters keep LPC art and the 16 px `sc_*` atlas frames stay as the fallback.
+- Totals: 52 sheets (792 KB), 500 source PNGs, 35 credited artists. CREDITS/AUTHORS/ATTRIBUTION are regenerated.
+Verification:
+- `build_lpc.js --plan` is clean for all 52 loadouts. I inspected attack strips of all 30 subclasses.
+- `test_lpc_browser.cjs` now also checks that a level-12 (subclassed) fighter's `sc_*` key resolves to LPC, and passes.
+- A run with a level-12 party in the 3D battle showed Sword Saint/Pyromancer/Juggernaut in LPC, with the Sword Saint playing its katana attack clip.
+- The other browser and Node tests pass.
+
 Latest request (2026-11-29): Quick redesign of the 10 main classes using LPC (Universal LPC Spritesheet Character Generator) with improved animations and different weapon handling.
 Implementation:
 - `tools/build_lpc.js` composes LPC layers from a sparse checkout of the generator. It reads the generator's own `sheet_definitions`, z-order, palette recolours and oversize custom-animation tables.
