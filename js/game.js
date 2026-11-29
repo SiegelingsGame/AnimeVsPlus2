@@ -172,6 +172,8 @@
     catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true }; }
   }
   function saveDefaults(value) { try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
+  // Effects intensity ('full' | 'reduced'): js/battle3d.js drops screen flashes, shake, flicker and vignettes when reduced.
+  window.AVEffectsMode = defaultSettings().effects || 'full';
 
   function newState(hero) {
     const starts = { meadow: { map: 'world', x: 82, y: 137, dir: 'down' }, coast: { map: 'world', x: 412, y: 247, dir: 'down' }, highlands: { map: 'world', x: 192, y: 82, dir: 'down' }, volcanic: { map: 'world', x: 247, y: 27, dir: 'down' }, crypt: { map: 'world', x: 247, y: 467, dir: 'down' } };
@@ -350,6 +352,7 @@
           <section class="panel setting-card"><h2>Battle pace</h2><p>Control the speed of animations and turn timing.</p><div class="seg">${choices('speed', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}</div></section>
           <section class="panel setting-card"><h2>Sound</h2><p>Music and effects can be adjusted independently.</p><div class="seg">${choices('sound', [['all', 'Music + sound'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}</div></section>
           <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
+          <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
@@ -359,6 +362,7 @@
         const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;
         if (field === 'sound') AU.setMode(value);
         else {
+          if (field === 'effects') window.AVEffectsMode = value;
           prefs[field] = value; saveDefaults(prefs);
           const existing = load();
           if (existing) { existing.settings = { ...existing.settings, [field]: value }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ } }
@@ -432,7 +436,7 @@
 
   function createScreen(mode = 'custom') {
     setView(null);
-    const st = { mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
+    const st = { mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort();
@@ -442,7 +446,16 @@
     const spriteGroup = k => k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon' })[k.split('_')[0]] || 'Other';
     const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
-    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite']];
+    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite'], ['style', 'Style']];
+    // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
+    const FIGHT_STYLES = {
+      mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
+      imbue: ['🗡️', 'Imbuer', () => 'Every element is imbued into your weapon: you close in and strike with it burning, frozen or crackling.'],
+      cast: ['✋', 'Elementalist', () => 'Every element is cast: from your hands, or cut as a wave from your blade, while the weapon stays for physical blows.']
+    };
+    const FINISHERS = [['auto', 'Weapon default'], ['whirl', 'Whirlwind'], ['leapspin', 'Somersault slam'], ['warp', 'Teleport strike'], ['iai', 'Quick-draw']];
+    const AURAS = [['', 'Element colour'], ['#ff4a6a', 'Crimson'], ['#4ab0ff', 'Azure'], ['#ffd34a', 'Gold'], ['#b06aff', 'Violet'], ['#5affb0', 'Jade'], ['#ffffff', 'White']];
+    const fightStyle = () => ({ fight: st.fight, finisher: st.finisher, aura: st.aura || null });
     const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
     function openTextEntry(field, renderPage) {
       if (document.querySelector('.text-entry-overlay')) return;
@@ -523,15 +536,17 @@
       if (st.step === 'el') return D.PLAYABLE_ELEMENTS;
       if (st.step === 'enh') return allowedEnh(st.cls);
       if (st.step === 'uni') return unis;
+      if (st.step === 'style') return Object.keys(FIGHT_STYLES);
       return spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!st.spriteQuery || spriteLabel(k).toLowerCase().includes(st.spriteQuery.toLowerCase())));
     }
-    function studioValue() { return ({ cls: st.cls, el: st.element, enh: st.enh, uni: st.universe, sprite: st.sprite })[st.step]; }
-    function studioLabel(key) { return st.step === 'sprite' ? spriteLabel(key) : key; }
+    function studioValue() { return ({ cls: st.cls, el: st.element, enh: st.enh, uni: st.universe, sprite: st.sprite, style: st.fight })[st.step]; }
+    function studioLabel(key) { return st.step === 'sprite' ? spriteLabel(key) : st.step === 'style' ? FIGHT_STYLES[key][1] : key; }
     function studioIcon(key) {
       if (st.step === 'cls') return CLASSES[key].emoji;
       if (st.step === 'el') return ELEMENTS[key].emoji;
       if (st.step === 'enh') return ENHANCERS[key].emoji;
       if (st.step === 'sprite') return pxIcon(key, 38);
+      if (st.step === 'style') return FIGHT_STYLES[key][0];
       return '✴️';
     }
     function studioInfo(key) {
@@ -539,6 +554,7 @@
       if (st.step === 'el') return { name: D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
       if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
+      if (st.step === 'style') return { name: `${FIGHT_STYLES[key][1]} · ${ELEMENTS[st.element].emoji} ${st.element}`, desc: `${FIGHT_STYLES[key][2](st.cls)} Ultimate finisher and aura colour are below. Specials with a signature weapon + element pairing play their own combo.`, color: st.aura || ELEMENTS[st.element].color };
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
     }
     function chooseStudio(delta) {
@@ -549,6 +565,7 @@
       else if (st.step === 'el') st.element = next;
       else if (st.step === 'enh') st.enh = next;
       else if (st.step === 'uni') st.universe = next;
+      else if (st.step === 'style') st.fight = next;
       else st.sprite = next;
       renderCustom();
     }
@@ -567,20 +584,20 @@
       if (effect) {
         if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
         // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
-        if (effect.proj && !melee && !W.ownMissile) {
-          const count = options.ultimate ? effect.volley || 1 : 1;
-          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: options.ultimate ? 1.15 : 1 });
+        if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
+          const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
+          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
         }
         const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
         if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
         if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
         if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
       } else {
-        if (!melee && !W.ownMissile) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
+        if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
         scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
       }
-      // the target reacts as in battle (GRAVITY crushes it flat for a moment)
-      scene.motion.set(target, scene.hitMotion(element, hit));
+      // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
+      scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
       return hit;
     }
     function previewEnhancer(scene, type, actor, target, now) {
@@ -592,7 +609,7 @@
       const canvas = document.getElementById('studio-arena');
       if (!canvas || !R.Battle3D?.supported()) return;
       // cls: the class decides which elements the fighter imbues into the weapon and which it casts (js/attack_styles.js)
-      const hero = { uid: 'studio-hero', side: 'party', cls: st.cls, name: st.name.trim() || 'Your fighter', hp: 2100, maxHp: 2100, stamina: 100, spd: CLASSES[st.cls].spd, dead: false, barrier: 0, shield: 0, parry: 0 };
+      const hero = { uid: 'studio-hero', side: 'party', cls: st.cls, fightStyle: fightStyle(), name: st.name.trim() || 'Your fighter', hp: 2100, maxHp: 2100, stamina: 100, spd: CLASSES[st.cls].spd, dead: false, barrier: 0, shield: 0, parry: 0 };
       const foe = { uid: 'studio-foe', side: 'enemy', name: 'Training Dummy', hp: 1800, maxHp: 1800, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
       const summon = st.step === 'cls' && st.cls === 'SUMMONER' ? { uid: 'studio-summon', side: 'party', name: 'Summon', hp: 900, maxHp: 900, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 } : null;
       const battle = { units: summon ? [hero, summon, foe] : [hero, foe], events: [], anims: [], current: null, over: false };
@@ -688,10 +705,16 @@
             else if (trait?.focus && !trait?.resolve) scene.fxSheet(scene.evFx('focus'), { at: hero.uid, t0: now + 480 });
             else if (trait?.resolve) scene.fxSheet(scene.evFx('resolve'), { at: hero.uid, t0: now + 740 });
             else strike(st.element);
+          } else if (st.step === 'style') {
+            const moves = D.MOVE_NAMES[st.element] || [];
+            previewStrike(scene, st.element, hero.uid, foe.uid, now, {});
+            caption(`Basic · ${moves[0]?.[0] || st.element + ' Strike'}`);
+            later(1900, () => { previewStrike(scene, st.element, hero.uid, foe.uid, performance.now(), { special: true }); caption(`Special · ${moves[1]?.[0] || info.name}`); });
+            later(3900, () => { previewStrike(scene, st.element, hero.uid, foe.uid, performance.now(), { ultimate: true }); caption(`Ultimate · ${moves[2]?.[0] || st.element + ' Ultimate'}`); });
           } else strike(st.element);
         };
         action();
-        const timer = setInterval(action, st.step === 'cls' ? 5500 : st.step === 'el' ? 5600 : 4300);
+        const timer = setInterval(action, st.step === 'cls' ? 5500 : st.step === 'el' ? 5600 : st.step === 'style' ? 6200 : 4300);
         setView({ destroy() { clearInterval(timer); for (const pending of delayed) clearTimeout(pending); scene.destroy(); scene.renderer.forceContextLoss?.(); } });
       } catch (e) { console.warn('Studio battle preview unavailable', e); canvas.parentElement.classList.add('studio-preview-fallback'); canvas.parentElement.insertAdjacentHTML('beforeend', pxIcon(st.sprite, 128)); }
     }
@@ -707,10 +730,11 @@
       const next = options.length ? options[(index + 1) % options.length] : null;
       $app.innerHTML = `<main class="create setup-shell custom-studio" data-stage="${st.step}" style="--studio-accent:${info.color}">
         <header class="create-head"><button class="btn ghost" id="back">← Back</button><div class="create-title"><small>ANIME VS+ / CHARACTER STUDIO</small><h1>Create Your Vs Fighter</h1></div><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}"></header>
-        <div class="studio-progress"><span>STEP ${stepIndex + 1} OF 5</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
+        <div class="studio-progress"><span>STEP ${stepIndex + 1} OF ${studioSteps.length}</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
         <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">ABILITY PREVIEW · ROTATING 3D CAMERA</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
         <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]} · ${index + 1} / ${options.length}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">Full details</button></div><p>${esc(info.desc)}</p></section>
         <section class="studio-select" aria-label="Choose ${studioSteps[stepIndex][1].toLowerCase()}">
+          ${st.step === 'style' ? `<div class="studio-sprite-filters"><select id="style-finisher" aria-label="Ultimate finisher">${FINISHERS.map(([v, l]) => `<option value="${v}" ${st.finisher === v ? 'selected' : ''}>Finisher: ${l}</option>`).join('')}</select><select id="style-aura" aria-label="Aura colour">${AURAS.map(([v, l]) => `<option value="${v}" ${st.aura === v ? 'selected' : ''}>Aura: ${l}</option>`).join('')}</select></div>` : ''}
           ${st.step === 'sprite' ? `<div class="studio-sprite-filters"><select id="sprite-group" aria-label="Sprite category">${['All', 'Classes', 'Heroes', 'Townsfolk', 'Enemies', 'Pokémon'].map(g => `<option ${st.spriteGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="sprite-query" type="search" placeholder="Find a sprite" value="${esc(st.spriteQuery)}" aria-label="Search sprites"></div>` : ''}
           <div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous ${studioSteps[stepIndex][1]}">‹</button><span class="studio-adjacent">${prev ? esc(studioLabel(prev)) : ''}</span><div class="studio-current">${studioIcon(current)} <b>${esc(studioLabel(current))}</b></div><span class="studio-adjacent">${next ? esc(studioLabel(next)) : ''}</span><button class="studio-arrow" id="choice-next" aria-label="Next ${studioSteps[stepIndex][1]}">›</button></div>
         </section>
@@ -728,6 +752,8 @@
       on('#back', 'click', fighterStartScreen);
       on('#go', 'click', () => begin(false)); on('#tutorial', 'click', () => begin(true));
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; renderCustom(); });
+      on('#style-finisher', 'change', b => { st.finisher = b.value; renderCustom(); });
+      on('#style-aura', 'change', b => { st.aura = b.value; renderCustom(); });
       const sq = document.getElementById('sprite-query');
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; renderCustom(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderCustom);
@@ -777,7 +803,7 @@
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, enhancer: st.enh, universe: st.universe, gear: { ...STARTER_GEAR } });
-      if (st.mode === 'custom') hero.sprite = st.sprite;
+      if (st.mode === 'custom') { hero.sprite = st.sprite; hero.fightStyle = fightStyle(); }
       S = newState(hero); save();
       enterWorld(false, tutorial);
     }

@@ -23,7 +23,14 @@
  *                          Other melee classes imbue the hand-to-hand elements (Earth, Nature, Death, Gravity) and
  *                          cut the rest from the blade (or cast from the hands without a blade).
  *
- *   const st = AVAttackStyle.of(spriteKey, element, type, cls);
+ * Specials and Ultimates can also play a signature COMBO for a specific weapon + element pair (a katana's
+ * lightning quick-draw, a bow's fire volley, a staff's meteor); basics always follow the general rules above.
+ * Each class adds its PERSONALITY on top (CLASS_FLAVOR): Fighter combos, Swordsman gleam, Assassin backstab,
+ * Mage rune circle, Healer sky beams, Summoner familiar, Monstrosity roar, Tactician target mark, ...
+ * A fighter's own preferences (Character Studio) can change the imbue/cast choice, pick the Ultimate finisher
+ * and recolour the weapon aura.
+ *
+ *   const st = AVAttackStyle.of(spriteKey, element, type, cls, prefs);   // prefs = { fight, finisher, aura }
  *   st.melee       true = the body goes to the target (battle3d 'dash'); false = it stays and sends something
  *   st.clip        'attack' | 'cast' | 'idle'  — which LPC clip the body plays (idle = standing aim with a prop)
  *   st.move        movement style for battle3d's moveOffset (incl. whirl, leapspin, warp)
@@ -36,6 +43,9 @@
  *   st.overload    a caster's point-blank detonation (RECKLESS)
  *   st.timeStop    freeze the camera for the attack (TIME)
  *   st.prop        null, or 'gun' — a weapon drawn just for this attack
+ *   st.combo       null, or the signature combo id (see COMBOS) battle3d plays for this weapon + element
+ *   st.hits        strikes in a melee flurry (the swing clip replays once per hit)
+ *   st.flavor      the class personality id (CLASS_FLAVOR), st.aura an optional aura colour override
  *   st.sfx         'swing' | 'arrow' | 'gun' | 'cast'
  *
  * All weapon art here is drawn as pixel canvases (AVAttackStyle.projectile(kind)), so it needs no new assets.
@@ -56,6 +66,63 @@
     FIGHTER: ['FIRE', 'ICE', 'WATER', 'ELECTRIC', 'POISON', 'ROT']
   };
 
+  /*
+   * Signature combos for Specials and Ultimates, keyed 'weapon+ELEMENT' (most specific), 'family+ELEMENT' or
+   * 'weapon+*'. Each overrides the general descriptor; `combo` tells battle3d which extra choreography to play.
+   */
+  const COMBOS = {
+    // katana lightning quick-draw: blink past the target, freeze, the lightning lands a beat later
+    'katana+ELECTRIC': { combo: 'iai', melee: true, clip: 'attack', move: 'iai', imbue: true, pace: 1.1, force: true },
+    // a crescent of wind cut from the blade flies through the target
+    'blade+WIND': { combo: 'crescent', melee: false, clip: 'attack', move: 'step', release: 0.5, pace: 1, sfx: 'swing', force: true },
+    // ground slam: rocks erupt in a line from the impact to the target
+    'blunt+EARTH': { combo: 'quake', melee: false, clip: 'attack', move: 'leap', release: 0.6, pace: 1.15, sfx: 'swing', force: true },
+    // thunder hammer: the blow calls a lightning bolt down from the sky
+    'mace+ELECTRIC': { combo: 'thunder', melee: true, clip: 'attack', move: 'leap', imbue: true, pace: 1.1, force: true },
+    // rapier flurry of rapid thrusts
+    'rapier+LIGHT': { combo: 'flurry', melee: true, clip: 'attack', move: 'charge', imbue: true, hits: 5, pace: 1.15, force: true },
+    'rapier+ICE': { combo: 'flurry', melee: true, clip: 'attack', move: 'charge', imbue: true, hits: 5, pace: 1.15, force: true },
+    // a fan of three dripping daggers
+    'dagger+POISON': { combo: 'fan', melee: false, clip: 'attack', move: 'recoil', release: 0.5, pace: 0.95, sfx: 'swing', projectile: 'dagger', carry: true, force: true },
+    'dagger+BLEED': { combo: 'fan', melee: false, clip: 'attack', move: 'recoil', release: 0.5, pace: 0.95, sfx: 'swing', projectile: 'dagger', carry: true, force: true },
+    // sink into a shadow puddle, rise out of the target's shadow
+    'dagger+DARK': { combo: 'shadow', melee: true, clip: 'attack', move: 'shadowstep', imbue: true, pace: 1.1, force: true },
+    // the scythe's reaping spin leaves ghostly afterimages
+    'longsword_alt+DEATH': { combo: 'reap', melee: true, clip: 'attack', move: 'whirl', imbue: true, pace: 1.2, force: true },
+    // bows: a fire volley rains down, an ice arrow shatters, a lightning arrow chains through every foe
+    'bow+FIRE': { combo: 'volley', melee: false, clip: 'attack', move: 'recoil', release: 0.55, pace: 1.15, sfx: 'arrow', force: true },
+    'bow+ICE': { combo: 'shatter', melee: false, clip: 'attack', move: 'recoil', release: 0.66, pace: 1.05, sfx: 'arrow', projectile: 'arrow', carry: true, force: true },
+    'bow+ELECTRIC': { combo: 'chain', melee: false, clip: 'attack', move: 'recoil', release: 0.6, pace: 1.1, sfx: 'arrow', projectile: 'arrow', carry: true, force: true },
+    // a boulder instead of a pebble
+    'slingshot+EARTH': { combo: 'boulder', melee: false, clip: 'attack', move: 'step', release: 0.6, pace: 1.1, sfx: 'arrow', projectile: 'boulder', carry: true, force: true },
+    // the boomerang loops a figure eight before it strikes
+    'boomerang+WIND': { combo: 'figure8', melee: false, clip: 'attack', move: 'step', release: 0.45, pace: 1.2, sfx: 'swing', projectile: 'boomerang', carry: true, force: true },
+    // staves: meteor from above, geyser from the ground, vines that bind the target
+    'staff+FIRE': { combo: 'meteor', melee: false, clip: 'cast', move: 'hover', release: 0.5, pace: 1.2, sfx: 'cast', catalyst: { at: 'tip' }, force: true },
+    'staff+WATER': { combo: 'geyser', melee: false, clip: 'cast', move: 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'tip' }, force: true },
+    'staff+NATURE': { combo: 'vines', melee: false, clip: 'cast', move: 'channel', release: 0.5, pace: 1.15, sfx: 'cast', catalyst: { at: 'tip' }, force: true },
+    // wands snap off three quick bolts instead of one big cast
+    'wand+*': { combo: 'triple', melee: false, clip: 'cast', move: 'step', release: 0.4, pace: 1, sfx: 'cast', catalyst: { at: 'tip' }, force: true },
+    // bare-handed psychics lift the target into the air and slam it down
+    'hands+PSYCHIC': { combo: 'lift', melee: false, clip: 'cast', move: 'hover', release: 0.45, pace: 1.15, sfx: 'cast', catalyst: { at: 'hand' }, force: true }
+  };
+  const MAGIC = ['FIRE', 'ICE', 'WATER', 'EARTH', 'ELECTRIC', 'WIND', 'PSYCHIC', 'DEATH', 'LIFE', 'LIGHT', 'DARK', 'ROT', 'POISON', 'NATURE', 'SLEEP', 'GRAVITY', 'ENERGY'];
+
+  /*
+   * Class personalities, layered over every attack of that class (battle3d reads them):
+   *   FIGHTER      combos — 1 / 2 / 3 strikes for basic / special / ultimate, the last an uppercut that launches
+   *   SWORDSMAN    a gleam along the blade before the strike; critical hits slash lines across the screen
+   *   RANGER       a slowed, deliberate draw on specials; an arrow rain on ultimates
+   *   TANK         physical attacks are shield bashes that shove the target back; ultimates end in a shockwave
+   *   ASSASSIN     melee strikes come from behind (a smoke-puff shadow step); backstab criticals
+   *   MAGE         a rotating rune circle under the feet while casting, larger for specials and ultimates
+   *   HEALER       ranged attacks are beams of light from above instead of projectiles
+   *   SUMMONER     a familiar appears beside them and fires the element
+   *   MONSTROSITY  a roar and a tremor before attacking; melee is a three-swipe claw flurry
+   *   TACTICIAN    marks the target with a crosshair first, then strikes precisely
+   */
+  const CLASS_FLAVOR = { FIGHTER: 1, SWORDSMAN: 1, RANGER: 1, TANK: 1, ASSASSIN: 1, MAGE: 1, HEALER: 1, SUMMONER: 1, MONSTROSITY: 1, TACTICIAN: 1 };
+
   // Weapon missiles. arc = height of the flight curve, spin = turns (radians) over the flight.
   const P = {
     arrow: { kind: 'arrow', spin: 0, arc: 0.35, size: 0.95 },
@@ -64,7 +131,8 @@
     rock: { kind: 'stone', spin: 5, arc: 1.2, size: 0.8 },
     bullet: { kind: 'bullet', spin: 0, arc: 0.04, size: 0.7 },
     dagger: { kind: 'dagger', spin: 14, arc: 0.7, size: 0.8 },
-    boomerang: { kind: 'boomerang', spin: 22, arc: 0.9, size: 0.9, returns: true }
+    boomerang: { kind: 'boomerang', spin: 22, arc: 0.9, size: 0.9, returns: true },
+    boulder: { kind: 'stone', spin: 4, arc: 1.3, size: 1.45 }
   };
   // thrown big weapons spin end over end and are recalled to the hand (the sprite never lets go of them)
   const hurl = (kind, size, spin, arc) => ({ kind, spin, arc, size, returns: true });
@@ -115,7 +183,7 @@
   }
 
   /** The descriptor for a known weapon (`name` in `family`) attacking with `el` as class `cls`. */
-  function decide(family, name, el, cls) {
+  function decide(family, name, el, cls, fight) {
     const ranged = RANGED_FAMILIES.includes(family), caster = family === 'staff';
     const [approach, pace] = MELEE[name] || (caster ? ['lunge', 1.05] : ['lunge', 1]);
     const strikeClip = STRIKE_CLIP[family] || 'attack';
@@ -145,11 +213,12 @@
     if (caster) return { melee: false, clip: 'cast', move: name === 'wand' ? 'hover' : 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'tip' } };
     // ranged weapons fire the element as an imbued arrow, bolt, stone or boomerang
     if (ranged) return Object.assign({}, decide(family, name, 'RANGED', cls), { carry: true });
-    // melee wielders: imbue the weapon and strike, or cast from the hands — per class
+    // melee wielders: imbue the weapon and strike, or cast from the hands — per class, unless the fighter chose
+    // a fighting style of their own in the Character Studio ('imbue' everything / 'cast' everything)
     const list = CLASS_IMBUE[cls];
-    const imbues = list ? list.includes(el) : CLOSE.includes(el);
+    const imbues = fight === 'imbue' ? true : fight === 'cast' ? false : list ? list.includes(el) : CLOSE.includes(el);
     if (imbues) return strike({ imbue: true });
-    if (!list && (family === 'blade' || family === 'dagger')) return { melee: false, clip: 'attack', move: 'step', release: 0.55, pace: 1, sfx: 'swing', catalyst: { at: 'blade' } };
+    if ((!list || fight === 'cast') && (family === 'blade' || family === 'dagger')) return { melee: false, clip: 'attack', move: 'step', release: 0.55, pace: 1, sfx: 'swing', catalyst: { at: 'blade' } };
     return { melee: false, clip: 'cast', move: 'step', release: 0.55, pace: 1, sfx: 'cast', catalyst: { at: 'hand' } };
   }
 
@@ -158,16 +227,37 @@
    * ('basic' | 'special' | 'ultimate') only stretches the timing. Never null: non-LPC sprites keep the plain
    * melee/cast behaviour they always had (plus the time stop and the gun draw).
    */
-  function of(key, element, type, cls) {
+  function of(key, element, type, cls, prefs) {
     const held = heldOf(key);
     const sh = held && root.AVLpc.sheet(held.id);
+    prefs = prefs || {};
+    cls = cls || (sh && sh.cls) || null;
     let base;
     if (!held) {
       const melee = isMelee(element) || element === 'TIME';
       base = element === 'GUN' ? Object.assign({}, GUN, { clip: 'cast' })
         : { melee, clip: melee ? 'attack' : 'cast', move: element === 'TIME' ? 'warp' : null, timeStop: element === 'TIME', force: element === 'TIME',
           sfx: melee ? 'swing' : element === 'RANGED' ? 'arrow' : 'cast' };
-    } else base = decide(FAMILY[held.name] || 'hands', held.name, element, cls || (sh && sh.cls) || null);
+    } else base = decide(FAMILY[held.name] || 'hands', held.name, element, cls, prefs.fight);
+    // signature combos on Specials and Ultimates (basics keep the general rules)
+    if (held && type !== 'basic') {
+      const fam = FAMILY[held.name] || 'hands';
+      const combo = COMBOS[held.name + '+' + element] || COMBOS[fam + '+' + element] || (MAGIC.includes(element) && COMBOS[held.name + '+*']);
+      if (combo) {
+        base = Object.assign({}, base, combo);
+        if (typeof combo.projectile === 'string') base.projectile = P[combo.projectile];
+      }
+    }
+    // class personality tweaks to the descriptor itself (the rest is choreography in battle3d)
+    if (held && cls === 'ASSASSIN' && base.melee && !base.force) base = Object.assign({}, base, { move: 'shadowstep', force: true });
+    if (held && cls === 'MONSTROSITY' && base.melee && !base.combo && PHYSICAL.includes(element)) base = Object.assign({}, base, { hits: 3 });
+    if (held && cls === 'FIGHTER' && base.melee && !base.combo && !base.hits) base = Object.assign({}, base, { hits: type === 'ultimate' ? 3 : type === 'special' ? 2 : 1 });
+    if (held && cls === 'TANK' && base.melee && !base.force && element === 'PHYSICAL') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true });
+    if (held && cls === 'RANGER' && type === 'special' && base.projectile) base = Object.assign({}, base, { pace: (base.pace || 1) * 1.3, release: Math.min(0.75, (base.release || 0.5) + 0.08) });
+    // the fighter's chosen Ultimate finisher replaces the approach of a melee Ultimate
+    if (held && type === 'ultimate' && base.melee && !base.combo && prefs.finisher && prefs.finisher !== 'auto') {
+      base = Object.assign({}, base, { move: prefs.finisher, force: true, combo: prefs.finisher === 'iai' ? 'iai' : base.combo });
+    }
     const melee = !!base.melee;
     // the sheet's designed movement style (tools/lpc_designs.js) keeps the last word when it fits the lane, unless
     // the attack has its own signature motion (spins, time warp, the gun stance)
@@ -185,9 +275,31 @@
       overload: !!base.overload,
       timeStop: !!base.timeStop,
       prop: base.prop || null,
+      combo: base.combo || null,
+      hits: base.hits || 1,
+      bash: !!base.bash,
+      flavor: cls && CLASS_FLAVOR[cls] ? cls : null,
+      aura: prefs.aura || null,
       sfx: base.sfx || (melee ? 'swing' : 'cast')
     };
   }
+
+  /*
+   * Particles per element (battle3d 'motes'): which little shape, how it moves and its colour.
+   * rise (embers, leaves, sparkles), fall (drips, chips), orbit (crystals, wind), jitter (sparks), drift (smoke),
+   * rays (light).
+   */
+  const MOTES = {
+    FIRE: ['ember', 'rise', '#ff8a3a'], DRACONIC: ['ember', 'rise', '#ff4a3a'], ICE: ['crystal', 'orbit', '#bff2ff'],
+    ELECTRIC: ['spark', 'jitter', '#fff27a'], ENERGY: ['spark', 'jitter', '#7ff6ff'], POISON: ['drop', 'fall', '#8be04e'],
+    ROT: ['drop', 'fall', '#a8864a'], BLEED: ['drop', 'fall', '#ff3a55'], WATER: ['drop', 'fall', '#6cc4ff'],
+    DARK: ['puff', 'drift', '#3a2a55'], DEATH: ['puff', 'drift', '#7a5aa8'], LIGHT: ['ray', 'rays', '#fff6b0'],
+    WIND: ['puff', 'orbit', '#e8fff4'], EARTH: ['chip', 'fall', '#a07a4a'], NATURE: ['leaf', 'rise', '#5fd46a'],
+    LIFE: ['sparkle', 'rise', '#7affc0'], PSYCHIC: ['sparkle', 'orbit', '#ff8ae8'], SLEEP: ['sparkle', 'rise', '#a8b8ff'],
+    GRAVITY: ['sparkle', 'orbit', '#9a6aff'], TIME: ['sparkle', 'orbit', '#ffe08a'], SWORD: ['spark', 'jitter', '#e8eef8'],
+    RECKLESS: ['ember', 'rise', '#ffb04a'], PHYSICAL: ['chip', 'fall', '#d8d0c0'], RANGED: ['spark', 'jitter', '#e8e0c8'], GUN: ['spark', 'jitter', '#ffd27a']
+  };
+  function motes(element) { const m = MOTES[element] || MOTES.ENERGY; return { shape: m[0], pattern: m[1], color: m[2] }; }
 
   // ── pixel art ──────────────────────────────────────────────────────────
   // Every piece is drawn once into a 32x32 canvas pointing right (+x), handle at the left; renderers rotate it.
@@ -253,6 +365,40 @@
         px(g, 9, 12, 18, 4, '#4a4f58'); px(g, 9, 12, 18, 1, '#8b939e'); px(g, 26, 13, 3, 2, '#2a2d33');
         px(g, 7, 13, 4, 5, '#6a4426'); px(g, 5, 16, 5, 8, '#7a4e2a'); px(g, 5, 16, 2, 8, '#5a361a');
         px(g, 12, 16, 3, 3, '#2a2d33'); px(g, 11, 11, 3, 2, '#c9a227'); break;
+      case 'crescent': {
+        // a white crescent; renderers tint it with the element colour
+        g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 4; g.beginPath(); g.arc(9, 16, 13, -1.1, 1.1); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2; g.beginPath(); g.arc(6, 16, 13, -1.0, 1.0); g.stroke(); break;
+      }
+      case 'bolt_sky': {
+        // a jagged vertical lightning bolt (top to bottom)
+        const pts = [[16, 0], [12, 7], [18, 11], [11, 18], [17, 22], [13, 31]];
+        g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 7; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); break;
+      }
+      case 'vine':
+        for (let y = 31; y > 2; y--) { const x = 16 + Math.round(Math.sin(y * 0.45) * 5); px(g, x, y, 3, 1, '#3e9a3a'); if (y % 6 === 0) { px(g, x + 3, y - 1, 3, 2, '#6fd25a'); px(g, x - 3, y + 1, 3, 2, '#6fd25a'); } } break;
+      case 'reticle':
+        g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(16, 16, 11, 0, Math.PI * 2); g.stroke();
+        px(g, 15, 0, 2, 9, '#ffffff'); px(g, 15, 23, 2, 9, '#ffffff'); px(g, 0, 15, 9, 2, '#ffffff'); px(g, 23, 15, 9, 2, '#ffffff'); px(g, 15, 15, 2, 2, '#ffffff'); break;
+      case 'runes': {
+        // a rune circle seen from above (drawn on a ground plane)
+        g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(16, 16, 15, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(16, 16, 11, 0, Math.PI * 2); g.stroke();
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, b = a + Math.PI * 2 / 3; g.beginPath(); g.moveTo(16 + Math.cos(a) * 11, 16 + Math.sin(a) * 11); g.lineTo(16 + Math.cos(b) * 11, 16 + Math.sin(b) * 11); g.stroke(); }
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; px(g, Math.round(16 + Math.cos(a) * 13), Math.round(16 + Math.sin(a) * 13), 1, 1, '#ffffff'); } break;
+      }
+      // particle shapes, white (tinted per element)
+      case 'm_ember': px(g, 14, 14, 4, 4, '#ffffff'); px(g, 15, 12, 2, 2, 'rgba(255,255,255,0.6)'); break;
+      case 'm_crystal': px(g, 15, 10, 2, 12, '#ffffff'); px(g, 12, 14, 8, 4, '#ffffff'); px(g, 13, 12, 6, 8, 'rgba(255,255,255,0.7)'); break;
+      case 'm_spark': px(g, 15, 9, 2, 14, '#ffffff'); px(g, 9, 15, 14, 2, '#ffffff'); break;
+      case 'm_drop': px(g, 15, 11, 2, 3, '#ffffff'); px(g, 14, 14, 4, 5, '#ffffff'); break;
+      case 'm_puff': { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 12); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); break; }
+      case 'm_ray': px(g, 15, 2, 2, 28, '#ffffff'); px(g, 14, 10, 4, 12, 'rgba(255,255,255,0.5)'); break;
+      case 'm_chip': px(g, 13, 13, 6, 5, '#ffffff'); px(g, 14, 12, 3, 2, 'rgba(255,255,255,0.7)'); break;
+      case 'm_leaf': px(g, 12, 15, 8, 3, '#ffffff'); px(g, 14, 13, 4, 7, '#ffffff'); break;
+      case 'm_sparkle': px(g, 15, 10, 2, 12, '#ffffff'); px(g, 10, 15, 12, 2, '#ffffff'); px(g, 14, 14, 4, 4, '#ffffff'); break;
+      case 'shard': px(g, 10, 14, 14, 3, '#e8fbff'); px(g, 22, 13, 4, 5, '#ffffff'); px(g, 10, 15, 6, 1, '#9fdcff'); break;
       case 'flare': {
         // soft white star; renderers tint it with the element colour
         const grd = g.createRadialGradient(16, 16, 0, 16, 16, 15);
@@ -276,5 +422,5 @@
     return c;
   }
 
-  root.AVAttackStyle = { of, heldOf, projectile, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE };
+  root.AVAttackStyle = { of, heldOf, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, CLASS_FLAVOR };
 })(typeof window !== 'undefined' ? window : globalThis);
