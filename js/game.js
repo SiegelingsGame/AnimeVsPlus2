@@ -558,22 +558,25 @@
         return now + (options.delay || 0) + 1200;
       }
       const effect = scene.elFx(element);
-      const melee = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'].includes(element);
       const start = now + (options.delay || 0);
-      const hit = start + 1080;
-      scene.motion.set(actor, { kind: melee ? 'dash' : 'cast', t0: start + 250, dur: 900, to: target });
+      // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
+      // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
+      const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
+      const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
+      const { melee, hit, projStart } = W;
       if (effect) {
-        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: start + 450 });
-        if (effect.proj && !melee) {
+        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
+        // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
+        if (effect.proj && !melee && !W.ownMissile) {
           const count = options.ultimate ? effect.volley || 1 : 1;
-          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: start + 520 + i * 85, dur: 560, size: options.ultimate ? 1.15 : 1 });
+          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: options.ultimate ? 1.15 : 1 });
         }
         const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
         if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
         if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
         if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
       } else {
-        if (!melee) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: start + 520, dur: 560, size: 1.25 });
+        if (!melee && !W.ownMissile) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
         scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
       }
       scene.motion.set(target, { kind: 'hit', t0: hit, dur: 400 });

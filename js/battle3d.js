@@ -561,32 +561,17 @@
           }
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
-          // How this fighter's weapon attacks: which clip plays, how it moves, what leaves its hand.
-          const style = root.AVAttackStyle ? root.AVAttackStyle.of(A.key, a.comboElements ? a.comboElements[0] : a.element, a.type) : null;
-          const thrown = !!(style && style.projectile);
-          // a thrown weapon (dagger, boomerang) stays put and sends the weapon instead of charging in
-          const melee = (a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element)) && !thrown, big = a.type === 'ultimate';
+          const big = a.type === 'ultimate';
           const result = outcomes.get(a.target) || new Set();
           const crit = result.has('crit'), miss = result.has('miss');
           const defended = ['immune', 'barrier', 'shield', 'repel'].find(kind => result.has(kind));
           const resisted = result.has('resist');
           const lead = big ? 480 : 320;
-          const dur = Math.round(this.attackDuration(A, a.type) * ((style && style.pace) || 1));
           const start = windup + lead;
-          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target, style });
-          const hit = start + (melee ? dur * 0.7 : dur * 0.86);
+          // the attacker's body and weapon: motion, drawn gun, thrown weapon or catalyst flare
+          const W = this.weaponAttack(a.actor, a.target, a.element, a.type, start, this.attackDuration(A, a.type), a.comboElements);
+          const { style, thrown, melee, dur, hit, projStart } = W;
           impactAt = Math.max(impactAt, hit);
-          // the missile or element leaves the weapon at its own release point (bow draw, gun snap, throw, staff flare)
-          const timed = style && (thrown || style.catalyst || style.prop);
-          const projStart = start + dur * (timed ? style.release : 0.18);
-          const elColor = (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff';
-          // a drawn weapon (the pistol for a GUN move): out of the holster at the start, holstered after the shot
-          if (style && style.prop) this.addFx({ kind: 'prop', canvas: root.AVAttackStyle.projectile(style.prop), at: a.actor, to: a.target, t0: start, dur: hit - start + 320, fire: projStart, size: 0.78 });
-          // the weapon's own missile; an elemental move sets it alight and its element rides along
-          if (thrown) this.weaponShot(style.projectile, a.actor, a.target, projStart, Math.max(160, hit - projStart), style.prop ? 'muzzle' : 'hand', style.carry ? elColor : null);
-          if (style && style.prop) this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: a.actor, to: a.target, anchor: 'muzzle', color: '#ffd27a', t0: projStart - 20, dur: 160, size: 0.55 });
-          // the weapon as catalyst: the element gathers where it leaves the staff tip, the blade or the palm
-          if (style && style.catalyst) this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: a.actor, to: a.target, anchor: style.catalyst.at, color: elColor, t0: projStart - 260, dur: 420, size: big ? 1.25 : 0.95 });
           const EF = a.comboElements ? null : this.elFx(a.element);
           if (a.comboElements) for (const [i, element] of a.comboElements.entries()) {
             const comboFx = this.elFx(element);
@@ -746,6 +731,37 @@
         if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: k === 'rot' ? 0.02 : HIGH[k] ? 1.05 : 0.45 });
         else if (!want && x.status[k]) { x.status[k].dur = 0; x.status[k] = null; }
       }
+    }
+    /**
+     * The attacker's body and weapon for one attack (js/attack_styles.js), shared by battle events and the
+     * Character Studio / premade previews: sets the motion and clip, draws a pistol for a GUN move, throws or
+     * fires the held weapon, or flares the element where it leaves a staff, blade or palm. Returns the timing
+     * the caller lines the element's own effects up with; `ownMissile` means the weapon replaces the generic
+     * elemental projectile.
+     */
+    weaponAttack(actor, target, element, type, start, baseDur, comboElements) {
+      const A = this.U(actor);
+      const style = root.AVAttackStyle && A ? root.AVAttackStyle.of(A.key, comboElements ? comboElements[0] : element, type) : null;
+      const thrown = !!(style && style.projectile);
+      // a thrown or fired weapon stays put and sends the weapon instead of charging in
+      const melee = (comboElements ? comboElements.every(e => MELEE.includes(e)) : MELEE.includes(element)) && !thrown;
+      const dur = Math.round(baseDur * ((style && style.pace) || 1));
+      this.motion.set(actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: target, style });
+      const hit = start + (melee ? dur * 0.7 : dur * 0.86);
+      // the missile or element leaves the weapon at its own release point (bow draw, gun snap, throw, staff flare)
+      const timed = style && (thrown || style.catalyst || style.prop);
+      const projStart = start + dur * (timed ? style.release : 0.18);
+      const elColor = (root.AVData.ELEMENTS[element] || {}).color || '#ffffff';
+      if (style && style.prop) {
+        // the pistol: out of the holster at the start, kicked by the shot, put away after the hit
+        this.addFx({ kind: 'prop', canvas: root.AVAttackStyle.projectile(style.prop), at: actor, to: target, t0: start, dur: hit - start + 320, fire: projStart, size: 0.78 });
+        this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: actor, to: target, anchor: 'muzzle', color: '#ffd27a', t0: projStart - 20, dur: 160, size: 0.55 });
+      }
+      // the weapon's own missile; an elemental move sets it alight and its element rides along
+      if (thrown) this.weaponShot(style.projectile, actor, target, projStart, Math.max(160, hit - projStart), style.prop ? 'muzzle' : 'hand', style.carry ? elColor : null);
+      // the weapon as catalyst: the element gathers where it leaves the staff tip, the blade or the palm
+      if (style && style.catalyst) this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: actor, to: target, anchor: style.catalyst.at, color: elColor, t0: projStart - 260, dur: 420, size: type === 'ultimate' ? 1.25 : 0.95 });
+      return { style, thrown, melee, dur, hit, projStart, ownMissile: thrown && WEAPON_ELEMENTS.includes(element) };
     }
     /** Send the attacker's own weapon at the target: thrown dagger, boomerang (out and back), arrow, bullet. */
     weaponShot(proj, from, to, t0, travel, anchor, tint) {
