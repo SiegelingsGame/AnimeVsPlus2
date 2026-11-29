@@ -102,6 +102,30 @@
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
   let VIEW = null;
   function setView(v) { if (VIEW && VIEW !== v) VIEW.destroy(); VIEW = v; if (v) window.scrollTo(0, 0); }
+  // One-tap mute on the menu screens (title, fighter start, create, settings): turns music and effects
+  // off outright. The world and battle views have their own HUD, so the chip only shows while no view is up.
+  function muteChip(show) {
+    let el = document.getElementById('mute-chip');
+    if (!show) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'mute-chip'; el.className = 'mute-chip'; el.type = 'button';
+      el.addEventListener('click', () => { AU.toggleMute(); paintMuteChip(el); });
+      document.body.appendChild(el);
+    }
+    el.hidden = false; paintMuteChip(el);
+  }
+  function paintMuteChip(el) {
+    const off = AU.muted, text = off ? 'Sound off - tap to unmute' : 'Mute all sound';
+    el.textContent = AU.icon();
+    el.classList.toggle('is-off', off);
+    el.title = text;
+    el.setAttribute('aria-label', text);
+    el.setAttribute('aria-pressed', String(off));
+    // keep the title screen's Sound entry in step with the chip
+    const land = document.getElementById('land-snd');
+    if (land) land.textContent = AU.label();
+  }
   // Card art takes precedence over generic class and enemy art when available.
   function pokemonSprite(c) {
     const key = 'pk_' + (c.card || c.name);
@@ -267,6 +291,7 @@
   //  Title & creation
   // ------------------------------------------------------------------
   function titleScreen() {
+    muteChip(true);
     setView(null);
     AU.music('title');
     const existing = load();
@@ -323,6 +348,7 @@
   }
 
   function fighterStartScreen() {
+    muteChip(true);
     setView(null);
     const startBiome = localStorage.getItem('animevs_start_biome') || 'classic';
     $app.innerHTML = `<main class="setup-shell fighter-start">
@@ -345,6 +371,7 @@
   }
 
   function settingsScreen(back = fighterStartScreen) {
+    muteChip(true);
     setView(null);
     const prefs = defaultSettings();
     const choices = (field, options, value) => options.map(([v, label]) => `<button class="btn ${value === v ? 'sel' : ''}" data-setting="${field}" data-value="${v}">${label}</button>`).join('');
@@ -439,6 +466,7 @@
   }
 
   function createScreen(mode = 'custom') {
+    muteChip(true);
     setView(null);
     const st = { mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
@@ -1609,6 +1637,7 @@
       ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>`).join('')}</div>`;
   }
   function enterWorld(quiet, tutorial = false) {
+    muteChip(false);
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
@@ -2194,6 +2223,7 @@
   }
 
   function startBattle(spec, enc) {
+    muteChip(false);
     const units = partyChars().map(c => { const u = E.makeUnit(c, 'party'); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });

@@ -26,10 +26,18 @@
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(A.master);
     A.musicBus = ctx.createGain(); A.musicBus.connect(comp);
     A.sfxBus = ctx.createGain(); A.sfxBus.connect(comp);
-    // A short echo, used for cave footsteps and the music's lead voice.
-    A.echo = ctx.createDelay(1); A.echo.delayTime.value = 0.18;
-    const fb = ctx.createGain(); fb.gain.value = 0.28; A.echo.connect(fb); fb.connect(A.echo);
-    const wet = ctx.createGain(); wet.gain.value = 0.35; A.echo.connect(wet); wet.connect(comp);
+    // A short echo, used for cave footsteps and the music's lead voice. Music and effects get their own
+    // delay so an echo always returns into the bus that fed it — a shared echo wired straight to the
+    // compressor would keep ringing out the melody after the music bus was turned down (i.e. while muted).
+    const makeEcho = dest => {
+      const d = ctx.createDelay(1); d.delayTime.value = 0.18;
+      const fb = ctx.createGain(); fb.gain.value = 0.28; d.connect(fb); fb.connect(d);
+      const wet = ctx.createGain(); wet.gain.value = 0.35; d.connect(wet); wet.connect(dest);
+      return d;
+    };
+    A.musicEcho = makeEcho(A.musicBus);
+    A.sfxEcho = makeEcho(A.sfxBus);
+    A.echo = A.sfxEcho;
     const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     A.noise = buf;
@@ -38,11 +46,15 @@
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => root.addEventListener(ev, unlock, { capture: true, passive: true }));
 
+  const musicOn = () => A.prefs.mode === 'all';
   function applyPrefs() {
     if (!A.ctx) return;
     const t = A.ctx.currentTime;
-    A.musicBus.gain.setTargetAtTime(A.prefs.mode === 'all' ? 0.32 : 0, t, 0.08);
+    A.musicBus.gain.setTargetAtTime(musicOn() ? 0.32 : 0, t, 0.08);
     A.sfxBus.gain.setTargetAtTime(A.prefs.mode === 'off' ? 0 : 0.7, t, 0.03);
+    // Turning music off stops the sequencer outright instead of only ducking the bus: a scheduled
+    // track left running keeps voices (and their echo tails) alive and can creep back in.
+    if (!musicOn()) stopTrack(); else if (A.want && !A.cur) startTrack(A.want);
   }
   /** Cycle sound: all → sfx only → off. Returns the new mode. */
   function cycle() {
@@ -55,10 +67,14 @@
     A.prefs.mode = mode; savePrefs(); unlock(); applyPrefs();
     return mode;
   }
+  /** One-tap mute: everything off, or back to music + effects. Returns true when muted. */
+  function toggleMute() { setMode(A.prefs.mode === 'off' ? 'all' : 'off'); return A.prefs.mode === 'off'; }
   const icon = () => ({ all: '🔊', sfx: '🔉', off: '🔇' })[A.prefs.mode];
   const label = () => ({ all: 'Music & sound on', sfx: 'Sound effects only', off: 'Muted' })[A.prefs.mode];
 
   // ------------------------------------------------------------------ voices
+  /** The echo that belongs to a voice's bus, so muting that bus also silences its tail. */
+  function echoFor(bus) { return bus === A.sfxBus ? A.sfxEcho : A.musicEcho; }
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   /** One oscillator note with an ADSR-ish envelope. */
   function tone(bus, type, freq, t, dur, vol, o = {}) {
@@ -73,7 +89,7 @@
     g.gain.setValueAtTime(vol, t + Math.max(atk, dur - rel));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g); g.connect(bus);
-    if (o.echo) g.connect(A.echo);
+    if (o.echo) g.connect(echoFor(bus));
     osc.start(t); osc.stop(t + dur + 0.02);
   }
   /** Filtered noise burst. */
@@ -87,7 +103,7 @@
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.atk || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(bus);
-    if (o.echo) g.connect(A.echo);
+    if (o.echo) g.connect(echoFor(bus));
     src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
   }
 
@@ -188,8 +204,14 @@
       A.step = (A.step + 1) % score.steps; A.stepT += dt;
     }
   }
+  /** Tear down the playing track and stop the scheduler (no track left ticking while muted). */
+  function stopTrack() {
+    if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.cancelScheduledValues(A.ctx.currentTime); old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.12); setTimeout(() => old.disconnect(), 800); }
+    A.cur = null;
+    if (A.timer) { clearInterval(A.timer); A.timer = null; }
+  }
   function startTrack(id) {
-    const ctx = A.ctx; if (!ctx || !TRACKS[id]) return;
+    const ctx = A.ctx; if (!ctx || !TRACKS[id] || !musicOn()) return;
     if (A.cur && A.cur.id === id) return;
     if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); }
     const bus = ctx.createGain(); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.setTargetAtTime(TRACKS[id].mix || 1, ctx.currentTime, 0.3); bus.connect(A.musicBus);
@@ -199,11 +221,7 @@
   }
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
   function music(id) { A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
-  function stopMusic() {
-    A.want = null;
-    if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.15); setTimeout(() => old.disconnect(), 1000); }
-    A.cur = null;
-  }
+  function stopMusic() { A.want = null; stopTrack(); }
 
   // ------------------------------------------------------------------ sound effects
   const now = () => A.ctx.currentTime;
@@ -277,5 +295,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, stopMusic, sfx, step, bump, cycle, setMode, icon, label, get mode() { return A.prefs.mode; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);
