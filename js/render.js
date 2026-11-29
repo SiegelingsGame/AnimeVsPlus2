@@ -702,7 +702,8 @@
           const motion = this.motion.get(u.uid);
           const active = motion && now >= motion.t0 && now < motion.t0 + motion.dur;
           const state = active && ['dash', 'cast'].includes(motion.kind) ? 'attack' : active && motion.kind === 'hit' ? 'hurt' : active && motion.kind === 'guard' ? 'pose' : 'idle';
-          const artKey = root.AVSpriteAnim.frame(baseKey, state, t, u.side === 'enemy' ? 'left' : 'right');
+          const once = state === 'attack' || state === 'hurt';
+          const artKey = root.AVSpriteAnim.frame(baseKey, state, once ? now - motion.t0 : t, u.side === 'enemy' ? 'left' : 'right', once);
           sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
           if (u.frozen) {
             g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
