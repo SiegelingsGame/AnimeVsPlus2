@@ -120,6 +120,10 @@
   const traitDesc = u => { const T = traitOf(u); return T ? `${T.name} — ${T.desc}` : 'This universe has no trait.'; };
   const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(u || 'Unbound')}</span>`;
   const ATTACK_ARMS = ['BASIC', 'SPECIAL', 'ULTIMATE'];
+  // Fighting style choices (js/attack_styles.js prefs), shared by the Character Studio and the party menu.
+  const FIGHT_STYLE_CHOICES = [['mixed', 'Class style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
+  const STYLE_FINISHERS = [['auto', 'Weapon default'], ['whirl', 'Whirlwind'], ['leapspin', 'Somersault slam'], ['warp', 'Teleport strike'], ['iai', 'Quick-draw']];
+  const STYLE_AURAS = [['', 'Element colour'], ['#ff4a6a', 'Crimson'], ['#4ab0ff', 'Azure'], ['#ffd34a', 'Gold'], ['#b06aff', 'Violet'], ['#5affb0', 'Jade'], ['#ffffff', 'White']];
   const ARM_EMOJI = { BASIC: '🗡️', SPECIAL: '⚔️', ULTIMATE: '💥', SHIELD: '🌐', BARRIER: '💠', PARRY: '🔄', SIPHON: '🩸', ULTIMAX: '✴️', MANA: '🔮' };
   function armDesc(a) {
     if (!a) return '';
@@ -453,8 +457,7 @@
       imbue: ['🗡️', 'Imbuer', () => 'Every element is imbued into your weapon: you close in and strike with it burning, frozen or crackling.'],
       cast: ['✋', 'Elementalist', () => 'Every element is cast: from your hands, or cut as a wave from your blade, while the weapon stays for physical blows.']
     };
-    const FINISHERS = [['auto', 'Weapon default'], ['whirl', 'Whirlwind'], ['leapspin', 'Somersault slam'], ['warp', 'Teleport strike'], ['iai', 'Quick-draw']];
-    const AURAS = [['', 'Element colour'], ['#ff4a6a', 'Crimson'], ['#4ab0ff', 'Azure'], ['#ffd34a', 'Gold'], ['#b06aff', 'Violet'], ['#5affb0', 'Jade'], ['#ffffff', 'White']];
+    const FINISHERS = STYLE_FINISHERS, AURAS = STYLE_AURAS;
     const fightStyle = () => ({ fight: st.fight, finisher: st.finisher, aura: st.aura || null });
     const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
     function openTextEntry(field, renderPage) {
@@ -1124,6 +1127,7 @@
       ${rosterChips(c)}
       ${charCard(c, `<div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
         <button class="btn" data-edit="${c.id}">Moves</button>
+        <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
         <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`)}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
@@ -1138,6 +1142,27 @@
       hub('party');
     }, t);
     on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
+    on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
+  }
+  /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
+  function styleModal(c) {
+    if (!c) return;
+    const fs = Object.assign({ fight: 'mixed', finisher: 'auto', aura: '' }, c.fightStyle || {});
+    const opt = (list, v) => list.map(([k, l]) => `<option value="${k}" ${(v || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    const imbue = window.AVAttackStyle?.CLASS_IMBUE[c.cls];
+    const classNote = imbue ? `Class style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Class style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
+    modal(`<h2>⚔️ Fighting style · ${esc(c.name)}</h2>
+      <p class="muted small">${esc(classNote)} Imbuers close in with every element burning on the weapon; Elementalists cast every element and keep the weapon for physical blows.</p>
+      <div class="setting-row"><span>Elements</span><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>
+      <div class="setting-row"><span>Ultimate finisher</span><select id="fs-finisher">${opt(STYLE_FINISHERS, fs.finisher)}</select></div>
+      <div class="setting-row"><span>Aura colour</span><select id="fs-aura">${opt(STYLE_AURAS, fs.aura)}</select></div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="fs-cancel">Cancel</button><button class="btn primary" id="fs-save">Save style</button></div>`);
+    on('#fs-cancel', 'click', closeModal);
+    on('#fs-save', 'click', () => {
+      const val = id => document.getElementById(id).value;
+      c.fightStyle = { fight: val('fs-fight'), finisher: val('fs-finisher'), aura: val('fs-aura') || null };
+      save(); closeModal(); toast(`${c.name}'s fighting style saved.`); hub('party');
+    });
   }
 
   // ---------------- Gear (titles, arms, summons) ----------------

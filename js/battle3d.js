@@ -19,6 +19,22 @@
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
   // Effects intensity (Settings): 'reduced' drops screen flashes, shake, flicker and the ultimate vignette.
   const REDUCED = () => root.AVEffectsMode === 'reduced';
+  // Low-end devices (few cores, little memory, small touch screens) get a smaller particle budget.
+  const LOW_END = (() => {
+    try {
+      const small = Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)').matches;
+      return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || small;
+    } catch (e) { return false; }
+  })();
+  // Equipped arms tint the weapon's glow and trail by kind.
+  const ARM_GLOW = { BASIC: '#cfd7e2', SPECIAL: '#ffd34a', ULTIMATE: '#ff8a3a', SHIELD: '#7fe0ff', BARRIER: '#5affd0', PARRY: '#ffe08a', SIPHON: '#ff3a55', ULTIMAX: '#e0a0ff', MANA: '#6a8aff' };
+  // Buffs (and burning) set the weapon alight: [test, particle element, colour].
+  const BUFF_GLOW = [
+    [u => u.burn > 0, 'FIRE', '#ff6a2a'], [u => u.enraged, 'RECKLESS', '#ff4a3a'], [u => u.shock > 0, 'ELECTRIC', '#fff27a'],
+    [u => u.waterBuff > 0, 'WATER', '#6cc4ff'], [u => u.resolved, 'LIGHT', '#ffe08a'], [u => u.apBuff > 0, 'FIRE', '#ffb04a'], [u => u.critStrikes > 0, 'SWORD', '#ffffff']
+  ];
+  // How a fighter is knocked out by the element that finished them.
+  const KO_STYLE = { ICE: 'shatter', FIRE: 'ash', DRACONIC: 'ash', POISON: 'dissolve', ROT: 'dissolve', ELECTRIC: 'fry', LIGHT: 'ascend', LIFE: 'ascend', DARK: 'smoke', DEATH: 'smoke', GRAVITY: 'crush', WIND: 'blown' };
   // How a struck fighter reacts to each element (hitMotion): crushed, frozen, jolted, launched, shoved, lifted,
   // slowed, blinded, darkened, put to sleep.
   const HIT_REACTION = { GRAVITY: 'flatten', ICE: 'freeze', ELECTRIC: 'jolt', WIND: 'launch', WATER: 'slide', PSYCHIC: 'levitate', TIME: 'slow', LIGHT: 'whiteout', DARK: 'dim', SLEEP: 'slump' };
@@ -159,6 +175,8 @@
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
       this.insets = { top: 0, bottom: 0, left: 0, right: 0 };
       this.units = new Map(); this.fx = []; this.pops = []; this.callouts = []; this.motion = new Map(); this.slashes = []; this.vignette = null;
+      // particle budget (recycled sprites, fewer on low-end devices) and the element that last hit each fighter
+      this.fxBudget = LOW_END ? 70 : 180; this.spritePool = []; this.lastHitEl = {};
       this.targetable = new Set();
       this.t0 = performance.now(); this.last = this.t0;
       // overlay for names, bars and damage numbers
@@ -603,7 +621,7 @@
           const lead = big ? 480 : 320;
           const start = windup + lead;
           // the attacker's body and weapon: motion, drawn gun, thrown weapon or catalyst flare
-          const W = this.weaponAttack(a.actor, a.target, a.element, a.type, start, this.attackDuration(A, a.type), a.comboElements, !miss && !defended);
+          const W = this.weaponAttack(a.actor, a.target, a.element, a.type, start, this.attackDuration(A, a.type), a.comboElements, miss ? 'miss' : defended || T.u.blocking ? 'block' : 'hit');
           const { style, thrown, melee, dur, hit, projStart } = W;
           impactAt = Math.max(impactAt, hit);
           const EF = a.comboElements ? null : this.elFx(a.element);
@@ -644,7 +662,9 @@
           if (crit) this.addFx({ kind: 'flash', t0: hit, dur: 150 });
           if (miss) { this.motion.set(a.target, { kind: 'dodge', t0: hit - 100, dur: 520 }); this.addFx({ kind: 'rise', key: 'fx_dizzy', at: a.target, t0: hit, dur: 450, size: 1 }); }
           else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
-          else this.motion.set(a.target, this.hitMotion(a.element, hit, resisted, W.reaction, a.target));
+          else { this.motion.set(a.target, this.hitMotion(a.element, hit, resisted, W.reaction, a.target)); this.lastHitEl[a.target] = a.comboElements ? a.comboElements.at(-1) : a.element; }
+          // blocked: sparks and a clang where it meets the guard, the shield coming up if they carry one
+          if (!miss && (defended || T.u.blocking)) this.blockFx(a.target, a.actor, hit);
           // class flourishes on a critical: a Swordsman's slash lines, an Assassin's backstab
           if (crit && !miss && !defended && style && style.flavor === 'SWORDSMAN' && melee) this.slashes.push({ t0: hit, dur: 420 });
           if (crit && !miss && !defended && style && style.flavor === 'ASSASSIN' && melee) this.pops.push({ uid: a.target, text: 'BACKSTAB', color: '#c58cff', big: true, n: 2, t0: hit + 60, dur: 1100 });
@@ -679,6 +699,7 @@
           sfx('summon');
         } else if (a.type === 'block') {
           this.motion.set(a.actor, { kind: 'guard', t0: now, dur: 850 });
+          this.raiseShield(a.actor, null, now, 900);
           if (!this.fxSheet(this.evFx('block'), { at: a.actor, t0: now })) this.addFx({ kind: 'hold', key: 'fx_shield', at: a.actor, t0: now, dur: 1000, size: 1.5 });
           sfx('block');
         } else if (a.type === 'blitz') {
@@ -697,7 +718,10 @@
           if (!this.fxSheet(this.evFx('focus'), { at: a.actor, t0: now, size: 0.8 })) this.addFx({ kind: 'pillar', at: a.actor, t0: now, dur: 800, color: a.blitz ? '#ff8f5a' : '#3be8ff' });
           sfx('focus');
         } else if (a.type === 'ko') {
-          this.motion.set(a.actor, { kind: 'ko', t0: impactAt, dur: 700 });
+          // finished by an element: shatter (ice), burn to ash (fire), dissolve (poison), ascend (light), ...
+          const ko = KO_STYLE[this.lastHitEl[a.actor]] || null;
+          this.motion.set(a.actor, { kind: 'ko', t0: impactAt, dur: ko ? 1200 : 700, ko });
+          if (ko) this.koFx(a.actor, ko, impactAt);
           if (!this.fxSheet(this.evFx('ko'), { at: a.actor, t0: impactAt + 150 })) this.addFx({ kind: 'rise', key: 'ui_skull', at: a.actor, t0: impactAt, dur: 1000, size: 1 });
           sfx('ko', impactAt - now + 120);
         }
@@ -778,9 +802,10 @@
      * the caller lines the element's own effects up with; `ownMissile` means the weapon replaces the generic
      * elemental projectile.
      */
-    weaponAttack(actor, target, element, type, start, baseDur, comboElements, landed = true) {
-      const A = this.U(actor);
-      const style = root.AVAttackStyle && A ? root.AVAttackStyle.of(A.key, comboElements ? comboElements[0] : element, type, A.u.cls, A.u.fightStyle) : null;
+    weaponAttack(actor, target, element, type, start, baseDur, comboElements, outcome = 'hit') {
+      const A = this.U(actor), landed = outcome === 'hit';
+      const prefs = A ? Object.assign({}, A.u.fightStyle, { boss: !!A.u.isBoss }) : null;
+      const style = root.AVAttackStyle && A ? root.AVAttackStyle.of(A.key, comboElements ? comboElements[0] : element, type, A.u.cls, prefs) : null;
       const thrown = !!(style && style.projectile);
       // the weapon decides whether the body goes in (imbued strikes, spins, time warp) or stays and sends something
       const melee = style ? style.melee && !(comboElements && !comboElements.every(e => MELEE.includes(e))) : (comboElements ? comboElements.every(e => MELEE.includes(e)) : MELEE.includes(element));
@@ -801,9 +826,17 @@
         this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: actor, to: target, anchor: 'muzzle', color: '#ffd27a', t0: projStart - 20, dur: 160, size: 0.55 });
       }
       // the weapon's own missile; an elemental move sets it alight and its element rides along
+      // equipped arms tint a thrown weapon and give it a trail
+      const arm = A && A.u.arm, armColor = arm && ARM_GLOW[arm.k];
       if (thrown) {
-        const shot = this.weaponShot(style.projectile, actor, target, projStart, Math.max(160, hit - projStart), style.prop ? 'muzzle' : 'hand', style.carry ? glow : null, { figure8: style.combo === 'figure8' });
+        const travel = Math.max(160, hit - projStart);
+        const shot = this.weaponShot(style.projectile, actor, target, projStart, travel, style.prop ? 'muzzle' : 'hand', style.carry ? glow : armColor || null,
+          { figure8: style.combo === 'figure8', miss: outcome === 'miss' });
         if (shot && style.carry) this.trail(shot, element, glow);
+        else if (shot && armColor && arm.e) this.trail(shot, arm.e, armColor, 4);
+        // a miss: arrows, bolts and daggers stick in the ground past the target; a block: it bounces off
+        if (outcome === 'miss' && !style.projectile.returns) this.stuck(style.projectile, actor, target, projStart + travel);
+        if (outcome === 'block' && !style.projectile.returns) this.bounce(style.projectile, actor, target, projStart + travel);
         // a fan of three daggers
         if (style.combo === 'fan') for (const spread of [-0.75, 0.75]) { const sf = this.weaponShot(style.projectile, actor, target, projStart + 45, Math.max(160, hit - projStart - 45), 'hand', glow, { spread }); if (sf) this.trail(sf, element, glow); }
       }
@@ -836,6 +869,18 @@
           this.addFx({ kind: 'flare', canvas: flare, at: actor, to: target, anchor: 'body', color: elColor, t0: start + dur * 0.25, dur: dur * 0.12, size: 1.4 });
         }
       }
+      // buffs (rage, shock, water, resolve, burning) and equipped arms set the weapon alight through a strike
+      const buff = A && BUFF_GLOW.find(([test]) => test(A.u));
+      if (style && melee && !style.imbue && (buff || armColor) && flare) {
+        const imb = { kind: 'imbue', canvas: flare, at: actor, to: target, color: buff ? buff[2] : armColor, t0: start, dur, size: 0.55 };
+        this.addFx(imb);
+        this.motes(buff ? buff[1] : (arm && arm.e) || 'SWORD', buff ? buff[2] : armColor, () => imb.mesh && imb.mesh.visible ? imb.mesh.position : null, start, dur, 5);
+      }
+      // signature sounds: the teleport zip, the spin whoosh, a whiff on a miss
+      const now0 = performance.now();
+      if (style && (style.move === 'warp' || style.move === 'shadowstep')) { sfx('zip', start + dur * 0.05 - now0); sfx('zip', start + dur * 0.26 - now0); }
+      if (style && (style.move === 'whirl' || style.move === 'leapspin')) sfx('whoosh', start + dur * (style.move === 'whirl' ? 0.4 : 0.12) - now0);
+      if (melee && outcome === 'miss') sfx('whoosh', hit - now0);
       // Ultimates tint the screen's edges with their element
       if (type === 'ultimate' && !REDUCED()) this.vignette = { color: elColor, from: start - 150, until: hit + 650 };
       if (style) {
@@ -854,6 +899,83 @@
       return out;
     }
 
+    // ------------------------------------------------------------ misses, blocks, shields, knockouts
+    /** A missile that missed: it flies on past the target and sticks in the ground there. */
+    stuck(proj, actor, target, t0) {
+      const A = this.U(actor), T = this.U(target), c = root.AVAttackStyle.projectile(proj.kind); if (!A || !T || !c) return;
+      const d = T.home.clone().sub(A.home).setY(0).normalize(), at = T.home.clone().add(d.multiplyScalar(2.4)).setY(0.12);
+      this.sprite({ canvas: c, t0, dur: 1500, size: proj.size, step: (f, k) => {
+        const sa = A.home.clone().project(this.camera), sb = at.clone().project(this.camera);
+        f.mesh.position.copy(at); f.mesh.scale.set(f.size, f.size, 1);
+        // planted nose-down along its flight, a little quiver as it lands
+        f.mesh.material.rotation = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect) - 0.55 + (k < 0.08 ? Math.sin(k * 120) * 0.08 : 0);
+        f.mesh.material.opacity = 1 - Math.max(0, (k - 0.8) / 0.2);
+      } });
+      sfx('thud', t0 - performance.now());
+    }
+    /** A blocked missile glances off: up and back, tumbling to the ground. */
+    bounce(proj, actor, target, t0) {
+      const A = this.U(actor), T = this.U(target), c = root.AVAttackStyle.projectile(proj.kind); if (!A || !T || !c) return;
+      const d = A.home.clone().sub(T.home).setY(0).normalize();
+      this.sprite({ canvas: c, t0, dur: 620, size: proj.size, step: (f, k, now) => {
+        const from = this.chest(target);
+        f.mesh.position.copy(from).add(d.clone().multiplyScalar(k * 1.1)).add(V3(0, 1.2 * k - 2.2 * k * k, 0));
+        f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.rotation = now / 50; f.mesh.material.opacity = 1 - Math.max(0, (k - 0.75) / 0.25);
+      } });
+    }
+    /** A blocked strike: sparks fly where it meets the guard, the shield (if any) comes up, it rings out. */
+    blockFx(uid, from, t) {
+      const X = this.U(uid), F = this.U(from), AS = root.AVAttackStyle; if (!X || !AS) return;
+      const shield = AS.shieldOf(X.key);
+      if (shield) this.raiseShield(uid, from, t - 260, 760, true);
+      const d = (F ? F.home : this.teamCenter(X.u.side === 'party' ? 'enemy' : 'party')).clone().sub(X.home).setY(0).normalize();
+      const at = () => this.chest(uid).add(d.clone().multiplyScalar(shield ? 0.45 : 0.3));
+      const spark = AS.projectile('m_spark');
+      if (this.budgetLeft() > 6) for (let i = 0; i < 9; i++) {
+        const ang = i / 9 * Math.PI * 2, dir = V3(Math.cos(ang) * 0.6, Math.abs(Math.sin(ang)) * 0.9 + 0.2, Math.sin(ang) * 0.6).add(d.clone().multiplyScalar(0.5));
+        this.sprite({ canvas: spark, color: i % 2 ? '#fff6c0' : '#ffd27a', additive: true, over: true, mote: true, t0: t, dur: 360, size: 0.24, step: (f, k) => {
+          f.mesh.position.copy(at()).add(dir.clone().multiplyScalar(k * 0.9)).add(V3(0, -0.8 * k * k, 0)); f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.opacity = 1 - k;
+        } });
+      }
+      this.addFx({ kind: 'flare', canvas: AS.projectile('flare'), at: uid, to: from || uid, anchor: 'hand', color: '#fff2c0', t0: t, dur: 180, size: 0.7 });
+      sfx('clang', t - performance.now());
+    }
+    /**
+     * The fighter's own shield, raised toward `toward` (a blow being blocked, or the Block action) or carried in
+     * front through a shield bash (`follow`: it moves with the fighter).
+     */
+    raiseShield(uid, toward, t0, dur, kick) {
+      const X = this.U(uid), AS = root.AVAttackStyle, kind = X && AS && AS.shieldOf(X.key); if (!kind) return;
+      this.sprite({ canvas: AS.projectile('shield_' + kind), over: true, t0, dur, size: kind === 'scutum' ? 0.95 : 0.8, step: (f, k, now) => {
+        const T = toward && this.U(toward), aim = T ? T.g.position : this.teamCenter(X.u.side === 'party' ? 'enemy' : 'party');
+        const d = aim.clone().sub(X.g.position).setY(0).normalize();
+        f.mesh.position.copy(X.g.position).add(d.multiplyScalar(0.32 * X.size)).add(V3(0, X.size * 0.5, 0));
+        const up = Math.min(1, k * 6), jolt = kick && k > 0.3 && k < 0.42 ? Math.sin((k - 0.3) / 0.12 * Math.PI) * 0.12 : 0;
+        f.mesh.scale.set(f.size * up, f.size * up, 1); f.mesh.material.rotation = jolt;
+        f.mesh.material.opacity = 1 - Math.max(0, (k - 0.85) / 0.15);
+        f.mesh.visible = X.g.visible;
+      } });
+    }
+    /** Element knockout effects (the fighter's own fade is in updateUnit): shatter, ash, dissolve, ... */
+    koFx(uid, ko, t0) {
+      const X = this.U(uid), AS = root.AVAttackStyle; if (!X || !AS) return;
+      const body = () => X.home.clone().add(V3(0, X.size * 0.5, 0));
+      if (ko === 'shatter') { this.shards(uid, t0 + 330, '#dff6ff', 16); }
+      else if (ko === 'ash') { this.motes('FIRE', null, body, t0, 900, 8); this.motes('DARK', '#6a6a6a', body, t0 + 450, 1000, 8, 0.32, 'drift'); sfx('sizzle', t0 - performance.now()); }
+      else if (ko === 'dissolve') { this.groundFx(AS.projectile('m_puff'), uid, t0 + 300, 1500, { color: '#5aa83a', additive: false, size: 1.6, grow: true, opacity: 0.75 }); this.motes('POISON', null, body, t0, 900, 8); sfx('dissolve', t0 - performance.now()); }
+      else if (ko === 'fry') { this.motes('ELECTRIC', null, body, t0, 700, 8); sfx('zip', t0 - performance.now()); }
+      else if (ko === 'ascend') { this.motes('LIGHT', null, body, t0, 1100, 8); this.addFx({ kind: 'pillar', at: uid, color: '#fff6c8', t0, dur: 1100 }); }
+      else if (ko === 'smoke') this.motes('DARK', null, body, t0, 1200, 10, 0.4, 'drift');
+      else if (ko === 'crush') this.addFx({ kind: 'ring', at: uid, color: '#9a6aff', t0, dur: 700 });
+      else if (ko === 'blown') this.motes('WIND', null, body, t0, 700, 8, 0.3, 'drift');
+    }
+    /** Sprites left in the particle budget (recycled; smaller on low-end devices and with Reduced effects). */
+    budgetLeft() {
+      let live = 0;
+      for (const f of this.fx) if (f.mote) live++;
+      return Math.max(0, Math.floor(this.fxBudget * (REDUCED() ? 0.6 : 1)) - live);
+    }
+
     // ------------------------------------------------------------ attack choreography helpers
     /** A free-form effect sprite: `step(f, k, now)` places it every frame (k runs 0..1 over its life). */
     sprite(o) { const f = Object.assign({ kind: 'custom' }, o); this.addFx(f); return f; }
@@ -862,9 +984,10 @@
       const AS = root.AVAttackStyle; if (!AS) return;
       const M = AS.motes(element), c = AS.projectile('m_' + M.shape); if (!c) return;
       const pat = pattern || M.pattern, smoke = M.shape === 'puff' && /DARK|DEATH/.test(element);
+      n = Math.min(n, this.budgetLeft());
       for (let i = 0; i < n; i++) {
         const s1 = (i * 97 + 13) % 101 / 101, s2 = (i * 53 + 29) % 89 / 89;
-        this.sprite({ canvas: c, color: smoke ? M.color : (color || M.color), additive: !smoke, t0: t0 + i * 20, dur: Math.max(120, dur - i * 20), size, step: (f, k, now) => {
+        this.sprite({ canvas: c, color: smoke ? M.color : (color || M.color), additive: !smoke, mote: true, t0: t0 + i * 20, dur: Math.max(120, dur - i * 20), size, step: (f, k, now) => {
           const p = follow(now); if (!p) { f.mesh.visible = false; return; }
           const ph = ((now - f.t0) / 520 + s1) % 1;
           let o, a = 1 - ph, sz = size;
@@ -884,7 +1007,8 @@
       const AS = root.AVAttackStyle; if (!AS || !fx) return;
       const M = AS.motes(element), c = AS.projectile('m_' + M.shape); if (!c) return;
       const smoke = M.shape === 'puff' && /DARK|DEATH/.test(element), hist = [];
-      for (let i = 0; i < n; i++) this.sprite({ canvas: c, color: smoke ? M.color : (color || M.color), additive: !smoke, t0: fx.t0, dur: (fx.dur || 600) + 240, size: 0.22 * (1 - i / n * 0.5), step: (f, k, now) => {
+      n = Math.min(n, this.budgetLeft());
+      for (let i = 0; i < n; i++) this.sprite({ canvas: c, color: smoke ? M.color : (color || M.color), additive: !smoke, mote: true, t0: fx.t0, dur: (fx.dur || 600) + 240, size: 0.22 * (1 - i / n * 0.5), step: (f, k, now) => {
         if (i === 0 && fx.mesh && fx.mesh.visible && now < fx.t0 + fx.dur) { hist.push(fx.mesh.position.clone()); if (hist.length > 40) hist.shift(); }
         const p = hist[hist.length - 1 - i * 3]; if (!p) { f.mesh.visible = false; return; }
         f.mesh.position.copy(p).add(V3(0, M.pattern === 'rise' ? i * 0.03 : M.pattern === 'fall' ? -i * 0.03 : 0, 0));
@@ -914,13 +1038,16 @@
       } });
       this.addFx({ kind: 'flash', t0: t0 + 20, dur: 120 });
       this.addFx({ kind: 'ring', at: uid, color, t0: t0 + 60, dur: 520 });
+      sfx('thunder', t0 - performance.now());
     }
     /** Ice shards bursting off `uid`. */
     shards(uid, t0, color = '#dff6ff', n = 9) {
       const c = root.AVAttackStyle && root.AVAttackStyle.projectile('shard'); if (!c) return;
+      sfx('shatter', t0 - performance.now());
+      n = Math.min(n, Math.max(4, this.budgetLeft()));
       for (let i = 0; i < n; i++) {
         const ang = i / n * Math.PI * 2, d = V3(Math.cos(ang), 0, Math.sin(ang)), up = 0.6 + (i % 3) * 0.25;
-        this.sprite({ canvas: c, color, t0, dur: 520, size: 0.45, step: (f, k, now) => {
+        this.sprite({ canvas: c, color, mote: true, t0, dur: 520, size: 0.45, step: (f, k, now) => {
           const x = this.U(uid); if (!x) return;
           f.mesh.position.copy(this.chest(uid)).add(d.clone().multiplyScalar(k * 1.1)).add(V3(0, up * k - 1.4 * k * k, 0));
           f.mesh.material.rotation = now / 60 + i; f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.opacity = 1 - k;
@@ -946,128 +1073,215 @@
       } });
     }
 
-    /** Signature weapon + element combos (js/attack_styles.js COMBOS). */
+    /**
+     * Signature weapon + element combos (js/attack_styles.js COMBOS / ELEMENT_COMBOS). Ultimates play a bigger
+     * version of each: a meteor shower, a sky full of arrows, three thunderbolts, crossing quick-draw cuts, ...
+     */
     comboFx(st, W, actor, target, element, type, start, dur, glow, landed) {
       const AS = root.AVAttackStyle, A = this.U(actor), T = this.U(target);
       if (!st.combo || !A || !T) return;
-      const flare = AS.projectile('flare');
+      const flare = AS.projectile('flare'), big = type === 'ultimate';
+      const foes = () => [...this.units.values()].filter(x => x.u.side === T.u.side && !x.u.dead);
+      const ring = (at, t0, d = 600, c = glow) => this.addFx({ kind: 'ring', at, color: c, t0, dur: d });
+      const shake = t => { if (!REDUCED()) this.shakeAt = t; };
       switch (st.combo) {
-        case 'iai':
-          // a cut of light across the target as the blade passes, then the lightning falls
-          this.sprite({ canvas: AS.projectile('crescent'), color: '#ffffff', additive: true, over: true, t0: start + dur * 0.22, dur: 260, size: 1.6, step: (f, k) => {
-            f.mesh.position.copy(this.chest(target)); f.mesh.scale.set(f.size * (0.6 + k), f.size * 0.45, 1); f.mesh.material.rotation = -0.5; f.mesh.material.opacity = 1 - k;
-          } });
-          if (landed) this.skyBolt(target, glow, W.hit - 60);
+        case 'iai': {
+          // a cut of light across the target as the blade passes, then the lightning falls; an Ultimate cuts an X
+          const cuts = big ? [-0.5, 0.6] : [-0.5];
+          cuts.forEach((rot, i) => this.sprite({ canvas: AS.projectile('crescent'), color: '#ffffff', additive: true, over: true, t0: start + dur * 0.22 + i * 90, dur: 300, size: big ? 2 : 1.6, step: (f, k) => {
+            f.mesh.position.copy(this.chest(target)); f.mesh.scale.set(f.size * (0.6 + k), f.size * 0.45, 1); f.mesh.material.rotation = rot; f.mesh.material.opacity = 1 - k;
+          } }));
+          if (landed) { this.skyBolt(target, glow, W.hit - 60); if (big) this.skyBolt(target, glow, W.hit + 110); }
+          this.iaiShot(actor, target, start, dur, W.hit);
           break;
+        }
         case 'crescent': {
           W.noElementProj = true;
           const travel = W.hit - W.projStart;
-          const wave = this.sprite({ canvas: AS.projectile('crescent'), color: glow, additive: true, t0: W.projStart, dur: travel + 140, size: 1.2, step: (f, k, now) => {
-            const kk = Math.min(1, (now - f.t0) / travel), a = this.handPos(actor, target, 'blade'), b = this.chest(target);
-            const sa = a.clone().project(this.camera), sb = b.clone().project(this.camera);
-            f.mesh.position.copy(a.lerp(b, kk)); f.mesh.material.rotation = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect);
-            const sz = f.size * (0.7 + kk * 0.6); f.mesh.scale.set(sz, sz, 1); f.mesh.material.opacity = kk >= 1 ? Math.max(0, 1 - (now - f.t0 - travel) / 140) : 1;
-          } });
-          this.trail(wave, element, glow);
+          // one wave, or a fan of three on an Ultimate
+          for (const lateral of big ? [-0.9, 0, 0.9] : [0]) {
+            const wave = this.sprite({ canvas: AS.projectile('crescent'), color: glow, additive: true, t0: W.projStart + Math.abs(lateral) * 60, dur: travel + 140, size: big ? 1.4 : 1.2, step: (f, k, now) => {
+              const kk = Math.min(1, (now - f.t0) / travel), a = this.handPos(actor, target, 'blade'), b = this.chest(target);
+              const d = b.clone().sub(a).setY(0).normalize(), side = V3(-d.z, 0, d.x).multiplyScalar(lateral * Math.sin(Math.PI * kk));
+              const sa = a.clone().project(this.camera), sb = b.clone().project(this.camera);
+              f.mesh.position.copy(a.lerp(b, kk)).add(side); f.mesh.material.rotation = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect);
+              const sz = f.size * (0.7 + kk * 0.6); f.mesh.scale.set(sz, sz, 1); f.mesh.material.opacity = kk >= 1 ? Math.max(0, 1 - (now - f.t0 - travel) / 140) : 1;
+            } });
+            this.trail(wave, element, glow);
+          }
+          sfx('whoosh', W.projStart - performance.now());
           break;
         }
         case 'quake': {
-          // rocks burst out of the ground in a line from the slam to the target
+          // rocks burst out of the ground in a line from the slam to the target; an Ultimate tears two rows
           W.noElementProj = true;
-          const stone = AS.projectile('stone'), n = 6;
-          for (let j = 0; j < n; j++) {
-            const at = A.home.clone().lerp(T.home, (j + 1) / (n + 1)), t = W.projStart + j * (W.hit - W.projStart) / n;
-            this.sprite({ canvas: stone, color: '#c9a27a', t0: t, dur: 460, size: 0.7 + j * 0.06, step: (f, k) => {
+          const stone = AS.projectile('stone'), n = big ? 9 : 6, rows = big ? [-0.45, 0.45] : [0];
+          const d = T.home.clone().sub(A.home).setY(0).normalize(), side = V3(-d.z, 0, d.x);
+          for (const row of rows) for (let j = 0; j < n; j++) {
+            const at = A.home.clone().lerp(T.home, (j + 1) / (n + 1)).add(side.clone().multiplyScalar(row)), t = W.projStart + j * (W.hit - W.projStart) / n;
+            this.sprite({ canvas: stone, color: '#c9a27a', t0: t, dur: 460, size: (big ? 0.9 : 0.7) + j * 0.06, step: (f, k) => {
               f.mesh.position.copy(at).add(V3(0, 0.15 + 0.55 * Math.sin(Math.PI * k), 0)); f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.rotation = k * 3; f.mesh.material.opacity = 1 - Math.max(0, (k - 0.7) / 0.3);
             } });
           }
-          this.addFx({ kind: 'ring', at: actor, color: '#c9a27a', t0: W.projStart - 40, dur: 500 });
-          if (!REDUCED()) this.shakeAt = W.projStart;
+          ring(actor, W.projStart - 40, 500, '#c9a27a'); shake(W.projStart);
+          sfx('rumble', W.projStart - performance.now());
           break;
         }
         case 'thunder':
-          if (landed) this.skyBolt(target, glow, W.hit - 80);
+          if (landed) {
+            this.skyBolt(target, glow, W.hit - 80);
+            // an Ultimate calls down three bolts across the enemy line
+            if (big) foes().filter(x => x.u.uid !== target).slice(0, 2).forEach((x, i) => this.skyBolt(x.u.uid, glow, W.hit + 90 + i * 110));
+          }
           break;
         case 'shadow': {
           // a shadow puddle where they sink and another where they rise behind the target
           const puddle = AS.projectile('m_puff'), d = T.home.clone().sub(A.home).setY(0).normalize();
           this.groundFx(puddle, actor, start, dur * 0.3, { color: '#120a1c', additive: false, size: 1.3, opacity: 0.8 });
-          this.groundFx(puddle, target, start + dur * 0.18, dur * 0.7, { color: '#120a1c', additive: false, size: 1.3, opacity: 0.8, at: () => T.home.clone().add(d.clone().multiplyScalar(0.95)) });
+          this.groundFx(puddle, target, start + dur * 0.18, dur * 0.7, { color: '#120a1c', additive: false, size: big ? 2.4 : 1.3, opacity: 0.8, at: () => T.home.clone().add(d.clone().multiplyScalar(0.95)) });
+          // an Ultimate leaves shadow clones striking from every side
+          if (big) for (let j = 0; j < 4; j++) this.ghost(actor, start + dur * (0.36 + j * 0.08), '#5a3a8a');
           break;
         }
         case 'reap':
-          for (let j = 0; j < 6; j++) this.ghost(actor, start + dur * (0.38 + j * 0.07), glow);
+          for (let j = 0; j < (big ? 10 : 6); j++) this.ghost(actor, start + dur * (0.38 + j * (big ? 0.042 : 0.07)), glow);
+          if (big) { ring(target, start + dur * 0.5, 700); ring(actor, start + dur * 0.6, 800); }
           break;
         case 'volley': {
-          // arrows loosed into the sky, then a burning rain onto the target
+          // arrows loosed into the sky, then a burning rain onto the target (onto every foe on an Ultimate)
           W.noElementProj = true;
           const arrow = AS.projectile('arrow');
-          for (let j = 0; j < 4; j++) this.sprite({ canvas: arrow, color: glow, t0: W.projStart + j * 40, dur: 320, size: 0.8, step: (f, k) => {
+          for (let j = 0; j < (big ? 7 : 4); j++) this.sprite({ canvas: arrow, color: glow, t0: W.projStart + j * 40, dur: 320, size: 0.8, step: (f, k) => {
             f.mesh.position.copy(this.handPos(actor, target, 'hand')).add(V3((j - 1.5) * 0.15, k * 3.5, 0)); f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.rotation = Math.PI / 2; f.mesh.material.opacity = 1 - k * 0.5;
           } });
-          for (let j = 0; j < 8; j++) {
-            const off = V3(((j * 37) % 11 / 11 - 0.5) * 1.3, 0, ((j * 53) % 7 / 7 - 0.5) * 1.1);
-            const a = this.drop(arrow, target, W.hit - 300 + j * 35, 260, { offset: off, color: glow, size: 0.85, from: V3(-0.6, 4, 0) });
-            this.trail(a, element, glow, 4);
-          }
+          const marks = big ? foes() : [T];
+          marks.forEach((x, m) => {
+            for (let j = 0; j < (big ? 7 : 8); j++) {
+              const off = V3(((j * 37) % 11 / 11 - 0.5) * 1.3, 0, ((j * 53) % 7 / 7 - 0.5) * 1.1);
+              const a = this.drop(arrow, x.u.uid, W.hit - 300 + j * 35 + m * 60, 260, { offset: off, color: glow, size: 0.85, from: V3(-0.6, 4, 0) });
+              if (j % 2 === 0) this.trail(a, element, glow, 4);
+            }
+          });
           break;
         }
         case 'shatter':
-          if (landed) this.shards(target, W.hit, '#dff6ff', 10);
+          if (landed) { this.shards(target, W.hit, '#dff6ff', big ? 18 : 10); if (big) { ring(target, W.hit, 800, '#bff2ff'); this.groundFx(AS.projectile('m_crystal'), target, W.hit, 1100, { color: '#bff2ff', size: 2.6, grow: true }); } }
           break;
         case 'chain': {
-          // the lightning arrow leaps on to every other foe
+          // the lightning arrow leaps on to every other foe — twice round on an Ultimate
           if (!landed) break;
-          const foes = [...this.units.values()].filter(x => x.u.side === T.u.side && x.u.uid !== target && !x.u.dead);
+          const others = foes().filter(x => x.u.uid !== target);
+          const hops = big ? others.concat([T], others) : others;
           let prev = target;
-          foes.forEach((x, j) => {
-            const t = W.hit + j * 200;
-            const sf = this.weaponShot(st.projectile || { kind: 'arrow', spin: 0, arc: 0.1, size: 0.9 }, prev, x.u.uid, t, 200, 'body', glow);
+          hops.forEach((x, j) => {
+            const t = W.hit + j * 180;
+            const sf = this.weaponShot(st.projectile || { kind: 'arrow', spin: 0, arc: 0.1, size: 0.9 }, prev, x.u.uid, t, 180, 'body', glow);
             if (sf) this.trail(sf, element, glow, 4);
-            this.addFx({ kind: 'flare', canvas: flare, at: x.u.uid, to: x.u.uid, anchor: 'body', color: glow, t0: t + 190, dur: 260, size: 1.1 });
-            this.motion.set(x.u.uid, this.hitMotion('ELECTRIC', t + 200, false, null, x.u.uid));
+            this.addFx({ kind: 'flare', canvas: flare, at: x.u.uid, to: x.u.uid, anchor: 'body', color: glow, t0: t + 170, dur: 260, size: 1.1 });
+            if (x.u.uid !== target) this.motion.set(x.u.uid, this.hitMotion('ELECTRIC', t + 180, false, null, x.u.uid));
             prev = x.u.uid;
           });
           break;
         }
         case 'boulder':
-          if (landed) { this.addFx({ kind: 'ring', at: target, color: '#c9a27a', t0: W.hit, dur: 600 }); if (!REDUCED()) this.shakeAt = W.hit; }
+          if (landed) {
+            ring(target, W.hit, 600, '#c9a27a'); shake(W.hit); sfx('rumble', W.hit - performance.now());
+            // an Ultimate brings a rain of rocks down after it
+            if (big) for (let j = 0; j < 6; j++) this.drop(AS.projectile('stone'), target, W.hit + 80 + j * 70, 300, { offset: V3(((j * 37) % 11 / 11 - 0.5) * 1.6, 0, ((j * 23) % 7 / 7 - 0.5) * 1.2), color: '#c9a27a', size: 0.7, spin: true });
+          }
+          break;
+        case 'figure8':
+          // an Ultimate throws a second boomerang on the mirrored loop
+          if (big && st.projectile) { const b = this.weaponShot(st.projectile, actor, target, W.projStart + 80, Math.max(160, W.hit - W.projStart - 80), 'hand', glow, { figure8: true, mirror: true }); if (b) this.trail(b, element, glow); }
           break;
         case 'meteor': {
           W.noElementProj = true;
-          const m = this.drop(flare, target, W.hit - 460, 460, { color: glow, additive: true, size: 1.8, from: V3(-1.8, 5.5, 0), atChest: true, linger: 120 });
-          this.trail(m, element, glow, 8);
-          this.addFx({ kind: 'ring', at: target, color: glow, t0: W.hit, dur: 700 });
-          this.addFx({ kind: 'flash', t0: W.hit, dur: 120 });
-          if (!REDUCED()) this.shakeAt = W.hit;
+          // one meteor — or a meteor shower over every foe on an Ultimate
+          const falls = big ? foes().flatMap((x, i) => [[x.u.uid, i * 140], [x.u.uid, i * 140 + 260]]) : [[target, 0]];
+          falls.forEach(([uid, delay], i) => {
+            const m = this.drop(flare, uid, W.hit - 460 + delay, 460, { color: glow, additive: true, size: big ? 1.5 : 1.8, from: V3(-1.8 + (i % 2) * 0.8, 5.5, 0), atChest: true, linger: 120 });
+            this.trail(m, element, glow, big ? 5 : 8);
+            ring(uid, W.hit + delay, 700); sfx('rumble', W.hit + delay - performance.now());
+          });
+          this.addFx({ kind: 'flash', t0: W.hit, dur: 120 }); shake(W.hit);
+          this.meteorShot(target, W.hit - 520, 520 + (big ? 600 : 200));
           break;
         }
-        case 'geyser':
+        case 'geyser': {
           W.noElementProj = true;
-          this.addFx({ kind: 'pillar', at: target, color: glow, t0: W.hit - 120, dur: 760 });
-          this.motes(element, glow, () => T.home.clone().add(V3(0, 0.3, 0)), W.hit - 120, 760, 10, 0.26, 'rise');
+          // a geyser under the target; an Ultimate erupts three around it
+          const spots = big ? [V3(0, 0, 0), V3(-0.9, 0, 0.4), V3(0.9, 0, -0.4)] : [V3(0, 0, 0)];
+          spots.forEach((o, i) => {
+            this.addFx({ kind: 'pillar', at: target, color: glow, t0: W.hit - 120 + i * 120, dur: 760, offset: o });
+            this.motes(element, glow, () => T.home.clone().add(o).add(V3(0, 0.3, 0)), W.hit - 120 + i * 120, 760, big ? 6 : 10, 0.26, 'rise');
+          });
           break;
+        }
         case 'vines': {
           W.noElementProj = true;
-          const vine = AS.projectile('vine');
-          for (let j = 0; j < 4; j++) {
-            const ang = j * Math.PI / 2 + 0.4, at = V3(Math.cos(ang) * 0.45, 0, Math.sin(ang) * 0.45);
-            this.sprite({ canvas: vine, color: glow, t0: W.hit - 220 + j * 40, dur: 1000, size: 1, step: (f, k) => {
+          const vine = AS.projectile('vine'), n = big ? 8 : 4;
+          for (let j = 0; j < n; j++) {
+            const ang = j * Math.PI * 2 / n + 0.4, at = V3(Math.cos(ang) * (big ? 0.6 : 0.45), 0, Math.sin(ang) * (big ? 0.6 : 0.45));
+            this.sprite({ canvas: vine, color: glow, t0: W.hit - 220 + j * 40, dur: big ? 1500 : 1000, size: 1, step: (f, k) => {
               const x = this.U(target); if (!x) return;
               if (!f.pivot) { f.pivot = true; f.mesh.center.set(0.5, 0); }
               const g = k < 0.3 ? k / 0.3 : k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2;
-              f.mesh.position.copy(x.home).add(at); f.mesh.scale.set(0.7, 1.5 * g, 1); f.mesh.material.opacity = Math.min(1, g * 2);
+              f.mesh.position.copy(x.home).add(at); f.mesh.scale.set(0.7, (big ? 1.9 : 1.5) * g, 1); f.mesh.material.opacity = Math.min(1, g * 2);
             } });
           }
           break;
         }
         case 'triple':
-          W.volley = 3;
+          W.volley = big ? 5 : 3;
           break;
         case 'lift':
           W.noElementProj = true; W.reaction = 'levitate';
+          // an Ultimate slams the target down hard enough to crack the ground
+          if (big && landed) { const land = W.hit + 1300 * 0.84; ring(target, land, 700); shake(land); this.quakeRing(target, land); sfx('rumble', land - performance.now()); }
+          break;
+        case 'beam':
+          // a column of light (or life) from above; on an Ultimate, onto every foe
+          W.noElementProj = true;
+          (big ? foes() : [T]).forEach((x, i) => {
+            this.addFx({ kind: 'pillar', at: x.u.uid, color: glow, t0: W.hit - 260 + i * 120, dur: 640 });
+            this.addFx({ kind: 'flare', canvas: flare, at: x.u.uid, to: x.u.uid, anchor: 'body', color: glow, t0: W.hit - 60 + i * 120, dur: 320, size: 1.4 });
+          });
           break;
       }
+    }
+    /** A ring of rocks bursting up around `uid` (a slam landing). */
+    quakeRing(uid, t0) {
+      const stone = root.AVAttackStyle.projectile('stone'), x = this.U(uid); if (!x) return;
+      for (let j = 0; j < 8; j++) {
+        const ang = j * Math.PI / 4, at = x.home.clone().add(V3(Math.cos(ang) * 0.8, 0, Math.sin(ang) * 0.8));
+        this.sprite({ canvas: stone, color: '#c9a27a', t0: t0 + j * 20, dur: 420, size: 0.6, step: (f, k) => {
+          f.mesh.position.copy(at).add(V3(0, 0.1 + 0.45 * Math.sin(Math.PI * k), 0)); f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.opacity = 1 - Math.max(0, (k - 0.7) / 0.3);
+        } });
+      }
+    }
+    /** Quick-draw camera: close on the stance, hold still as the blade passes (freeze-frame), slow pan to the strike. */
+    iaiShot(actor, target, start, dur, hit) {
+      const A = this.chest(actor), Bc = this.chest(target), d = Bc.clone().sub(A).setY(0).normalize(), p = V3(-d.z, 0, d.x);
+      if (p.z < 0) p.negate();
+      const total = hit - start + 700, pass = dur * 0.3, held = hit - start;
+      this.play({ name: 'iai', dur: total, fn: (_, t) => {
+        const mid = A.clone().lerp(Bc, 0.5);
+        if (t < pass) return { pos: A.clone().addScaledVector(p, 2.6).add(V3(0, 0.6, 0)), look: A, fov: 30 };
+        if (t < held) return { pos: mid.clone().addScaledVector(p, 3.4).add(V3(0, 0.8, 0)), look: mid, fov: 34 };
+        const k = clamp((t - held) / 700, 0, 1), ang = k * 0.6;
+        const around = p.clone().applyAxisAngle(V3(0, 1, 0), ang);
+        return { pos: Bc.clone().addScaledVector(around, 3.6).add(V3(0, 1 + k * 0.4, 0)), look: Bc, fov: 36 };
+      } }, start);
+      this.nextCameraHit = hit + 5000;
+    }
+    /** Meteor camera: tilt up to the sky where it appears, follow it down onto the target. */
+    meteorShot(target, from, dur) {
+      const Bc = this.chest(target), side = this.camera.position.clone().sub(Bc).setY(0).normalize();
+      this.play({ name: 'meteor', dur, fn: k => {
+        const fall = clamp(k * dur / 460, 0, 1);
+        return { pos: Bc.clone().addScaledVector(side, 6.5).add(V3(0, 1.4, 0)), look: Bc.clone().add(V3(-1.8 * (1 - fall), 5.5 * (1 - fall), 0)), fov: 46 };
+      } }, from);
+      this.nextCameraHit = from + dur + 5000;
     }
 
     /** Class personalities (js/attack_styles.js CLASS_FLAVOR). */
@@ -1079,6 +1293,8 @@
         case 'FIGHTER':
           // the last blow of a three-hit Ultimate is an uppercut that launches the target
           if (W.melee && type === 'ultimate' && !st.combo) W.reaction = 'launch';
+          // a shield-carrying Fighter leads a physical Special with a shield bash
+          if (st.bash) { W.reaction = 'slide'; this.raiseShield(actor, target, start, W.hit - start + 200); sfx('clang', W.hit - performance.now()); }
           break;
         case 'SWORDSMAN':
           // a gleam runs along the blade before the strike
@@ -1096,7 +1312,7 @@
           break;
         case 'TANK':
           // shield bash: the target is shoved back; an Ultimate ends in a shockwave
-          if (st.bash) { W.reaction = 'slide'; this.addFx({ kind: 'ring', at: target, color: '#d8e4ff', t0: W.hit, dur: 420 }); }
+          if (st.bash) { W.reaction = 'slide'; this.addFx({ kind: 'ring', at: target, color: '#d8e4ff', t0: W.hit, dur: 420 }); this.raiseShield(actor, target, start, W.hit - start + 200); sfx('clang', W.hit - performance.now()); }
           if (type === 'ultimate' && W.melee) {
             this.addFx({ kind: 'ring', at: target, color: glow, t0: W.hit + 40, dur: 800 });
             this.addFx({ kind: 'ring', at: actor, color: glow, t0: W.hit + 120, dur: 900 });
@@ -1142,6 +1358,7 @@
           // a roar and a tremor before the attack
           this.addFx({ kind: 'ring', at: actor, color: '#ff7a4a', t0: start - 260, dur: 520 });
           this.pops.push({ uid: actor, text: 'ROAR!', color: '#ff9a6a', big: false, n: 0, t0: start - 280, dur: 700 });
+          sfx('roar', start - 280 - performance.now());
           if (!REDUCED()) this.shakeAt = start - 220;
           break;
         case 'TACTICIAN':
@@ -1198,8 +1415,17 @@
         const over = f.kind === 'prop' || f.kind === 'flare' || f.kind === 'imbue' || f.over;
         const additive = f.kind === 'flare' || f.kind === 'imbue' || f.additive;
         // DoubleSide: a prop facing left is mirrored with a negative scale, which would otherwise be culled
-        f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map || lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
+        // custom effect sprites are recycled from a pool instead of allocated per particle
+        const pooled = f.kind === 'custom' && this.spritePool.pop();
+        if (pooled) {
+          const mat = pooled.material, blend = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+          if (mat.blending !== blend || mat.depthTest !== !over) { mat.blending = blend; mat.depthTest = !over; mat.needsUpdate = true; }
+          mat.map = f.map || lpcTex(f.canvas); mat.opacity = 0; mat.rotation = 0; mat.color.set(0xffffff);
+          pooled.center.set(0.5, 0.5); pooled.scale.set(1, 1, 1); pooled.renderOrder = 0; pooled.position.set(0, -50, 0);
+          f.mesh = pooled;
+        } else f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map || lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
           side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+        f.pooled = f.kind === 'custom';
         if (f.kind === 'flare' || f.kind === 'imbue' || (f.kind === 'custom' && f.color)) f.mesh.material.color.set(col(f.color));
         // a weapon carrying an element glows with it
         else if (f.tint) f.mesh.material.color.set(new THREE.Color(1, 1, 1).lerp(new THREE.Color(col(f.tint)), 0.45));
@@ -1252,7 +1478,11 @@
       // effects
       this.fx = this.fx.filter(f => {
         const alive = now < f.t0 + f.dur;
-        if (!alive && f.mesh) { this.scene.remove(f.mesh); f.mesh.material.dispose(); if (f.tex) f.tex.dispose(); if (f.kind === 'pillar' || f.disposeGeo) f.mesh.geometry.dispose(); }
+        if (!alive && f.mesh) {
+          this.scene.remove(f.mesh);
+          if (f.pooled && this.spritePool.length < 240) this.spritePool.push(f.mesh);
+          else { f.mesh.material.dispose(); if (f.tex) f.tex.dispose(); if (f.kind === 'pillar' || f.disposeGeo) f.mesh.geometry.dispose(); }
+        }
         return alive;
       });
       for (const f of this.fx) this.updateFx(f, now);
@@ -1307,7 +1537,18 @@
         else if (m.kind === 'guard') { const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party'); off = foe.clone().sub(x.home).setY(0).normalize().multiplyScalar(-0.16 * Math.sin(Math.PI * k)); lift = 0.12 * Math.sin(Math.PI * k); }
         else if (m.kind === 'resist') { off = V3(0, 0, 0.12 * Math.sin(Math.PI * k)); flash = k < 0.2; }
         else if (m.kind === 'shake') off = V3((Math.random() - 0.5) * 0.15, 0, (Math.random() - 0.5) * 0.15);
-        else if (m.kind === 'ko') { alpha = 1 - k; lift = -k * 0.3; flash = k < 0.2; }
+        else if (m.kind === 'ko') {
+          const ko = m.ko;
+          if (ko === 'shatter') { tint = '#8fd8ff'; still = true; alpha = k < 0.28 ? 1 : 0; flash = k > 0.2 && k < 0.28; }
+          else if (ko === 'ash') { const c = Math.max(0.06, 1 - k * 1.7); tint = new THREE.Color(c, c * 0.62, c * 0.5); still = true; alpha = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5; if (k > 0.5) squash = [1 + (k - 0.5) * 0.4, 1 - (k - 0.5) * 1.2]; }
+          else if (ko === 'dissolve') { tint = '#7bd148'; still = true; squash = [1 + k * 0.9, Math.max(0.05, 1 - k)]; alpha = k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2; }
+          else if (ko === 'fry') { flash = k < 0.5 && Math.floor(now / 60) % 2 === 0 && !REDUCED(); if (k < 0.5) off = V3((Math.random() - 0.5) * 0.1, 0, (Math.random() - 0.5) * 0.1); alpha = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5; lift = -Math.max(0, k - 0.5) * 0.5; }
+          else if (ko === 'ascend') { tint = '#fff6c8'; lift = k * 2.2; alpha = 1 - k; flash = k < 0.25; }
+          else if (ko === 'smoke') { tint = '#2a2238'; still = true; alpha = 1 - k; }
+          else if (ko === 'crush') { const c = Math.min(1, k * 4); squash = [1 + 0.7 * c, Math.max(0.1, 1 - 0.9 * c)]; alpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4; }
+          else if (ko === 'blown') { const away = x.home.clone().sub(this.teamCenter(u.side === 'party' ? 'enemy' : 'party')).setY(0).normalize(); off = away.multiplyScalar(k * 4); spin = k * Math.PI * 3; lift = x.size * 0.45 + k * 1.2; alpha = 1 - k; }
+          else { alpha = 1 - k; lift = -k * 0.3; flash = k < 0.2; }
+        }
       }
       this.syncStatus(x, now, dead);
       const bob = dead || still ? 0 : Math.sin(t / 380 + u.uid.length) * 0.03;
@@ -1428,12 +1669,13 @@
         const s = f.size * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, k)));
         m.scale.set(s, s, 1); m.material.rotation = k * 2.5; m.material.opacity = Math.sin(Math.PI * Math.min(1, k));
       } else if (f.kind === 'proj' && f.weapon) {
-        const W = f.weapon, a = this.handPos(f.from, f.to, f.anchor || 'hand'), b = this.chest(f.to);
+        const W = f.weapon, a = this.handPos(f.from, f.to, f.anchor || 'hand'); let b = this.chest(f.to);
+        if (f.miss) { const d0 = b.clone().sub(a).setY(0).normalize(); b = b.add(d0.multiplyScalar(2.4)); if (!W.returns) b.y = 0.12; }
         // out on the first half when it comes back, otherwise straight through
         const path = W.returns ? (k < 0.5 ? k * 2 : (1 - k) * 2) : k;
         m.position.copy(a.clone().lerp(b, path)).add(V3(0, Math.sin(Math.PI * path) * 1.2 * W.arc, 0));
         // a dagger fan spreads sideways; a wind boomerang loops a figure eight on its way
-        const lateral = (f.spread || 0) * Math.sin(Math.PI * path) + (f.figure8 ? Math.sin(Math.PI * 2 * path) * 1.1 : 0);
+        const lateral = (f.spread || 0) * Math.sin(Math.PI * path) + (f.figure8 ? Math.sin(Math.PI * 2 * path) * 1.1 * (f.mirror ? -1 : 1) : 0);
         if (lateral) { const d = b.clone().sub(a).setY(0).normalize(); m.position.add(V3(-d.z * lateral, 0, d.x * lateral)); }
         const sa = this.handPos(f.from, f.to, f.anchor || 'hand').project(this.camera), sb = this.chest(f.to).project(this.camera);
         const along = Math.atan2(sb.y - sa.y, sb.x - sa.x) + (W.returns && k >= 0.5 ? Math.PI : 0);
@@ -1456,7 +1698,7 @@
       } else if (f.kind === 'ring') {
         const x = this.U(f.at); m.position.copy(x.home).setY(0.06); m.scale.setScalar(0.8 + k * 3.5); m.material.opacity = 0.9 * (1 - k);
       } else if (f.kind === 'pillar') {
-        const x = this.U(f.at); m.position.copy(x.home).setY(3.5); m.material.opacity = 0.4 * Math.sin(Math.PI * k); m.scale.set(1 + k * 0.3, 1, 1 + k * 0.3);
+        const x = this.U(f.at); m.position.copy(x.home).setY(3.5); if (f.offset) m.position.add(f.offset); m.material.opacity = 0.4 * Math.sin(Math.PI * k); m.scale.set(1 + k * 0.3, 1, 1 + k * 0.3);
       }
     }
     updateSheet(f, now) {

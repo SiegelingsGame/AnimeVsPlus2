@@ -237,6 +237,17 @@
     debuff: t => { tone(A.sfxBus, 'square', 523, t, 0.07, 0.06); tone(A.sfxBus, 'square', 349, t + 0.07, 0.12, 0.06); },
     summon: t => { for (let i = 0; i < 8; i++) tone(A.sfxBus, 'sine', mtof(79 + (i % 4) * 3), t + i * 0.035, 0.08, 0.06); },
     ko: t => tone(A.sfxBus, 'square', 440, t, 0.5, 0.1, { slide: 55 }),
+    // signature attacks (js/attack_styles.js / js/battle3d.js)
+    thunder: t => { noise(A.sfxBus, t, 0.08, 0.5, { type: 'highpass', freq: 3000 }); noise(A.sfxBus, t + 0.03, 0.9, 0.5, { type: 'lowpass', freq: 900, sweep: 120 }); tone(A.sfxBus, 'sawtooth', 70, t, 0.6, 0.12, { slide: 40 }); },
+    shatter: t => { for (let i = 0; i < 5; i++) tone(A.sfxBus, 'triangle', 2200 + i * 430, t + i * 0.025, 0.12, 0.05, { slide: 1500 + i * 200 }); noise(A.sfxBus, t, 0.25, 0.3, { type: 'highpass', freq: 5000 }); },
+    zip: t => { tone(A.sfxBus, 'sine', 300, t, 0.12, 0.1, { slide: 2400 }); noise(A.sfxBus, t, 0.1, 0.12, { type: 'bandpass', freq: 3000, sweep: 8000, q: 3 }); },
+    whoosh: t => noise(A.sfxBus, t, 0.32, 0.22, { type: 'bandpass', freq: 400, sweep: 2600, q: 0.9 }),
+    roar: t => { tone(A.sfxBus, 'sawtooth', 110, t, 0.7, 0.16, { slide: 70, vib: true }); tone(A.sfxBus, 'square', 82, t, 0.7, 0.1, { slide: 55 }); noise(A.sfxBus, t, 0.7, 0.3, { type: 'lowpass', freq: 700, sweep: 300 }); },
+    clang: t => { tone(A.sfxBus, 'square', 1250, t, 0.18, 0.08, { slide: 1180 }); tone(A.sfxBus, 'triangle', 1870, t, 0.25, 0.07); noise(A.sfxBus, t, 0.06, 0.3, { type: 'highpass', freq: 5000 }); },
+    thud: t => { tone(A.sfxBus, 'triangle', 160, t, 0.09, 0.22, { slide: 70 }); noise(A.sfxBus, t, 0.05, 0.12, { freq: 800 }); },
+    sizzle: t => noise(A.sfxBus, t, 0.8, 0.18, { type: 'highpass', freq: 4500, sweep: 2500 }),
+    dissolve: t => { for (let i = 0; i < 4; i++) tone(A.sfxBus, 'sine', 500 - i * 70, t + i * 0.12, 0.1, 0.08, { slide: 260 - i * 30 }); },
+    rumble: t => { noise(A.sfxBus, t, 0.7, 0.45, { type: 'lowpass', freq: 220, sweep: 90 }); tone(A.sfxBus, 'sine', 55, t, 0.6, 0.25, { slide: 38 }); },
     // jingles
     victory: t => { const m = [67, 67, 67, 72, 0, 71, 72, 76]; const d = [0.1, 0.1, 0.1, 0.35, 0.1, 0.15, 0.15, 0.6]; let x = t; m.forEach((n, i) => { if (n) { tone(A.sfxBus, 'square', mtof(n), x, d[i] * 0.95, 0.09); tone(A.sfxBus, 'triangle', mtof(n - 12), x, d[i] * 0.95, 0.15); } x += d[i]; }); },
     defeat: t => [64, 63, 62, 61].forEach((n, i) => tone(A.sfxBus, 'triangle', mtof(n - 12), t + i * 0.32, i === 3 ? 0.9 : 0.3, 0.2, { vib: i === 3 })),

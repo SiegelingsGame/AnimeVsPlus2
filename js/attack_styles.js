@@ -27,8 +27,10 @@
  * lightning quick-draw, a bow's fire volley, a staff's meteor); basics always follow the general rules above.
  * Each class adds its PERSONALITY on top (CLASS_FLAVOR): Fighter combos, Swordsman gleam, Assassin backstab,
  * Mage rune circle, Healer sky beams, Summoner familiar, Monstrosity roar, Tactician target mark, ...
- * A fighter's own preferences (Character Studio) can change the imbue/cast choice, pick the Ultimate finisher
- * and recolour the weapon aura.
+ * A fighter's own preferences (Character Studio / party menu) can change the imbue/cast choice, pick the Ultimate
+ * finisher and recolour the weapon aura. Fighters drawn without an LPC weapon (most enemies) still imbue their
+ * strikes and cast through their hands, and on Ultimates — and on Specials for bosses — play an element
+ * signature (ELEMENT_COMBOS). Ultimates of every combo play a bigger version (battle3d).
  *
  *   const st = AVAttackStyle.of(spriteKey, element, type, cls, prefs);   // prefs = { fight, finisher, aura }
  *   st.melee       true = the body goes to the target (battle3d 'dash'); false = it stays and sends something
@@ -106,6 +108,31 @@
     // bare-handed psychics lift the target into the air and slam it down
     'hands+PSYCHIC': { combo: 'lift', melee: false, clip: 'cast', move: 'hover', release: 0.45, pace: 1.15, sfx: 'cast', catalyst: { at: 'hand' }, force: true }
   };
+  // Signatures for fighters with no LPC weapon (enemies, Pokémon, atlas heroes): Ultimates, and boss Specials.
+  const ELEMENT_COMBOS = {
+    FIRE: { combo: 'meteor', melee: false, clip: 'cast', move: 'hover', release: 0.5, pace: 1.2, sfx: 'cast', catalyst: { at: 'hand' } },
+    DRACONIC: { combo: 'meteor', melee: false, clip: 'cast', move: 'hover', release: 0.5, pace: 1.2, sfx: 'cast', catalyst: { at: 'hand' } },
+    ELECTRIC: { combo: 'thunder', melee: true, clip: 'attack', move: 'leap', imbue: true, pace: 1.1 },
+    EARTH: { combo: 'quake', melee: false, clip: 'attack', move: 'leap', release: 0.6, pace: 1.15, sfx: 'swing' },
+    GRAVITY: { combo: 'quake', melee: false, clip: 'attack', move: 'leap', release: 0.6, pace: 1.15, sfx: 'swing' },
+    WATER: { combo: 'geyser', melee: false, clip: 'cast', move: 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'hand' } },
+    NATURE: { combo: 'vines', melee: false, clip: 'cast', move: 'channel', release: 0.5, pace: 1.15, sfx: 'cast', catalyst: { at: 'hand' } },
+    WIND: { combo: 'crescent', melee: false, clip: 'attack', move: 'step', release: 0.5, pace: 1, sfx: 'swing' },
+    ICE: { combo: 'shatter', melee: false, clip: 'cast', move: 'channel', release: 0.55, pace: 1.05, sfx: 'cast', catalyst: { at: 'hand' } },
+    PSYCHIC: { combo: 'lift', melee: false, clip: 'cast', move: 'hover', release: 0.45, pace: 1.15, sfx: 'cast', catalyst: { at: 'hand' } },
+    DARK: { combo: 'shadow', melee: true, clip: 'attack', move: 'shadowstep', imbue: true, pace: 1.1 },
+    DEATH: { combo: 'reap', melee: true, clip: 'attack', move: 'whirl', imbue: true, pace: 1.2 },
+    BLEED: { combo: 'reap', melee: true, clip: 'attack', move: 'whirl', imbue: true, pace: 1.2 },
+    LIGHT: { combo: 'beam', melee: false, clip: 'cast', move: 'hover', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'hand' } },
+    LIFE: { combo: 'beam', melee: false, clip: 'cast', move: 'hover', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'hand' } },
+    POISON: { combo: 'triple', melee: false, clip: 'cast', move: 'step', release: 0.4, pace: 1, sfx: 'cast', catalyst: { at: 'hand' } },
+    ROT: { combo: 'triple', melee: false, clip: 'cast', move: 'step', release: 0.4, pace: 1, sfx: 'cast', catalyst: { at: 'hand' } },
+    SLEEP: { combo: 'triple', melee: false, clip: 'cast', move: 'step', release: 0.4, pace: 1, sfx: 'cast', catalyst: { at: 'hand' } },
+    ENERGY: { combo: 'triple', melee: false, clip: 'cast', move: 'step', release: 0.4, pace: 1, sfx: 'cast', catalyst: { at: 'hand' } },
+    RECKLESS: { melee: true, clip: 'attack', move: 'leapspin', pace: 1.15 },
+    PHYSICAL: { melee: true, clip: 'attack', move: 'leapspin', pace: 1.15 },
+    SWORD: { combo: 'iai', melee: true, clip: 'attack', move: 'iai', imbue: true, pace: 1.1 }
+  };
   const MAGIC = ['FIRE', 'ICE', 'WATER', 'EARTH', 'ELECTRIC', 'WIND', 'PSYCHIC', 'DEATH', 'LIFE', 'LIGHT', 'DARK', 'ROT', 'POISON', 'NATURE', 'SLEEP', 'GRAVITY', 'ENERGY'];
 
   /*
@@ -182,6 +209,12 @@
     return { id, name, variant: variant || null };
   }
 
+  /** The shield in the sprite's off hand ('round' | 'heater' | 'scutum'), or null. */
+  function shieldOf(key) {
+    const id = sheetIdOf(key);
+    return (id && root.AVLpcShield && root.AVLpcShield[id]) || null;
+  }
+
   /** The descriptor for a known weapon (`name` in `family`) attacking with `el` as class `cls`. */
   function decide(family, name, el, cls, fight) {
     const ranged = RANGED_FAMILIES.includes(family), caster = family === 'staff';
@@ -237,15 +270,21 @@
       const melee = isMelee(element) || element === 'TIME';
       base = element === 'GUN' ? Object.assign({}, GUN, { clip: 'cast' })
         : { melee, clip: melee ? 'attack' : 'cast', move: element === 'TIME' ? 'warp' : null, timeStop: element === 'TIME', force: element === 'TIME',
-          sfx: melee ? 'swing' : element === 'RANGED' ? 'arrow' : 'cast' };
+          sfx: melee ? 'swing' : element === 'RANGED' ? 'arrow' : 'cast',
+          // no weapon to read, but the element still burns on their strikes or gathers in their hands
+          imbue: melee && MAGIC.includes(element), catalyst: !melee && MAGIC.includes(element) ? { at: 'hand' } : null };
+      const sig = ELEMENT_COMBOS[element];
+      if (sig && (type === 'ultimate' || (type === 'special' && prefs.boss))) base = Object.assign({ projectile: null, catalyst: null, imbue: false, carry: false, hits: 0, prop: null, force: true }, sig);
     } else base = decide(FAMILY[held.name] || 'hands', held.name, element, cls, prefs.fight);
     // signature combos on Specials and Ultimates (basics keep the general rules)
     if (held && type !== 'basic') {
       const fam = FAMILY[held.name] || 'hands';
       const combo = COMBOS[held.name + '+' + element] || COMBOS[fam + '+' + element] || (MAGIC.includes(element) && COMBOS[held.name + '+*']);
       if (combo) {
-        base = Object.assign({}, base, combo);
+        base = Object.assign({ projectile: null, catalyst: null, imbue: false, carry: false, hits: 0, prop: null }, combo);
         if (typeof combo.projectile === 'string') base.projectile = P[combo.projectile];
+        // the Ultimate version of a flurry keeps going
+        if (combo.hits && type === 'ultimate') base.hits = combo.hits + 3;
       }
     }
     // class personality tweaks to the descriptor itself (the rest is choreography in battle3d)
@@ -253,6 +292,8 @@
     if (held && cls === 'MONSTROSITY' && base.melee && !base.combo && PHYSICAL.includes(element)) base = Object.assign({}, base, { hits: 3 });
     if (held && cls === 'FIGHTER' && base.melee && !base.combo && !base.hits) base = Object.assign({}, base, { hits: type === 'ultimate' ? 3 : type === 'special' ? 2 : 1 });
     if (held && cls === 'TANK' && base.melee && !base.force && element === 'PHYSICAL') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true });
+    // a Fighter carrying a shield leads a physical Special with a shield bash
+    if (held && cls === 'FIGHTER' && shieldOf(key) && base.melee && !base.combo && element === 'PHYSICAL' && type === 'special') base = Object.assign({}, base, { clip: 'move', move: 'charge', bash: true, hits: 1 });
     if (held && cls === 'RANGER' && type === 'special' && base.projectile) base = Object.assign({}, base, { pace: (base.pace || 1) * 1.3, release: Math.min(0.75, (base.release || 0.5) + 0.08) });
     // the fighter's chosen Ultimate finisher replaces the approach of a melee Ultimate
     if (held && type === 'ultimate' && base.melee && !base.combo && prefs.finisher && prefs.finisher !== 'auto') {
@@ -278,6 +319,7 @@
       combo: base.combo || null,
       hits: base.hits || 1,
       bash: !!base.bash,
+      shield: shieldOf(key),
       flavor: cls && CLASS_FLAVOR[cls] ? cls : null,
       aura: prefs.aura || null,
       sfx: base.sfx || (melee ? 'swing' : 'cast')
@@ -399,6 +441,18 @@
       case 'm_leaf': px(g, 12, 15, 8, 3, '#ffffff'); px(g, 14, 13, 4, 7, '#ffffff'); break;
       case 'm_sparkle': px(g, 15, 10, 2, 12, '#ffffff'); px(g, 10, 15, 12, 2, '#ffffff'); px(g, 14, 14, 4, 4, '#ffffff'); break;
       case 'shard': px(g, 10, 14, 14, 3, '#e8fbff'); px(g, 22, 13, 4, 5, '#ffffff'); px(g, 10, 15, 6, 1, '#9fdcff'); break;
+      case 'shield_round':
+        g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(16, 16, 13, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#8a5a2e'; g.beginPath(); g.arc(16, 16, 11, 0, Math.PI * 2); g.fill();
+        for (let y = 7; y < 26; y += 4) px(g, 6, y, 20, 1, '#6e4624');
+        g.fillStyle = '#aeb6c2'; g.beginPath(); g.arc(16, 16, 4, 0, Math.PI * 2); g.fill(); px(g, 14, 14, 2, 2, '#eef3fa'); break;
+      case 'shield_heater':
+        g.fillStyle = '#7d8796'; g.beginPath(); g.moveTo(5, 4); g.lineTo(27, 4); g.lineTo(27, 15); g.quadraticCurveTo(27, 25, 16, 30); g.quadraticCurveTo(5, 25, 5, 15); g.closePath(); g.fill();
+        g.fillStyle = '#3a5aa8'; g.beginPath(); g.moveTo(7, 6); g.lineTo(25, 6); g.lineTo(25, 15); g.quadraticCurveTo(25, 23, 16, 28); g.quadraticCurveTo(7, 23, 7, 15); g.closePath(); g.fill();
+        px(g, 15, 7, 2, 19, '#e8eef8'); px(g, 9, 12, 14, 2, '#e8eef8'); break;
+      case 'shield_scutum':
+        px(g, 7, 2, 18, 28, '#8a7a5a'); px(g, 8, 3, 16, 26, '#a8281c'); px(g, 8, 3, 16, 2, '#d8b84a'); px(g, 8, 27, 16, 2, '#d8b84a');
+        g.fillStyle = '#c9a227'; g.beginPath(); g.arc(16, 16, 3, 0, Math.PI * 2); g.fill(); px(g, 15, 5, 2, 8, '#d8b84a'); px(g, 15, 20, 2, 7, '#d8b84a'); break;
       case 'flare': {
         // soft white star; renderers tint it with the element colour
         const grd = g.createRadialGradient(16, 16, 0, 16, 16, 15);
@@ -422,5 +476,5 @@
     return c;
   }
 
-  root.AVAttackStyle = { of, heldOf, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, CLASS_FLAVOR };
+  root.AVAttackStyle = { of, heldOf, shieldOf, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, ELEMENT_COMBOS, CLASS_FLAVOR };
 })(typeof window !== 'undefined' ? window : globalThis);
