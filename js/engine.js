@@ -119,6 +119,7 @@
   function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
     const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null } };
     if (card) applyCardTemplate(ch, card);
+    else ch.affinity = newAffinity(); // created characters earn their affinities in play
     learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe), true);
     ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
     for (let l = 2; l <= level; l++) levelUp(ch, true);
@@ -315,6 +316,57 @@
   }
 
   // =====================================================================
+  //  Earned affinities (created characters). Thresholds and prices in D.AFFINITY.
+  // =====================================================================
+  function newAffinity() {
+    return { weak: [], resist: [], immune: [], repel: [], absorb: [], resisted: {}, blocked: {}, removed: 0, choose: [] };
+  }
+  /** After a battle: add new weaknesses and progress resistances toward immunity, immunities toward Repel/Absorb.
+   *  Returns events: {kind: 'weak'|'immune'|'choose'|'progress', el, n?, need?, toward?}. */
+  function recordAffinity(ch, u) {
+    const a = ch.affinity, A = D.AFFINITY, out = [];
+    if (!a || !u.grow) return out;
+    for (const el of u.grow.weak) if (!a.weak.includes(el)) { a.weak.push(el); out.push({ kind: 'weak', el }); }
+    for (const [el, n] of Object.entries(u.grow.resisted)) {
+      if (!a.resist.includes(el) || !n) continue;
+      const need = A.immunityDamage(ch.level);
+      a.resisted[el] = (a.resisted[el] || 0) + n;
+      if (a.resisted[el] >= need) { a.resist = a.resist.filter(e => e !== el); a.immune.push(el); delete a.resisted[el]; out.push({ kind: 'immune', el }); }
+      else out.push({ kind: 'progress', el, n: a.resisted[el], need, toward: 'immunity' });
+    }
+    for (const [el, n] of Object.entries(u.grow.blocked)) {
+      if (!a.immune.includes(el) || a.choose.includes(el) || !n) continue;
+      const need = A.finalDamage(ch.level);
+      a.blocked[el] = (a.blocked[el] || 0) + n;
+      if (a.blocked[el] >= need) { a.choose.push(el); delete a.blocked[el]; out.push({ kind: 'choose', el }); }
+      else out.push({ kind: 'progress', el, n: a.blocked[el], need, toward: 'Repel / Absorb' });
+    }
+    return out;
+  }
+  /** Gold to fix a weakness: 'remove' (back to neutral) or 'resist' (turn it into a resistance). Grows with each fix. */
+  function affinityCost(ch, action) {
+    const A = D.AFFINITY, removed = (ch.affinity && ch.affinity.removed) || 0;
+    const base = Math.round((A.removeBase + A.removePerLevel * ch.level) * (1 + A.removeGrowth * removed));
+    return action === 'resist' ? base * A.resistMult : base;
+  }
+  /** Train away a weakness. Returns the gold spent, or 0 if not allowed (the caller checks the purse). */
+  function trainAffinity(ch, el, action) {
+    const a = ch.affinity;
+    if (!a || !a.weak.includes(el) || !['remove', 'resist'].includes(action)) return 0;
+    const cost = affinityCost(ch, action);
+    a.weak = a.weak.filter(e => e !== el); a.removed++;
+    if (action === 'resist') a.resist.push(el);
+    return cost;
+  }
+  /** Final upgrade: a mastered immunity becomes Repel or Absorb. */
+  function chooseAffinity(ch, el, kind) {
+    const a = ch.affinity;
+    if (!a || !a.choose.includes(el) || !['repel', 'absorb'].includes(kind)) return false;
+    a.choose = a.choose.filter(e => e !== el); a.immune = a.immune.filter(e => e !== el); a[kind].push(el);
+    return true;
+  }
+
+  // =====================================================================
   //  Battle units
   // =====================================================================
   function makeUnit(src, side, opts = {}) {
@@ -323,7 +375,7 @@
     const maxHp = Math.round(s.maxHp * mult);
     const statMult = opts.statMult || 1;
     const u = {
-      uid: newId('u'), charId: src.id || null, side, name: src.name, cls: src.cls, element: src.element,
+      uid: newId('u'), charId: src.id || null, side, name: src.name, cls: src.cls, element: src.element, subclass: src.subclass ? src.subclass.name : null,
       level: src.level, tier: D.tierForLevel(src.level),
       maxHp, hp: maxHp, baseMaxHp: maxHp, hpMult: mult,
       atk: Math.round(s.atk * statMult), def: Math.round(s.def * statMult), spd: s.spd,
@@ -343,6 +395,11 @@
     if (src.aff) {
       const ok = l => (l || []).filter(e => ELEMENTS[e]);
       u.weak = ok(src.aff.w); u.resist = ok(src.aff.r); u.repel = ok(src.aff.rp); u.immune = ok(src.aff.im); u.absorb = ok(src.aff.ab);
+    }
+    if (src.affinity) {
+      const a = src.affinity;
+      u.weak = [...a.weak]; u.resist = [...a.resist]; u.immune = [...a.immune]; u.repel = [...a.repel]; u.absorb = [...a.absorb];
+      u.grow = { weak: [], resisted: {}, blocked: {} }; // what this battle adds; applied by recordAffinity afterwards
     }
     // Persistent HP between battles (open world). null/undefined = full health.
     if (src.hp != null) { u.hp = Math.max(0, Math.min(maxHp, Math.round(src.hp))); if (u.hp <= 0) u.dead = true; }
@@ -725,7 +782,10 @@
   // ---------------------------------------------------------------------
   //  Actions
   // ---------------------------------------------------------------------
+  /** Resolve and Blitz share a level lock (D.RESOLVE_UNLOCK). */
+  const focusMovesUnlocked = u => (u.level || 1) >= D.RESOLVE_UNLOCK;
   function canResolve(u) {
+    if (!focusMovesUnlocked(u)) return false;
     const T = trait(u);
     if (T && T.resolves > 1) return u.focusCount >= 1 && (u.tr.res || 0) < T.resolves && (!u.resolved || u.tr.res === 1);
     return u.focusCount >= 1 && !u.resolved;
@@ -742,8 +802,11 @@
       list.push({ action: slot, move: m, cost: free ? 0 : cost, enabled: u.stamina >= (free ? 0 : cost), target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
     }
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
-    list.push({ action: 'blitz', cost: u.stamina, enabled: u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ'), target: 'none' });
-    list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), target: 'none' });
+    // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
+    const levelOk = focusMovesUnlocked(u);
+    const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
+    list.push({ action: 'blitz', cost: u.stamina, enabled: blitzReady && (u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ')), requiresLevel: !levelOk, requiresFocus: levelOk && !blitzReady, target: 'none' });
+    list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), requiresLevel: !levelOk, target: 'none' });
     if (u.summon) {
       const requiresResolve = !summonUnlocked(u);
       list.push({ action: 'summon', cost: 0, enabled: !requiresResolve && u.summonUses > 0, requiresResolve, target: summonTarget(u.summon), free: true, summon: u.summon });
@@ -786,6 +849,8 @@
     const entry = actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return { ok: false, msg: 'That move is not available.' };
     if (entry.requiresResolve) return { ok: false, msg: 'Use Resolve to unlock your summon.' };
+    if (entry.requiresLevel) return { ok: false, msg: `${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.` };
+    if (entry.requiresFocus) return { ok: false, msg: 'Blitz unlocks after your first Focus this battle (Assassins can Blitz from the start).' };
     if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
     let target = targetUid ? byUid(B, targetUid) : null;
     if (entry.target === 'enemy' && (!target || target.dead || target.side === u.side)) target = foesOf(B, u)[0];
@@ -797,7 +862,13 @@
     if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target);
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
-    else if (action === 'blitz') blitz(B, u);
+    else if (action === 'blitz') {
+      // Speed blitz: spend all stamina, enter Focus at once (bigger ATK/DEF gains, no heal) and keep the turn.
+      blitz(B, u);
+      const turnUsed = focus(B, u);
+      checkEnd(B);
+      return { ok: true, keepTurn: !turnUsed && !B.over && !u.dead };
+    }
     else if (action === 'resolve') resolve(B, u);
     else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
     if (action !== 'block') u.blockDisabled = false;
@@ -858,7 +929,7 @@
     u.blitzBuff = u.stamina + (u.cls === 'ASSASSIN' ? u.spd : 0);
     u.stamina = 0; u.usedBlitz = true;
     if (u.cls === 'ASSASSIN') { u.sneak++; log(B, `🥷 ${u.name} gains a Sneak Attack [${u.sneak}].`); }
-    log(B, `💢 ${u.name} BLITZES! Next focus trades healing for +ATK/DEF and keeps the turn.`, 'blitz');
+    log(B, `💢 ${u.name} BLITZES, pouring ${fmt(u.blitzBuff)} stamina into a speed Focus!`, 'blitz');
     u.blitzCount++;
     hook(B, 'blitz', u);
   }
@@ -1003,7 +1074,7 @@
 
     // --- affinities ---
     let tag = '';
-    if (t.immune.includes(el)) { log(B, `🚫 ${t.name} is immune to ${el}!`, 'miss'); ev(B, t, 0, 'immune'); return; }
+    if (t.immune.includes(el)) { if (t.grow) t.grow.blocked[el] = (t.grow.blocked[el] || 0) + dmg; log(B, `🚫 ${t.name} is immune to ${el}!`, 'miss'); ev(B, t, 0, 'immune'); return; }
     if (t.absorb.includes(el)) {
       const h = heal(B, t, dmg);
       log(B, `🌀 ${t.name} absorbs ${u.name}'s ${ELEMENTS[el].emoji} ${m.name} and heals ${fmt(h)}!`, 'heal');
@@ -1016,7 +1087,7 @@
       return;
     }
     if (t.weak.includes(el) || t.tr.exposed) { dmg = Math.round(dmg * 1.6); tag = ` (${t.weak.includes(el) ? el.toLowerCase() : 'exposed'} weakness!)`; }
-    else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); }
+    else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); if (t.grow) t.grow.resisted[el] = (t.grow.resisted[el] || 0) + dmg; }
 
     // --- protections ---
     if (substituted(B, t, dmg)) return;
@@ -1050,6 +1121,11 @@
     const dealt = applyDamage(B, u, t, dmg, crit ? 'crit' : 'dmg');
     if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
     hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
+    // Earned affinities: a critical hit of an element you have no affinity with may leave you weak to it.
+    if (crit && t.grow && !t.dead && dealt > 0 && ELEMENTS[el] && ![t.weak, t.resist, t.immune, t.repel, t.absorb].some(l => l.includes(el)) && chance(D.AFFINITY.weakChance)) {
+      t.weak.push(el); t.grow.weak.push(el);
+      log(B, `⚠️ The critical hit leaves ${t.name} WEAK to ${ELEMENTS[el].emoji} ${el}!`, 'eff');
+    }
 
     // --- boss mechanics on damage dealt ---
     if (u.mechanics.includes('BLOODLUST') && u.hp < u.baseMaxHp * 0.75 && !u.dead) {
@@ -1461,6 +1537,9 @@
       if (popper) return choose(popper, target, 'popBarrier');
     }
 
+    // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus and act again this turn.
+    if (can('blitz') && u.stamina < COST.enhancer && !u.recover) return choose('blitz', null, 'blitz:lowStamina');
+
     // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
     //    With 20–29 stamina a basic leaves 10+, so you strike again instead of focusing alongside them.
     const foeSkips = foes.length && foes.every(losesNextTurn);
@@ -1505,7 +1584,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses,
+    xpToNext, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

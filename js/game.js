@@ -235,6 +235,8 @@
       }
       st.v = 7;
     }
+    // v8: created characters earn affinities (start neutral); card fighters keep their database ones.
+    if (st.v < 8) { for (const c of st.roster) if (!c.aff && !c.affinity) c.affinity = E.newAffinity(); st.v = 8; }
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -1011,9 +1013,40 @@
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
+      ${affinityLine(c)}
       <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
+  }
+  /** Affinity lists for a fighter: earned (created characters) or from the database card. */
+  function affinityOf(c) {
+    if (c.affinity) return c.affinity;
+    const x = c.aff || {};
+    return { weak: x.w || [], resist: x.r || [], immune: x.im || [], repel: x.rp || [], absorb: x.ab || [], choose: [], card: true };
+  }
+  const AFF_KINDS = [['weak', '⚠️', 'Weak'], ['resist', '🛡️', 'Resists'], ['immune', '🚫', 'Immune'], ['repel', '↩️', 'Repels'], ['absorb', '🌀', 'Absorbs']];
+  function affinityLine(c) {
+    const a = affinityOf(c);
+    const parts = AFF_KINDS.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, icon, label]) => `<span class="aff aff-${k}" title="${label}">${icon} ${a[k].filter(e => ELEMENTS[e]).map(e => ELEMENTS[e].emoji).join('')}</span>`);
+    return parts.length ? `<div class="affline small">${parts.join('')}</div>` : '';
+  }
+  function affinityPanel(c) {
+    const a = affinityOf(c), el = e => `${ELEMENTS[e].emoji} <b>${e}</b>`;
+    if (a.card) return `<div class="panel"><h3>🧬 Affinities</h3><p class="muted small">Card fighters keep the affinities from their card.</p>${affinityLine(c) || '<p class="muted small">None.</p>'}</div>`;
+    const A = D.AFFINITY, rm = E.affinityCost(c, 'remove'), rs = E.affinityCost(c, 'resist');
+    const bar = (n, need) => `<div class="xpbar aff-bar"><i style="width:${Math.min(100, 100 * (n || 0) / need)}%"></i></div><span class="small muted">${fmt(n || 0)} / ${fmt(need)}</span>`;
+    const rows = [
+      ...a.choose.map(e => `<div class="mv aff-row aff-choose">✨ ${el(e)} <span class="small muted">immunity mastered</span><span class="spacer"></span><button class="btn small primary" data-final="${e}|repel">↩️ Repel</button><button class="btn small primary" data-final="${e}|absorb">🌀 Absorb</button></div>`),
+      ...a.weak.map(e => `<div class="mv aff-row aff-weak">⚠️ ${el(e)} <span class="small muted">weak</span><span class="spacer"></span><button class="btn small" data-aff="${e}|remove" ${S.gold >= rm ? '' : 'disabled'}>Remove 🪙${fmt(rm)}</button><button class="btn small" data-aff="${e}|resist" ${S.gold >= rs ? '' : 'disabled'}>Resist 🪙${fmt(rs)}</button></div>`),
+      ...a.resist.map(e => `<div class="mv aff-row">🛡️ ${el(e)} <span class="small muted">resists · to immunity</span><span class="spacer"></span>${bar(a.resisted[e], A.immunityDamage(c.level))}</div>`),
+      ...a.immune.filter(e => !a.choose.includes(e)).map(e => `<div class="mv aff-row">🚫 ${el(e)} <span class="small muted">immune · to Repel/Absorb</span><span class="spacer"></span>${bar(a.blocked[e], A.finalDamage(c.level))}</div>`),
+      ...a.repel.map(e => `<div class="mv aff-row">↩️ ${el(e)} <span class="small muted">repels</span></div>`),
+      ...a.absorb.map(e => `<div class="mv aff-row">🌀 ${el(e)} <span class="small muted">absorbs</span></div>`),
+    ];
+    const pg = paged('dojo-aff', rows, fitRows(52, 170));
+    return `<div class="panel"><h3>🧬 Affinities · ${esc(c.name)}</h3>
+      <p class="muted small" style="margin-top:0">A critical hit can leave you <b>weak</b> to its element (${Math.round(A.weakChance * 100)}% chance). Pay to remove a weakness, or (×${A.resistMult}) turn it into a <b>resistance</b>. Each fix costs more. Resist enough damage to earn <b>immunity</b>; block enough while immune to choose <b>Repel</b> or <b>Absorb</b>.</p>
+      <div class="movelist">${pg.items.join('') || '<div class="muted small">No affinities yet.</div>'}</div>${pg.html}</div>`;
   }
   function slotTag(slot) {
     const color = D.SLOT_COLOR[slot] || 'var(--muted)';
@@ -1189,8 +1222,28 @@
     const ri = dojoRegion();
     const stock = dojoStock(ri);
     const locked = c.level < D.TRAIN_UNLOCK;
+    const dsub = subnav('dojo', [['arms', '🏯 Arms'], ['affinity', `🧬 Affinities${c.affinity && (c.affinity.weak.length || c.affinity.choose.length) ? ' ⚠️' : ''}`]], 'arms');
+    if (dsub.cur === 'affinity') {
+      t.innerHTML = `${rosterChips(c)}${dsub.html}${affinityPanel(c)}`;
+      on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
+      on('[data-aff]', 'click', b => {
+        const [el, action] = b.dataset.aff.split('|');
+        const cost = E.affinityCost(c, action);
+        if (S.gold < cost) return toast(`You need 🪙 ${fmt(cost)}.`);
+        if (!E.trainAffinity(c, el, action)) return;
+        S.gold -= cost; save();
+        toast(action === 'resist' ? `${esc(c.name)} trained ${ELEMENTS[el].emoji} ${el} into a <b>resistance</b>.` : `${esc(c.name)} is no longer weak to ${ELEMENTS[el].emoji} ${el}.`);
+        hub('dojo');
+      }, t);
+      on('[data-final]', 'click', b => {
+        const [el, kind] = b.dataset.final.split('|');
+        if (!E.chooseAffinity(c, el, kind)) return;
+        save(); toast(`${esc(c.name)} now <b>${kind === 'repel' ? 'repels' : 'absorbs'}</b> ${ELEMENTS[el].emoji} ${el}!`); hub('dojo');
+      }, t);
+      return;
+    }
     t.innerHTML = `
-      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)} <span class="muted small">Lv ${x.level}</span></button>`).join('')}</div>
+      ${rosterChips(c)}${dsub.html}
       <div class="panel">
         <h3>🏯 Arms</h3>
         ${locked ? `<p class="muted">Unlocks at Lv ${D.TRAIN_UNLOCK}.</p>` : ''}
@@ -1869,8 +1922,8 @@
         <li>Every fighter has <b>100 stamina (ST)</b>. Moves cost <b>10</b> (Basic), <b>30</b> (Special) and <b>80</b> (Ultimate). The <b>Enhancer</b> costs <b>20</b>.</li>
         <li><b>🛡️ Block</b> (20 ST): doubles your DEF until your next turn (Tanks triple it).</li>
         <li><b>🌀 Focus</b>: when your ST drops below ${D.FOCUS_THRESHOLD} you automatically focus on your turn. You recover to ${D.FOCUS_RECOVERY} ST, heal and gain ATK/DEF, but lose the turn.</li>
-        <li><b>💢 Blitz</b>: at ${D.BLITZ_MAX} ST or less, spend all ST to enter focus early. You give up the heal, gain extra ATK/DEF from (ST + Speed + Tier) and <b>keep your turn</b> when you focus.</li>
-        <li><b>⚡ Resolve</b>: once per battle, after focusing at least once. Heal, +ATK, −DEF and +${D.RESOLVE_STAMINA} ST (can go past 100).</li>
+        <li><b>💢 Blitz</b> (speed blitz): unlocks at Lv ${D.RESOLVE_UNLOCK}, and in battle after your first Focus (Assassins have it from the start). At ${D.BLITZ_MAX} ST or less, spend all ST to enter Focus at once. You give up the heal, gain extra ATK/DEF from (ST spent + Speed + Tier) and <b>keep your turn</b>.</li>
+        <li><b>⚡ Resolve</b>: unlocks at Lv ${D.RESOLVE_UNLOCK}; once per battle, after focusing at least once. It may activate your universe trait and unlocks your summon. Heal, +ATK, −DEF and +${D.RESOLVE_STAMINA} ST (can go past 100).</li>
         <li><b>Damage</b> depends on ATK vs DEF (engagement), then a d20 roll: miss, low, normal, high or <b>critical (2.5x)</b>. Speed improves accuracy and evasion.</li>
         <li><b>Affinities</b>: hitting a weakness deals 1.6x damage, resistances take 0.45x. Some bosses absorb elements.</li>
         <li><b>Protections</b>: 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.</li>
@@ -2149,7 +2202,8 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
+    if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
+    if (!entry.enabled) return toast(action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally') {
       const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
@@ -2234,10 +2288,10 @@
     return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" role="button" tabindex="0" aria-label="${targetable ? 'Target' : 'Inspect'} ${esc(u.name)}" style="${elc(u.element)}">
       ${aff}
       <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
-        <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
+        <div style="min-width:0"><div class="uname">${esc(u.name)} <span class="ulv">Lv ${u.level}</span></div><div class="row utags" style="gap:4px">${CLASSES[u.cls] ? `<span class="tag ucls" title="${esc(CLASSES[u.cls].desc)}">${CLASSES[u.cls].emoji} ${u.cls[0]}${u.cls.slice(1).toLowerCase()}</span>` : ''}${u.subclass ? `<span class="tag usub" title="Subclass">✦ ${esc(u.subclass)}</span>` : ''}${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
       <div class="bar ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>❤️ ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div>
       <div class="unit-stamina" aria-label="Stamina ${fmt(u.stamina)}"><div class="bar st" aria-hidden="true"><i style="width:${stPct}%"></i></div><span class="unit-stamina-value">ST ${fmt(u.stamina)}</span></div>
-      <div class="ustats"><span>🗡️ ${fmt(u.atk)}</span><span>🛡️ ${fmt(u.def)}</span><span>🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
+      <div class="ustats"><span title="Attack">🗡️ ${fmt(u.atk)}</span><span title="Defense">🛡️ ${fmt(u.def)}</span><span title="Speed">🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
       ${statuses.length ? `<div class="unit-status" aria-label="Status effects: ${esc(statuses.map(s => s.label).join(', '))}">${compact}${more}</div>` : ''}
       ${b.length ? `<div class="badges">${b.map(x => `<span class="tag">${x}</span>`).join('')}</div>` : ''}
     </div>`;
@@ -2267,13 +2321,13 @@
         return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
-      if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
+      if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${a.requiresLevel || a.requiresFocus ? '🔒' : u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'After first Focus' : `${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn`}</span></button>`;
       if (a.action === 'summon') {
         const sm = a.summon;
         const detail = a.requiresResolve ? 'Resolve to unlock' : u.summonUses ? `${esc(sm.ability)} · ${u.summonUses} left` : 'Focus to recharge';
         return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">${a.requiresResolve ? '🔒' : 'FREE'}</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${detail}</span></button>`;
       }
-      if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
+      if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
       return '';
     };
     return `<div class="turnlabel">Your turn: <b>${esc(u.name)}</b> · 🌀 ${u.stamina} ST${preview ? ` · Preview vs <b>${esc(preview.name)}</b>` : ''}${BT.pending ? ` — <span style="color:var(--accent2)">choose a target</span>` : ''}</div>
@@ -2583,6 +2637,13 @@
       mastery.unlocked.push(...r.unlocked); mastery.progress.push(...r.progress);
     }
     if (mastery.unlocked.length || mastery.progress.length) saveProfile();
+    // Earned affinities: new weaknesses from critical hits, resistance -> immunity -> Repel/Absorb progress.
+    const affinity = [];
+    for (const u of BT.B.units) {
+      if (u.side !== 'party' || !u.charId || !u.grow) continue;
+      const c = char(u.charId); if (!c) continue;
+      for (const e of E.recordAffinity(c, u)) affinity.push({ ...e, name: c.name });
+    }
     if (mastery.unlocked.length) AU.sfx('levelup', 900);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
@@ -2711,6 +2772,13 @@
     if (questObjectiveDone) notes.push(`Quest objective complete · Report to ${esc(WQ.givers[WQ.quests[spec.id].giver].name)} in Willowmere.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
+    for (const e of affinity) {
+      const el = `${ELEMENTS[e.el].emoji} ${e.el}`;
+      if (e.kind === 'weak') notes.push(`⚠️ ${esc(e.name)} is now weak to ${el} after a critical hit. A Dojo can train it away, or into a resistance.`);
+      else if (e.kind === 'immune') notes.push(`🛡️ ${esc(e.name)}'s ${el} resistance became an IMMUNITY!`);
+      else if (e.kind === 'choose') notes.push(`✨ ${esc(e.name)} mastered ${el} immunity: choose Repel or Absorb at a Dojo.`);
+      else notes.push(`${esc(e.name)} · ${el} ${e.toward} ${fmt(e.n)} / ${fmt(e.need)}`);
+    }
     for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${m.type} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
     if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
     modal(`<div class="battle-results ${win ? 'is-victory' : 'is-defeat'}">

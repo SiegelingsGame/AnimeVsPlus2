@@ -12,6 +12,7 @@
   const FOCUS_RECOVERY = 90;    // stamina after focusing
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
+  const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
 
   // Level at which each move slot unlocks.
   const SLOT_UNLOCK = { basic: 1, special: 2, enhancer: 3, ultimate: 4 };
@@ -201,6 +202,20 @@
   };
   const ENHANCER_MASTERY = 10;
 
+  // ---------- Earned affinities (created characters) ----------
+  // Card fighters keep their database affinities. Created characters start neutral and earn them:
+  //   a critical hit of an element may leave you WEAK to it -> pay at the Dojo to remove the weakness, or (much more)
+  //   to turn it into a RESISTANCE -> resisting enough damage of that element upgrades it to IMMUNITY -> blocking
+  //   enough damage while immune lets you pick REPEL or ABSORB for it (the final upgrade).
+  const AFFINITY = {
+    weakChance: 0.25,          // chance a critical hit of a new element leaves you weak to it
+    removeBase: 300,           // gold to remove a weakness: base + perLevel * level, then x(1 + growth * weaknesses removed before)
+    removePerLevel: 60,
+    removeGrowth: 0.5,
+    resistMult: 4,             // a resistance costs this many times the removal price
+    immunityDamage: lvl => 2000 + 250 * lvl,   // damage resisted (after the cut) to upgrade a resistance to immunity
+    finalDamage: lvl => 3000 + 400 * lvl,      // damage blocked by an immunity to unlock Repel / Absorb
+  };
   // ---------- Battle AI tuning (used by aiChoose in js/engine.js) ----------
   // Thresholds for the rule-based AI, which picks moves the way the Discord bot did.
   const AI = {
@@ -499,7 +514,7 @@
     FX.elements[element].proj = `pf/${element.toLowerCase()}-proj`;
 
   const NAMES = {
-    AI, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA,
+    AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
