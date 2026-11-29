@@ -308,6 +308,9 @@
         { name: 'Hill Bandit', cls: 'FIGHTER', element: 'PHYSICAL' },
         { name: 'Bandit Archer', cls: 'RANGER', element: 'RANGED' },
         { name: 'Moss Sprite', cls: 'HEALER', element: 'NATURE' },
+        // animated monsters drawn in code (js/custom_sprites.js): wild encounters and rivals only
+        { name: 'Meadow Slime', cls: 'TANK', element: 'NATURE', sprite: 'mon_slime_green' },
+        { name: 'Spore Shroomling', cls: 'HEALER', element: 'POISON', sprite: 'mon_shroom_red' },
       ],
       stages: [
         { name: 'Road Ambush', level: 1, foes: [1] },
@@ -325,6 +328,9 @@
         { name: 'Magma Golem', cls: 'TANK', element: 'EARTH' },
         { name: 'Flame Cultist', cls: 'MAGE', element: 'FIRE' },
         { name: 'Sand Viper', cls: 'ASSASSIN', element: 'POISON' },
+        { name: 'Magma Slime', cls: 'TANK', element: 'FIRE', sprite: 'mon_slime_red' },
+        { name: 'Ember Wisp', cls: 'MAGE', element: 'FIRE', sprite: 'mon_wisp_red' },
+        { name: 'Dune Beetle', cls: 'FIGHTER', element: 'EARTH', sprite: 'mon_beetle_gold' },
       ],
       stages: [
         { name: 'Scorched Trail', level: 5, foes: [0, 0] },
@@ -342,6 +348,9 @@
         { name: 'Yeti Brute', cls: 'MONSTROSITY', element: 'PHYSICAL' },
         { name: 'Glacier Witch', cls: 'MAGE', element: 'WATER' },
         { name: 'Harpy', cls: 'RANGER', element: 'WIND' },
+        { name: 'Frost Slime', cls: 'TANK', element: 'ICE', sprite: 'mon_slime_blue' },
+        { name: 'Ice Golem', cls: 'MONSTROSITY', element: 'ICE', sprite: 'mon_golem_ice' },
+        { name: 'Snow Wisp', cls: 'MAGE', element: 'WATER', sprite: 'mon_wisp_blue' },
       ],
       stages: [
         { name: 'Snowbound Pass', level: 10, foes: [0, 3] },
@@ -359,6 +368,9 @@
         { name: 'Syndicate Gunner', cls: 'RANGER', element: 'GUN' },
         { name: 'Psi Agent', cls: 'MAGE', element: 'PSYCHIC' },
         { name: 'Riot Mech', cls: 'TANK', element: 'GRAVITY' },
+        { name: 'Scrap Golem', cls: 'TANK', element: 'ELECTRIC', sprite: 'mon_golem_grey' },
+        { name: 'Volt Beetle', cls: 'ASSASSIN', element: 'ELECTRIC', sprite: 'mon_beetle_teal' },
+        { name: 'Watcher Eye', cls: 'MAGE', element: 'PSYCHIC', sprite: 'mon_eye_gold' },
       ],
       stages: [
         { name: 'Back Alleys', level: 15, foes: [0, 1] },
@@ -376,6 +388,10 @@
         { name: 'Plague Doctor', cls: 'HEALER', element: 'POISON' },
         { name: 'Shade Stalker', cls: 'ASSASSIN', element: 'DARK' },
         { name: 'Bone Colossus', cls: 'MONSTROSITY', element: 'BLEED' },
+        { name: 'Crypt Bat', cls: 'ASSASSIN', element: 'DARK', sprite: 'mon_bat_dark' },
+        { name: 'Blood Bat', cls: 'ASSASSIN', element: 'BLEED', sprite: 'mon_bat_red' },
+        { name: 'Wailing Ghost', cls: 'MAGE', element: 'DEATH', sprite: 'mon_ghost_white' },
+        { name: 'Rot Shroomling', cls: 'HEALER', element: 'ROT', sprite: 'mon_shroom_purple' },
       ],
       stages: [
         { name: 'Gate of Bones', level: 20, foes: [0, 2] },
@@ -393,6 +409,10 @@
         { name: 'Chrono Wraith', cls: 'MAGE', element: 'TIME' },
         { name: 'Star Eater', cls: 'MONSTROSITY', element: 'GRAVITY' },
         { name: 'Wyrmling', cls: 'SWORDSMAN', element: 'ENERGY' },
+        { name: 'Void Eye', cls: 'MAGE', element: 'GRAVITY', sprite: 'mon_eye_purple' },
+        { name: 'Astral Ghost', cls: 'MAGE', element: 'TIME', sprite: 'mon_ghost_teal' },
+        { name: 'Star Wisp', cls: 'MAGE', element: 'ENERGY', sprite: 'mon_wisp_purple' },
+        { name: 'Void Slime', cls: 'TANK', element: 'DARK', sprite: 'mon_slime_purple' },
       ],
       stages: [
         { name: 'Shattered Stairway', level: 26, foes: [0, 1], recruit: 'seren' },

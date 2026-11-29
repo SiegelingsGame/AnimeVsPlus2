@@ -481,10 +481,13 @@
     if (level >= 2 || opts.isBoss) moves.special = generateAttackMove('special', atkEl, level, known);
     if (level >= 3 || opts.isBoss) moves.enhancer = generateEnhancer(tpl.enhancer || pick(['ATK', 'DEF', 'HLT', 'LIFE', 'FLOG', 'WITHER', 'WAVE', 'RAGE', 'FEAR', 'DRAIN']), level, known);
     if (level >= 4 || opts.isBoss) moves.ultimate = generateAttackMove('ultimate', tpl.element, level, known);
-    return makeUnit(src, 'enemy', {
+    const u = makeUnit(src, 'enemy', {
       hpMult: opts.hpMult || tpl.hpMult || 0.5, statMult: opts.isBoss ? 1.08 : 0.88,
       mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, moves,
     });
+    // presentation: a template may name its sprite (the animated monsters in js/custom_sprites.js)
+    if (tpl.sprite) u.sprite = tpl.sprite;
+    return u;
   }
 
   /** Battle unit from a database card (enemies, bosses, Abyss floors). */

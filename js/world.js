@@ -1001,7 +1001,7 @@
     for (const p of points) {
       const reg = R[p.region];
       const tpl = reg.enemies[(p.r * 7 + p.c) % reg.enemies.length];
-      m.objs.push({ x: p.x, y: p.y, key: `en_${tpl.name}`, scale: 1.5, block: true, act: 'rival', uid: `rival:${p.area}:${p.r}:${p.c}`, rival: { region: p.region, enemy: tpl.name, boost: (m.levelBoost || 0) + 2 }, flipX: true, keep: true });
+      m.objs.push({ x: p.x, y: p.y, key: tpl.sprite || `en_${tpl.name}`, scale: 1.5, block: true, act: 'rival', uid: `rival:${p.area}:${p.r}:${p.c}`, rival: { region: p.region, enemy: tpl.name, boost: (m.levelBoost || 0) + 2 }, flipX: true, keep: true });
     }
   }
   function scatter(m, rnd, ok) {

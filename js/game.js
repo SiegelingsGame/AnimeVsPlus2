@@ -2086,15 +2086,16 @@
       const lvl = E.randInt(floor, Math.max(floor + (biomeLevel && biomeLevel > 1 ? 2 : 0), top)) + (spec.boost || 0);
       const n = E.randInt(1, Math.min(3, 1 + Math.floor(cleared(r.id) / 2) + (partyChars().length > 1 ? 1 : 0)));
       const foes = [];
+      // biome foes; `sprite` dresses the ones without their own art as an animated monster (js/custom_sprites.js)
       const frontierFoes = {
         coast: [
-          { name: 'Tide Crab', cls: 'MONSTROSITY', element: 'WATER' },
+          { name: 'Tide Crab', cls: 'MONSTROSITY', element: 'WATER', sprite: 'mon_beetle_teal' },
           { name: 'Sea Raider', cls: 'FIGHTER', element: 'SWORD' },
-          { name: 'Shore Wisp', cls: 'HEALER', element: 'WATER' },
+          { name: 'Shore Wisp', cls: 'HEALER', element: 'WATER', sprite: 'mon_wisp_blue' },
         ],
         highlands: [
           { name: 'Cliff Harpy', cls: 'RANGER', element: 'WIND' },
-          { name: 'Granite Golem', cls: 'MONSTROSITY', element: 'EARTH' },
+          { name: 'Granite Golem', cls: 'MONSTROSITY', element: 'EARTH', sprite: 'mon_golem_grey' },
           { name: 'Frost Wolf', cls: 'MONSTROSITY', element: 'ICE' },
         ],
         grove: [
@@ -2108,19 +2109,19 @@
           { name: 'Reed Stalker', cls: 'RANGER', element: 'NATURE' },
         ],
         volcanic: [
-          { name: 'Cinder Golem', cls: 'MONSTROSITY', element: 'FIRE' },
+          { name: 'Cinder Golem', cls: 'MONSTROSITY', element: 'FIRE', sprite: 'mon_golem_brown' },
           { name: 'Ash Drake', cls: 'MONSTROSITY', element: 'DRACONIC' },
           { name: 'Lava Cultist', cls: 'MAGE', element: 'FIRE' },
         ],
         crypt: [
-          { name: 'Crypt Wraith', cls: 'MAGE', element: 'DEATH' },
+          { name: 'Crypt Wraith', cls: 'MAGE', element: 'DEATH', sprite: 'mon_ghost_white' },
           { name: 'Bone Sentinel', cls: 'FIGHTER', element: 'SWORD' },
           { name: 'Grave Hound', cls: 'MONSTROSITY', element: 'DEATH' },
         ],
         ruins: [
           { name: 'Relic Guardian', cls: 'FIGHTER', element: 'EARTH' },
-          { name: 'Archive Shade', cls: 'MAGE', element: 'DARK' },
-          { name: 'Stone Mimic', cls: 'MONSTROSITY', element: 'EARTH' },
+          { name: 'Archive Shade', cls: 'MAGE', element: 'DARK', sprite: 'mon_ghost_purple' },
+          { name: 'Stone Mimic', cls: 'MONSTROSITY', element: 'EARTH', sprite: 'mon_golem_grey' },
         ],
       }[spec.biome];
       for (let i = 0; i < n; i++) {
