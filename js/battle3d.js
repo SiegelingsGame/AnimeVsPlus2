@@ -17,6 +17,8 @@
   const ease = k => k * k * (3 - 2 * k);
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
   const MELEE = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
+  // Plain weapon damage: when the weapon's own missile flies, it replaces the generic streak for these.
+  const WEAPON_ELEMENTS = ['RANGED', 'GUN', 'PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED'];
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
@@ -50,9 +52,10 @@
   // Ranged/cast: hover (rise), channel (rooted, trembling), recoil (kicked back by the shot), step (step into it).
   // Godot: one Tween/AnimationPlayer track per style driving the unit's offset, height and modulate.a.
   const SWING_WINDOW = { lunge: [0.3, 0.75], charge: [0.4, 0.75], leap: [0.15, 0.8], blink: [0.35, 0.8], hover: [0, 1], channel: [0, 1], recoil: [0, 0.6], step: [0.15, 0.8] };
-  function moveStyleOf(x) {
+  // The design's own style wins; otherwise the weapon decides (a club leaps in, a bow is kicked back).
+  function moveStyleOf(x, style) {
     const id = root.AVLpc && root.AVLpc.resolve(x.key), sh = id && root.AVLpc.sheet(id);
-    return (sh && sh.move) || null;
+    return (sh && sh.move) || (style && style.move) || null;
   }
   function moveOffset(kind, style, k, toTarget) {
     const len = toTarget.length(), dir = toTarget.clone().normalize(), reach = Math.max(0, len - 1.1), S = Math.sin(Math.PI * k);
@@ -558,18 +561,25 @@
           }
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
-          const melee = a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element), big = a.type === 'ultimate';
+          // How this fighter's weapon attacks: which clip plays, how it moves, what leaves its hand.
+          const style = root.AVAttackStyle ? root.AVAttackStyle.of(A.key, a.comboElements ? a.comboElements[0] : a.element, a.type) : null;
+          const thrown = !!(style && style.projectile);
+          // a thrown weapon (dagger, boomerang) stays put and sends the weapon instead of charging in
+          const melee = (a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element)) && !thrown, big = a.type === 'ultimate';
           const result = outcomes.get(a.target) || new Set();
           const crit = result.has('crit'), miss = result.has('miss');
           const defended = ['immune', 'barrier', 'shield', 'repel'].find(kind => result.has(kind));
           const resisted = result.has('resist');
           const lead = big ? 480 : 320;
-          const dur = this.attackDuration(A, a.type);
+          const dur = Math.round(this.attackDuration(A, a.type) * ((style && style.pace) || 1));
           const start = windup + lead;
-          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target });
+          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target, style });
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
-          const projStart = start + dur * 0.18;
+          // the missile leaves the hand at the weapon's own release point (bow draw, gun snap, throw)
+          const projStart = start + dur * (thrown ? style.release : 0.18);
+          // the weapon's own missile; elemental effects still ride along for magic elements
+          if (thrown) this.weaponShot(style.projectile, a.actor, a.target, projStart, Math.max(160, hit - projStart));
           const EF = a.comboElements ? null : this.elFx(a.element);
           if (a.comboElements) for (const [i, element] of a.comboElements.entries()) {
             const comboFx = this.elFx(element);
@@ -589,7 +599,7 @@
           if (EF) {
             const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
             if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: a.element === 'GUN' ? projStart - 40 : start - 140 });
-            if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart - v * 85), size: a.element === 'GUN' ? 0.85 : big ? 1.15 : 1 }); }
+            if (EF.proj && !melee && !(thrown && WEAPON_ELEMENTS.includes(a.element))) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart - v * 85), size: a.element === 'GUN' ? 0.85 : big ? 1.15 : 1 }); }
             if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: resisted ? 0.75 : big ? 1.25 : 1 });
             if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: 0.9 });
             if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
@@ -600,7 +610,7 @@
             if (defended === 'barrier') T.barrierHit = hit;
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
           } else if (!a.comboElements) {
-            if (!melee) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
+            if (!melee && !(thrown && WEAPON_ELEMENTS.includes(a.element))) this.addFx({ kind: 'proj', key: `fx_${a.element}`, from: a.actor, to: a.target, t0: projStart, dur: hit - projStart, size: big ? 1.4 : 0.9 });
             if (a.element === 'GUN') this.addFx({ kind: 'burst', key: 'muzzle_GUN', at: a.actor, t0: projStart, dur: 210, size: 0.95 });
             if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${a.element}`, at: a.target, t0: hit, dur: 550, size: resisted ? 1 : big ? 2.6 : a.type === 'special' ? 1.8 : 1.3 });
           }
@@ -615,7 +625,7 @@
             this.play(shot, melee ? start : projStart);
           }
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
-          sfx(melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast', hold + lead + (melee ? 0 : dur * 0.18));
+          sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + lead + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
@@ -730,8 +740,20 @@
         else if (!want && x.status[k]) { x.status[k].dur = 0; x.status[k] = null; }
       }
     }
+    /** Send the attacker's own weapon at the target: thrown dagger, boomerang (out and back), arrow, bullet. */
+    weaponShot(proj, from, to, t0, travel) {
+      if (!root.AVAttackStyle) return;
+      const c = root.AVAttackStyle.projectile(proj.kind);
+      if (!c) return;
+      // a returning weapon spends the same time coming home, and strikes at the far end of the arc
+      this.addFx({ kind: 'proj', weapon: proj, canvas: c, from, to, t0, dur: proj.returns ? travel * 2 : travel, size: proj.size });
+    }
     addFx(f) {
       if (f.kind === 'flash') { this.fx.push(f); return; }
+      if (f.canvas) {
+        f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: lpcTex(f.canvas), transparent: true, depthWrite: false, opacity: 0 }));
+        f.mesh.visible = false; this.scene.add(f.mesh); this.fx.push(f); return;
+      }
       if (f.kind === 'ring') {
         f.mesh = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: col(f.color), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
       } else if (f.kind === 'pillar') {
@@ -793,7 +815,7 @@
         if (k >= 1 && m.kind !== 'ko') this.motion.delete(u.uid);
         const tgt = m.to && this.U(m.to) ? this.U(m.to).home : null;
         if ((m.kind === 'dash' || m.kind === 'cast') && tgt) {
-          const mv = moveOffset(m.kind, moveStyleOf(x), k, tgt.clone().sub(x.home));
+          const mv = moveOffset(m.kind, moveStyleOf(x, m.style), k, tgt.clone().sub(x.home));
           off = mv.off; lift = mv.lift; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
         }
         else if (m.kind === 'hit') { const away = x.home.clone().sub(this.teamCenter(u.side === 'party' ? 'enemy' : 'party')).setY(0).normalize(); off = away.multiplyScalar(0.35 * Math.sin(Math.PI * k)); off.x += (Math.random() - 0.5) * 0.06; flash = k < 0.45; }
@@ -818,12 +840,15 @@
       if (lpcId) {
         // LPC class sprites: the weapon's own swing plays once across the attack motion, casts play the cast clip,
         // KO plays the fall; facing uses the sheet's left/right rows instead of mirroring.
-        let clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? 'attack' : active && m.kind === 'cast' ? 'cast' : 'idle';
+        // A ranged attack plays the weapon's own firing clip (the bow's draw-and-release, a thrown dagger's
+        // swing); only real spellcasting falls back to the cast clip.
+        const styleClip = m && m.style ? m.style.clip : null;
+        let clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? 'attack' : active && m.kind === 'cast' ? (styleClip || 'cast') : 'idle';
         let progress = m && (active || m.kind === 'ko') ? clamp((now - m.t0) / m.dur, 0, 1) : 0;
         // each style walks in on the move clip and lands its swing in its own window of the motion
         if (clip === 'attack' || clip === 'cast') {
-          const win = SWING_WINDOW[moveStyleOf(x)];
-          if (win && progress < win[0] && clip === 'attack' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
+          const win = SWING_WINDOW[moveStyleOf(x, m && m.style)];
+          if (win && progress < win[0] && m.kind === 'dash' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
           else if (win) progress = clamp((progress - win[0]) / (win[1] - win[0]), 0, 1);
         }
         const fr = root.AVLpc.frame(lpcId, clip, flip ? 'left' : 'right', progress, t), fk = fr.key + (flash ? '|w' : '');
@@ -870,11 +895,22 @@
       if (f.kind === 'sheet') return this.updateSheet(f, now);
       m.visible = true;
       const k = (now - f.t0) / f.dur;
-      if (f.kind === 'proj' || f.kind === 'burst') {
+      if ((f.kind === 'proj' || f.kind === 'burst') && !f.weapon) {
         const frame = root.AVExpansionFx.texture(THREE, f.key, f.kind, now - f.t0);
         if (frame && m.material.map !== frame) m.material.map = frame;
       }
-      if (f.kind === 'proj') {
+      if (f.kind === 'proj' && f.weapon) {
+        const W = f.weapon, a = this.chest(f.from), b = this.chest(f.to);
+        // out on the first half when it comes back, otherwise straight through
+        const path = W.returns ? (k < 0.5 ? k * 2 : (1 - k) * 2) : k;
+        m.position.copy(a.clone().lerp(b, path)).add(V3(0, Math.sin(Math.PI * path) * 1.2 * W.arc, 0));
+        const sa = this.chest(f.from).project(this.camera), sb = this.chest(f.to).project(this.camera);
+        const along = Math.atan2(sb.y - sa.y, sb.x - sa.x) + (W.returns && k >= 0.5 ? Math.PI : 0);
+        // spinning weapons tumble along their path; arrows and bullets point where they fly
+        m.material.rotation = W.spin ? along + k * W.spin : along;
+        m.scale.set(f.size, f.size, 1);
+        m.material.opacity = W.returns ? 1 : 1 - Math.max(0, k - 0.9) * 10;
+      } else if (f.kind === 'proj') {
         const a = this.chest(f.from), b = this.chest(f.to);
         m.position.copy(a.lerp(b, k)).add(V3(0, Math.sin(Math.PI * k) * 1.2, 0));
         const shot = f.key === 'fx_RANGED' || f.key === 'fx_GUN';

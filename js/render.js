@@ -447,14 +447,16 @@
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: cue + 180 + (a.delay || 0), dur: 850, scale: 1.5 });
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
-          const melee = a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element);
           const actorUnit = B.units.find(u => u.uid === a.actor);
+          // the weapon decides how this attack is played (see js/attack_styles.js)
+          const style = root.AVAttackStyle && actorUnit ? root.AVAttackStyle.of(this.o.spriteFor(actorUnit), a.comboElements ? a.comboElements[0] : a.element, a.type) : null;
+          const melee = (a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element)) && !(style && style.projectile);
           const spd = Math.max(10, Math.min(100, actorUnit?.spd || 50));
           const pace = Math.max(0.9, Math.min(1.28, 1.28 - (spd - 10) * 0.004));
           const dur = Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[a.type] * pace / Math.sqrt(this.speed));
           const result = outcomes.get(a.target) || new Set();
           const miss = result.has('miss'), defended = ['immune', 'barrier', 'shield', 'repel'].some(k => result.has(k)), resisted = result.has('resist');
-          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt });
+          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt, style });
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
           const visualElements = a.comboElements || [a.element];
@@ -474,7 +476,7 @@
           }
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
           if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
-          sfx(melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast', hold + (melee ? 0 : dur * 0.18));
+          sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           const at = tgt || actor;
@@ -716,7 +718,12 @@
           const state = active && ['dash', 'cast'].includes(motion.kind) ? 'attack' : active && motion.kind === 'hit' ? 'hurt' : active && motion.kind === 'guard' ? 'pose' : 'idle';
           const once = state === 'attack' || state === 'hurt';
           const artKey = root.AVSpriteAnim.frame(baseKey, state, once ? now - motion.t0 : t, u.side === 'enemy' ? 'left' : 'right', once);
-          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
+          // LPC sheets have their own clips: the weapon's firing/swing motion, the cast, the fall
+          const mStyle = motion && motion.style;
+          const lpcClip = motion && motion.kind === 'ko' ? 'ko' : active && motion.kind === 'dash' ? 'attack'
+            : active && motion.kind === 'cast' ? ((mStyle && mStyle.clip) || 'cast') : 'idle';
+          const lpcProgress = motion && (active || motion.kind === 'ko') ? Math.max(0, Math.min(1, (now - motion.t0) / motion.dur)) : 0;
+          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: lpcClip, progress: lpcProgress, time: t });
           if (u.frozen) {
             g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
             g.strokeStyle = 'rgba(205,250,255,.9)'; g.lineWidth = 1;
