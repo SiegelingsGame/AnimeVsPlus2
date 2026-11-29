@@ -95,6 +95,22 @@ Protection auras on fighters come from `js/defense_fx.js`, and the 2D view uses 
 
 They nest when several are active. The barrier is the inner shell. The shield sits just outside it, or hugs the fighter when there's no barrier. Parry blades orbit outside both and flatten into a ring around a bubble. The siphon sigil is the widest ground ring, and with a barrier its motes stop at the bubble and tint it rose. All layers pulse on one clock and ease into place when one appears or breaks.
 
+**Class sprites (LPC).**
+- The 10 classes use Liberated Pixel Cup sprites with real weapons: 22 weapon sets in all, and each weapon brings its own attack motion.
+  - Fighter: mace & shield overhead swing, or club sweep.
+  - Swordsman: katana, longsword or rapier slashes.
+  - Mage, Healer and Summoner: staff thrust casts; the Mage can also use a wand.
+  - Ranger: bow draw and release, crossbow or slingshot.
+  - Tank: longsword & heater shield, or mace & scutum.
+  - Assassin: dagger, or boomerang throw.
+  - Monstrosity: an orc with a club or mace.
+  - Tactician: rapier or crossbow.
+- In battle the attack swing plays across the attack motion, casts play the cast clip and KO plays the fall.
+- Existing `cls_<CLASS>` sprites upgrade automatically. The builder's Sprite step lists every weapon set.
+- To rebuild: `node tools/build_lpc.js <LPC generator checkout>` (`--plan` checks layers and licences first). Loadouts live in `tools/lpc_classes.js`.
+- Only CC0/OGA-BY/CC-BY art is accepted, and credits are generated (see `assets/ATTRIBUTION.md`).
+- `node tools/test_lpc_browser.cjs` tests the battle integration.
+
 **Cutscenes.** Battles play short anime cut-ins rendered by PixelForge (`js/cutscene_data.js` builds the specs, `js/cutscene.js` plays them):
 - **Ultimate:** shows the fighter's sprite and the move name in the element's colours, then an impact frame, slash and flash. It plays before the attack lands.
 - **Summon:** shows the summon circle, a light pillar and the summon's name.
@@ -243,6 +259,7 @@ assets/fx/        pixelfx effect sprite sheets (MIT), built by tools/build_fx.py
 fxlab.html        effect preview page
 pixelforge/       PixelForge: procedural attack-effect and cutscene generator (editor, CLI, runtime player)
 assets/pfx/       PixelForge battle sheets (elements, enhancers, traits), baked by tools/build_pfx.js
+assets/lpc/       LPC class sprite sheets + CREDITS.csv, composed by tools/build_lpc.js
 js/battle3d.js    full-screen 3D battle landscapes + rotating cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects

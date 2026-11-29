@@ -1,0 +1,83 @@
+/* ANIME VS+ — LPC class sprites (presentation only).
+ * Sheets are built by tools/build_lpc.js into assets/lpc/ with metadata in js/lpc_data.js (AVLpcData).
+ * Keys: 'lpc:<CLASS>_<weapon>' picks a specific weapon set; the classic 'cls_<CLASS>' atlas key resolves to the
+ * class's default (first) set, so existing saves upgrade without migration.
+ * Frames are 64px (128/192px for oversize weapon swings) with the character's feet at `feet` px from the top.
+ * Godot: each sheet + record maps to a SpriteFrames resource (clip_dir animations) with an offset from `feet`.
+ */
+(function (root) {
+  'use strict';
+  const DATA = root.AVLpcData || { sheets: {}, byClass: {} };
+  const images = new Map(), canvases = new Map();
+  // Height of an LPC character in sheet pixels: renderers scale so this matches a 16px atlas sprite.
+  const BODY_PX = 48;
+
+  function resolve(key) {
+    if (!key) return null;
+    if (key.startsWith('lpc:')) return DATA.sheets[key.slice(4)] ? key.slice(4) : null;
+    if (key.startsWith('cls_')) { const list = DATA.byClass[key.slice(4)]; return list && list[0]; }
+    return null;
+  }
+  function sheet(id) { return DATA.sheets[id]; }
+  function image(id) {
+    let img = images.get(id);
+    if (!img) { img = new Image(); img.src = DATA.sheets[id].img; images.set(id, img); }
+    return img.complete && img.naturalWidth ? img : null;
+  }
+  function preload(key) { const id = resolve(key); if (id) image(id); }
+
+  /** Frame record for a clip. progress (0..1) drives one-shot clips; looped clips use time (ms). */
+  function frame(id, clip, dir, progress, time) {
+    const s = DATA.sheets[id]; if (!s) return null;
+    const c = s.clips[clip] || s.clips.idle, side = c[dir] || c.right;
+    const n = side.n;
+    const i = c.loop ? Math.floor((time || 0) / 1000 * c.fps) % n : Math.min(n - 1, Math.floor(Math.max(0, progress) * n));
+    return { id, clip, dir, i, f: side.f, feet: side.feet, y: side.y, key: `${id}|${clip}|${dir}|${i}` };
+  }
+  /** Canvas holding one frame (optionally flashed white); null until the sheet image has loaded. */
+  function canvas(fr, white) {
+    const k = fr.key + (white ? '|w' : '');
+    if (canvases.has(k)) return canvases.get(k);
+    const img = image(fr.id); if (!img) return null;
+    const c = document.createElement('canvas'); c.width = c.height = fr.f;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, fr.i * fr.f, fr.y, fr.f, fr.f, 0, 0, fr.f, fr.f);
+    if (white) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fr.f, fr.f); }
+    canvases.set(k, c);
+    return c;
+  }
+  /** Square crop around the standing character (for portraits, icons and cutscenes). */
+  const CROP = { x: 7, y: 13, size: 50 };
+  function portraitCanvas(key, dir) {
+    const id = resolve(key); if (!id) return null;
+    const fr = frame(id, 'idle', dir || 'right', 0, 0), full = canvas(fr);
+    if (!full) return null;
+    const off = (fr.f - 64) / 2, c = document.createElement('canvas');
+    c.width = c.height = CROP.size;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(full, off + CROP.x, off + CROP.y, CROP.size, CROP.size, 0, 0, CROP.size, CROP.size);
+    return c;
+  }
+  /** CSS background for HTML icons: the standing frame, cropped and scaled to `size` px. */
+  function css(key, size) {
+    const id = resolve(key); if (!id) return null;
+    const s = DATA.sheets[id], side = s.clips.idle.right, k = size / CROP.size, off = (side.f - 64) / 2;
+    image(id);
+    return `background-image:url('${s.img}');background-repeat:no-repeat;width:${size}px;height:${size}px;` +
+      `background-position:${-(off + CROP.x) * k}px ${-(side.y + off + CROP.y) * k}px;image-rendering:pixelated;` +
+      // background-size in px keeps the crop pixel-exact at any icon size
+      `background-size:${sheetWidth(id) * k}px auto;`;
+  }
+  // widest row, exactly as tools/build_lpc.js packs it
+  function sheetWidth(id) { return Math.max(...Object.values(DATA.sheets[id].clips).flatMap(c => [c.left.f * c.left.n, c.right.f * c.right.n])); }
+  function label(key) {
+    const id = resolve(key); if (!id) return null;
+    const s = DATA.sheets[id];
+    return `${s.cls[0] + s.cls.slice(1).toLowerCase()} · ${s.label}`;
+  }
+  function keysFor(cls) { return (DATA.byClass[cls] || []).map(id => 'lpc:' + id); }
+  function allKeys() { return Object.keys(DATA.sheets).map(id => 'lpc:' + id); }
+
+  root.AVLpc = { BODY_PX, resolve, sheet, frame, canvas, portraitCanvas, css, label, keysFor, allKeys, preload };
+})(typeof window !== 'undefined' ? window : globalThis);

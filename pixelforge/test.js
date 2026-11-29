@@ -75,6 +75,16 @@ test('indexed PNG round-trips exactly', function () {
   else assert.strictEqual(dec.data[i + 3], 0);
 });
 
+test('decodes low-bit-depth palette PNGs', function () {
+  // 2x2, 2-bit palette: indices 0,1 / 2,3 with index 0 transparent
+  var zlib = require('zlib'), rows = Buffer.from([0, 0x10, 0, 0xB0]), crc = function (b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) { c ^= b[i]; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } return (c ^ 0xFFFFFFFF) >>> 0; };
+  var chunk = function (t, d) { var l = Buffer.alloc(4), c = Buffer.alloc(4), td = Buffer.concat([Buffer.from(t), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  var ihdr = Buffer.from([0, 0, 0, 2, 0, 0, 0, 2, 2, 3, 0, 0, 0]);
+  var png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('PLTE', Buffer.from([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255])), chunk('tRNS', Buffer.from([0])), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+  var d = cli.decodePNG(png).data;
+  assert.deepStrictEqual(Array.from(d), [0, 0, 0, 0, 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255]);
+});
+
 test('icon layer draws every glyph', function () {
   Object.keys(PF.ICONS).forEach(function (ic) {
     var r = PF.render({ w: 32, h: 32, frames: 3, layers: [{ type: 'icon', icon: ic, x: 16, y: 16, rise: 0, ramp: 'gold' }] });

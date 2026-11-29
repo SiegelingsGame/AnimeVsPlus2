@@ -57,7 +57,8 @@ function encodePNG(w, h, rgba, scale, opts) {
   var ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = ihdr[11] = ihdr[12] = 0;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
-// Minimal decoder (8-bit RGB/RGBA/palette/grey, non-interlaced) for `image` layers in specs.
+// Decoder for non-interlaced PNGs: grey/RGB/palette/grey+alpha/RGBA at 1-16 bits per channel
+// (LPC and most pixel-art exporters write 2- or 4-bit palette images).
 function decodePNG(buf) {
   var pos = 8, w, h, depth, ctype, idat = [], plte = null, trns = null;
   while (pos < buf.length) {
@@ -66,22 +67,33 @@ function decodePNG(buf) {
     else if (type === 'PLTE') plte = data; else if (type === 'tRNS') trns = data; else if (type === 'IDAT') idat.push(data);
     pos += 12 + len;
   }
-  if (depth !== 8) throw new Error('only 8-bit PNG supported');
-  var ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ctype], raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * ch, out = new Uint8ClampedArray(w * h * 4), prev = Buffer.alloc(stride), cur;
+  var ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ctype], bpp = Math.max(1, (ch * depth) >> 3);
+  var stride = Math.ceil(w * ch * depth / 8), raw = zlib.inflateSync(Buffer.concat(idat)), out = new Uint8ClampedArray(w * h * 4);
+  var prev = Buffer.alloc(stride), cur;
+  // tRNS on grey/RGB images is a single transparent colour key (16-bit samples, scaled like the pixels)
+  var scaleKey = function (v) { return depth === 16 ? v >> 8 : depth === 8 ? v : Math.round(v * 255 / ((1 << depth) - 1)); };
+  var key = trns && (ctype === 2 || ctype === 0) ? (ctype === 2 ? [0, 2, 4] : [0]).map(function (i) { return scaleKey(trns.readUInt16BE(i)); }) : null;
+  // sample n of the row, scaled to 0..255 (palette indices stay unscaled)
+  function sample(row, n, keepIndex) {
+    if (depth === 8) return row[n];
+    if (depth === 16) return row[n * 2];
+    var bit = n * depth, v = (row[bit >> 3] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+    return keepIndex ? v : Math.round(v * 255 / ((1 << depth) - 1));
+  }
   for (var y = 0; y < h; y++) {
     var f = raw[y * (stride + 1)]; cur = Buffer.from(raw.slice(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
     for (var i = 0; i < stride; i++) {
-      var a = i >= ch ? cur[i - ch] : 0, b = prev[i], c = i >= ch ? prev[i - ch] : 0, p;
+      var a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0, p;
       if (f === 1) cur[i] = (cur[i] + a) & 255; else if (f === 2) cur[i] = (cur[i] + b) & 255; else if (f === 3) cur[i] = (cur[i] + ((a + b) >> 1)) & 255;
       else if (f === 4) { p = a + b - c; var pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); cur[i] = (cur[i] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255; }
     }
     for (var x = 0; x < w; x++) {
-      var o = (y * w + x) * 4, s = x * ch;
-      if (ctype === 6) { out[o] = cur[s]; out[o + 1] = cur[s + 1]; out[o + 2] = cur[s + 2]; out[o + 3] = cur[s + 3]; }
-      else if (ctype === 2) { out[o] = cur[s]; out[o + 1] = cur[s + 1]; out[o + 2] = cur[s + 2]; out[o + 3] = 255; }
-      else if (ctype === 3) { var pi = cur[s]; out[o] = plte[pi * 3]; out[o + 1] = plte[pi * 3 + 1]; out[o + 2] = plte[pi * 3 + 2]; out[o + 3] = trns && pi < trns.length ? trns[pi] : 255; }
-      else if (ctype === 0) { out[o] = out[o + 1] = out[o + 2] = cur[s]; out[o + 3] = 255; }
-      else { out[o] = out[o + 1] = out[o + 2] = cur[s]; out[o + 3] = cur[s + 1]; }
+      var o = (y * w + x) * 4, s0 = x * ch;
+      if (ctype === 6) { out[o] = sample(cur, s0); out[o + 1] = sample(cur, s0 + 1); out[o + 2] = sample(cur, s0 + 2); out[o + 3] = sample(cur, s0 + 3); }
+      else if (ctype === 2) { out[o] = sample(cur, s0); out[o + 1] = sample(cur, s0 + 1); out[o + 2] = sample(cur, s0 + 2); out[o + 3] = key && out[o] === key[0] && out[o + 1] === key[1] && out[o + 2] === key[2] ? 0 : 255; }
+      else if (ctype === 3) { var pi = sample(cur, x, true); out[o] = plte[pi * 3]; out[o + 1] = plte[pi * 3 + 1]; out[o + 2] = plte[pi * 3 + 2]; out[o + 3] = trns && pi < trns.length ? trns[pi] : 255; }
+      else if (ctype === 0) { out[o] = out[o + 1] = out[o + 2] = sample(cur, x); out[o + 3] = key && out[o] === key[0] ? 0 : 255; }
+      else { out[o] = out[o + 1] = out[o + 2] = sample(cur, s0); out[o + 3] = sample(cur, s0 + 1); }
     }
     prev = cur;
   }

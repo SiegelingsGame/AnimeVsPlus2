@@ -355,9 +355,11 @@
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort();
-    const spriteChoices = Object.keys(window.AVSprites.frames).filter(k => /^(cls_|rec_|npc_|en_|pk_)/.test(k));
-    const spriteGroup = k => ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon' })[k.slice(0, 2)] || 'Other';
-    const spriteLabel = k => k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
+    // LPC class loadouts (weapon variants) first, then the atlas sprites.
+    const lpcKeys = window.AVLpc ? window.AVLpc.allKeys() : [];
+    const spriteChoices = lpcKeys.concat(Object.keys(window.AVSprites.frames).filter(k => /^(rec_|npc_|en_|pk_)/.test(k) || (/^cls_/.test(k) && !lpcKeys.length)));
+    const spriteGroup = k => k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon' })[k.split('_')[0]] || 'Other';
+    const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite']];
     const classPreview = { FIGHTER: 'Parry Counter', MAGE: 'Elemental Surge', RANGER: 'Barrier Defense', TANK: 'Shield Defense', HEALER: 'Stored Damage → Healing Focus', ASSASSIN: 'Sneak Attack', SWORDSMAN: 'Resolve → Critical Strike', MONSTROSITY: 'Resolve → Double Strike', SUMMONER: 'Summon Attack', TACTICIAN: 'Strategy Points → Protections' };
@@ -388,7 +390,7 @@
       const options = studioOptions(); if (!options.length) return;
       const index = Math.max(0, options.indexOf(studioValue()));
       const next = options[(index + delta + options.length) % options.length];
-      if (st.step === 'cls') { if (st.sprite === 'cls_' + st.cls) st.sprite = 'cls_' + next; st.cls = next; }
+      if (st.step === 'cls') { if (st.sprite === 'cls_' + st.cls || st.sprite.startsWith('lpc:' + st.cls + '_')) st.sprite = 'cls_' + next; st.cls = next; }
       else if (st.step === 'el') st.element = next;
       else if (st.step === 'enh') st.enh = next;
       else if (st.step === 'uni') st.universe = next;
@@ -777,7 +779,7 @@
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; render(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       const sel = $app.querySelector('.cardlist .sel, .chips .sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
       on('[data-uni]', 'click', b => { st.universe = b.dataset.uni; render(); });
-      on('[data-cls]', 'click', b => { if (st.sprite === 'cls_' + st.cls) st.sprite = 'cls_' + b.dataset.cls; st.cls = b.dataset.cls; render(); });
+      on('[data-cls]', 'click', b => { if (st.sprite === 'cls_' + st.cls || st.sprite.startsWith('lpc:' + st.cls + '_')) st.sprite = 'cls_' + b.dataset.cls; st.cls = b.dataset.cls; render(); });
       on('[data-el]', 'click', b => { st.element = b.dataset.el; render(); });
       on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; render(); });
       on('#back', 'click', () => { if (mobilePremade && !chooseUniverse) { st.presetStage = 'universe'; render(); } else fighterStartScreen(); });

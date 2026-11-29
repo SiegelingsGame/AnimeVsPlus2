@@ -17,9 +17,21 @@
   const flipCache = new Map();
 
   function frame(key) { return META.frames[key]; }
-  function has(key) { return !!META.frames[key]; }
+  const LPC = () => root.AVLpc && root.AVLpc.resolve ? root.AVLpc : null;
+  function has(key) { return !!META.frames[key] || !!(LPC() && LPC().resolve(key)); }
   /** Draw a 16x16 sprite with its bottom-centre at (x, y). */
   function sprite(ctx, key, x, y, scale = 1, opt = {}) {
+    // LPC class sprites: standing frame, scaled so the character matches a 16px atlas sprite's height
+    const lpcId = LPC() && LPC().resolve(key);
+    if (lpcId) {
+      const fr = LPC().frame(lpcId, opt.clip || 'idle', opt.flip ? 'left' : 'right', opt.progress || 0, opt.time || 0), c = LPC().canvas(fr, opt.flash);
+      if (!c) return;
+      const k = scale * 16 / LPC().BODY_PX, a0 = ctx.globalAlpha;
+      if (opt.alpha != null) ctx.globalAlpha = a0 * opt.alpha;
+      ctx.drawImage(c, Math.round(x - fr.f * k / 2), Math.round(y - fr.feet * k), Math.round(fr.f * k), Math.round(fr.f * k));
+      ctx.globalAlpha = a0;
+      return;
+    }
     const f = frame(key);
     if (!f || !sheetReady) return;
     const s = 16 * scale;
@@ -788,6 +800,14 @@
 
   /** Draw a sprite into a small standalone canvas (for HTML portraits). */
   function portrait(key, size = 48, flip = false) {
+    if (LPC() && LPC().resolve(key)) {
+      const c = document.createElement('canvas'); c.width = c.height = 50;
+      c.style.width = c.style.height = size + 'px'; c.className = 'px';
+      let tries = 0;
+      const draw = () => { const src = LPC().portraitCanvas(key, flip ? 'left' : 'right'); if (src) c.getContext('2d').drawImage(src, 0, 0); else if (tries++ < 40) setTimeout(draw, 100); };
+      draw();
+      return c;
+    }
     const c = document.createElement('canvas'); c.width = c.height = 16;
     c.style.width = c.style.height = size + 'px'; c.className = 'px';
     const draw = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; sprite(g, key, 8, 16, 1, { flip }); };
@@ -796,6 +816,8 @@
   }
   /** CSS background style for a sprite (used in HTML lists). */
   function spriteCss(key, size = 32) {
+    const lpc = LPC() && LPC().css(key, size);
+    if (lpc) return lpc;
     const f = frame(key); if (!f) return '';
     const sc = size / 16;
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;

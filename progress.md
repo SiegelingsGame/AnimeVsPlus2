@@ -1,3 +1,22 @@
+Latest request (2026-11-29): Quick redesign of the 10 main classes using LPC (Universal LPC Spritesheet Character Generator) with improved animations and different weapon handling.
+Implementation:
+- `tools/build_lpc.js` composes LPC layers from a sparse checkout of the generator. It reads the generator's own `sheet_definitions`, z-order, palette recolours and oversize custom-animation tables.
+- Every source PNG must have a credit offering CC0/OGA-BY/CC-BY, or the build fails. The CC-BY-SA/GPL-only muscular body and polearms are excluded.
+- `tools/lpc_classes.js` defines 10 class loadouts with 22 weapon sets. Each weapon's attack is its own supported motion:
+  - oversize mace/longsword/rapier swings, katana 128 px slash, club/boomerang reverse swing
+  - bow and slingshot shoot, crossbow aim
+  - staff thrust for casters, wand and dagger slashes
+- Outputs: 22 sheets (349 KB) in `assets/lpc/`, `js/lpc_data.js`, `CREDITS.csv` (292 files) and `AUTHORS.txt` (27 artists, also in `assets/ATTRIBUTION.md`).
+- `js/lpc_sprites.js` resolves `lpc:<CLASS>_<weapon>` keys, and `cls_<CLASS>` keys to the class default, so saves upgrade with no migration.
+- `battle3d.js` plays attack/cast/ko clips over each motion's duration, faces left/right natively and pivots on the feet.
+- `render.js` (2D view, portraits, icon CSS) and the cutscenes use the LPC art. The builder's Sprite step lists the weapon sets, and its group filter is fixed (it compared 2-letter slices against 3-letter prefixes).
+- PixelForge's PNG decoder now reads 1/2/4/16-bit and colour-keyed (tRNS) images, which LPC uses.
+Verification:
+- `build_lpc.js --plan` reports no licence, variant or missing-art problems, and I inspected frame-by-frame QA strips of every class.
+- New `tools/test_lpc_browser.cjs` passes: a party of Swordsman/Mage/Tank renders as LPC in the 3D battle, the attacker plays its weapon clip and returns to idle, icon CSS points at `assets/lpc`, and there are no page errors.
+- The cutscene, level-result and move-tree browser tests, the Node tests, `simulate.js` and the PixelForge tests (new low-bit-depth decode test) all pass.
+- A builder screenshot shows "Fighter · Mace & round shield" in the 3D preview.
+
 Latest request (2026-11-26): Add the anime cutscenes to ANIME VS+, and update all move animations to the PixelForge versions (they did not show in the character builder).
 Implementation:
 - Every remaining pixelfx reference is now a PixelForge sheet, via 27 new specs in `tools/pfx_specs.js` (138 sheets total):

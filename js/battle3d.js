@@ -44,6 +44,8 @@
     texCache.set(k, t);
     return t;
   }
+  const lpcTexCache = new WeakMap();
+  function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
   function canvasTex(w, h, paint, repeat) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     paint(c.getContext('2d'), w, h);
@@ -327,6 +329,7 @@
         const key = this.o.spriteFor(u);
         const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex(key), alphaTest: 0.5, transparent: true }));
         spr.center.set(0.5, 0); spr.scale.set(s, s, 1); spr.userData.uid = u.uid;
+        if (root.AVLpc) root.AVLpc.preload(key);
         const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
         sh.position.y = 0.02; sh.scale.setScalar(s / 1.75);
         const ring = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0, depthWrite: false }));
@@ -767,9 +770,27 @@
       const flip = b.x < a.x;
       const active = m && now >= m.t0 && now < m.t0 + m.dur;
       const state = active && ['dash', 'cast'].includes(m.kind) ? 'attack' : active && m.kind === 'hit' ? 'hurt' : active && m.kind === 'guard' ? 'pose' : 'idle';
-      const frameKey = root.AVSpriteAnim.frame(x.key, state, t, flip ? 'left' : 'right');
-      const mode = (flip && frameKey === x.key ? 'f' : '') + (flash ? 'w' : '');
-      if (mode !== x.mode || frameKey !== x.frameKey) { x.spr.material.map = spriteTex(frameKey, mode); x.mode = mode; x.frameKey = frameKey; }
+      const lpcId = root.AVLpc && root.AVLpc.resolve(x.key);
+      if (lpcId) {
+        // LPC class sprites: the weapon's own swing plays once across the attack motion, casts play the cast clip,
+        // KO plays the fall; facing uses the sheet's left/right rows instead of mirroring.
+        const clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? 'attack' : active && m.kind === 'cast' ? 'cast' : 'idle';
+        const progress = m && (active || m.kind === 'ko') ? clamp((now - m.t0) / m.dur, 0, 1) : 0;
+        const fr = root.AVLpc.frame(lpcId, clip, flip ? 'left' : 'right', progress, t), fk = fr.key + (flash ? '|w' : '');
+        if (fk !== x.frameKey) {
+          const c = root.AVLpc.canvas(fr, flash);
+          if (c) {
+            x.spr.material.map = lpcTex(c); x.frameKey = fk; x.mode = '';
+            // scale so the character (not the padded frame) is as tall as an atlas sprite; pivot on the feet
+            const k = x.size * fr.f / root.AVLpc.BODY_PX;
+            x.spr.scale.set(k, k, 1); x.spr.center.set(0.5, (fr.f - fr.feet) / fr.f);
+          }
+        }
+      } else {
+        const frameKey = root.AVSpriteAnim.frame(x.key, state, t, flip ? 'left' : 'right');
+        const mode = (flip && frameKey === x.key ? 'f' : '') + (flash ? 'w' : '');
+        if (mode !== x.mode || frameKey !== x.frameKey) { x.spr.material.map = spriteTex(frameKey, mode); x.mode = mode; x.frameKey = frameKey; }
+      }
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));
       const crowd = this.shot && this.shot.uid === u.uid ? 1 : clamp((camD - 2.2) / 2.2, 0.12, 1);
       x.spr.material.opacity = alpha * (dead ? 0.5 : 1) * crowd;

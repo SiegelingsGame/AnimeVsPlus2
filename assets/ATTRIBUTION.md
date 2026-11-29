@@ -30,3 +30,15 @@ Rebuild these atlas rows with `python tools/build_pokemon_sprites.py`.
 - AW VFX Mega Pack Free v1.1 by artistworld. Selected impact and muzzle sheets are used in combat at 15 fps. [Source and license](https://artistworld.itch.io/aw-vfx-mega-pack); the license allows game use and requests that the sprites not be redistributed as a reusable asset pack. Arrow and bullet projectiles are original code-drawn effects.
 - pixelfx by Patch and Hugo Duprez. Its MIT-licensed sprite sheets provide additional battle projectiles, impacts, and status effects; see `assets/fx/LICENSE-pixelfx.txt` for the full license.
 - Pixel Art Ancient Egypt, supplied archives. Pyramid, pillar, and vase images are used as desert scenery. The supplied archives contain no license text; confirm usage rights before distributing the game.
+
+## LPC class sprites (`assets/lpc/`)
+
+The 10 class sprites (22 weapon sets) are composited by `tools/build_lpc.js` from the
+[Liberated Pixel Cup (LPC)](https://lpc.opengameart.org) layers in the
+[Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator).
+The build only accepts source PNGs whose credit offers **CC0, OGA-BY or CC-BY** (CC-BY-SA- and GPL-only art is
+refused). Several bodies and items are recoloured with the generator's own palettes. Required attribution:
+- `assets/lpc/CREDITS.csv`: every source file with the licence used, all its licence options, authors and source URLs.
+- `assets/lpc/AUTHORS.txt`: the credited artists.
+
+Artists: Benjamin K. Smith (BenCreating); bluecarrot16; DarkwallLKE; Dr. Jamgo; drjamgo@hotmail.com; Durrani; Eliza Wyatt (ElizaWy); ElizaWy; Evert; JaidynReiman; Joe White; Johannes Sjölund (wulax); kcilds/Rocetti/Eredah; Matthew Krohn (makrohn); Michael Whitlock (bigbeargames); MuffinElZangano; Napsio (Vitruvian Studio); Nila122; Pierre Vigier (pvigier); Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md); Sander Frenken (castelonia); Stephen Challener (Redshrike); thecilekli; TheraHedwig; Tracy; Tuomo Untinen (reemax); Zi Ye.
