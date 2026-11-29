@@ -42,3 +42,18 @@ refused). Several bodies and items are recoloured with the generator's own palet
 - `assets/lpc/AUTHORS.txt`: the credited artists.
 
 Artists: AntumDeluge; Benjamin K. Smith (BenCreating); bluecarrot16; DarkwallLKE; Dr. Jamgo; drjamgo@hotmail.com; Durrani; Eliza Wyatt (ElizaWy); ElizaWy; ElizaWy; walk and down by JaidynReiman; Evert; JaidynReiman; Joe White; Johannes Sjölund (wulax); kcilds/Rocetti/Eredah; LordNeo; Mandi Paugh; Manuel Riecke (MrBeast); Marcel van de Steeg (MadMarcel); Matthew Krohn (makrohn); Matthew Krohn (Makrohn); Michael Whitlock (bigbeargames); MuffinElZangano; Napsio; Napsio (Vitruvian Studio); Nila122; Pierre Vigier (pvigier); Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md); Sander Frenken (castelonia); Stephen Challener (Redshrike); thecilekli; TheraHedwig; Tracy; tskaufma; Tuomo Untinen (reemax); Zi Ye.
+
+## LPC cast sprites (`assets/lpc/cast/`)
+
+The townspeople (23 roles, 10–15 variants each), the region enemies and bosses with human or beast-folk bodies, and the 8
+recruit heroes are composited by `tools/build_lpc_cast.py` (designs in `tools/lpc_cast_specs.py`) from the same
+[Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)
+layers, under the same rule: only files offering CC0, OGA-BY or CC-BY are used (share-alike or GPL-only layers fail the build).
+The crowns and tiaras are drawn by the build script itself, because the LPC ones are share-alike only.
+
+- `assets/lpc/cast/CREDITS.csv`: every source file with the licence used, all its licence options, authors and source URLs.
+- `assets/lpc/cast/AUTHORS.txt`: the credited artists.
+
+Animals and monsters without an LPC body (town animals, wildlife, slimes, golems, wraiths, the dragons) are drawn in code
+(`js/creatures_hd.js`) and are original to this project.
+

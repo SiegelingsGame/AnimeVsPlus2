@@ -60,18 +60,34 @@
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
   /** Sprite texture (optionally flipped) from the atlas. */
+  // LPC characters (class sprites and the cast): one texture per LPC frame canvas, nearest-filtered
+  const lpcTexCache = new WeakMap();
+  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
+  const LPC_ID = key => (window.AVLpc && window.AVLpc.resolve(key)) || null;
+  // an LPC frame (64px, character ~48px) sits in a cutout this much larger than a 16px atlas sprite's
+  const LPC_CUTOUT = 64 / 48 * 1.04;
   function spriteTex(key, flip) {
     const k = key + (flip ? '|f' : '');
     if (sprCache.has(k)) return sprCache.get(k);
-    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const lpcId = LPC_ID(key);
+    if (lpcId) {
+      // a map object showing an LPC character (a roaming rival): its idle frame facing the viewer, once loaded
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const t = nearest(new THREE.CanvasTexture(c)); t.isSharedSprite = true;
+      let tries = 0;
+      const draw = () => { const L = window.AVLpc, fr = L.frame(lpcId, 'idle', 'down', 0, 0), src = L.canvas(fr); if (!src) { L.preload(key); if (tries++ < 60) setTimeout(draw, 120); return; } const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.drawImage(src, 0, 0); t.needsUpdate = true; };
+      draw(); sprCache.set(k, t); return t;
+    }
+    const C0 = window.AVCustom, cust0 = C0 && C0.has(key) && !C0.baseOf(key) ? C0.source(key) : null, N = cust0 ? cust0.width : 16;
+    const c = document.createElement('canvas'); c.width = c.height = N;
     const t = nearest(new THREE.CanvasTexture(c));
     t.isSharedSprite = true;
     const draw = () => {
       // sprites drawn in code (NPC variants, monsters: js/custom_sprites.js) come from their own canvas
       const C = window.AVCustom, cust = C && C.has(key) && (!C.baseOf(key) || C.isReady()) ? C.source(key) : null;
       const f = cust ? [0, 0] : META.frames[(C && C.baseOf(key)) || key]; if (!f) return;
-      const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 16, 16);
-      if (flip) { g.translate(16, 0); g.scale(-1, 1); } g.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); t.needsUpdate = true;
+      const sw = cust ? cust.width : 16, g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N);
+      if (flip) { g.translate(N, 0); g.scale(-1, 1); } g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, N, N); t.needsUpdate = true;
     };
     if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; sprCache.set(k, t); return t; }
     if (sheetReady) draw(); else waiters.push(draw);
@@ -724,6 +740,7 @@
     /** Upright pixel-art cut-out that casts a real shadow (characters, props, signs). */
     addCutout(key, x, z, size, flip, light, lift = 0) {
       const S = this.scene;
+      if (LPC_ID(key)) size *= LPC_CUTOUT;
       const tex = spriteTex(key, !!flip);
       const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, emissive: col('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.18, transparent: true });
       const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
@@ -744,16 +761,28 @@
         mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
         shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow);
-        a = { key, mesh, shadow, frameKey: key, flip: false }; this.actors.set(id, a);
+        a = { key, mesh, shadow, frameKey: key, flip: false, lpc: LPC_ID(key) }; this.actors.set(id, a);
       }
       a.seen = true;
       return a;
     }
     placeActor(id, key, px, py, dir, moving, t) {
       const a = this.actor(id, key);
-      const frameKey = root.AVSpriteAnim.frame(key, moving ? 'walk' : 'idle', t, dir);
-      const flip = dir === 'left' && frameKey === key;
-      if (flip !== a.flip || frameKey !== a.frameKey) {
+      if (a.lpc) {
+        // LPC characters: their own walk / idle frame for the direction they face
+        const L = window.AVLpc, fr = L.frame(a.lpc, moving ? 'move' : 'idle', dir || 'down', 0, t);
+        if (fr.key !== a.frameKey) {
+          const c = L.canvas(fr);
+          if (c) {
+            a.frameKey = fr.key;
+            a.mesh.material.map = a.mesh.material.emissiveMap = lpcFrameTex(c);
+            a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true;
+          } else L.preload(key);
+        }
+      }
+      const frameKey = a.lpc ? a.frameKey : root.AVSpriteAnim.frame(key, moving ? 'walk' : 'idle', t, dir);
+      const flip = a.lpc ? false : dir === 'left' && frameKey === key;
+      if (!a.lpc && (flip !== a.flip || frameKey !== a.frameKey)) {
         a.flip = flip; a.frameKey = frameKey;
         a.mesh.material.map = a.mesh.material.emissiveMap = spriteTex(frameKey, flip);
         a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true;

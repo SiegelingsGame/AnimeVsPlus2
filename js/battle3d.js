@@ -54,16 +54,19 @@
   function spriteTex(key, mode = '') {
     const k = key + '|' + mode;
     if (texCache.has(k)) return texCache.get(k);
-    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const C0 = root.AVCustom, cust0 = C0 && C0.has(key) && !C0.baseOf(key) ? C0.source(key) : null;
+    const N = cust0 ? cust0.width : 16;   // 32px creatures keep their resolution
+    const c = document.createElement('canvas'); c.width = c.height = N;
     const t = nearest(new THREE.CanvasTexture(c));
     const draw = () => {
       // sprites drawn in code (NPC variants, animated monsters: js/custom_sprites.js) come from their own canvas
       const C = root.AVCustom, cust = C && C.has(key) && (!C.baseOf(key) || C.isReady()) ? C.source(key) : null;
       const f = cust ? [0, 0] : META.frames[(C && C.baseOf(key)) || key] || META.frames.fx_star; const g = c.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 16, 16);
-      if (mode.includes('f')) { g.translate(16, 0); g.scale(-1, 1); }
-      g.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
-      if (mode.includes('w')) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); }
+      const sw = cust ? cust.width : 16;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, N, N);
+      if (mode.includes('f')) { g.translate(N, 0); g.scale(-1, 1); }
+      g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, N, N);
+      if (mode.includes('w')) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); }
       t.needsUpdate = true;
     };
     if (sheetReady) draw(); else waiters.push(draw);

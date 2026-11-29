@@ -42,23 +42,25 @@
     const f = cust ? [0, 0] : frame(key);
     if (!f || (!cust && !sheetReady)) return;
     const s = 16 * scale;
+    // custom canvases (32px creatures) are drawn at their own resolution into the same 16px footprint
+    const sw = cust ? cust.width : 16;
     let src = cust || SHEET, sx = f[0], sy = f[1];
     if (opt.flip || opt.flash) {
       const ck = key + (opt.flip ? '|f' : '') + (opt.flash ? '|w' : '');
       let c = flipCache.get(ck);
       if (!c) {
-        c = document.createElement('canvas'); c.width = c.height = 16;
+        c = document.createElement('canvas'); c.width = c.height = sw;
         const g = c.getContext('2d');
-        if (opt.flip) { g.translate(16, 0); g.scale(-1, 1); }
-        g.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
-        if (opt.flash) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); }
+        if (opt.flip) { g.translate(sw, 0); g.scale(-1, 1); }
+        g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, sw, sw);
+        if (opt.flash) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, sw, sw); }
         flipCache.set(ck, c);
       }
       src = c; sx = 0; sy = 0;
     }
     const a = ctx.globalAlpha;
     if (opt.alpha != null) ctx.globalAlpha = a * opt.alpha;
-    ctx.drawImage(src, sx, sy, 16, 16, Math.round(x - s / 2), Math.round(y - s), s, s);
+    ctx.drawImage(src, sx, sy, sw, sw, Math.round(x - s / 2), Math.round(y - s), s, s);
     ctx.globalAlpha = a;
   }
 

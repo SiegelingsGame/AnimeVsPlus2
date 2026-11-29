@@ -43,7 +43,7 @@
     return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255));
   }
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  function makeCanvas() { const c = document.createElement('canvas'); c.width = c.height = 16; return c; }
+  function makeCanvas(size = 16) { const c = document.createElement('canvas'); c.width = c.height = size; return c; }
 
   // ── NPC variants ─────────────────────────────────────────────────────────
   // People only: animals keep their own look.
@@ -293,9 +293,9 @@
   /** Draw an atlas key as an animated species everywhere (world, battles, icons) without touching saves or data. */
   function alias(key, id) { ALIAS[key] = id; META.pokemonAnimationFor[key] = id; }
   function paintExtra(key) {
-    const [id, st, d, i] = key.split('|'), S = EXTRA[id];
-    const c = makeCanvas(), g = c.getContext('2d');
-    if (d === 'l') { g.translate(16, 0); g.scale(-1, 1); }
+    const [id, st, d, i] = key.split('|'), S = EXTRA[id], size = S.size || 16;
+    const c = makeCanvas(size), g = c.getContext('2d');
+    if (d === 'l') { g.translate(size, 0); g.scale(-1, 1); }
     S.draw(g, st, +i, S.frames[st], d === 'l' ? 'r' : d);
     if (S.outline !== false) outline(c, S.outline || '#1c1622');
     canvases.set(key, c);
@@ -303,11 +303,11 @@
   }
   /** A 1px dark outline around everything drawn (how the atlas sprites read at 16px). */
   function outline(c, color) {
-    const g = c.getContext('2d', { willReadFrequently: true }), img = g.getImageData(0, 0, 16, 16), d = img.data, [r, gg, b] = hex(color);
+    const N = c.width, g = c.getContext('2d', { willReadFrequently: true }), img = g.getImageData(0, 0, N, N), d = img.data, [r, gg, b] = hex(color);
     const solid = i => d[i * 4 + 3] > 60, add = [];
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      if (solid(y * 16 + x)) continue;
-      if ((x > 0 && solid(y * 16 + x - 1)) || (x < 15 && solid(y * 16 + x + 1)) || (y > 0 && solid((y - 1) * 16 + x)) || (y < 15 && solid((y + 1) * 16 + x))) add.push(y * 16 + x);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (solid(y * N + x)) continue;
+      if ((x > 0 && solid(y * N + x - 1)) || (x < N - 1 && solid(y * N + x + 1)) || (y > 0 && solid((y - 1) * N + x)) || (y < N - 1 && solid((y + 1) * N + x))) add.push(y * N + x);
     }
     for (const i of add) { d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);

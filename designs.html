@@ -21,7 +21,7 @@
   button { background: #2c2540; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer; }
   button.sel { background: var(--accent); color: #1a1408; border-color: var(--accent); }
   .grid { display: flex; flex-wrap: wrap; gap: 8px; }
-  .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 92px; font-size: 11px; color: var(--muted); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 112px; font-size: 11px; color: var(--muted); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; }
   .cell b { color: var(--ink); font-weight: 600; font-size: 11px; }
   canvas { image-rendering: pixelated; background: #2a2438; border-radius: 6px; }
   .count { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
@@ -30,14 +30,18 @@
 <body>
 <header><div class="wrap">
   <h1>Design Gallery</h1>
-  <p>Every character drawn in code: townspeople by role, animals, enemies and bosses, recruit heroes and monsters. Pokémon keep their own animations.</p>
+  <p>Townspeople, enemies, bosses and recruit heroes are LPC characters (assets/lpc/cast, credits in assets/lpc/cast/CREDITS.csv); animals and monsters are drawn in code at 32px. Pokémon keep their own animations.</p>
   <div class="bar" id="bar"></div>
 </div></header>
 <main class="wrap" id="main"></main>
 <script src="assets/sprites.js"></script>
+<script src="js/lpc_data.js"></script>
+<script src="js/lpc_cast_data.js"></script>
+<script src="js/lpc_sprites.js"></script>
 <script src="js/sprite_anim.js"></script>
 <script src="js/custom_sprites.js"></script>
 <script src="js/animated_cast.js"></script>
+<script src="js/creatures_hd.js"></script>
 <script>
   (function () {
     const C = window.AVCustom, cast = C.cast, main = document.getElementById('main'), bar = document.getElementById('bar');
@@ -54,7 +58,7 @@
       const gr = document.createElement('div'); gr.className = 'grid';
       for (const [key, label] of items) {
         const d = document.createElement('div'); d.className = 'cell';
-        const c = document.createElement('canvas'); c.width = c.height = 64; d.append(c);
+        const c = document.createElement('canvas'); c.width = c.height = 96; d.append(c);
         d.insertAdjacentHTML('beforeend', `<b>${label}</b>${sub ? `<span>${sub(key)}</span>` : ''}`);
         gr.append(d); cells.push({ key, c });
       }
@@ -78,10 +82,19 @@
     const t0 = performance.now();
     (function tick(now) {
       const t = now - t0;
+      const L = window.AVLpc, LPC_CLIP = { idle: 'idle', walk: 'move', attack: 'attack', hurt: 'ko' };
       for (const m of cells) {
+        const g = m.c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 96, 96);
+        const id = L && L.resolve(m.key);
+        if (id) {
+          // LPC characters: their own clip and facing (fighters' attack / ko clips face left or right only)
+          const sh = L.sheet(id), clip = sh.clips[LPC_CLIP[state]] ? LPC_CLIP[state] : 'move';
+          const c = sh.clips[clip], one = !c.loop, fr = L.frame(id, clip, dir, one ? (t % 1200) / 900 : 0, t), src = L.canvas(fr);
+          if (src) g.drawImage(src, (fr.f - 64) / 2, (fr.f - 64) / 2, 64, 64, 0, 0, 96, 96); else L.preload(m.key);
+          continue;
+        }
         const fk = window.AVSpriteAnim.frame(m.key, state, t, dir), src = C.source(fk);
-        const g = m.c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 64, 64);
-        if (src) g.drawImage(src, 0, 0, 16, 16, 0, 0, 64, 64);
+        if (src) g.drawImage(src, 0, 0, src.width, src.height, 16, 16, 64, 64);
       }
       requestAnimationFrame(tick);
     })(t0);

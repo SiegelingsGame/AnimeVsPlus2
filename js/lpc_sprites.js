@@ -12,8 +12,12 @@
   // Height of an LPC character in sheet pixels: renderers scale so this matches a 16px atlas sprite.
   const BODY_PX = 48;
 
+  // The cast (js/lpc_cast_data.js): old atlas keys (npc_*, en_*, rec_*) and role variants (hum_<role>_<n>) alias to LPC sheets.
+  const CAST = /^(NPC_|FOE_|BOSS_|HERO_)/;
   function resolve(key) {
     if (!key) return null;
+    const alias = root.AVLpcAlias && root.AVLpcAlias[key];
+    if (alias && DATA.sheets[alias]) return alias;
     if (key.startsWith('lpc:')) return DATA.sheets[key.slice(4)] ? key.slice(4) : null;
     if (key.startsWith('cls_')) { const list = DATA.byClass[key.slice(4)]; return list && list[0]; }
     if (key.startsWith('sc_')) { const list = DATA.byClass['SUB_' + key.slice(3)]; return list && list[0]; }
@@ -76,7 +80,7 @@
     const id = resolve(key); if (!id) return null;
     const s = DATA.sheets[id];
     // subclass labels already name their class, e.g. "Duelist (Fighter)"
-    return id.startsWith('SUB_') ? s.label : `${s.cls[0] + s.cls.slice(1).toLowerCase()} · ${s.label}`;
+    return id.startsWith('SUB_') || CAST.test(id) ? s.label : `${s.cls[0] + s.cls.slice(1).toLowerCase()} · ${s.label}`;
   }
   /** LPC key for a subclass sprite (sc_<id>) after choosing the Lv 4 speciality with Ultimate element `el`. */
   function specialityKey(subKey, el) {
@@ -86,7 +90,7 @@
   }
   function keysFor(cls) { return (DATA.byClass[cls] || []).map(id => 'lpc:' + id); }
   // builder choices: base-class weapon sets and subclasses (specialities follow from the Lv 4 choice)
-  function allKeys() { return Object.keys(DATA.sheets).filter(id => !id.startsWith('SPEC_')).map(id => 'lpc:' + id); }
+  function allKeys() { return Object.keys(DATA.sheets).filter(id => !id.startsWith('SPEC_') && !CAST.test(id)).map(id => 'lpc:' + id); }
 
   root.AVLpc = { BODY_PX, resolve, sheet, frame, canvas, portraitCanvas, css, label, keysFor, allKeys, preload, specialityKey };
 })(typeof window !== 'undefined' ? window : globalThis);
