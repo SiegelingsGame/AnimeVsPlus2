@@ -118,7 +118,11 @@
         alpha = k < 0.2 ? 1 : k < 0.3 ? 1 - (k - 0.2) / 0.1 : k < 0.38 ? (k - 0.3) / 0.08 : k < 0.78 ? 1 : k < 0.85 ? 1 - (k - 0.78) / 0.07 : k < 0.93 ? (k - 0.85) / 0.08 : 1;
         alpha = Math.max(0.02, alpha);
       }
-      else { d = reach * 0.92 * S; lift = 0.5 * S; }
+      else {
+        // lunge: arc in so the fighter reaches the target as the blow lands (0.7), then spring back
+        const p = k < 0.7 ? Math.sin(Math.PI / 2 * k / 0.7) : Math.cos(Math.PI / 2 * (k - 0.7) / 0.3);
+        d = reach * 0.92 * p; lift = k < 0.7 ? 0.5 * Math.sin(Math.PI * k / 0.7) : 0;
+      }
     } else {
       if (style === 'hover') { d = 0.15 * S; lift = 0.55 * S; }
       else if (style === 'channel') { d = 0.05 * S; lift = 0.08 * S; side = 0.035 * Math.sin(k * 90) * S; }
@@ -1019,7 +1023,7 @@
     /** Something falling from the sky onto `uid` (arrows of a volley, a meteor), landing at t0 + fall. */
     drop(canvas, uid, t0, fall, o = {}) {
       const off = o.offset || V3(0, 0, 0), from = o.from || V3(0, 4.5, 0);
-      return this.sprite({ canvas, color: o.color, additive: o.additive, t0, dur: fall + (o.linger || 60), size: o.size || 0.9, step: (f, k, now) => {
+      return this.sprite({ canvas, color: o.color, additive: o.additive, t0, landAt: t0 + fall, landOn: uid, dur: fall + (o.linger || 60), size: o.size || 0.9, step: (f, k, now) => {
         const kk = Math.min(1, (now - f.t0) / fall), x = this.U(uid); if (!x) return;
         const land = x.home.clone().add(off).add(V3(0, o.atChest ? x.size * 0.5 : 0.1, 0));
         f.mesh.position.copy(land.clone().add(from.clone().multiplyScalar(1 - kk)));
@@ -1100,12 +1104,14 @@
           const travel = W.hit - W.projStart;
           // one wave, or a fan of three on an Ultimate
           for (const lateral of big ? [-0.9, 0, 0.9] : [0]) {
-            const wave = this.sprite({ canvas: AS.projectile('crescent'), color: glow, additive: true, t0: W.projStart + Math.abs(lateral) * 60, dur: travel + 140, size: big ? 1.4 : 1.2, step: (f, k, now) => {
-              const kk = Math.min(1, (now - f.t0) / travel), a = this.handPos(actor, target, 'blade'), b = this.chest(target);
+            // side waves leave a beat later but fly faster: all three land together on the hit
+            const delay = Math.abs(lateral) * 60, tr = travel - delay;
+            const wave = this.sprite({ canvas: AS.projectile('crescent'), color: glow, additive: true, t0: W.projStart + delay, landAt: W.projStart + travel, landOn: target, dur: tr + 140, size: big ? 1.4 : 1.2, step: (f, k, now) => {
+              const kk = Math.min(1, (now - f.t0) / tr), a = this.handPos(actor, target, 'blade'), b = this.chest(target);
               const d = b.clone().sub(a).setY(0).normalize(), side = V3(-d.z, 0, d.x).multiplyScalar(lateral * Math.sin(Math.PI * kk));
               const sa = a.clone().project(this.camera), sb = b.clone().project(this.camera);
               f.mesh.position.copy(a.lerp(b, kk)).add(side); f.mesh.material.rotation = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect);
-              const sz = f.size * (0.7 + kk * 0.6); f.mesh.scale.set(sz, sz, 1); f.mesh.material.opacity = kk >= 1 ? Math.max(0, 1 - (now - f.t0 - travel) / 140) : 1;
+              const sz = f.size * (0.7 + kk * 0.6); f.mesh.scale.set(sz, sz, 1); f.mesh.material.opacity = kk >= 1 ? Math.max(0, 1 - (now - f.t0 - tr) / 140) : 1;
             } });
             this.trail(wave, element, glow);
           }
@@ -1158,7 +1164,8 @@
           marks.forEach((x, m) => {
             for (let j = 0; j < (big ? 7 : 8); j++) {
               const off = V3(((j * 37) % 11 / 11 - 0.5) * 1.3, 0, ((j * 53) % 7 / 7 - 0.5) * 1.1);
-              const a = this.drop(arrow, x.u.uid, W.hit - 300 + j * 35 + m * 60, 260, { offset: off, color: glow, size: 0.85, from: V3(-0.6, 4, 0) });
+              // every arrow is down by the moment of impact (the last one lands just before it)
+              const a = this.drop(arrow, x.u.uid, W.hit - 280 - ((big ? 7 : 8) - 1 - j) * 35 - m * 60, 260, { offset: off, color: glow, size: 0.85, from: V3(-0.6, 4, 0) });
               if (j % 2 === 0) this.trail(a, element, glow, 4);
             }
           });
@@ -1171,7 +1178,7 @@
           // the lightning arrow leaps on to every other foe — twice round on an Ultimate
           if (!landed) break;
           const others = foes().filter(x => x.u.uid !== target);
-          const hops = big ? others.concat([T], others) : others;
+          const hops = big ? others.concat(others) : others;
           let prev = target;
           hops.forEach((x, j) => {
             const t = W.hit + j * 180;
@@ -1187,7 +1194,7 @@
           if (landed) {
             ring(target, W.hit, 600, '#c9a27a'); shake(W.hit); sfx('rumble', W.hit - performance.now());
             // an Ultimate brings a rain of rocks down after it
-            if (big) for (let j = 0; j < 6; j++) this.drop(AS.projectile('stone'), target, W.hit + 80 + j * 70, 300, { offset: V3(((j * 37) % 11 / 11 - 0.5) * 1.6, 0, ((j * 23) % 7 / 7 - 0.5) * 1.2), color: '#c9a27a', size: 0.7, spin: true });
+            if (big) for (let j = 0; j < 6; j++) this.drop(AS.projectile('stone'), target, W.hit - 320 - (5 - j) * 70, 300, { offset: V3(((j * 37) % 11 / 11 - 0.5) * 1.6, 0, ((j * 23) % 7 / 7 - 0.5) * 1.2), color: '#c9a27a', size: 0.7, spin: true });
           }
           break;
         case 'figure8':
@@ -1197,7 +1204,7 @@
         case 'meteor': {
           W.noElementProj = true;
           // one meteor — or a meteor shower over every foe on an Ultimate
-          const falls = big ? foes().flatMap((x, i) => [[x.u.uid, i * 140], [x.u.uid, i * 140 + 260]]) : [[target, 0]];
+          const falls = big ? [[target, -240], [target, 0]].concat(foes().filter(x => x.u.uid !== target).flatMap((x, i) => [[x.u.uid, 120 + i * 140], [x.u.uid, 260 + i * 140]])) : [[target, 0]];
           falls.forEach(([uid, delay], i) => {
             const m = this.drop(flare, uid, W.hit - 460 + delay, 460, { color: glow, additive: true, size: big ? 1.5 : 1.8, from: V3(-1.8 + (i % 2) * 0.8, 5.5, 0), atChest: true, linger: 120 });
             this.trail(m, element, glow, big ? 5 : 8);
@@ -1307,7 +1314,7 @@
           if (type === 'special' && st.projectile && !REDUCED()) this.vignette = { color: '#9fe08a', from: start, until: W.projStart + 120, soft: true };
           if (type === 'ultimate' && st.projectile) {
             const arrow = AS.projectile('arrow');
-            for (let j = 0; j < 9; j++) this.drop(arrow, target, W.hit - 220 + j * 45, 240, { offset: V3(((j * 41) % 13 / 13 - 0.5) * 1.6, 0, ((j * 29) % 9 / 9 - 0.5) * 1.2), color: st.carry ? glow : null, size: 0.8, from: V3(0.4, 4.2, 0) });
+            for (let j = 0; j < 9; j++) this.drop(arrow, target, W.hit - 260 - (8 - j) * 45, 240, { offset: V3(((j * 41) % 13 / 13 - 0.5) * 1.6, 0, ((j * 29) % 9 / 9 - 0.5) * 1.2), color: st.carry ? glow : null, size: 0.8, from: V3(0.4, 4.2, 0) });
           }
           break;
         case 'TANK':
