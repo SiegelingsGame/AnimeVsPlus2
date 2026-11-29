@@ -201,4 +201,12 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - **Menu screens:** compact header (title, gold, red Quit with confirm). On phones, a bottom dock holds World and the tabs.
   - **Pages:** each page splits into sub-tabs with pages sized to the screen height. The Codex is rebuilt as chip tabs with expandable rows (it was 12,354 px of scrolling).
   - **Verified with Playwright:** at 390×844 every tab fits without scrolling. Phone, desktop (1280×760) and landscape (844×390) all work: options, quit confirm, Bag shortcut and Quit to title. No page errors.
+- Battle badges show level, class, subclass and element. The HP number is bold, and ATK/DEF/SPD now show on phones too.
+- Blitz unlocks after a fighter's first Focus each battle (Assassins from the start). The button shows 🔒 "After first Focus".
+- Earned affinities for created characters (save v8; older saves give non-card fighters a neutral record):
+  - A crit may leave a fighter weak to its element (25%).
+  - The Dojo's 🧬 Affinities tab removes a weakness or turns it into a resistance (4× the price). Prices grow with each fix.
+  - Resisted damage upgrades a resistance to immunity. Blocked damage then unlocks a Repel or Absorb choice.
+  - Battle results report it, and the fighter card shows an affinity line.
+  - Verified: `tools/test_affinity.js` (16 checks), the AI, sim and engine tests, and a Playwright Dojo flow (remove a weakness, choose Repel) with no page errors.
 

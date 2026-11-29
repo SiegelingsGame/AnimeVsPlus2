@@ -72,6 +72,20 @@ Each class starts with a choice of two enhancers in character creation:
 
 The rules are data (`CLASS_ENHANCERS` and `ENHANCER_MASTERY` in `js/data.js`), and the mastery bookkeeping is a pure engine function (`recordEnhancerUses` in `js/engine.js`).
 
+## Earned affinities (created characters)
+
+Card fighters keep the weaknesses and resistances from their card. Created fighters start neutral and earn affinities in play:
+
+1. **Weakness:** a critical hit of an element you have no affinity with has a 25% chance to leave you **weak** to it (×1.6 damage taken).
+2. **Fix it at a Dojo (🧬 Affinities tab):**
+   - pay to **remove** the weakness;
+   - or pay 4× as much to turn it into a **resistance** (×0.45 damage taken).
+   - Every fix raises the price of the next one.
+3. **Immunity:** a resistance becomes an **immunity** after it has soaked enough damage of that element. The amount grows with level.
+4. **Final upgrade:** once an immunity has blocked enough damage, choose **Repel** (the hit bounces back) or **Absorb** (the hit heals you) for that element at a Dojo.
+
+Battle results report new weaknesses, upgrades and progress. The fighter card shows the current affinities. Prices and thresholds are in `AFFINITY` in `js/data.js`. The ladder is pure engine code (`recordAffinity`, `affinityCost`, `trainAffinity`, `chooseAffinity`), checked by `node tools/test_affinity.js`.
+
 ## Class move trees
 
 Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
@@ -143,7 +157,7 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 | Ultimate | **80 ST** | Heavy attack |
 | Enhancer | **20 ST** | Buff, debuff, heal or drain (22 types) |
 | 🛡️ Block | 20 ST | DEF ×2 until your next turn (Tank ×3) |
-| 💢 Blitz | all ST, only at ≤ 50 ST | Enter focus early: no heal, but bonus ATK/DEF, and you **keep your turn** |
+| 💢 Blitz | all ST, only at ≤ 50 ST, after your first Focus (Assassins: any time) | Enter focus early: no heal, but bonus ATK/DEF, and you **keep your turn** |
 | 🌀 Focus | automatic below 10 ST | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
 | ⚡ Resolve | once, after you've focused | Heal, +ATK, −DEF, +60 ST (can go past 100) |
 
