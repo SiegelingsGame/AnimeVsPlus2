@@ -275,9 +275,54 @@
     META.pokemonAnimationFor[mon] = mon;
   }
 
+  // ── species registered by other modules (js/animated_cast.js) and atlas keys standing in for them ──
+  // A species draws one frame: draw(g, state, i, n, dir) with dir 'd' | 'u' | 'r' (left is mirrored here).
+  const EXTRA = {}, ALIAS = {};
+  function registerSpecies(id, spec) {
+    EXTRA[id] = spec;
+    const actions = {};
+    for (const st of Object.keys(spec.frames)) {
+      const n = spec.frames[st], dur = (spec.durations && spec.durations[st]) || Array(n).fill(DURATION[st] || 150);
+      const clip = d => ({ frames: Array.from({ length: n }, (_, i) => `${id}|${st}|${d}|${i}`), durations: dur });
+      // AVSpriteAnim plays the 'right' clip when asked for 'left' (PMD row order), so 'right' holds left-facing frames
+      actions[st] = { right: clip('l'), left: clip('r'), down: clip(spec.sideOnly ? 'r' : 'd'), up: clip(spec.sideOnly ? 'l' : 'u') };
+    }
+    META.pokemonAnimations[id] = actions;
+    META.pokemonAnimationFor[id] = id;
+  }
+  /** Draw an atlas key as an animated species everywhere (world, battles, icons) without touching saves or data. */
+  function alias(key, id) { ALIAS[key] = id; META.pokemonAnimationFor[key] = id; }
+  function paintExtra(key) {
+    const [id, st, d, i] = key.split('|'), S = EXTRA[id];
+    const c = makeCanvas(), g = c.getContext('2d');
+    if (d === 'l') { g.translate(16, 0); g.scale(-1, 1); }
+    S.draw(g, st, +i, S.frames[st], d === 'l' ? 'r' : d);
+    if (S.outline !== false) outline(c, S.outline || '#1c1622');
+    canvases.set(key, c);
+    return c;
+  }
+  /** A 1px dark outline around everything drawn (how the atlas sprites read at 16px). */
+  function outline(c, color) {
+    const g = c.getContext('2d', { willReadFrequently: true }), img = g.getImageData(0, 0, 16, 16), d = img.data, [r, gg, b] = hex(color);
+    const solid = i => d[i * 4 + 3] > 60, add = [];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (solid(y * 16 + x)) continue;
+      if ((x > 0 && solid(y * 16 + x - 1)) || (x < 15 && solid(y * 16 + x + 1)) || (y > 0 && solid((y - 1) * 16 + x)) || (y < 15 && solid((y + 1) * 16 + x))) add.push(y * 16 + x);
+    }
+    for (const i of add) { d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; }
+    g.putImageData(img, 0, 0);
+  }
+  /** Draw one of this module's monsters into `g` (other modules reuse the golem, eye and ghost with new palettes). */
+  function drawMonster(sp, g, st, i, palette) { const S = SPECIES[sp]; S.draw(g, st, i, S.frames[st], Array.isArray(palette) ? palette : PAL[palette]); }
+
   // ── public ───────────────────────────────────────────────────────────────
-  /** True for keys drawn here (NPC variants, monsters and their frames). */
-  function has(key) { return !!key && (key.includes('~') ? !!META.frames[key.split('~')[0]] : key.startsWith('mon_') && !!SPECIES[key.split('_')[1]]); }
+  /** True for keys drawn here (NPC variants, monsters, registered species, aliased atlas keys and their frames). */
+  function has(key) {
+    if (!key) return false;
+    if (ALIAS[key] || EXTRA[key]) return true;
+    if (key.includes('|') && EXTRA[key.split('|')[0]]) return true;
+    return key.includes('~') ? !!META.frames[key.split('~')[0]] : key.startsWith('mon_') && !!SPECIES[key.split('_')[1]];
+  }
   /**
    * A 16x16 canvas for a custom key, or null for atlas keys. A monster's own key is its first idle frame.
    * NPC variants come back unpainted (blank) until the atlas loads; `whenReady` repaints dependants.
@@ -285,6 +330,10 @@
   function source(key) {
     if (!has(key)) return null;
     if (canvases.has(key)) return canvases.get(key);
+    // registered species and the atlas keys aliased to them: their first idle frame facing the viewer
+    const sp = ALIAS[key] || (EXTRA[key] ? key : null);
+    if (sp) return source(`${sp}|idle|${EXTRA[sp].sideOnly ? 'r' : 'd'}|0`);
+    if (key.includes('|') && EXTRA[key.split('|')[0]]) return paintExtra(key);
     if (key.includes('~')) return paintVariant(key);
     return paintMonster(key.includes('|') ? key : `${key}|idle|r|0`);
   }
@@ -296,5 +345,7 @@
   function dataUrl(key) { const c = source(key); return c ? c.toDataURL() : null; }
   function label(key) { if (!key || !key.startsWith('mon_')) return null; const [, sp, v] = key.split('_'); return `${v[0].toUpperCase() + v.slice(1)} ${({ shroom: 'Shroomling', eye: 'Floating Eye' })[sp] || sp[0].toUpperCase() + sp.slice(1)}`; }
 
-  root.AVCustom = { has, source, baseOf, isReady, whenReady, dataUrl, npcVariant, variantLook, label, MONSTERS, SPECIES: Object.keys(SPECIES), ANIMALS };
+  // js/animated_cast.js replaces npcVariant with its role variants (the palette re-dress stays for anything else)
+  root.AVCustom = { has, source, baseOf, isReady, whenReady, dataUrl, npcVariant, variantLook, label, MONSTERS, SPECIES: Object.keys(SPECIES), ANIMALS,
+    registerSpecies, alias, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
 })(window);
