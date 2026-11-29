@@ -53,7 +53,7 @@
       ['Old Wren', 'npc_oldwoman', 'Stamina is everything, dear. An Ultimate costs 80 — spend it and you\'ll need to Focus.'],
       ['Pip', 'npc_child', 'If you Blitz when you\'re low on stamina, you skip the heal but you keep your turn! Neat, huh?'],
       ['Guard Holt', 'npc_guard', 'The eastern pass to the Ember Wastes stays sealed until the Bandit King falls.'],
-      ['Maren', 'npc_girl', 'The Arcana sells move scrolls. Any element, any fighter — as long as the slot is unlocked.'],
+      ['Maren', 'npc_girl', 'The Arcana and the Dojo sell named arms. Ultimates go for more.'],
     ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog'] },
     { name: 'Sunscar', theme: 'sandstone', lines: [
       ['Trader Qasim', 'npc_merchant', 'Water beats Fire here. The cultists hate it. Bring a water fighter.'],
@@ -665,6 +665,7 @@
       .find(({ x, y }) => walkable(m, idx(m, x, y)) && !m.warps[key(x, y)] && !m.triggers[key(x, y)] && !m.npcs.some(n => n.x === x && n.y === y) && !m.objs.some(o => o.x === x && o.y === y));
     if (hatch) ladder(m, hatch.x, hatch.y, 'Survey hatch', 'cave:survey_cache', 3, 9, 'right', 'down', 'woodlands-hatch');
     m.areaAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? '' : G[keys[a]].name; };
+    m.willowmereSites = willowmereWorldSites(m);
     OVERWORLD = expandCardinal(m);
     return OVERWORLD;
   }
@@ -718,6 +719,7 @@
     m.caveDoors = Object.fromEntries(Object.entries(core.caveDoors).map(([id, p]) => [id, shift(p)]));
     m.pois = core.pois.map(p => ({ town: [p.town[0] + ox, p.town[1] + oy], outside: shift(p.outside), stages: p.stages.map(([x, y]) => [x + ox, y + oy]) }));
     m.sideQuests = core.sideQuests.map(q => ({ ...q, points: q.points.map(shift) }));
+    m.willowmereSites = core.willowmereSites.map(shift);
     m.spawn = shift(core.spawn); m.carved = core.carved;
     const shiftKey = k => { const [x, y] = k.split(',').map(Number); return key(x + ox, y + oy); };
     m.triggers = Object.fromEntries(Object.entries(core.triggers).map(([k, v]) => [shiftKey(k), v]));
@@ -910,6 +912,63 @@
       }
       return { name: names[ri], points, gold: 60 + ri * 35 };
     });
+  }
+
+  function willowmereWorldSites(m) {
+    const content = root.AVWillowmere;
+    if (!content) return [];
+    const occupied = new Set([...m.objs, ...m.npcs, ...m.ladders].map(p => key(p.x, p.y)));
+    const reserved = [...m.sideQuests[0].points];
+    const { x, y } = m.pois[0].outside;
+    const queue = [{ x, y, distance: 0 }], seen = new Set([key(x, y)]);
+    const candidates = [];
+    for (const point of queue) {
+      const { x, y, distance } = point;
+      const tile = get(m, x, y);
+      if (distance >= 5 && [K.ROAD, K.GROUND, K.PLAZA].includes(tile)) candidates.push(point);
+      if (distance >= 46) continue;
+      for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) {
+        const nx = x + dx, ny = y + dy, loc = key(nx, ny);
+        if (seen.has(loc) || !inb(m, nx, ny) || m.regionAt(nx, ny) !== 0 ||
+            !walkable(m, idx(m, nx, ny)) || m.warps[loc] || m.triggers[loc] || occupied.has(loc)) continue;
+        seen.add(loc);
+        queue.push({ x: nx, y: ny, distance: distance + 1 });
+      }
+    }
+    const sites = [];
+    for (const [id, quest] of content.entries) quest.objectives.forEach((objective, index) => {
+      if (objective.distance == null) return;
+      const point = candidates.reduce((best, candidate) => {
+        const offset = Math.abs(candidate.distance - objective.distance);
+        if (best && offset >= Math.abs(best.distance - objective.distance)) return best;
+        const separated = reserved.every(p => Math.abs(p.x - candidate.x) + Math.abs(p.y - candidate.y) >= 4);
+        return separated ? candidate : best;
+      }, null);
+      if (!point) throw new Error(`No Willowmere world site for ${id} objective ${index}`);
+      reserved.push(point);
+      sites.push({ id, index, x: point.x, y: point.y });
+    });
+    return sites;
+  }
+
+  function addWillowmereQuests(m) {
+    const content = root.AVWillowmere;
+    if (!content) return;
+    for (const [id, giver] of Object.entries(content.givers)) {
+      const npc = m.npcs.find(n => n.id === giver.npc);
+      if (npc) npc.quest = id;
+      else m.npcs.push({
+        id: `willowmere:${id}`, x: giver.x, y: giver.y, home: { x: giver.x, y: giver.y },
+        key: giver.sprite, name: giver.name, quest: id, lines: ['Come back when you have news.'], wander: 0,
+      });
+    }
+    m.willowmereSites = [];
+    for (const [id, quest] of content.entries) {
+      if (quest.start) m.willowmereSites.push({ id, index: -1, x: quest.start.x, y: quest.start.y });
+      quest.objectives.forEach((point, index) => {
+        if (point.distance == null) m.willowmereSites.push({ id, index, x: point.x, y: point.y });
+      });
+    }
   }
 
   /** Building doors that open onto a sealed band or wall stay decorative. */
@@ -1116,6 +1175,7 @@
     m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`], wander: 0 });
     T.animals.forEach((k, i) => { const x = 6 + i * 6, y = 21; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'Mrrp.' : k === 'npc_dog' ? 'Woof!' : k === 'npc_chicken' ? 'Bawk!' : k === 'npc_sheep' ? 'Baa.' : '...'], wander: 3, animal: true }); });
     m.spawn = { x: 15, y: m.exitNorth ? 2 : 23 };
+    if (ri === 0) addWillowmereQuests(m);
     townCache[ri] = m;
     return m;
   }

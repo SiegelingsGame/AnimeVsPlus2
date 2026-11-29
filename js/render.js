@@ -447,7 +447,7 @@
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: cue + 180 + (a.delay || 0), dur: 850, scale: 1.5 });
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
-          const melee = MELEE.includes(a.element);
+          const melee = a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element);
           const actorUnit = B.units.find(u => u.uid === a.actor);
           const spd = Math.max(10, Math.min(100, actorUnit?.spd || 50));
           const pace = Math.max(0.9, Math.min(1.28, 1.28 - (spd - 10) * 0.004));
@@ -459,7 +459,8 @@
           impactAt = Math.max(impactAt, hit);
           const visualElements = a.comboElements || [a.element];
           visualElements.forEach((element, i) => {
-            if (!MELEE.includes(element)) this.fx.push({ kind: 'proj', key: `fx_${element}`, from: actor, to: tgt, t0: start + dur * 0.18 + i * 120, dur: dur * 0.68 - i * 120, scale: a.type === 'ultimate' ? 2 : 1.5 });
+            if (element !== 'GUN') this.fx.push({ kind: 'burst', key: `fx_${element}`, at: actor, t0: start - 130 + i * 120, dur: 260, scale: 0.65 });
+            if (!MELEE.includes(element)) this.fx.push({ kind: 'proj', key: `fx_${element}`, from: actor, to: tgt, t0: start + dur * 0.18 + i * 120, dur: dur * 0.68 - i * 20, scale: element === 'GUN' ? 0.5 : a.type === 'ultimate' ? 2 : 1.5 });
             if (element === 'GUN') this.fx.push({ kind: 'burst', key: 'muzzle_GUN', at: actor, t0: start + dur * 0.18 + i * 120, dur: 210, scale: 1.1 });
             if (!miss && !defended) this.fx.push({ kind: 'burst', key: `fx_${element}`, at: tgt, t0: hit + i * 100, dur: 550, scale: resisted ? 1.2 : a.type === 'ultimate' ? 3 : a.type === 'special' ? 2.2 : 1.6 });
           });
@@ -713,7 +714,8 @@
           const motion = this.motion.get(u.uid);
           const active = motion && now >= motion.t0 && now < motion.t0 + motion.dur;
           const state = active && ['dash', 'cast'].includes(motion.kind) ? 'attack' : active && motion.kind === 'hit' ? 'hurt' : active && motion.kind === 'guard' ? 'pose' : 'idle';
-          const artKey = root.AVSpriteAnim.frame(baseKey, state, t, u.side === 'enemy' ? 'left' : 'right');
+          const once = state === 'attack' || state === 'hurt';
+          const artKey = root.AVSpriteAnim.frame(baseKey, state, once ? now - motion.t0 : t, u.side === 'enemy' ? 'left' : 'right', once);
           sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
           if (u.frozen) {
             g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);

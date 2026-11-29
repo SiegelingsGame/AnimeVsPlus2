@@ -34,7 +34,7 @@ const path = require('node:path');
   await page.screenshot({ path: file });
   await page.locator('[data-standard="PHYSICAL"]').click();
   if (!await page.getByText('Brawler', { exact: false }).count()) throw Error('Brawler subclass is missing');
-  await page.locator('#back').click();
+  await page.locator('#back:visible, [data-back]:visible').first().click(); // the hub's back button moves to the bottom dock on phones
   await level(190 + 235);
   choices = await page.locator('[data-standard]').evaluateAll(nodes => nodes.map(node => node.dataset.standard));
   if (choices.join(',') !== 'PHYSICAL,RANGED,RECKLESS') throw Error(`Brawler Ultimate choices: ${choices}`);

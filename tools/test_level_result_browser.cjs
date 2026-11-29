@@ -35,7 +35,7 @@ const path = require('node:path');
     if (!process.env.SKIP_SCREENSHOT) await page.screenshot({ path: file, timeout: 20000 });
     await page.evaluate(() => document.querySelector('#confirm-path').click());
     const chosen = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).roster[0]; return { subclass: c.subclass, sprite: c.sprite, special: c.moves.find(m => m.id === c.equipped.special)?.element }; });
-    if (chosen.subclass?.name !== 'Vanguard' || chosen.sprite !== 'rec_onimaru' || chosen.special !== 'RECKLESS') throw Error(`Wrong saved choice: ${JSON.stringify(chosen)}`);
+    if (chosen.subclass?.name !== 'Vanguard' || chosen.sprite !== 'sc_vanguard' || chosen.special !== 'RECKLESS') throw Error(`Wrong saved choice: ${JSON.stringify(chosen)}`);
     if (await page.locator('#x').isDisabled()) throw Error('Continue stayed disabled');
     if (errors.length) throw Error(`Page errors: ${errors.join('; ')}`);
     fs.writeFileSync(path.join(__dirname, '..', 'output', 'subclass-results-test.json'), JSON.stringify({ choices, chosen, errors }));

@@ -522,7 +522,7 @@
           }
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && T) {
-          const melee = MELEE.includes(a.element), big = a.type === 'ultimate';
+          const melee = a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element), big = a.type === 'ultimate';
           const result = outcomes.get(a.target) || new Set();
           const crit = result.has('crit'), miss = result.has('miss');
           const defended = ['immune', 'barrier', 'shield', 'repel'].find(kind => result.has(kind));
@@ -538,24 +538,29 @@
           if (a.comboElements) for (const [i, element] of a.comboElements.entries()) {
             const comboFx = this.elFx(element);
             const cue = projStart + i * 120;
+            const impact = hit + i * 100;
             if (comboFx) {
-              if (comboFx.cast) this.fxSheet(comboFx.cast, { mode: 'cast', from: a.actor, to: a.target, t0: cue - 40 });
-              if (comboFx.proj) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, hit - cue), size: 1.15 });
-              if (!miss && !defended) this.fxSheet((i && comboFx.special) || comboFx.hit || comboFx.ult, { at: a.target, from: a.actor, t0: hit + i * 100, align: 'hit', size: 1.2 });
-              if (comboFx.after && !miss && !defended) this.fxSheet(comboFx.after, { mode: 'status', at: a.target, t0: hit + 260 + i * 100, y: 0.7, size: 1.1 });
+              if (comboFx.cast) this.fxSheet(comboFx.cast, { mode: 'cast', from: a.actor, to: a.target, t0: element === 'GUN' ? cue - 40 : start - 140 + i * 120 });
+              if (comboFx.proj && !MELEE.includes(element)) this.fxSheet(comboFx.proj, { mode: 'travel', from: a.actor, to: a.target, t0: cue, dur: Math.max(140, impact - cue), size: element === 'GUN' ? 0.85 : 1.15 });
+              if (!miss && !defended) this.fxSheet((i && comboFx.special) || comboFx.hit || comboFx.ult, { at: a.target, from: a.actor, t0: impact, align: MELEE.includes(element) ? 'hit' : undefined, size: 1.2 });
+              if (comboFx.after && !miss && !defended) this.fxSheet(comboFx.after, { mode: 'status', at: a.target, t0: impact + 260, y: 0.7, size: 1.1 });
             } else {
-              if (!MELEE.includes(element)) this.addFx({ kind: 'proj', key: `fx_${element}`, from: a.actor, to: a.target, t0: cue, dur: hit - cue, size: 1.2 });
-              if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${element}`, at: a.target, t0: hit + i * 100, dur: 550, size: 2 });
+              if (!MELEE.includes(element)) this.addFx({ kind: 'proj', key: `fx_${element}`, from: a.actor, to: a.target, t0: cue, dur: impact - cue, size: 1.2 });
+              if (!miss && !defended) this.addFx({ kind: 'burst', key: `fx_${element}`, at: a.target, t0: impact, dur: 550, size: 2 });
             }
+            impactAt = Math.max(impactAt, impact);
           }
           if (EF) {
             const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
-            if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: projStart - 40 });
-            if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart), size: big ? 1.15 : 1 }); }
-            if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: 'hit', size: resisted ? 0.75 : big ? 1.25 : 1 });
-            if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: 'hit', size: 0.9 });
+            if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: a.element === 'GUN' ? projStart - 40 : start - 140 });
+            if (EF.proj && !melee) { const vol = big ? (EF.volley || 1) : 1; for (let v = 0; v < vol; v++) this.fxSheet(EF.proj, { mode: 'travel', from: a.actor, to: a.target, t0: projStart + v * 85, dur: Math.max(140, hit - projStart - v * 85), size: a.element === 'GUN' ? 0.85 : big ? 1.15 : 1 }); }
+            if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: resisted ? 0.75 : big ? 1.25 : 1 });
+            if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: 0.9 });
             if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
-            if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: 'hit' });
+            // Subclass signature (pf/sub-*): Specials and Ultimates of a fighter with a subclass add its weapon-themed strike.
+            const sig = a.type !== 'basic' && this.subFx(A.u);
+            if (sig && !miss && !defended) this.fxSheet(sig, { at: a.target, from: a.actor, t0: hit - 40, size: big ? 1.15 : 0.9 });
+            if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: melee ? 'hit' : undefined });
             if (defended === 'barrier') T.barrierHit = hit;
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
           } else if (!a.comboElements) {
@@ -655,10 +660,11 @@
         const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt', 'after']) if (e[k]) ids.add(e[k]);
         if (m.type && T.enhancers && T.enhancers[m.type]) ids.add(T.enhancers[m.type]);
       }
-      for (const x of this.units.values()) { const t = this.traitFx(x.u); if (t) ids.add(t); }
+      for (const x of this.units.values()) { const t = this.traitFx(x.u), sg = this.subFx(x.u); if (t) ids.add(t); if (sg) ids.add(sg); }
       for (const id of ids) if (D[id]) fxImage(id);
     }
     elFx(el) { const T = FXT(); return T && FXD() ? T.elements[el] || null : null; }
+    subFx(u) { const T = FXT(), D = FXD(), id = T && D && T.subclasses && u && u.subclass && T.subclasses[u.subclass]; return id && D[id] ? id : null; }
     traitFx(u) { const T = FXT(), D = FXD(), id = T && D && T.traits && u && T.traits[u.universe]; return id && D[id] ? id : null; }
     evFx(kind) { const T = FXT(); return T && FXD() && T.events[kind] && FXD()[T.events[kind]] ? T.events[kind] : null; }
     /** Play a pixelfx sheet. o: {mode: 'impact'|'travel'|'cast'|'status', at, from, to, t0, align: 'hit', dur, size, loop}. */
@@ -678,13 +684,13 @@
     /** Looping status overlays (burning, poisoned, frozen, stunned, asleep) that follow a fighter. */
     syncStatus(x, now, dead) {
       const T = FXT(); if (!T || !FXD()) return;
-      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0 || u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0,
+      const u = x.u, on = { burn: u.burn > 0, poison: u.poison > 0, rot: u.rot > 0, frozen: !!u.frozen, stunned: !!u.stunned, rest: u.rest > 0,
         pinned: !!u.blockDisabled, feared: !!(u.intimidate || (u.tr && u.tr.fearDef)), enraged: !!u.enraged, blitzed: !!u.usedBlitz };
       const HIGH = { stunned: 1, rest: 1, feared: 1, enraged: 1 };
       x.status = x.status || {};
       for (const [k, id] of Object.entries(T.status)) {
         const want = on[k] && !dead;
-        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: HIGH[k] ? 1.05 : 0.45 });
+        if (want && !x.status[k]) x.status[k] = this.fxSheet(id, { mode: 'status', at: u.uid, loop: true, size: 0.9, y: k === 'rot' ? 0.02 : HIGH[k] ? 1.05 : 0.45 });
         else if (!want && x.status[k]) { x.status[k].dur = 0; x.status[k] = null; }
       }
     }
@@ -787,7 +793,8 @@
           }
         }
       } else {
-        const frameKey = root.AVSpriteAnim.frame(x.key, state, t, flip ? 'left' : 'right');
+        // One-shot clips (attack, hurt) play from the start of the move instead of the global clock.
+        const frameKey = root.AVSpriteAnim.frame(x.key, state, state === 'attack' || state === 'hurt' ? now - m.t0 : t, flip ? 'left' : 'right', state === 'attack' || state === 'hurt');
         const mode = (flip && frameKey === x.key ? 'f' : '') + (flash ? 'w' : '');
         if (mode !== x.mode || frameKey !== x.frameKey) { x.spr.material.map = spriteTex(frameKey, mode); x.mode = mode; x.frameKey = frameKey; }
       }

@@ -194,3 +194,47 @@ Claude merge (2026-11-24): Merged origin/main (PixelFX battle and status sheets)
 
 Builder and premade animation preview (2026-11-24): Connected both rotating 3D selection previews to the same PixelFX mapping as combat. Ranged previews now shoot arrow sheets; guns show muzzle flashes, bullet tracers, and bullet impacts. Element attacks, enhancers, class defenses, Focus, Resolve, healing, and summoning use their mapped sheets. Mobile Playwright checks inspected builder and premade screenshots, confirmed the selected PixelFX IDs, entered the world from premade confirmation, and found no page errors. Node syntax and git diff checks passed.
 - Stopped iOS double-tap zoom: `touch-action: manipulation` on the page and tappable elements (which also drops the 300 ms tap delay), `maximum-scale=1` in the viewport of `index.html` and `fxlab.html` (which also stops iOS zooming into small inputs), and no text selection on double tap outside form fields. Areas that set `touch-action: none` (map, thumbstick, battle canvas) are unchanged. Verified on an emulated iPhone 13 in Chromium: the scale stays at 1 after a double tap on both pages, with no page errors.
+Latest request (2026-11-26): Make gun projectiles small bullets; add burn, poison and rot triggers; launch every attack from the character, including wind and electric.
+Implementation: PixelForge now bakes a compact gun bullet, caster charge sheets, wind/electric and other missing ranged projectiles, and separate looping burn/poison/rot overlays. Battle3D schedules each cast before travel or melee dash; the 2D fallback adds a small attacker-side cue and scales down gun shots.
+Verification: PixelForge bake coverage and self-test, Draconic/move-tree/class-timing checks, and a headless Battle3D check for gun/electric/wind/poison travel, physical melee, and all three status overlays passed. Preview strips and browser screenshot inspected.
+Latest request (2026-11-26): Start impact animation after a projectile reaches its target.
+Implementation: Ranged PixelForge hit, crit, and protection sheets now start at projectile arrival instead of aligning their peak frame there. Combined attacks stagger each projectile's arrival to match its own impact in 3D and the 2D fallback.
+Verification: Browser timing checks cover gun, electric, wind, poison, and combined electric/wind projectiles; Draconic and syntax checks pass.
+Latest request (2026-11-26): Keep mobile character creation steady when the keyboard opens, with an overlay for entering and reviewing text.
+Implementation: Mobile name, fighter, universe, and sprite fields open a fixed text overlay. The studio is locked at its original height; the overlay follows the visual viewport above the keyboard, shows live matches or a name preview, and applies one selection when dismissed. Cancel preserves the prior value.
+Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprite, and a custom name; a simulated 844→540 px keyboard resize kept the studio at 844 px while the overlay fit 540 px. No page errors; desktop input path remains unchanged.
+- Enhancers are now class-limited at creation and the Dojo (`CLASS_ENHANCERS` in `js/data.js`): Fighter ATK/RAGE, Mage STAM/WAVE, Ranger BLAST/CONFUSE, Tank GROWTH/DEF, Assassin FLOG/WITHER, Healer HLT/CRYSTAL, Summoner CREATION/LIFE, Swordsman STANCE/BRACE, Tactician (Strategist) DRAIN/DESTRUCTION, Monstrosity FEAR/BZRK. Off-class enhancers learned in the world count their uses per class. After 10 uses, a results-screen achievement unlocks the enhancer for that class forever. It's stored in the player profile `animevs_profile_v1` and shown with ★ in creation, the Dojo and the Codex. New fighters default to a class enhancer. Card presets keep their signature enhancer. Verified: an engine unit check (9 uses → progress, 10th → unlock, starters not counted); the studio cycles only ATK/RAGE for Fighter and STAM/WAVE for Mage, plus WAVE once mastered; a live Abyss battle with WAVE at 9/10 showed the achievement banner and saved the unlock. No page errors; `node tools/simulate.js 1 20` and the `tools/test_*.js` scripts passed.
+- Battle AI rewritten as rules modelled on the Discord bot (`aiChoose` in `js/engine.js`; thresholds in `AI` in `js/data.js`). Each choice has a `why` key.
+  - Your tactics: Block when it lifts DEF above an attacker's ATK; Tactician strategy blocks; DRAIN (richer foe, reach 80, deny Ultimate); STAM to 80; FLOG/WITHER; Basic at 20–29 stamina when the foe will focus (hit twice); WAVE full-power turns; BLAST at cap.
+  - Added: cheapest finisher, Death Blow block, Resolve timed for an Ultimate, barrier popping, no Ultimate into a block, burst windows, poison guard, immune-aware targeting, and value-scored stat enhancers via `estimateHit`.
+  - Verified: `node tools/test_ai.js` passes 31 cases. Mirror duels vs the old AI: 52% (lv 5), 58% (lv 12), 54% (lv 30). `node tools/simulate.js 1 20` and the `tools/test_*.js` scripts pass. A browser auto-battle reached victory with no page errors.
+  - Bosses using the smarter AI are tougher, e.g. Director Null 25% → about 10% party wins in AI-vs-AI simulation.
+- Boss tactics in the AI (`bossState` in `js/engine.js`):
+  - Damage Check bosses block the check's last turn when the party is one hit from passing.
+  - Bloodlust, Enraged and revive-pending bosses go all-out with no defensive blocks.
+  - Party blocks against a Bloodlust boss count the denied healing (`AI.bloodlustHeal`).
+  - Tested and dropped: Petrified Fear opening buffs (made the boss weaker), holding the Ultimate while Intimidated (made the party weaker), and stalling every Damage Check turn (made the boss weaker).
+  - `tools/test_ai.js` has 35 cases.
+- Mobile HUD and menu redesign, in the landing page's sticker style:
+  - **World HUD:** the location plate and gold/gems pill no longer overlap. The thumb cluster at the bottom right is A plus view, Bag, Menu and Options (sound, view, all settings, Quit to title with confirm).
+  - **Menu screens:** compact header (title, gold, red Quit with confirm). On phones, a bottom dock holds World and the tabs.
+  - **Pages:** each page splits into sub-tabs with pages sized to the screen height. The Codex is rebuilt as chip tabs with expandable rows (it was 12,354 px of scrolling).
+  - **Verified with Playwright:** at 390×844 every tab fits without scrolling. Phone, desktop (1280×760) and landscape (844×390) all work: options, quit confirm, Bag shortcut and Quit to title. No page errors.
+- Battle badges show level, class, subclass and element. The HP number is bold, and ATK/DEF/SPD now show on phones too.
+- Blitz unlocks after a fighter's first Focus each battle (Assassins from the start). The button shows 🔒 "After first Focus".
+- Earned affinities for created characters (save v8; older saves give non-card fighters a neutral record):
+  - A crit may leave a fighter weak to its element (25%).
+  - The Dojo's 🧬 Affinities tab removes a weakness or turns it into a resistance (4× the price). Prices grow with each fix.
+  - Resisted damage upgrades a resistance to immunity. Blocked damage then unlocks a Repel or Absorb choice.
+  - Battle results report it, and the fighter card shows an affinity line.
+  - Verified: `tools/test_affinity.js` (16 checks), the AI, sim and engine tests, and a Playwright Dojo flow (remove a weakness, choose Repel) with no page errors.
+- Blitz and Resolve share a level lock (`RESOLVE_UNLOCK` = Lv 4 in `js/data.js`). In battle, Blitz also needs a first Focus (Assassins exempt).
+  - Blitz is now a speed blitz: it spends all ST, enters Focus at once (bigger ATK/DEF from the ST spent, Speed and tier, no heal) and keeps the turn.
+  - The AI Blitzes when it has under 20 ST. It wins 74% of mirror duels against the previous AI.
+  - Verified: tests updated (`test_affinity`, `test_ai`, `test_class_timing`); the sim and engine tests pass.
+- Subclass sprites and signature attacks:
+  - A deterministic pixel generator (`tools/build_subclass_sprites.js`, specs in `tools/subclass_sprites.js`) draws 30 animated 16×16 subclass fighters. Each has its own weapon, outfit and attack style (punch, slam, thrust, cast, shoot, bow, swing, slash, throw, bash). That's 2,070 frames packed into the atlas (`sc_*`); the existing atlas region is pixel-identical.
+  - There are 30 PixelForge signature effects (`pf/sub-*`, mapped in `FX.subclasses`). The 3D battle layers them on Special and Ultimate hits.
+  - Attack and hurt clips play once from the start of the move (`AVSpriteAnim.frame(..., once)`). `SUBCLASS_SPRITES` points at the new keys, and save v9 moves old stand-in sprites over.
+  - Verified: `tools/test_subclass_sprites.js` (690 checks), the `build_pfx` coverage check, the AI, affinity, move-tree and sim tests, and a Playwright battle and town at 390×844 with no page errors.
+

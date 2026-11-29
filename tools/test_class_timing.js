@@ -22,7 +22,7 @@ function battleFor(cls, level = 1) {
   return { hero, foe, battle: E.newBattle([hero], [foe]) };
 }
 
-for (const level of [1, 30]) {
+for (const level of [D.RESOLVE_UNLOCK, 30]) { // Resolve unlocks at D.RESOLVE_UNLOCK
   for (const [cls, key, count] of [
     ['SWORDSMAN', 'critStrikes', value => value + 1],
     ['MONSTROSITY', 'doubleStrikes', value => value],

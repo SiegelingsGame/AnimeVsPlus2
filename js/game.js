@@ -5,6 +5,7 @@
   const E = window.AVEngine;
   const R = window.AVRender;
   const WD = window.AVWorld;
+  const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
@@ -24,6 +25,56 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = E.fmt;
   const elc = el => `--elc:${(ELEMENTS[el] || {}).color || '#888'}`;
+  /** Motif groups: how silhouettes relate to the Buy button on the right. */
+  const EL_MOTIF = {
+    FIRE: 'surge', ENERGY: 'surge', RECKLESS: 'surge', DRACONIC: 'surge',
+    ICE: 'drift', SLEEP: 'drift', WIND: 'drift', LIGHT: 'drift',
+    ELECTRIC: 'strike', SWORD: 'strike', TIME: 'strike',
+    WATER: 'pool', POISON: 'pool', BLEED: 'pool', LIFE: 'pool', ROT: 'pool',
+    EARTH: 'rise', NATURE: 'rise', PHYSICAL: 'rise',
+    PSYCHIC: 'orbit', GRAVITY: 'orbit', DARK: 'orbit', DEATH: 'orbit',
+    RANGED: 'aim', GUN: 'aim',
+  };
+  /** Element / enhancer glyph + color for decorative row silhouettes. */
+  function elFlair(key) {
+    const el = ELEMENTS[key];
+    if (el) return { glyph: el.emoji, color: el.color, motif: EL_MOTIF[key] || 'drift', key };
+    const en = ENHANCERS[key];
+    if (en) return { glyph: en.emoji, color: D.SLOT_COLOR.enhancer, motif: 'boost', key };
+    return { glyph: '✨', color: '#9aa0c7', motif: 'drift', key: 'NONE' };
+  }
+  const elFlairStyle = key => {
+    const f = elFlair(key);
+    return `--elflair:'${f.glyph}';--elc:${f.color}`;
+  };
+  /** Full-row thematic SVG silhouettes (flames, waves, bolts, peaks…). */
+  const EL_FLAIR_SVG = {
+    // Fire / energy — flames rising toward the Buy button
+    surge: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 C18 48 28 22 42 40 C52 18 66 6 78 28 C90 8 108 0 122 24 C138 4 156 2 170 26 C186 6 204 0 222 22 C238 4 256 8 270 30 C286 10 304 4 322 26 C336 12 348 28 360 44 L360 64 Z"/><path d="M48 64 C60 42 74 30 88 48 C100 28 118 18 132 40 C148 22 164 16 178 38 C194 20 214 14 230 36 C246 18 266 22 282 42 C298 24 318 20 340 44 L340 64 Z" opacity=".55"/></svg>`,
+    // Ice / wind — drifting crystals / swirls gathering at the button
+    drift: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M24 18 L32 8 L40 18 L32 28 Z M78 40 L88 28 L98 40 L88 52 Z M130 14 L142 2 L154 14 L142 26 Z M190 36 L204 20 L218 36 L204 52 Z M258 10 L274 0 L290 10 L274 28 Z M318 30 L336 14 L354 30 L336 50 Z"/><path d="M0 58 Q60 42 120 56 T240 48 T360 40 L360 64 L0 64 Z" opacity=".45"/></svg>`,
+    // Lightning / sword — jagged bolt arcing into the Buy button
+    strike: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M8 50 L70 18 L58 34 L130 6 L112 28 L200 2 L178 26 L268 8 L248 30 L340 4 L300 36 L360 22 L348 48 L280 40 L220 56 L150 42 L90 58 L40 46 Z"/><path d="M40 60 L90 36 L78 48 L140 24 L126 40 L200 18 L186 36 L270 14 L252 36 L330 16 L310 44 L360 28 L352 52 L280 48 L200 60 L120 52 L60 62 Z" opacity=".5"/></svg>`,
+    // Water / bleed — rolling waves across the row
+    pool: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 C40 28 70 56 110 40 C150 24 180 52 220 36 C260 20 300 48 360 30 L360 64 L0 64 Z"/><path d="M0 54 C50 42 90 62 140 50 C190 38 230 60 280 48 C320 40 340 56 360 50 L360 64 L0 64 Z" opacity=".55"/><path d="M20 28 C50 12 80 34 110 20 C140 8 170 30 200 16 C230 4 270 26 310 12 C330 6 350 18 360 14 L360 36 C320 48 280 22 240 36 C200 50 160 28 120 42 C80 54 40 36 0 48 Z" opacity=".35"/></svg>`,
+    // Earth / nature — mountain range cresting toward Buy
+    rise: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 64 L36 34 L58 48 L96 16 L128 40 L168 8 L204 36 L248 4 L286 32 L320 14 L360 40 L360 64 Z"/><path d="M0 64 L48 44 L76 54 L120 30 L156 48 L200 24 L240 46 L280 28 L320 44 L360 36 L360 64 Z" opacity=".5"/></svg>`,
+    // Psychic / gravity — rings orbiting the Buy button
+    orbit: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="300" cy="32" rx="78" ry="28" fill="none" stroke="currentColor" stroke-width="7"/><ellipse cx="300" cy="32" rx="48" ry="16" fill="none" stroke="currentColor" stroke-width="5" opacity=".7"/><circle cx="250" cy="18" r="7"/><circle cx="340" cy="44" r="9"/><circle cx="210" cy="40" r="5" opacity=".7"/><circle cx="160" cy="22" r="4" opacity=".5"/><circle cx="110" cy="38" r="3" opacity=".4"/></svg>`,
+    // Ranged / gun — trail converging on the Buy button
+    aim: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L250 28 L250 36 L0 48 Z" opacity=".45"/><path d="M40 22 L270 12 L270 20 L40 30 Z" opacity=".35"/><path d="M80 48 L290 42 L290 50 L80 56 Z" opacity=".3"/><path d="M250 18 L340 8 L360 18 L340 28 L270 36 Z"/><path d="M260 36 L350 28 L360 38 L345 48 L270 46 Z" opacity=".65"/></svg>`,
+    // Enhancer — rising chevrons into the Buy button
+    boost: `<svg class="el-sil" viewBox="0 0 360 64" preserveAspectRatio="none" aria-hidden="true"><path d="M40 52 L70 28 L100 52 L88 52 L70 38 L52 52 Z" opacity=".4"/><path d="M120 48 L160 18 L200 48 L184 48 L160 30 L136 48 Z" opacity=".55"/><path d="M210 46 L260 8 L310 46 L290 46 L260 22 L230 46 Z"/><path d="M280 54 L320 28 L360 54 L346 54 L320 36 L294 54 Z" opacity=".7"/></svg>`,
+  };
+  const elFlairBg = key => {
+    const f = elFlair(key);
+    const svg = EL_FLAIR_SVG[f.motif] || EL_FLAIR_SVG.drift;
+    return `<span class="el-flair-bg el-motif-${f.motif}" aria-hidden="true">${svg}</span>`;
+  };
+  const buyBtn = (i, price, mv, disabled) => {
+    const key = (mv && (mv.element || mv.type)) || 'PHYSICAL';
+    return `<button class="btn small el-buy" style="${elFlairStyle(key)}" data-buy="${i}" ${disabled ? 'disabled' : ''}>Buy 🪙${price}</button>`;
+  };
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
   function toast(msg) {
@@ -36,6 +87,16 @@
     const bg = $modal.firstChild;
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
     if (onMount) onMount($modal.querySelector('.modal'));
+  }
+  /** Quit to the title screen after a confirmation. The game autosaves, so nothing is lost. */
+  function confirmQuit() {
+    modal(`<div class="quit-confirm"><div class="quit-icon">⏏</div><h2>Quit to title?</h2>
+      <p>Your adventure is saved automatically. You can continue from the title screen any time.</p>
+      <div class="row"><button class="btn" id="quit-stay">Keep playing</button><span class="spacer"></span><button class="btn primary danger" id="quit-go">Quit to title</button></div></div>`, panel => {
+      on('#quit-stay', 'click', closeModal, panel);
+      on('#quit-go', 'click', () => { closeModal(); S.inDojo = false; save(); titleScreen(); }, panel);
+      panel.querySelector('#quit-stay')?.focus();
+    });
   }
   function closeModal() { $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false); }
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
@@ -91,6 +152,14 @@
   // ------------------------------------------------------------------
   let S = null; // game state
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
+  // Player profile: progress that outlives a save file, like enhancers mastered per class.
+  // Godot: user://profile.json with the same shape.
+  const PROFILE_KEY = 'animevs_profile_v1';
+  const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
+  function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  /** Enhancers this class may pick at creation (two starters + mastered ones). */
+  const allowedEnh = cls => E.classEnhancers(cls, PROFILE.enhMastery.unlocked);
+  const masteredEnh = (cls, k) => !(D.CLASS_ENHANCERS[cls] || []).includes(k);
   function load() { try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
@@ -110,7 +179,7 @@
       v: 7, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
-      items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {},
+      items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
       gear: { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] }, abyss: 0, rifts: {},
     };
@@ -121,7 +190,7 @@
     st.items = st.items || { herb: 3, potion: 1 };
     st.world = st.world || { map: 'town:0', x: 15, y: 20, dir: 'up' };
     if (st.lastInn == null) st.lastInn = 0;
-    st.shopSeed = st.shopSeed || 1; st.arcana = st.arcana || {};
+    st.shopSeed = st.shopSeed || 1; st.arcana = st.arcana || {}; st.dojoStock = st.dojoStock || {};
     if (!st.tab || st.tab === 'map') st.tab = 'party';
     // v3: the overworld layout changed to the adventure-mode maps — restart outside Willowmere's inn.
     if (!st.v || st.v < 3) { st.world = { map: 'town:0', x: 15, y: 20, dir: 'up' }; st.v = 3; }
@@ -165,6 +234,17 @@
         }
       }
       st.v = 7;
+    }
+    // v8: created characters earn affinities (start neutral); card fighters keep their database ones.
+    if (st.v < 8) { for (const c of st.roster) if (!c.aff && !c.affinity) c.affinity = E.newAffinity(); st.v = 8; }
+    // v9: subclasses got their own animated sprites. Fighters still wearing the old stand-in art switch over.
+    if (st.v < 9) {
+      const OLD = ['cls_', 'rec_onimaru', 'rec_kaede', 'rec_lumi', 'en_Magma Golem', 'rec_garrow', 'en_Psi Agent', 'rec_brakk', 'en_Plague Doctor', 'en_Glacier Witch', 'en_Sand Viper', 'en_Syndicate Gunner', 'en_Grave Knight', 'en_Shade Stalker', 'en_Bone Colossus', 'en_Chrono Wraith', 'npc_scholar'];
+      for (const c of st.roster) {
+        const next = c.subclass && D.SUBCLASS_SPRITES[c.cls]?.[c.subclass.element];
+        if (next && !c.card && (!c.sprite || OLD.some(k => c.sprite === k || (k === 'cls_' && c.sprite.startsWith('cls_'))))) c.sprite = next;
+      }
+      st.v = 9;
     }
     return st;
   }
@@ -362,11 +442,85 @@
     const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite']];
+    const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
+    function openTextEntry(field, renderPage) {
+      if (document.querySelector('.text-entry-overlay')) return;
+      const kind = field.id;
+      const title = { nm: 'Name your fighter', q: `Find a ${st.uf} fighter`, 'universe-query': 'Find a universe', 'sprite-query': 'Find a sprite' }[kind];
+      if (!title) return;
+      const startHeight = window.visualViewport?.height || window.innerHeight;
+      const scrollY = window.scrollY;
+      const oldBody = { position: document.body.style.position, top: document.body.style.top, width: document.body.style.width };
+      document.body.classList.add('text-entry-open');
+      document.body.style.setProperty('--text-entry-stage-height', `${window.innerHeight}px`);
+      document.body.style.position = 'fixed'; document.body.style.top = `-${scrollY}px`; document.body.style.width = '100%';
+      const overlay = document.createElement('div'); overlay.className = 'text-entry-overlay'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', title);
+      overlay.innerHTML = `<div class="text-entry-panel"><header class="text-entry-head"><div><small>CHARACTER STUDIO</small><h2>${esc(title)}</h2></div><button type="button" class="text-entry-close" aria-label="Cancel text entry">✕</button></header><div class="text-entry-field"><input id="text-entry-input" type="${kind === 'nm' ? 'text' : 'search'}" autocomplete="off" autocapitalize="${kind === 'nm' ? 'words' : 'off'}" enterkeyhint="done" ${kind === 'nm' ? 'maxlength="24"' : ''} placeholder="${esc(field.placeholder)}" value="${esc(field.value)}" aria-label="${esc(title)}"><button type="button" class="text-entry-clear" aria-label="Clear text">Clear</button></div><div class="text-entry-summary" aria-live="polite"></div><div class="text-entry-results"></div><footer class="text-entry-actions"><button type="button" class="btn ghost" data-text-cancel>Cancel</button><button type="button" class="btn primary" data-text-done>${kind === 'nm' ? 'Save name' : 'Use search'} →</button></footer></div>`;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector('#text-entry-input'), results = overlay.querySelector('.text-entry-results'), summary = overlay.querySelector('.text-entry-summary');
+      let matches = [], closing = false;
+      const place = () => { const v = window.visualViewport; overlay.style.top = `${v?.offsetTop || 0}px`; overlay.style.left = `${v?.offsetLeft || 0}px`; overlay.style.width = `${v?.width || window.innerWidth}px`; overlay.style.height = `${v?.height || window.innerHeight}px`; };
+      const choices = query => {
+        const q = query.trim().toLowerCase();
+        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 34) })) }; }
+        if (kind === 'universe-query') { const found = presetUnis.filter(u => !q || u.toLowerCase().includes(q)); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, label: u, detail: `${presets.filter(c => c.u === u).length} fighters`, icon: '✴️' })) }; }
+        if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 34) })) }; }
+        return { total: 0, items: [] };
+      };
+      const update = () => {
+        const value = input.value;
+        overlay.querySelector('.text-entry-clear').hidden = !value;
+        if (kind === 'nm') { summary.textContent = `${value.length} / 24 characters`; results.innerHTML = `<div class="text-entry-name-preview">${pxIcon(st.sprite, 48)}<span><small>YOUR FIGHTER</small><strong>${esc(value.trim() || 'Your fighter')}</strong></span></div>`; return; }
+        const found = choices(value); matches = found.items;
+        summary.textContent = `${found.total} ${kind === 'q' ? 'fighters' : kind === 'universe-query' ? 'universes' : 'sprites'} found · tap one to select`;
+        results.innerHTML = matches.length ? matches.map((item, i) => `<button type="button" class="text-entry-result" data-text-pick="${i}"><span class="text-entry-result-icon">${item.icon}</span><span class="text-entry-result-copy"><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span><span class="text-entry-result-arrow">›</span></button>`).join('') : '<p class="text-entry-empty">No matches. Try a shorter search.</p>';
+      };
+      const finish = (commit, picked) => {
+        if (closing) return; closing = true; input.blur();
+        const complete = () => {
+          window.visualViewport?.removeEventListener('resize', onViewport); window.visualViewport?.removeEventListener('resize', place); window.visualViewport?.removeEventListener('scroll', place); window.removeEventListener('resize', place); clearTimeout(fallback);
+          overlay.remove(); document.body.classList.remove('text-entry-open'); document.body.style.removeProperty('--text-entry-stage-height');
+          document.body.style.position = oldBody.position; document.body.style.top = oldBody.top; document.body.style.width = oldBody.width;
+          window.scrollTo(0, scrollY);
+          if (!commit) return;
+          const value = input.value;
+          if (kind === 'nm') st.name = value;
+          else if (kind === 'q') { st.q = value; if (picked) st.card = presets.find(c => c.u === st.uf && c.n === picked) || st.card; }
+          else if (kind === 'universe-query') { st.uq = value; if (picked) { st.uf = picked; st.card = presets.find(c => c.u === picked); st.q = ''; st.presetStage = 'fighter'; } }
+          else if (kind === 'sprite-query') { st.spriteQuery = value; if (picked) st.sprite = picked; }
+          renderPage();
+        };
+        let done = false;
+        const once = () => { if (done) return; done = true; complete(); };
+        const onViewport = () => { place(); if ((window.visualViewport?.height || window.innerHeight) >= startHeight - 40) once(); };
+        window.visualViewport?.addEventListener('resize', onViewport);
+        const fallback = setTimeout(once, 450);
+        onViewport();
+      };
+      overlay.querySelector('.text-entry-close').addEventListener('click', () => finish(false));
+      overlay.querySelector('[data-text-cancel]').addEventListener('click', () => finish(false));
+      overlay.querySelector('[data-text-done]').addEventListener('click', () => finish(true));
+      overlay.querySelector('.text-entry-clear').addEventListener('click', () => { input.value = ''; update(); input.focus({ preventScroll: true }); });
+      results.addEventListener('click', e => { const button = e.target.closest('[data-text-pick]'); if (button) finish(true, matches[+button.dataset.textPick]?.key); });
+      input.addEventListener('input', update);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+      window.visualViewport?.addEventListener('resize', place); window.visualViewport?.addEventListener('scroll', place); window.addEventListener('resize', place);
+      place(); update(); input.focus({ preventScroll: true }); input.select();
+    }
+    function bindMobileTextFields(renderPage) {
+      if (!mobileTextEntry()) return;
+      for (const field of $app.querySelectorAll('#nm, #q, #universe-query, #sprite-query')) {
+        field.readOnly = true; field.setAttribute('aria-haspopup', 'dialog');
+        field.addEventListener('pointerdown', e => e.preventDefault());
+        field.addEventListener('click', e => { e.preventDefault(); openTextEntry(field, renderPage); });
+        field.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTextEntry(field, renderPage); } });
+      }
+    }
     const classPreview = { FIGHTER: 'Parry Counter', MAGE: 'Elemental Surge', RANGER: 'Barrier Defense', TANK: 'Shield Defense', HEALER: 'Stored Damage → Healing Focus', ASSASSIN: 'Sneak Attack', SWORDSMAN: 'Resolve → Critical Strike', MONSTROSITY: 'Resolve → Double Strike', SUMMONER: 'Summon Attack', TACTICIAN: 'Strategy Points → Protections' };
     function studioOptions() {
       if (st.step === 'cls') return Object.keys(CLASSES);
       if (st.step === 'el') return D.PLAYABLE_ELEMENTS;
-      if (st.step === 'enh') return D.COMMON_ENHANCERS;
+      if (st.step === 'enh') return allowedEnh(st.cls);
       if (st.step === 'uni') return unis;
       return spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!st.spriteQuery || spriteLabel(k).toLowerCase().includes(st.spriteQuery.toLowerCase())));
     }
@@ -382,7 +536,7 @@
     function studioInfo(key) {
       if (st.step === 'cls') return { name: classPreview[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
       if (st.step === 'el') return { name: D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
-      if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: ENHANCERS[key].desc, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
+      if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
     }
@@ -390,7 +544,7 @@
       const options = studioOptions(); if (!options.length) return;
       const index = Math.max(0, options.indexOf(studioValue()));
       const next = options[(index + delta + options.length) % options.length];
-      if (st.step === 'cls') { if (st.sprite === 'cls_' + st.cls || st.sprite.startsWith('lpc:' + st.cls + '_')) st.sprite = 'cls_' + next; st.cls = next; }
+      if (st.step === 'cls') { if (st.sprite === 'cls_' + st.cls || st.sprite.startsWith('lpc:' + st.cls + '_')) st.sprite = 'cls_' + next; st.cls = next; if (!allowedEnh(next).includes(st.enh)) st.enh = allowedEnh(next)[0]; }
       else if (st.step === 'el') st.element = next;
       else if (st.step === 'enh') st.enh = next;
       else if (st.step === 'uni') st.universe = next;
@@ -570,6 +724,7 @@
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; renderCustom(); });
       const sq = document.getElementById('sprite-query');
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; renderCustom(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+      bindMobileTextFields(renderCustom);
     }
     function cardPanel(c) {
       const T = traitOf(c.u);
@@ -607,11 +762,12 @@
       if (st.step === 'uni') return unis.map(u => `<button class="chip ${st.universe === u ? 'sel' : ''}" data-uni="${esc(u)}" title="${esc(traitDesc(u))}">✴️ ${esc(u)}${traitOf(u) ? '' : ' <span class="muted">·</span>'}</button>`).join('');
       if (st.step === 'cls') return Object.entries(CLASSES).map(([k, c]) => `<button class="chip ${st.cls === k ? 'sel' : ''}" data-cls="${k}" title="${esc(c.desc)}">${c.emoji} ${k}</button>`).join('');
       if (st.step === 'el') return D.PLAYABLE_ELEMENTS.map(k => `<button class="chip ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}</button>`).join('');
-      return D.COMMON_ENHANCERS.map(k => `<button class="chip ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}">${ENHANCERS[k].emoji} ${k}</button>`).join('');
+      return allowedEnh(st.cls).map(k => `<button class="chip ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}">${ENHANCERS[k].emoji} ${k}${masteredEnh(st.cls, k) ? ' ★' : ''}</button>`).join('');
     }
     function begin(tutorial) {
       if (load() && !confirm('Start a new game? Your current save will be overwritten.')) return;
       const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
+      if (!allowedEnh(st.cls).includes(st.enh)) st.enh = allowedEnh(st.cls)[0];
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, enhancer: st.enh, universe: st.universe, gear: { ...STARTER_GEAR } });
@@ -700,6 +856,7 @@
         on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; renderPremade(); });
         const uq = document.getElementById('universe-query');
         uq.addEventListener('input', () => { st.uq = uq.value; renderPremade(); const next = document.getElementById('universe-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+        bindMobileTextFields(renderPremade);
         return;
       }
       const list = premadeRoster();
@@ -724,6 +881,7 @@
       }
       on('#premade-more', 'click', () => { modal(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="close-premade-detail">Close</button></div>`); on('#close-premade-detail', 'click', closeModal); });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+      bindMobileTextFields(renderPremade);
       on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(); });
       on('#go', 'click', () => begin(false)); on('#tutorial', 'click', () => begin(true));
     }
@@ -777,6 +935,7 @@
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; render(); });
       const sq = document.getElementById('sprite-query');
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; render(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
+      bindMobileTextFields(render);
       const sel = $app.querySelector('.cardlist .sel, .chips .sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
       on('[data-uni]', 'click', b => { st.universe = b.dataset.uni; render(); });
       on('[data-cls]', 'click', b => { if (st.sprite === 'cls_' + st.cls || st.sprite.startsWith('lpc:' + st.cls + '_')) st.sprite = 'cls_' + b.dataset.cls; st.cls = b.dataset.cls; render(); });
@@ -793,6 +952,34 @@
   //  Hub
   // ------------------------------------------------------------------
   const TABS = [['party', '👥 Party'], ['moves', '📜 Moves'], ['gear', '🎖️ Gear'], ['bag', '🎒 Bag'], ['quests', '◇ Quests'], ['codex', '📖 Codex']];
+  // ---------------- Hub page helpers ----------------
+  // Sub-tabs and pages keep every hub screen inside one phone screen instead of a long scroll.
+  // UI holds the current sub-tab and page per screen; it is view state only and is not saved.
+  const UI = {};
+  function subnav(key, items, def, cls = '') {
+    const cur = items.some(([k]) => k === UI[key]) ? UI[key] : def;
+    UI[key] = cur;
+    return { cur, html: `<div class="subnav ${cls}" role="tablist">${items.map(([k, l]) => `<button class="btn chip ${k === cur ? 'sel' : ''}" role="tab" aria-selected="${k === cur}" data-sub="${key}|${k}">${l}</button>`).join('')}</div>` };
+  }
+  /** Rows of about rowH px that fit below the hub header, sub-tabs and pager. */
+  function fitRows(rowH, reserved = 0) {
+    return Math.max(3, Math.floor(((window.innerHeight || 800) - 250 - reserved) / rowH));
+  }
+  function paged(key, list, per) {
+    const pages = Math.max(1, Math.ceil(list.length / per));
+    const pg = Math.min(Math.max(0, UI[key + ':pg'] || 0), pages - 1);
+    UI[key + ':pg'] = pg;
+    return {
+      items: list.slice(pg * per, pg * per + per), offset: pg * per,
+      html: pages > 1 ? `<div class="pager"><button class="btn" data-pg="${key}|-1" ${pg ? '' : 'disabled'} aria-label="Previous page">◀</button><span>Page ${pg + 1} / ${pages}</span><button class="btn" data-pg="${key}|1" ${pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">▶</button></div>` : '',
+    };
+  }
+  function rosterChips(c) {
+    if (S.roster.length < 2) return '';
+    return `<div class="subnav roster-chips">${S.roster.map(x => `<button class="btn chip ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${pxIcon(spriteForChar(x), 18, 'vertical-align:-4px;')} ${esc(x.name)}${S.party.includes(x.id) ? '' : ' <span class="muted small">bench</span>'}</button>`).join('')}</div>`;
+  }
+  const tabParts = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
+
   function hub(tab) {
     setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
@@ -800,20 +987,31 @@
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
     save();
     const tabs = S.inDojo ? [['dojo', '🏯 Dojo'], ...TABS] : TABS;
+    const scrollY = document.getElementById('tab')?.scrollTop || 0;
     $app.innerHTML = `
-      <div class="topbar">
-        <button class="btn primary" id="back">◀ ${S.inDojo ? 'Leave Dojo' : 'Back to world'}</button>
-        <div class="tabs">${tabs.map(([k, l]) => `<button class="btn ${S.tab === k ? 'sel' : ''}" data-tab="${k}">${l}${k === 'moves' && S.scrolls.length ? ` <span class="tag">${S.scrolls.length}</span>` : ''}</button>`).join('')}</div>
-        <span class="spacer"></span>
-        <span class="gold">${pxIcon('ui_coin', 20, 'vertical-align:-4px;')} ${fmt(S.gold)}</span>
-        <button class="btn ghost" id="menu" title="Save & quit to title">⏏ Title</button>
-      </div>
-      <div class="wrap" id="tab"></div>`;
+      <div class="hub-shell">
+        <div class="topbar hub-top">
+          <div class="hub-row">
+            <button class="btn primary hub-back" id="back" title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}">◀ <span>${S.inDojo ? 'Leave Dojo' : 'World'}</span></button>
+            <h2 class="hub-title">${tabParts(tabs.find(([k]) => k === S.tab)[1])[1]}</h2>
+            <span class="gold hub-gold">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}</span>
+            <button class="btn hub-quit" id="menu" title="Quit to the title screen">⏏ <span>Quit</span></button>
+          </div>
+        </div>
+        <div class="wrap hub-page" id="tab"></div>
+        <nav class="hub-tabs" style="--n:${tabs.length}" role="tablist" aria-label="Menu pages">
+          <button class="hub-tab hub-dock-back" data-back title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}"><i aria-hidden="true">◀</i><span>${S.inDojo ? 'Leave' : 'World'}</span></button>
+          ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'moves' && S.scrolls.length ? `<em>${S.scrolls.length}</em>` : ''}</button>`; }).join('')}
+        </nav>
+      </div>`;
     on('[data-tab]', 'click', b => hub(b.dataset.tab));
-    on('#back', 'click', () => { S.inDojo = false; enterWorld(true); });
-    on('#menu', 'click', () => { S.inDojo = false; save(); titleScreen(); });
+    on('#back, [data-back]', 'click', () => { S.inDojo = false; enterWorld(true); });
+    on('#menu', 'click', confirmQuit);
     const t = document.getElementById('tab');
     ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
+    on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
+    on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
+    if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
   }
 
   function charCard(c, extra = '') {
@@ -826,36 +1024,76 @@
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
+      ${affinityLine(c)}
       <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
+  /** Affinity lists for a fighter: earned (created characters) or from the database card. */
+  function affinityOf(c) {
+    if (c.affinity) return c.affinity;
+    const x = c.aff || {};
+    return { weak: x.w || [], resist: x.r || [], immune: x.im || [], repel: x.rp || [], absorb: x.ab || [], choose: [], card: true };
+  }
+  const AFF_KINDS = [['weak', '⚠️', 'Weak'], ['resist', '🛡️', 'Resists'], ['immune', '🚫', 'Immune'], ['repel', '↩️', 'Repels'], ['absorb', '🌀', 'Absorbs']];
+  function affinityLine(c) {
+    const a = affinityOf(c);
+    const parts = AFF_KINDS.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, icon, label]) => `<span class="aff aff-${k}" title="${label}">${icon} ${a[k].filter(e => ELEMENTS[e]).map(e => ELEMENTS[e].emoji).join('')}</span>`);
+    return parts.length ? `<div class="affline small">${parts.join('')}</div>` : '';
+  }
+  function affinityPanel(c) {
+    const a = affinityOf(c), el = e => `${ELEMENTS[e].emoji} <b>${e}</b>`;
+    if (a.card) return `<div class="panel"><h3>🧬 Affinities</h3><p class="muted small">Card fighters keep the affinities from their card.</p>${affinityLine(c) || '<p class="muted small">None.</p>'}</div>`;
+    const A = D.AFFINITY, rm = E.affinityCost(c, 'remove'), rs = E.affinityCost(c, 'resist');
+    const bar = (n, need) => `<div class="xpbar aff-bar"><i style="width:${Math.min(100, 100 * (n || 0) / need)}%"></i></div><span class="small muted">${fmt(n || 0)} / ${fmt(need)}</span>`;
+    const rows = [
+      ...a.choose.map(e => `<div class="mv aff-row aff-choose">✨ ${el(e)} <span class="small muted">immunity mastered</span><span class="spacer"></span><button class="btn small primary" data-final="${e}|repel">↩️ Repel</button><button class="btn small primary" data-final="${e}|absorb">🌀 Absorb</button></div>`),
+      ...a.weak.map(e => `<div class="mv aff-row aff-weak">⚠️ ${el(e)} <span class="small muted">weak</span><span class="spacer"></span><button class="btn small" data-aff="${e}|remove" ${S.gold >= rm ? '' : 'disabled'}>Remove 🪙${fmt(rm)}</button><button class="btn small" data-aff="${e}|resist" ${S.gold >= rs ? '' : 'disabled'}>Resist 🪙${fmt(rs)}</button></div>`),
+      ...a.resist.map(e => `<div class="mv aff-row">🛡️ ${el(e)} <span class="small muted">resists · to immunity</span><span class="spacer"></span>${bar(a.resisted[e], A.immunityDamage(c.level))}</div>`),
+      ...a.immune.filter(e => !a.choose.includes(e)).map(e => `<div class="mv aff-row">🚫 ${el(e)} <span class="small muted">immune · to Repel/Absorb</span><span class="spacer"></span>${bar(a.blocked[e], A.finalDamage(c.level))}</div>`),
+      ...a.repel.map(e => `<div class="mv aff-row">↩️ ${el(e)} <span class="small muted">repels</span></div>`),
+      ...a.absorb.map(e => `<div class="mv aff-row">🌀 ${el(e)} <span class="small muted">absorbs</span></div>`),
+    ];
+    const pg = paged('dojo-aff', rows, fitRows(52, 170));
+    return `<div class="panel"><h3>🧬 Affinities · ${esc(c.name)}</h3>
+      <p class="muted small" style="margin-top:0">A critical hit can leave you <b>weak</b> to its element (${Math.round(A.weakChance * 100)}% chance). Pay to remove a weakness, or (×${A.resistMult}) turn it into a <b>resistance</b>. Each fix costs more. Resist enough damage to earn <b>immunity</b>; block enough while immune to choose <b>Repel</b> or <b>Absorb</b>.</p>
+      <div class="movelist">${pg.items.join('') || '<div class="muted small">No affinities yet.</div>'}</div>${pg.html}</div>`;
+  }
+  function slotTag(slot) {
+    const color = D.SLOT_COLOR[slot] || 'var(--muted)';
+    return `<span class="slot-tag" style="--slotc:${color}">${D.SLOT_LABEL[slot] || slot}</span>`;
+  }
+  function costTag(slot) {
+    const color = D.SLOT_COLOR[slot] || 'var(--st)';
+    return `<span class="cost" style="--slotc:${color}">${COST[slot]}</span>`;
+  }
   function moveRow(c, slot) {
-    if (!E.slotUnlocked(c, slot)) return `<div class="mv locked">🔒 ${D.SLOT_LABEL[slot]} <span class="muted small">— unlocks at Lv ${D.SLOT_UNLOCK[slot]}</span><span class="cost">${COST[slot]}</span></div>`;
+    if (!E.slotUnlocked(c, slot)) return `<div class="mv locked">🔒 ${slotTag(slot)} <span class="muted small">— unlocks at Lv ${D.SLOT_UNLOCK[slot]}</span>${costTag(slot)}</div>`;
     const m = E.equippedMove(c, slot);
-    if (!m) return `<div class="mv">${D.SLOT_LABEL[slot]}: <span class="muted">empty</span><span class="cost">${COST[slot]}</span></div>`;
+    if (!m) return `<div class="mv">${slotTag(slot)}: <span class="muted">empty</span>${costTag(slot)}</div>`;
     return moveLine(m, c.level);
   }
   function moveLine(m, level, extra = '') {
     const ap = level ? E.moveApAt(m, level) : m.ap;
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv" title="${esc(en.desc)}">${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${m.type} · AP ${ap}</span>${extra}<span class="cost">${COST.enhancer}</span></div>`;
+      return `<div class="mv el-flair" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
-    return `<div class="mv" style="${elc(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${D.SLOT_LABEL[m.slot]} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}<span class="cost">${COST[m.slot]}</span></div>`;
+    return `<div class="mv el-flair" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
 
   // ---------------- Party ----------------
   function partyTab(t) {
+    const c = char(S.editChar) || S.roster[0];
+    S.editChar = c.id;
+    const inParty = S.party.includes(c.id);
     t.innerHTML = `
-      <p class="muted">Choose up to ${MAX_PARTY} active fighters. Benched fighters earn half XP.</p>
-      <div class="grid g2">${S.roster.map(c => {
-        const inParty = S.party.includes(c.id);
-        return charCard(c, `<div class="row" style="margin-top:8px">
-          <span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
-          <button class="btn" data-edit="${c.id}">Moves</button>
-          <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`);
-      }).join('')}</div>`;
+      <p class="muted small hub-help">Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.</p>
+      ${rosterChips(c)}
+      ${charCard(c, `<div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
+        <button class="btn" data-edit="${c.id}">Moves</button>
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`)}`;
+    on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
       if (S.party.includes(id)) {
@@ -875,22 +1113,25 @@
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const g = gearOf(c);
-    const kinds = [['titles', 'title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
-      ['arms', 'arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
-      ['pets', 'pet', '🧬 Summons', 'Resolve unlocks your summon. Focus then restores its charge. Summoners start with two charges and refill both on Focus.', n => E.findPet(n), petDesc]];
-    t.innerHTML = `
-      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
-      <div class="grid g2">
-        <div>${charCard(c)}
-          <div class="panel" style="margin-top:12px"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(traitDesc(c.universe))}</p>
-          <p class="muted small">Gear from ${esc(c.universe)} drops more often when you fight its fighters.</p></div></div>
-        <div>${kinds.map(([k, slot, label, help, find, desc]) => `
-          <div class="panel" style="margin-bottom:12px"><h3>${label} <span class="muted small">(${S.gear[k].length})</span></h3><p class="muted small">${help}</p>
-            <div class="movelist gearlist">${S.gear[k].map(n => { const r = find(n); if (!r) return ''; const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
-              return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
-                ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
-                ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('')}</div></div>`).join('')}</div>
-      </div>`;
+    const kinds = {
+      titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
+      arms: ['arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
+      pets: ['pet', '🧬 Summons', 'Resolve unlocks your summon. Focus then restores its charge. Summoners start with two charges and refill both on Focus.', n => E.findPet(n), petDesc],
+    };
+    const sub = subnav('gear', [['loadout', 'Loadout'], ...Object.entries(kinds).map(([k, v]) => [k, `${v[1]} · ${S.gear[k].length}`]), ['universe', `✴️ ${esc(c.universe)}`]], 'loadout');
+    let body;
+    if (sub.cur === 'loadout') body = charCard(c);
+    else if (sub.cur === 'universe') body = `<div class="panel"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(traitDesc(c.universe))}</p><p class="muted small">Gear from ${esc(c.universe)} drops more often when you fight its fighters.</p></div>`;
+    else {
+      const [slot, label, help, find, desc] = kinds[sub.cur];
+      const pg = paged('gear-' + sub.cur, S.gear[sub.cur].filter(n => find(n)), fitRows(78, 70));
+      body = `<div class="panel"><h3>${label} <span class="muted small">(${S.gear[sub.cur].length})</span></h3><p class="muted small">${help}</p>
+        <div class="movelist gearlist">${pg.items.map(n => { const r = find(n); const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
+          return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(n)}</b> <span class="muted small">${esc(r.u)}</span><div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
+            ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
+            ${eq ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('') || '<div class="muted small">Nothing here yet. Win battles and explore to find gear.</div>'}</div>${pg.html}</div>`;
+    }
+    t.innerHTML = `${rosterChips(c)}${sub.html}${body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('gear'); }, t);
     on('[data-eq]', 'click', b => {
       const [slot, n] = b.dataset.eq.split(/\|(.*)/s);
@@ -912,28 +1153,25 @@
   function movesTab(t) {
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
-    t.innerHTML = `
-      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)}</button>`).join('')}</div>
-      ${(c.pendingChoices || []).slice(0, 1).map(slot => `<div class="panel move-choice" style="margin-bottom:12px"><h3>✦ Choose ${slot === 'special' ? 'your subclass' : 'your speciality'}</h3><p class="muted small">${slot === 'special' ? `${esc(c.cls)} · Special move` : `${esc(c.subclass?.name || c.cls)} · Ultimate move`}. This becomes your standard kit; arms and scrolls can still be equipped later.</p><div class="grid g3">${E.standardChoices(c, slot).map(choice => `<button class="btn pick" data-standard="${choice.element}" data-standard-slot="${slot}" style="${elc(choice.element)}" title="${esc(ELEMENTS[choice.element].desc)}"><b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><p>${choice.element}</p></button>`).join('')}</div></div>`).join('')}
-      <div class="grid g2">
-        <div>${charCard(c)}</div>
-        <div class="panel">
-          <h3>Learned moves (${c.moves.length})</h3>
-          <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose your Special subclass at Lv 2 and your Ultimate speciality at Lv 4. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : 'Equip one move per slot. Moves grow stronger as the fighter levels.'}</p>
-          ${c.subclass ? `<p class="small"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : 'Ultimate speciality unlocks at Lv 4'}</p>` : ''}
-          ${D.SLOT_ORDER.map(slot => {
-            const list = c.moves.filter(m => m.slot === slot);
-            const unlocked = E.slotUnlocked(c, slot);
-            return `<h3 style="font-size:17px;margin-top:10px">${D.SLOT_LABEL[slot]} <span class="muted small">${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}</span></h3>
-              <div class="movelist">${list.length ? list.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') : '<div class="muted small">None learned yet.</div>'}</div>`;
-          }).join('')}
-        </div>
-      </div>
-      <div class="panel" style="margin-top:12px">
-        <h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK} — any element works once its slot is unlocked.</p>
-        <div class="movelist">${S.scrolls.length ? S.scrolls.map((m, i) => moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`)).join('') : '<div class="muted small">No scrolls yet.</div>'}</div>
-      </div>`;
+    const choice = (c.pendingChoices || []).slice(0, 1).map(slot => `<div class="panel move-choice" style="margin-bottom:10px"><h3>✦ Choose ${slot === 'special' ? 'your subclass' : 'your speciality'}</h3><p class="muted small">${slot === 'special' ? `${esc(c.cls)} · Special move` : `${esc(c.subclass?.name || c.cls)} · Ultimate move`}. This becomes your standard kit; arms and scrolls can still be equipped later.</p><div class="grid g3">${E.standardChoices(c, slot).map(ch => `<button class="btn pick" data-standard="${ch.element}" data-standard-slot="${slot}" style="${elc(ch.element)}" title="${esc(ELEMENTS[ch.element].desc)}"><b>${ELEMENTS[ch.element].emoji} ${esc(ch.name)}</b><p>${ch.element}</p></button>`).join('')}</div></div>`).join('');
+    const sub = subnav('moves', [['equipped', 'Equipped'], ['learned', `Learned · ${c.moves.length}`], ['scrolls', `📜 Scrolls · ${S.scrolls.length}`]], 'equipped');
+    let body;
+    if (sub.cur === 'equipped') {
+      body = charCard(c, c.subclass ? `<p class="small" style="margin:8px 0 0"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : 'Ultimate speciality unlocks at Lv 4'}</p>` : '');
+    } else if (sub.cur === 'learned') {
+      const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
+      const slot = slots.cur, unlocked = E.slotUnlocked(c, slot);
+      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(50, 110));
+      body = `<div class="panel">${slots.html}
+        <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose your Special subclass at Lv 2 and your Ultimate speciality at Lv 4. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels.`}</p>
+        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
+    } else {
+      const pg = paged('scrolls', S.scrolls, fitRows(52, 80));
+      body = `<div class="panel"><h3>📜 Move Scrolls (${S.scrolls.length})</h3>
+        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK}: any element works once its slot is unlocked.</p>
+        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
+    }
+    t.innerHTML = `${rosterChips(c)}${choice}${sub.html}${body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
     on('[data-standard]', 'click', b => { const move = E.chooseStandardMove(c, b.dataset.standardSlot, b.dataset.standard); if (!move) return; save(); toast(`${esc(c.name)} became ${esc((b.dataset.standardSlot === 'special' ? c.subclass : c.speciality).name)} and learned ${esc(move.name)}!`); hub('moves'); }, t);
     on('[data-equip]', 'click', b => { const m = c.moves.find(x => x.id === b.dataset.equip); if (c.level < D.TRAIN_UNLOCK || !m || !E.slotUnlocked(c, m.slot)) return; c.equipped[m.slot] = m.id; hub('moves'); }, t);
@@ -948,51 +1186,110 @@
     }, t);
     on('[data-sell]', 'click', b => { const m = S.scrolls.splice(+b.dataset.sell, 1)[0]; S.gold += scrollValue(m); hub('moves'); }, t);
   }
-  const scrollValue = m => 20 + m.learnedAt * 6;
+  const scrollValue = m => Math.max(10, Math.round(E.moveShopPrice(m) * 0.35));
 
   // ---------------- Dojo ----------------
+  /** Dojo listings: random real arms (and a couple of enhancers), priced by AP + slot. */
+  function dojoStock(ri) {
+    const key = `arms:${ri}:${S.shopSeed}`;
+    if (!S.dojoStock || S.dojoStock.key !== key) {
+      const r = D.REGIONS[ri] || D.REGIONS[0];
+      const lvl = Math.max(r.minLevel, partyAvgLevel());
+      const els = [...new Set([...(r.enemies || []).map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
+      const slots = ['basic', 'basic', 'special', 'special', 'ultimate', 'enhancer'];
+      const stock = [];
+      for (const slot of slots) {
+        const known = stock;
+        const m = E.generateShopMove(lvl, {
+          slot,
+          elements: slot === 'ultimate' ? [...els.slice(0, 8 + ri * 2), 'DRACONIC'] : els.slice(0, 8 + ri * 2),
+          known,
+        });
+        stock.push({ ...m, price: E.moveShopPrice(m) });
+      }
+      S.dojoStock = { key, stock };
+    }
+    return S.dojoStock.stock;
+  }
+  function dojoBuyPrice(m, c) {
+    let p = m.price != null ? m.price : E.moveShopPrice(m);
+    if (m.slot !== 'enhancer' && m.element === c.element) p = Math.round(p * 0.75);
+    return p;
+  }
+  /** Region for Dojo stock: shop open arg, else int:<ri>:dojo / town:<ri>, else last inn. */
+  function dojoRegion() {
+    if (S.dojoRi != null) return S.dojoRi;
+    const map = S.world && S.world.map;
+    if (typeof map === 'string') {
+      const parts = map.split(':');
+      if (parts[0] === 'int' && parts.length >= 3) return +parts[1] || 0;
+      if (parts[0] === 'town') return +parts[1] || 0;
+    }
+    return S.lastInn || 0;
+  }
   function dojoTab(t) {
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
-    const st = S.dojo || (S.dojo = { slot: 'basic', element: c.element, enh: 'ATK' });
-    if (!E.slotUnlocked(c, st.slot)) st.slot = 'basic';
-    const cost = dojoCost(c, st);
+    const ri = dojoRegion();
+    const stock = dojoStock(ri);
+    const locked = c.level < D.TRAIN_UNLOCK;
+    const dsub = subnav('dojo', [['arms', '🏯 Arms'], ['affinity', `🧬 Affinities${c.affinity && (c.affinity.weak.length || c.affinity.choose.length) ? ' ⚠️' : ''}`]], 'arms');
+    if (dsub.cur === 'affinity') {
+      t.innerHTML = `${rosterChips(c)}${dsub.html}${affinityPanel(c)}`;
+      on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
+      on('[data-aff]', 'click', b => {
+        const [el, action] = b.dataset.aff.split('|');
+        const cost = E.affinityCost(c, action);
+        if (S.gold < cost) return toast(`You need 🪙 ${fmt(cost)}.`);
+        if (!E.trainAffinity(c, el, action)) return;
+        S.gold -= cost; save();
+        toast(action === 'resist' ? `${esc(c.name)} trained ${ELEMENTS[el].emoji} ${el} into a <b>resistance</b>.` : `${esc(c.name)} is no longer weak to ${ELEMENTS[el].emoji} ${el}.`);
+        hub('dojo');
+      }, t);
+      on('[data-final]', 'click', b => {
+        const [el, kind] = b.dataset.final.split('|');
+        if (!E.chooseAffinity(c, el, kind)) return;
+        save(); toast(`${esc(c.name)} now <b>${kind === 'repel' ? 'repels' : 'absorbs'}</b> ${ELEMENTS[el].emoji} ${el}!`); hub('dojo');
+      }, t);
+      return;
+    }
     t.innerHTML = `
-      <div class="row" style="margin-bottom:12px">${S.roster.map(x => `<button class="btn ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${CLASSES[x.cls].emoji} ${esc(x.name)} <span class="muted small">Lv ${x.level}</span></button>`).join('')}</div>
+      ${rosterChips(c)}${dsub.html}
       <div class="panel">
-        <h3>🏯 The Dojo</h3>
-        <p class="muted">${c.level < D.TRAIN_UNLOCK ? `Move training unlocks at Lv ${D.TRAIN_UNLOCK} for ${esc(c.name)}.` : `Spend gold to train <b>${esc(c.name)}</b> in a new move. Training in your own element is cheaper.`}</p>
-        <h3 style="font-size:17px">Slot</h3>
-        <div class="row">${D.SLOT_ORDER.map(s => `<button class="btn ${st.slot === s ? 'sel' : ''}" data-slot="${s}" ${E.slotUnlocked(c, s) ? '' : 'disabled'}>${D.SLOT_LABEL[s]} · ${COST[s]} ST${E.slotUnlocked(c, s) ? '' : ` 🔒${D.SLOT_UNLOCK[s]}`}</button>`).join('')}</div>
-        ${st.slot === 'enhancer' ? `
-          <h3 style="font-size:17px;margin-top:12px">Enhancer</h3>
-          <div class="grid g4">${D.COMMON_ENHANCERS.map(k => `<button class="btn pick ${st.enh === k ? 'sel' : ''}" data-enh="${k}"><b>${ENHANCERS[k].emoji} ${k}</b><p>${esc(ENHANCERS[k].desc)}</p></button>`).join('')}</div>` : `
-          <h3 style="font-size:17px;margin-top:12px">Element</h3>
-          <div class="row">${(st.slot === 'ultimate' ? [...D.PLAYABLE_ELEMENTS, 'DRACONIC'] : D.PLAYABLE_ELEMENTS).map(k => `<button class="btn ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}${k === c.element ? ' ★' : ''}</button>`).join('')}</div>
-          <p class="muted small">${esc(ELEMENTS[st.element].desc)}</p>`}
-        <div class="row" style="margin-top:12px"><span class="spacer"></span><span class="gold">Cost: 🪙 ${cost}</span>
-          <button class="btn primary" id="train" ${c.level >= D.TRAIN_UNLOCK && S.gold >= cost ? '' : 'disabled'}>Train</button></div>
+        <h3>🏯 Arms</h3>
+        ${locked ? `<p class="muted">Unlocks at Lv ${D.TRAIN_UNLOCK}.</p>` : ''}
+        <div class="movelist">${stock.map((mv, i) => {
+          const price = dojoBuyPrice(mv, c);
+          const knows = c.moves.some(x => x.name === mv.name);
+          const slotOk = E.slotUnlocked(c, mv.slot);
+          const can = !locked && !mv.sold && !knows && slotOk && S.gold >= price;
+          const why = mv.sold ? '<span class="tag">Sold</span>'
+            : knows ? '<span class="tag">Owned</span>'
+            : !slotOk ? `<span class="tag">🔒 Lv ${D.SLOT_UNLOCK[mv.slot]}</span>`
+            : buyBtn(i, price, mv, !can);
+          return moveLine(mv, c.level, ` <span class="spacer"></span>${why}`);
+        }).join('')}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
-    on('[data-slot]', 'click', b => { st.slot = b.dataset.slot; if (st.element === 'DRACONIC' && st.slot !== 'ultimate') st.element = c.element; hub('dojo'); }, t);
-    on('[data-el]', 'click', b => { st.element = b.dataset.el; hub('dojo'); }, t);
-    on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; hub('dojo'); }, t);
-    on('#train', 'click', () => {
-      if (c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, st.slot) || S.gold < cost || (st.element === 'DRACONIC' && st.slot !== 'ultimate')) return;
-      S.gold -= cost;
-      const m = st.slot === 'enhancer' ? E.generateEnhancer(st.enh, c.level, c.moves) : E.generateAttackMove(st.slot, st.element, c.level, c.moves, c.universe);
+    on('[data-buy]', 'click', b => {
+      const mv = stock[+b.dataset.buy];
+      if (!mv || mv.sold || c.level < D.TRAIN_UNLOCK || !E.slotUnlocked(c, mv.slot)) return;
+      if (c.moves.some(x => x.name === mv.name)) return;
+      const price = dojoBuyPrice(mv, c);
+      if (S.gold < price) return;
+      S.gold -= price;
+      mv.sold = true;
+      const { price: _p, sold: _s, ...clean } = mv;
+      // Keep stock learnedAt/ap so moveApAt matches the preview (same as teaching a scroll).
+      const m = { ...clean, id: E.newId('m') };
       E.learnMove(c, m, false);
-      modal(`<h2>Training complete!</h2><p>${esc(c.name)} learned:</p>${moveLine(m, c.level)}
-        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip now</button></div>`, md => {
+      modal(`<h2>Bought!</h2>${moveLine(m, c.level)}
+        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip</button></div>`, md => {
         on('#x', 'click', () => { closeModal(); hub('dojo'); }, md);
         on('#eq', 'click', () => { c.equipped[m.slot] = m.id; closeModal(); hub('dojo'); }, md);
       });
       save();
     }, t);
-  }
-  function dojoCost(c, st) {
-    const base = { basic: 40, special: 80, ultimate: 160, enhancer: 100 }[st.slot] + c.level * 12;
-    return st.slot !== 'enhancer' && st.element !== c.element ? Math.round(base * 1.75) : base;
   }
 
   // ---------------- Bag ----------------
@@ -1012,18 +1309,23 @@
     return true;
   }
   function bagTab(t) {
-    const ids = Object.keys(ITEMS);
-    t.innerHTML = `<div class="grid g2">
-      <div class="panel"><h3>🎒 Bag</h3><p class="muted small">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
-        <div class="movelist">${ids.filter(id => !ITEMS[id].noShop || S.items[id]).map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div></div>
-      <div class="panel"><h3>🧰 Tools & Treasures</h3>
-        <div class="movelist">
-          ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.4'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned — sold by Outfitters (🏯)'}</div></div></div>`).join('')}
-          <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
-          ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
-        </div></div>
-      <div class="panel"><h3>Party condition</h3><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:140px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>
-    </div>`;
+    const ids = Object.keys(ITEMS).filter(id => !ITEMS[id].noShop || S.items[id]);
+    const sub = subnav('bag', [['items', '🎒 Items'], ['tools', '🧰 Tools & Treasures'], ['party', '❤️ Party']], 'items');
+    let body;
+    if (sub.cur === 'items') {
+      const pg = paged('bag-items', ids, fitRows(66, 60));
+      body = `<div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
+        <div class="movelist">${pg.items.map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div>${pg.html}</div>`;
+    } else if (sub.cur === 'tools') {
+      body = `<div class="panel"><div class="movelist">
+        ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
+        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
+        ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
+      </div></div>`;
+    } else {
+      body = `<div class="panel"><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:110px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>`;
+    }
+    t.innerHTML = `${sub.html}${body}`;
     on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
   }
 
@@ -1042,7 +1344,8 @@
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
   function questMarkers(map) {
-    if (map.kind !== 'world') return [];
+    const local = willowmereMarkers(map);
+    if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
     const add = (x, y, kind, label) => markers.push({ x, y, kind, label });
     if (story) {
@@ -1056,16 +1359,22 @@
       if (state.visited.length === quest.points.length) add(...map.pois[ri].town, 'side', `Return to ${WD.TOWNS[ri].name}`);
       else quest.points.forEach(({ x, y }, i) => { if (!state.visited.includes(i)) add(x, y, 'side', `${quest.name} · ${i + 1}`); });
     });
-    return markers;
+    return [...markers, ...local];
   }
   function questNpcMark(npc) {
     if (npc.quest == null) return null;
+    if (typeof npc.quest === 'string') {
+      const choices = willowmereOffers(npc.quest);
+      if (choices.some(([id, quest]) => WQ.ready(quest, S.quests[id]))) return '?';
+      return choices.some(([id]) => !S.quests[id]) ? '!' : null;
+    }
     const state = S.quests[npc.quest], quest = WD.overworld().sideQuests[npc.quest];
     if (!quest?.points.length || state?.done) return null;
     return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
   }
   function questNpc(npc) {
     if (npc.quest == null) return false;
+    if (typeof npc.quest === 'string') return willowmereNpc(npc.quest);
     const ri = npc.quest, quest = WD.overworld().sideQuests[ri], state = S.quests[ri];
     if (!quest.points.length || state?.done) return false;
     const ready = state && state.visited.length === quest.points.length;
@@ -1094,15 +1403,152 @@
       toast(state.visited.length === quest.points.length ? `Report back to the Gatekeeper in ${esc(WD.TOWNS[ri].name)}.` : `Waypoint checked · ${state.visited.length} / ${quest.points.length}`);
     });
   }
+  const QUEST_SITE_KINDS = { clue: 'side', fight: 'questFight', cache: 'questCache', shop: 'questShop' };
+  const QUEST_REWARD_LABELS = { arms: 'Arm', titles: 'Title', pets: 'Summon' };
+  function willowmereSiteVisible(site) {
+    const quest = WQ.quests[site.id], state = S.quests[site.id];
+    if (site.index === -1) return !state && WQ.available(quest, S.quests);
+    if (!state) return false;
+    if (quest.objectives[site.index].kind === 'shop' && state.visited.includes(site.index)) return true;
+    return !state.done && !state.visited.includes(site.index);
+  }
+  function willowmereMarkers(map) {
+    const markers = [];
+    for (const site of map.willowmereSites || []) {
+      if (!willowmereSiteVisible(site)) continue;
+      const quest = WQ.quests[site.id], objective = site.index < 0 ? quest.start : quest.objectives[site.index];
+      markers.push({ x: site.x, y: site.y, kind: QUEST_SITE_KINDS[objective.kind], label: objective.label });
+    }
+    if (map.kind === 'world' && WQ.entries.some(([id, quest]) => WQ.ready(quest, S.quests[id]))) {
+      const [x, y] = map.pois[0].town;
+      markers.push({ x, y, kind: 'side', label: 'Report back in Willowmere' });
+    }
+    return markers;
+  }
+  function willowmereOffers(giver) {
+    return WQ.entries.filter(([id, quest]) => quest.giver === giver && !S.quests[id]?.done &&
+      (S.quests[id] || (!quest.start && WQ.available(quest, S.quests))));
+  }
+  function willowmereStatus(id, quest) {
+    const state = S.quests[id];
+    const giver = WQ.givers[quest.giver].name;
+    if (!state) return `Available from ${giver}`;
+    if (state.done) return 'Complete';
+    if (WQ.ready(quest, state)) return `Return to ${giver} in Willowmere`;
+    return quest.objectives.filter((_, i) => !state.visited.includes(i)).map(point =>
+      `${point.label} · ${point.distance == null ? 'Willowmere' : 'Overworld'}`).join(' / ');
+  }
+  function willowmereReward(reward) {
+    const lines = [];
+    if (reward.gold) lines.push(`${fmt(reward.gold)} gold`);
+    for (const [kind, label] of Object.entries(QUEST_REWARD_LABELS)) {
+      if (reward[kind]) lines.push(`${label} · ${reward[kind]}`);
+    }
+    if (reward.recruit) lines.push(`${D.RECRUITS[reward.recruit].name} joins your roster`);
+    return lines.join(' / ');
+  }
+  function willowmereNpc(giver) {
+    const offers = willowmereOffers(giver);
+    if (!offers.length) return false;
+    modal(`<h2>${esc(WQ.givers[giver].name)}</h2><div class="movelist">${offers.map(([id, quest]) =>
+      `<button class="btn mv" data-quest="${id}"><div><b>${esc(quest.name)}</b><div class="small muted">${esc(willowmereStatus(id, quest))}</div></div></button>`).join('')}</div>
+      <div class="row"><span class="spacer"></span><button class="btn" id="quest-close">Leave</button></div>`, panel => {
+      on('#quest-close', 'click', closeModal, panel);
+      on('[data-quest]', 'click', button => willowmereDetails(button.dataset.quest), panel);
+    });
+    return true;
+  }
+  function willowmereDetails(id) {
+    const quest = WQ.quests[id], state = S.quests[id], ready = WQ.ready(quest, state);
+    const objectives = quest.objectives.map((point, i) => `<li>${state?.visited.includes(i) ? '✓ ' : ''}${esc(point.label)} · ${point.distance == null ? 'Willowmere' : 'Overworld'}</li>`).join('');
+    modal(`<h2>${esc(quest.name)}</h2><ul>${objectives}</ul>
+      <p class="gold">Reward · ${esc(willowmereReward(quest.reward))}</p>
+      <div class="row"><span class="spacer"></span><button class="btn" id="quest-back">Back</button>
+      ${!state || ready ? `<button class="btn primary" id="quest-go">${ready ? 'Claim reward' : 'Accept quest'}</button>` : ''}</div>`, panel => {
+      on('#quest-back', 'click', () => willowmereNpc(quest.giver), panel);
+      on('#quest-go', 'click', () => {
+        if (!state) {
+          S.quests[id] = { visited: [], done: false };
+          toast(`Quest accepted · ${esc(quest.name)}`);
+        } else {
+          state.done = true;
+          const reward = quest.reward;
+          if (reward.gold) grantGold(reward.gold);
+          for (const kind of Object.keys(QUEST_REWARD_LABELS)) grantGear(kind, reward[kind]);
+          if (reward.recruit) grantRecruit(reward.recruit);
+          const followups = WQ.entries.filter(([, next]) => next.requires.includes(id) && WQ.available(next, S.quests));
+          const contacts = [...new Set(followups.map(([, next]) => WQ.givers[next.giver].name))];
+          toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
+        }
+        save();
+        closeModal();
+        if (ready && quest.reward.recruit) enterWorld(true);
+        else VIEW?.updateHud?.();
+      }, panel);
+    });
+  }
+  function completeWillowmereObjective(id, index) {
+    const state = S.quests[id];
+    if (!state || state.done || state.visited.includes(index)) return false;
+    state.visited.push(index);
+    return true;
+  }
+  function reachWillowmereSite(x, y, exp) {
+    const site = exp.map.willowmereSites?.find(p => p.x === x && p.y === y);
+    if (!site || !willowmereSiteVisible(site)) return false;
+    const { id, index } = site, quest = WQ.quests[id];
+    if (index === -1) {
+      S.quests[id] = { visited: [], done: false };
+      save();
+      toast(`Quest discovered · ${esc(quest.name)}`);
+      return false;
+    }
+    const point = quest.objectives[index];
+    if (point.kind === 'fight') {
+      preBattle({ type: 'willowmere', id, index, ri: 0, biome: exp.map.biomeAt(x, y) });
+      return true;
+    }
+    if (completeWillowmereObjective(id, index)) {
+      const loot = point.kind === 'cache' ? grantItem(point.item, point.count) : '';
+      save();
+      toast(`${esc(point.label)} ${loot ? `· Found ${esc(loot)}` : 'checked'}${WQ.ready(quest, S.quests[id]) ? `<br>Return to ${esc(WQ.givers[quest.giver].name)}` : ''}`);
+    }
+    if (point.kind === 'shop') {
+      openWillowmereShop(point);
+      return true;
+    }
+    return false;
+  }
+  function openWillowmereShop(point) {
+    modal(`<h2>${esc(point.label)}</h2><p class="gold">${fmt(S.gold)} gold</p>
+      <div class="movelist">${point.stock.map(({ item, price }, i) => `<div class="mv">${pxIcon(ITEMS[item].icon, 26)}
+        <div><b>${esc(ITEMS[item].name)}</b><div class="small muted">${esc(ITEMS[item].desc)}</div></div>
+        <span class="spacer"></span><button class="btn" data-buy="${i}" ${S.gold < price ? 'disabled' : ''}>Buy ${price}</button></div>`).join('')}</div>
+      <div class="row"><span class="spacer"></span><button class="btn" id="shop-close">Leave</button></div>`, panel => {
+      on('#shop-close', 'click', closeModal, panel);
+      on('[data-buy]', 'click', button => {
+        const { item, price } = point.stock[+button.dataset.buy];
+        if (S.gold < price) return;
+        S.gold -= price;
+        grantItem(item);
+        save();
+        VIEW?.updateHud?.();
+        openWillowmereShop(point);
+      }, panel);
+    });
+  }
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
+    const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
     t.innerHTML = `<div class="panel"><h2>Main quest</h2>${story ? `<p>${esc(story.region.name)} · Next fight <b>${esc(stages[story.next].name)}</b></p><p>Boss <b>${esc(stages[story.boss].name)}</b></p>` : '<p>All regions cleared.</p>'}</div>
       <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
       const state = S.quests[ri];
       if (!state) return '';
       const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? 'Return to the Gatekeeper for your reward' : `${state.visited.length} / ${quest.points.length} waypoints checked`;
       return `<p><b>${esc(quest.name)}</b> · ${esc(WD.TOWNS[ri].name)}<br>${detail}</p>`;
-    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a quest.</p>'}</div>`;
+    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a scouting quest.</p>'}</div>
+    <div class="panel" style="margin-top:12px"><h2>Willowmere quests <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
+      ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>`).join('')}</div>`;
   }
   function enterWorld(quiet, tutorial = false) {
     BT = null;
@@ -1128,7 +1574,7 @@
       partyKeys: () => partyChars().map(spriteForChar),
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
-      questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint,
+      questMarkers, questNpcMark, onQuestNpc: questNpc, onQuestTile: reachQuestPoint, onQuestSite: reachWillowmereSite,
       discovered: id => !!S.ws.discovered?.[id],
       discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
       gateOpen,
@@ -1141,6 +1587,9 @@
         }
       },
       onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
+      onBag: () => { S.inDojo = false; hub('bag'); },
+      onSettings: () => settingsScreen(() => enterWorld(true)),
+      onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
@@ -1182,7 +1631,7 @@
   function grantItem(id, n = 1) { S.items[id] = (S.items[id] || 0) + n; return `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`; }
   function grantScroll(level, slot) {
     const s2 = slot || E.pick(['basic', 'special', 'special', 'ultimate', 'enhancer']);
-    const mv = s2 === 'enhancer' ? E.generateEnhancer(E.pick(D.COMMON_ENHANCERS), level, []) : E.generateAttackMove(s2, E.pick(D.PLAYABLE_ELEMENTS), level, []);
+    const mv = E.generateShopMove(level, { slot: s2 });
     S.scrolls.push({ ...mv, id: E.newId('s') });
     return `a ${D.SLOT_LABEL[mv.slot]} scroll: ${mv.name}`;
   }
@@ -1282,18 +1731,22 @@
   function partyAvgLevel() { const p = partyChars(); return Math.max(1, Math.round(p.reduce((a, c) => a + c.level, 0) / p.length)); }
   function innCost() { return 10 + partyAvgLevel() * 5; }
   function arcanaStock(ri) {
-    const key = `${ri}:${S.shopSeed}`;
-    if (S.arcana.key !== key) {
-      const r = D.REGIONS[ri];
+    const key = `arms:${ri}:${S.shopSeed}`;
+    if (!S.arcana || S.arcana.key !== key) {
+      const r = D.REGIONS[ri] || D.REGIONS[0];
       const lvl = Math.max(r.minLevel, partyAvgLevel());
-      const els = [...new Set([...r.enemies.map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
+      const els = [...new Set([...(r.enemies || []).map(e => e.element), ...D.PLAYABLE_ELEMENTS])];
       const stock = [];
       const slots = ['basic', 'special', 'special', 'ultimate', 'enhancer', 'basic'];
       for (const slot of slots) {
-        if (slot === 'enhancer') stock.push(E.generateEnhancer(E.pick(D.COMMON_ENHANCERS), lvl, stock));
-        else stock.push(E.generateAttackMove(slot, E.pick(els.slice(0, 8 + ri * 2)), lvl, stock));
+        const m = E.generateShopMove(lvl, {
+          slot,
+          elements: slot === 'ultimate' ? [...els.slice(0, 8 + ri * 2), 'DRACONIC'] : els.slice(0, 8 + ri * 2),
+          known: stock,
+        });
+        stock.push({ ...m, price: E.moveShopPrice(m) });
       }
-      S.arcana = { key, stock: stock.map(m => ({ ...m, price: Math.round(({ basic: 50, special: 110, ultimate: 260, enhancer: 140 }[m.slot]) * (1 + lvl / 10)) })) };
+      S.arcana = { key, stock };
     }
     return S.arcana.stock;
   }
@@ -1325,8 +1778,8 @@
       render(); return;
     }
     if (type === 'arcana') {
-      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move scrolls, freshly inked. Teach them to any fighter from the Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
-        <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : `<button class="btn small" data-buy="${i}" ${S.gold >= mv.price ? '' : 'disabled'}>Buy ${mv.price}</button>`}`)).join('')}</div>
+      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+        <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
         on('[data-buy]', 'click', b => { const mv = stock[+b.dataset.buy]; if (S.gold < mv.price || mv.sold) return; S.gold -= mv.price; mv.sold = true; const { price, sold, ...clean } = mv; S.scrolls.push({ ...clean, id: E.newId('s') }); save(); toast(`Bought <b>${esc(mv.name)}</b> scroll.`); render(); }, m);
@@ -1334,7 +1787,11 @@
       render(); return;
     }
     if (['general', 'outfitter', 'healer', 'wizard', 'black'].includes(type)) return openMerchant(type, ri, npc, exp);
-    if (type === 'dojo') { exp.say(npc.name, ['Train hard. Gold buys technique here — choose a fighter, a slot and an element.'], () => { S.inDojo = true; hub('dojo'); }); return; }
+    if (type === 'dojo') {
+      S.dojoRi = ri;
+      S.inDojo = true; hub('dojo');
+      return;
+    }
     if (type === 'guild') {
       const bench = S.roster.filter(c => !S.party.includes(c.id));
       modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
@@ -1423,7 +1880,7 @@
     } else if (type === 'wizard') {
       goods = [
         { id: 'tome', name: 'Tome of Experience', icon: 'o_xp', desc: `Every party member gains ${60 * lvl} XP.`, gems: 90, buy: () => { for (const c of partyChars()) { const r = E.gainXp(c, 60 * lvl); if (r.levels) c.hp = null; } return 'Tome of Experience'; } },
-        { id: 'ult', name: 'Arcane Ultimate Scroll', icon: 'i_tome', desc: 'A powerful Ultimate move scroll of any element (+3 levels).', gems: 160, buy: () => grantScroll(lvl + 3, 'ultimate') },
+        { id: 'ult', name: 'Arcane Ultimate Scroll', icon: 'i_tome', desc: 'A named Ultimate arm copied into a scroll (+3 levels). Stronger arms cost the same gems here.', gems: 160, buy: () => grantScroll(lvl + 3, 'ultimate') },
         { id: 'elixir', name: ITEMS.elixir.name, icon: ITEMS.elixir.icon, desc: ITEMS.elixir.desc, gems: 70, buy: () => grantItem('elixir') },
       ];
     } else if (type === 'black') {
@@ -1476,8 +1933,8 @@
         <li>Every fighter has <b>100 stamina (ST)</b>. Moves cost <b>10</b> (Basic), <b>30</b> (Special) and <b>80</b> (Ultimate). The <b>Enhancer</b> costs <b>20</b>.</li>
         <li><b>🛡️ Block</b> (20 ST): doubles your DEF until your next turn (Tanks triple it).</li>
         <li><b>🌀 Focus</b>: when your ST drops below ${D.FOCUS_THRESHOLD} you automatically focus on your turn. You recover to ${D.FOCUS_RECOVERY} ST, heal and gain ATK/DEF, but lose the turn.</li>
-        <li><b>💢 Blitz</b>: at ${D.BLITZ_MAX} ST or less, spend all ST to enter focus early. You give up the heal, gain extra ATK/DEF from (ST + Speed + Tier) and <b>keep your turn</b> when you focus.</li>
-        <li><b>⚡ Resolve</b>: once per battle, after focusing at least once. Heal, +ATK, −DEF and +${D.RESOLVE_STAMINA} ST (can go past 100).</li>
+        <li><b>💢 Blitz</b> (speed blitz): unlocks at Lv ${D.RESOLVE_UNLOCK}, and in battle after your first Focus (Assassins have it from the start). At ${D.BLITZ_MAX} ST or less, spend all ST to enter Focus at once. You give up the heal, gain extra ATK/DEF from (ST spent + Speed + Tier) and <b>keep your turn</b>.</li>
+        <li><b>⚡ Resolve</b>: unlocks at Lv ${D.RESOLVE_UNLOCK}; once per battle, after focusing at least once. It may activate your universe trait and unlocks your summon. Heal, +ATK, −DEF and +${D.RESOLVE_STAMINA} ST (can go past 100).</li>
         <li><b>Damage</b> depends on ATK vs DEF (engagement), then a d20 roll: miss, low, normal, high or <b>critical (2.5x)</b>. Speed improves accuracy and evasion.</li>
         <li><b>Affinities</b>: hitting a weakness deals 1.6x damage, resistances take 0.45x. Some bosses absorb elements.</li>
         <li><b>Protections</b>: 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.</li>
@@ -1485,28 +1942,33 @@
       </ul>`;
   }
   function codexTab(t) {
-    t.innerHTML = `
-      <div class="panel" style="margin-bottom:12px">${rulesHtml()}</div>
-      <div class="panel" style="margin-bottom:12px"><h3>Elements</h3>
-        <table class="codex"><tr><th>Element</th><th>Effect</th><th>Weak to</th><th>Resists</th></tr>
-        ${Object.entries(ELEMENTS).map(([k, e]) => `<tr><td>${elTag(k)}</td><td>${esc(e.desc)}</td><td>${e.weak.map(w => ELEMENTS[w].emoji + ' ' + w).join('<br>')}</td><td>${e.resist.map(w => ELEMENTS[w].emoji + ' ' + w).join('<br>')}</td></tr>`).join('')}</table></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Enhancers (20 ST)</h3>
-        <table class="codex">${Object.entries(ENHANCERS).map(([k, e]) => `<tr><td>${e.emoji} <b>${k}</b></td><td>${esc(e.desc)}</td><td class="muted">${e.target === 'enemy' ? 'Targets a foe' : e.target === 'ally' ? 'Targets an ally' : 'Self'}</td></tr>`).join('')}</table>
-        <p class="muted small">Enhancers have a 1 in 20 chance to critically double their AP.</p></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Classes</h3>
-        <table class="codex">${Object.entries(CLASSES).map(([k, c]) => `<tr><td>${c.emoji} <b>${k}</b></td><td>${esc(c.desc)}</td></tr>`).join('')}</table></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Universe Traits</h3>
-        <p class="muted small">Every fighter belongs to a universe. Fighter presets inherit theirs; custom fighters pick one at creation. Traits are always active in battle.</p>
-        <table class="codex">${Object.entries(TR.TRAITS).map(([u, T]) => `<tr><td><b>✴️ ${esc(u)}</b></td><td><b>${esc(T.name)}</b><br><span class="muted">${esc(T.desc)}</span></td></tr>`).join('')}</table></div>
-      <div class="panel" style="margin-bottom:12px"><h3>Gear</h3>
-        <ul class="rules"><li><b>🎖️ Titles</b> tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).</li>
-        <li><b>🦾 Arms</b>: Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves — teach them from the Gear tab.</li>
-        <li><b>🧬 Summons</b> unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.</li></ul></div>
-      <div class="panel"><h3>Boss Tactics</h3>
-        <table class="codex">${Object.entries(D.MECHANICS).map(([k, m]) => `<tr><td><b>${m.name}</b></td><td>${esc(m.desc)}</td></tr>`).join('')}</table></div>
-      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="wipe">Delete save</button></div>`;
+    const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
+    const rules = rulesHtml().split('<li>').slice(1).map(li => li.replace(/<\/li>[\s\S]*$/, '').trim());
+    const lists = {
+      rules: rules.map(li => { const m = li.match(/^<b>(.*?)<\/b>/); return row(m ? m[1] : /stamina/i.test(li) ? '⚡ Stamina & costs' : '🌈 Element effects', '', li); }),
+      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${esc(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
+      elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${esc(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${esc(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      traits: Object.entries(TR.TRAITS).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), esc(T.desc))),
+      gear: [
+        row('🎖️ Titles', '', 'Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).'),
+        row('🦾 Arms', '', 'Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves: teach them from the Gear tab.'),
+        row('🧬 Summons', '', 'Unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.'),
+      ],
+      bosses: Object.entries(D.MECHANICS).map(([k, m]) => row(esc(m.name), '', esc(m.desc))),
+    };
+    const sub = subnav('codex', [['rules', 'Rules'], ['classes', 'Classes'], ['elements', 'Elements'], ['enhancers', 'Enhancers'], ['traits', 'Traits'], ['gear', 'Gear'], ['bosses', 'Bosses']], 'rules');
+    const pg = paged('codex-' + sub.cur, lists[sub.cur], fitRows(50, 90));
+    const help = {
+      classes: `Each class starts with two enhancers. Learn others on the road, then use one ${D.ENHANCER_MASTERY} times with a class to master it for that class forever (★).`,
+      traits: 'Every fighter belongs to a universe. Traits are always active in battle.',
+      elements: 'Weaknesses take ×1.6 damage, resistances ×0.45.',
+    }[sub.cur];
+    t.innerHTML = `${sub.html}<div class="panel codex-panel">${help ? `<p class="muted small" style="margin-top:0">${help}</p>` : ''}<div class="cx-list">${pg.items.join('')}</div>${pg.html}
+      ${sub.cur === 'rules' ? '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost small" id="wipe">Delete save</button></div>' : ''}</div>`;
     on('#wipe', 'click', () => { if (confirm('Delete your save permanently?')) { wipe(); S = null; titleScreen(); } }, t);
   }
+
 
   // ------------------------------------------------------------------
   //  Battle setup
@@ -1538,6 +2000,10 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'willowmere') {
+      const point = WQ.quests[spec.id].objectives[spec.index];
+      return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
+    }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
       const names = fl.en.filter(n => E.findCard(n));
@@ -1747,7 +2213,8 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (!entry.enabled) return toast(action === 'blitz' ? `You can only Blitz at ${D.BLITZ_MAX} ST or lower.` : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
+    if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
+    if (!entry.enabled) return toast(action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally') {
       const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
@@ -1832,10 +2299,10 @@
     return `<div class="unit ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''}" data-uid="${u.uid}" role="button" tabindex="0" aria-label="${targetable ? 'Target' : 'Inspect'} ${esc(u.name)}" style="${elc(u.element)}">
       ${aff}
       <div class="uhead"><div class="avatar">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>
-        <div style="min-width:0"><div class="uname">${esc(u.name)}</div><div class="row" style="gap:4px"><span class="tag">Lv ${u.level}</span>${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
+        <div style="min-width:0"><div class="uname">${esc(u.name)} <span class="ulv">Lv ${u.level}</span></div><div class="row utags" style="gap:4px">${CLASSES[u.cls] ? `<span class="tag ucls" title="${esc(CLASSES[u.cls].desc)}">${CLASSES[u.cls].emoji} ${u.cls[0]}${u.cls.slice(1).toLowerCase()}</span>` : ''}${u.subclass ? `<span class="tag usub" title="Subclass">✦ ${esc(u.subclass)}</span>` : ''}${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
       <div class="bar ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>❤️ ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div>
       <div class="unit-stamina" aria-label="Stamina ${fmt(u.stamina)}"><div class="bar st" aria-hidden="true"><i style="width:${stPct}%"></i></div><span class="unit-stamina-value">ST ${fmt(u.stamina)}</span></div>
-      <div class="ustats"><span>🗡️ ${fmt(u.atk)}</span><span>🛡️ ${fmt(u.def)}</span><span>🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
+      <div class="ustats"><span title="Attack">🗡️ ${fmt(u.atk)}</span><span title="Defense">🛡️ ${fmt(u.def)}</span><span title="Speed">🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
       ${statuses.length ? `<div class="unit-status" aria-label="Status effects: ${esc(statuses.map(s => s.label).join(', '))}">${compact}${more}</div>` : ''}
       ${b.length ? `<div class="badges">${b.map(x => `<span class="tag">${x}</span>`).join('')}</div>` : ''}
     </div>`;
@@ -1865,13 +2332,13 @@
         return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
-      if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn</span></button>`;
+      if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${a.requiresLevel || a.requiresFocus ? '🔒' : u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'After first Focus' : `${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn`}</span></button>`;
       if (a.action === 'summon') {
         const sm = a.summon;
         const detail = a.requiresResolve ? 'Resolve to unlock' : u.summonUses ? `${esc(sm.ability)} · ${u.summonUses} left` : 'Focus to recharge';
         return `<button class="act summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc(E.findPet(sm.name)))}"><span class="ac">${a.requiresResolve ? '🔒' : 'FREE'}</span><span class="an">🧬 ${esc(sm.name)}</span><span class="ad">${detail}</span></button>`;
       }
-      if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
+      if (a.action === 'resolve') return `<button class="act" data-act="resolve" ${a.enabled ? '' : 'disabled'}><span class="ac">+${D.RESOLVE_STAMINA}</span><span class="an">⚡ Resolve!</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? 'Ready' : 'Focus first'}</span></button>`;
       return '';
     };
     return `<div class="turnlabel">Your turn: <b>${esc(u.name)}</b> · 🌀 ${u.stamina} ST${preview ? ` · Preview vs <b>${esc(preview.name)}</b>` : ''}${BT.pending ? ` — <span style="color:var(--accent2)">choose a target</span>` : ''}</div>
@@ -2154,6 +2621,16 @@
       if (c.hp >= mx) c.hp = null;
     }
   }
+  function grantRecruit(id) {
+    if (S.recruited.includes(id)) return null;
+    const def = D.RECRUITS[id], level = Math.max(1, partyAvgLevel() - 1);
+    const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level, recruitId: id,
+      universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
+    S.roster.push(ch);
+    S.recruited.push(id);
+    if (S.party.length < MAX_PARTY) S.party.push(ch.id);
+    return { ch, def };
+  }
   function endBattle() {
     if (!BT || BT.ended) return;
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
@@ -2162,6 +2639,23 @@
       return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
     }
     BT.ended = true; clearTimeout(BT.timer);
+    // Enhancer mastery: off-class enhancers used in this battle count toward unlocking them for the class.
+    const mastery = { unlocked: [], progress: [] };
+    for (const u of BT.B.units) {
+      if (u.side !== 'party' || !u.charId || !u.stats.enh) continue;
+      const c = char(u.charId); if (!c) continue;
+      const r = E.recordEnhancerUses(PROFILE.enhMastery, c.cls, u.stats.enh);
+      mastery.unlocked.push(...r.unlocked); mastery.progress.push(...r.progress);
+    }
+    if (mastery.unlocked.length || mastery.progress.length) saveProfile();
+    // Earned affinities: new weaknesses from critical hits, resistance -> immunity -> Repel/Absorb progress.
+    const affinity = [];
+    for (const u of BT.B.units) {
+      if (u.side !== 'party' || !u.charId || !u.grow) continue;
+      const c = char(u.charId); if (!c) continue;
+      for (const e of E.recordAffinity(c, u)) affinity.push({ ...e, name: c.name });
+    }
+    if (mastery.unlocked.length) AU.sfx('levelup', 900);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
     const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
@@ -2248,19 +2742,13 @@
     }
 
     // Progress & recruits
+    const questObjectiveDone = win && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
       if (spec.si === cleared(r.id)) S.progress[r.id] = spec.si + 1;
       const st = r.stages[spec.si];
-      if (st.recruit && !S.recruited.includes(st.recruit)) {
-        const def = D.RECRUITS[st.recruit];
-        const lvl = Math.max(1, Math.round(partyChars().reduce((a, c) => a + c.level, 0) / partyChars().length) - 1);
-        const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level: lvl, recruitId: st.recruit, universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
-        S.roster.push(ch); S.recruited.push(st.recruit);
-        if (S.party.length < MAX_PARTY) S.party.push(ch.id);
-        recruit = { ch, def };
-      }
+      if (st.recruit) recruit = grantRecruit(st.recruit);
       if (st.boss && spec.si === r.stages.length - 1) {
         regionClear = r;
         if (spec.ri === D.REGIONS.length - 1) S.finished = true;
@@ -2292,12 +2780,22 @@
     const notes = [];
     if (!win) notes.push(`You wake up at the ${esc(WD.TOWNS[S.lastInn].name)} Inn. Train, change your moves, and try again.`);
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' — Crown Rifts are now open!' : ''}`);
+    if (questObjectiveDone) notes.push(`Quest objective complete · Report to ${esc(WQ.givers[WQ.quests[spec.id].giver].name)} in Willowmere.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
+    for (const e of affinity) {
+      const el = `${ELEMENTS[e.el].emoji} ${e.el}`;
+      if (e.kind === 'weak') notes.push(`⚠️ ${esc(e.name)} is now weak to ${el} after a critical hit. A Dojo can train it away, or into a resistance.`);
+      else if (e.kind === 'immune') notes.push(`🛡️ ${esc(e.name)}'s ${el} resistance became an IMMUNITY!`);
+      else if (e.kind === 'choose') notes.push(`✨ ${esc(e.name)} mastered ${el} immunity: choose Repel or Absorb at a Dojo.`);
+      else notes.push(`${esc(e.name)} · ${el} ${e.toward} ${fmt(e.n)} / ${fmt(e.need)}`);
+    }
+    for (const m of mastery.progress) notes.push(`${CLASSES[m.cls].emoji} ${m.cls} · ${ENHANCERS[m.type].emoji} ${m.type} mastery ${m.uses} / ${D.ENHANCER_MASTERY}`);
     if (win && partyChars().some(c => hpOf(c) < maxHpOf(c))) notes.push('❤️ HP carries over. Rest at an Inn or use items from the Bag.');
     modal(`<div class="battle-results ${win ? 'is-victory' : 'is-defeat'}">
       <header class="results-header"><div class="results-kicker">${win ? 'BATTLE COMPLETE' : 'PARTY DEFEATED'}</div><h2>${win ? 'VICTORY' : 'DEFEAT'}</h2><p>${esc(enc.title)} · ${B.turn} turns${mvp ? ` · MVP ${esc(mvp.name)}` : ''}</p></header>
       <div class="results-summary"><div><small>EXPERIENCE</small><strong>+${fmt(xp)} XP</strong></div><div><small>GOLD</small><strong>${goldChange >= 0 ? '+' : '−'}${fmt(Math.abs(goldChange))}</strong></div>${gemsChange ? `<div><small>GEMS</small><strong>+${fmt(gemsChange)}</strong></div>` : ''}</div>
+      ${mastery.unlocked.length ? `<section class="results-section result-achievement"><h3>🏆 ACHIEVEMENT UNLOCKED</h3>${mastery.unlocked.map(m => `<div class="result-achievement-row"><span class="ach-icon">${ENHANCERS[m.type].emoji}</span><div><b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}</b><small>Used ${D.ENHANCER_MASTERY} times. Every ${m.cls} can now start with ${m.type}.</small></div></div>`).join('')}</section>` : ''}
       <section class="results-section"><h3>FIGHTER PROGRESS</h3><div class="result-fighters">${fighterResults}</div>${levelNotes}</section>
       ${S.roster.some(c => c.pendingChoices?.length) ? '<section class="results-section level-choice" id="result-choice"></section>' : ''}
       <section class="results-section"><h3>REWARDS &amp; SPOILS</h3><div class="result-spoils">${spoils}</div></section>

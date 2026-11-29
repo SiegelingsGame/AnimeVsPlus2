@@ -114,7 +114,7 @@
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = 6, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 1800;
-  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
+  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], questFight: ['⚔', '#ffa485'], questCache: ['✦', '#ffe197'], questShop: ['🛍', '#8bf2ba'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
   const wildChance = tile => tile === K.TALL ? 0.1 : tile === K.GROUND ? 0.05 : tile === K.ROAD ? 0.018 : 0;
   const WARNING_AURA = {
     1: { color: '#f5f6ff', period: 1200 },
@@ -130,9 +130,8 @@
           <canvas class="xcanvas"></canvas>
           <div class="xmarkers" aria-hidden="true"></div>
           <div class="xreticle" aria-hidden="true" hidden></div>
-          <div class="xloc"></div>
           <div class="xencounter-status" role="status"></div>
-          <div class="xtop"><span class="xgold"></span><button class="btn xview" hidden>3D</button><button class="btn xsound" title="Sound"></button><button class="btn xmenu" title="Menu (Esc)">☰ Menu</button></div>
+          <div class="xhud-top"><div class="xloc"></div><div class="xtop"><span class="xgold"></span></div></div>
           <div class="xmap">
             <div class="xmap-controls" hidden role="group" aria-label="Map scale">
               <button type="button" data-map-mode="world">World</button><button type="button" data-map-mode="region">Region</button><button type="button" data-map-mode="local">Local</button>
@@ -149,7 +148,20 @@
           <button class="btn primary xladder" type="button" hidden></button>
           <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
-          <button class="xa">A</button>
+          <div class="xcluster" role="toolbar" aria-label="Actions">
+            <button class="xc xview" type="button" hidden><i aria-hidden="true">👁</i><span>3D</span></button>
+            <button class="xc xbag" type="button" title="Bag (B)" aria-label="Bag"><i aria-hidden="true">🎒</i><span>Bag</span></button>
+            <button class="xc xmenu" type="button" title="Menu (Esc)" aria-label="Menu"><i aria-hidden="true">☰</i><span>Menu</span></button>
+            <button class="xc xset" type="button" title="Options" aria-label="Options" aria-expanded="false" aria-haspopup="menu"><i aria-hidden="true">⚙</i><span>Options</span></button>
+            <button class="xa" type="button" aria-label="Interact (Space)">A</button>
+          </div>
+          <div class="xsettings" role="menu" hidden>
+            <div class="xs-title">Options</div>
+            <button class="xs-row xsound" type="button" role="menuitem"></button>
+            <button class="xs-row xs-view" type="button" role="menuitem"></button>
+            <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes</small></span></button>
+            <button class="xs-row xs-quit" type="button" role="menuitem"><i>⏏</i><span>Quit to title<small>Your progress is saved</small></span></button>
+          </div>
           <div class="xfade"></div>
         </div>`;
       this.$ = s => host.querySelector(s);
@@ -203,7 +215,9 @@
           if (e.target?.tagName === 'BUTTON') return;
           if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
         }
+        if (k === 'escape' && !this.$('.xsettings').hidden) { e.preventDefault(); this.toggleOptions(false); return; }
         if (k === 'escape' || k === 'm' || k === 'tab') { e.preventDefault(); this.o.onMenu(); return; }
+        if (k === 'b') { e.preventDefault(); this.o.onBag ? this.o.onBag() : this.o.onMenu(); return; }
         if ([' ', 'enter', 'e', 'z'].includes(k)) {
           if (e.target?.tagName === 'BUTTON' && (k === ' ' || k === 'enter')) return;
           e.preventDefault(); if (!e.repeat) this.interact(); return;
@@ -224,14 +238,34 @@
       root.addEventListener('blur', this._blur); root.addEventListener('resize', this._resize);
       this.canvas.addEventListener('click', e => { if (!this.o.demo) this.onClick(e); });
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
+      this.$('.xbag').addEventListener('click', () => !this.dialog && (this.o.onBag ? this.o.onBag() : this.o.onMenu()));
       this.$('.xview').addEventListener('click', () => this.changeView());
+      // Options popover (sound, view, all settings, quit). Godot: a PopupMenu anchored to the action cluster.
+      const pop = this.$('.xsettings'), setBtn = this.$('.xset');
+      this.toggleOptions = open => {
+        open = open ?? pop.hidden;
+        pop.hidden = !open; setBtn.setAttribute('aria-expanded', String(open)); setBtn.classList.toggle('on', open);
+        if (open) { this.refreshOptions(); pop.querySelector('button')?.focus({ preventScroll: true }); }
+      };
+      setBtn.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog) this.toggleOptions(); });
+      this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
+      pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
+      pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
+      pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xladder').addEventListener('click', () => {
         const l = this.nearbyLadder();
         if (l) this.interact(l);
       });
       const snd = this.$('.xsound');
-      const showSnd = () => { if (root.AVAudio) { snd.textContent = root.AVAudio.icon(); snd.title = root.AVAudio.label() + ' (tap to change)'; } else snd.style.display = 'none'; };
+      const showSnd = () => { if (root.AVAudio) snd.innerHTML = `<i>${root.AVAudio.icon()}</i><span>Sound<small>${root.AVAudio.label()} · tap to change</small></span>`; else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
+      this.refreshOptions = () => {
+        showSnd();
+        const v = this.$('.xs-view'), can = !this.$('.xview').hidden;
+        v.hidden = !can;
+        const names = { '2d': '2D map', centered: '3D', first: '1st Person' };
+        if (can) v.innerHTML = `<i>👁</i><span>View: ${names[this.viewMode] || '3D'}<small>Tap for ${names[this.nextViewMode()]} · V</small></span>`;
+      };
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
@@ -582,12 +616,16 @@
         for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) mark(l.x, l.y, '#d9b8ff', 2);
         if (mode === 'local') {
           for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
-          for (const n of this.npcs) mark(n.x, n.y, n.shop ? '#ffd05d' : '#71e7ff', 1);
+          for (const n of this.npcs) {
+            const quest = n.quest != null && this.o.questNpcMark?.(n);
+            mark(n.x, n.y, n.shop ? '#ffd05d' : '#71e7ff', quest ? 2 : 1);
+          }
           for (const k of Object.keys(m.warps || {})) { const [x, y] = k.split(',').map(Number); mark(x, y, '#ffebaa', 2); }
         }
       }
-      for (const { x, y, kind } of markers) {
-        if (m !== this.map || !visible(x, y)) continue;
+      const mapMarkers = m === this.map ? markers : (this.o.questMarkers?.(m) || []);
+      for (const { x, y, kind } of mapMarkers) {
+        if (!visible(x, y)) continue;
         const size = mode === 'world' ? 5 : mode === 'region' ? 3 : 2;
         g.fillStyle = MARKER_STYLES[kind]?.[1] || '#71e7ff'; g.strokeStyle = '#151628'; g.lineWidth = 1;
         g.beginPath(); g.moveTo(x - view.x, y - view.y - size); g.lineTo(x - view.x + size, y - view.y); g.lineTo(x - view.x, y - view.y + size); g.lineTo(x - view.x - size, y - view.y); g.closePath(); g.stroke(); g.fill();
@@ -599,7 +637,12 @@
         this.$('.xmap-caption').textContent = mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
         if (this.mapLegendMode !== mode) {
           this.mapLegendMode = mode;
-          this.$('.xmap-key').innerHTML = mode === 'local' ? '<span>👑 You</span><span>🛍 Shop</span><span>⌂ House / inn</span><span>↥ Exit / ladder</span><span>◆ Quest</span>' : mode === 'region' ? '<span>👑 You</span><span>♜ Town</span><span>🛍 Shop</span><span>⌂ House</span><span>✦ Cave / ruins</span><span>◆ Quest</span>' : '<span>👑 You</span><span>♜ Town</span><span>🛍 Shop</span><span>✦ Cave / ruins</span><span>◆ Quest</span>';
+          const locations = ['👑 You', mode === 'local' ? '↥ Exit / ladder' : '♜ Town', '🛍 Shop'];
+          if (mode !== 'world') locations.push('⌂ House / inn');
+          if (mode !== 'local') locations.push('✦ Cave / ruins');
+          const objectives = [['side', 'Quest'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']];
+          this.$('.xmap-key').innerHTML = locations.map(label => `<span>${label}</span>`).join('') +
+            objectives.map(([kind, label]) => `<span style="color:${MARKER_STYLES[kind][1]}">◆ ${label}</span>`).join('');
         }
       }
     }
@@ -623,7 +666,7 @@
         const { x, y, kind, label } = marker;
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
-        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : kind === 'side' ? 0.8 : 2.3;
+        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -745,6 +788,7 @@
         this.say(n.name, n.lines.slice());
         return;
       }
+      if (this.o.onQuestSite?.(x, y, this)) return;
       const g = this.gateAt(x, y);
       if (g && !this.o.gateOpen(g)) { this.say(g.type === 'door' ? 'Locked Door' : 'Sealed Pass', [this.o.gateText(g)]); return; }
       const act = this.objs.find(o => o.x === x && o.y === y && o.act);
@@ -905,6 +949,10 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
+      if (this.o.onQuestSite?.(this.p.x, this.p.y, this)) {
+        this.o.onMove(this.state());
+        return;
+      }
       if (m.kind === 'cave' && m.encounters && !this.ladderAt(this.p.x, this.p.y)) {
         const t = this.tile(this.p.x, this.p.y);
         if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 6 && Math.random() < 0.09) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
@@ -1076,7 +1124,7 @@
         this.canvas.style.visibility = '';
       }
       const label = { '2d': '2D', centered: '3D', first: '1st Person' }[this.nextViewMode()];
-      button.textContent = label;
+      button.querySelector('span').textContent = { '2d': '2D', centered: '3D', first: '1st' }[this.nextViewMode()];
       button.title = `Switch to ${label} (V)`;
       button.setAttribute('aria-label', button.title);
       this.$('.xreticle').hidden = this.viewMode !== 'first';

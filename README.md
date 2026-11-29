@@ -52,9 +52,67 @@ New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A 
 
 Settings save default manual/auto battle control, battle speed, sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
+## Class enhancers and mastery
+
+Each class starts with a choice of two enhancers in character creation:
+
+| Class | Starting enhancers | | Class | Starting enhancers |
+|---|---|---|---|---|
+| Fighter | ATK, RAGE | | Healer | HLT (Heal), CRYSTAL |
+| Mage | STAM, WAVE | | Summoner | CREATION, LIFE |
+| Ranger | BLAST, CONFUSE | | Swordsman | STANCE, BRACE |
+| Tank | GROWTH, DEF | | Tactician (Strategist) | DRAIN, DESTRUCTION |
+| Assassin | FLOG, WITHER | | Monstrosity | FEAR, BZRK |
+
+- **Learning more:** other enhancers come from the world: level-ups, move scrolls, shops, quests and stories. A fighter can equip and use any enhancer they have learned.
+- **Mastery:** using an off-class enhancer **10 times** with a class earns an achievement and unlocks it for that class forever. Every future fighter of that class can pick it at creation (marked ★).
+  - Uses are counted per class across battles, and the battle results show progress such as "FIGHTER · WAVE mastery 4 / 10".
+  - Mastery lives in a player profile (`animevs_profile_v1` in localStorage), separate from the save, so it carries over to new games.
+- **Card presets** keep their card's signature enhancer.
+
+The rules are data (`CLASS_ENHANCERS` and `ENHANCER_MASTERY` in `js/data.js`), and the mastery bookkeeping is a pure engine function (`recordEnhancerUses` in `js/engine.js`).
+
+## Earned affinities (created characters)
+
+Card fighters keep the weaknesses and resistances from their card. Created fighters start neutral and earn affinities in play:
+
+1. **Weakness:** a critical hit of an element you have no affinity with has a 25% chance to leave you **weak** to it (×1.6 damage taken).
+2. **Fix it at a Dojo (🧬 Affinities tab):**
+   - pay to **remove** the weakness;
+   - or pay 4× as much to turn it into a **resistance** (×0.45 damage taken).
+   - Every fix raises the price of the next one.
+3. **Immunity:** a resistance becomes an **immunity** after it has soaked enough damage of that element. The amount grows with level.
+4. **Final upgrade:** once an immunity has blocked enough damage, choose **Repel** (the hit bounces back) or **Absorb** (the hit heals you) for that element at a Dojo.
+
+Battle results report new weaknesses, upgrades and progress. The fighter card shows the current affinities. Prices and thresholds are in `AFFINITY` in `js/data.js`. The ladder is pure engine code (`recordAffinity`, `affinityCost`, `trainAffinity`, `chooseAffinity`), checked by `node tools/test_affinity.js`.
+
+## Subclass sprites and signature attacks
+
+All 30 Lv 2 subclasses have their own animated fighter and a signature attack effect:
+
+| Class | Subclass sprites (weapon · attack) |
+|---|---|
+| Fighter | Brawler (gauntlets · punch) · Vanguard (greataxe · slam) · Duelist (rapier · thrust) |
+| Mage | Pyromancer (fire staff · cast) · Tidecaller (trident · cast) · Geomancer (earth staff · slam) |
+| Ranger | Marksman (bow) · Gunslinger (revolver) · Trapper (crossbow) |
+| Tank | Juggernaut (hammer + tower shield) · Warden (mace + shield) · Bulwark (greatshield bash) |
+| Healer | Restorer (wand) · Soulmender (scythe) · Dreamkeeper (moon staff) |
+| Assassin | Shadowblade (twin daggers) · Venomist (venom claws) · Hitman (rifle) |
+| Swordsman | Sword Saint (katana) · Ravager (greatsword) · Blood Knight (crimson blade) |
+| Monstrosity | Behemoth (fists · stomp) · Nightmare (shadow claws) · Ravener (blood claws) |
+| Summoner | Mindbinder (crystal orb) · Arcanist (tome) · Chronomancer (hourglass staff) |
+| Tactician | Strategist (sabre) · Saboteur (bombs) · Controller (crystal cane) |
+
+- **Sprites:** each fighter has idle, walk, attack, hurt and pose clips in 4 directions, 2,070 frames in all.
+  - The specs are plain data in `tools/subclass_sprites.js`. `node tools/build_subclass_sprites.js` renders them, deterministically, into `assets/sprites.png`. Add `--sheet out.png` for a QA contact sheet.
+  - They use the atlas' clip format, so battles and the overworld animate them. Attack and hurt clips now play once from the start of the move.
+- **Signature attacks:** each subclass has a PixelForge effect (`pf/sub-*` in `tools/pfx_specs.js`) that lands on its Specials and Ultimates. Browse them in FX Lab → Subclasses.
+- **Older saves:** fighters still wearing the old stand-in art switch to their subclass sprite (save v9).
+- `node tools/test_subclass_sprites.js` checks every subclass has its sprite, every clip and direction, and its effect.
+
 ## Class move trees
 
-Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo training can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
 ## Battle stadium (3D)
 
@@ -67,7 +125,7 @@ Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, u
 - **HUD:** sits over the arena, and the camera frames the open space between the HUD rows.
 - **Fallback:** without WebGL, the 2D isometric diorama in `js/render.js` is used instead.
 - **Attack effects:** Ranged moves fire arrows and Gun moves fire fast bullet streaks with a muzzle flash. Impacts use selected 15 fps sheets from the supplied AW VFX pack in both battle renderers. Desert scenes include scenery from the supplied Ancient Egypt art.
-- **Draconic:** An Ultimate-only element available from signature cards or Dojo training. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
+- **Draconic:** An Ultimate-only element available from signature cards or Dojo stock. Its one hit deals the combined base AP of the equipped Basic and Special regardless of ATK or DEF, bypasses protections, applies both element effects, and shows both moves' visuals.
 
 ## Battle effects (pixelfx)
 
@@ -128,7 +186,7 @@ To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the
 All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
 - **Music:** a chiptune sequencer generates seeded loops for the title, towns, houses, the overworld, caves, battles, the Abyss and bosses, plus victory, defeat and level-up jingles.
 - **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
-- The 🔊 button (world HUD and battle bar) cycles between music + sound, sound only, and mute. The choice is remembered.
+- Sound cycles between music + sound, sound only, and mute: in the world it is under ⚙ Options, in battle it is the 🔊 button. The choice is remembered.
 
 ## Battle system
 
@@ -139,9 +197,9 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 | Ultimate | **80 ST** | Heavy attack |
 | Enhancer | **20 ST** | Buff, debuff, heal or drain (22 types) |
 | 🛡️ Block | 20 ST | DEF ×2 until your next turn (Tank ×3) |
-| 💢 Blitz | all ST, only at ≤ 50 ST | Enter focus early: no heal, but bonus ATK/DEF, and you **keep your turn** |
+| 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier, and you **keep your turn** |
 | 🌀 Focus | automatic below 10 ST | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
-| ⚡ Resolve | once, after you've focused | Heal, +ATK, −DEF, +60 ST (can go past 100) |
+| ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal, +ATK, −DEF, +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
 
 - Every fighter has **100 stamina**.
 - **Damage** follows the original formula: ATK vs DEF engagement, then ±5% variance, then a d20 hit roll (miss / low / normal / high / **crit ×2.5**). Speed adjusts both accuracy and evasion.
@@ -153,12 +211,58 @@ All music and sound effects are synthesized in the browser (`js/audio.js`, Web A
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
 
+### Battle AI
+
+Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `js/engine.js`), modelled on the Discord bot. Each choice carries a `why` rule key, and its thresholds are in `AI` in `js/data.js`.
+
+**Turn order of rules:**
+1. Free summons.
+2. Block for a boss Death Blow (only the healthiest fighter, who is the one it targets).
+3. Resolve when hurt. It's timed so the +60 stamina reaches an Ultimate; Swordsman and Monstrosity resolve at once for their Crit/Double Strikes.
+4. Finish a foe with the **cheapest** attack that kills.
+5. Burst: Sneak Attacks, Crit/Double Strikes, Checkmate-exposed foes and boss damage checks go into the big moves.
+
+**Ultimate and barriers:**
+- Ultimate at 80+ stamina, never into a block (it picks an unblocking foe or waits).
+- Against one or two barriers, it pops them first (Basic if that keeps 80 stamina, otherwise Special). Against a stack, it fires anyway, because stamina spent brings the next Focus and its stat gains sooner.
+
+**Tempo:**
+- If every foe loses its next turn (focusing, resting, stunned), a fighter with 20–29 stamina Basics instead of using its enhancer. It keeps 10+ stamina and strikes twice.
+- It doesn't block a foe who is about to focus.
+
+**Block:**
+- When a foe can Special or Ultimate next turn, your DEF is below its ATK, and Block lifts it above, as long as the damage saved beats the hit you'd land instead.
+- A barrier already stops the next hit, so it doesn't block on top of one.
+- **Tacticians** block into real attacks to earn Strategy Points, especially for the 2-point (Shield/Barrier/Parry) and 4-point (Checkmate) payoffs. They never block instead of an Ultimate.
+
+**Enhancers:**
+- **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.
+- **STAM** up to 80 for an Ultimate.
+- **FLOG** a foe with higher ATK; **WITHER** so your ATK beats their DEF.
+- **WAVE** on its full-power turns (round 1 and every 10th) or when it still beats an attack; **BLAST** and **DESTRUCTION** once ramped to their cap.
+- **HLT/CREATION** on hurt allies, **LIFE** when hurt.
+- Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
+
+**Safety and targeting:**
+- No attacking when poison or rot would kill you.
+- Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
+
+**Boss tactics:**
+- A boss blocks the last turn of its **Damage Check** if the party is one hit from passing, so the check fails and the boss heals and grows stronger.
+- A boss in **Bloodlust** (under 75% HP, its hits heal it), **Enraged**, or with a **Regeneration / Almighty Will** revive still unused goes all-out and skips defensive turns.
+- Your fighters count the healing they deny a Bloodlust boss when deciding to block.
+- They block its **Death Blow** with the healthiest fighter, and go all-out during its Damage Check.
+
+`node tools/test_ai.js` checks each rule against a hand-built battle state.
+
+In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats the previous random-enhancer AI in **52–58%** of duels, depending on level.
+
 ## ANIME VS+ database
 
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
 
 - **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4). Or build a **custom fighter** and pick a universe.
-- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups, the Dojo and scrolls draw from arms of your element (favoring your universe). The enhancer is the 4th move.
+- **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups draw from arms of your element (favoring your universe). The **Arcana** and **Dojo** sell random named arms from that pool — prices scale with AP and slot, so strong Ultimates cost the most. The enhancer is the 4th move.
 - **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
 - **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action for damage, protection, or an enhancer). Resolve grants one summon charge, and Focus restores it while resolved. Summoners start with two charges and refill both on Focus. Everyone starts with Starter / Stock / Chick.
 - **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
@@ -186,6 +290,7 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
 - Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, and blue marks active side quest objectives.
 - The map has three scales: **World** shows the full overworld, **Region** shows a 165×165 tile neighborhood with area names, and **Local** shows nearby terrain, doors, buildings, NPCs, and exits. A gold crown marks the player's position at every scale. The small map stays on Local; open it to switch scales. Local maps also work inside towns, caves, and interiors.
 - Talk to a town Gatekeeper marked `!` to take a scouting quest. Visit both blue waypoints, then return to the Gatekeeper marked `?` to collect gold. The Quests tab tracks story and side quest progress.
+- Willowmere has 20 additional quests. Speak to residents marked `!` or investigate the unmarked parcel on the lower avenue. Completing jobs opens follow-ups with new contacts around town. Follow map markers to clues, fights, treasure caches and hidden shops, then report back to the giver marked `?`. Discovered shops stay marked and can be revisited. Rewards include gold, arms, titles, a summon and Scout Tessa as a recruit.
 - The overworld party aura pulses white, yellow, and red as you approach a story battle, rival, or wild encounter. For wild encounters, the red aura gives you four seconds to reach safe terrain before battle. Tall grass carries a higher encounter chance.
 - A repair pass guarantees every door, shop, treasure, merchant and Discord path cell is reachable.
 
@@ -213,6 +318,14 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).
   - **Click or tap** to walk somewhere.
   - **Interact:** Space, Enter or the A button. Esc opens the menu.
+  - **World HUD (one hand):**
+    - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
+    - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
+    - Options holds sound, view, all settings and **Quit to title**. Quitting always asks first; the game autosaves.
+  - **Menu screens:**
+    - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
+    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).
+    - Long lists page with ◀ ▶ buttons sized to the screen height, and Codex entries expand when tapped.
   - **Under the hood:** the player slides along walls and gets nudged into doorways. Doors, battles and encounters still trigger when you step onto their tile, and followers walk your trail.
 - **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.
 
@@ -233,7 +346,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 ## Progression
 
 - **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
-- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** dropped by enemies (any element), teach attack arms, and train new moves at the **Dojo** for gold. After the slot unlocks, you also gain a new move every other level.
+- **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and buy named arms at the **Dojo** (own-element discount). After the slot unlocks, you also gain a new move every other level.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
@@ -269,4 +382,6 @@ assets/           sprite atlas built from the Pixel Art Atlas dataset (CC0)
 tools/build_assets.py, tools/asset_manifest.json  asset pipeline
 tools/build_vs_data.py  converts the PCGPROD_*.json database exports into js/vs_data.js
 tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles] [seed]
+tools/test_ai.js  battle AI scenario tests (one case per tactic)
+tools/build_subclass_sprites.js, tools/subclass_sprites.js  animated subclass sprites (atlas sc_* keys)
 ```

@@ -71,8 +71,9 @@ console.log(`baked ${ids.length} effects, ${(bytes / 1024).toFixed(0)} KB of PNG
   for (const el of Object.keys(W.AVData.ELEMENTS)) { const e = FX.elements[el]; if (!e || !e.hit) problems.push('element without hit: ' + el); }
   for (const en of Object.keys(W.AVData.ENHANCERS)) if (!FX.enhancers[en]) problems.push('enhancer without effect: ' + en);
   for (const u of Object.keys(W.AVTraits.TRAITS)) if (!FX.traits[u]) problems.push('trait without effect: ' + u);
-  const ids = [...Object.values(FX.elements).flatMap(e => Object.values(e).filter(v => typeof v === 'string')), ...Object.values(FX.enhancers), ...Object.values(FX.traits), ...Object.values(FX.events), ...Object.values(FX.status)];
+  for (const tree of Object.values(W.AVData.MOVE_TREES)) for (const [name] of Object.values(tree)) if (!FX.subclasses[name]) problems.push('subclass without effect: ' + name);
+  const ids = [...Object.values(FX.elements).flatMap(e => Object.values(e).filter(v => typeof v === 'string')), ...Object.values(FX.enhancers), ...Object.values(FX.traits), ...Object.values(FX.subclasses), ...Object.values(FX.events), ...Object.values(FX.status)];
   for (const id of ids) if (!D[id]) problems.push('missing sheet: ' + id);
   if (problems.length) { console.error(problems.join('\n')); process.exitCode = 1; }
-  else console.log(`coverage ok: ${Object.keys(FX.elements).length} elements, ${Object.keys(FX.enhancers).length} enhancers, ${Object.keys(FX.traits).length} traits, ${new Set(ids).size} sheets referenced`);
+  else console.log(`coverage ok: ${Object.keys(FX.elements).length} elements, ${Object.keys(FX.enhancers).length} enhancers, ${Object.keys(FX.traits).length} traits, ${Object.keys(FX.subclasses).length} subclasses, ${new Set(ids).size} sheets referenced`);
 })();

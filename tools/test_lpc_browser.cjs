@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LPC class sprites end to end: a party of LPC classes renders in the 3D battle, an attack switches the attacker
+// LPC class sprites end to end: a party of base-class (pre-subclass, level 1) LPC fighters renders in the 3D battle, an attack switches the attacker
 // to its weapon's attack clip (and back to idle), icons/portraits use the LPC art, and no page errors occur.
 // Serve the repo first (python3 -m http.server 8765).
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -17,7 +17,7 @@ const shots = path.join(__dirname, '..', 'output');
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__lpc = {
         start() {
-          const mk = (name, cls, el) => E.createCharacter({ name, cls, element: el, level: 12, isHero: name === 'Kaito', universe: 'Naruto' });
+          const mk = (name, cls, el) => E.createCharacter({ name, cls, element: el, level: 1, isHero: name === 'Kaito', universe: 'Naruto' });
           S = newState(mk('Kaito', 'SWORDSMAN', 'FIRE'));
           S.roster.push(mk('Lyra', 'MAGE', 'ICE'), mk('Bram', 'TANK', 'EARTH'));
           S.party = S.roster.map(c => c.id);
