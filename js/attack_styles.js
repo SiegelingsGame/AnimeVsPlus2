@@ -1,196 +1,224 @@
 /* ANIME VS+ — per-weapon attack styles (presentation only).
  *
- * Every fighter used to play the same motion for a ranged attack: the battle view picked the clip from the
- * move's ELEMENT alone, so any non-melee element fell back to the sheet's `cast` clip, which is plain
- * 'spellcast' on almost every LPC sheet. The weapon's own attack clip (the bow's draw-and-release 'shoot',
- * the crossbow's 'thrust' reload-and-fire, a blade's swing) was never used, and every missile was the same
- * generic streak.
+ * The battle view used to choose a fighter's motion from the move's ELEMENT alone, so every ranged move fell
+ * back to the sheet's plain 'spellcast' and every missile was the same elemental streak — a mace fighter
+ * "cast" a gun shot. Here the weapon the character actually holds (js/lpc_held.js, read from the hand-authored
+ * designs) decides how an attack looks:
  *
- * This module answers one question for the renderers: "this sprite, attacking with this element, how does it
- * move and what leaves its hand?" It reads the weapon off the LPC sheet (js/lpc_data.js) and returns a
- * descriptor; it owns no state and draws no frames.
+ *   melee move           the weapon's own swing/thrust, with an approach that suits it (katana charges, club leaps)
+ *   RANGED move          the weapon itself flies: arrows, bolts, sling stones, thrown daggers, boomerangs; swords
+ *                        and maces are hurled spinning and recalled to the hand; bare hands throw a rock
+ *   GUN move             the fighter draws a pistol (a held prop), aims, fires a bullet, holsters it
+ *   elemental move       the weapon is the catalyst: staves and wands flare at the tip and release the element,
+ *                        blades cut a wave of it, fists push it out; thrown/fired weapons carry the element along
  *
  *   const st = AVAttackStyle.of(spriteKey, element, type);
- *   st.clip        'attack' | 'cast'  — which LPC clip the body plays
- *   st.move        movement style for battle3d's moveOffset (lunge/charge/leap/blink/hover/channel/recoil/step)
- *   st.release     0..1 point of the attack where the missile leaves the hand
- *   st.pace        timing multiplier (heavy weapons wind up longer, daggers snap)
- *   st.projectile  null, or {kind, spin, arc, returns, size} for the weapon's own missile
+ *   st.clip        'attack' | 'cast' | 'idle'  — which LPC clip the body plays (idle = standing aim with a prop)
+ *   st.move        movement style for battle3d's moveOffset
+ *   st.release     0..1 point of the attack where the missile/element leaves the hand
+ *   st.pace        timing multiplier
+ *   st.projectile  null, or the weapon's own missile {kind, spin, arc, returns, size}
+ *   st.carry       true when the element's own effect rides with the weapon missile (a fire arrow)
+ *   st.catalyst    null, or {at: 'tip'|'blade'|'hand'} — a flare of the element where it leaves the weapon
+ *   st.prop        null, or 'gun' — a weapon drawn just for this attack
  *   st.sfx         'swing' | 'arrow' | 'gun' | 'cast'
  *
- * Projectile art is drawn here as pixel canvases (AVAttackStyle.projectile('arrow')) so weapon missiles need
- * no new assets; the renderers wrap them in a texture.
- * Godot: the table maps to a WeaponStyle resource per weapon id; `projectile` picks the missile scene.
+ * All weapon art here is drawn as pixel canvases (AVAttackStyle.projectile(kind)), so it needs no new assets.
+ * Godot: the family table maps to a WeaponStyle resource; `projectile`/`prop` pick small scenes.
  */
 (function (root) {
   'use strict';
 
-  // Elements the game treats as hand-to-hand; everything else travels (mirrors MELEE in js/battle3d.js).
+  // Elements the game treats as hand-to-hand (mirrors MELEE in js/battle3d.js and js/render.js).
   const MELEE_ELEMENTS = ['PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED', 'DRACONIC', 'EARTH', 'NATURE', 'DEATH', 'GRAVITY'];
 
-  // Missiles: thrown or fired weapons that put their own object in the air.
+  // Weapon missiles. arc = height of the flight curve, spin = turns (radians) over the flight.
   const P = {
-    arrow: { kind: 'arrow', spin: 0, arc: 0.35, returns: false, size: 0.95 },
-    bolt: { kind: 'bolt', spin: 0, arc: 0.18, returns: false, size: 0.8 },
-    stone: { kind: 'stone', spin: 6, arc: 1.5, returns: false, size: 0.6 },
-    bullet: { kind: 'bullet', spin: 0, arc: 0.05, returns: false, size: 0.7 },
-    dagger: { kind: 'dagger', spin: 14, arc: 0.7, returns: false, size: 0.8 },
-    boomerang: { kind: 'boomerang', spin: 22, arc: 0.9, returns: true, size: 0.9 }
+    arrow: { kind: 'arrow', spin: 0, arc: 0.35, size: 0.95 },
+    bolt: { kind: 'bolt', spin: 0, arc: 0.18, size: 0.8 },
+    stone: { kind: 'stone', spin: 6, arc: 1.5, size: 0.6 },
+    rock: { kind: 'stone', spin: 5, arc: 1.2, size: 0.8 },
+    bullet: { kind: 'bullet', spin: 0, arc: 0.04, size: 0.7 },
+    dagger: { kind: 'dagger', spin: 14, arc: 0.7, size: 0.8 },
+    boomerang: { kind: 'boomerang', spin: 22, arc: 0.9, size: 0.9, returns: true }
+  };
+  // thrown big weapons spin end over end and are recalled to the hand (the sprite never lets go of them)
+  const hurl = (kind, size, spin, arc) => ({ kind, spin, arc, size, returns: true });
+  const THROWN = {
+    arming: hurl('sword', 1.05, 18, 0.6), katana: hurl('katana', 1.15, 18, 0.5), scimitar: hurl('scimitar', 1.05, 18, 0.6),
+    rapier: hurl('rapier', 1.1, 16, 0.45), glowsword: hurl('glowsword', 1.1, 18, 0.55), longsword: hurl('longsword', 1.3, 14, 0.7),
+    longsword_alt: hurl('scythe', 1.3, 14, 0.7), mace: hurl('mace', 1.1, 12, 1.1), club: hurl('club', 1.15, 11, 1.2)
   };
 
-  /*
-   * One entry per weapon id in js/lpc_data.js. `ranged` is the style used when the move travels, `melee` when
-   * it is swung; a weapon with no missile of its own (a sword casting a fire move) keeps the cast clip and the
-   * element's own effect.
-   */
-  const WEAPONS = {
-    // ── ranged weapons: their attack clip IS the firing motion ──────────
-    bow: { melee: { clip: 'attack', move: 'step', pace: 1, sfx: 'swing' },
-      ranged: { clip: 'attack', move: 'recoil', release: 0.66, pace: 1.05, sfx: 'arrow', projectile: P.arrow } },
-    crossbow: { melee: { clip: 'attack', move: 'step', pace: 1, sfx: 'swing' },
-      ranged: { clip: 'attack', move: 'recoil', release: 0.5, pace: 0.95, sfx: 'arrow', projectile: P.bolt } },
-    slingshot: { melee: { clip: 'attack', move: 'step', pace: 1, sfx: 'swing' },
-      ranged: { clip: 'attack', move: 'step', release: 0.6, pace: 1, sfx: 'arrow', projectile: P.stone } },
-    gun: { melee: { clip: 'attack', move: 'step', pace: 0.9, sfx: 'gun' },
-      ranged: { clip: 'attack', move: 'recoil', release: 0.38, pace: 0.85, sfx: 'gun', projectile: P.bullet } },
-    // thrown: the weapon leaves the hand on the swing, and the boomerang comes back
-    boomerang: { melee: { clip: 'attack', move: 'step', pace: 1, sfx: 'swing', release: 0.5, projectile: P.boomerang },
-      ranged: { clip: 'attack', move: 'step', release: 0.5, pace: 1.05, sfx: 'swing', projectile: P.boomerang } },
-    dagger: { melee: { clip: 'attack', move: 'blink', pace: 0.8, sfx: 'swing' },
-      ranged: { clip: 'attack', move: 'recoil', release: 0.52, pace: 0.85, sfx: 'swing', projectile: P.dagger } },
-
-    // ── blades: quick lunges, no missile of their own ───────────────────
-    katana: { melee: { clip: 'attack', move: 'charge', pace: 0.9, sfx: 'swing' } },
-    longsword: { melee: { clip: 'attack', move: 'lunge', pace: 1.05, sfx: 'swing' } },
-    longsword_alt: { melee: { clip: 'attack', move: 'lunge', pace: 1.05, sfx: 'swing' } },
-    rapier: { melee: { clip: 'attack', move: 'charge', pace: 0.85, sfx: 'swing' } },
-    scimitar: { melee: { clip: 'attack', move: 'lunge', pace: 0.95, sfx: 'swing' } },
-    glowsword: { melee: { clip: 'attack', move: 'blink', pace: 0.9, sfx: 'swing' } },
-    sword: { melee: { clip: 'attack', move: 'lunge', pace: 1, sfx: 'swing' } },
-
-    // ── heavy: slow wind-up, a rushing body behind the blow ─────────────
-    mace: { melee: { clip: 'attack', move: 'charge', pace: 1.15, sfx: 'swing' } },
-    club: { melee: { clip: 'attack', move: 'leap', pace: 1.2, sfx: 'swing' } },
-
-    // ── staves and wands: the stave thrust is their attack, casts hover ─
-    staff: { melee: { clip: 'attack', move: 'step', pace: 1.05, sfx: 'swing' }, ranged: { clip: 'cast', move: 'channel', pace: 1.1, sfx: 'cast' } },
-    wand: { melee: { clip: 'attack', move: 'step', pace: 0.9, sfx: 'swing' }, ranged: { clip: 'cast', move: 'hover', pace: 1, sfx: 'cast' } },
-    crystal: { melee: { clip: 'attack', move: 'step', pace: 1.05, sfx: 'swing' }, ranged: { clip: 'cast', move: 'hover', pace: 1.1, sfx: 'cast' } },
-    diamond: { melee: { clip: 'attack', move: 'step', pace: 1.05, sfx: 'swing' }, ranged: { clip: 'cast', move: 'hover', pace: 1.1, sfx: 'cast' } },
-    loop: { melee: { clip: 'attack', move: 'step', pace: 1.05, sfx: 'swing' }, ranged: { clip: 'cast', move: 'channel', pace: 1.1, sfx: 'cast' } },
-    gnarled: { melee: { clip: 'attack', move: 'step', pace: 1.1, sfx: 'swing' }, ranged: { clip: 'cast', move: 'channel', pace: 1.15, sfx: 'cast' } },
-    simple: { melee: { clip: 'attack', move: 'step', pace: 1, sfx: 'swing' }, ranged: { clip: 'cast', move: 'channel', pace: 1.05, sfx: 'cast' } }
+  const FAMILY = {
+    bow: 'bow', crossbow: 'crossbow', slingshot: 'sling', boomerang: 'boomerang', dagger: 'dagger',
+    arming: 'blade', katana: 'blade', rapier: 'blade', scimitar: 'blade', glowsword: 'blade', longsword: 'blade', longsword_alt: 'blade',
+    mace: 'blunt', club: 'blunt',
+    staff: 'staff', crystal: 'staff', diamond: 'staff', gnarled: 'staff', loop: 'staff', s: 'staff', simple: 'staff', wand: 'staff'
   };
 
-  /*
-   * Subclass and speciality sheets name their weapon after the element they fight with ('fire', 'ranged',
-   * 'bleed', ...), so the weapon id says nothing about the motion. Their attack clip's LPC animation does:
-   * fall back to the family that animation belongs to.
-   */
-  const BY_ANIM = {
-    shoot: { melee: { clip: 'attack', move: 'step', pace: 1, sfx: 'swing' },
-      ranged: { clip: 'attack', move: 'recoil', release: 0.66, pace: 1.05, sfx: 'arrow', projectile: P.arrow } },
-    thrust: { melee: { clip: 'attack', move: 'charge', pace: 0.95, sfx: 'swing' } },
-    thrust_oversize: { melee: { clip: 'attack', move: 'step', pace: 1.1, sfx: 'swing' }, ranged: { clip: 'cast', move: 'channel', pace: 1.1, sfx: 'cast' } },
-    slash: { melee: { clip: 'attack', move: 'lunge', pace: 0.95, sfx: 'swing' } },
-    slash_128: { melee: { clip: 'attack', move: 'charge', pace: 1, sfx: 'swing' } },
-    halfslash_128: { melee: { clip: 'attack', move: 'blink', pace: 0.9, sfx: 'swing' } },
-    backslash_128: { melee: { clip: 'attack', move: 'lunge', pace: 1.05, sfx: 'swing' } },
-    slash_oversize: { melee: { clip: 'attack', move: 'charge', pace: 1.12, sfx: 'swing' } },
-    slash_reverse_oversize: { melee: { clip: 'attack', move: 'leap', pace: 1.12, sfx: 'swing' } },
-    spellcast: { melee: { clip: 'cast', move: 'step', pace: 1, sfx: 'cast' }, ranged: { clip: 'cast', move: 'hover', pace: 1.05, sfx: 'cast' } }
+  // Melee approach per weapon: quick blades charge or blink, heavy weapons rush or leap.
+  const MELEE = {
+    katana: ['charge', 0.9], rapier: ['charge', 0.85], arming: ['lunge', 0.95], scimitar: ['lunge', 0.95], glowsword: ['blink', 0.9],
+    longsword: ['lunge', 1.05], longsword_alt: ['leap', 1.1], mace: ['charge', 1.15], club: ['leap', 1.2],
+    dagger: ['blink', 0.8], boomerang: ['step', 1], bow: ['step', 1], crossbow: ['step', 1], slingshot: ['step', 1],
+    wand: ['step', 0.9], hands: ['charge', 0.9]
   };
 
-  const DEFAULT = {
-    melee: { clip: 'attack', move: null, pace: 1, sfx: 'swing' },
-    ranged: { clip: 'cast', move: null, pace: 1, sfx: 'cast' }
-  };
+  const RANGED_MOVES = ['hover', 'channel', 'recoil', 'step'], MELEE_MOVES = ['lunge', 'charge', 'leap', 'blink'];
+  const GUN = { clip: 'idle', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet, prop: 'gun' };
+
+  /** Ranged descriptor for a weapon family. `magic` = an elemental move (not RANGED/GUN). */
+  function rangedFor(family, name, magic) {
+    switch (family) {
+      case 'bow': return { clip: 'attack', move: 'recoil', release: 0.66, pace: 1.05, sfx: 'arrow', projectile: P.arrow, carry: magic };
+      case 'crossbow': return { clip: 'attack', move: 'recoil', release: 0.5, pace: 0.95, sfx: 'arrow', projectile: P.bolt, carry: magic };
+      case 'sling': return { clip: 'attack', move: 'step', release: 0.6, pace: 1, sfx: 'arrow', projectile: P.stone, carry: magic };
+      case 'dagger': return { clip: 'attack', move: 'recoil', release: 0.52, pace: 0.85, sfx: 'swing', projectile: P.dagger, carry: magic };
+      case 'boomerang': return { clip: 'attack', move: 'step', release: 0.5, pace: 1.05, sfx: 'swing', projectile: P.boomerang, carry: magic };
+      case 'blunt':
+        // maces and clubs are hurled either way; an elemental move sets the weapon alight on its way
+        return { clip: 'attack', move: 'step', release: 0.55, pace: 1.1, sfx: 'swing', projectile: THROWN[name], carry: magic };
+      case 'blade':
+        // a plain ranged move throws the sword; an elemental one cuts a wave of the element from where it stands
+        return magic ? { clip: 'attack', move: 'step', release: 0.55, pace: 1, sfx: 'swing', catalyst: { at: 'blade' } }
+          : { clip: 'attack', move: 'step', release: 0.55, pace: 1.05, sfx: 'swing', projectile: THROWN[name] };
+      case 'staff':
+        // staves and wands are the catalyst: the element gathers at the tip and is released from it
+        return { clip: 'cast', move: name === 'wand' ? 'hover' : 'channel', release: 0.55, pace: 1.1, sfx: 'cast', catalyst: { at: 'tip' } };
+      default:
+        // bare hands: throw a rock, or push the element out of the palm
+        return magic ? { clip: 'attack', move: 'step', release: 0.5, pace: 0.95, sfx: 'cast', catalyst: { at: 'hand' } }
+          : { clip: 'attack', move: 'step', release: 0.5, pace: 0.95, sfx: 'swing', projectile: P.rock };
+    }
+  }
 
   function isMelee(element) { return MELEE_ELEMENTS.includes(element); }
 
-  function sheetOf(key) {
+  function sheetIdOf(key) {
     const L = root.AVLpc;
-    if (!L || !L.resolve) return null;
-    const id = L.resolve(key);
-    return id ? L.sheet(id) : null;
+    return L && L.resolve ? L.resolve(key) : null;
+  }
+  /** The weapon the sprite holds: { name, variant } (name 'hands' for none), or null for non-LPC sprites. */
+  function heldOf(key) {
+    const id = sheetIdOf(key);
+    if (!id) return null;
+    const H = root.AVLpcHeld || {};
+    const raw = id in H ? H[id] : (root.AVLpc.sheet(id) || {}).weapon;
+    if (!raw) return { id, name: 'hands', variant: null };
+    const [name, variant] = raw.split(':');
+    return { id, name, variant: variant || null };
   }
 
   /**
    * How `key` attacks with `element`. `type` ('basic' | 'special' | 'ultimate') only stretches the timing.
-   * Returns a frozen-ish plain descriptor; never null, so callers can use it unconditionally.
+   * Never null: non-LPC sprites get the plain melee/cast behaviour they always had.
    */
   function of(key, element, type) {
-    const sh = sheetOf(key);
-    const weapon = sh ? sh.weapon : null;
-    const anim = sh && sh.clips && sh.clips.attack ? sh.clips.attack.anim : null;
+    const held = heldOf(key);
+    const sh = held && root.AVLpc.sheet(held.id);
     const ranged = !isMelee(element);
-    const entry = (weapon && WEAPONS[weapon]) || (anim && BY_ANIM[anim]) || null;
-    const lane = ranged ? 'ranged' : 'melee';
-    // a weapon with no ranged lane (a sword casting a fire move) keeps the cast fallback
-    const base = (entry && (entry[lane] || (ranged ? DEFAULT.ranged : entry.melee))) || DEFAULT[lane];
+    let base;
+    if (!held) base = ranged ? { clip: 'cast', sfx: element === 'GUN' ? 'gun' : element === 'RANGED' ? 'arrow' : 'cast' } : { clip: 'attack', sfx: 'swing' };
+    else if (!ranged) {
+      const [move, pace] = MELEE[held.name] || (FAMILY[held.name] === 'staff' ? ['step', 1.05] : ['lunge', 1]);
+      base = { clip: 'attack', move, pace, sfx: 'swing' };
+    } else if (element === 'GUN') {
+      // crossbows stand in for guns in the LPC designs (no usable gun art), so they fire the bullet themselves
+      base = held.name === 'crossbow' ? { clip: 'attack', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet } : GUN;
+    } else base = rangedFor(FAMILY[held.name] || 'hands', held.name, element !== 'RANGED');
     const st = {
-      weapon, anim, ranged,
-      clip: base.clip || DEFAULT[lane].clip,
-      move: base.move || (sh && sh.move) || null,
+      weapon: held ? held.name : null, variant: held ? held.variant : null, ranged,
+      clip: base.clip || 'attack',
+      // the sheet's designed movement style (tools/lpc_designs.js) keeps the last word when it fits the lane:
+      // a melee approach (charge, leap) means nothing to a throw, and nobody hovers while aiming a gun
+      move: (!base.prop && sh && sh.move && (ranged ? RANGED_MOVES : MELEE_MOVES).includes(sh.move) ? sh.move : base.move) || null,
       release: base.release == null ? 0.5 : base.release,
       pace: (base.pace || 1) * (type === 'ultimate' ? 1.08 : type === 'special' ? 1.03 : 1),
-      projectile: base.projectile || null,
+      projectile: base.projectile ? Object.assign({ returns: false }, base.projectile) : null,
+      carry: !!base.carry,
+      catalyst: base.catalyst || null,
+      prop: base.prop || null,
       sfx: base.sfx || (ranged ? 'cast' : 'swing')
     };
-    // The sheet's own designed movement style wins over the weapon default, so tools/lpc_designs.js keeps
-    // the last word on how a subclass carries itself.
-    if (sh && sh.move) st.move = sh.move;
     return st;
   }
 
-  /** The movement style only (used where the renderer has no element in hand). */
-  function moveStyle(key, element) { return of(key, element || 'PHYSICAL').move; }
-
-  // ── projectile pixel art ────────────────────────────────────────────────
-  // Each missile is drawn once into a 32x32 canvas, pointing right (+x); renderers rotate it along its path.
+  // ── pixel art ──────────────────────────────────────────────────────────
+  // Every piece is drawn once into a 32x32 canvas pointing right (+x), handle at the left; renderers rotate it.
   const canvases = new Map();
   function px(g, x, y, w, h, color) { g.fillStyle = color; g.fillRect(x, y, w, h); }
+  const STEEL = ['#7d8796', '#cfd7e2', '#f4f8ff'];
+
+  function blade(g, from, to, w, colors, curve) {
+    for (let x = from; x <= to; x++) {
+      const bend = curve ? Math.round(curve * Math.pow((x - from) / (to - from), 2)) : 0;
+      const taper = x > to - 3 ? Math.max(1, w - (x - (to - 3))) : w;
+      px(g, x, 16 - Math.ceil(taper / 2) - bend, 1, taper, colors[1]);
+      px(g, x, 16 - Math.ceil(taper / 2) - bend, 1, 1, colors[2]);
+      px(g, x, 16 - Math.ceil(taper / 2) - bend + taper - 1, 1, 1, colors[0]);
+    }
+  }
+  function hilt(g, x, grip, guard, gripLen) {
+    px(g, x, 15, gripLen, 3, grip);
+    px(g, x - 1, 15, 1, 3, '#c9a227');                 // pommel
+    if (guard) px(g, x + gripLen, 12, 2, 9, guard);
+  }
 
   function draw(kind, g) {
-    const C = 16; // centre line
-    if (kind === 'arrow') {
-      px(g, 5, C - 1, 20, 2, '#b98a4a');              // shaft
-      px(g, 24, C - 3, 5, 6, '#d8dde6');              // head
-      px(g, 28, C - 1, 3, 2, '#f2f5fa');
-      px(g, 3, C - 4, 2, 9, '#e8e3d2');               // fletching
-      px(g, 5, C - 3, 2, 7, '#c9c0a6');
-    } else if (kind === 'bolt') {
-      px(g, 9, C - 1, 14, 3, '#6f5637');
-      px(g, 22, C - 3, 6, 7, '#aeb6c2');
-      px(g, 27, C - 1, 3, 3, '#e6ebf2');
-      px(g, 8, C - 3, 2, 7, '#3d3326');
-    } else if (kind === 'stone') {
-      px(g, C - 4, C - 4, 8, 8, '#8a8176');
-      px(g, C - 2, C - 3, 4, 3, '#b3a899');
-      px(g, C - 5, C - 1, 2, 3, '#5f594f');
-      px(g, C + 2, C, 3, 3, '#5f594f');
-    } else if (kind === 'bullet') {
-      px(g, 2, C - 1, 20, 2, '#ffd98a');              // tracer
-      px(g, 20, C - 2, 7, 4, '#fff2c4');
-      px(g, 26, C - 1, 4, 2, '#ffffff');
-    } else if (kind === 'dagger') {
-      px(g, 6, C - 1, 8, 3, '#7a5a34');               // grip
-      px(g, 13, C - 4, 2, 9, '#c9a227');              // guard
-      px(g, 15, C - 2, 12, 4, '#cfd7e2');             // blade
-      px(g, 15, C - 2, 12, 1, '#f4f8ff');
-      px(g, 26, C - 1, 4, 2, '#eef3fa');
-    } else { // boomerang: a stubby V, bright edge on the outside
-      px(g, C - 7, C - 7, 4, 4, '#8c5a2b');
-      px(g, C - 4, C - 4, 4, 4, '#a9703a');
-      px(g, C - 1, C - 1, 5, 5, '#c98c4c');
-      px(g, C + 3, C - 4, 4, 4, '#a9703a');
-      px(g, C + 6, C - 7, 4, 4, '#8c5a2b');
-      px(g, C - 6, C - 6, 2, 2, '#e2b887');
-      px(g, C + 8, C - 6, 2, 2, '#e2b887');
+    const C = 16;
+    switch (kind) {
+      case 'arrow':
+        px(g, 5, C - 1, 20, 2, '#b98a4a'); px(g, 24, C - 3, 5, 6, '#d8dde6'); px(g, 28, C - 1, 3, 2, '#f2f5fa');
+        px(g, 3, C - 4, 2, 9, '#e8e3d2'); px(g, 5, C - 3, 2, 7, '#c9c0a6'); break;
+      case 'bolt':
+        px(g, 9, C - 1, 14, 3, '#6f5637'); px(g, 22, C - 3, 6, 7, '#aeb6c2'); px(g, 27, C - 1, 3, 3, '#e6ebf2'); px(g, 8, C - 3, 2, 7, '#3d3326'); break;
+      case 'stone':
+        px(g, C - 4, C - 4, 8, 8, '#8a8176'); px(g, C - 2, C - 3, 4, 3, '#b3a899'); px(g, C - 5, C - 1, 2, 3, '#5f594f'); px(g, C + 2, C, 3, 3, '#5f594f'); break;
+      case 'bullet':
+        px(g, 2, C - 1, 20, 2, '#ffd98a'); px(g, 20, C - 2, 7, 4, '#fff2c4'); px(g, 26, C - 1, 4, 2, '#ffffff'); break;
+      case 'dagger':
+        hilt(g, 6, '#7a5a34', '#c9a227', 7); blade(g, 15, 29, 4, STEEL); break;
+      case 'boomerang':
+        px(g, C - 7, C - 7, 4, 4, '#8c5a2b'); px(g, C - 4, C - 4, 4, 4, '#a9703a'); px(g, C - 1, C - 1, 5, 5, '#c98c4c');
+        px(g, C + 3, C - 4, 4, 4, '#a9703a'); px(g, C + 6, C - 7, 4, 4, '#8c5a2b'); px(g, C - 6, C - 6, 2, 2, '#e2b887'); px(g, C + 8, C - 6, 2, 2, '#e2b887'); break;
+      case 'sword':
+        hilt(g, 2, '#5a3a22', '#c9a227', 6); blade(g, 10, 30, 4, STEEL); break;
+      case 'katana':
+        hilt(g, 1, '#2a2a3a', '#3a3a3a', 8); blade(g, 11, 31, 3, STEEL, 3); break;
+      case 'scimitar':
+        hilt(g, 2, '#6a3a1a', '#c9a227', 6); blade(g, 10, 29, 5, STEEL, 4); break;
+      case 'rapier':
+        hilt(g, 2, '#4a2a1a', null, 6); px(g, 7, 11, 4, 11, '#c9a227'); px(g, 8, 12, 2, 9, '#8a6a17'); blade(g, 11, 31, 2, STEEL); break;
+      case 'glowsword':
+        hilt(g, 2, '#2a3a5a', '#7fe8ff', 6); blade(g, 10, 30, 4, ['#2fb8e8', '#9ff4ff', '#ffffff']); break;
+      case 'longsword':
+        hilt(g, 0, '#4a3020', '#9aa3b0', 8); blade(g, 10, 31, 5, STEEL); break;
+      case 'scythe':
+        px(g, 1, C - 1, 22, 3, '#5a3a22');                                   // haft
+        for (let i = 0; i < 9; i++) px(g, 22 - i, Math.round(C - 2 - i * 1.2), Math.round(3 + i * 0.6), 2, i < 2 ? '#f4f8ff' : '#cfd7e2'); break;
+      case 'mace':
+        px(g, 2, C - 1, 17, 3, '#6a4a2a'); px(g, 1, C - 2, 2, 5, '#c9a227');
+        px(g, 18, C - 5, 9, 10, '#8b939e'); px(g, 19, C - 4, 7, 4, '#c5ccd6');
+        px(g, 22, C - 8, 2, 3, '#aab2bd'); px(g, 22, C + 5, 2, 3, '#aab2bd'); px(g, 27, C - 1, 3, 2, '#aab2bd'); break;
+      case 'club':
+        for (let x = 3; x < 29; x++) { const h = 3 + Math.round((x - 3) / 26 * 6); px(g, x, C - Math.ceil(h / 2), 1, h, x % 7 === 0 ? '#6a4524' : '#8a5c32'); px(g, x, C - Math.ceil(h / 2), 1, 1, '#b07a46'); } break;
+      case 'gun':
+        // a flintlock-style pistol, grip down-left, barrel pointing right
+        px(g, 9, 12, 18, 4, '#4a4f58'); px(g, 9, 12, 18, 1, '#8b939e'); px(g, 26, 13, 3, 2, '#2a2d33');
+        px(g, 7, 13, 4, 5, '#6a4426'); px(g, 5, 16, 5, 8, '#7a4e2a'); px(g, 5, 16, 2, 8, '#5a361a');
+        px(g, 12, 16, 3, 3, '#2a2d33'); px(g, 11, 11, 3, 2, '#c9a227'); break;
+      case 'flare': {
+        // soft white star; renderers tint it with the element colour
+        const grd = g.createRadialGradient(16, 16, 0, 16, 16, 15);
+        grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.35, 'rgba(255,255,255,0.75)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = grd; g.fillRect(0, 0, 32, 32);
+        px(g, 15, 1, 2, 30, 'rgba(255,255,255,0.8)'); px(g, 1, 15, 30, 2, 'rgba(255,255,255,0.8)'); break;
+      }
     }
   }
 
-  /** Canvas for a missile kind, drawn once and cached. Returns null outside a document (tests, Node). */
+  /** Canvas for a missile/prop kind, drawn once and cached. Null outside a document (tests, Node). */
   function projectile(kind) {
     if (canvases.has(kind)) return canvases.get(kind);
     if (typeof document === 'undefined') return null;
@@ -203,5 +231,5 @@
     return c;
   }
 
-  root.AVAttackStyle = { of, moveStyle, projectile, isMelee, MELEE_ELEMENTS, WEAPONS, BY_ANIM };
+  root.AVAttackStyle = { of, heldOf, projectile, isMelee, MELEE_ELEMENTS, FAMILY };
 })(typeof window !== 'undefined' ? window : globalThis);

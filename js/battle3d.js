@@ -576,10 +576,17 @@
           this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: a.target, style });
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
-          // the missile leaves the hand at the weapon's own release point (bow draw, gun snap, throw)
-          const projStart = start + dur * (thrown ? style.release : 0.18);
-          // the weapon's own missile; elemental effects still ride along for magic elements
-          if (thrown) this.weaponShot(style.projectile, a.actor, a.target, projStart, Math.max(160, hit - projStart));
+          // the missile or element leaves the weapon at its own release point (bow draw, gun snap, throw, staff flare)
+          const timed = style && (thrown || style.catalyst || style.prop);
+          const projStart = start + dur * (timed ? style.release : 0.18);
+          const elColor = (root.AVData.ELEMENTS[a.element] || {}).color || '#ffffff';
+          // a drawn weapon (the pistol for a GUN move): out of the holster at the start, holstered after the shot
+          if (style && style.prop) this.addFx({ kind: 'prop', canvas: root.AVAttackStyle.projectile(style.prop), at: a.actor, to: a.target, t0: start, dur: hit - start + 320, fire: projStart, size: 0.78 });
+          // the weapon's own missile; an elemental move sets it alight and its element rides along
+          if (thrown) this.weaponShot(style.projectile, a.actor, a.target, projStart, Math.max(160, hit - projStart), style.prop ? 'muzzle' : 'hand', style.carry ? elColor : null);
+          if (style && style.prop) this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: a.actor, to: a.target, anchor: 'muzzle', color: '#ffd27a', t0: projStart - 20, dur: 160, size: 0.55 });
+          // the weapon as catalyst: the element gathers where it leaves the staff tip, the blade or the palm
+          if (style && style.catalyst) this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: a.actor, to: a.target, anchor: style.catalyst.at, color: elColor, t0: projStart - 260, dur: 420, size: big ? 1.25 : 0.95 });
           const EF = a.comboElements ? null : this.elFx(a.element);
           if (a.comboElements) for (const [i, element] of a.comboElements.entries()) {
             const comboFx = this.elFx(element);
@@ -741,17 +748,36 @@
       }
     }
     /** Send the attacker's own weapon at the target: thrown dagger, boomerang (out and back), arrow, bullet. */
-    weaponShot(proj, from, to, t0, travel) {
+    weaponShot(proj, from, to, t0, travel, anchor, tint) {
       if (!root.AVAttackStyle) return;
       const c = root.AVAttackStyle.projectile(proj.kind);
       if (!c) return;
       // a returning weapon spends the same time coming home, and strikes at the far end of the arc
-      this.addFx({ kind: 'proj', weapon: proj, canvas: c, from, to, t0, dur: proj.returns ? travel * 2 : travel, size: proj.size });
+      this.addFx({ kind: 'proj', weapon: proj, canvas: c, from, to, t0, dur: proj.returns ? travel * 2 : travel, size: proj.size, anchor, tint });
+    }
+    /**
+     * Where a weapon is in a fighter's hands, in world space: 'hand' (grip, chest height, toward the target),
+     * 'blade' (along the swing), 'tip' (the head of a staff thrust at the foe) or 'muzzle' (a pistol held out at arm's length).
+     */
+    handPos(uid, toUid, anchor) {
+      const x = this.U(uid); if (!x) return V3(0, 1, 0);
+      const base = x.g.position.clone(), T = toUid && this.U(toUid);
+      const d = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).sub(base).setY(0).normalize();
+      const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], muzzle: [0.5, 0.55], hand: [0.34, 0.5] })[anchor] || [0.34, 0.5];
+      return base.add(d.multiplyScalar(reach * x.size)).add(V3(0, x.size * h, 0));
     }
     addFx(f) {
       if (f.kind === 'flash') { this.fx.push(f); return; }
       if (f.canvas) {
-        f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: lpcTex(f.canvas), transparent: true, depthWrite: false, opacity: 0 }));
+        // weapon missiles, drawn props and catalyst flares; props and flares sit over the fighter holding them
+        const over = f.kind === 'prop' || f.kind === 'flare';
+        // DoubleSide: a prop facing left is mirrored with a negative scale, which would otherwise be culled
+        f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
+          side: THREE.DoubleSide, blending: f.kind === 'flare' ? THREE.AdditiveBlending : THREE.NormalBlending }));
+        if (f.kind === 'flare') f.mesh.material.color.set(col(f.color));
+        // a weapon carrying an element glows with it
+        else if (f.tint) f.mesh.material.color.set(new THREE.Color(1, 1, 1).lerp(new THREE.Color(col(f.tint)), 0.45));
+        if (over) f.mesh.renderOrder = 7;
         f.mesh.visible = false; this.scene.add(f.mesh); this.fx.push(f); return;
       }
       if (f.kind === 'ring') {
@@ -899,12 +925,28 @@
         const frame = root.AVExpansionFx.texture(THREE, f.key, f.kind, now - f.t0);
         if (frame && m.material.map !== frame) m.material.map = frame;
       }
-      if (f.kind === 'proj' && f.weapon) {
-        const W = f.weapon, a = this.chest(f.from), b = this.chest(f.to);
+      if (f.kind === 'prop') {
+        // drawn in ~160ms, held on the target, kicked up by the shot, then put away over the last 15%
+        const hand = this.handPos(f.at, f.to, 'grip'), since = now - f.fire;
+        const kick = since >= 0 && since < 200 ? Math.sin(Math.PI * since / 200) : 0;
+        const sa = this.handPos(f.at, f.to, 'hand').project(this.camera), sb = this.chest(f.to).project(this.camera);
+        let rot = Math.atan2(sb.y - sa.y, sb.x - sa.x), flip = false;
+        if (Math.abs(rot) > Math.PI / 2) { flip = true; rot = rot > 0 ? rot - Math.PI : rot + Math.PI; }
+        m.material.rotation = rot + (flip ? -1 : 1) * 0.55 * kick;
+        const s = f.size * Math.min(1, (now - f.t0) / 160);
+        m.scale.set(flip ? -s : s, s, 1);
+        m.position.copy(hand);
+        m.material.opacity = 1 - Math.max(0, (k - 0.85) / 0.15);
+      } else if (f.kind === 'flare') {
+        m.position.copy(this.handPos(f.at, f.to, f.anchor));
+        const s = f.size * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, k)));
+        m.scale.set(s, s, 1); m.material.rotation = k * 2.5; m.material.opacity = Math.sin(Math.PI * Math.min(1, k));
+      } else if (f.kind === 'proj' && f.weapon) {
+        const W = f.weapon, a = this.handPos(f.from, f.to, f.anchor || 'hand'), b = this.chest(f.to);
         // out on the first half when it comes back, otherwise straight through
         const path = W.returns ? (k < 0.5 ? k * 2 : (1 - k) * 2) : k;
         m.position.copy(a.clone().lerp(b, path)).add(V3(0, Math.sin(Math.PI * path) * 1.2 * W.arc, 0));
-        const sa = this.chest(f.from).project(this.camera), sb = this.chest(f.to).project(this.camera);
+        const sa = this.handPos(f.from, f.to, f.anchor || 'hand').project(this.camera), sb = this.chest(f.to).project(this.camera);
         const along = Math.atan2(sb.y - sa.y, sb.x - sa.x) + (W.returns && k >= 0.5 ? Math.PI : 0);
         // spinning weapons tumble along their path; arrows and bullets point where they fly
         m.material.rotation = W.spin ? along + k * W.spin : along;
