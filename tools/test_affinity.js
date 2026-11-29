@@ -56,5 +56,15 @@ ok(blitz(a).enabled, 'Assassin can Blitz from the start');
 f.focusCount = 1;
 ok(blitz(f).enabled && !blitz(f).requiresFocus, 'Fighter can Blitz after the first Focus');
 
+const low = E.makeUnit(E.createCharacter({ name: 'L', cls: 'ASSASSIN', element: 'FIRE', level: D.RESOLVE_UNLOCK - 1 }), 'party');
+const B3 = E.newBattle([low], [E.makeEnemy({ name: 'X', cls: 'FIGHTER', element: 'ICE' }, 3)]);
+low.focusCount = 1; low.stamina = 30;
+const la = E.actionList(B3, low);
+ok(la.find(x => x.action === 'blitz').requiresLevel && !la.find(x => x.action === 'blitz').enabled, `Blitz locked below Lv ${D.RESOLVE_UNLOCK} (even for Assassins)`);
+ok(la.find(x => x.action === 'resolve').requiresLevel && !la.find(x => x.action === 'resolve').enabled, `Resolve locked below Lv ${D.RESOLVE_UNLOCK}`);
+f.stamina = 30; const atkBefore = f.atk, turns = B2.turn;
+const r = E.act(B2, f, 'blitz');
+ok(r.ok && r.keepTurn && f.stamina === D.FOCUS_RECOVERY && f.atk > atkBefore, 'Blitz focuses at once, raises ATK and keeps the turn');
+
 console.log(fails ? `\n${fails} check(s) failed` : '\nall affinity checks passed');
 process.exit(fails ? 1 : 0);

@@ -782,7 +782,10 @@
   // ---------------------------------------------------------------------
   //  Actions
   // ---------------------------------------------------------------------
+  /** Resolve and Blitz share a level lock (D.RESOLVE_UNLOCK). */
+  const focusMovesUnlocked = u => (u.level || 1) >= D.RESOLVE_UNLOCK;
   function canResolve(u) {
+    if (!focusMovesUnlocked(u)) return false;
     const T = trait(u);
     if (T && T.resolves > 1) return u.focusCount >= 1 && (u.tr.res || 0) < T.resolves && (!u.resolved || u.tr.res === 1);
     return u.focusCount >= 1 && !u.resolved;
@@ -799,10 +802,11 @@
       list.push({ action: slot, move: m, cost: free ? 0 : cost, enabled: u.stamina >= (free ? 0 : cost), target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
     }
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
-    // Blitz unlocks after the first Focus of the battle (Assassins have it from the start).
-    const blitzReady = u.cls === 'ASSASSIN' || u.focusCount >= 1;
-    list.push({ action: 'blitz', cost: u.stamina, enabled: blitzReady && (u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ')), requiresFocus: !blitzReady, target: 'none' });
-    list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), target: 'none' });
+    // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
+    const levelOk = focusMovesUnlocked(u);
+    const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
+    list.push({ action: 'blitz', cost: u.stamina, enabled: blitzReady && (u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ')), requiresLevel: !levelOk, requiresFocus: levelOk && !blitzReady, target: 'none' });
+    list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), requiresLevel: !levelOk, target: 'none' });
     if (u.summon) {
       const requiresResolve = !summonUnlocked(u);
       list.push({ action: 'summon', cost: 0, enabled: !requiresResolve && u.summonUses > 0, requiresResolve, target: summonTarget(u.summon), free: true, summon: u.summon });
@@ -845,6 +849,7 @@
     const entry = actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return { ok: false, msg: 'That move is not available.' };
     if (entry.requiresResolve) return { ok: false, msg: 'Use Resolve to unlock your summon.' };
+    if (entry.requiresLevel) return { ok: false, msg: `${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.` };
     if (entry.requiresFocus) return { ok: false, msg: 'Blitz unlocks after your first Focus this battle (Assassins can Blitz from the start).' };
     if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
     let target = targetUid ? byUid(B, targetUid) : null;
@@ -857,7 +862,13 @@
     if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target);
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
-    else if (action === 'blitz') blitz(B, u);
+    else if (action === 'blitz') {
+      // Speed blitz: spend all stamina, enter Focus at once (bigger ATK/DEF gains, no heal) and keep the turn.
+      blitz(B, u);
+      const turnUsed = focus(B, u);
+      checkEnd(B);
+      return { ok: true, keepTurn: !turnUsed && !B.over && !u.dead };
+    }
     else if (action === 'resolve') resolve(B, u);
     else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
     if (action !== 'block') u.blockDisabled = false;
@@ -918,7 +929,7 @@
     u.blitzBuff = u.stamina + (u.cls === 'ASSASSIN' ? u.spd : 0);
     u.stamina = 0; u.usedBlitz = true;
     if (u.cls === 'ASSASSIN') { u.sneak++; log(B, `🥷 ${u.name} gains a Sneak Attack [${u.sneak}].`); }
-    log(B, `💢 ${u.name} BLITZES! Next focus trades healing for +ATK/DEF and keeps the turn.`, 'blitz');
+    log(B, `💢 ${u.name} BLITZES, pouring ${fmt(u.blitzBuff)} stamina into a speed Focus!`, 'blitz');
     u.blitzCount++;
     hook(B, 'blitz', u);
   }
@@ -1525,6 +1536,9 @@
       const popper = !holdUlt && can('special') ? 'special' : can('basic') ? 'basic' : null;
       if (popper) return choose(popper, target, 'popBarrier');
     }
+
+    // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus and act again this turn.
+    if (can('blitz') && u.stamina < COST.enhancer && !u.recover) return choose('blitz', null, 'blitz:lowStamina');
 
     // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
     //    With 20–29 stamina a basic leaves 10+, so you strike again instead of focusing alongside them.

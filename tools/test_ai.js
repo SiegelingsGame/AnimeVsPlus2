@@ -92,9 +92,10 @@ check('blocks for a boss Death Blow', {}, {}, (B, u, t) => { B.round = 5; t.mech
 check('Resolve when hurt, timed so the stamina reaches an Ultimate', {}, {}, (B, u, t) => {
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 30; t.hp = 99999;
 }, { action: 'resolve' });
-check('delays Resolve when its stamina would not reach the Ultimate', {}, {}, (B, u, t) => {
+check('delays Resolve when its stamina would not reach the Ultimate (speed-Blitzes instead)', {}, {}, (B, u, t) => {
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 15; t.hp = 99999; t.stamina = 20;
-}, { action: 'basic' });
+}, { action: 'blitz', why: 'blitz:lowStamina' });
+check('no Blitz before the first Focus', {}, {}, (B, u, t) => { u.stamina = 15; t.hp = 99999; t.stamina = 20; }, { action: 'basic' });
 check('Swordsman resolves at once (Crit Strikes)', { cls: 'SWORDSMAN' }, {}, (B, u, t) => {
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 15; t.hp = 99999;
 }, { action: 'resolve' });

@@ -209,4 +209,8 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - Resisted damage upgrades a resistance to immunity. Blocked damage then unlocks a Repel or Absorb choice.
   - Battle results report it, and the fighter card shows an affinity line.
   - Verified: `tools/test_affinity.js` (16 checks), the AI, sim and engine tests, and a Playwright Dojo flow (remove a weakness, choose Repel) with no page errors.
+- Blitz and Resolve share a level lock (`RESOLVE_UNLOCK` = Lv 4 in `js/data.js`). In battle, Blitz also needs a first Focus (Assassins exempt).
+  - Blitz is now a speed blitz: it spends all ST, enters Focus at once (bigger ATK/DEF from the ST spent, Speed and tier, no heal) and keeps the turn.
+  - The AI Blitzes when it has under 20 ST. It wins 74% of mirror duels against the previous AI.
+  - Verified: tests updated (`test_affinity`, `test_ai`, `test_class_timing`); the sim and engine tests pass.
 
