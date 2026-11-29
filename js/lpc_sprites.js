@@ -78,8 +78,15 @@
     // subclass labels already name their class, e.g. "Duelist (Fighter)"
     return id.startsWith('SUB_') ? s.label : `${s.cls[0] + s.cls.slice(1).toLowerCase()} · ${s.label}`;
   }
+  /** LPC key for a subclass sprite (sc_<id>) after choosing the Lv 4 speciality with Ultimate element `el`. */
+  function specialityKey(subKey, el) {
+    if (!subKey || !el || !subKey.startsWith('sc_')) return null;
+    const list = DATA.byClass[`SPEC_${subKey.slice(3)}_${el}`];
+    return list ? 'lpc:' + list[0] : null;
+  }
   function keysFor(cls) { return (DATA.byClass[cls] || []).map(id => 'lpc:' + id); }
-  function allKeys() { return Object.keys(DATA.sheets).map(id => 'lpc:' + id); }
+  // builder choices: base-class weapon sets and subclasses (specialities follow from the Lv 4 choice)
+  function allKeys() { return Object.keys(DATA.sheets).filter(id => !id.startsWith('SPEC_')).map(id => 'lpc:' + id); }
 
-  root.AVLpc = { BODY_PX, resolve, sheet, frame, canvas, portraitCanvas, css, label, keysFor, allKeys, preload };
+  root.AVLpc = { BODY_PX, resolve, sheet, frame, canvas, portraitCanvas, css, label, keysFor, allKeys, preload, specialityKey };
 })(typeof window !== 'undefined' ? window : globalThis);

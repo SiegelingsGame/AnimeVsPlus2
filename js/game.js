@@ -107,7 +107,8 @@
     const key = 'pk_' + (c.card || c.name);
     return c.universe === 'Pokemon' && R.has(key) ? key : null;
   }
-  function spriteForChar(c) { return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
+  // A Lv 4 speciality re-colours the subclass look (aura, wings, weapon tint) when its LPC set exists.
+  function spriteForChar(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
   function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
   const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
   // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
@@ -2816,10 +2817,12 @@
         if (!section) return;
         if (!fighter) { section.innerHTML = '<h3>✦ MOVE PATH SET</h3><p>Your new move is ready. Continue your adventure.</p>'; return; }
         const slot = fighter.pendingChoices[0], choices = E.standardChoices(fighter, slot);
+        // the look each option gives: subclass sprite at Lv 2, the speciality's re-coloured look at Lv 4
+        const choiceSprite = el => slot === 'special' ? D.SUBCLASS_SPRITES[fighter.cls]?.[el] || spriteForChar(fighter) : (window.AVLpc && window.AVLpc.specialityKey(fighter.sprite, el)) || spriteForChar(fighter);
         let selected = choices[0];
         section.innerHTML = `<div class="level-choice-head"><span>LEVEL ${D.SLOT_UNLOCK[slot]} · ${esc(fighter.name)}</span><h3>${slot === 'special' ? 'Choose your subclass' : 'Choose your speciality'}</h3><p>${slot === 'special' ? 'Your class shapes your Special move and changes your sprite.' : `Your ${esc(fighter.subclass?.name || fighter.cls)} path shapes your Ultimate.`}</p></div>
           <div class="level-choice-stage" style="${elc(selected.element)}"><canvas id="level-choice-arena"></canvas><div class="level-choice-fallback">${pxIcon(D.SUBCLASS_SPRITES[fighter.cls]?.[selected.element] || spriteForChar(fighter), 96)}</div><span class="level-choice-caption">${esc(selected.name)} · ${selected.element}</span></div>
-          <div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option ${choice === selected ? 'sel' : ''}" data-choice="${choice.element}" style="${elc(choice.element)}"><b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><small>${choice.element}</small></button>`).join('')}</div>
+          <div class="level-choice-options">${choices.map(choice => `<button class="btn level-choice-option ${choice === selected ? 'sel' : ''}" data-choice="${choice.element}" style="${elc(choice.element)}">${pxIcon(choiceSprite(choice.element), 44)}<b>${ELEMENTS[choice.element].emoji} ${esc(choice.name)}</b><small>${choice.element}</small></button>`).join('')}</div>
           <p class="level-choice-desc">${esc(ELEMENTS[selected.element].desc)}</p><button class="btn primary level-choice-confirm" id="confirm-path">Choose ${esc(selected.name)}</button>`;
         const showPreview = () => {
           clearInterval(previewTimer); previewTimer = null;
@@ -2828,7 +2831,7 @@
           section.querySelector('#confirm-path').textContent = `Choose ${selected.name}`;
           section.querySelector('.level-choice-stage').style.setProperty('--elc', ELEMENTS[selected.element].color);
           section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${selected.element}`;
-          const sprite = slot === 'special' ? D.SUBCLASS_SPRITES[fighter.cls]?.[selected.element] || spriteForChar(fighter) : spriteForChar(fighter);
+          const sprite = choiceSprite(selected.element);
           section.querySelector('.level-choice-fallback').innerHTML = pxIcon(sprite, 96);
           const canvas = section.querySelector('#level-choice-arena');
           if (!R.Battle3D?.supported()) return;

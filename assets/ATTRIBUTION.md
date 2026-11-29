@@ -33,7 +33,7 @@ Rebuild these atlas rows with `python tools/build_pokemon_sprites.py`.
 
 ## LPC class sprites (`assets/lpc/`)
 
-The 10 class sprites (22 weapon sets) and the 30 subclass sprites are composited by `tools/build_lpc.js` from the
+The 10 class sprites (22 weapon sets), the 30 subclass sprites and the 90 speciality variants are composited by `tools/build_lpc.js` from the
 [Liberated Pixel Cup (LPC)](https://lpc.opengameart.org) layers in the
 [Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator).
 The build only accepts source PNGs whose credit offers **CC0, OGA-BY or CC-BY** (CC-BY-SA- and GPL-only art is

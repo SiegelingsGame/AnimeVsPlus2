@@ -346,6 +346,10 @@
       const unit = this.units.get(uid);
       if (!unit || unit.key === key) return;
       unit.key = key;
+      // forget the cached frame and any LPC scale/pivot so the next update draws the new sprite from scratch
+      unit.frameKey = null; unit.mode = null;
+      unit.spr.scale.set(unit.size, unit.size, 1); unit.spr.center.set(0.5, 0);
+      if (root.AVLpc) root.AVLpc.preload(key);
       unit.spr.material.map = spriteTex(key);
       unit.spr.material.needsUpdate = true;
     }

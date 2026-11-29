@@ -1,3 +1,23 @@
+Latest request (2026-11-29): Speciality (Lv 4 Ultimate choice) sprites: colour and aura variants, using the ideas from the other build (crown / rising side flares / low crescent auras in Ultimate colours, deliberate touches like red blades for Scarlet Sword and Crimson Blade, and dragons for Dragon Caller).
+Implementation:
+- `tools/lpc_specialities.js` generates 90 LPC loadouts from `MOVE_TREES` and the element colours in `js/data.js`. Each one is its subclass look with:
+  - the cape and sash in the Ultimate's colour
+  - an elemental tint on the weapon, or a red blade for scarlet/crimson/blood/hemo names
+  - wings by element: red bat (dragon) wings for Draconic, white feathered for Light, black bat for Dark/Death
+  - an aura by position in the subclass's list: crown, side flares or crescent
+- `build_lpc.js` supports per-layer weapon tint (lightness kept), optional extras, and pixel auras baked behind the character with a 3-frame flicker. 142 sheets in total (2.4 MB).
+- `js/lpc_sprites.js` adds `specialityKey(sc_<id>, element)`, and `spriteForChar` uses it when a fighter has a speciality. Saves keep `sc_<id>` + `speciality`, so the look is derived and survives reloads.
+- The Lv 2/Lv 4 picker options now show the look each choice gives, and the 3D preview uses the speciality look.
+- I fixed the picker options being unreadable inside the results modal (`.modal .btn` turned them white under white labels).
+- `battle3d.setUnitSprite` now resets the cached frame, scale and pivot when switching sprites.
+Verification:
+- `build_lpc.js --plan` is clean for 142 loadouts, and I inspected idle/attack strips of several subclasses' three specialities (wings, red blades, auras).
+- New `tools/test_speciality_browser.cjs` (390×844 touch) passes:
+  - the Mindbinder Lv 4 picker shows three different speciality sheets
+  - choosing Dragon Caller gives `lpc:SPEC_mindbinder_DRACONIC_draconic`
+  - the save keeps `sc_mindbinder` + DRACONIC
+- The LPC, cutscene, level-result, move-tree and arms-shop browser tests pass, along with the Node tests and `simulate.js`.
+
 Latest request (2026-11-29): Do the subclasses in LPC too.
 Implementation:
 - `tools/lpc_subclasses.js` derives LPC loadouts for all 30 Lv 2 subclasses from `tools/subclass_sprites.js`:

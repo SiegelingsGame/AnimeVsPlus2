@@ -18,8 +18,9 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.dirname(__dirname);
 const { encodePNG, decodePNG } = require(path.join(ROOT, 'pixelforge/cli.js'));
-// Base classes (hand-written loadouts) + the 30 subclasses (derived from tools/subclass_sprites.js).
-const CLASSES = Object.assign({}, require('./lpc_classes.js'), require('./lpc_subclasses.js'));
+// Base classes (hand-written loadouts) + the 30 subclasses (derived from tools/subclass_sprites.js)
+// + the 90 Lv 4 specialities (subclass looks re-coloured for their Ultimate, with auras: tools/lpc_specialities.js).
+const CLASSES = Object.assign({}, require('./lpc_classes.js'), require('./lpc_subclasses.js'), require('./lpc_specialities.js'));
 
 const LPC = path.resolve(process.argv[2] || '');
 const PLAN = process.argv.includes('--plan');
@@ -122,7 +123,8 @@ function resolveCustom(base, variant) {
  */
 function layersFor(items, bodyType, motion, problems) {
   const out = [];
-  for (let [ref, wanted] of items) {
+  for (let [ref, wanted, opts] of items) {
+    opts = opts || {};
     const def = findDef(ref);
     if (!def) { problems.push(`unknown definition ${ref}`); continue; }
     // spec hex colours pick the nearest named variant / palette ramp
@@ -148,7 +150,7 @@ function layersFor(items, bodyType, motion, problems) {
         if (!credit) problems.push(`${rel}: no credit entry`);
         else if (!(credit.licenses || []).some(x => SAFE.test(x))) problems.push(`${rel}: licence ${credit.licenses.join('/')} not allowed`);
       }
-      out.push({ files, custom: isCustom, z: l.zPos == null ? 100 : l.zPos, frame: isCustom ? CUSTOM[motion].frameSize : 64, def, recolor, ref });
+      out.push({ files, custom: isCustom, z: l.zPos == null ? 100 : l.zPos, frame: isCustom ? CUSTOM[motion].frameSize : 64, def, recolor, ref, tint: opts.tint || null });
     }
   }
   return out.sort((a, b) => a.z - b.z);
@@ -183,11 +185,11 @@ for (const cls of Object.keys(CLASSES)) for (const w of CLASSES[cls].weapons) {
   const entry = { id: `${cls}_${w.id}`, cls, weapon: w.id, label: w.label, clips: {} };
   for (const [name, c] of Object.entries(clipsFor(cls, w))) {
     const p = [];
-    entry.clips[name] = { ...c, layers: layersFor(loadout(cls, w), CLASSES[cls].body, c.motion, p) };
+    entry.clips[name] = { ...c, aura: CLASSES[cls].aura || null, layers: layersFor(loadout(cls, w), CLASSES[cls].body, c.motion, p) };
     p.forEach(x => problems.push(`${entry.id}/${name}: ${x}`));
     entry.clips[name].layers.forEach(l => Object.values(l.files).filter(Boolean).forEach(f => needed.add('spritesheets/' + f)));
     // every item should show up in the attack clip, or the loadout silently loses a piece
-    if (name === 'attack') for (const [ref] of loadout(cls, w)) if (!entry.clips[name].layers.some(l => l.ref === ref)) problems.push(`${entry.id}/attack: ${path.basename(ref)} has no art for ${c.motion}`);
+    if (name === 'attack') for (const [ref, , opts] of loadout(cls, w)) if (!(opts && opts.optional) && !entry.clips[name].layers.some(l => l.ref === ref)) problems.push(`${entry.id}/attack: ${path.basename(ref)} has no art for ${c.motion}`);
   }
   plan.push(entry);
 }
@@ -202,8 +204,8 @@ if (problems.length) { console.error([...new Set(problems)].join('\n')); process
 
 // ── compose ─────────────────────────────────────────────────────────────
 const imgCache = new Map();
-function img(rel, recolor) {
-  const key = rel + (recolor ? '|' + recolor.key : '');
+function img(rel, recolor, tint) {
+  const key = rel + (recolor ? '|' + recolor.key : '') + (tint ? `|${tint.hex}:${tint.amount}` : '');
   if (imgCache.has(key)) return imgCache.get(key);
   const src = decodePNG(fs.readFileSync(path.join(LPC, 'spritesheets', rel)));
   if (recolor) {
@@ -217,8 +219,47 @@ function img(rel, recolor) {
       if (p) { d[i] = p[1][0]; d[i + 1] = p[1][1]; d[i + 2] = p[1][2]; }
     }
   }
+  if (tint) {
+    // elemental weapon tint: keep each pixel's lightness, pull its hue toward the tint colour
+    const t = [1, 3, 5].map(i => parseInt(tint.hex.slice(i, i + 2), 16)), d = src.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+      for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] * (1 - tint.amount) + Math.min(255, t[c] * lum * 1.6) * tint.amount);
+    }
+  }
   imgCache.set(key, src);
   return src;
+}
+
+// Speciality auras, drawn behind the character inside the 64px body box (feet ~y62, head top ~y14).
+// Shapes: crown (spikes ringing the head), flares (flames rising beside the body), crescent (arc under the feet).
+function auraPixels(aura, frame) {
+  const c = [1, 3, 5].map(i => parseInt(aura.color.slice(i, i + 2), 16));
+  const shade = k => c.map(v => Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)));
+  const tones = [shade(0.55), shade(1), shade(1.45)], px = [];
+  const put = (x, y, tone) => px.push([Math.round(x), Math.round(y), tones[tone]]);
+  const flick = frame % 3;
+  if (aura.shape === 'crown') {
+    for (let k = 0; k < 7; k++) {
+      const a = Math.PI * (k / 6), x = 32 + Math.cos(a) * 11, base = 13 + Math.sin(a) * 2, h = 3 + ((k + flick) % 3);
+      for (let y = 0; y < h; y++) { put(x, base - y, y === h - 1 ? 2 : 1); if (y < h - 1) put(x + 1, base - y, 0); }
+    }
+    for (let x = 21; x <= 43; x++) put(x, 13 + Math.round(Math.sin(Math.PI * (x - 21) / 22) * 2), 0);
+  } else if (aura.shape === 'flares') {
+    for (const side of [-1, 1]) for (let y = 60; y > 20; y--) {
+      const k = (60 - y) / 40, wob = Math.round(Math.sin(y * 0.45 + flick * 2 + (side > 0 ? 1.5 : 0)) * 1.5);
+      const x = 32 + side * (13 - k * 3) + wob, w = Math.max(0, Math.round(2.5 * (1 - k)));
+      if ((y + flick) % 7 === 0 && k > 0.6) continue;
+      for (let i = -w; i <= w; i++) put(x + i, y, Math.abs(i) === w ? 0 : k > 0.7 ? 2 : 1);
+    }
+  } else {
+    for (let x = 12; x <= 52; x++) {
+      const t = (x - 32) / 20, y = 61 + Math.round(t * t * -3), thick = Math.round(2 * (1 - t * t)) + 1;
+      for (let i = 0; i < thick; i++) put(x, y - i + 1, i === 0 ? 0 : (x + flick) % 4 === 0 ? 2 : 1);
+    }
+  }
+  return px;
 }
 function blit(dst, D, src, sx, sy, sw, sh, dx, dy) {
   for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
@@ -250,14 +291,22 @@ function composeClip(clip, dir) {
   if (clip.only) cells = clip.only.map(i => cells[i]);
   const frames = cells.map((cell, i) => {
     const buf = new Uint8ClampedArray(F * F * 4);
+    if (clip.aura) {
+      const off = (F - 64) / 2;
+      for (const [x, y, rgb] of auraPixels(clip.aura, i)) {
+        const tx = x + off, ty = y + off;
+        if (tx < 0 || ty < 0 || tx >= F || ty >= F) continue;
+        const d = (ty * F + tx) * 4; buf[d] = rgb[0]; buf[d + 1] = rgb[1]; buf[d + 2] = rgb[2]; buf[d + 3] = 255;
+      }
+    }
     for (const l of clip.layers) {
       if (l.custom) {
-        const src = img(l.files[clip.motion], l.recolor), col = clip.only ? clip.only[i] : i;
+        const src = img(l.files[clip.motion], l.recolor, l.tint), col = clip.only ? clip.only[i] : i;
         blit(buf, F, src, col * F, DIRS[dir] * F, F, F, 0, 0);
       } else {
         const rel = l.files[cell.anim];
         if (!rel) continue;
-        const src = img(rel, l.recolor), row = src.h <= 64 ? 0 : DIRS[dir], off = (F - 64) / 2;
+        const src = img(rel, l.recolor, l.tint), row = src.h <= 64 ? 0 : DIRS[dir], off = (F - 64) / 2;
         if (cell.index * 64 >= src.w) continue;
         blit(buf, F, src, cell.index * 64, row * 64, 64, 64, off, off);
       }

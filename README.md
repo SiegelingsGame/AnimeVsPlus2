@@ -165,6 +165,12 @@ They nest when several are active. The barrier is the inner shell. The shield si
   - Tactician: rapier or crossbow.
 - In battle the attack swing plays across the attack motion, casts play the cast clip and KO plays the fall.
 - The 30 Lv 2 subclasses have LPC versions too (`tools/lpc_subclasses.js` derives them from the subclass specs: outfit, headgear, colours, weapon and attack). Their `sc_<id>` sprite keys resolve to these, so fighters keep the detailed look after choosing a subclass. The 16 px `sc_*` atlas frames remain as the fallback.
+- The 90 Lv 4 specialities have their own looks (`tools/lpc_specialities.js`, built from `MOVE_TREES`). Each is its subclass look re-coloured for its Ultimate element:
+  - **Auras:** a subclass's three specialities get a crown, rising side flares or a low crescent, in the element's colours.
+  - **Colours:** the cape and sash take the element colour, and the weapon gets an elemental tint.
+  - **Extras:** red dragon wings for Draconic (Dragon Caller), white feathered wings for Light, black bat wings for Dark and Death, and red blades for Scarlet Sword, Crimson Blade, Blood Duelist and the like.
+  - The Lv 4 picker shows all three looks side by side.
+  - The save keeps `sc_<id>` plus `speciality`, and the look is derived from them, so existing saves pick it up.
 - Existing `cls_<CLASS>` sprites upgrade automatically. The builder's Sprite step lists every weapon set.
 - To rebuild: `node tools/build_lpc.js <LPC generator checkout>` (`--plan` checks layers and licences first). Loadouts live in `tools/lpc_classes.js`.
 - Only CC0/OGA-BY/CC-BY art is accepted, and credits are generated (see `assets/ATTRIBUTION.md`).
