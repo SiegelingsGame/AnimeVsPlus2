@@ -86,6 +86,30 @@ Card fighters keep the weaknesses and resistances from their card. Created fight
 
 Battle results report new weaknesses, upgrades and progress. The fighter card shows the current affinities. Prices and thresholds are in `AFFINITY` in `js/data.js`. The ladder is pure engine code (`recordAffinity`, `affinityCost`, `trainAffinity`, `chooseAffinity`), checked by `node tools/test_affinity.js`.
 
+## Subclass sprites and signature attacks
+
+All 30 Lv 2 subclasses have their own animated fighter and a signature attack effect:
+
+| Class | Subclass sprites (weapon · attack) |
+|---|---|
+| Fighter | Brawler (gauntlets · punch) · Vanguard (greataxe · slam) · Duelist (rapier · thrust) |
+| Mage | Pyromancer (fire staff · cast) · Tidecaller (trident · cast) · Geomancer (earth staff · slam) |
+| Ranger | Marksman (bow) · Gunslinger (revolver) · Trapper (crossbow) |
+| Tank | Juggernaut (hammer + tower shield) · Warden (mace + shield) · Bulwark (greatshield bash) |
+| Healer | Restorer (wand) · Soulmender (scythe) · Dreamkeeper (moon staff) |
+| Assassin | Shadowblade (twin daggers) · Venomist (venom claws) · Hitman (rifle) |
+| Swordsman | Sword Saint (katana) · Ravager (greatsword) · Blood Knight (crimson blade) |
+| Monstrosity | Behemoth (fists · stomp) · Nightmare (shadow claws) · Ravener (blood claws) |
+| Summoner | Mindbinder (crystal orb) · Arcanist (tome) · Chronomancer (hourglass staff) |
+| Tactician | Strategist (sabre) · Saboteur (bombs) · Controller (crystal cane) |
+
+- **Sprites:** each fighter has idle, walk, attack, hurt and pose clips in 4 directions, 2,070 frames in all.
+  - The specs are plain data in `tools/subclass_sprites.js`. `node tools/build_subclass_sprites.js` renders them, deterministically, into `assets/sprites.png`. Add `--sheet out.png` for a QA contact sheet.
+  - They use the atlas' clip format, so battles and the overworld animate them. Attack and hurt clips now play once from the start of the move.
+- **Signature attacks:** each subclass has a PixelForge effect (`pf/sub-*` in `tools/pfx_specs.js`) that lands on its Specials and Ultimates. Browse them in FX Lab → Subclasses.
+- **Older saves:** fighters still wearing the old stand-in art switch to their subclass sprite (save v9).
+- `node tools/test_subclass_sprites.js` checks every subclass has its sprite, every clip and direction, and its effect.
+
 ## Class move trees
 
 Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
@@ -342,4 +366,5 @@ tools/build_assets.py, tools/asset_manifest.json  asset pipeline
 tools/build_vs_data.py  converts the PCGPROD_*.json database exports into js/vs_data.js
 tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus] [battles] [seed]
 tools/test_ai.js  battle AI scenario tests (one case per tactic)
+tools/build_subclass_sprites.js, tools/subclass_sprites.js  animated subclass sprites (atlas sc_* keys)
 ```

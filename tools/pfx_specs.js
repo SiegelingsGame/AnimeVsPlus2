@@ -290,4 +290,63 @@ S['pf/status-rot'] = clip(32, 32, 10, 12, 662, [
   { type: 'particles', x: 16, y: 25, count: 10, spawn: 1, life: 0.8, angle: 90, spread: 100, speed: 8, gravity: 25, size: 0.8, shape: 'square', ramp: R.ROT, areaX: 10 }
 ], { loop: true, pivot: [16, 28], ground: true });
 
-module.exports = { SPECS: S, TRAIT_IDS, RAMPS: R };
+// ── Subclass signature attacks (played on Special / Ultimate hits; FX.subclasses in js/data.js) ──────
+// One per Lv 2 subclass, themed on the weapon its sprite carries (tools/subclass_sprites.js).
+const SUB = {};
+const sub = (id, w, h, frames, fps, seed, layers, o) => { SUB[id] = 'pf/sub-' + id; S['pf/sub-' + id] = clip(w, h, frames, fps, seed, layers, o); };
+const xslash = (r, x, y, rad, ang, o = {}) => slash(r, Object.assign({ x, y, radius: rad, angle: ang, arc: 120, thickness: 6, squash: 1, tilt: 0 }, o));
+// Fighter
+sub('brawler', 64, 64, 14, 18, 1001, [0, 1, 2].map(i => burst(R.PHYSICAL, [24, 40, 32][i], [28, 36, 30][i], 6, 12, 3, { start: i * 0.18, end: Math.min(1, i * 0.18 + 0.4) }))
+  .concat([icon(R.RECKLESS, 'fist', { scale: 2, start: 0.45, pop: 0.2, fade: 0.6, rise: 0 }), { type: 'speedlines', x: 32, y: 32, count: 18, inner: 14, length: 12, width: 1, ramp: R.WHITE, start: 0.4 }]));
+sub('vanguard', 80, 64, 14, 16, 1002, [xslash(R.RECKLESS, 40, 30, 28, -150, { arc: 200, thickness: 12, squash: 0.7, tilt: -20 }), ring(R.RECKLESS, 40, 56, 3, 34, 0.25, { start: 0.35 }),
+  { type: 'shards', x: 40, y: 54, count: 12, angle: -90, spread: 120, speed: 90, size: 2, shape: 'rock', gravity: 220, ramp: R.EARTH, start: 0.35 }], { pivot: [40, 40] });
+sub('duelist', 80, 48, 12, 18, 1003, [{ type: 'beam', x0: 4, y0: 24, x1: 70, y1: 24, width: 1.6, extend: k([[0, 0], [0.3, 1], [1, 1]]), wobble: 0, core: 1, ramp: R.SWORD, end: 0.55 },
+  ...[0, 1, 2].map(i => ring(R.WHITE, 52 + i * 6, 20 + i * 4, 1, 8, 1, { start: 0.2 + i * 0.12, end: 0.5 + i * 0.12 })), sparks(R.SWORD, 60, 24, 12, 70, { start: 0.3 })], { pivot: [56, 24] });
+// Mage
+sub('pyromancer', 64, 96, 18, 16, 1004, [sigil(R.FIRE, { y: 90 }), pillar(R.FIRE, { y: 90, width: 12 }), { type: 'particles', x: 32, y: 80, count: 40, spawn: 0.7, life: 0.6, angle: -90, spread: 50, speed: 80, size: 1.4, ramp: R.FIRE }], { pivot: [32, 90], ground: true });
+sub('tidecaller', 80, 64, 16, 16, 1005, [xslash(R.WATER, 40, 34, 24, -160, { arc: 220, thickness: 10, flip: 'cw' }), { type: 'spikes', x: 22, y: 58, count: 3, spacing: 18, height: 26, width: 4, ramp: R.WATER, stagger: 0.08, start: 0.25 },
+  { type: 'particles', x: 40, y: 40, count: 30, spawn: 0.4, life: 0.7, angle: -90, spread: 140, speed: 90, gravity: 220, size: 1.3, ramp: R.WATER }], { pivot: [40, 44] });
+sub('geomancer', 96, 64, 16, 14, 1006, [{ type: 'spikes', x: 12, y: 58, count: 7, spacing: 12, height: 32, width: 6, ramp: R.EARTH, stagger: 0.05 }, ring(R.EARTH, 48, 58, 4, 44, 0.22),
+  { type: 'shards', x: 48, y: 52, count: 14, angle: -90, spread: 150, speed: 100, size: 2, shape: 'rock', gravity: 240, ramp: R.EARTH }], { pivot: [48, 56], ground: true });
+// Ranger
+sub('marksman', 64, 96, 16, 18, 1007, [{ type: 'particles', x: 32, y: -6, count: 28, spawn: 0.5, life: 0.35, angle: 92, spread: 6, speed: 320, drag: 0, size: 1.5, shape: 'spark', streak: 5, ramp: R.RANGED, areaX: 20 },
+  sparks(R.RANGED, 32, 86, 18, 60, { start: 0.3 }), ring(R.RANGED, 32, 88, 2, 24, 0.3, { start: 0.3 })], { pivot: [32, 86], ground: true });
+sub('gunslinger', 64, 64, 14, 18, 1008, [0, 1, 2, 3, 4, 5].map(i => burst(R.GOLD, [18, 44, 30, 40, 22, 34][i], [22, 30, 40, 18, 36, 28][i], 5, 8, 1.5, { start: i * 0.1, end: Math.min(1, i * 0.1 + 0.3) }))
+  .concat([sparks(R.GUN, 32, 32, 20, 80, { gravity: 140 })]));
+sub('trapper', 64, 64, 18, 12, 1009, [sigil(R.SLEEP, { y: 56, radius: ft(0, 26, 'outBack', 0, 0.25), star: 6 }), icon(R.SLEEP, 'z', { count: 3, spacing: 10, stagger: 0.15, scale: 1, y: 34, rise: ft(0, -18), start: 0.3 }),
+  ring(R.SLEEP, 32, 40, 2, 20, 1, { breakup: 0.6, start: 0.2 })], { pivot: [32, 50] });
+// Tank
+sub('juggernaut', 96, 64, 14, 16, 1010, [ring(R.WHITE, 48, 56, 4, 46, 0.22), burst(R.GOLD, 48, 44, 10, 30, 4), { type: 'shards', x: 48, y: 54, count: 16, angle: -90, spread: 160, speed: 110, size: 2, shape: 'rock', gravity: 260, ramp: R.METAL }, puff(R.SMOKE, { x: 48, y: 56, count: 10, spread: ft(4, 36), squash: 0.3 })], { pivot: [48, 52], ground: true });
+sub('warden', 64, 96, 16, 14, 1011, [pillar(R.LIFE, { y: 90, width: 8 }), burst(R.GOLD, 32, 60, 8, 18, 3), ups(R.LIFE, 'plus', { count: 3, spacing: 14, y: 60, start: 0.2 })], { pivot: [32, 70] });
+sub('bulwark', 64, 64, 16, 14, 1012, [icon(R.GOLD, 'shield', { scale: 4, y: 30, rise: 0, pop: 0.25, fade: 0.7 }), ring(R.EARTH, 32, 34, 4, 28, 1, { start: 0.2 }), { type: 'spikes', x: 14, y: 60, count: 4, spacing: 12, height: 18, width: 5, ramp: R.EARTH, stagger: 0.06, start: 0.3 }], { pivot: [32, 40] });
+// Healer
+sub('restorer', 64, 64, 18, 12, 1013, [icon(R.LIFE, 'heart', { count: 3, spacing: 14, stagger: 0.12, scale: 2, y: 36, rise: ft(0, -16), arc: 10 }), { type: 'particles', x: 32, y: 36, count: 30, spawn: 0.6, life: 0.7, speed: 40, size: 1.2, shape: 'square', ramp: R.LIFE, gravity: -30 }, ring(R.LIFE, 32, 36, 2, 22, 1, { breakup: 0.5 })]);
+sub('soulmender', 80, 64, 16, 14, 1014, [xslash(R.DEATH, 40, 30, 30, -170, { arc: 210, thickness: 10, flip: 'cw', squash: 0.6 }), icon(R.DEATH, 'skull', { scale: 2, y: 30, start: 0.35, rise: ft(0, -10), fade: 0.6 }), sparks(R.ENERGY, 40, 32, 14, 50, { start: 0.3 })], { pivot: [40, 36] });
+sub('dreamkeeper', 64, 64, 18, 10, 1015, [icon(R.SLEEP, 'moon', { scale: 3, y: 28, rise: 0, fade: 0.75 }), icon(R.GOLD, 'star', { count: 4, spacing: 12, stagger: 0.1, scale: 1, y: 44, rise: ft(0, -20), arc: -16, start: 0.15 }), puff(R.SLEEP, { count: 7, start: 0.3, bright: 0.8 })]);
+// Assassin
+sub('shadowblade', 64, 64, 12, 18, 1016, [xslash(R.DARK, 32, 32, 24, -135, { arc: 90, thickness: 5 }), xslash(R.BLEED, 32, 32, 24, -45, { arc: 90, thickness: 5, start: 0.15, flip: 'cw' }), burst(R.WHITE, 32, 32, 4, 10, 1.5, { start: 0.3 })]);
+sub('venomist', 64, 64, 16, 14, 1017, [0, 1, 2].map(i => xslash(R.POISON, 24 + i * 8, 30 + i * 2, 26, -110, { arc: 80, thickness: 3.5, start: i * 0.08 }))
+  .concat([puff(R.POISON, { start: 0.35, dissolve: k([[0, 0], [0.6, 0.2], [1, 1]]) })]));
+sub('hitman', 64, 64, 14, 16, 1018, [{ type: 'circle', x: 32, y: 32, radius: ft(18, 9, 'outCubic', 0, 0.4), rings: 1, runes: 4, star: 0, squash: 1, ramp: R.BLEED, end: 0.5 }, burst(R.GOLD, 32, 32, 10, 22, 2.5, { start: 0.45 }), ring(R.WHITE, 32, 32, 2, 18, 1, { start: 0.45 })]);
+// Swordsman
+sub('swordsaint', 96, 48, 14, 18, 1019, [{ type: 'beam', x0: 4, y0: 24, x1: 92, y1: 24, width: 1.2, extend: k([[0, 0], [0.25, 1], [1, 1]]), core: 1, ramp: R.SWORD, end: 0.4 }, burst(R.WHITE, 48, 24, 10, 26, 2, { start: 0.4 }), sparks(R.SWORD, 48, 24, 16, 90, { start: 0.4 })], { pivot: [48, 24] });
+sub('ravager', 80, 64, 14, 18, 1020, [0, 1, 2].map(i => xslash(R.RECKLESS, 40, 32, 26 - i * 3, [-160, -20, -100][i], { arc: 140, thickness: 8, start: i * 0.12, flip: i % 2 ? 'cw' : 'ccw' }))
+  .concat([{ type: 'speedlines', x: 40, y: 32, count: 20, inner: 20, length: 12, width: 1, ramp: R.RECKLESS, start: 0.3 }]), { pivot: [40, 32] });
+sub('bloodknight', 80, 80, 16, 16, 1021, [xslash(R.BLEED, 40, 40, 32, -90, { arc: 160, thickness: 12, squash: 0.45, tilt: 30 }), { type: 'particles', x: 40, y: 40, count: 26, spawn: 0.5, life: 0.7, angle: 90, spread: 160, speed: 60, gravity: 200, size: 1.6, ramp: R.BLEED, start: 0.2 }], { pivot: [40, 40] });
+// Monstrosity
+sub('behemoth', 96, 64, 14, 16, 1022, [ring(R.EARTH, 48, 58, 4, 46, 0.22), burst(R.PHYSICAL, 48, 50, 9, 28, 4), { type: 'shards', x: 48, y: 56, count: 18, angle: -90, spread: 150, speed: 110, size: 2.4, shape: 'rock', gravity: 260, ramp: R.EARTH }], { pivot: [48, 52], ground: true });
+sub('nightmare', 80, 80, 18, 14, 1023, [{ type: 'vortex', x: 40, y: 40, radius: k([[0, 0], [0.25, 30], [0.85, 30], [1, 0]], 'outQuad'), arms: 4, twist: 3, hole: 0.2, ramp: R.DARK }, icon(R.DARK, 'eye', { scale: 2, x: 40, y: 40, rise: 0, fade: 0.6 }),
+  ...[0, 1].map(i => xslash(R.DARK, 36 + i * 8, 40, 26, -120, { arc: 90, thickness: 4, start: 0.35 + i * 0.1 }))], { pivot: [40, 40] });
+sub('ravener', 64, 64, 14, 18, 1024, [0, 1, 2, 3].map(i => xslash(R.BLEED, 20 + i * 8, 30 + (i % 2) * 4, 24, i % 2 ? -60 : -120, { arc: 70, thickness: 3.5, start: i * 0.08, flip: i % 2 ? 'cw' : 'ccw' }))
+  .concat([{ type: 'particles', x: 32, y: 36, count: 20, spawn: 0.5, life: 0.6, angle: 90, spread: 140, speed: 50, gravity: 200, size: 1.4, ramp: R.BLEED, start: 0.3 }]));
+// Summoner
+sub('mindbinder', 64, 80, 16, 14, 1025, [{ type: 'beam', x0: 32, y0: 0, x1: 32, y1: 64, width: 3, extend: k([[0, 0], [0.3, 1], [1, 1]]), core: 1, ramp: R.PSYCHIC, end: 0.7 }, ...[0, 1, 2].map(i => ring(R.PSYCHIC, 32, 64, 2, 24, 0.4, { start: 0.2 + i * 0.15, breakup: 0.5 })), icon(R.PSYCHIC, 'eye', { scale: 2, y: 40, start: 0.3, rise: 0, fade: 0.6 })], { pivot: [32, 64], ground: true });
+sub('arcanist', 64, 64, 16, 16, 1026, [{ type: 'circle', x: 32, y: 32, radius: ft(0, 22, 'outBack', 0, 0.3), rings: 2, runes: 12, star: 6, starStep: 2, squash: 1, ramp: R.ENERGY }, burst(R.ENERGY, 32, 32, 8, 20, 2.5, { start: 0.35 }), sparks(R.ENERGY, 32, 32, 18, 70, { start: 0.35 })]);
+sub('chronomancer', 64, 64, 18, 12, 1027, [{ type: 'circle', x: 32, y: 32, radius: ft(0, 24, 'outBack', 0, 0.3), rings: 2, runes: 12, star: 0, squash: 1, ramp: R.TIME }, icon(R.TIME, 'hourglass', { scale: 3, rise: 0, fade: 0.75 }), ring(R.WHITE, 32, 32, 26, 4, 1, { start: 0.5 })]);
+// Tactician
+sub('strategist', 64, 64, 16, 14, 1028, [sigil(R.TIME, { y: 56, star: 8, starStep: 3 }), icon(R.GOLD, 'crown', { scale: 3, y: 28, start: 0.2, rise: ft(6, 0, 'outBack'), fade: 0.75 }), burst(R.GOLD, 32, 28, 8, 18, 2, { start: 0.45 })], { pivot: [32, 44] });
+sub('saboteur', 64, 64, 16, 14, 1029, [puff(R.POISON, { radius: ft(3, 10, 'outCubic'), spread: ft(2, 16, 'outCubic'), bright: ft(1.5, 0.6), dissolve: k([[0, 0], [0.5, 0.15], [1, 1]], 'inQuad') }), burst(R.GOLD, 32, 32, 8, 18, 3, { end: 0.4 }),
+  { type: 'shards', x: 32, y: 32, count: 12, speed: 100, size: 1.6, shape: 'square', gravity: 160, ramp: R.METAL }]);
+sub('controller', 64, 64, 18, 10, 1030, [{ type: 'vortex', x: 32, y: 32, radius: k([[0, 0], [0.3, 24], [0.85, 24], [1, 0]]), arms: 2, twist: 4, spin: 540, ramp: R.SLEEP }, icon(R.SLEEP, 'spiral', { scale: 2, rise: 0, fade: 0.7 }), icon(R.WHITE, 'z', { count: 2, spacing: 10, scale: 1, x: 44, y: 22, rise: ft(0, -10), start: 0.3 })]);
+
+module.exports = { SPECS: S, TRAIT_IDS, RAMPS: R, SUB_IDS: SUB };

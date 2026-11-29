@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
   const meta = root.AVSprites;
-  function frame(key, state = 'idle', time = 0, direction = 'down') {
+  /** once: play the clip a single time and hold its last frame (attacks, hurt) instead of looping. */
+  function frame(key, state = 'idle', time = 0, direction = 'down', once = false) {
     const species = meta.pokemonAnimationFor && meta.pokemonAnimationFor[key];
     if (!species) return key;
     const actions = meta.pokemonAnimations[species];
@@ -14,6 +15,7 @@
     const clip = dirs[facing] || dirs.down || Object.values(dirs)[0];
     if (!clip || !clip.frames.length) return key;
     const total = clip.durations.reduce((n, d) => n + d, 0);
+    if (once && time >= total) return clip.frames[clip.frames.length - 1];
     let elapsed = ((time % total) + total) % total;
     for (let i = 0; i < clip.frames.length; i++) {
       elapsed -= clip.durations[i];

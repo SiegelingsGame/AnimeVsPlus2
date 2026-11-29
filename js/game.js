@@ -237,6 +237,15 @@
     }
     // v8: created characters earn affinities (start neutral); card fighters keep their database ones.
     if (st.v < 8) { for (const c of st.roster) if (!c.aff && !c.affinity) c.affinity = E.newAffinity(); st.v = 8; }
+    // v9: subclasses got their own animated sprites. Fighters still wearing the old stand-in art switch over.
+    if (st.v < 9) {
+      const OLD = ['cls_', 'rec_onimaru', 'rec_kaede', 'rec_lumi', 'en_Magma Golem', 'rec_garrow', 'en_Psi Agent', 'rec_brakk', 'en_Plague Doctor', 'en_Glacier Witch', 'en_Sand Viper', 'en_Syndicate Gunner', 'en_Grave Knight', 'en_Shade Stalker', 'en_Bone Colossus', 'en_Chrono Wraith', 'npc_scholar'];
+      for (const c of st.roster) {
+        const next = c.subclass && D.SUBCLASS_SPRITES[c.cls]?.[c.subclass.element];
+        if (next && !c.card && (!c.sprite || OLD.some(k => c.sprite === k || (k === 'cls_' && c.sprite.startsWith('cls_'))))) c.sprite = next;
+      }
+      st.v = 9;
+    }
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);

@@ -554,6 +554,9 @@
             if (!miss && !defended) this.fxSheet(hitId, { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: resisted ? 0.75 : big ? 1.25 : 1 });
             if (crit && !miss && !defended) this.fxSheet(this.evFx('crit'), { at: a.target, from: a.actor, t0: hit, align: melee ? 'hit' : undefined, size: 0.9 });
             if (EF.after && !miss && !defended) this.fxSheet(EF.after, { mode: 'status', at: a.target, t0: hit + 260, y: 0.7, size: 1.1 });
+            // Subclass signature (pf/sub-*): Specials and Ultimates of a fighter with a subclass add its weapon-themed strike.
+            const sig = a.type !== 'basic' && this.subFx(A.u);
+            if (sig && !miss && !defended) this.fxSheet(sig, { at: a.target, from: a.actor, t0: hit - 40, size: big ? 1.15 : 0.9 });
             if (defended === 'barrier' || defended === 'shield') this.fxSheet(this.evFx(defended), { at: a.target, t0: hit, align: melee ? 'hit' : undefined });
             if (defended === 'barrier') T.barrierHit = hit;
             else if (!miss && T.u.blocking) this.fxSheet(this.evFx('block'), { at: a.target, from: a.actor, t0: hit, align: 'hit' });
@@ -654,10 +657,11 @@
         const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt', 'after']) if (e[k]) ids.add(e[k]);
         if (m.type && T.enhancers && T.enhancers[m.type]) ids.add(T.enhancers[m.type]);
       }
-      for (const x of this.units.values()) { const t = this.traitFx(x.u); if (t) ids.add(t); }
+      for (const x of this.units.values()) { const t = this.traitFx(x.u), sg = this.subFx(x.u); if (t) ids.add(t); if (sg) ids.add(sg); }
       for (const id of ids) if (D[id]) fxImage(id);
     }
     elFx(el) { const T = FXT(); return T && FXD() ? T.elements[el] || null : null; }
+    subFx(u) { const T = FXT(), D = FXD(), id = T && D && T.subclasses && u && u.subclass && T.subclasses[u.subclass]; return id && D[id] ? id : null; }
     traitFx(u) { const T = FXT(), D = FXD(), id = T && D && T.traits && u && T.traits[u.universe]; return id && D[id] ? id : null; }
     evFx(kind) { const T = FXT(); return T && FXD() && T.events[kind] && FXD()[T.events[kind]] ? T.events[kind] : null; }
     /** Play a pixelfx sheet. o: {mode: 'impact'|'travel'|'cast'|'status', at, from, to, t0, align: 'hit', dur, size, loop}. */
@@ -769,7 +773,8 @@
       const flip = b.x < a.x;
       const active = m && now >= m.t0 && now < m.t0 + m.dur;
       const state = active && ['dash', 'cast'].includes(m.kind) ? 'attack' : active && m.kind === 'hit' ? 'hurt' : active && m.kind === 'guard' ? 'pose' : 'idle';
-      const frameKey = root.AVSpriteAnim.frame(x.key, state, t, flip ? 'left' : 'right');
+      // One-shot clips (attack, hurt) play from the start of the move instead of the global clock.
+      const frameKey = root.AVSpriteAnim.frame(x.key, state, state === 'attack' || state === 'hurt' ? now - m.t0 : t, flip ? 'left' : 'right', state === 'attack' || state === 'hurt');
       const mode = (flip && frameKey === x.key ? 'f' : '') + (flash ? 'w' : '');
       if (mode !== x.mode || frameKey !== x.frameKey) { x.spr.material.map = spriteTex(frameKey, mode); x.mode = mode; x.frameKey = frameKey; }
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));

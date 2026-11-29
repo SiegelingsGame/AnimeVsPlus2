@@ -213,4 +213,9 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - Blitz is now a speed blitz: it spends all ST, enters Focus at once (bigger ATK/DEF from the ST spent, Speed and tier, no heal) and keeps the turn.
   - The AI Blitzes when it has under 20 ST. It wins 74% of mirror duels against the previous AI.
   - Verified: tests updated (`test_affinity`, `test_ai`, `test_class_timing`); the sim and engine tests pass.
+- Subclass sprites and signature attacks:
+  - A deterministic pixel generator (`tools/build_subclass_sprites.js`, specs in `tools/subclass_sprites.js`) draws 30 animated 16×16 subclass fighters. Each has its own weapon, outfit and attack style (punch, slam, thrust, cast, shoot, bow, swing, slash, throw, bash). That's 2,070 frames packed into the atlas (`sc_*`); the existing atlas region is pixel-identical.
+  - There are 30 PixelForge signature effects (`pf/sub-*`, mapped in `FX.subclasses`). The 3D battle layers them on Special and Ultimate hits.
+  - Attack and hurt clips play once from the start of the move (`AVSpriteAnim.frame(..., once)`). `SUBCLASS_SPRITES` points at the new keys, and save v9 moves old stand-in sprites over.
+  - Verified: `tools/test_subclass_sprites.js` (690 checks), the `build_pfx` coverage check, the AI, affinity, move-tree and sim tests, and a Playwright battle and town at 390×844 with no page errors.
 
