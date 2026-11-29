@@ -19,11 +19,14 @@
   for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `assets/expansion/rug_${i}.png`; modernTiles.set(`modern_rug_${i}`, im); }
   for (const asset of ['counter', 'shelf', 'cabinet', 'wares']) { const im = new Image(); im.src = `assets/expansion/shop_${asset}.png`; modernTiles.set(`modern_shop_${asset}`, im); }
   function spr(g, k, x, y, sc = 1, o = {}) {
-    const f = META.frames[k]; if (!f || !ready) return;
-    let src = SHEET, sx = f[0], sy = f[1];
+    // sprites drawn in code (NPC variants, monsters: js/custom_sprites.js); a variant shows its base until the atlas loads
+    const C = window.AVCustom, cust = C && C.has(k) && (!C.baseOf(k) || C.isReady()) ? C.source(k) : null;
+    if (!cust && C && C.baseOf(k)) k = C.baseOf(k);
+    const f = cust ? [0, 0] : META.frames[k]; if (!f || (!cust && !ready)) return;
+    let src = cust || SHEET, sx = f[0], sy = f[1];
     if (o.flip) {
       let c = flipC.get(k);
-      if (!c) { c = document.createElement('canvas'); c.width = c.height = 16; const cg = c.getContext('2d'); cg.translate(16, 0); cg.scale(-1, 1); cg.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); flipC.set(k, c); }
+      if (!c) { c = document.createElement('canvas'); c.width = c.height = 16; const cg = c.getContext('2d'); cg.translate(16, 0); cg.scale(-1, 1); cg.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); flipC.set(k, c); }
       src = c; sx = 0; sy = 0;
     }
     const s = Math.round(16 * sc);
@@ -346,7 +349,9 @@
         for (let yy = b.y; yy < b.y + b.d; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) if (!(xx === b.door.x && yy === b.door.y)) this.bldTiles.add(W.key(xx, yy));
         const fr = b.y + b.d - 1; if (!this.rowBld.has(fr)) this.rowBld.set(fr, []); this.rowBld.get(fr).push(b);
       }
-      this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
+      // each named townsperson is re-dressed from their name (js/custom_sprites.js): same base sprite, their own look
+      const dress = n => window.AVCustom && n.name ? window.AVCustom.npcVariant(n.key, n.name) : n.key;
+      this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, key: dress(n), px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
       if (m.kind === 'world') this.lastWorldPosition = { x: sp.x, y: sp.y };
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));

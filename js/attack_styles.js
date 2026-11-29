@@ -319,6 +319,8 @@
       combo: base.combo || null,
       hits: base.hits || 1,
       bash: !!base.bash,
+      // fired into the air (volleys, an Ultimate arrow rain, a meteor call): the body aims upward
+      aimUp: base.combo === 'volley' || base.combo === 'meteor' || (cls === 'RANGER' && type === 'ultimate' && !!base.projectile),
       shield: shieldOf(key),
       flavor: cls && CLASS_FLAVOR[cls] ? cls : null,
       aura: prefs.aura || null,

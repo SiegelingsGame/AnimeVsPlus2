@@ -57,14 +57,17 @@
     const c = document.createElement('canvas'); c.width = c.height = 16;
     const t = nearest(new THREE.CanvasTexture(c));
     const draw = () => {
-      const f = META.frames[key] || META.frames.fx_star; const g = c.getContext('2d');
-      g.clearRect(0, 0, 16, 16);
+      // sprites drawn in code (NPC variants, animated monsters: js/custom_sprites.js) come from their own canvas
+      const C = root.AVCustom, cust = C && C.has(key) && (!C.baseOf(key) || C.isReady()) ? C.source(key) : null;
+      const f = cust ? [0, 0] : META.frames[(C && C.baseOf(key)) || key] || META.frames.fx_star; const g = c.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 16, 16);
       if (mode.includes('f')) { g.translate(16, 0); g.scale(-1, 1); }
-      g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
+      g.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
       if (mode.includes('w')) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); }
       t.needsUpdate = true;
     };
     if (sheetReady) draw(); else waiters.push(draw);
+    if (root.AVCustom && root.AVCustom.baseOf(key) && !root.AVCustom.isReady()) root.AVCustom.whenReady(draw);
     texCache.set(k, t);
     return t;
   }
@@ -83,6 +86,14 @@
     if (style && style.move) return style.move;
     const id = root.AVLpc && root.AVLpc.resolve(x.key), sh = id && root.AVLpc.sheet(id);
     return (sh && sh.move) || null;
+  }
+  /** 0..1 how far a fighter is leaning back to aim upward at point k of an attack released at `release`. */
+  function aimUpAmount(k, release) {
+    const a = release - 0.32, b = release + 0.14;
+    if (k <= a || k >= b + 0.1) return 0;
+    if (k < a + 0.1) return (k - a) / 0.1;
+    if (k > b) return 1 - (k - b) / 0.1;
+    return 1;
   }
   function moveOffset(kind, style, k, toTarget) {
     const len = toTarget.length(), dir = toTarget.clone().normalize(), reach = Math.max(0, len - 1.1), S = Math.sin(Math.PI * k);
@@ -834,7 +845,9 @@
       const arm = A && A.u.arm, armColor = arm && ARM_GLOW[arm.k];
       if (thrown) {
         const travel = Math.max(160, hit - projStart);
-        const shot = this.weaponShot(style.projectile, actor, target, projStart, travel, style.prop ? 'muzzle' : 'hand', style.carry ? glow : armColor || null,
+        // a shot aimed into the sky lobs high and comes down on the target
+        const proj = style.aimUp ? Object.assign({}, style.projectile, { arc: 2.4 }) : style.projectile;
+        const shot = this.weaponShot(proj, actor, target, projStart, travel, style.prop ? 'muzzle' : 'hand', style.carry ? glow : armColor || null,
           { figure8: style.combo === 'figure8', miss: outcome === 'miss' });
         if (shot && style.carry) this.trail(shot, element, glow);
         else if (shot && armColor && arm.e) this.trail(shot, arm.e, armColor, 4);
@@ -1314,6 +1327,10 @@
           if (type === 'special' && st.projectile && !REDUCED()) this.vignette = { color: '#9fe08a', from: start, until: W.projStart + 120, soft: true };
           if (type === 'ultimate' && st.projectile) {
             const arrow = AS.projectile('arrow');
+            // loosed straight up into the sky first, then the rain comes down
+            for (let j = 0; j < 5; j++) this.sprite({ canvas: arrow, color: st.carry ? glow : null, t0: W.projStart + j * 45, dur: 320, size: 0.8, step: (f, k) => {
+              f.mesh.position.copy(this.handPos(actor, target, 'hand')).add(V3((j - 2) * 0.12, 0.3 + k * 3.6, 0)); f.mesh.scale.set(f.size, f.size, 1); f.mesh.material.rotation = Math.PI / 2; f.mesh.material.opacity = 1 - k * 0.5;
+            } });
             for (let j = 0; j < 9; j++) this.drop(arrow, target, W.hit - 260 - (8 - j) * 45, 240, { offset: V3(((j * 41) % 13 / 13 - 0.5) * 1.6, 0, ((j * 29) % 9 / 9 - 0.5) * 1.2), color: st.carry ? glow : null, size: 0.8, from: V3(0.4, 4.2, 0) });
           }
           break;
@@ -1508,6 +1525,10 @@
         if ((m.kind === 'dash' || m.kind === 'cast') && tgt) {
           const mv = moveOffset(m.kind, moveStyleOf(x, m.style), k, tgt.clone().sub(x.home));
           off = mv.off; lift = mv.lift; spin = mv.spin; turn = mv.turn; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
+          // shots into the sky (volleys, arrow rain, meteor calls): lean back and aim the weapon upward from the
+          // draw to just after the release, easing in and out (pivots on the waist like a spin)
+          const up = m.style && m.style.aimUp && aimUpAmount(k, m.style.release);
+          if (up) spin = 0.55 * up;
           // spins turn about the waist, not the feet
           if (spin) lift += x.size * 0.45;
         }

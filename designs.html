@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Gallery · AnimeVs</title>
+<!-- Review sheet for sprites drawn in code (js/custom_sprites.js): NPC variants and animated monsters. -->
+<style>
+  :root { color-scheme: dark; --bg: #14111c; --panel: #201b2c; --ink: #f1ecff; --muted: #a79fbd; --line: #3a3150; --accent: #ffcf4a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1180px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: .02em; }
+  h2 { margin: 28px 0 6px; font-size: 18px; color: var(--accent); }
+  p { margin: 0 0 10px; color: var(--muted); }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .npc-row { display: grid; grid-template-columns: 120px repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; align-items: end; margin-bottom: 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); text-align: center; }
+  .cell b { color: var(--ink); font-weight: 600; }
+  canvas { image-rendering: pixelated; background: #2a2438; border-radius: 6px; }
+  .mon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .states { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 14px; }
+  button { background: #2c2540; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button.sel { background: var(--accent); color: #1a1408; border-color: var(--accent); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #2c2540; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Design Gallery</h1>
+  <p>Sprites drawn in code (<code>js/custom_sprites.js</code>). Townspeople: one base sprite, re-dressed from each NPC's name: clothes, hair, skin tone and one accessory. Monsters: eight species in element colours, each animated.</p>
+</header>
+<main>
+  <h2>Townspeople variants</h2>
+  <p>Left: the base atlas sprite. Then the same sprite for different names, as it appears in town.</p>
+  <div id="npcs"></div>
+
+  <h2>Monsters</h2>
+  <div class="states" id="states"></div>
+  <div class="mon-grid" id="mons"></div>
+</main>
+<script src="assets/sprites.js"></script>
+<script src="js/sprite_anim.js"></script>
+<script src="js/custom_sprites.js"></script>
+<script>
+  (function () {
+    const C = window.AVCustom, META = window.AVSprites, SCALE = 4;
+    const NAMES = ['Holt', 'Rhea', 'Sten', 'Maren', 'Qasim', 'Ilya', 'Tove', 'Brynja', 'Pip', 'Wren'];
+    const atlas = new Image(); atlas.src = 'assets/sprites.png';
+    const sheetCanvas = (key, size) => { const c = document.createElement('canvas'); c.width = c.height = 16 * size; return c; };
+    function paint(c, src, sx, sy) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.drawImage(src, sx, sy, 16, 16, 0, 0, c.width, c.height); }
+
+    // ── townspeople ──
+    const people = Object.keys(META.frames).filter(k => k.startsWith('npc_') && !C.ANIMALS.has(k));
+    const npcRoot = document.getElementById('npcs');
+    function drawPeople() {
+      npcRoot.innerHTML = '';
+      for (const base of people) {
+        const row = document.createElement('div'); row.className = 'npc-row card';
+        const cell = (src, sx, sy, label, sub) => { const d = document.createElement('div'); d.className = 'cell'; const c = sheetCanvas(base, SCALE); paint(c, src, sx, sy); d.append(c); d.insertAdjacentHTML('beforeend', `<span><b>${label}</b>${sub ? `<br>${sub}` : ''}</span>`); row.append(d); };
+        const f = META.frames[base];
+        cell(atlas, f[0], f[1], base.replace('npc_', ''), 'base');
+        for (const name of NAMES.slice(0, 7)) {
+          const key = C.npcVariant(base, name), look = C.variantLook(key);
+          cell(C.source(key), 0, 0, name, look.accessory === 'none' ? '' : look.accessory);
+        }
+        npcRoot.append(row);
+      }
+    }
+    C.whenReady(drawPeople);
+
+    // ── monsters ──
+    let state = 'idle';
+    const stateBar = document.getElementById('states');
+    for (const s of ['idle', 'walk', 'attack', 'hurt', 'cycle']) {
+      const b = document.createElement('button'); b.textContent = s; b.className = s === 'cycle' ? '' : s === state ? 'sel' : '';
+      b.onclick = () => { state = s; [...stateBar.children].forEach(x => x.classList.toggle('sel', x === b)); };
+      stateBar.append(b);
+    }
+    const mons = C.MONSTERS.map(key => {
+      const d = document.createElement('div'); d.className = 'card cell';
+      const c = sheetCanvas(key, 6); d.append(c);
+      d.insertAdjacentHTML('beforeend', `<span><b>${C.label(key)}</b><br><span class="tag">${key}</span></span>`);
+      document.getElementById('mons').append(d);
+      return { key, c };
+    });
+    const t0 = performance.now();
+    (function tick(now) {
+      const t = now - t0, cycleState = ['idle', 'walk', 'attack', 'hurt'][Math.floor(t / 1600) % 4];
+      const st = state === 'cycle' ? cycleState : state;
+      for (const m of mons) {
+        const fk = window.AVSpriteAnim.frame(m.key, st, t, 'left');
+        paint(m.c, C.source(fk), 0, 0);
+      }
+      requestAnimationFrame(tick);
+    })(t0);
+  })();
+</script>
+</body>
+</html>

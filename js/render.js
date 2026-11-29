@@ -18,7 +18,12 @@
 
   function frame(key) { return META.frames[key]; }
   const LPC = () => root.AVLpc && root.AVLpc.resolve ? root.AVLpc : null;
-  function has(key) { return !!META.frames[key] || !!(LPC() && LPC().resolve(key)); }
+  // Sprites drawn in code (js/custom_sprites.js): NPC variants and animated monsters.
+  const CUSTOM = () => root.AVCustom || null;
+  /** A custom key's canvas once it can be drawn; NPC variants fall back to their base sprite until the atlas loads. */
+  function customSrc(key) { const C = CUSTOM(); if (!C || !C.has(key)) return null; return C.baseOf(key) && !C.isReady() ? null : C.source(key); }
+  const atlasKey = key => (CUSTOM() && CUSTOM().baseOf(key)) || key;
+  function has(key) { return !!META.frames[key] || !!(LPC() && LPC().resolve(key)) || !!(CUSTOM() && CUSTOM().has(key)); }
   /** Draw a 16x16 sprite with its bottom-centre at (x, y). */
   function sprite(ctx, key, x, y, scale = 1, opt = {}) {
     // LPC class sprites: standing frame, scaled so the character matches a 16px atlas sprite's height
@@ -32,10 +37,12 @@
       ctx.globalAlpha = a0;
       return;
     }
-    const f = frame(key);
-    if (!f || !sheetReady) return;
+    const cust = customSrc(key);
+    if (!cust) key = atlasKey(key);
+    const f = cust ? [0, 0] : frame(key);
+    if (!f || (!cust && !sheetReady)) return;
     const s = 16 * scale;
-    let src = SHEET, sx = f[0], sy = f[1];
+    let src = cust || SHEET, sx = f[0], sy = f[1];
     if (opt.flip || opt.flash) {
       const ck = key + (opt.flip ? '|f' : '') + (opt.flash ? '|w' : '');
       let c = flipCache.get(ck);
@@ -43,7 +50,7 @@
         c = document.createElement('canvas'); c.width = c.height = 16;
         const g = c.getContext('2d');
         if (opt.flip) { g.translate(16, 0); g.scale(-1, 1); }
-        g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
+        g.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
         if (opt.flash) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); }
         flipCache.set(ck, c);
       }
@@ -827,6 +834,9 @@
   function spriteCss(key, size = 32) {
     const lpc = LPC() && LPC().css(key, size);
     if (lpc) return lpc;
+    const cust = customSrc(key);
+    if (cust) return `background-image:url(${cust.toDataURL()});background-size:${size}px ${size}px;width:${size}px;height:${size}px;image-rendering:pixelated;`;
+    key = atlasKey(key);
     const f = frame(key); if (!f) return '';
     const sc = size / 16;
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;

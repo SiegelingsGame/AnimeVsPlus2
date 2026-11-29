@@ -66,9 +66,16 @@
     const c = document.createElement('canvas'); c.width = c.height = 16;
     const t = nearest(new THREE.CanvasTexture(c));
     t.isSharedSprite = true;
-    const draw = () => { const f = META.frames[key]; if (!f) return; const g = c.getContext('2d'); if (flip) { g.translate(16, 0); g.scale(-1, 1); } g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); t.needsUpdate = true; };
+    const draw = () => {
+      // sprites drawn in code (NPC variants, monsters: js/custom_sprites.js) come from their own canvas
+      const C = window.AVCustom, cust = C && C.has(key) && (!C.baseOf(key) || C.isReady()) ? C.source(key) : null;
+      const f = cust ? [0, 0] : META.frames[(C && C.baseOf(key)) || key]; if (!f) return;
+      const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 16, 16);
+      if (flip) { g.translate(16, 0); g.scale(-1, 1); } g.drawImage(cust || SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); t.needsUpdate = true;
+    };
     if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; sprCache.set(k, t); return t; }
     if (sheetReady) draw(); else waiters.push(draw);
+    if (window.AVCustom && window.AVCustom.baseOf(key) && !window.AVCustom.isReady()) window.AVCustom.whenReady(draw);
     sprCache.set(k, t); return t;
   }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
