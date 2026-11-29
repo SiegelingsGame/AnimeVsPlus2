@@ -51,17 +51,39 @@
   // Melee: lunge (arc in), charge (fast low rush), leap (high jump onto the target), blink (vanish, reappear, strike).
   // Ranged/cast: hover (rise), channel (rooted, trembling), recoil (kicked back by the shot), step (step into it).
   // Godot: one Tween/AnimationPlayer track per style driving the unit's offset, height and modulate.a.
-  const SWING_WINDOW = { lunge: [0.3, 0.75], charge: [0.4, 0.75], leap: [0.15, 0.8], blink: [0.35, 0.8], hover: [0, 1], channel: [0, 1], recoil: [0, 0.6], step: [0.15, 0.8] };
-  // The design's own style wins; otherwise the weapon decides (a club leaps in, a bow is kicked back).
+  // Signature attacks (js/attack_styles.js): whirl (charge in and spin like a top), leapspin (somersault leap into a
+  // slam), warp (time stop: vanish, reappear behind the target, strike, return).
+  const SWING_WINDOW = { lunge: [0.3, 0.75], charge: [0.4, 0.75], leap: [0.15, 0.8], blink: [0.35, 0.8], hover: [0, 1], channel: [0, 1], recoil: [0, 0.6], step: [0.15, 0.8],
+    whirl: [0.35, 0.8], leapspin: [0.5, 0.85], warp: [0.3, 0.8] };
+  // The attack's style decides (it already keeps the design's own movement where that fits the attack);
+  // outside an attack the sheet's designed style is used.
   function moveStyleOf(x, style) {
+    if (style && style.move) return style.move;
     const id = root.AVLpc && root.AVLpc.resolve(x.key), sh = id && root.AVLpc.sheet(id);
-    return (sh && sh.move) || (style && style.move) || null;
+    return (sh && sh.move) || null;
   }
   function moveOffset(kind, style, k, toTarget) {
     const len = toTarget.length(), dir = toTarget.clone().normalize(), reach = Math.max(0, len - 1.1), S = Math.sin(Math.PI * k);
-    let d = 0, lift = 0, alpha = 1, side = 0;
+    let d = 0, lift = 0, alpha = 1, side = 0, spin = 0, turn = false;
     if (kind === 'dash') {
-      if (style === 'charge') { const p = k < 0.45 ? Math.pow(k / 0.45, 2) : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; d = reach * 0.96 * p; lift = 0.08 * S; }
+      if (style === 'whirl') {
+        // rush in, then spin like a top through the swing (the sprite whips between facings), and back out
+        const p = k < 0.35 ? Math.pow(k / 0.35, 2) : k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2; d = reach * 0.95 * p; lift = 0.06 * S;
+        if (k >= 0.35 && k < 0.8) turn = Math.floor((k - 0.35) * 44) % 2 === 1;
+      } else if (style === 'leapspin') {
+        // a high somersault leap (two full turns in the air) that slams down onto the target
+        const p = k < 0.55 ? Math.sin(Math.PI / 2 * k / 0.55) : k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; d = reach * 0.92 * p;
+        lift = k < 0.55 ? 1.9 * Math.sin(Math.PI * k / 0.55) : 0; spin = k < 0.55 ? -Math.PI * 4 * (k / 0.55) : 0;
+      } else if (style === 'warp') {
+        // time stop: flicker out, reappear just behind the target, strike from there, flicker out, back home
+        const behind = len + 0.95;
+        if (k < 0.16) alpha = (1 - k / 0.16) * (Math.floor(k * 120) % 2 ? 0.4 : 1);
+        else if (k < 0.26) { alpha = 0; d = behind; }
+        else if (k < 0.84) { d = behind; alpha = k < 0.32 ? (k - 0.26) / 0.06 : 1; turn = true; }
+        else if (k < 0.92) { d = behind; alpha = 1 - (k - 0.84) / 0.08; turn = true; }
+        else alpha = (k - 0.92) / 0.08;
+        alpha = Math.max(0, alpha);
+      } else if (style === 'charge') { const p = k < 0.45 ? Math.pow(k / 0.45, 2) : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; d = reach * 0.96 * p; lift = 0.08 * S; }
       else if (style === 'leap') { const p = k < 0.55 ? Math.sin(Math.PI / 2 * k / 0.55) : k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; d = reach * 0.92 * p; lift = k < 0.55 ? 1.6 * Math.sin(Math.PI * k / 0.55) : 0; }
       else if (style === 'blink') {
         const at = k >= 0.3 && k < 0.85; d = at ? reach * 0.95 : 0;
@@ -78,7 +100,7 @@
     }
     const off = dir.clone().multiplyScalar(d);
     if (side) { off.x += -dir.z * side; off.z += dir.x * side; }
-    return { off, lift, alpha };
+    return { off, lift, alpha, spin, turn };
   }
   function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
   function canvasTex(w, h, paint, repeat) {
@@ -383,7 +405,7 @@
       unit.key = key;
       // forget the cached frame and any LPC scale/pivot so the next update draws the new sprite from scratch
       unit.frameKey = null; unit.mode = null;
-      unit.spr.scale.set(unit.size, unit.size, 1); unit.spr.center.set(0.5, 0);
+      unit.spr.scale.set(unit.size, unit.size, 1); unit.spr.center.set(0.5, 0); unit.baseScale = null; unit.feetCY = 0;
       if (root.AVLpc) root.AVLpc.preload(key);
       unit.spr.material.map = spriteTex(key);
       unit.spr.material.needsUpdate = true;
@@ -610,8 +632,8 @@
           if (crit) this.addFx({ kind: 'flash', t0: hit, dur: 150 });
           if (miss) { this.motion.set(a.target, { kind: 'dodge', t0: hit - 100, dur: 520 }); this.addFx({ kind: 'rise', key: 'fx_dizzy', at: a.target, t0: hit, dur: 450, size: 1 }); }
           else if (defended || T.u.blocking) { this.motion.set(a.target, { kind: 'guard', t0: hit - 80, dur: 560 }); this.addFx({ kind: 'hold', key: 'fx_shield', at: a.target, t0: hit - 50, dur: 650, size: defended ? 2 : 1.5 }); }
-          else this.motion.set(a.target, { kind: resisted ? 'resist' : 'hit', t0: hit, dur: resisted ? 480 : 380 });
-          if (R.cameraHit(B, a.target, T.u.maxHp) && now >= (this.nextCameraHit || 0)) {
+          else this.motion.set(a.target, this.hitMotion(a.element, hit, resisted));
+          if (R.cameraHit(B, a.target, T.u.maxHp) && now >= (this.nextCameraHit || 0) && !(style && style.timeStop)) {
             this.nextCameraHit = hit + 6500;
             const shot = melee ? this.behindShot(a.actor, a.target, hit - start + 450) : this.projectileShot(a.actor, a.target, hit - projStart);
             this.play(shot, melee ? start : projStart);
@@ -741,10 +763,10 @@
      */
     weaponAttack(actor, target, element, type, start, baseDur, comboElements) {
       const A = this.U(actor);
-      const style = root.AVAttackStyle && A ? root.AVAttackStyle.of(A.key, comboElements ? comboElements[0] : element, type) : null;
+      const style = root.AVAttackStyle && A ? root.AVAttackStyle.of(A.key, comboElements ? comboElements[0] : element, type, A.u.cls) : null;
       const thrown = !!(style && style.projectile);
-      // a thrown or fired weapon stays put and sends the weapon instead of charging in
-      const melee = (comboElements ? comboElements.every(e => MELEE.includes(e)) : MELEE.includes(element)) && !thrown;
+      // the weapon decides whether the body goes in (imbued strikes, spins, time warp) or stays and sends something
+      const melee = style ? style.melee && !(comboElements && !comboElements.every(e => MELEE.includes(e))) : (comboElements ? comboElements.every(e => MELEE.includes(e)) : MELEE.includes(element));
       const dur = Math.round(baseDur * ((style && style.pace) || 1));
       this.motion.set(actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: target, style });
       const hit = start + (melee ? dur * 0.7 : dur * 0.86);
@@ -761,7 +783,32 @@
       if (thrown) this.weaponShot(style.projectile, actor, target, projStart, Math.max(160, hit - projStart), style.prop ? 'muzzle' : 'hand', style.carry ? elColor : null);
       // the weapon as catalyst: the element gathers where it leaves the staff tip, the blade or the palm
       if (style && style.catalyst) this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: actor, to: target, anchor: style.catalyst.at, color: elColor, t0: projStart - 260, dur: 420, size: type === 'ultimate' ? 1.25 : 0.95 });
+      const flare = root.AVAttackStyle && root.AVAttackStyle.projectile('flare');
+      // imbued: the element burns along the weapon for the whole strike (it circles the fighter through a spin)
+      if (style && style.imbue && flare) this.addFx({ kind: 'imbue', canvas: flare, at: actor, to: target, color: elColor, t0: start, dur, size: type === 'ultimate' ? 0.95 : 0.75 });
+      // spins: a ring of wind where the whirlwind turns or the somersault slams down
+      if (style && (style.move === 'whirl' || style.move === 'leapspin')) this.addFx({ kind: 'ring', at: target, color: elColor, t0: start + dur * (style.move === 'whirl' ? 0.4 : 0.55), dur: style.move === 'whirl' ? dur * 0.4 : 520 });
+      // a caster's reckless overload: the staff detonates at point blank
+      if (style && style.overload && flare) {
+        this.addFx({ kind: 'flare', canvas: flare, at: actor, to: target, anchor: 'tip', color: elColor, t0: start + dur * 0.55, dur: 360, size: 2.2 });
+        this.addFx({ kind: 'ring', at: target, color: elColor, t0: start + dur * 0.6, dur: 600 });
+        this.addFx({ kind: 'flash', t0: start + dur * 0.6, dur: 120 });
+      }
+      // time stop: the camera freezes, the fighter flickers out and reappears behind the target
+      if (style && style.timeStop) {
+        this.camHold = { from: start - 120, until: start + dur + 150 };
+        this.addFx({ kind: 'flash', t0: start - 60, dur: 110 });
+        if (flare) {
+          this.addFx({ kind: 'flare', canvas: flare, at: actor, to: target, anchor: 'body', color: elColor, t0: start + dur * 0.04, dur: dur * 0.16, size: 1.4 });
+          this.addFx({ kind: 'flare', canvas: flare, at: actor, to: target, anchor: 'body', color: elColor, t0: start + dur * 0.25, dur: dur * 0.12, size: 1.4 });
+        }
+      }
       return { style, thrown, melee, dur, hit, projStart, ownMissile: thrown && WEAPON_ELEMENTS.includes(element) };
+    }
+    /** How a struck fighter reacts: GRAVITY crushes them flat for a moment before they spring back. */
+    hitMotion(element, t0, resisted) {
+      if (element === 'GRAVITY' && !resisted) return { kind: 'flatten', t0, dur: 950 };
+      return { kind: resisted ? 'resist' : 'hit', t0, dur: resisted ? 480 : 380 };
     }
     /** Send the attacker's own weapon at the target: thrown dagger, boomerang (out and back), arrow, bullet. */
     weaponShot(proj, from, to, t0, travel, anchor, tint) {
@@ -779,18 +826,18 @@
       const x = this.U(uid); if (!x) return V3(0, 1, 0);
       const base = x.g.position.clone(), T = toUid && this.U(toUid);
       const d = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).sub(base).setY(0).normalize();
-      const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], muzzle: [0.5, 0.55], hand: [0.34, 0.5] })[anchor] || [0.34, 0.5];
+      const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], muzzle: [0.5, 0.55], hand: [0.34, 0.5], body: [0, 0.5] })[anchor] || [0.34, 0.5];
       return base.add(d.multiplyScalar(reach * x.size)).add(V3(0, x.size * h, 0));
     }
     addFx(f) {
       if (f.kind === 'flash') { this.fx.push(f); return; }
       if (f.canvas) {
         // weapon missiles, drawn props and catalyst flares; props and flares sit over the fighter holding them
-        const over = f.kind === 'prop' || f.kind === 'flare';
+        const over = f.kind === 'prop' || f.kind === 'flare' || f.kind === 'imbue';
         // DoubleSide: a prop facing left is mirrored with a negative scale, which would otherwise be culled
         f.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: lpcTex(f.canvas), transparent: true, depthWrite: false, depthTest: !over, opacity: 0,
-          side: THREE.DoubleSide, blending: f.kind === 'flare' ? THREE.AdditiveBlending : THREE.NormalBlending }));
-        if (f.kind === 'flare') f.mesh.material.color.set(col(f.color));
+          side: THREE.DoubleSide, blending: f.kind === 'flare' || f.kind === 'imbue' ? THREE.AdditiveBlending : THREE.NormalBlending }));
+        if (f.kind === 'flare' || f.kind === 'imbue') f.mesh.material.color.set(col(f.color));
         // a weapon carrying an element glows with it
         else if (f.tint) f.mesh.material.color.set(new THREE.Color(1, 1, 1).lerp(new THREE.Color(col(f.tint)), 0.45));
         if (over) f.mesh.renderOrder = 7;
@@ -816,11 +863,13 @@
     }
     frame(now, dt) {
       const t = now - this.t0;
-      this.direct(now);
+      // time stop: every camera move (shots, orbits, shake) freezes while a TIME attack plays
+      const timeStopped = this.camHold && now >= this.camHold.from && now < this.camHold.until;
+      if (!timeStopped) this.direct(now);
       // camera pose + shake
       const cam = this.camera, p = this.pose;
       cam.position.copy(p.pos).lerp(p.look, 1 - (p.pullback || this.portraitPullback));
-      if (this.shakeAt && now >= this.shakeAt && now < this.shakeAt + 320) { const a = 0.12 * (1 - (now - this.shakeAt) / 320); cam.position.add(V3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a)); }
+      if (!timeStopped && this.shakeAt && now >= this.shakeAt && now < this.shakeAt + 320) { const a = 0.12 * (1 - (now - this.shakeAt) / 320); cam.position.add(V3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a)); }
       cam.fov = p.fov * (this.fovBoost || 1); cam.updateProjectionMatrix();
       cam.lookAt(p.look);
       // fighters
@@ -851,14 +900,21 @@
       const u = x.u, m = this.motion.get(u.uid);
       const protection = R.shownVitals(this, u, now);
       const { dead } = protection;
-      let off = V3(0, 0, 0), flash = false, alpha = dead ? 0 : 1, lift = 0;
+      let off = V3(0, 0, 0), flash = false, alpha = dead ? 0 : 1, lift = 0, spin = 0, turn = false, squash = null;
       if (m && now >= m.t0) {
         const k = Math.min(1, (now - m.t0) / m.dur);
         if (k >= 1 && m.kind !== 'ko') this.motion.delete(u.uid);
         const tgt = m.to && this.U(m.to) ? this.U(m.to).home : null;
         if ((m.kind === 'dash' || m.kind === 'cast') && tgt) {
           const mv = moveOffset(m.kind, moveStyleOf(x, m.style), k, tgt.clone().sub(x.home));
-          off = mv.off; lift = mv.lift; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
+          off = mv.off; lift = mv.lift; spin = mv.spin; turn = mv.turn; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
+          // spins turn about the waist, not the feet
+          if (spin) lift += x.size * 0.45;
+        }
+        else if (m.kind === 'flatten') {
+          // crushed by gravity: squashed flat onto the ground, held, then sprung back up with a wobble
+          const sy = k < 0.12 ? 1 - 0.88 * (k / 0.12) : k < 0.55 ? 0.12 : 1 - 0.88 * Math.exp(-6 * (k - 0.55) / 0.45) * Math.cos(9 * (k - 0.55) / 0.45);
+          squash = [1 + (1 - sy) * 0.7, sy]; flash = k < 0.1;
         }
         else if (m.kind === 'hit') { const away = x.home.clone().sub(this.teamCenter(u.side === 'party' ? 'enemy' : 'party')).setY(0).normalize(); off = away.multiplyScalar(0.35 * Math.sin(Math.PI * k)); off.x += (Math.random() - 0.5) * 0.06; flash = k < 0.45; }
         else if (m.kind === 'dodge') { const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party'); const d = foe.clone().sub(x.home).setY(0).normalize(); off = V3(-d.z, 0, d.x).multiplyScalar(1.2 * Math.sin(Math.PI * k)); lift = 0.22 * Math.sin(Math.PI * k); }
@@ -875,7 +931,8 @@
       // face the opponents on screen: flip when their side is to the left in view
       const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party');
       const a = x.home.clone().project(this.camera), b = foe.clone().project(this.camera);
-      const flip = b.x < a.x;
+      // turned around while behind the target (time warp) or whipping round in a spin
+      const flip = (b.x < a.x) !== turn;
       const active = m && now >= m.t0 && now < m.t0 + m.dur;
       const state = active && ['dash', 'cast'].includes(m.kind) ? 'attack' : active && m.kind === 'hit' ? 'hurt' : active && m.kind === 'guard' ? 'pose' : 'idle';
       const lpcId = root.AVLpc && root.AVLpc.resolve(x.key);
@@ -885,8 +942,10 @@
         // A ranged attack plays the weapon's own firing clip (the bow's draw-and-release, a thrown dagger's
         // swing); only real spellcasting falls back to the cast clip.
         const styleClip = m && m.style ? m.style.clip : null;
-        let clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? 'attack' : active && m.kind === 'cast' ? (styleClip || 'cast') : 'idle';
+        let clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? (styleClip || 'attack') : active && m.kind === 'cast' ? (styleClip || 'cast') : 'idle';
         let progress = m && (active || m.kind === 'ko') ? clamp((now - m.t0) / m.dur, 0, 1) : 0;
+        // flattened by gravity: hold the hurt pose while crushed
+        if (active && m.kind === 'flatten') { clip = 'ko'; progress = Math.min(0.5, progress * 2); }
         // each style walks in on the move clip and lands its swing in its own window of the motion
         if (clip === 'attack' || clip === 'cast') {
           const win = SWING_WINDOW[moveStyleOf(x, m && m.style)];
@@ -901,6 +960,7 @@
             // scale so the character (not the padded frame) is as tall as an atlas sprite; pivot on the feet
             const k = x.size * fr.f / root.AVLpc.BODY_PX;
             x.spr.scale.set(k, k, 1); x.spr.center.set(0.5, (fr.f - fr.feet) / fr.f);
+            x.baseScale = k; x.feetCY = (fr.f - fr.feet) / fr.f;
           }
         }
       } else {
@@ -909,6 +969,11 @@
         const mode = (flip && frameKey === x.key ? 'f' : '') + (flash ? 'w' : '');
         if (mode !== x.mode || frameKey !== x.frameKey) { x.spr.material.map = spriteTex(frameKey, mode); x.mode = mode; x.frameKey = frameKey; }
       }
+      // squash (gravity) and spin (somersaults pivot on the waist) on top of the sprite's own scale and pivot
+      const bs = x.baseScale || x.size;
+      x.spr.scale.set(bs * (squash ? squash[0] : 1), bs * (squash ? squash[1] : 1), 1);
+      x.spr.center.y = (x.feetCY || 0) + (spin ? x.size * 0.45 / bs : 0);
+      x.spr.material.rotation = spin ? (flip ? -spin : spin) : 0;
       const camD = this.camera.position.distanceTo(x.g.position.clone().setY(x.size * 0.5));
       const crowd = this.shot && this.shot.uid === u.uid ? 1 : clamp((camD - 2.2) / 2.2, 0.12, 1);
       x.spr.material.opacity = alpha * (dead ? 0.5 : 1) * crowd;
@@ -953,6 +1018,17 @@
         m.scale.set(flip ? -s : s, s, 1);
         m.position.copy(hand);
         m.material.opacity = 1 - Math.max(0, (k - 0.85) / 0.15);
+      } else if (f.kind === 'imbue') {
+        // the element burning along the weapon; through a spin it whirls round the fighter with the blade
+        const am = this.motion.get(f.at), mv = am && am.style && am.style.move, x = this.U(f.at);
+        if (x && (mv === 'whirl' || mv === 'leapspin')) {
+          const ang = now / 55, c = x.g.position.clone().add(V3(0, x.size * 0.5, 0));
+          m.position.copy(c).add(V3(Math.cos(ang) * x.size * 0.42, Math.sin(ang * 0.5) * 0.1, Math.sin(ang) * x.size * 0.42));
+        } else m.position.copy(this.handPos(f.at, f.to, 'blade'));
+        const s = f.size * (0.8 + 0.25 * Math.sin(now / 45));
+        m.scale.set(s, s, 1); m.material.rotation = now / 140;
+        m.material.opacity = Math.min(1, k * 6) * (1 - Math.max(0, (k - 0.85) / 0.15));
+        if (x) m.visible = x.g.visible;
       } else if (f.kind === 'flare') {
         m.position.copy(this.handPos(f.at, f.to, f.anchor));
         const s = f.size * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, k)));

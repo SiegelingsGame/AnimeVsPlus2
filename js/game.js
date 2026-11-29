@@ -579,7 +579,8 @@
         if (!melee && !W.ownMissile) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
         scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
       }
-      scene.motion.set(target, { kind: 'hit', t0: hit, dur: 400 });
+      // the target reacts as in battle (GRAVITY crushes it flat for a moment)
+      scene.motion.set(target, scene.hitMotion(element, hit));
       return hit;
     }
     function previewEnhancer(scene, type, actor, target, now) {
@@ -590,7 +591,8 @@
     function mountStudioPreview(info) {
       const canvas = document.getElementById('studio-arena');
       if (!canvas || !R.Battle3D?.supported()) return;
-      const hero = { uid: 'studio-hero', side: 'party', name: st.name.trim() || 'Your fighter', hp: 2100, maxHp: 2100, stamina: 100, spd: CLASSES[st.cls].spd, dead: false, barrier: 0, shield: 0, parry: 0 };
+      // cls: the class decides which elements the fighter imbues into the weapon and which it casts (js/attack_styles.js)
+      const hero = { uid: 'studio-hero', side: 'party', cls: st.cls, name: st.name.trim() || 'Your fighter', hp: 2100, maxHp: 2100, stamina: 100, spd: CLASSES[st.cls].spd, dead: false, barrier: 0, shield: 0, parry: 0 };
       const foe = { uid: 'studio-foe', side: 'enemy', name: 'Training Dummy', hp: 1800, maxHp: 1800, stamina: 100, spd: 40, dead: false, barrier: 0, shield: 0, parry: 0 };
       const summon = st.step === 'cls' && st.cls === 'SUMMONER' ? { uid: 'studio-summon', side: 'party', name: 'Summon', hp: 900, maxHp: 900, stamina: 100, spd: 55, dead: false, barrier: 0, shield: 0, parry: 0 } : null;
       const battle = { units: summon ? [hero, summon, foe] : [hero, foe], events: [], anims: [], current: null, over: false };

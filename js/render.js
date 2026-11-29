@@ -449,8 +449,8 @@
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
           const actorUnit = B.units.find(u => u.uid === a.actor);
           // the weapon decides how this attack is played (see js/attack_styles.js)
-          const style = root.AVAttackStyle && actorUnit ? root.AVAttackStyle.of(this.o.spriteFor(actorUnit), a.comboElements ? a.comboElements[0] : a.element, a.type) : null;
-          const melee = (a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element)) && !(style && style.projectile);
+          const style = root.AVAttackStyle && actorUnit ? root.AVAttackStyle.of(this.o.spriteFor(actorUnit), a.comboElements ? a.comboElements[0] : a.element, a.type, actorUnit.cls) : null;
+          const melee = style ? style.melee : (a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element));
           const spd = Math.max(10, Math.min(100, actorUnit?.spd || 50));
           const pace = Math.max(0.9, Math.min(1.28, 1.28 - (spd - 10) * 0.004));
           const dur = Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[a.type] * pace / Math.sqrt(this.speed));
