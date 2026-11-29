@@ -45,6 +45,38 @@
     return t;
   }
   const lpcTexCache = new WeakMap();
+  // Battle movement styles for LPC class sprites (set per subclass/speciality in tools/lpc_designs.js).
+  // Melee: lunge (arc in), charge (fast low rush), leap (high jump onto the target), blink (vanish, reappear, strike).
+  // Ranged/cast: hover (rise), channel (rooted, trembling), recoil (kicked back by the shot), step (step into it).
+  // Godot: one Tween/AnimationPlayer track per style driving the unit's offset, height and modulate.a.
+  const SWING_WINDOW = { lunge: [0.3, 0.75], charge: [0.4, 0.75], leap: [0.15, 0.8], blink: [0.35, 0.8], hover: [0, 1], channel: [0, 1], recoil: [0, 0.6], step: [0.15, 0.8] };
+  function moveStyleOf(x) {
+    const id = root.AVLpc && root.AVLpc.resolve(x.key), sh = id && root.AVLpc.sheet(id);
+    return (sh && sh.move) || null;
+  }
+  function moveOffset(kind, style, k, toTarget) {
+    const len = toTarget.length(), dir = toTarget.clone().normalize(), reach = Math.max(0, len - 1.1), S = Math.sin(Math.PI * k);
+    let d = 0, lift = 0, alpha = 1, side = 0;
+    if (kind === 'dash') {
+      if (style === 'charge') { const p = k < 0.45 ? Math.pow(k / 0.45, 2) : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3; d = reach * 0.96 * p; lift = 0.08 * S; }
+      else if (style === 'leap') { const p = k < 0.55 ? Math.sin(Math.PI / 2 * k / 0.55) : k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25; d = reach * 0.92 * p; lift = k < 0.55 ? 1.6 * Math.sin(Math.PI * k / 0.55) : 0; }
+      else if (style === 'blink') {
+        const at = k >= 0.3 && k < 0.85; d = at ? reach * 0.95 : 0;
+        alpha = k < 0.2 ? 1 : k < 0.3 ? 1 - (k - 0.2) / 0.1 : k < 0.38 ? (k - 0.3) / 0.08 : k < 0.78 ? 1 : k < 0.85 ? 1 - (k - 0.78) / 0.07 : k < 0.93 ? (k - 0.85) / 0.08 : 1;
+        alpha = Math.max(0.02, alpha);
+      }
+      else { d = reach * 0.92 * S; lift = 0.5 * S; }
+    } else {
+      if (style === 'hover') { d = 0.15 * S; lift = 0.55 * S; }
+      else if (style === 'channel') { d = 0.05 * S; lift = 0.08 * S; side = 0.035 * Math.sin(k * 90) * S; }
+      else if (style === 'recoil') { d = k < 0.45 ? 0.25 * Math.sin(Math.PI * k / 0.45) : -0.45 * Math.sin(Math.PI * (k - 0.45) / 0.55); lift = k > 0.45 ? 0.12 * Math.sin(Math.PI * (k - 0.45) / 0.55) : 0; }
+      else if (style === 'step') { d = 0.55 * S; lift = 0.1 * S; }
+      else { d = 0.3 * S; lift = 0.18 * S; }
+    }
+    const off = dir.clone().multiplyScalar(d);
+    if (side) { off.x += -dir.z * side; off.z += dir.x * side; }
+    return { off, lift, alpha };
+  }
   function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
   function canvasTex(w, h, paint, repeat) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -760,8 +792,10 @@
         const k = Math.min(1, (now - m.t0) / m.dur);
         if (k >= 1 && m.kind !== 'ko') this.motion.delete(u.uid);
         const tgt = m.to && this.U(m.to) ? this.U(m.to).home : null;
-        if (m.kind === 'dash' && tgt) { const p = Math.sin(Math.PI * k); const dir = tgt.clone().sub(x.home); const len = dir.length(); dir.normalize(); off = dir.multiplyScalar(Math.max(0, len - 1.1) * p * 0.92); lift = p * 0.5; }
-        else if (m.kind === 'cast' && tgt) { const dir = tgt.clone().sub(x.home).normalize(); off = dir.multiplyScalar(0.3 * Math.sin(Math.PI * k)); lift = 0.18 * Math.sin(Math.PI * k); }
+        if ((m.kind === 'dash' || m.kind === 'cast') && tgt) {
+          const mv = moveOffset(m.kind, moveStyleOf(x), k, tgt.clone().sub(x.home));
+          off = mv.off; lift = mv.lift; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
+        }
         else if (m.kind === 'hit') { const away = x.home.clone().sub(this.teamCenter(u.side === 'party' ? 'enemy' : 'party')).setY(0).normalize(); off = away.multiplyScalar(0.35 * Math.sin(Math.PI * k)); off.x += (Math.random() - 0.5) * 0.06; flash = k < 0.45; }
         else if (m.kind === 'dodge') { const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party'); const d = foe.clone().sub(x.home).setY(0).normalize(); off = V3(-d.z, 0, d.x).multiplyScalar(1.2 * Math.sin(Math.PI * k)); lift = 0.22 * Math.sin(Math.PI * k); }
         else if (m.kind === 'guard') { const foe = this.teamCenter(u.side === 'party' ? 'enemy' : 'party'); off = foe.clone().sub(x.home).setY(0).normalize().multiplyScalar(-0.16 * Math.sin(Math.PI * k)); lift = 0.12 * Math.sin(Math.PI * k); }
@@ -784,8 +818,14 @@
       if (lpcId) {
         // LPC class sprites: the weapon's own swing plays once across the attack motion, casts play the cast clip,
         // KO plays the fall; facing uses the sheet's left/right rows instead of mirroring.
-        const clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? 'attack' : active && m.kind === 'cast' ? 'cast' : 'idle';
-        const progress = m && (active || m.kind === 'ko') ? clamp((now - m.t0) / m.dur, 0, 1) : 0;
+        let clip = m && m.kind === 'ko' ? 'ko' : active && m.kind === 'dash' ? 'attack' : active && m.kind === 'cast' ? 'cast' : 'idle';
+        let progress = m && (active || m.kind === 'ko') ? clamp((now - m.t0) / m.dur, 0, 1) : 0;
+        // each style walks in on the move clip and lands its swing in its own window of the motion
+        if (clip === 'attack' || clip === 'cast') {
+          const win = SWING_WINDOW[moveStyleOf(x)];
+          if (win && progress < win[0] && clip === 'attack' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
+          else if (win) progress = clamp((progress - win[0]) / (win[1] - win[0]), 0, 1);
+        }
         const fr = root.AVLpc.frame(lpcId, clip, flip ? 'left' : 'right', progress, t), fk = fr.key + (flash ? '|w' : '');
         if (fk !== x.frameKey) {
           const c = root.AVLpc.canvas(fr, flash);

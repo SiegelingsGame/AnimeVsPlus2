@@ -1,3 +1,39 @@
+Latest request (2026-11-29): Be intentional with colour choice, weapon choice and movement variation for the specialities, and the same for the subclasses.
+Implementation:
+- New `tools/lpc_designs.js` hand-authors every subclass (30) and speciality (90) design. Each one has:
+  - a weapon (plus shield and material)
+  - an attack motion
+  - a battle movement style
+  - an outfit colour
+  - an aura (crown / flares / crescent / none)
+  - extras (wings, quiver, mask, bandana)
+  - an optional weapon tint
+  The choices follow the name and element. Examples: Bulwark charges behind a tower shield; Gunslinger fires a crossbow with recoil; Dragon Caller wears crimson robes with dragon wings; Scarlet Sword has a red-tinted blade.
+- New `tools/lpc_weapons.js` expands the weapon shorthand into LPC layers.
+- `lpc_subclasses.js` and `lpc_specialities.js` now take their weapon, motion, movement and colours from the designs. Previously the weapon came from a generic map, and colours from element position.
+- `build_lpc.js` changes:
+  - a `move` clip (walk loop) on every sheet
+  - an explicit cast clip per weapon
+  - the movement style recorded on each sheet
+  - backslash/halfslash art falls back to the slash frames for layers that lack it (capes, sashes, armour)
+- `battle3d.js` adds 8 movement styles (`moveOffset` + `SWING_WINDOW`):
+  - melee lunge/charge/leap/blink, which walk in on the move clip and swing at contact; blink fades out and back in
+  - ranged/cast hover/channel/recoil/step
+  Atlas sprites and base classes keep the old motion.
+- 142 sheets in total, now 3.9 MB (was 2.4 MB): the extra walk clip and more varied weapons.
+Verification:
+- `build_lpc.js --plan` is clean.
+- A contact sheet of all 30 subclasses with their three specialities (`output/lpc-designs-sheet.png`) shows distinct weapons, outfit colours, wings and auras per line.
+- New `tools/test_lpc_moves_browser.cjs` drives one attacker per style in the 3D battle and checks each style's signature:
+  - leap rises 1.6 vs 0.5 for lunge
+  - charge stays under 0.2
+  - blink drops to 13% opacity
+  - recoil ends 0.45 behind its start
+  - channel stays rooted
+  - step moves in
+  - melee styles play the move clip then the attack clip
+- The LPC, speciality, cutscene, level-result, move-tree, arms-shop and attack-fx browser tests pass, along with all Node tests and `simulate.js`.
+
 Latest request (2026-11-29): Speciality (Lv 4 Ultimate choice) sprites: colour and aura variants, using the ideas from the other build (crown / rising side flares / low crescent auras in Ultimate colours, deliberate touches like red blades for Scarlet Sword and Crimson Blade, and dragons for Dragon Caller).
 Implementation:
 - `tools/lpc_specialities.js` generates 90 LPC loadouts from `MOVE_TREES` and the element colours in `js/data.js`. Each one is its subclass look with:

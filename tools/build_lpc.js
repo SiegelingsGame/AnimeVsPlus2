@@ -143,7 +143,9 @@ function layersFor(items, bodyType, motion, problems) {
     for (const l of pick) {
       const isCustom = !!l.custom_animation;
       const stdAnims = isCustom ? [] : CUSTOM[motion] ? [...new Set(CUSTOM[motion].frames.flat().map(t => t.split('-')[0]))] : [motion];
-      const files = isCustom ? { [motion]: resolveCustom(l[bodyType], fileVariant) } : Object.fromEntries(stdAnims.map(a => [a, resolve(l[bodyType], a, fileVariant)]));
+      // backslash/halfslash are newer LPC motions: pieces without that art reuse their slash frames so they don't vanish
+      const FALLBACK = { backslash: 'slash', halfslash: 'slash' };
+      const files = isCustom ? { [motion]: resolveCustom(l[bodyType], fileVariant) } : Object.fromEntries(stdAnims.map(a => [a, resolve(l[bodyType], a, fileVariant) || (FALLBACK[a] && resolve(l[bodyType], FALLBACK[a], fileVariant))]));
       if (!Object.values(files).some(Boolean)) continue;
       for (const rel of Object.values(files).filter(Boolean)) {
         const credit = creditFor(def, rel);
@@ -173,8 +175,11 @@ function clipsFor(cls, w) {
   const walk = anims.includes('walk_128') ? 'walk_128' : 'walk';
   return {
     idle: { motion: walk, fps: 2, loop: true, only: [0] },
+    // walking frames for run-ups (charge / lunge movement in battle3d)
+    move: { motion: walk, fps: 12, loop: true },
     attack: { motion: att, fps: /shoot/.test(att) ? 16 : 12 },
-    cast: { motion: CLASSES[cls].attack === 'spellcast' ? att : 'spellcast', fps: 10 },
+    // designed loadouts say how they cast; hand-written base classes cast with their staff or bare-handed
+    cast: { motion: w.cast || (CLASSES[cls].attack === 'spellcast' ? att : 'spellcast'), fps: 10 },
     ko: { motion: 'hurt', fps: 8 }
   };
 }
@@ -307,8 +312,9 @@ function composeClip(clip, dir) {
         const rel = l.files[cell.anim];
         if (!rel) continue;
         const src = img(rel, l.recolor, l.tint), row = src.h <= 64 ? 0 : DIRS[dir], off = (F - 64) / 2;
-        if (cell.index * 64 >= src.w) continue;
-        blit(buf, F, src, cell.index * 64, row * 64, 64, 64, off, off);
+        // fallback art can have fewer frames than the motion: hold its last frame
+        const col = Math.min(cell.index, Math.floor(src.w / 64) - 1);
+        blit(buf, F, src, col * 64, row * 64, 64, 64, off, off);
       }
     }
     return buf;
@@ -332,7 +338,7 @@ for (const e of plan) {
   for (const [name, c] of Object.entries(clips)) for (const dir of ['left', 'right']) rowsSpec.push({ name, dir, F: c[dir].F, frames: c[dir].frames });
   const W = Math.max(...rowsSpec.map(r => r.F * r.frames.length)), H = rowsSpec.reduce((a, r) => a + r.F, 0);
   const sheet = new Uint8ClampedArray(W * H * 4);
-  const rec = { img: `assets/lpc/${e.id.toLowerCase()}.png`, cls: CLASSES[e.cls].cls || e.cls, weapon: e.weapon, label: e.label, clips: {} };
+  const rec = { img: `assets/lpc/${e.id.toLowerCase()}.png`, cls: CLASSES[e.cls].cls || e.cls, weapon: e.weapon, label: e.label, move: CLASSES[e.cls].move || null, clips: {} };
   let y = 0;
   for (const r of rowsSpec) {
     r.frames.forEach((fr, i) => { for (let yy = 0; yy < r.F; yy++) sheet.set(fr.subarray(yy * r.F * 4, (yy + 1) * r.F * 4), ((y + yy) * W + i * r.F) * 4); });

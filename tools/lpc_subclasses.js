@@ -2,13 +2,14 @@
  * LPC loadouts for the 30 Lv 2 subclasses, derived from the subclass specs in tools/subclass_sprites.js
  * (build, hair, headgear, colours, weapon, attack). Colours are given as the spec's hex values;
  * tools/build_lpc.js matches each to the nearest LPC palette ramp or file variant.
- * Weapons and headgear map to the closest commercially usable LPC art (CC0 / OGA-BY / CC-BY):
- * axes, scythes, polearms and guns only exist under CC-BY-SA/GPL, so those map to a mace, longsword, staff
- * or crossbow with the same attack feel.
+ * Weapon, attack motion and battle movement come from the hand-authored designs in tools/lpc_designs.js
+ * (axes, scythes, polearms and guns only exist under CC-BY-SA/GPL, so the designs pick the closest usable art).
  * Sheets are keyed SUB_<id>; js/lpc_sprites.js resolves the atlas key sc_<id> to them.
  */
 'use strict';
 const { SPECS } = require('./subclass_sprites.js');
+const DESIGN = require('./lpc_designs.js');
+const W = require('./lpc_weapons.js');
 
 const H = 'head/heads/';
 const HAIR = { short: 'hair_plain', spiky: 'hair_spiked', long: 'hair_long_straight', ponytail: 'hair_high_ponytail', topknot: 'hair_bangs_bun', wild: 'hair_long_messy' };
@@ -62,13 +63,14 @@ for (const s of SPECS) {
   outfit.push(...headgear(s));
   if (s.mask) outfit.push(['facial_mask_plain', null]);
   if (s.glasses) outfit.push(['facial_glasses', null]);
-  const wpn = (OVERRIDE[s.id] && OVERRIDE[s.id].weapon) || WEAPON[s.weapon.type];
-  const layers = (wpn || []).map((w, i) => [w, i === 0 ? s.weapon.c[0] : null]);
-  if (s.off === 'shield') layers.push(['shield_heater_revised_paint', s.offC ? s.offC[0] : null]);
+  // weapon, motion and movement come from the hand-authored design (tools/lpc_designs.js)
+  const d = DESIGN[s.id] && DESIGN[s.id].base;
+  if (!d) throw new Error(`no LPC design for subclass ${s.id}`);
+  const wpn = W.layers(d.w, s.offC ? s.offC[0] : null);
   out['SUB_' + s.id] = {
-    body: female ? 'female' : 'male', head, skin: s.skin, cls: s.cls, name: s.name,
-    attack: wpn ? (s.attack === 'cast' ? 'spellcast' : 'slash') : 'slash', outfit,
-    weapons: [{ id: 'main', label: `${s.name} (${s.cls[0] + s.cls.slice(1).toLowerCase()})`, layers, attack: wpn ? undefined : 'slash' }]
+    body: female ? 'female' : 'male', head, skin: s.skin, cls: s.cls, name: s.name, move: d.mv,
+    attack: d.m, outfit,
+    weapons: [{ id: 'main', label: `${s.name} (${s.cls[0] + s.cls.slice(1).toLowerCase()})`, layers: wpn.layers, attack: d.m, cast: wpn.caster ? d.m : 'spellcast' }]
   };
 }
 module.exports = out;

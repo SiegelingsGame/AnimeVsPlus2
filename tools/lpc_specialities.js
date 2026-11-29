@@ -1,11 +1,9 @@
 /*
  * LPC loadouts for the 90 Lv 4 specialities (3 per subclass, MOVE_TREES in js/data.js).
- * Each speciality is its subclass's LPC look (tools/lpc_subclasses.js) re-coloured for its Ultimate element:
- *   - aura shape by position in the subclass's list: crown, rising side flares, low crescent
- *     (baked behind the character in the element's colours by tools/build_lpc.js)
- *   - cape and sash in the element colour, and an elemental tint on the weapon
- *   - deliberate extras: red dragon-style wings for Draconic, white feathered wings for Light, black bat wings for Dark/Death,
- *     and red blades for the blood/scarlet/crimson specialities
+ * Each speciality starts from its subclass's LPC look (tools/lpc_subclasses.js) and applies its hand-authored
+ * design from tools/lpc_designs.js: weapon + attack motion + battle movement, outfit colour, aura shape
+ * (crown / flares / crescent, in the Ultimate element's colours), extras (wings, quiver, mask, bandana) and
+ * weapon tint. The cape and sash always take the Ultimate element's colour.
  * Sheets are keyed SPEC_<subclass id>_<ultimate element>; js/lpc_sprites.js resolves them from a fighter's
  * subclass sprite + speciality element.
  */
@@ -16,26 +14,37 @@ require(path.join(__dirname, '..', 'js', 'data.js'));
 const D = globalThis.AVData;
 const SUBS = require('./lpc_subclasses.js');
 
-const AURAS = ['crown', 'flares', 'crescent'];
-// leathery red wings read as dragon wings at this size; the lizard wings only recolour to skin tones
-const WINGS = { DRACONIC: ['wings_bat', 'red'], LIGHT: ['wings_feathered', 'white'], DARK: ['wings_bat', 'raven'], DEATH: ['wings_bat', 'raven'] };
-const RED_BLADE = /scarlet|crimson|blood|hemo/i;
+const DESIGN = require('./lpc_designs.js');
+const W = require('./lpc_weapons.js');
+// darker shade of the outfit colour for trousers, so each look reads as one outfit
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 
 const out = {};
 for (const [cls, tree] of Object.entries(D.MOVE_TREES)) {
   for (const [specialEl, [subName, specs]] of Object.entries(tree)) {
     const key = D.SUBCLASS_SPRITES[cls] && D.SUBCLASS_SPRITES[cls][specialEl];
-    const base = key && SUBS['SUB_' + key.replace(/^sc_/, '')];
+    const id = key && key.replace(/^sc_/, ''), base = id && SUBS['SUB_' + id];
     if (!base) continue;
-    specs.forEach(([ultEl, specName], i) => {
+    specs.forEach(([ultEl, specName]) => {
+      const d = DESIGN[id] && DESIGN[id].spec[ultEl];
+      if (!d) throw new Error(`no LPC design for speciality ${specName} (${id} ${ultEl})`);
       const color = (D.ELEMENTS[ultEl] || {}).color || '#ffffff';
-      // swap the accent pieces to the Ultimate's colour; keep everything else from the subclass look
-      const outfit = base.outfit.filter(([ref]) => !/^cape_|^belt_sash/.test(ref)).map(o => o.slice());
+      // outfit: the design's colour on clothes/armour and hoods/hats, darker trousers, Ultimate colour on cape + sash
+      const outfit = base.outfit.filter(([ref]) => !/^cape_|^belt_sash/.test(ref)).map(([ref, c]) => {
+        if (d.top && /^torso_/.test(ref)) return [ref, d.top];
+        if (d.top && /^legs_/.test(ref)) return [ref, shade(d.top, 0.6)];
+        if (d.top && /^hat_(hood|headband|magic|cap)/.test(ref)) return [ref, d.top];
+        return [ref, c];
+      });
       outfit.push(['cape_solid', color], ['belt_sash', color]);
-      if (WINGS[ultEl]) outfit.push([WINGS[ultEl][0], WINGS[ultEl][1], { optional: true }]);
-      const blade = RED_BLADE.test(specName) ? { hex: '#d0102a', amount: 0.85 } : { hex: color, amount: 0.45 };
-      const weapons = base.weapons.map(w => ({ ...w, id: ultEl.toLowerCase(), label: `${specName} (${subName})`, layers: w.layers.map((l, j) => [l[0], l[1], j === 0 ? { tint: blade } : {}]) }));
-      out[`SPEC_${key.replace(/^sc_/, '')}_${ultEl}`] = Object.assign({}, base, { outfit, weapons, aura: { shape: AURAS[i % 3], color }, name: specName, sub: subName, ult: ultEl });
+      for (const e of d.extras) outfit.push([e[0], e[1], { optional: /^wings_/.test(e[0]) }]);
+      const wpn = W.layers(d.w, color);
+      const layers = wpn.layers.map((l, j) => [l[0], l[1], j === 0 && d.tint ? { tint: d.tint } : {}]);
+      out[`SPEC_${id}_${ultEl}`] = Object.assign({}, base, {
+        outfit, move: d.mv, attack: d.m, name: specName, sub: subName, ult: ultEl,
+        aura: d.aura && d.aura !== 'none' ? { shape: d.aura, color } : null,
+        weapons: [{ id: ultEl.toLowerCase(), label: `${specName} (${subName})`, layers, attack: d.m, cast: wpn.caster ? d.m : 'spellcast' }]
+      });
     });
   }
 }
