@@ -594,7 +594,9 @@
     const spriteGroup = k => k === 'cu_draft' ? 'Classes' : k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon', mon: 'Monsters' })[k.split('_')[0]] || 'Other';
     const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || (window.AVCustom && window.AVCustom.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
-    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite'], ['style', 'Style']];
+    // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,
+    // or the custom sprite from the builder). The Party menu can still switch it later.
+    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
     // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
     const FIGHT_STYLES = {
       mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],

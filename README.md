@@ -99,6 +99,7 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
   - **Legs:** legs and feet, with colours.
   - **Weapon:** 13 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash).
 - **Preview and Randomize:** a live preview plays Idle, Walk, Attack, Cast and Hurt. 🎲 Randomize rolls a whole look.
+- **No sprite step in the creator:** the look choice settles it. The class sprite follows the class you pick; a designed sprite stays your sprite.
 - **Party menu → Sprite:** pick how a fighter appears.
   - **Auto** keeps the creator's pick, upgrading with subclass and speciality.
   - **Class**, **Subclass** and **Speciality** pick those looks.
