@@ -159,7 +159,8 @@
             <div class="xs-title">Options</div>
             <button class="xs-row xsound" type="button" role="menuitem"></button>
             <button class="xs-row xs-view" type="button" role="menuitem"></button>
-            <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes</small></span></button>
+            <button class="xs-row xs-gfx" type="button" role="menuitem"></button>
+            <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes, graphics</small></span></button>
             <button class="xs-row xs-quit" type="button" role="menuitem"><i>⏏</i><span>Quit to title<small>Your progress is saved</small></span></button>
           </div>
           <div class="xfade"></div>
@@ -250,6 +251,7 @@
       setBtn.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog) this.toggleOptions(); });
       this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
       pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
+      pop.querySelector('.xs-gfx').addEventListener('click', () => this.cycleGraphics());
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xladder').addEventListener('click', () => {
@@ -265,6 +267,9 @@
         v.hidden = !can;
         const names = { '2d': '2D map', centered: '3D', first: '1st Person' };
         if (can) v.innerHTML = `<i>👁</i><span>View: ${names[this.viewMode] || '3D'}<small>Tap for ${names[this.nextViewMode()]} · V</small></span>`;
+        const gfx = this.$('.xs-gfx'), G = root.AVData && root.AVData.GRAPHICS;
+        gfx.hidden = !(can && G && this.o.setGraphics);
+        if (!gfx.hidden) { const p = G.presets[this.graphicsKey()]; gfx.innerHTML = `<i>✨</i><span>Graphics: ${p.label}<small>${p.blurb} · tap to change</small></span>`; }
       };
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
@@ -1058,6 +1063,14 @@
     sy(y) { return Math.round(y * DP - this.cam.y); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
+    graphicsKey() { const G = root.AVData.GRAPHICS, k = this.o.graphics && this.o.graphics(); return G.presets[k] ? k : G.order[0]; }
+    /** Step to the next 3D quality preset and re-size the 3D view to it. */
+    cycleGraphics() {
+      const order = root.AVData.GRAPHICS.order, next = order[(order.indexOf(this.graphicsKey()) + 1) % order.length];
+      this.o.setGraphics(next);
+      if (this.v3) this.v3.resize();
+      this.refreshOptions();
+    }
     nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: '2d' }[this.viewMode]; }
 
     flatCameraFrame() {

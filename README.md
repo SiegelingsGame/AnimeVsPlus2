@@ -31,6 +31,7 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Fountain:** a modelled basin with water and spray.
 - **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
 - **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on. First person adds a soft light near the camera to reveal nearby faces without losing the biome's mood.
+- **Graphics:** ⚙ Options → Graphics (or All settings) picks how sharp the 3D world is. **Sharp** (default) renders at 720px tall with a light focus blur. **Balanced** renders at 480px. **Retro** is the original chunky 330px look with strong tilt-shift blur, and it is the easiest on older phones.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
 - **Views:** use the view button or `V` to cycle through 2D, centered 3D and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, characters and upright scenery sprites turn toward the camera. Drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
 - **Hidden routes:** Explore in first person to reveal the survey hatch near the far Willowmere scouting waypoint. Inspect its latch to unlock the ladder and mark it on the overworld map.
@@ -305,7 +306,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **World HUD (one hand):**
     - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
     - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
-    - Options holds sound, view, all settings and **Quit to title**. Quitting always asks first; the game autosaves.
+    - Options holds sound, view, graphics quality, all settings and **Quit to title**. Quitting always asks first; the game autosaves.
   - **Menu screens:**
     - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
     - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).

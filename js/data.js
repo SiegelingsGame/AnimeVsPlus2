@@ -527,8 +527,22 @@
   for (const element of ['ELECTRIC', 'WIND', 'LIFE', 'POISON', 'ROT', 'SLEEP', 'TIME'])
     FX.elements[element].proj = `pf/${element.toLowerCase()}-proj`;
 
+  // 3D explore view quality presets (presentation tuning). renderHeight: internal render height in pixels before
+  // the nearest-neighbour upscale; dof: tilt-shift blur strength (0 = off, 1 = full HD-2D look).
+  // Godot: Viewport scaling_3d_scale + the DOF strength on the WorldEnvironment/CameraAttributes.
+  const GRAPHICS = {
+    order: ['sharp', 'balanced', 'retro'],
+    presets: {
+      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, dof: 0.35 },
+      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, dof: 0.7 },
+      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, dof: 1 },
+    },
+    portraitFocus: 0.24, // half-height of the in-focus band on tall screens (screen fraction)
+    landscapeFocus: 0.16,
+  };
+
   const NAMES = {
-    AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
+    GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
