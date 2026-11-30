@@ -131,17 +131,18 @@
           <div class="xmarkers" aria-hidden="true"></div>
           <div class="xreticle" aria-hidden="true" hidden></div>
           <div class="xencounter-status" role="status"></div>
-          <div class="xhud-top"><div class="xloc"></div><div class="xtop"><span class="xgold"></span></div></div>
+          <div class="xhud-top"><div class="xloc" role="button" tabindex="0" aria-label="About this place"></div><div class="xtop"><span class="xgold" role="button" tabindex="0" aria-label="Wallet"></span></div></div>
           <div class="xmap">
             <div class="xmap-controls" hidden role="group" aria-label="Map scale">
               <button type="button" data-map-mode="world">World</button><button type="button" data-map-mode="region">Region</button><button type="button" data-map-mode="local">Local</button>
               <button type="button" class="xmap-close" aria-label="Close map">×</button>
             </div>
             <div class="xmap-caption" hidden></div>
-            <div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div>
+            <div class="xmap-stage"><div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div>
             <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>◇ Side quest</span></div>
           </div>
-          <div class="xparty"></div>
+          <div class="xparty" role="button" tabindex="0" aria-label="Party details"></div>
+          <div class="xsheet" hidden><div class="xsheet-card" role="dialog" aria-modal="true" aria-labelledby="xsheet-title"><header class="xsheet-head"><div><small class="xsheet-sub"></small><h2 id="xsheet-title" class="xsheet-title"></h2></div><button type="button" class="xsheet-close" aria-label="Close">×</button></header><div class="xsheet-body"></div><div class="xsheet-actions"></div></div></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Click to walk · Map: World / Region / Local</div>
           <div class="xbanner"></div>
           <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
@@ -205,6 +206,7 @@
         if (this.o.demo) return; // attract mode: no player input
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
         if (e.target === this.$('.xmini') && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.toggleMap(); return; }
+        if (!this.$('.xsheet').hidden) { if (e.key === 'Escape') { e.preventDefault(); this.closeSheet(); } return; }
         if (this.mapExpanded && e.key === 'Escape') { e.preventDefault(); this.toggleMap(false); return; }
         if (this.mapExpanded && ['1', '2', '3'].includes(e.key)) { e.preventDefault(); this.setMapMode(['world', 'region', 'local'][+e.key - 1]); return; }
         if (e.target?.closest?.('.xmap') && e.key === 'Tab') return;
@@ -307,10 +309,115 @@
       this.$('.xmini').addEventListener('click', () => this.toggleMap());
       this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
       for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
+      // Tap the map's location badges to read their names.
+      this.$('.xmap-pois').addEventListener('click', e => {
+        const poi = e.target.closest('.xmap-poi'); if (!poi || !this.mapExpanded) return;
+        e.stopPropagation(); this.$('.xmap-caption').textContent = `📍 ${poi.title}`;
+      });
+      // HUD panels: tap the location plate, party chips or wallet for details.
+      // Godot: each HUD Control's gui_input opens a PopupPanel scene.
+      const openOn = (sel, kind) => {
+        const el = this.$(sel);
+        el.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog && !this.paused) this.openSheet(kind); });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!this.dialog) this.openSheet(kind); } });
+      };
+      openOn('.xloc', 'place'); openOn('.xparty', 'party'); openOn('.xgold', 'wallet');
+      this.$('.xsheet').addEventListener('click', e => { if (e.target === e.currentTarget) this.closeSheet(); });
+      this.$('.xsheet-close').addEventListener('click', () => this.closeSheet());
+      this.$('.xsheet-actions').addEventListener('click', e => {
+        const b = e.target.closest('[data-sheet-act]'); if (!b) return;
+        const act = b.dataset.sheetAct, kind = this.sheetKind;
+        this.closeSheet();
+        if (act === 'map') this.toggleMap(true);
+        else this.o.onSheetAction?.(kind, act);
+      });
+    }
+
+    /** Open a HUD detail panel: 'place' (built here from map data), 'party' or 'wallet' (built by the game). */
+    openSheet(kind) {
+      if (this.o.demo) return;
+      if (this.mapExpanded) this.toggleMap(false);
+      this.toggleOptions?.(false);
+      const content = kind === 'place' ? this.placeSheet() : this.o.hudSheet?.(kind);
+      if (!content) return;
+      this.sheetKind = kind;
+      this.$('.xsheet-sub').textContent = content.sub || '';
+      this.$('.xsheet-title').textContent = content.title || '';
+      this.$('.xsheet-body').innerHTML = content.html || '';
+      this.$('.xsheet-actions').innerHTML = (content.actions || []).map(a => `<button type="button" class="btn${a.primary ? ' primary' : ''}" data-sheet-act="${a.id}">${a.label}</button>`).join('');
+      const sheet = this.$('.xsheet'); sheet.hidden = false; sheet.dataset.kind = kind;
+      if (!this.paused) { this.pause(true); this.overlayPaused = true; }
+      this.$('.xsheet-close').focus({ preventScroll: true });
+    }
+    closeSheet() {
+      const sheet = this.$('.xsheet'); if (sheet.hidden) return;
+      sheet.hidden = true; this.sheetKind = null;
+      if (this.overlayPaused) { this.overlayPaused = false; this.pause(false); }
+    }
+    /** Place panel content: what this town / area / building holds, from world data. */
+    placeSheet() {
+      const m = this.map, D = root.AVData, R = D.REGIONS[this.region] || D.REGIONS[0];
+      const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const icon = (key, size = 28) => `<span class="pxi" style="${root.AVRender?.spriteCss ? root.AVRender.spriteCss(key, size) : ''}"></span>`;
+      const row = (key, name, blurb, tag = '') => `<div class="xs-place">${icon(key)}<div><b>${esc(name)}</b>${tag ? ` <span class="xs-tag">${esc(tag)}</span>` : ''}<small>${esc(blurb)}</small></div></div>`;
+      const compass = (dx, dy) => { const a = Math.atan2(dy, dx), dirs = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']; return dirs[(Math.round(a / (Math.PI / 4)) + 8) % 8]; };
+      const people = this.npcs.filter(n => n.name && !/^npc_(chicken|sheep|dog|cat|cow|pig|horse|duck)/.test(n.key || ''));
+      const peopleHtml = list => list.length ? `<h3>People</h3><div class="xs-people">${list.map(n => {
+        const quest = n.quest != null && this.o.questNpcMark?.(n);
+        return `<span class="xs-person${quest ? ' quest' : ''}">${icon(n.key, 20)}${esc(n.name)}${quest ? ' <b>!</b>' : ''}</span>`;
+      }).join('')}</div>` : '';
+      const extra = this.o.placeExtra?.(m, this.region) || '';
+      if (m.kind === 'town') {
+        const shops = m.buildings.filter(b => b.type !== 'house'), homes = m.buildings.filter(b => b.type === 'house').length;
+        return {
+          sub: `Town · safe · ${R.name}`, title: m.name,
+          html: `<p class="xs-lead">No wild battles inside the walls. Enter a building through its door.</p>${extra}
+            <h3>Places</h3>${shops.map(b => row(W.placeInfo(b).icon, b.name, W.placeInfo(b).blurb)).join('')}
+            ${homes ? row('lm_house', `Houses ×${homes}`, W.PLACE_INFO.house.blurb) : ''}
+            ${row('t_signpost', m.exitNorth ? 'North gate' : 'Town gate', `Leads out to ${R.name}. Wild fighters roam outside (Lv ${R.minLevel}+).`)}
+            ${peopleHtml(people)}`,
+          actions: [{ id: 'map', label: '🗺 Town map', primary: true }],
+        };
+      }
+      if (m.kind === 'interior') {
+        const keeper = this.npcs.find(n => n.shop !== undefined && n.home) || this.npcs[0];
+        const type = (m.id.split(':')[2] || '').replace(/\d+$/, '');
+        const info = W.PLACE_INFO[m.name.split(' · ').pop()] || W.PLACE_INFO[type] || { icon: 'lm_house', blurb: '' };
+        return {
+          sub: 'Indoors', title: m.name,
+          html: `${row(info.icon, m.name.split(' · ').pop(), info.blurb)}${keeper ? `<p class="xs-lead">Talk to ${esc(keeper.name)} at the counter${keeper.shop ? ' to shop' : ''}. Walk out the door to leave.</p>` : ''}${extra}${peopleHtml(people)}`,
+          actions: [],
+        };
+      }
+      if (m.kind === 'cave') {
+        const lv = Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0);
+        return {
+          sub: `Underground · Lv ${lv}+`, title: m.name,
+          html: `<p class="xs-lead">Caves are dark and dangerous. Wild fighters here start at Lv ${lv}. A pickaxe lets you mine ore and crystals for gems.</p>${extra}${peopleHtml(people)}`,
+          actions: [{ id: 'map', label: '🗺 Map', primary: true }],
+        };
+      }
+      // overworld area
+      const frontier = W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)];
+      const near = (m.buildings || []).filter(b => !b.noDoor || b.type === 'ruin')
+        .map(b => { const x = b.door?.x ?? b.x, y = b.door?.y ?? b.y; return { b, dx: x - this.p.x, dy: y - this.p.y, d: Math.hypot(x - this.p.x, y - this.p.y) }; })
+        .filter(o => o.d < 45).sort((a, b) => a.d - b.d).slice(0, 6);
+      const towns = (m.pois || []).map((p, ri) => ({ ri, dx: p.town[0] - this.p.x, dy: p.town[1] - this.p.y, d: Math.hypot(p.town[0] - this.p.x, p.town[1] - this.p.y) })).sort((a, b) => a.d - b.d)[0];
+      return {
+        sub: `${R.emoji} ${R.name} · ${frontier?.name || R.name}`, title: this.areaName || R.name,
+        html: `<p class="xs-lead">Wild fighters here are Lv ${frontier?.minLevel || R.minLevel}+. Tall grass hides more of them.</p>${extra}
+          ${towns ? `<h3>Nearest town</h3>${row('lm_castle', W.TOWNS[towns.ri]?.name || 'Town', `${Math.round(towns.d)} tiles ${compass(towns.dx, towns.dy)} · safe, with an inn and shops`)}` : ''}
+          ${near.length ? `<h3>Nearby</h3>${near.map(o => row(W.placeInfo(o.b).icon, o.b.name || 'Building', `${W.placeInfo(o.b).blurb} · ${Math.round(o.d)} tiles ${compass(o.dx, o.dy)}`)).join('')}` : ''}`,
+        actions: [{ id: 'map', label: '🗺 Area map', primary: true }],
+      };
     }
 
     toggleMap(open = !this.mapExpanded) {
+      if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
+      // Full-screen map: hold the player still while it covers the view.
+      if (open && !this.paused && !this.o.demo) { this.pause(true); this.mapPaused = true; }
+      else if (!open && this.mapPaused) { this.mapPaused = false; this.pause(false); }
       this.$('.xmap').classList.toggle('is-open', open);
       this.$('.xmini').classList.toggle('big', open);
       this.$('.xmini').setAttribute('aria-expanded', String(open));
@@ -532,6 +639,7 @@
       const pixelScale = mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
       c.style.aspectRatio = `${view.w} / ${view.h}`;
+      this.$('.xmap-image').style.setProperty('--map-ar', String(view.w / view.h));
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(this.mapBase(m), view.x, view.y, view.w, view.h, 0, 0, c.width, c.height);
@@ -571,16 +679,19 @@
           badge.style.top = `${(y - view.y + .5) / view.h * 100}%`;
           badge.title = title; badge.setAttribute('aria-label', title);
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
-          badge.appendChild(art); layer.appendChild(badge);
+          badge.appendChild(art);
+          // Full-screen map: name the places so you can tell what is what.
+          if (this.mapExpanded && (mode === 'local' || kind === 'town')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          layer.appendChild(badge);
         };
         const buildingIcon = b => {
           if (b.noDoor && b.type !== 'ruin') return;
           const kind = b.type === 'ruin' ? 'ruin' : b.type === 'inn' ? 'inn' : b.type === 'house' || b.type === 'owhouse' ? 'house' : b.type === 'tower' ? 'tower' : 'shop';
-          const sprite = kind === 'ruin' ? 'o_pillar' : kind === 'inn' ? 'sign_inn' : kind === 'house' ? 'lm_house' : kind === 'tower' ? 'lm_castle' : b.type === 'guild' ? 'sign_guild' : 'sign_item';
+          const own = W.placeInfo(b).icon, sprite = META.frames[own] ? own : kind === 'ruin' ? 'o_pillar' : kind === 'house' ? 'lm_house' : 'sign_item';
           addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
         };
         if (mode === 'world') {
-          for (const p of m.pois || []) addPoi(p.town[0], p.town[1], 'town', 'lm_castle', 'Town');
+          m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
           const seen = new Set();
           for (const b of m.buildings || []) {
@@ -591,7 +702,7 @@
             seen.add(sector); buildingIcon(b);
           }
         } else if (mode === 'region') {
-          for (const p of m.pois || []) addPoi(p.town[0], p.town[1], 'town', 'lm_castle', 'Town');
+          m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
           for (const b of m.buildings || []) if (b.type !== 'tower') buildingIcon(b);
         } else {
