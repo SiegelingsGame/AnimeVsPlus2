@@ -30,6 +30,7 @@ retires something the port has to handle.
 | `localStorage` saves (versioned JSON, `migrate()`) | Persistence | `user://save.json` with the same schema and the same migrations | Easy |
 | Earned affinities (`ch.affinity` in the save, v8; `AFFINITY` in `js/data.js`; `recordAffinity` / `trainAffinity` / `chooseAffinity` in `js/engine.js`) | Weakness from crits, then Dojo fixes, then immunity, then Repel/Absorb | Same save fields and pure functions in `BattleEngine.gd`. Port `tools/test_affinity.js` as parity checks | Easy |
 | `localStorage` player profile (`animevs_profile_v1`: enhancer mastery per class) | Progress that outlives a save file | `user://profile.json` with the same shape; `recordEnhancerUses` ports with the engine | Easy |
+| `tools/build_lpc_kit.js` + `tools/lpc_kit.js` → `assets/lpc/kit/`, `js/lpc_kit_data.js`; `js/lpc_custom.js` | Custom sprite kit: per-layer LPC sheets in the game's clip layout plus palette ramps; the browser stacks and recolours them into a sheet per fighter (`c.look` plain data) | Stack the same layer sheets into an AnimatedSprite2D (or bake one SpriteFrames per save) and recolour with a palette-swap shader using the same ramps | Medium |
 | `tools/simulate.js` and the sim scripts | AI-vs-AI balance checks | Reference results for the Godot engine's parity tests (headless Godot) | Keep |
 | `aiChoose` / `enhancerPlan` / `estimateHit` in `js/engine.js`, `AI` in `js/data.js`, `tools/test_ai.js` | Rule-based battle AI. Pure: reads state, returns `{action, target, why}`; uses the seeded RNG only for target tie-breaks | `BattleAI.gd` next to `BattleEngine.gd`, with `AI` loaded as JSON. Port `tools/test_ai.js` cases so both versions pick the same `why` for each state | Medium |
 
@@ -51,6 +52,7 @@ retires something the port has to handle.
 
 ## Web-only work the port will have to redo
 Add an entry whenever a change adds presentation work with no direct Godot equivalent.
+- Sprite builder screen (`spriteBuilder()` in `game.js`) and runtime compositing in `js/lpc_custom.js` (canvas stacking + CPU palette swap, blob URL). Godot: a builder scene with an AnimatedSprite2D preview, and a palette-swap shader instead of CPU recolour.
 - The sheet player in `battle3d.js` (`fxSheet`/`updateSheet`: frame stepping, impact-frame alignment, aiming projectiles on screen, status overlays). Godot: `AnimatedSprite3D` + a small script for alignment and aiming. The 2D fallback (`render.js`) still uses the old 16 px effect sprites.
 - Battle cutscenes: `js/cutscene_data.js` (pure spec builders) and `js/cutscene.js` (overlay player). Godot: bake the specs to frames with the PixelForge CLI, or port `pixelforge/core.js`, and play them on a `CanvasLayer` with a skip input. The game's await-then-act flow maps to awaiting a `finished` signal.
 - Protection auras in `js/defense_fx.js` (barrier mesh sphere over a fresnel bubble, mesh shield badge, orbiting parry blades, siphon motes and sigil): small ShaderMaterials with fresnel and ordered-dither maths plus CPU-animated points. Godot: `MeshInstance3D` + `ShaderMaterial` with the same formulas (dither on `FRAGCOORD`), and `GPUParticles3D` for the motes.

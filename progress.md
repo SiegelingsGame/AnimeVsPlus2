@@ -312,4 +312,10 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - There are 30 PixelForge signature effects (`pf/sub-*`, mapped in `FX.subclasses`). The 3D battle layers them on Special and Ultimate hits.
   - Attack and hurt clips play once from the start of the move (`AVSpriteAnim.frame(..., once)`). `SUBCLASS_SPRITES` points at the new keys, and save v9 moves old stand-in sprites over.
   - Verified: `tools/test_subclass_sprites.js` (690 checks), the `build_pfx` coverage check, the AI, affinity, move-tree and sim tests, and a Playwright battle and town at 390×844 with no page errors.
+- Custom sprites:
+  - "Create your VS fighter" opens a look choice: class sprite (the creator as before) or the sprite builder.
+  - Builder tabs: Body, Head, Hair, Outfit, Legs, Weapon. It has colour swatches for skin, eyes, hair and every garment, a live animated preview, and Randomize.
+  - The LPC part kit (`tools/lpc_kit.js` → `tools/build_lpc_kit.js` → `assets/lpc/kit`, 1.1 MB, licence-gated like `build_lpc.js`) is composed and recoloured in the browser by `js/lpc_custom.js` into a normal LPC sheet `cu_<id>`. The weapon sets the attack motion and is recorded for attack styles.
+  - Party → Sprite switches each fighter between Auto, Class, Subclass, Speciality and Custom, and the hero can edit their sprite.
+  - Verified: `tools/test_lpc_kit.js` (1,249 checks) and the other test suites pass. A Playwright run of the builder → studio → world → party → battle at 390×844 had no page errors.
 
