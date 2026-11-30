@@ -3,7 +3,7 @@
  * buildings with pitched roofs and glowing windows, chunky 3D trees, lamp posts that are real point lights, a
  * fountain, and pixel-art characters/props as upright cut-outs that cast real shadows. A golden-hour sun casts
  * long shadows; a post pass adds tilt-shift depth of field, glow, warm grading and a vignette. The scene renders
- * at ~330px tall and scales up with nearest-neighbour for crisp pixels.
+ * at the Graphics preset's height (AVData.GRAPHICS: 720 / 480 / 330px) and scales up with nearest-neighbour for crisp pixels.
  * Game logic (movement, collision, NPCs, doors, shops) stays in Explorer — this only replaces its drawing.
  */
 (function (root) {
@@ -154,20 +154,22 @@
 
   // ------------------------------------------------------------------ post (tilt-shift DOF + glow + grade + vignette)
   const POST_FS = `
-    uniform sampler2D tDiffuse; uniform vec2 res; uniform vec3 grade; uniform float night; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform vec2 res; uniform vec3 grade; uniform float night; uniform float dof; uniform float focus; varying vec2 vUv;
     void main() {
       vec3 sharp = texture2D(tDiffuse, vUv).rgb;
-      float d = abs(vUv.y - 0.46);
-      float amt = smoothstep(0.16, 0.5, d) * 3.2;
-      vec3 acc = sharp; float n = 1.0;
-      for (int i = 0; i < 10; i++) { float a = float(i) * 0.628318; vec2 o = vec2(cos(a), sin(a)) / res;
-        acc += texture2D(tDiffuse, vUv + o * amt).rgb; acc += texture2D(tDiffuse, vUv + o * amt * 0.5).rgb;
-        acc += texture2D(tDiffuse, vUv + o * 3.5).rgb * 0.0001; n += 2.0; }
-      vec3 blur = acc / n;
-      vec3 c = mix(sharp, blur, clamp(amt / 2.2, 0.0, 1.0));
+      // tilt-shift: blur radius is kept the same share of the screen at any render height (res.y / 330)
+      float t = smoothstep(focus, focus + 0.34, abs(vUv.y - 0.46)) * dof;
+      float amt = t * 3.2 * res.y / 330.0;
+      vec3 c = sharp;
+      if (t > 0.001) {
+        vec3 acc = sharp; float n = 1.0;
+        for (int i = 0; i < 10; i++) { float a = float(i) * 0.628318; vec2 o = vec2(cos(a), sin(a)) / res;
+          acc += texture2D(tDiffuse, vUv + o * amt).rgb; acc += texture2D(tDiffuse, vUv + o * amt * 0.5).rgb; n += 2.0; }
+        c = mix(sharp, acc / n, clamp(t * 1.45, 0.0, 1.0));
+      }
       // glow from bright lamps/windows
       vec3 g2 = vec3(0.0);
-      for (int i = 0; i < 8; i++) { float a = float(i) * 0.785398; g2 += max(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * 4.0 / res).rgb - 0.82, 0.0); }
+      for (int i = 0; i < 8; i++) { float a = float(i) * 0.785398; g2 += max(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * 4.0 * res.y / 330.0 / res).rgb - 0.82, 0.0); }
       c += g2 * (0.1 + night * 0.3);
       c *= grade;
       c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.98);
@@ -190,7 +192,7 @@
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-      this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
+      this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 }, dof: { value: 1 }, focus: { value: 0.16 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
       this.postScene = new THREE.Scene(); this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       this.postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.post));
       this.camPos = null; this.mapId = null;
@@ -238,15 +240,25 @@
     resize() {
       const host = this.ex.canvas.parentNode; if (!host) return;
       const w = Math.max(50, host.clientWidth), h = Math.max(50, host.clientHeight);
-      const pr = clamp(330 / h, 0.25, 1);
+      // Render at the preset's height and upscale with nearest-neighbour (crisp pixels).
+      // Godot: Viewport scaling_3d_scale with nearest filtering.
+      const G = root.AVData && root.AVData.GRAPHICS, q = this.quality();
+      const pr = clamp(q.renderHeight / h, 0.25, 1);
       this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false);
       this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
       const bw = Math.round(w * pr), bh = Math.round(h * pr);
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
+      this.post.uniforms.dof.value = q.dof;
+      this.post.uniforms.focus.value = G ? (w / h < 0.8 ? G.portraitFocus : G.landscapeFocus) : 0.16;
       this.camera.aspect = w / h;
       // narrow (portrait) screens: wider lens so the street still reads
       this.camera.fov = this.viewFov(this.ex.viewMode);
       this.camera.updateProjectionMatrix();
+    }
+    /** Active graphics preset from the player's setting (falls back to the original 330px HD-2D look). */
+    quality() {
+      const G = root.AVData && root.AVData.GRAPHICS, key = (this.ex.o.graphics && this.ex.o.graphics()) || 'sharp';
+      return (G && (G.presets[key] || G.presets.sharp)) || { renderHeight: 330, dof: 1 };
     }
     hide() { this.active = false; this.canvas.style.display = 'none'; }
     setMap(m) {

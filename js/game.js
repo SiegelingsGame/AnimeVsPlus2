@@ -164,11 +164,11 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
-    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true }; }
+    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp' }; }
   }
   function saveDefaults(value) { try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
 
@@ -324,7 +324,7 @@
         <div class="fighter-start-grid">
           <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a sprite, class, enhancer, attack element and universe trait.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art">${pxIcon('pk_Abra', 112)}</span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
-          <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue and camera options.</small></span><span class="path-arrow">↗</span></button>
+          <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
         </div>
         <p class="fighter-start-note">After choosing a fighter, play the tutorial or enter the world.</p>
         <label class="fighter-start-note" for="start-biome">Starting biome <select id="start-biome" class="name-input"><option value="classic" ${startBiome === 'classic' ? 'selected' : ''}>Willowmere (Classic)</option><option value="meadow" ${startBiome === 'meadow' ? 'selected' : ''}>Wildwood March (Meadow)</option><option value="coast" ${startBiome === 'coast' ? 'selected' : ''}>Azure Littoral (Coast)</option><option value="highlands" ${startBiome === 'highlands' ? 'selected' : ''}>Cinder Crown (Highlands)</option><option value="volcanic" ${startBiome === 'volcanic' ? 'selected' : ''}>Cinder Crown (Volcanic)</option><option value="crypt" ${startBiome === 'crypt' ? 'selected' : ''}>Gravewind Reach (Crypt)</option></select></label>
@@ -350,6 +350,7 @@
           <section class="panel setting-card"><h2>Sound</h2><p>Music and effects can be adjusted independently.</p><div class="seg">${choices('sound', [['all', 'Music + sound'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}</div></section>
           <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
+          <section class="panel setting-card"><h2>Graphics</h2><p>3D world detail. Sharp renders more pixels with a light focus blur; Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
@@ -1561,6 +1562,8 @@
       state: S.world, quiet,
       dialogueBeeps: () => S.settings.dialogueBeeps,
       dialogueCamera: () => S.settings.dialogueCamera,
+      graphics: () => S.settings.graphics,
+      setGraphics: g => { S.settings.graphics = g; save(); },
       onDialogue: name => {
         if (lesson?.phase === 'talk' && name !== tutorialGuide) {
           lesson.phase = 'done'; tutorialTip(`Tutorial complete · Explore ${tutorialPlace} and follow the roads to your next battle.`);
