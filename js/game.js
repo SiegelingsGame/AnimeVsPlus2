@@ -1595,6 +1595,45 @@
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
       },
+      // HUD detail panels (tap party chips / wallet / location plate). Godot: PopupPanel scenes fed by the same data.
+      hudSheet: kind => {
+        if (kind === 'party') {
+          const party = partyChars(), bench = S.roster.length - party.length;
+          return {
+            sub: `Party · ${party.length} active${bench ? ` · ${bench} in reserve` : ''}`, title: 'Your Party',
+            html: party.map(c => {
+              const st = E.charStats(c), hp = hpOf(c), need = E.xpToNext(c.level), xpPct = c.level >= 50 ? 100 : Math.min(100, 100 * c.xp / need);
+              return `<div class="xs-member${hp <= 0 ? ' ko' : ''}">${pxIcon(spriteForChar(c), 44)}<div class="xs-member-body">
+                <div><b>${esc(c.name)}</b>${c.isHero ? ' <span class="xs-tag">⭐ You</span>' : ''} <span class="xs-tag">Lv ${c.level}</span></div>
+                <div class="xs-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
+                <div class="xs-bar-row"><span>HP</span><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><em>${fmt(hp)} / ${fmt(st.maxHp)}</em></div>
+                <div class="xs-bar-row"><span>XP</span><div class="xpbar"><i style="width:${xpPct}%"></i></div><em>${c.level >= 50 ? 'MAX' : `${fmt(c.xp)} / ${fmt(need)}`}</em></div>
+                <div class="xs-stats"><span>ATK <b>${st.atk}</b></span><span>DEF <b>${st.def}</b></span><span>SPD <b>${st.spd}</b></span></div>
+                ${hp <= 0 ? '<small class="xs-warn">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</small>' : ''}
+              </div></div>`;
+            }).join(''),
+            actions: [{ id: 'party', label: '👥 Manage party', primary: true }, { id: 'bag', label: '🎒 Bag' }],
+          };
+        }
+        if (kind === 'wallet') {
+          const items = Object.keys(ITEMS).filter(id => S.items[id]);
+          return {
+            sub: 'Wallet', title: 'Currency',
+            html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
+              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won in the Abyss Tower. Spent at the secret Wizard and Black Market.</small></div></div>
+              ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
+              <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
+            actions: [{ id: 'bag', label: '🎒 Open bag', primary: true }],
+          };
+        }
+        return null;
+      },
+      placeExtra: (m, ri) => {
+        const r = D.REGIONS[ri]; if (!r || m.kind === 'interior') return '';
+        const done = cleared(r.id), next = r.stages[done];
+        return `<div class="xs-progress"><b>${r.emoji} ${esc(r.name)}</b><span>${done} / ${r.stages.length} battles cleared</span><div class="xpbar"><i style="width:${100 * done / r.stages.length}%"></i></div>${next ? `<small>Next: ${esc(next.name)}</small>` : '<small>Region cleared ✓</small>'}</div>`;
+      },
+      onSheetAction: (kind, act) => { S.inDojo = false; hub(act === 'bag' ? 'bag' : 'party'); },
       onEncounter: (ri, biome, boost) => {
         if (!conscious().length) { ex.pause(false); ex.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']); return; }
         const spec = { type: 'explore', ri, biome, boost };

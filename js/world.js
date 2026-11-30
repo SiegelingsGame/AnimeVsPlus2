@@ -1183,6 +1183,24 @@
   // ==========================================================================
   //  Interiors
   // ==========================================================================
+  // What each place is for: shown when the player taps the location plate (HUD place panel).
+  // Keyed by building type, then by overworld shop name. icon = sprite atlas key.
+  const PLACE_INFO = {
+    inn: { icon: 'sign_inn', blurb: 'Rest to fully heal and revive your party.' },
+    item: { icon: 'sign_item', blurb: 'Herbs, Hi-Potions, Spirit Orbs and Elixirs.' },
+    arcana: { icon: 'ui_scroll', blurb: 'New moves to learn: basics, specials, ultimates and enhancers.' },
+    dojo: { icon: 'fx_SWORD', blurb: 'Named arms for your fighters and affinity training.' },
+    guild: { icon: 'sign_guild', blurb: 'Manage your party, climb the Abyss Tower and open the Crown Rifts.' },
+    house: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
+    owhouse: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
+    ruin: { icon: 'o_pillar', blurb: 'Old ruins. Search them for loot.' },
+    tower: { icon: 'lm_castle', blurb: 'A watchtower on the road.' },
+    shop: { icon: 'sign_item', blurb: 'Supplies for the road.' },
+    'General Store': { icon: 'sign_item', blurb: 'Power, Guard and Life Seeds, herbs and tents.' },
+    Outfitter: { icon: 'tool_pickaxe', blurb: 'Tools: pickaxe for gems, fishing rod and hammer.' },
+    Clinic: { icon: 'o_heart', blurb: 'Full treatment for the party, potions and Spirit Orbs.' },
+  };
+  const placeInfo = b => PLACE_INFO[b.name] || PLACE_INFO[b.type] || PLACE_INFO.shop;
   const intCache = {};
   const INTERIOR_DEF = {
     inn: { title: 'Inn', keeper: ['npc_innkeeper', 'Innkeeper'], shop: 'inn', floor: 'wood', furniture: [
@@ -1283,5 +1301,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { OW_DECO, K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { OW_DECO, K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

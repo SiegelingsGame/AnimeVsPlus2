@@ -306,7 +306,12 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **World HUD (one hand):**
     - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
     - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
-    - Options holds sound, view, graphics quality, all settings and **Quit to title**. Quitting always asks first; the game autosaves.
+    - Options holds sound, view, graphics quality, all settings and **Quit to title**.
+    - Tap the HUD for details:
+      - The **location plate** (top left) shows what the place holds: buildings and what each one sells, people, region progress and the nearest town.
+      - The **party chips** show each fighter's HP, XP and stats.
+      - The **wallet** shows gold, gems and supplies, plus what each currency is for.
+    - Tap the **minimap** to open a full-screen map. It labels towns and buildings by name; tap a badge to read its name. Quitting always asks first; the game autosaves.
   - **Menu screens:**
     - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
     - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).
