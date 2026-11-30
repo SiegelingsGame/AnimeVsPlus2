@@ -87,6 +87,28 @@ Card fighters keep the weaknesses and resistances from their card. Created fight
 
 Battle results report new weaknesses, upgrades and progress. The fighter card shows the current affinities. Prices and thresholds are in `AFFINITY` in `js/data.js`. The ladder is pure engine code (`recordAffinity`, `affinityCost`, `trainAffinity`, `chooseAffinity`), checked by `node tools/test_affinity.js`.
 
+## Custom sprites (sprite builder)
+
+"Create your VS fighter" now starts with a choice: **use the class sprite** (the creator as before) or **design your sprite**.
+
+- **Builder tabs:**
+  - **Body:** build and skin.
+  - **Head:** human or orc, eye colour, headwear and its colour.
+  - **Hair:** 14 styles plus bald, and hair colour.
+  - **Outfit:** top (shirt, leather or plate) and cape, with colours.
+  - **Legs:** legs and feet, with colours.
+  - **Weapon:** 13 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash).
+- **Preview and Randomize:** a live preview plays Idle, Walk, Attack, Cast and Hurt. 🎲 Randomize rolls a whole look.
+- **No sprite step in the creator:** the look choice settles it. The class sprite follows the class you pick; a designed sprite stays your sprite.
+- **Party menu → Sprite:** pick how a fighter appears.
+  - **Auto** keeps the creator's pick, upgrading with subclass and speciality.
+  - **Class**, **Subclass** and **Speciality** pick those looks.
+  - **Custom** is the built look. The hero can **🎨 Edit sprite** any time.
+- **How it works:**
+  - The parts are LPC layers exported once by `tools/build_lpc_kit.js` (spec: `tools/lpc_kit.js`) into `assets/lpc/kit/`.
+  - `js/lpc_custom.js` stacks and recolours them in the browser into a normal LPC sheet (`cu_<id>`), so battles, the world and portraits animate it like any class sprite.
+  - The look is saved as plain data on the fighter (`look`, `spriteMode`).
+
 ## Subclass sprites and signature attacks
 
 All 30 Lv 2 subclasses have their own animated fighter and a signature attack effect:

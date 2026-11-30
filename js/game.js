@@ -132,7 +132,27 @@
     return c.universe === 'Pokemon' && R.has(key) ? key : null;
   }
   // A Lv 4 speciality re-colours the subclass look (aura, wings, weapon tint) when its LPC set exists.
-  function spriteForChar(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
+  // Sprite display modes (c.spriteMode): 'class' | 'subclass' | 'speciality' | 'custom' (a built look, c.look);
+  // anything else keeps the sprite picked in the studio. Custom looks are composed in the browser (js/lpc_custom.js).
+  const customPending = new Set();
+  function ensureCustomSprite(c, force) {
+    if (!window.AVLpcCustom || !c.look || (!force && customPending.has(c.id))) return null;
+    customPending.add(c.id);
+    return window.AVLpcCustom.register(c.id, c.look, { cls: c.cls, label: c.name }).then(k => { VIEW?.updateHud?.(); return k; }).catch(e => { console.warn('custom sprite', e); return null; });
+  }
+  const subclassSprite = c => (c.subclass && D.SUBCLASS_SPRITES[c.cls]?.[c.subclass.element]) || null;
+  function spriteModes(c) {
+    return [['auto', 'Auto'], ['class', 'Class'], ...(c.subclass ? [['subclass', 'Subclass']] : []), ...(c.speciality ? [['speciality', 'Speciality']] : []), ...(c.look ? [['custom', 'Custom']] : [])];
+  }
+  function spriteForChar(c) {
+    const mode = c.spriteMode;
+    if (mode === 'custom' && c.look) { if (window.AVLpcCustom && window.AVLpcCustom.ready(c.id)) return 'cu_' + c.id; ensureCustomSprite(c); }
+    if (mode === 'class') return 'cls_' + c.cls;
+    if (mode === 'subclass' && subclassSprite(c)) return subclassSprite(c);
+    if (mode === 'speciality' && c.speciality) return (window.AVLpc && window.AVLpc.specialityKey(subclassSprite(c), c.speciality.element)) || subclassSprite(c) || 'cls_' + c.cls;
+    return spriteForCharAuto(c);
+  }
+  function spriteForCharAuto(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
   function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
   const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
   // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
@@ -326,7 +346,7 @@
     const focus = i => { sel = (i + items.length) % items.length; items.forEach((b, j) => b.classList.toggle('on', j === sel)); };
     focus(0);
     const run = m => {
-      if (m === 'cont') { S = migrate(existing); enterWorld(); }
+      if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); enterWorld(); }
       else if (m === 'new') {
         fighterStartScreen();
       } else if (m === 'rules') {
@@ -364,7 +384,7 @@
       </div>
     </main>`;
     on('#back', 'click', titleScreen);
-    on('#create-path', 'click', () => createScreen('custom'));
+    on('#create-path', 'click', lookChoiceScreen);
     on('#premade-path', 'click', () => createScreen('card'));
     on('#settings-path', 'click', () => settingsScreen(fighterStartScreen));
     on('#start-biome', 'change', b => localStorage.setItem('animevs_start_biome', b.value));
@@ -466,21 +486,117 @@
     return { destroy() { clearInterval(timer); ex.destroy(); }, pause() {} };
   }
 
-  function createScreen(mode = 'custom') {
+  // ---------------- Sprite builder (custom LPC look) ----------------
+  /** After "Create your VS fighter": keep the class look (the classic studio) or design a custom sprite first. */
+  function lookChoiceScreen() {
     muteChip(true);
     setView(null);
-    const st = { mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
+    $app.innerHTML = `<main class="setup-shell fighter-start">
+      <div class="fighter-start-inner">
+        <header class="fighter-start-head"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / CREATE YOUR VS FIGHTER</small><h1>Choose your look</h1><p>Wear your class's sprite, or build your own and pick a class after.</p></div></header>
+        <div class="fighter-start-grid">
+          <button class="fighter-path custom-path" id="look-class"><span class="path-number">01 / CLASS LOOK</span><span class="path-art">${pxIcon('cls_SWORDSMAN', 112)}</span><span class="path-copy"><strong>Use the class sprite</strong><small>Go straight to the creator. Your fighter wears its class, subclass and speciality looks as it grows.</small></span><span class="path-arrow">↗</span></button>
+          <button class="fighter-path premade-path" id="look-custom"><span class="path-number">02 / DESIGN</span><span class="path-art">${pxIcon('cls_MAGE', 112)}</span><span class="path-copy"><strong>Design your sprite</strong><small>Pick head, hair, body, legs and weapon, and colour everything, skin and eyes included. Your weapon sets your attack animation.</small></span><span class="path-arrow">↗</span></button>
+        </div>
+        <p class="fighter-start-note">You can switch between your custom sprite and your class looks later in the Party menu.</p>
+      </div>
+    </main>`;
+    on('#back', 'click', fighterStartScreen);
+    on('#look-class', 'click', () => createScreen('custom'));
+    on('#look-custom', 'click', () => spriteBuilder({ onBack: lookChoiceScreen, onDone: look => createScreen('custom', { look }) }));
+  }
+
+  /** The builder: tabs for each body area, colour swatches, and a live animated preview. */
+  function spriteBuilder({ look, onDone, onBack, title = 'Design your sprite', doneLabel = 'Continue →' }) {
+    const K = window.AVLpcKit, CU = window.AVLpcCustom;
+    if (!K || !CU) { toast('The sprite builder needs the LPC kit.'); return onBack(); }
+    muteChip(true);
+    setView(null);
+    const L = CU.normalize(look || K.defaults);
+    const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    const TABS = [['body', '🧍 Body'], ['head', '🙂 Head'], ['hair', '💇 Hair'], ['outfit', '👕 Outfit'], ['legs', '👖 Legs'], ['weapon', '⚔️ Weapon']];
+    const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
+    const chips = (part, label) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => `<button class="btn chip ${L[part] === o.id ? 'sel' : ''}" data-part="${part}" data-val="${o.id}">${esc(o.label)}${part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''}</button>`).join('')}</div></div>`;
+    const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
+    const partMat = part => (K.materials[part] || {})[L[part]] || null;
+    function tabHtml() {
+      switch (ui.tab) {
+        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}`;
+        case 'head': return chips('head', 'Head') + (L.head === 'human' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">Orc heads have their own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
+        case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
+        case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape') + swatches('cape', partMat('cape'), 'Cape colour');
+        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour') + chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
+        case 'weapon': return `<p class="muted small" style="margin-top:0">Your weapon decides your attack animation.</p>${chips('weapon', 'Weapon')}`;
+      }
+      return '';
+    }
+    $app.innerHTML = `<main class="setup-shell sprite-builder">
+      <header class="setup-header"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
+      <div class="sb-body">
+        <section class="sb-stage"><canvas id="sb-canvas" width="240" height="200" aria-label="Sprite preview"></canvas>
+          <div class="sb-anim">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="btn chip ${ui.anim === k ? 'sel' : ''}" data-anim="${k}">${l}</button>`).join('')}</div>
+          <div class="sb-busy" id="sb-busy" hidden>Building…</div></section>
+        <section class="sb-panel"><div class="subnav" id="sb-tabs">${TABS.map(([k, l]) => `<button class="btn chip ${ui.tab === k ? 'sel' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="sb-tab" class="sb-tab"></div></section>
+      </div>
+      <footer class="setup-footer"><button class="btn" id="sb-random">🎲 Randomize</button><span class="spacer"></span><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
+    </main>`;
+    const tabEl = document.getElementById('sb-tab'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    function renderTab() {
+      tabEl.innerHTML = tabHtml();
+      document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
+      on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
+      on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
+    }
+    let timer = null;
+    function rebuild() {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const id = ++ui.busy; document.getElementById('sb-busy').hidden = false;
+        const r = await CU.compose(L, { cls: 'FIGHTER' });
+        if (id === ui.busy) { ui.cur = r; ui.t0 = performance.now(); document.getElementById('sb-busy').hidden = true; }
+      }, 60);
+    }
+    // Godot: an AnimatedSprite2D playing the composed SpriteFrames.
+    function frameLoop() {
+      if (!document.getElementById('sb-canvas')) return;
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, 184, 46, 9, 0, 0, Math.PI * 2); g.fill();
+      if (ui.cur) {
+        const clip = ui.cur.record.clips[ui.anim], c = clip.right, S = 2.6, t = (performance.now() - ui.t0) / 1000;
+        const n = c.n, i = clip.loop ? Math.floor(t * clip.fps) % n : Math.min(n - 1, Math.floor((t % (n / clip.fps + 0.6)) * clip.fps));
+        g.drawImage(ui.cur.canvas, i * c.f, c.y, c.f, c.f, Math.round(cv.width / 2 - c.f * S / 2), Math.round(186 - c.feet * S), c.f * S, c.f * S);
+      }
+      requestAnimationFrame(frameLoop);
+    }
+    on('#sb-tabs [data-tab]', 'click', b => { ui.tab = b.dataset.tab; renderTab(); });
+    on('[data-anim]', 'click', b => { ui.anim = b.dataset.anim; ui.t0 = performance.now(); document.querySelectorAll('[data-anim]').forEach(x => x.classList.toggle('sel', x === b)); });
+    on('#sb-random', 'click', () => { Object.assign(L, CU.randomLook()); rebuild(); renderTab(); });
+    on('#back', 'click', onBack);
+    on('#sb-done', 'click', () => onDone(CU.normalize(L)));
+    renderTab(); rebuild(); requestAnimationFrame(frameLoop);
+  }
+
+  function createScreen(mode = 'custom', opts = {}) {
+    muteChip(true);
+    setView(null);
+    const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort();
     // LPC class loadouts (weapon variants) first, then the atlas sprites.
     const lpcKeys = window.AVLpc ? window.AVLpc.allKeys() : [];
     // animated monsters drawn in code (js/custom_sprites.js) join the atlas sprites
-    const spriteChoices = lpcKeys.concat(Object.keys(window.AVSprites.frames).filter(k => /^(rec_|npc_|en_|pk_)/.test(k) || (/^cls_/.test(k) && !lpcKeys.length)), window.AVCustom ? window.AVCustom.MONSTERS : []);
-    const spriteGroup = k => k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon', mon: 'Monsters' })[k.split('_')[0]] || 'Other';
+    // a look designed in the sprite builder is offered first, as the draft key 'cu_draft'
+    if (st.look && window.AVLpcCustom) { st.sprite = 'cu_draft'; window.AVLpcCustom.register('draft', st.look, { cls: st.cls, label: 'Your custom sprite' }).then(() => { if (document.querySelector('.studio, .create-shell, .setup-shell')) render(); }); }
+    const spriteChoices = (st.look ? ['cu_draft'] : []).concat(lpcKeys).concat(Object.keys(window.AVSprites.frames).filter(k => /^(rec_|npc_|en_|pk_)/.test(k) || (/^cls_/.test(k) && !lpcKeys.length)), window.AVCustom ? window.AVCustom.MONSTERS : []);
+    const spriteGroup = k => k === 'cu_draft' ? 'Classes' : k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon', mon: 'Monsters' })[k.split('_')[0]] || 'Other';
     const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || (window.AVCustom && window.AVCustom.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
-    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['sprite', 'Sprite'], ['style', 'Style']];
+    // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,
+    // or the custom sprite from the builder). The Party menu can still switch it later.
+    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
     // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
     const FIGHT_STYLES = {
       mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
@@ -836,8 +952,10 @@
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, enhancer: st.enh, universe: st.universe, gear: { ...STARTER_GEAR } });
-      if (st.mode === 'custom') { hero.sprite = st.sprite; hero.fightStyle = fightStyle(); }
+      if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
+      if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       S = newState(hero); save();
+      if (hero.look) ensureCustomSprite(hero, true);
       enterWorld(false, tutorial);
     }
     function premadeRoster() {
@@ -1155,7 +1273,8 @@
     t.innerHTML = `
       <p class="muted small hub-help">Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.</p>
       ${rosterChips(c)}
-      ${charCard(c, `<div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
+      ${charCard(c, `<div class="sprite-modes"><span class="muted small">Sprite</span>${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
+        <div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
         <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`)}`;
@@ -1173,6 +1292,14 @@
     }, t);
     on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
     on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
+    on('[data-smode]', 'click', b => {
+      c.spriteMode = b.dataset.smode === 'auto' ? undefined : b.dataset.smode; save();
+      const p = c.spriteMode === 'custom' && ensureCustomSprite(c, true);
+      if (p) p.then(() => S && S.tab === 'party' && hub('party')); else hub('party');
+    }, t);
+    on('#design-sprite', 'click', () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
+      onBack: () => hub('party'),
+      onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } }), t);
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
   function styleModal(c) {

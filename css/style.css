@@ -1476,3 +1476,42 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .mute-chip.is-off { background: #ff3d7f; color: #fff; }
 .mute-chip[hidden] { display: none; }
 @media (max-width: 520px) { .mute-chip { width: 42px; height: 42px; font-size: 18px; } }
+
+/* ======================================================================
+   Sprite builder (custom LPC look): live preview + part tabs + colour swatches.
+   Godot: a Control scene with an AnimatedSprite2D preview and a TabContainer of option grids.
+   ====================================================================== */
+.sprite-builder { height: 100dvh; display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); overflow: hidden; }
+.sprite-builder .setup-header { margin: 0 auto 10px; width: 100%; align-items: center; gap: 12px; }
+.sprite-builder .setup-header h1 { font-size: clamp(30px, 6vw, 52px); }
+.sb-body { flex: 1; min-height: 0; width: 100%; max-width: 1050px; margin: 0 auto; display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 14px; }
+.sb-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; border-radius: 18px; border: 3px solid #2a0f4a; background: radial-gradient(circle at 50% 35%, #fff 0, #f3e9ff 60%, #e2d2fb 100%); box-shadow: 0 6px 0 #2a0f4a; }
+.sb-stage canvas { width: 100%; max-width: 300px; height: auto; aspect-ratio: 240 / 200; image-rendering: pixelated; }
+.sb-anim { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.sb-busy { position: absolute; top: 10px; right: 12px; font-size: 12px; font-weight: 800; color: #7a5a96; }
+.sb-busy[hidden] { display: none; }
+.sb-panel { min-height: 0; display: flex; flex-direction: column; padding: 12px; border-radius: 18px; border: 3px solid #2a0f4a; background: rgba(255,255,255,.96); color: #2a1840; box-shadow: 0 6px 0 #2a0f4a; }
+.sb-tab { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.sb-group { margin-bottom: 12px; }
+.sb-group h4 { margin: 0 0 6px; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 19px; letter-spacing: 1px; color: #2a0f4a; }
+.sb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-chips .chip small { font-weight: 700; color: #7a5a96; font-size: 10px; }
+.sb-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
+.sb-swatch { aspect-ratio: 1; min-height: 34px; border-radius: 10px; border: 2px solid #2a0f4a; box-shadow: 0 2px 0 #2a0f4a; padding: 0; }
+.sb-swatch.sel { outline: 3px solid #ff3d7f; outline-offset: 1px; }
+.sprite-builder .chip, .sprite-builder .sb-anim .chip { flex: none; padding: 6px 11px; border-radius: 999px; background: #fff; color: #2a1840; border: 2px solid #2a0f4a; box-shadow: 0 2px 0 #2a0f4a; font-weight: 800; font-size: 13px; }
+.sprite-builder .chip.sel { background: #ffe066; }
+.sprite-builder .subnav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; padding-bottom: 4px; }
+.sprite-builder .setup-footer { width: 100%; margin-top: 10px; }
+@media (max-width: 760px) {
+  .sb-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; }
+  .sb-stage { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 8px; }
+  .sb-stage canvas { max-width: 200px; }
+  .sb-anim { flex-direction: column; }
+  .sprite-builder .setup-header small { display: none; }
+}
+/* Party: sprite display mode */
+.sprite-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.hub-shell .sprite-modes .chip { padding: 4px 10px; font-size: 12px; }
+.sprite-builder { max-width: 100vw; }
+.sb-body > *, .sb-panel, .sb-tab { min-width: 0; }

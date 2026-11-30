@@ -39,6 +39,7 @@ The 10 class sprites (22 weapon sets), the 30 subclass sprites and the 90 specia
 The build only accepts source PNGs whose credit offers **CC0, OGA-BY or CC-BY** (CC-BY-SA- and GPL-only art is
 refused). Several bodies and items are recoloured with the generator's own palettes. Required attribution:
 - `assets/lpc/CREDITS.csv`: every source file with the licence used, all its licence options, authors and source URLs.
+- `assets/lpc/kit/CREDITS.csv`: the same for the custom sprite kit (`tools/build_lpc_kit.js`), the LPC parts players combine in the sprite builder. The same licence rule applies: CC0, OGA-BY or CC-BY only. `assets/lpc/kit/AUTHORS.txt` lists its credited artists.
 - `assets/lpc/AUTHORS.txt`: the credited artists.
 
 Artists: AntumDeluge; Benjamin K. Smith (BenCreating); bluecarrot16; DarkwallLKE; Dr. Jamgo; drjamgo@hotmail.com; Durrani; Eliza Wyatt (ElizaWy); ElizaWy; ElizaWy; walk and down by JaidynReiman; Evert; JaidynReiman; Joe White; Johannes Sjölund (wulax); kcilds/Rocetti/Eredah; LordNeo; Mandi Paugh; Manuel Riecke (MrBeast); Marcel van de Steeg (MadMarcel); Matthew Krohn (makrohn); Matthew Krohn (Makrohn); Michael Whitlock (bigbeargames); MuffinElZangano; Napsio; Napsio (Vitruvian Studio); Nila122; Pierre Vigier (pvigier); Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md); Sander Frenken (castelonia); Stephen Challener (Redshrike); thecilekli; TheraHedwig; Tracy; tskaufma; Tuomo Untinen (reemax); Zi Ye.
