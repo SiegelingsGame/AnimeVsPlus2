@@ -12,6 +12,9 @@
 
   // 16x16 RGBA of a battle sprite, resolving animated sprite sets to their idle frame.
   function spritePixels(key) {
+    // LPC class sprites come as a 50px crop of the standing frame
+    const lpc = root.AVLpc && root.AVLpc.portraitCanvas(key, 'right');
+    if (lpc) { try { return { w: lpc.width, h: lpc.height, data: lpc.getContext('2d').getImageData(0, 0, lpc.width, lpc.height).data }; } catch (e) { /* fall through */ } }
     let k = key;
     if (R && !R.has(k) && root.AVSpriteAnim && root.AVSpriteAnim.frame) k = root.AVSpriteAnim.frame(key, 'idle', 0, 'right') || key;
     if (!R || !R.has(k)) k = 'cls_FIGHTER';
@@ -37,7 +40,10 @@
     if (!root.PixelForge || !spec) { done(); return false; }
     if (active) active.finish();
     let res;
-    try { res = root.PixelForge.render(spec, { assets: assetsFor(spec) }); }
+    const assets = assetsFor(spec);
+    // Templates size sprites for 16px atlas art; scale larger (LPC) sprites down to the same on-screen height.
+    for (const L of spec.layers) { const a = L.type === 'image' && assets[L.src]; if (a && a.h > 16) L.scale = Math.max(1, Math.round((L.scale || 1) * 16 / a.h)); }
+    try { res = root.PixelForge.render(spec, { assets }); }
     catch (e) { console.warn('Cutscene render failed', e); done(); return false; }
 
     const wrap = document.createElement('div');

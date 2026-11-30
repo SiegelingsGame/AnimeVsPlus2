@@ -18,18 +18,40 @@
   const modernTiles = new Map();
   for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `assets/expansion/rug_${i}.png`; modernTiles.set(`modern_rug_${i}`, im); }
   for (const asset of ['counter', 'shelf', 'cabinet', 'wares']) { const im = new Image(); im.src = `assets/expansion/shop_${asset}.png`; modernTiles.set(`modern_shop_${asset}`, im); }
+  /**
+   * LPC characters in the world (the class sprites and the cast: js/lpc_cast_data.js): drawn about 1.3 tiles tall,
+   * walking or idling in the direction they face. Returns false for keys that are not LPC.
+   */
+  const WORLD_LPC_TILES = 1.3;
+  function drawLpc(g, key, x, y, dir, moving, t, sc = 1, alpha) {
+    const L = root.AVLpc, id = L && L.resolve(key);
+    if (!id) return false;
+    const fr = L.frame(id, moving ? 'move' : 'idle', dir || 'down', 0, t), c = L.canvas(fr);
+    if (!c) { L.preload(key); return true; }
+    const k = sc * 16 * WORLD_LPC_TILES / L.BODY_PX, s = Math.round(fr.f * k);
+    if (alpha != null) g.globalAlpha = alpha;
+    g.drawImage(c, Math.round(x - s / 2), Math.round(y - fr.feet * k), s, s);
+    if (alpha != null) g.globalAlpha = 1;
+    return true;
+  }
   function spr(g, k, x, y, sc = 1, o = {}) {
-    const f = META.frames[k]; if (!f || !ready) return;
-    let src = SHEET, sx = f[0], sy = f[1];
+    // LPC characters standing as map objects (roaming rivals ...) face the viewer
+    if (drawLpc(g, k, x, y, 'down', false, performance.now(), sc / 1.5 * 1.15, o.alpha)) return;
+    // sprites drawn in code (NPC variants, monsters: js/custom_sprites.js); a variant shows its base until the atlas loads
+    const C = window.AVCustom, cust = C && C.has(k) && (!C.baseOf(k) || C.isReady()) ? C.source(k) : null;
+    if (!cust && C && C.baseOf(k)) k = C.baseOf(k);
+    const f = cust ? [0, 0] : META.frames[k]; if (!f || (!cust && !ready)) return;
+    const sw = cust ? cust.width : 16;   // 32px creatures keep their resolution in a 16px footprint
+    let src = cust || SHEET, sx = f[0], sy = f[1];
     if (o.flip) {
       let c = flipC.get(k);
-      if (!c) { c = document.createElement('canvas'); c.width = c.height = 16; const cg = c.getContext('2d'); cg.translate(16, 0); cg.scale(-1, 1); cg.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16); flipC.set(k, c); }
+      if (!c) { c = document.createElement('canvas'); c.width = c.height = sw; const cg = c.getContext('2d'); cg.translate(sw, 0); cg.scale(-1, 1); cg.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, sw, sw); flipC.set(k, c); }
       src = c; sx = 0; sy = 0;
     }
     const s = Math.round(16 * sc);
     if (o.alpha != null) g.globalAlpha = o.alpha;
-    if (o.skew) { g.save(); g.translate(Math.round(x), Math.round(y)); g.transform(1, 0, o.skew, 1, 0, 0); g.drawImage(src, sx, sy, 16, 16, -s / 2, -s, s, s); g.restore(); }
-    else g.drawImage(src, sx, sy, 16, 16, Math.round(x - s / 2), Math.round(y - s), s, s);
+    if (o.skew) { g.save(); g.translate(Math.round(x), Math.round(y)); g.transform(1, 0, o.skew, 1, 0, 0); g.drawImage(src, sx, sy, sw, sw, -s / 2, -s, s, s); g.restore(); }
+    else g.drawImage(src, sx, sy, sw, sw, Math.round(x - s / 2), Math.round(y - s), s, s);
     if (o.alpha != null) g.globalAlpha = 1;
   }
 
@@ -458,7 +480,9 @@
         for (let yy = b.y; yy < b.y + b.d; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) if (!(xx === b.door.x && yy === b.door.y)) this.bldTiles.add(W.key(xx, yy));
         const fr = b.y + b.d - 1; if (!this.rowBld.has(fr)) this.rowBld.set(fr, []); this.rowBld.get(fr).push(b);
       }
-      this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
+      // each named townsperson is re-dressed from their name (js/custom_sprites.js): same base sprite, their own look
+      const dress = n => window.AVCustom && n.name ? window.AVCustom.npcVariant(n.key, n.name) : n.key;
+      this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, key: dress(n), px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
       if (m.kind === 'world') this.lastWorldPosition = { x: sp.x, y: sp.y };
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
@@ -1293,7 +1317,7 @@
       }
       // x-ray silhouette so the player is never lost behind tall scenery
       const pa = actors.find(a => a.player);
-      if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E), artKey = root.AVSpriteAnim.frame(pa.key, pa.moving ? 'walk' : 'idle', this.t, pa.dir); spr(g, artKey, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left' && artKey === pa.key, alpha: 0.32 }); }
+      if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E), artKey = root.AVSpriteAnim.frame(pa.key, pa.moving ? 'walk' : 'idle', this.t, pa.dir); if (!drawLpc(g, pa.key, px, pb, pa.dir, pa.moving, this.t, 1, 0.32)) spr(g, artKey, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left' && artKey === pa.key, alpha: 0.32 }); }
       this.drawParticles(g);
       this.drawLighting(g);
       this.present();
@@ -1463,8 +1487,10 @@
       const bob = a.moving ? (Math.floor(this.t / 110) % 2) : 0;
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, base - 1, 5, 2, 0, 0, Math.PI * 2); g.fill();
       const tall = this.tile(Math.round(a.x), Math.round(a.y)) === K.TALL;
-      const artKey = root.AVSpriteAnim.frame(a.key, a.moving ? 'walk' : 'idle', this.t, a.dir);
-      spr(g, artKey, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' && artKey === a.key });
+      if (!drawLpc(g, a.key, x, base, a.dir, a.moving, this.t)) {
+        const artKey = root.AVSpriteAnim.frame(a.key, a.moving ? 'walk' : 'idle', this.t, a.dir);
+        spr(g, artKey, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' && artKey === a.key });
+      }
       if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (warningAura && (a.player || a.follower)) {
         const { color, scale, opacity } = warningAura;

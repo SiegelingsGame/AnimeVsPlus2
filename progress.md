@@ -1,3 +1,97 @@
+Latest request (2026-11-29): Be intentional with colour choice, weapon choice and movement variation for the specialities, and the same for the subclasses.
+Implementation:
+- New `tools/lpc_designs.js` hand-authors every subclass (30) and speciality (90) design. Each one has:
+  - a weapon (plus shield and material)
+  - an attack motion
+  - a battle movement style
+  - an outfit colour
+  - an aura (crown / flares / crescent / none)
+  - extras (wings, quiver, mask, bandana)
+  - an optional weapon tint
+  The choices follow the name and element. Examples: Bulwark charges behind a tower shield; Gunslinger fires a crossbow with recoil; Dragon Caller wears crimson robes with dragon wings; Scarlet Sword has a red-tinted blade.
+- New `tools/lpc_weapons.js` expands the weapon shorthand into LPC layers.
+- `lpc_subclasses.js` and `lpc_specialities.js` now take their weapon, motion, movement and colours from the designs. Previously the weapon came from a generic map, and colours from element position.
+- `build_lpc.js` changes:
+  - a `move` clip (walk loop) on every sheet
+  - an explicit cast clip per weapon
+  - the movement style recorded on each sheet
+  - backslash/halfslash art falls back to the slash frames for layers that lack it (capes, sashes, armour)
+- `battle3d.js` adds 8 movement styles (`moveOffset` + `SWING_WINDOW`):
+  - melee lunge/charge/leap/blink, which walk in on the move clip and swing at contact; blink fades out and back in
+  - ranged/cast hover/channel/recoil/step
+  Atlas sprites and base classes keep the old motion.
+- 142 sheets in total, now 3.9 MB (was 2.4 MB): the extra walk clip and more varied weapons.
+Verification:
+- `build_lpc.js --plan` is clean.
+- A contact sheet of all 30 subclasses with their three specialities (`output/lpc-designs-sheet.png`) shows distinct weapons, outfit colours, wings and auras per line.
+- New `tools/test_lpc_moves_browser.cjs` drives one attacker per style in the 3D battle and checks each style's signature:
+  - leap rises 1.6 vs 0.5 for lunge
+  - charge stays under 0.2
+  - blink drops to 13% opacity
+  - recoil ends 0.45 behind its start
+  - channel stays rooted
+  - step moves in
+  - melee styles play the move clip then the attack clip
+- The LPC, speciality, cutscene, level-result, move-tree, arms-shop and attack-fx browser tests pass, along with all Node tests and `simulate.js`.
+
+Latest request (2026-11-29): Speciality (Lv 4 Ultimate choice) sprites: colour and aura variants, using the ideas from the other build (crown / rising side flares / low crescent auras in Ultimate colours, deliberate touches like red blades for Scarlet Sword and Crimson Blade, and dragons for Dragon Caller).
+Implementation:
+- `tools/lpc_specialities.js` generates 90 LPC loadouts from `MOVE_TREES` and the element colours in `js/data.js`. Each one is its subclass look with:
+  - the cape and sash in the Ultimate's colour
+  - an elemental tint on the weapon, or a red blade for scarlet/crimson/blood/hemo names
+  - wings by element: red bat (dragon) wings for Draconic, white feathered for Light, black bat for Dark/Death
+  - an aura by position in the subclass's list: crown, side flares or crescent
+- `build_lpc.js` supports per-layer weapon tint (lightness kept), optional extras, and pixel auras baked behind the character with a 3-frame flicker. 142 sheets in total (2.4 MB).
+- `js/lpc_sprites.js` adds `specialityKey(sc_<id>, element)`, and `spriteForChar` uses it when a fighter has a speciality. Saves keep `sc_<id>` + `speciality`, so the look is derived and survives reloads.
+- The Lv 2/Lv 4 picker options now show the look each choice gives, and the 3D preview uses the speciality look.
+- I fixed the picker options being unreadable inside the results modal (`.modal .btn` turned them white under white labels).
+- `battle3d.setUnitSprite` now resets the cached frame, scale and pivot when switching sprites.
+Verification:
+- `build_lpc.js --plan` is clean for 142 loadouts, and I inspected idle/attack strips of several subclasses' three specialities (wings, red blades, auras).
+- New `tools/test_speciality_browser.cjs` (390×844 touch) passes:
+  - the Mindbinder Lv 4 picker shows three different speciality sheets
+  - choosing Dragon Caller gives `lpc:SPEC_mindbinder_DRACONIC_draconic`
+  - the save keeps `sc_mindbinder` + DRACONIC
+- The LPC, cutscene, level-result, move-tree and arms-shop browser tests pass, along with the Node tests and `simulate.js`.
+
+Latest request (2026-11-29): Do the subclasses in LPC too.
+Implementation:
+- `tools/lpc_subclasses.js` derives LPC loadouts for all 30 Lv 2 subclasses from `tools/subclass_sprites.js`:
+  - body by build
+  - hair style, and its colour matched to the nearest LPC ramp
+  - headgear: headband, hood, wizard, helm/viking, cap, bicorne, glasses, mask
+  - armour by class
+  - spec colours for body, trim, legs, boots and cape
+  - the weapon mapped to the closest CC0/OGA-BY/CC-BY art, with its attack motion. Axes, scythes, guns and polearms only exist as BY-SA/GPL, so they become a mace, longsword, crossbow or staff.
+  - Monstrosity subclasses get troll, skeleton and lizard heads.
+- `build_lpc.js` now matches spec hex colours to the nearest named LPC variant or palette ramp.
+- `js/lpc_sprites.js` resolves `sc_<id>` to its `SUB_<id>` sheet, so subclassed fighters keep LPC art and the 16 px `sc_*` atlas frames stay as the fallback.
+- Totals: 52 sheets (792 KB), 500 source PNGs, 35 credited artists. CREDITS/AUTHORS/ATTRIBUTION are regenerated.
+Verification:
+- `build_lpc.js --plan` is clean for all 52 loadouts. I inspected attack strips of all 30 subclasses.
+- `test_lpc_browser.cjs` now also checks that a level-12 (subclassed) fighter's `sc_*` key resolves to LPC, and passes.
+- A run with a level-12 party in the 3D battle showed Sword Saint/Pyromancer/Juggernaut in LPC, with the Sword Saint playing its katana attack clip.
+- The other browser and Node tests pass.
+
+Latest request (2026-11-29): Quick redesign of the 10 main classes using LPC (Universal LPC Spritesheet Character Generator) with improved animations and different weapon handling.
+Implementation:
+- `tools/build_lpc.js` composes LPC layers from a sparse checkout of the generator. It reads the generator's own `sheet_definitions`, z-order, palette recolours and oversize custom-animation tables.
+- Every source PNG must have a credit offering CC0/OGA-BY/CC-BY, or the build fails. The CC-BY-SA/GPL-only muscular body and polearms are excluded.
+- `tools/lpc_classes.js` defines 10 class loadouts with 22 weapon sets. Each weapon's attack is its own supported motion:
+  - oversize mace/longsword/rapier swings, katana 128 px slash, club/boomerang reverse swing
+  - bow and slingshot shoot, crossbow aim
+  - staff thrust for casters, wand and dagger slashes
+- Outputs: 22 sheets (349 KB) in `assets/lpc/`, `js/lpc_data.js`, `CREDITS.csv` (292 files) and `AUTHORS.txt` (27 artists, also in `assets/ATTRIBUTION.md`).
+- `js/lpc_sprites.js` resolves `lpc:<CLASS>_<weapon>` keys, and `cls_<CLASS>` keys to the class default, so saves upgrade with no migration.
+- `battle3d.js` plays attack/cast/ko clips over each motion's duration, faces left/right natively and pivots on the feet.
+- `render.js` (2D view, portraits, icon CSS) and the cutscenes use the LPC art. The builder's Sprite step lists the weapon sets, and its group filter is fixed (it compared 2-letter slices against 3-letter prefixes).
+- PixelForge's PNG decoder now reads 1/2/4/16-bit and colour-keyed (tRNS) images, which LPC uses.
+Verification:
+- `build_lpc.js --plan` reports no licence, variant or missing-art problems, and I inspected frame-by-frame QA strips of every class.
+- New `tools/test_lpc_browser.cjs` passes: a party of Swordsman/Mage/Tank renders as LPC in the 3D battle, the attacker plays its weapon clip and returns to idle, icon CSS points at `assets/lpc`, and there are no page errors.
+- The cutscene, level-result and move-tree browser tests, the Node tests, `simulate.js` and the PixelForge tests (new low-bit-depth decode test) all pass.
+- A builder screenshot shows "Fighter · Mace & round shield" in the 3D preview.
+
 Latest request (2026-11-26): Add the anime cutscenes to ANIME VS+, and update all move animations to the PixelForge versions (they did not show in the character builder).
 Implementation:
 - Every remaining pixelfx reference is now a PixelForge sheet, via 27 new specs in `tools/pfx_specs.js` (138 sheets total):

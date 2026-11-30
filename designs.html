@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Gallery · AnimeVs</title>
+<!-- Review sheet for the animated cast drawn in code (js/animated_cast.js, js/custom_sprites.js). -->
+<style>
+  :root { color-scheme: dark; --bg: #14111c; --panel: #201b2c; --ink: #f1ecff; --muted: #a79fbd; --line: #3a3150; --accent: #ffcf4a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: rgba(20,17,28,.96); border-bottom: 1px solid var(--line); padding: 12px 16px; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 26px 0 4px; font-size: 18px; color: var(--accent); }
+  h3 { margin: 14px 0 6px; font-size: 14px; color: var(--ink); text-transform: capitalize; }
+  p { margin: 0 0 8px; color: var(--muted); }
+  main { padding: 0 16px 40px; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .bar span { color: var(--muted); font-size: 13px; margin: 0 4px 0 10px; }
+  button { background: #2c2540; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+  button.sel { background: var(--accent); color: #1a1408; border-color: var(--accent); }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 112px; font-size: 11px; color: var(--muted); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; }
+  .cell b { color: var(--ink); font-weight: 600; font-size: 11px; }
+  canvas { image-rendering: pixelated; background: #2a2438; border-radius: 6px; }
+  .count { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Design Gallery</h1>
+  <p>Townspeople, enemies, bosses and recruit heroes are LPC characters (assets/lpc/cast, credits in assets/lpc/cast/CREDITS.csv); animals and monsters are drawn in code at 32px. Pokémon keep their own animations.</p>
+  <div class="bar" id="bar"></div>
+</div></header>
+<main class="wrap" id="main"></main>
+<script src="assets/sprites.js"></script>
+<script src="js/lpc_data.js"></script>
+<script src="js/lpc_cast_data.js"></script>
+<script src="js/lpc_sprites.js"></script>
+<script src="js/sprite_anim.js"></script>
+<script src="js/custom_sprites.js"></script>
+<script src="js/animated_cast.js"></script>
+<script src="js/creatures_hd.js"></script>
+<script>
+  (function () {
+    const C = window.AVCustom, cast = C.cast, main = document.getElementById('main'), bar = document.getElementById('bar');
+    let state = 'walk', dir = 'down';
+    const button = (label, group, value, get, set) => { const b = document.createElement('button'); b.textContent = label; b.dataset.group = group; b.className = get() === value ? 'sel' : ''; b.onclick = () => { set(value); bar.querySelectorAll(`[data-group="${group}"]`).forEach(x => x.classList.toggle('sel', x === b)); }; return b; };
+    bar.append(Object.assign(document.createElement('span'), { textContent: 'Animation' }));
+    for (const s of ['idle', 'walk', 'attack', 'hurt']) bar.append(button(s, 'state', s, () => state, v => { state = v; }));
+    bar.append(Object.assign(document.createElement('span'), { textContent: 'Facing' }));
+    for (const d of ['down', 'left', 'up', 'right']) bar.append(button(d, 'dir', d, () => dir, v => { dir = v; }));
+
+    const cells = [];
+    function section(title, note) { const h = document.createElement('h2'); h.textContent = title; main.append(h); if (note) main.append(Object.assign(document.createElement('p'), { textContent: note })); }
+    function grid(items, sub) {
+      const gr = document.createElement('div'); gr.className = 'grid';
+      for (const [key, label] of items) {
+        const d = document.createElement('div'); d.className = 'cell';
+        const c = document.createElement('canvas'); c.width = c.height = 96; d.append(c);
+        d.insertAdjacentHTML('beforeend', `<b>${label}</b>${sub ? `<span>${sub(key)}</span>` : ''}`);
+        gr.append(d); cells.push({ key, c });
+      }
+      main.append(gr);
+    }
+
+    section('Townspeople', 'Variants per role: 15 for everyday folk, 10 for specialist roles. A named NPC always gets the same variant of their role.');
+    for (const [role, n] of Object.entries(cast.ROLES)) {
+      const h = document.createElement('h3'); h.innerHTML = `${role}<span class="count">${n} variants</span>`; main.append(h);
+      grid(Array.from({ length: n }, (_, k) => [`hum_${role}_${k}`, `#${k + 1}`]));
+    }
+    section('Animals and wildlife', 'Town animals and the wild animals roaming each region.');
+    grid(Object.entries(cast.BEASTS).map(([name, id]) => [id, name]));
+    section('Enemies and bosses', 'Every region enemy and boss that used a still sprite.');
+    grid(cast.enemyKeys().filter(k => C.aliasOf(k)).map(k => [k, k.slice(3)]));
+    section('Recruit heroes');
+    grid(['rec_kaede', 'rec_brakk', 'rec_lumi', 'rec_riko', 'rec_vex', 'rec_garrow', 'rec_onimaru', 'rec_seren'].map(k => [k, k.slice(4)]));
+    section('Monsters');
+    grid(C.MONSTERS.map(k => [k, C.label(k)]));
+
+    const t0 = performance.now();
+    (function tick(now) {
+      const t = now - t0;
+      const L = window.AVLpc, LPC_CLIP = { idle: 'idle', walk: 'move', attack: 'attack', hurt: 'ko' };
+      for (const m of cells) {
+        const g = m.c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 96, 96);
+        const id = L && L.resolve(m.key);
+        if (id) {
+          // LPC characters: their own clip and facing (fighters' attack / ko clips face left or right only)
+          const sh = L.sheet(id), clip = sh.clips[LPC_CLIP[state]] ? LPC_CLIP[state] : 'move';
+          const c = sh.clips[clip], one = !c.loop, fr = L.frame(id, clip, dir, one ? (t % 1200) / 900 : 0, t), src = L.canvas(fr);
+          if (src) g.drawImage(src, (fr.f - 64) / 2, (fr.f - 64) / 2, 64, 64, 0, 0, 96, 96); else L.preload(m.key);
+          continue;
+        }
+        const fk = window.AVSpriteAnim.frame(m.key, state, t, dir), src = C.source(fk);
+        if (src) g.drawImage(src, 0, 0, src.width, src.height, 16, 16, 64, 64);
+      }
+      requestAnimationFrame(tick);
+    })(t0);
+  })();
+</script>
+</body>
+</html>

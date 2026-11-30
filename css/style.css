@@ -1457,3 +1457,22 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .aff-row .xpbar.aff-bar { width: 90px; margin: 0 6px 0 0; }
 .aff-row.aff-weak { border-left-color: #c2405f; }
 .aff-row.aff-choose { border-left-color: #ffcf4a; background: #fff8d6; }
+
+/* Lv 2 / Lv 4 path picker: each option shows the look it gives (LPC speciality variants). */
+.level-choice-option .pxi { display: block; margin: 0 auto 4px; }
+/* The picker sits inside the results modal, whose `.modal .btn` turns buttons white; keep the options on the
+   dark panel so their white labels stay readable. */
+.modal .level-choice-option { background: color-mix(in srgb, var(--elc) 14%, #101939); color: #eef2ff; border: 1px solid color-mix(in srgb, var(--elc) 45%, #6172a1); box-shadow: none; }
+.modal .level-choice-option.sel { border-color: var(--elc); box-shadow: inset 0 0 0 2px var(--elc), 0 0 16px color-mix(in srgb, var(--elc) 35%, transparent); }
+.modal .level-choice-option small { color: color-mix(in srgb, var(--elc) 55%, #c8d2f0); }
+
+/* One-tap mute on the menu screens (title, fighter start, create, settings) */
+.mute-chip { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 9000;
+  width: 48px; height: 48px; border-radius: 50%; border: 3px solid #2a1b4d; background: #fff; color: #2a1b4d;
+  font-size: 20px; line-height: 1; cursor: pointer; box-shadow: 0 4px 0 #2a1b4d, 0 8px 18px rgba(0,0,0,.35);
+  display: grid; place-items: center; transition: transform .12s ease, background .12s ease; }
+.mute-chip:hover { transform: translateY(-2px); }
+.mute-chip:active { transform: translateY(2px); box-shadow: 0 2px 0 #2a1b4d; }
+.mute-chip.is-off { background: #ff3d7f; color: #fff; }
+.mute-chip[hidden] { display: none; }
+@media (max-width: 520px) { .mute-chip { width: 42px; height: 42px; font-size: 18px; } }

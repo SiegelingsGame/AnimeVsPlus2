@@ -154,6 +154,48 @@ Protection auras on fighters come from `js/defense_fx.js`, and the 2D view uses 
 
 They nest when several are active. The barrier is the inner shell. The shield sits just outside it, or hugs the fighter when there's no barrier. Parry blades orbit outside both and flatten into a ring around a bubble. The siphon sigil is the widest ground ring, and with a barrier its motes stop at the bubble and tint it rose. All layers pulse on one clock and ease into place when one appears or breaks.
 
+**Class sprites (LPC).**
+- The 10 classes use Liberated Pixel Cup sprites with real weapons: 22 weapon sets in all, and each weapon brings its own attack motion.
+  - Fighter: mace & shield overhead swing, or club sweep.
+  - Swordsman: katana, longsword or rapier slashes.
+  - Mage, Healer and Summoner: staff thrust casts; the Mage can also use a wand.
+  - Ranger: bow draw and release, crossbow or slingshot.
+  - Tank: longsword & heater shield, or mace & scutum.
+  - Assassin: dagger, or boomerang throw.
+  - Monstrosity: an orc with a club or mace.
+  - Tactician: rapier or crossbow.
+- In battle the attack swing plays across the attack motion, casts play the cast clip and KO plays the fall.
+- The 30 Lv 2 subclasses have LPC versions too (`tools/lpc_subclasses.js` derives the outfit, headgear and colours from the subclass specs). Their `sc_<id>` sprite keys resolve to these, so fighters keep the detailed look after choosing a subclass. The 16 px `sc_*` atlas frames remain as the fallback.
+- The 90 Lv 4 specialities have their own looks (`tools/lpc_specialities.js`, built from `MOVE_TREES`), starting from their subclass look.
+- **Designed, not generated.** `tools/lpc_designs.js` gives every subclass and speciality a hand-picked weapon (with shield and material), attack motion, battle movement, outfit colour, aura and extras that fit its name. For example:
+  - Duelist fights with a rapier.
+  - Blood Knight's Scarlet Sword gets a red-tinted blade.
+  - Bulwark charges behind a tower shield.
+  - Dragon Caller wears dragon wings under a crimson robe.
+  - `tools/lpc_weapons.js` turns the shorthand (`'arming:steel+heater'`) into LPC layers.
+- **Movement styles.** Each sheet carries a style, and the 3D battle moves the attacker to match:
+  - Melee:
+    - **lunge:** an arcing dash.
+    - **charge:** a fast, low rush.
+    - **leap:** a high jump onto the target.
+    - **blink:** vanish, reappear at the target, strike and vanish back.
+  - Ranged and casters:
+    - **hover:** rise into the cast.
+    - **channel:** rooted and trembling.
+    - **recoil:** kicked back by the shot.
+    - **step:** step into the shot.
+  - Melee styles play the new walking clip on the approach, and the swing lands at contact.
+- **Speciality touches:**
+  - **Auras:** each speciality has a crown, rising side flares, a low crescent or none, in its Ultimate element's colours.
+  - **Colours:** the cape and sash take the element colour.
+  - **Extras:** wings (red dragon, white feathered, black bat), quivers, masks and bandanas where they fit. Blades are tinted where the name calls for it, such as red for Scarlet Sword and Crimson Blade.
+  - The Lv 4 picker shows all three looks side by side.
+  - The save keeps `sc_<id>` plus `speciality`, and the look is derived from them, so existing saves pick it up.
+- Existing `cls_<CLASS>` sprites upgrade automatically. The builder's Sprite step lists every weapon set.
+- To rebuild: `node tools/build_lpc.js <LPC generator checkout>` (`--plan` checks layers and licences first). Loadouts live in `tools/lpc_classes.js`, `tools/lpc_subclasses.js`, `tools/lpc_specialities.js` and `tools/lpc_designs.js`.
+- Only CC0/OGA-BY/CC-BY art is accepted, and credits are generated (see `assets/ATTRIBUTION.md`).
+- `node tools/test_lpc_browser.cjs` tests the battle integration, and `node tools/test_lpc_moves_browser.cjs` tests the movement styles.
+
 **Cutscenes.** Battles play short anime cut-ins rendered by PixelForge (`js/cutscene_data.js` builds the specs, `js/cutscene.js` plays them):
 - **Ultimate:** shows the fighter's sprite and the move name in the element's colours, then an impact frame, slash and flash. It plays before the attack lands.
 - **Summon:** shows the summon circle, a light pillar and the summon's name.
@@ -362,6 +404,7 @@ assets/fx/        pixelfx effect sprite sheets (MIT), built by tools/build_fx.py
 fxlab.html        effect preview page
 pixelforge/       PixelForge: procedural attack-effect and cutscene generator (editor, CLI, runtime player)
 assets/pfx/       PixelForge battle sheets (elements, enhancers, traits), baked by tools/build_pfx.js
+assets/lpc/       LPC class sprite sheets + CREDITS.csv, composed by tools/build_lpc.js
 js/battle3d.js    full-screen 3D battle landscapes + rotating cinematic camera (three.js)
 js/render.js      2D isometric battle scene (fallback without WebGL) and sprite helpers
 js/audio.js       synthesized music and sound effects

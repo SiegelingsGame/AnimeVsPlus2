@@ -376,6 +376,8 @@
     const statMult = opts.statMult || 1;
     const u = {
       uid: newId('u'), charId: src.id || null, side, name: src.name, cls: src.cls, element: src.element, subclass: src.subclass ? src.subclass.name : null,
+      // presentation only: the fighter's Character Studio choices (fighting style, finisher, aura colour) for js/attack_styles.js
+      fightStyle: src.fightStyle || null,
       level: src.level, tier: D.tierForLevel(src.level),
       maxHp, hp: maxHp, baseMaxHp: maxHp, hpMult: mult,
       atk: Math.round(s.atk * statMult), def: Math.round(s.def * statMult), spd: s.spd,
@@ -479,10 +481,13 @@
     if (level >= 2 || opts.isBoss) moves.special = generateAttackMove('special', atkEl, level, known);
     if (level >= 3 || opts.isBoss) moves.enhancer = generateEnhancer(tpl.enhancer || pick(['ATK', 'DEF', 'HLT', 'LIFE', 'FLOG', 'WITHER', 'WAVE', 'RAGE', 'FEAR', 'DRAIN']), level, known);
     if (level >= 4 || opts.isBoss) moves.ultimate = generateAttackMove('ultimate', tpl.element, level, known);
-    return makeUnit(src, 'enemy', {
+    const u = makeUnit(src, 'enemy', {
       hpMult: opts.hpMult || tpl.hpMult || 0.5, statMult: opts.isBoss ? 1.08 : 0.88,
       mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, moves,
     });
+    // presentation: a template may name its sprite (the animated monsters in js/custom_sprites.js)
+    if (tpl.sprite) u.sprite = tpl.sprite;
+    return u;
   }
 
   /** Battle unit from a database card (enemies, bosses, Abyss floors). */

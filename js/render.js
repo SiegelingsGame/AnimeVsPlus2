@@ -17,29 +17,50 @@
   const flipCache = new Map();
 
   function frame(key) { return META.frames[key]; }
-  function has(key) { return !!META.frames[key]; }
+  const LPC = () => root.AVLpc && root.AVLpc.resolve ? root.AVLpc : null;
+  // Sprites drawn in code (js/custom_sprites.js): NPC variants and animated monsters.
+  const CUSTOM = () => root.AVCustom || null;
+  /** A custom key's canvas once it can be drawn; NPC variants fall back to their base sprite until the atlas loads. */
+  function customSrc(key) { const C = CUSTOM(); if (!C || !C.has(key)) return null; return C.baseOf(key) && !C.isReady() ? null : C.source(key); }
+  const atlasKey = key => (CUSTOM() && CUSTOM().baseOf(key)) || key;
+  function has(key) { return !!META.frames[key] || !!(LPC() && LPC().resolve(key)) || !!(CUSTOM() && CUSTOM().has(key)); }
   /** Draw a 16x16 sprite with its bottom-centre at (x, y). */
   function sprite(ctx, key, x, y, scale = 1, opt = {}) {
-    const f = frame(key);
-    if (!f || !sheetReady) return;
+    // LPC class sprites: standing frame, scaled so the character matches a 16px atlas sprite's height
+    const lpcId = LPC() && LPC().resolve(key);
+    if (lpcId) {
+      const fr = LPC().frame(lpcId, opt.clip || 'idle', opt.flip ? 'left' : 'right', opt.progress || 0, opt.time || 0), c = LPC().canvas(fr, opt.flash);
+      if (!c) return;
+      const k = scale * 16 / LPC().BODY_PX, a0 = ctx.globalAlpha;
+      if (opt.alpha != null) ctx.globalAlpha = a0 * opt.alpha;
+      ctx.drawImage(c, Math.round(x - fr.f * k / 2), Math.round(y - fr.feet * k), Math.round(fr.f * k), Math.round(fr.f * k));
+      ctx.globalAlpha = a0;
+      return;
+    }
+    const cust = customSrc(key);
+    if (!cust) key = atlasKey(key);
+    const f = cust ? [0, 0] : frame(key);
+    if (!f || (!cust && !sheetReady)) return;
     const s = 16 * scale;
-    let src = SHEET, sx = f[0], sy = f[1];
+    // custom canvases (32px creatures) are drawn at their own resolution into the same 16px footprint
+    const sw = cust ? cust.width : 16;
+    let src = cust || SHEET, sx = f[0], sy = f[1];
     if (opt.flip || opt.flash) {
       const ck = key + (opt.flip ? '|f' : '') + (opt.flash ? '|w' : '');
       let c = flipCache.get(ck);
       if (!c) {
-        c = document.createElement('canvas'); c.width = c.height = 16;
+        c = document.createElement('canvas'); c.width = c.height = sw;
         const g = c.getContext('2d');
-        if (opt.flip) { g.translate(16, 0); g.scale(-1, 1); }
-        g.drawImage(SHEET, f[0], f[1], 16, 16, 0, 0, 16, 16);
-        if (opt.flash) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); }
+        if (opt.flip) { g.translate(sw, 0); g.scale(-1, 1); }
+        g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, sw, sw);
+        if (opt.flash) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, sw, sw); }
         flipCache.set(ck, c);
       }
       src = c; sx = 0; sy = 0;
     }
     const a = ctx.globalAlpha;
     if (opt.alpha != null) ctx.globalAlpha = a * opt.alpha;
-    ctx.drawImage(src, sx, sy, 16, 16, Math.round(x - s / 2), Math.round(y - s), s, s);
+    ctx.drawImage(src, sx, sy, sw, sw, Math.round(x - s / 2), Math.round(y - s), s, s);
     ctx.globalAlpha = a;
   }
 
@@ -435,14 +456,16 @@
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: cue + 180 + (a.delay || 0), dur: 850, scale: 1.5 });
           this.busyUntil = Math.max(this.busyUntil, cue + 1350 + (a.delay || 0));
         } else if (['basic', 'special', 'ultimate'].includes(a.type) && tgt) {
-          const melee = a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element);
           const actorUnit = B.units.find(u => u.uid === a.actor);
+          // the weapon decides how this attack is played (see js/attack_styles.js)
+          const style = root.AVAttackStyle && actorUnit ? root.AVAttackStyle.of(this.o.spriteFor(actorUnit), a.comboElements ? a.comboElements[0] : a.element, a.type, actorUnit.cls) : null;
+          const melee = style ? style.melee : (a.comboElements ? a.comboElements.every(element => MELEE.includes(element)) : MELEE.includes(a.element));
           const spd = Math.max(10, Math.min(100, actorUnit?.spd || 50));
           const pace = Math.max(0.9, Math.min(1.28, 1.28 - (spd - 10) * 0.004));
           const dur = Math.round(({ basic: 960, special: 1170, ultimate: 1450 })[a.type] * pace / Math.sqrt(this.speed));
           const result = outcomes.get(a.target) || new Set();
           const miss = result.has('miss'), defended = ['immune', 'barrier', 'shield', 'repel'].some(k => result.has(k)), resisted = result.has('resist');
-          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt });
+          this.motion.set(a.actor, { kind: melee ? 'dash' : 'cast', t0: start, dur, to: tgt, style });
           const hit = start + (melee ? dur * 0.7 : dur * 0.86);
           impactAt = Math.max(impactAt, hit);
           const visualElements = a.comboElements || [a.element];
@@ -462,7 +485,7 @@
           }
           this.busyUntil = Math.max(this.busyUntil, hit + 800);
           if (a.type !== 'basic' && !miss && !defended && !resisted) this.cam.shakeAt = hit;
-          sfx(melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast', hold + (melee ? 0 : dur * 0.18));
+          sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           const at = tgt || actor;
@@ -704,7 +727,12 @@
           const state = active && ['dash', 'cast'].includes(motion.kind) ? 'attack' : active && motion.kind === 'hit' ? 'hurt' : active && motion.kind === 'guard' ? 'pose' : 'idle';
           const once = state === 'attack' || state === 'hurt';
           const artKey = root.AVSpriteAnim.frame(baseKey, state, once ? now - motion.t0 : t, u.side === 'enemy' ? 'left' : 'right', once);
-          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1) });
+          // LPC sheets have their own clips: the weapon's firing/swing motion, the cast, the fall
+          const mStyle = motion && motion.style;
+          const lpcClip = motion && motion.kind === 'ko' ? 'ko' : active && motion.kind === 'dash' ? 'attack'
+            : active && motion.kind === 'cast' ? ((mStyle && mStyle.clip) || 'cast') : 'idle';
+          const lpcProgress = motion && (active || motion.kind === 'ko') ? Math.max(0, Math.min(1, (now - motion.t0) / motion.dur)) : 0;
+          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: lpcClip, progress: lpcProgress, time: t });
           if (u.frozen) {
             g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
             g.strokeStyle = 'rgba(205,250,255,.9)'; g.lineWidth = 1;
@@ -790,6 +818,14 @@
 
   /** Draw a sprite into a small standalone canvas (for HTML portraits). */
   function portrait(key, size = 48, flip = false) {
+    if (LPC() && LPC().resolve(key)) {
+      const c = document.createElement('canvas'); c.width = c.height = 50;
+      c.style.width = c.style.height = size + 'px'; c.className = 'px';
+      let tries = 0;
+      const draw = () => { const src = LPC().portraitCanvas(key, flip ? 'left' : 'right'); if (src) c.getContext('2d').drawImage(src, 0, 0); else if (tries++ < 40) setTimeout(draw, 100); };
+      draw();
+      return c;
+    }
     const c = document.createElement('canvas'); c.width = c.height = 16;
     c.style.width = c.style.height = size + 'px'; c.className = 'px';
     const draw = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; sprite(g, key, 8, 16, 1, { flip }); };
@@ -798,6 +834,11 @@
   }
   /** CSS background style for a sprite (used in HTML lists). */
   function spriteCss(key, size = 32) {
+    const lpc = LPC() && LPC().css(key, size);
+    if (lpc) return lpc;
+    const cust = customSrc(key);
+    if (cust) return `background-image:url(${cust.toDataURL()});background-size:${size}px ${size}px;width:${size}px;height:${size}px;image-rendering:pixelated;`;
+    key = atlasKey(key);
     const f = frame(key); if (!f) return '';
     const sc = size / 16;
     return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
