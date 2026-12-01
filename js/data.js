@@ -610,6 +610,46 @@
     // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the boombox anywhere.
     player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A portable boombox with two disc decks. Load any song on either side from your Bag or the ⚙ Options menu.',
       decks: { A: 'assets/music/character_builder.mp3', B: 'assets/music/i_rise_again.mp3' } },  // songs on a fresh boombox
+    // Where each skin comes from, as shown on a locked skin in the boombox.
+    skinSources: { general: '🏪 General Store', black: '🕴️ Black Market', wizard: '🧙 Wizard',
+      chest: 'Find: treasure chests', fish: 'Find: fishing (sunken chest)', crystal: 'Find: mining crystals', brick: 'Find: cracked brick wall', rift: 'Find: Crown Rift boss' },
+    // Boombox skins. Owned skins live in the cross-save profile, so they carry over between adventures.
+    //   shop:  { at: 'general' | 'black' | 'wizard', gold | gems }  -> bought from that merchant
+    //   find:  'chest' | 'fish' | 'crystal' | 'brick' | 'rift', chance -> dropped while exploring (chance 1 = always)
+    // Colours: body gradient (top/mid/bot), trim glow, handle, LCD background + ink, disc rainbow, speaker grille.
+    // Godot: each skin is a Theme/StyleBox resource built from the same colours.
+    skins: [
+      { id: 'midnight', name: 'Midnight', desc: 'The stock boombox. Neon pink trim on midnight steel.', starter: true,
+        top: '#4a5072', mid: '#2a2e48', bot: '#1c1f33', trim: '#ff4fa7', handle: '#c9ccd8', lcd: '#0e1a14', ink: '#4bffb0', grille: '#2a2e48',
+        disc: ['#e8ecff', '#ff9ed0', '#ffe58a', '#9dffd8', '#9ee8ff', '#c9b0ff'] },
+      { id: 'sunset', name: 'Sunset Arcade', desc: 'Orange-to-violet fade, like a beach-town arcade at dusk.', shop: { at: 'general', gold: 300 },
+        top: '#ff9a5a', mid: '#c2457a', bot: '#4a1f5e', trim: '#ffcf4a', handle: '#ffe2b8', lcd: '#1d0b1f', ink: '#ffb35a', grille: '#5a2346',
+        disc: ['#fff1c9', '#ffb35a', '#ff6f91', '#c77dff', '#ffd6a5', '#ff9e7a'] },
+      { id: 'mint', name: 'Mint Cassette', desc: 'Pastel mint plastic with a cream handle. Very 1986.', shop: { at: 'general', gold: 300 },
+        top: '#b8f2dc', mid: '#6fcfae', bot: '#2f7d6b', trim: '#fff6d6', handle: '#fff6d6', lcd: '#0d2420', ink: '#9dffe0', grille: '#3f8f7c',
+        disc: ['#ffffff', '#c6fff0', '#fff3b0', '#ffd1e8', '#bde0ff', '#d7c6ff'] },
+      { id: 'chrome', name: 'Gold Chrome', desc: 'Polished gold plating. The Black Market swears it is real.', shop: { at: 'black', gems: 150 },
+        top: '#fff1b0', mid: '#d4a52c', bot: '#6e4b0c', trim: '#ffe066', handle: '#fff6d0', lcd: '#1a1204', ink: '#ffd24a', grille: '#7a5612',
+        disc: ['#fff8dc', '#ffe066', '#ffc94a', '#fff1b0', '#e6b84a', '#fffbe8'] },
+      { id: 'arcane', name: 'Arcane Tome', desc: 'Bound in starry violet leather. Hums with old magic.', shop: { at: 'wizard', gems: 120 },
+        top: '#6b4bd6', mid: '#3a2585', bot: '#160d3a', trim: '#b99cff', handle: '#d9cbff', lcd: '#0b0620', ink: '#c9b0ff', grille: '#2a1a66',
+        disc: ['#efe6ff', '#b99cff', '#7fd8ff', '#ffb3f0', '#9a7bff', '#ffffff'] },
+      { id: 'brass', name: 'Pirate Brass', desc: 'Salt-crusted brass and walnut. Found in treasure chests.', find: 'chest', chance: 0.15,
+        top: '#9b6b3a', mid: '#6a4423', bot: '#3a2312', trim: '#e0a94a', handle: '#e0a94a', lcd: '#1b1206', ink: '#f2c46a', grille: '#4a2f18',
+        disc: ['#ffe9b8', '#e0a94a', '#c98a4a', '#fff1d0', '#b9783a', '#f2c46a'] },
+      { id: 'pearl', name: 'Sunken Pearl', desc: 'Pearly shell and sea-glass. Reeled up from a sunken chest.', find: 'fish', chance: 0.35,
+        top: '#e6f6ff', mid: '#8fd3e8', bot: '#2b6f8a', trim: '#7ff0ff', handle: '#ffffff', lcd: '#04202a', ink: '#8ff6ff', grille: '#3a86a0',
+        disc: ['#ffffff', '#d6f6ff', '#ffd6f0', '#e6ffe0', '#c9e6ff', '#fff6d6'] },
+      { id: 'geode', name: 'Crystal Geode', desc: 'Cut from the heart of a crystal. Mined, not made.', find: 'crystal', chance: 0.08,
+        top: '#d9f6ff', mid: '#6fb8ff', bot: '#24307a', trim: '#9ff0ff', handle: '#e6fbff', lcd: '#050d24', ink: '#9fe8ff', grille: '#2f4a9a',
+        disc: ['#ffffff', '#9ff0ff', '#c6b0ff', '#6fb8ff', '#e6fbff', '#b0ffe6'] },
+      { id: 'graffiti', name: 'Street Graffiti', desc: 'Spray-painted tags on black. Waits behind a cracked brick wall.', find: 'brick', chance: 1,
+        top: '#2b2b2b', mid: '#1a1a1a', bot: '#0b0b0b', trim: '#39ff14', handle: '#ff3df0', lcd: '#050505', ink: '#39ff14', grille: '#262626',
+        disc: ['#39ff14', '#ff3df0', '#ffe600', '#00e5ff', '#ff6a00', '#ffffff'] },
+      { id: 'prism', name: 'Rift Prism', desc: 'Refracts light from other universes. Claimed from a Crown Rift boss.', find: 'rift', chance: 1,
+        top: '#ffffff', mid: '#b8a6ff', bot: '#3b1f6e', trim: '#ff7af5', handle: '#ffffff', lcd: '#12061f', ink: '#ff9ef9', grille: '#4b2a80',
+        disc: ['#ff7af5', '#7af5ff', '#fff27a', '#7aff9e', '#a87aff', '#ffffff'] },
+    ],
   };
 
   const NAMES = {

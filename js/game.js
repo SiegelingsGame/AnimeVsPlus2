@@ -216,6 +216,28 @@
   const PROFILE_KEY = 'animevs_profile_v1';
   const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
   function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  // ---- Boombox skins (D.MUSIC.skins). Owned skins are profile-wide: they carry over between adventures.
+  const SKINS = D.MUSIC.skins;
+  const skinOf = id => SKINS.find(k => k.id === id) || SKINS[0];
+  PROFILE.boombox = Object.assign({ skins: SKINS.filter(k => k.starter).map(k => k.id), skin: SKINS[0].id }, PROFILE.boombox);
+  const ownsSkin = id => PROFILE.boombox.skins.includes(id);
+  /** Unlock a skin; returns a short line for dialogue/results, or null if it was already owned. */
+  function grantSkin(id) {
+    if (ownsSkin(id)) return null;
+    PROFILE.boombox.skins.push(id); saveProfile();
+    return `🎨 a <b>${esc(skinOf(id).name)}</b> boombox skin`;
+  }
+  /** Roll for the next unowned skin found from `source` ('chest' | 'fish' | 'crystal' | 'brick' | 'rift'). */
+  function findSkin(source) {
+    const k = SKINS.find(x => x.find === source && !ownsSkin(x.id));
+    return k && E.chance(k.chance) ? grantSkin(k.id) : null;
+  }
+  const discGradient = c => `conic-gradient(from 0deg, ${[...c, c[0], ...c, c[0]].join(', ')})`;
+  /** CSS custom properties that paint a boombox (or a swatch) in a skin's colours. */
+  const skinVars = k => ({ '--bb-top': k.top, '--bb-mid': k.mid, '--bb-bot': k.bot, '--bb-trim': k.trim, '--bb-handle': k.handle,
+    '--bb-lcd': k.lcd, '--bb-ink': k.ink, '--bb-grille': k.grille, '--bb-disc': discGradient(k.disc) });
+  const skinStyle = k => Object.entries(skinVars(k)).map(([n, v]) => `${n}:${v}`).join(';');
+  const skinSwatch = (k, size = 32) => `<span class="bb-swatch" style="${skinStyle(k)};--sw:${size}px" aria-hidden="true"><i></i><i></i></span>`;
   /** Enhancers this class may pick at creation (two starters + mastered ones). */
   const allowedEnh = cls => E.classEnhancers(cls, PROFILE.enhMastery.unlocked);
   const masteredEnh = (cls, k) => !(D.CLASS_ENHANCERS[cls] || []).includes(k);
@@ -446,14 +468,18 @@
           <div class="bb-body">
             <div class="bb-top"><span class="bb-brand"><small>ANIME VS+</small><b>BOOMBOX</b></span>
               <div class="jb-display"><span class="jb-led"></span><span class="jb-time"></span><div class="jb-marquee" aria-live="polite"><span></span></div><canvas class="jb-wave" aria-hidden="true"></canvas></div>
-              <button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button></div>
+              <div class="bb-keys"><button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button><button class="jb-key bb-skin-key" id="jb-skin" type="button" aria-label="Boombox skins">🎨</button></div></div>
             <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
           </div>
           <p class="jb-note">Tap a disc to load a different song.</p>
         </section>
         <section class="bb-view bb-pick" aria-label="Choose a song">
-          <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC</small><b class="bb-pick-title"></b></div></div>
+          <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC</small><b class="bb-pick-title"></b></div></div>
           <div class="jb-list" style="--rows:${Math.ceil(songs.length / 3)}">${songs.map((x, i) => `<button class="jb-song" data-song="${i}" type="button" title="${esc(x.title)} · ${esc(x.where)}"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b></span></button>`).join('')}</div>
+        </section>
+        <section class="bb-view bb-skins" aria-label="Boombox skins">
+          <div class="bb-pick-head"><button class="jb-key bb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-skin-now"></span><div><small>SKINS · <span class="bb-skin-count"></span></small><b>Pick a look</b></div></div>
+          <div class="bb-skin-list" style="--rows:${Math.ceil(SKINS.length / 2)}"></div>
         </section>
       </div>
       ${opts.onClose ? '<button class="btn jb-close" id="jb-close" type="button">Close</button>' : ''}
@@ -461,6 +487,27 @@
     {
       const m = host, box = m.querySelector('.boombox');
       const wait = ms => new Promise(r => setTimeout(r, ms));
+      // ---- skins: paint the boombox, and the picker view (owned = tap to use, locked = where to find it)
+      const applySkin = () => { for (const [n, v] of Object.entries(skinVars(skinOf(PROFILE.boombox.skin)))) box.style.setProperty(n, v); };
+      const renderSkins = () => {
+        const cur = PROFILE.boombox.skin;
+        box.querySelector('.bb-skin-now').innerHTML = skinSwatch(skinOf(cur), 40);
+        box.querySelector('.bb-skin-count').textContent = `${SKINS.filter(k => ownsSkin(k.id)).length} / ${SKINS.length} OWNED`;
+        box.querySelector('.bb-skin-list').innerHTML = SKINS.map(k => {
+          const own = ownsSkin(k.id), src = k.shop ? D.MUSIC.skinSources[k.shop.at] + (k.shop.gold ? ` · ${k.shop.gold}g` : ` · 💎${k.shop.gems}`) : D.MUSIC.skinSources[k.find] || '';
+          return `<button class="bb-skin${own ? '' : ' locked'}${k.id === cur ? ' on' : ''}" data-skin="${k.id}" type="button" ${own ? '' : 'aria-disabled="true"'} title="${esc(k.desc)}">${skinSwatch(k, 34)}
+            <span class="bb-skin-txt"><b>${own ? '' : '🔒 '}${esc(k.name)}</b><small>${k.id === cur ? '✓ Equipped' : own ? 'Tap to use' : esc(src)}</small></span></button>`;
+        }).join('');
+      };
+      const openSkins = async () => { if (busy) return; busy = true; renderSkins(); box.dataset.view = 'skins'; await wait(360); busy = false; };
+      const pickSkin = async id => {
+        if (busy) return;
+        if (!ownsSkin(id)) { AU.sfx('bump'); const b = box.querySelector(`[data-skin="${id}"]`); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        busy = true; PROFILE.boombox.skin = id; saveProfile(); AU.sfx('enhance');
+        applySkin(); box.dataset.view = 'box'; box.classList.remove('reskin'); void box.offsetWidth; box.classList.add('reskin');
+        await wait(560); busy = false;
+      };
+      applySkin();
       // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
       const refresh = () => {
         const live = playingDeck(), cur = live && songOf(DECKS[live]);
@@ -476,7 +523,7 @@
         // the LCD names whatever song is really playing: a deck, or the area's own music
         const np = AU.nowPlaying && AU.nowPlaying(), area = !live && np && songOf(np.file), song = cur || area;
         box.querySelector('.jb-display').classList.toggle('on', !!song);
-        box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : area ? '♪ AREA MUSIC' : '■ STOPPED';
+        box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : area ? '♪ AREA' : '■ STOPPED';
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
         lcdFile = np && np.file;
@@ -507,6 +554,9 @@
       on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); refresh(); }, m);
       on('#jb-stop', 'click', () => { AU.sfx('click'); AU.jukebox(null); refresh(); }, m);
       on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
+      on('#jb-skin', 'click', () => { AU.sfx('click'); openSkins(); }, m);
+      on('.bb-skins [data-back]', 'click', () => { AU.sfx('blip'); box.dataset.view = 'box'; }, m);
+      box.querySelector('.bb-skin-list').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (b) pickSkin(b.dataset.skin); });
       on('[data-song]', 'click', b => { AU.sfx('coin'); backToBox(songs[+b.dataset.song].file); }, m);
       on('#jb-close', 'click', () => { clearInterval(timer); opts.onClose(); }, m);
       refresh();
@@ -553,14 +603,15 @@
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       g.clearRect(0, 0, w, h);
       const span = W ? W.rate * 6 : 90, head = Math.round(w * 0.35), step = Math.max(2, Math.round(3 * dpr)), mid = h / 2;
-      g.fillStyle = '#4bffb033'; g.fillRect(0, mid - 0.5 * dpr, w, dpr);
+      const ink = box.style.getPropertyValue('--bb-ink').trim() || '#4bffb0';  // the skin's LCD colour (6-digit hex)
+      g.fillStyle = ink + '33'; g.fillRect(0, mid - 0.5 * dpr, w, dpr);
       if (!np || !W || !W.songs[np.file]) return;
       const S = W.songs[np.file];
       for (let x = 0; x < w; x += step) {
         const fr = f + (x - head) / w * span;
         if (fr < 0 || fr >= S.n) continue;
         const amp = Math.max(0.04, waveAt(S.m, fr) * 0.55 + waveAt(S.b, fr) * 0.45) * (mid - dpr);
-        g.fillStyle = x <= head ? '#4bffb0' : '#4bffb055';
+        g.fillStyle = x <= head ? ink : ink + '55';
         g.fillRect(x, mid - amp, step - dpr, amp * 2);
       }
       g.fillStyle = '#ffcf4a'; g.fillRect(head, 0, dpr * 1.5, h);
@@ -2102,6 +2153,7 @@
         if (Math.random() < 0.4) lines.push(`Inside a padded pouch: ${grantItem(E.pick(['potion', 'orb', 'elixir', 'herb']))}.`);
         if (Math.random() < 0.3) lines.push(`A hidden compartment holds ${grantScroll(lvl)}.`);
         if (Math.random() < 0.3) lines.push(`Glittering gems! ${grantGems(R2(10, 30))}.`);
+        const skin = findSkin('chest'); if (skin) lines.push(`Wrapped in oilcloth at the bottom: ${skin}!`);
         return done('Treasure', lines);
       }
       case 'body': return done('', [`💀 You search a fallen adventurer. ${grantGold(R2(20, 80))}${Math.random() < 0.3 ? ` and ${grantItem('herb')}` : ''}.`]);
@@ -2121,11 +2173,13 @@
         if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. If only you had a pickaxe...']);
         const lines = [`⛏️ You chip away a shining crystal! ${grantGems(R2(20, 60))}.`];
         if (Math.random() < 0.08) lines.push(`Inside the geode: ${grantItem('orb')}!`);
+        const skin = findSkin('crystal'); if (skin) lines.push(`The crystal splits clean, revealing ${skin}!`);
         exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#c9f4ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
       }
       case 'brick': {
         if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... A hammer could break it.']);
-        return done('Secret Stash', ['🔨 The wall crumbles, revealing a hidden stash!', `${grantGold(R2(150, 300))}, ${grantGems(R2(30, 60))} and ${grantScroll(lvl + 2, 'ultimate')}.`]);
+        const skin = findSkin('brick');
+        return done('Secret Stash', ['🔨 The wall crumbles, revealing a hidden stash!', `${grantGold(R2(150, 300))}, ${grantGems(R2(30, 60))} and ${grantScroll(lvl + 2, 'ultimate')}.`, ...(skin ? [`Spray cans and a tagged-up case: ${skin}!`] : [])]);
       }
       case 'tree': case 'fruit': case 'cactus': {
         if (S.ws.searched[o.uid]) return exp.say('', [o.act === 'cactus' ? 'This cactus has already been picked over.' : 'You already searched this tree.']);
@@ -2168,7 +2222,7 @@
       if (r < 0.3) line = 'Nothing is biting.';
       else if (r < 0.7) line = `A catch! ${grantItem('fish')} added to your bag.`;
       else if (r < 0.9) line = `You reel in a waterlogged pouch: ${grantGold(Math.round(E.randInt(20, 80) * mult))}!`;
-      else line = `Something heavy! A sunken chest with ${grantGems(Math.round(E.randInt(10, 40) * mult))} and ${grantScroll(partyAvgLevel())}!`;
+      else { const skin = findSkin('fish'); line = `Something heavy! A sunken chest with ${grantGems(Math.round(E.randInt(10, 40) * mult))} and ${grantScroll(partyAvgLevel())}${skin ? `, plus ${skin}` : ''}!`; }
       save(); exp.updateHud(); exp.pause(false); exp.say('Fishing', [line]);
     });
   }
@@ -2351,9 +2405,13 @@
         } },
       ];
     }
+    // boombox skins this merchant sells (D.MUSIC.skins[].shop.at)
+    for (const k of SKINS.filter(x => x.shop && x.shop.at === type)) {
+      goods.push({ id: `skin_${k.id}`, name: `${k.name} boombox skin`, iconHtml: skinSwatch(k), desc: k.desc, gold: k.shop.gold, gems: k.shop.gems, owned: ownsSkin(k.id), buy: () => { grantSkin(k.id); return `${k.name} boombox skin. Pick it with 🎨 on the boombox.`; } });
+    }
     const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet}</div></div>
       ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold)">${msg}</div>` : ''}
-      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32)} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
+      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {
@@ -2366,7 +2424,7 @@
           });
           return;
         }
-        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer' || g2.id === 'music')) g2.owned = true;
+        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer' || g2.id === 'music' || g2.id.startsWith('skin_'))) g2.owned = true;
         save(); render(`${g2.repeat ? '' : 'Purchased: '}${got}`);
       }, m);
     });
@@ -3172,6 +3230,7 @@
 
     // Gear drops, Abyss and Crown Rift rewards
     const gearGot = [];
+    let skinGot = null;
     if (win) {
       for (const e of enc.enemies) if (e.card && e.universe && Math.random() < (e.isBoss ? 0.5 : 0.08)) { const g = universeGear(e.universe); if (g) gearGot.push(g); }
       if (spec.type === 'abyss') {
@@ -3187,6 +3246,7 @@
         const first = !S.rifts[b.n]; S.rifts[b.n] = true;
         for (const [k, n] of [['titles', b.title], ['arms', b.arm], ['pets', b.pet]].concat(first ? [['titles', u.utitle], ['arms', u.uarm], ['pets', u.upet]] : [])) { const g = grantGear(k, n); if (g) gearGot.push(g); }
         S.ws.gems += first ? 150 : 40; S.gold += first ? 1500 : 300;
+        if (findSkin('rift')) skinGot = SKINS.find(k => k.find === 'rift');
       }
     }
 
@@ -3224,6 +3284,7 @@
       ...(gemsChange ? [`<div class="result-spoil"><span>💎 GEMS</span><b>+${fmt(gemsChange)}</b></div>`] : []),
       ...itemDrops.map(item => `<div class="result-spoil"><span>✦ ITEM</span><b>${esc(ITEMS[item.id].name)} ×${item.count}</b></div>`),
       ...scrollsFound.map(m => `<div class="result-spoil"><span>📜 MOVE SCROLL</span><b>${esc(m.name)}</b></div>`),
+      ...(skinGot ? [`<div class="result-spoil"><span>🎨 SKIN</span><b>${esc(skinGot.name)} boombox</b></div>`] : []),
       ...gearGot.map(g => `<div class="result-spoil"><span>🎁 ${g.kind.toUpperCase()}</span><b>${esc(g.rec.n)}</b>${!g.isNew ? '<small>Duplicate</small>' : ''}</div>`),
     ].join('');
     const notes = [];
