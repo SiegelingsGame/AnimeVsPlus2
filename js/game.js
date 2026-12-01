@@ -432,7 +432,7 @@
   /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
   function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
-    let timer = null, busy = false, picking = null;
+    let timer = null, busy = false, picking = null, lcdFile = null;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
@@ -445,7 +445,7 @@
           <div class="bb-handle" aria-hidden="true"></div>
           <div class="bb-body">
             <div class="bb-top"><span class="bb-brand"><small>ANIME VS+</small><b>BOOMBOX</b></span>
-              <div class="jb-display" aria-live="polite"><span class="jb-led"></span><div class="jb-marquee"><span></span></div><div class="jb-eq" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>
+              <div class="jb-display"><span class="jb-led"></span><span class="jb-time"></span><div class="jb-marquee" aria-live="polite"><span></span></div><canvas class="jb-wave" aria-hidden="true"></canvas></div>
               <button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button></div>
             <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
           </div>
@@ -473,9 +473,13 @@
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
           const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
-        box.querySelector('.jb-display').classList.toggle('on', !!live);
-        box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : '■ AREA MUSIC';
-        box.querySelector('.jb-marquee span').textContent = cur ? `${cur.code} · ${cur.title} · ${cur.where}` : 'Press play';
+        // the LCD names whatever song is really playing: a deck, or the area's own music
+        const np = AU.nowPlaying && AU.nowPlaying(), area = !live && np && songOf(np.file), song = cur || area;
+        box.querySelector('.jb-display').classList.toggle('on', !!song);
+        box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : area ? '♪ AREA MUSIC' : '■ STOPPED';
+        const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
+        const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
+        lcdFile = np && np.file;
         box.querySelector('#jb-stop').disabled = !live;
       };
       const openPick = async d => {
@@ -511,8 +515,57 @@
       timer = setInterval(() => {
         if (!box.isConnected) { clearInterval(timer); return; }
         const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
+        else if ((AU.nowPlaying?.()?.file || null) !== (lcdFile || null)) refresh();  // area song changed or faded in
       }, 700);
+      boomboxVisuals(box);
     }
+  }
+  // Pre-simulated visuals (js/music_waves.js, built by tools/build_waveforms.py): band levels per song, sampled at
+  // the real playback position so the speakers, LCD waveform and deck glow move with the actual music.
+  // Godot: sample the same tracks from AudioStreamPlayer.get_playback_position() in _process.
+  const WAVE_VAL = (() => { const W = window.AVMusicWaves, m = {}; if (W) [...W.alphabet].forEach((c, i) => { m[c] = i / 63; }); return m; })();
+  function waveAt(track, frame) {
+    const i = Math.floor(frame), t = frame - i;
+    const a = WAVE_VAL[track[i]] || 0, b = WAVE_VAL[track[i + 1]] || 0;
+    return a + (b - a) * t;
+  }
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function boomboxVisuals(box) {
+    const W = window.AVMusicWaves, cv = box.querySelector('.jb-wave'), g = cv.getContext('2d'), timeEl = box.querySelector('.jb-time');
+    const lv = { kick: 0, bass: 0, mid: 0, treb: 0 };
+    let lastClock = '';
+    const frame = () => {
+      if (!box.isConnected) return;
+      requestAnimationFrame(frame);
+      const np = AU.nowPlaying && AU.nowPlaying(), data = np && np.playing && W && W.songs[np.file];
+      const f = data ? np.time * W.rate : 0;
+      const tgt = data ? { kick: waveAt(data.k, f), bass: waveAt(data.b, f), mid: waveAt(data.m, f), treb: waveAt(data.h, f) } : { kick: 0, bass: 0, mid: 0, treb: 0 };
+      // fast attack, slower release, like a real meter
+      for (const k in lv) lv[k] = tgt[k] > lv[k] ? lv[k] + (tgt[k] - lv[k]) * 0.6 : lv[k] * 0.86 + tgt[k] * 0.14;
+      box.style.setProperty('--kick', lv.kick.toFixed(3));
+      box.style.setProperty('--bass', lv.bass.toFixed(3));
+      box.style.setProperty('--treb', lv.treb.toFixed(3));
+      const c = np ? `${clock(np.time)} / ${np.duration ? clock(np.duration) : '--:--'}` : '';
+      if (c !== lastClock) { timeEl.textContent = c; lastClock = c; }
+      // LCD waveform: ~6 s window scrolling past a playhead; played part bright, upcoming dim
+      const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+      if (!w || !h) return;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      g.clearRect(0, 0, w, h);
+      const span = W ? W.rate * 6 : 90, head = Math.round(w * 0.35), step = Math.max(2, Math.round(3 * dpr)), mid = h / 2;
+      g.fillStyle = '#4bffb033'; g.fillRect(0, mid - 0.5 * dpr, w, dpr);
+      if (!np || !W || !W.songs[np.file]) return;
+      const S = W.songs[np.file];
+      for (let x = 0; x < w; x += step) {
+        const fr = f + (x - head) / w * span;
+        if (fr < 0 || fr >= S.n) continue;
+        const amp = Math.max(0.04, waveAt(S.m, fr) * 0.55 + waveAt(S.b, fr) * 0.45) * (mid - dpr);
+        g.fillStyle = x <= head ? '#4bffb0' : '#4bffb055';
+        g.fillRect(x, mid - amp, step - dpr, amp * 2);
+      }
+      g.fillStyle = '#ffcf4a'; g.fillRect(head, 0, dpr * 1.5, h);
+    };
+    requestAnimationFrame(frame);
   }
   /** The Music Player tool: opens the boombox in the world, or explains where to buy one. */
   function musicPlayer() {

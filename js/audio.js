@@ -318,6 +318,14 @@
     else if (A.want) startTrack(A.want);
     else stopTrack();
   }
+  /** Whatever song file is actually playing (boombox or area music): {file, time, duration, playing}, or null
+   *  (synth fallback, silence, mid-fade). The boombox syncs its pre-simulated waveforms to `time`.
+   *  Godot: AudioStreamPlayer.stream + get_playback_position(). */
+  function nowPlaying() {
+    const f = A.file;
+    if (!f || !f.el || !musicOn()) return null;
+    return { file: f.files[f.i], time: f.el.currentTime || 0, duration: f.el.duration || 0, playing: !f.el.paused && !f.blocked };
+  }
   /** The song file the boombox is playing right now, or null when area music is on. */
   function jukeboxSong() { return A.pick ? (A.file && A.file.id === PICK ? A.file.files[A.file.i] : A.pick) : null; }
 
@@ -404,5 +412,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, jukebox, jukeboxSong, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);
