@@ -608,7 +608,8 @@
       { code: 'C5', title: 'Zero Gravity', file: 'assets/music/zero_gravity.mp3', where: 'Home & menus' },
     ],
     // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the boombox anywhere.
-    player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A portable boombox with a disc player. Play any song in the game from your Bag or the ⚙ Options menu.' },
+    player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A portable boombox with two disc decks. Load any song on either side from your Bag or the ⚙ Options menu.',
+      decks: { A: 'assets/music/character_builder.mp3', B: 'assets/music/i_rise_again.mp3' } },  // songs on a fresh boombox
   };
 
   const NAMES = {
