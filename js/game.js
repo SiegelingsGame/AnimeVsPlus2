@@ -877,7 +877,9 @@
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,
     // or the custom sprite from the builder). The Party menu can still switch it later.
-    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
+    // Combat style (fight / finisher / aura) is not a creation step: a new fighter starts on the defaults (the class
+    // and weapon decide) and can change them later from Party → Style. The 'style' branches below stay for that data.
+    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait']];
     const FINISHERS = STYLE_FINISHERS, AURAS = STYLE_AURAS;
     const fightStyle = () => ({ fight: st.fight, finisher: st.finisher, aura: st.aura || null });
     const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
@@ -2568,7 +2570,7 @@
         step(3, '🔥', 'Element', 'el', [gPill('hit effect'), gPill('weak ×1.6', 'up'), gPill('resist ×0.45', 'down')], 'Every attack carries it.'),
         step(4, '🔮', 'Enhancer', 'enh', [gPill(`${COST.enhancer} ST`), gPill('buff or debuff')], 'Your support move.'),
         step(5, '✴️', 'Trait', 'uni', [gPill('always on', 'up')], 'Your universe\'s passive.'),
-        step(6, '⚖️', 'Style', 'style', [gPill('looks only', 'info')], 'How elements leave your weapon, plus finisher and aura.'),
+        gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${['basic', 'special', 'enhancer', 'ultimate'].map(k => gPill(slot(k), 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`);
     } else if (sub === 'cls') {
