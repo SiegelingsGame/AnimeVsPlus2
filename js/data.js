@@ -587,10 +587,12 @@
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
     // Boombox catalog: every song in the game, in play order. `code` is the track number shown on the boombox.
+    // Songs are collected the first time they play in the game (`starter` ones are owned from the start); `where`
+    // is the hint shown on a locked song. The collection unlocks the record skins (find: 'songs').
     // The boombox is free on the fighter-select screen; in the world it needs the Music Player tool.
     songs: [
-      { code: 'A1', title: 'I Rise Again', file: 'assets/music/i_rise_again.mp3', where: 'Title' },
-      { code: 'A2', title: 'Character Builder', file: 'assets/music/character_builder.mp3', where: 'Fighter select' },
+      { code: 'A1', title: 'I Rise Again', file: 'assets/music/i_rise_again.mp3', where: 'Title', starter: true },
+      { code: 'A2', title: 'Character Builder', file: 'assets/music/character_builder.mp3', where: 'Fighter select', starter: true },
       { code: 'A3', title: 'Determined Groove', file: 'assets/music/determined_groove.mp3', where: 'Forest' },
       { code: 'A4', title: 'Legend of the Shining', file: 'assets/music/legend_of_the_shining.mp3', where: 'Forest' },
       { code: 'A5', title: 'Perfect Focus', file: 'assets/music/perfect_focus.mp3', where: 'Desert' },
@@ -612,14 +614,15 @@
       decks: { A: 'assets/music/character_builder.mp3', B: 'assets/music/i_rise_again.mp3' } },  // songs on a fresh boombox
     // Where each skin comes from, as shown on a locked skin in the boombox.
     skinSources: { general: '🏪 General Store', black: '🕴️ Black Market', wizard: '🧙 Wizard',
-      outfitter: '🏯 Outfitter', abyss: 'Find: Abyss Tower floor 10', hunt: 'Find: hunting', tree: 'Find: searching trees',
+      outfitter: '🏯 Outfitter', songs: 'Collect {n} songs', abyss: 'Find: Abyss Tower floor 10', hunt: 'Find: hunting', tree: 'Find: searching trees',
       chest: 'Find: treasure chests', fish: 'Find: fishing (sunken chest)', crystal: 'Find: mining crystals', brick: 'Find: cracked brick wall', rift: 'Find: Crown Rift boss' },
     // Boombox skins. Owned skins live in the cross-save profile, so they carry over between adventures.
     //   shop:  { at: 'general' | 'black' | 'wizard', gold | gems }  -> bought from that merchant
     //   shop:  { at: 'general' | 'outfitter' | 'black' | 'wizard', gold | gems }
     //   find:  'chest' | 'fish' | 'crystal' | 'brick' | 'rift' | 'abyss' | 'hunt' | 'tree', chance (1 = always)
+    //          'songs', collect: share of the song catalog to own (1 = every song)
     // Colours: body gradient (top/mid/bot), trim glow, handle, LCD background + ink, disc rainbow, speaker grille.
-    // pattern (optional): 'rainbow' | 'camo' | 'chrome' | 'wood' paints the body with that surface, using top/mid/bot.
+    // pattern (optional): 'rainbow' | 'camo' | 'chrome' | 'wood' | 'metal' | 'diamond' paints the body with that surface.
     // Godot: each skin is a Theme/StyleBox resource built from the same colours.
     skins: [
       { id: 'midnight', name: 'Midnight', desc: 'The stock boombox. Neon pink trim on midnight steel.', starter: true,
@@ -664,6 +667,19 @@
       { id: 'wood', name: 'Woodgrain', desc: 'Warm walnut veneer, like a 70s hi-fi. Tucked inside a hollow tree.', find: 'tree', chance: 0.06, pattern: 'wood',
         top: '#b07a45', mid: '#8a5a30', bot: '#5a361a', trim: '#f2c48a', handle: '#e8d2b0', lcd: '#140c05', ink: '#ffb35a', grille: '#4a2c14',
         disc: ['#fff1dc', '#f2c48a', '#d99a5a', '#ffe0b0', '#c98a50', '#fff8ec'] },
+      // Record awards: unlocked by collecting songs. Diamond needs every song in the game.
+      { id: 'bronze', name: 'Bronze Record', desc: 'Awarded for a growing song collection.', find: 'songs', collect: 0.35, pattern: 'metal',
+        top: '#f0b27a', mid: '#a8643a', bot: '#4e2a14', trim: '#ffcf9a', handle: '#f0c29a', lcd: '#140a04', ink: '#ffb37a', grille: '#5a3218',
+        disc: ['#ffe2c4', '#e0a070', '#b8703f', '#ffd0a6', '#c98552', '#fff0e0'] },
+      { id: 'silverrec', name: 'Silver Record', desc: 'Awarded for collecting over half the songs.', find: 'songs', collect: 0.55, pattern: 'metal',
+        top: '#ffffff', mid: '#9aa3b0', bot: '#3f4650', trim: '#ffffff', handle: '#e8edf3', lcd: '#070c12', ink: '#cfe6ff', grille: '#4f5762',
+        disc: ['#ffffff', '#e3e8ef', '#b8c1cc', '#f5f8fb', '#c9d1db', '#eef2f7'] },
+      { id: 'goldrec', name: 'Gold Record', desc: 'Awarded for a near-complete song collection.', find: 'songs', collect: 0.8, pattern: 'metal',
+        top: '#fff3b8', mid: '#d6a21e', bot: '#6a4706', trim: '#fff0a0', handle: '#ffe680', lcd: '#140e02', ink: '#ffdd55', grille: '#7a5408',
+        disc: ['#fffbe6', '#ffe680', '#f2c02e', '#fff3b8', '#d9a21e', '#fff8d6'] },
+      { id: 'diamond', name: 'Diamond Record', desc: 'Every song in the game, collected. The rarest boombox there is.', find: 'songs', collect: 1, pattern: 'diamond',
+        top: '#ffffff', mid: '#bfe9ff', bot: '#4a7fb0', trim: '#e6fbff', handle: '#ffffff', lcd: '#04101c', ink: '#bff4ff', grille: '#3e6a96',
+        disc: ['#ffffff', '#d9f6ff', '#ffe6fb', '#e6fff6', '#d6e2ff', '#fffbe6'] },
     ],
   };
 

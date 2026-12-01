@@ -223,9 +223,11 @@
   function fileEl() {
     if (songEl) return songEl;
     songEl = new Audio(); songEl.preload = 'auto';
-    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; songEl.src = f.files[f.i]; tryPlay(f); } });
+    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; songEl.src = f.files[f.i]; tryPlay(f); songStarted(f.files[f.i]); } });
     return songEl;
   }
+  /** Tell the game a song file started (it collects songs for the boombox). Godot: a `song_started(file)` signal. */
+  function songStarted(file) { if (A.onSong) try { A.onSong(file); } catch (e) { /* listener errors never stop the music */ } }
   function tryPlay(f) { f.el.play().then(() => { f.blocked = false; }, () => { if (A.file === f) f.blocked = true; }); }
   /** Runs on every gesture: unlock the element once, and resume a song the browser blocked. */
   function primeFile() {
@@ -264,7 +266,7 @@
   function startFile(id, files, start) {
     const el = fileEl(), f = A.file = { id, el, files, i: start ?? Math.floor(Math.random() * files.length), blocked: false };
     el.volume = 0; el.src = files[f.i];
-    tryPlay(f);
+    tryPlay(f); songStarted(files[f.i]);
     const t0 = performance.now();
     A.fadeIn = setInterval(() => {
       if (A.file !== f) return clearInterval(A.fadeIn);
@@ -412,5 +414,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, onSong: fn => { A.onSong = fn; }, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);

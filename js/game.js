@@ -219,8 +219,27 @@
   // ---- Boombox skins (D.MUSIC.skins). Owned skins are profile-wide: they carry over between adventures.
   const SKINS = D.MUSIC.skins;
   const skinOf = id => SKINS.find(k => k.id === id) || SKINS[0];
-  PROFILE.boombox = Object.assign({ skins: SKINS.filter(k => k.starter).map(k => k.id), skin: SKINS[0].id }, PROFILE.boombox);
+  PROFILE.boombox = Object.assign({ skins: SKINS.filter(k => k.starter).map(k => k.id), skin: SKINS[0].id, songs: D.MUSIC.songs.filter(x => x.starter).map(x => x.file) }, PROFILE.boombox);
   const ownsSkin = id => PROFILE.boombox.skins.includes(id);
+  // ---- Song collection: a song joins the boombox the first time it plays in the game (AU.onSong). Collecting
+  // songs unlocks the record skins (find: 'songs', collect = share of the catalog; Diamond = every song).
+  const ownsSong = file => PROFILE.boombox.songs.includes(file);
+  const songsOwned = () => D.MUSIC.songs.filter(x => ownsSong(x.file)).length;
+  const songsNeeded = k => Math.ceil(k.collect * D.MUSIC.songs.length);
+  function checkSongSkins(quiet) {
+    for (const k of SKINS.filter(x => x.find === 'songs' && !ownsSkin(x.id) && songsOwned() >= songsNeeded(x))) {
+      grantSkin(k.id);
+      if (!quiet) { AU.sfx('levelup'); toast(`🏆 <b>${esc(k.name)}</b> boombox skin unlocked! Pick it with 🎨.`); }
+    }
+  }
+  function collectSong(file) {
+    const x = D.MUSIC.songs.find(y => y.file === file);
+    if (!x || ownsSong(file)) return;
+    PROFILE.boombox.songs.push(file); saveProfile();
+    toast(`🎵 New song for your boombox: <b>${esc(x.title)}</b> (${songsOwned()}/${D.MUSIC.songs.length})`);
+    checkSongSkins(false);
+  }
+  if (AU.onSong) AU.onSong(collectSong);
   /** Unlock a skin; returns a short line for dialogue/results, or null if it was already owned. */
   function grantSkin(id) {
     if (ownsSkin(id)) return null;
@@ -237,6 +256,7 @@
   const skinVars = k => ({ '--bb-top': k.top, '--bb-mid': k.mid, '--bb-bot': k.bot, '--bb-trim': k.trim, '--bb-handle': k.handle,
     '--bb-lcd': k.lcd, '--bb-ink': k.ink, '--bb-grille': k.grille, '--bb-disc': discGradient(k.disc) });
   const skinStyle = k => Object.entries(skinVars(k)).map(([n, v]) => `${n}:${v}`).join(';');
+  checkSongSkins(true);  // thresholds may have changed since the profile was saved
   const skinSwatch = (k, size = 32) => `<span class="bb-swatch" data-pattern="${k.pattern || ''}" style="${skinStyle(k)};--sw:${size}px" aria-hidden="true"><i></i><i></i></span>`;
   /** Enhancers this class may pick at creation (two starters + mastered ones). */
   const allowedEnh = cls => E.classEnhancers(cls, PROFILE.enhMastery.unlocked);
@@ -429,7 +449,7 @@
   const DECK_KEY = 'animevs_boombox_v1';  // which songs are loaded on each deck (a per-player convenience)
   const DECKS = (() => {
     const def = { ...D.MUSIC.player.decks };
-    try { const s = JSON.parse(localStorage.getItem(DECK_KEY) || '{}'); for (const d of ['A', 'B']) if (songOf(s[d])) def[d] = s[d]; } catch (e) { /* storage blocked */ }
+    try { const s = JSON.parse(localStorage.getItem(DECK_KEY) || '{}'); for (const d of ['A', 'B']) if (songOf(s[d]) && ownsSong(s[d])) def[d] = s[d]; } catch (e) { /* storage blocked */ }
     return def;
   })();
   let liveDeck = null;  // last deck started, to tell the decks apart when both hold the same song
@@ -474,8 +494,8 @@
           <p class="jb-note">Tap a disc to load a different song.</p>
         </section>
         <section class="bb-view bb-pick" aria-label="Choose a song">
-          <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC</small><b class="bb-pick-title"></b></div></div>
-          <div class="jb-list" style="--rows:${Math.ceil(songs.length / 3)}">${songs.map((x, i) => `<button class="jb-song" data-song="${i}" type="button" title="${esc(x.title)} · ${esc(x.where)}"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b></span></button>`).join('')}</div>
+          <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC · <span class="bb-song-count"></span></small><b class="bb-pick-title"></b></div></div>
+          <div class="jb-list" style="--rows:${Math.ceil(songs.length / 3)}"></div>
         </section>
         <section class="bb-view bb-skins" aria-label="Boombox skins">
           <div class="bb-pick-head"><button class="jb-key bb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-skin-now"></span><div><small>SKINS · <span class="bb-skin-count"></span></small><b>Pick a look</b></div></div>
@@ -494,7 +514,8 @@
         box.querySelector('.bb-skin-now').innerHTML = skinSwatch(skinOf(cur), 40);
         box.querySelector('.bb-skin-count').textContent = `${SKINS.filter(k => ownsSkin(k.id)).length} / ${SKINS.length} OWNED`;
         box.querySelector('.bb-skin-list').innerHTML = SKINS.map(k => {
-          const own = ownsSkin(k.id), src = k.shop ? (k.shop.gold ? `${k.shop.gold}g · ` : `💎${k.shop.gems} · `) + D.MUSIC.skinSources[k.shop.at] : D.MUSIC.skinSources[k.find] || '';
+          const own = ownsSkin(k.id), src = k.shop ? (k.shop.gold ? `${k.shop.gold}g · ` : `💎${k.shop.gems} · `) + D.MUSIC.skinSources[k.shop.at]
+            : k.find === 'songs' ? `${D.MUSIC.skinSources.songs.replace('{n}', songsNeeded(k))} · ${songsOwned()}/${songsNeeded(k)}` : D.MUSIC.skinSources[k.find] || '';
           return `<button class="bb-skin${own ? '' : ' locked'}${k.id === cur ? ' on' : ''}" data-skin="${k.id}" type="button" ${own ? '' : 'aria-disabled="true"'} title="${esc(k.desc)}">${skinSwatch(k, 34)}
             <span class="bb-skin-txt"><b>${own ? '' : '🔒 '}${esc(k.name)}</b><small>${k.id === cur ? '✓ Equipped' : own ? 'Tap to use' : esc(src)}</small></span></button>`;
         }).join('');
@@ -536,6 +557,11 @@
         await wait(320);
         box.querySelector('.bb-pick-disc').innerHTML = discHtml(d, 'spin');
         box.querySelector('.bb-pick-title').textContent = `Deck ${d}`;
+        box.querySelector('.bb-song-count').textContent = `${songsOwned()} / ${songs.length} SONGS`;
+        // locked songs show where to hear them; they join the collection the first time they play
+        box.querySelector('.jb-list').innerHTML = songs.map((x, i) => ownsSong(x.file)
+          ? `<button class="jb-song" data-song="${i}" type="button" title="${esc(x.title)} · ${esc(x.where)}"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b></span></button>`
+          : `<button class="jb-song locked" data-locked="${i}" type="button" aria-disabled="true" title="Hear it in: ${esc(x.where)}"><span class="jb-code">🔒</span><span class="jb-title"><b>???</b><small>${esc(x.where)}</small></span></button>`).join('');
         box.querySelectorAll('[data-song]').forEach(b => b.classList.toggle('on', songs[+b.dataset.song].file === DECKS[d]));
         box.dataset.view = 'pick'; w.classList.remove('eject');
         await wait(360); busy = false;
@@ -557,7 +583,11 @@
       on('#jb-skin', 'click', () => { AU.sfx('click'); openSkins(); }, m);
       on('.bb-skins [data-back]', 'click', () => { AU.sfx('blip'); box.dataset.view = 'box'; }, m);
       box.querySelector('.bb-skin-list').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (b) pickSkin(b.dataset.skin); });
-      on('[data-song]', 'click', b => { AU.sfx('coin'); backToBox(songs[+b.dataset.song].file); }, m);
+      box.querySelector('.jb-list').addEventListener('click', e => {
+        const b = e.target.closest('[data-song], [data-locked]'); if (!b) return;
+        if (b.dataset.locked != null) { AU.sfx('bump'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        AU.sfx('coin'); backToBox(songs[+b.dataset.song].file);
+      });
       on('#jb-close', 'click', () => { clearInterval(timer); opts.onClose(); }, m);
       refresh();
       // follow the decks when a song ends and the other one takes over; stop once the modal is gone
