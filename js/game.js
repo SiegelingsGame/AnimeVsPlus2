@@ -2203,7 +2203,15 @@
   // Visual cheat sheets built from data (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*, D.ENGAGEMENT, CLASSES, ELEMENTS,
   // ENHANCERS, traits). Godot: one Control scene per tab, filled from the same tables.
   const gPill = (t, tone = '') => `<span class="bg-pill ${tone}">${t}</span>`;
-  const gCard = (icon, name, when, pills, desc = '') => `<div class="bg-card"><div class="bg-ico">${icon}</div><div class="bg-body"><div class="bg-name">${name} ${when ? `<small>${when}</small>` : ''}</div>${desc ? `<div class="bg-desc">${desc}</div>` : ''}<div class="bg-pills">${pills.join('')}</div></div></div>`;
+  // GUIDE_FOLD: list tabs (Vs Guide, Codex) render cards as tap-to-expand rows; diagrams (Battle, Engage) stay open.
+  let GUIDE_FOLD = false;
+  const gCard = (icon, name, when, pills, desc = '') => {
+    const pillHtml = pills.filter(Boolean).join('');
+    if (!GUIDE_FOLD) return `<div class="bg-card"><div class="bg-ico">${icon}</div><div class="bg-body"><div class="bg-name">${name} ${when ? `<small>${when}</small>` : ''}</div>${desc ? `<div class="bg-desc">${desc}</div>` : ''}<div class="bg-pills">${pillHtml}</div></div></div>`;
+    const plainName = String(name).replace(/<button type="button" class="scan-key"[^>]*>(.*?)<\/button>/g, '$1');  // the row toggles; links live in the body
+    return `<div class="bg-card fold"><div class="fold-head" role="button" tabindex="0" aria-expanded="false"><span class="bg-ico">${icon}</span><span class="bg-name">${plainName} ${when ? `<small>${when}</small>` : ''}</span><i class="fold-arrow" aria-hidden="true">▸</i></div><div class="fold-body" hidden>${desc ? `<div class="bg-desc">${desc}</div>` : ''}${pillHtml ? `<div class="bg-pills">${pillHtml}</div>` : ''}</div></div>`;
+  };
+  const gKeep = html => `<div class="gd-keep">${html}</div>`;  // a group the pager never splits
   const gSec = (title, body) => `<div class="bg-sec"><h3>${title}</h3>${body}</div>`;
 
   function battleGuideBody() {
@@ -2212,23 +2220,23 @@
     const support = [['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block]];
     const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${[1, 6, 15, 20].includes(n) ? n : ''}</i>`; }).join('');
     return `<div class="bguide">
-      ${gSec(`⚡ Stamina · ${D.MAX_STAMINA} each`, `
+      ${gSec(`⚡ Stamina · ${D.MAX_STAMINA} each`, gKeep(`
         <div class="bg-st"><span class="z-focus" style="width:${D.FOCUS_THRESHOLD}%">🌀</span><span class="z-blitz" style="width:${D.BLITZ_MAX - D.FOCUS_THRESHOLD}%">💢 blitz zone</span><span class="z-ok"></span></div>
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
-        <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`)}
+        <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`))}
       ${gSec('🔁 When stamina runs out', `
         ${gCard('🌀', tipName('focus', 'Focus'), `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
         ${gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('✔ keep turn', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
         ${gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
         ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
-      ${gSec('🎲 Every hit rolls a d20', `
+      ${gSec('🎲 Every hit rolls a d20', gKeep(`
         <div class="bg-d20">${roll}</div>
         <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
-        <div class="bg-pills"><button class="bg-pill link" data-guide="engage">⚖️ Engagement (ATK ÷ DEF) scales every hit ▸</button>${gPill('💨 faster = more hits, more dodges', 'info')}</div>`)}
-      ${gSec('🧪 Matchups &amp; protections', `
+        <div class="bg-pills"><button class="bg-pill link" data-guide="engage">⚖️ Engagement (ATK ÷ DEF) scales every hit ▸</button>${gPill('💨 faster = more hits, more dodges', 'info')}</div>`))}
+      ${gSec('🧪 Matchups &amp; protections', gKeep(`
         <div class="bg-pills">${gPill('Weak ×1.6', 'up')}${gPill('Resist ×0.45', 'down')}${gPill('Some bosses absorb', 'info')}</div>
         <div class="bg-pills">${gPill('💠 Barrier: hit → 0')}${gPill('🔄 Parry: 25% bounces back')}${gPill('🌐 Shield: soaks damage')}</div>
-        <p class="bg-foot">Each element has its own effect, and some pierce protections ▸ <b>Vs Guide › Element</b></p>`)}
+        <p class="bg-foot">Each element has its own effect, and some pierce protections ▸ <b>Vs Guide › Element</b></p>`))}
     </div>`;
   }
 
@@ -2257,10 +2265,10 @@
     }).join('');
     const ex = (a, d) => f2(E.engagementMult(a, d));
     return `<div class="bguide">
-      ${gSec('🧮 Damage = move AP × engagement', `
+      ${gSec('🧮 Damage = move AP × engagement', gKeep(`
         <div class="eg-formula"><span class="up">💥 move AP</span><b>×</b><span class="info">⚖️ engagement</span><b>×</b><span>🎲 d20</span><b>=</b><span class="down">💢 damage</span></div>
-        <div class="bg-pills">${gPill('Engagement = your ⚔️ ATK ÷ their 🛡️ DEF', 'info')}${gPill(`then affinity, protections · min ${D.MIN_DAMAGE}`)}</div>`)}
-      ${gSec('📈 The engagement curve', `${svg}<p class="bg-foot" style="margin-top:4px">Every point of ATK or DEF moves you along the line. It flattens past ${xMax}×.</p>`)}
+        <div class="bg-pills">${gPill('Engagement = your ⚔️ ATK ÷ their 🛡️ DEF', 'info')}${gPill(`then affinity, protections · min ${D.MIN_DAMAGE}`)}</div>`))}
+      ${gSec('📈 The engagement curve', gKeep(`${svg}<p class="bg-foot" style="margin-top:4px">Every point of ATK or DEF moves you along the line. It flattens past ${xMax}×.</p>`))}
       ${gSec('⚖️ Bands on the curve', rows)}
       ${gSec('🎯 Every point counts', `
         <div class="eg-ex"><span>⚔️ 200 vs 🛡️ 200</span><b>${ex(200, 200)}</b></div>
@@ -2340,28 +2348,134 @@
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
   }
 
-  /** Guide modal with tabs: Battle · Engage · Vs Guide · Codex. `sub` picks the Vs Guide or Codex sub-tab. */
-  function openGuide(tab = 'battle', sub) {
+  /** Guide modal with tabs: Battle · Engage · Vs Guide · Codex. `sub` picks the Vs Guide or Codex sub-tab.
+   *  Nothing scrolls: content is split into pages that fit the screen (◀ ▶, dots, swipe, arrow keys),
+   *  and Vs Guide / Codex lists are tap-to-expand rows. */
+  function openGuide(tab = 'battle', sub, page = 0) {
     hideScanTooltip();
     useTips(guideGlossary());
     const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide'], ['codex', '📚 Codex']];
     const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide', codex: 'Codex' }[tab];
+    GUIDE_FOLD = tab === 'vs' || tab === 'codex';
     const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start') : codexGuideBody(sub || 'world');
-    modal(`<h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div>${body}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="x">Close</button></div>`, m => {
+    GUIDE_FOLD = false;
+    modal(`<div class="gd-shell"><div class="gd-head"><h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div></div>
+      <div class="gd-pages">${body}</div>
+      <div class="gd-foot"><button class="gd-nav" data-page="-1" aria-label="Previous page">◀</button><div class="gd-dots" role="tablist"></div><button class="gd-nav" data-page="1" aria-label="Next page">▶</button><span class="spacer"></span><button class="btn primary" id="x">Close</button></div></div>`, m => {
+      m.classList.add('guide-modal');
       TIP.panel = m;
+      const flow = m.querySelector('.gd-pages > .bguide');
+      // Sub-tabs and the intro line belong in the fixed header, not on a page.
+      for (const el of [...flow.querySelectorAll(':scope > .gd-subtabs, :scope > .bg-intro')]) m.querySelector('.gd-head').appendChild(el);
+      m.querySelector('.gd-sub.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      const pager = guidePager(m, flow, page);
       on('#x', 'click', () => { hideScanTooltip(); closeModal(); }, m);
       on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab), m);
       on('[data-guide]', 'click', b => openGuide(b.dataset.guide), m);
       on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
       on('[data-cx]', 'click', b => openGuide('codex', b.dataset.cx), m);
+      m.addEventListener('click', e => { const h = e.target.closest('.fold-head'); if (h && m.contains(h)) pager.toggle(h); });
+      m.addEventListener('keydown', e => {
+        const h = e.target.closest?.('.fold-head');
+        if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pager.toggle(h); }
+        else if (e.key === 'ArrowRight') pager.go(1); else if (e.key === 'ArrowLeft') pager.go(-1);
+      });
     });
   }
+
+  /** Splits a guide flow into pages that fit `.gd-pages` without scrolling. Units are the top-level blocks;
+   *  a section (.bg-sec) is split between its children when needed, repeating its title on the next page.
+   *  `.gd-keep` groups never split. Returns { go(delta), show(i), toggle(foldHead) }.
+   *  Godot: a paged container (one Control per page) filled by measuring each block's minimum size. */
+  function guidePager(m, flow, startPage = 0) {
+    const box = m.querySelector('.gd-pages'), dots = m.querySelector('.gd-dots');
+    const units = [];
+    for (const el of [...flow.children]) {
+      if (el.classList.contains('bg-sec')) {
+        const h3 = el.querySelector(':scope > h3'), kids = [...el.children].filter(k => k !== h3);
+        kids.forEach((k, i) => units.push({ el: k, sec: h3.innerHTML, first: i === 0 }));
+      } else units.push({ el, sec: null });
+    }
+    let pages = [], cur = 0;
+    let GAP = 12, SEC_CHROME = 52;
+    function layout() {
+      // Measure every unit in a single hidden column the width of a page.
+      const meas = document.createElement('div');
+      meas.className = 'bguide gd-measure'; box.appendChild(meas);
+      const probe = document.createElement('div'); probe.className = 'bg-sec'; meas.appendChild(probe);
+      probe.innerHTML = '<h3>Ag</h3>'; SEC_CHROME = probe.getBoundingClientRect().height + 2; probe.innerHTML = '';
+      const outer = el => { const cs = getComputedStyle(el); return el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); };
+      const heights = units.map(u => { (u.sec ? probe : meas).appendChild(u.el); return outer(u.el); });
+      GAP = parseFloat(getComputedStyle(meas).rowGap) || 12;
+      const H = box.clientHeight - 2;
+      pages = []; let page = [], used = 0, openSec = null;
+      units.forEach((u, i) => {
+        const startsSec = u.sec && u.sec !== openSec;
+        const cost = heights[i] + (u.sec ? (startsSec ? SEC_CHROME + (used ? GAP : 0) : 0) : (used ? GAP : 0));
+        if (page.length && used + cost > H) { pages.push(page); page = []; used = 0; openSec = null; }
+        const c2 = heights[i] + (u.sec ? (u.sec !== openSec ? SEC_CHROME + (used ? GAP : 0) : 0) : (used ? GAP : 0));
+        page.push(i); used += c2; openSec = u.sec;
+      });
+      if (page.length) pages.push(page);
+      // Build the page elements.
+      meas.remove();
+      box.querySelectorAll('.gd-page').forEach(p => p.remove());
+      pages.forEach(list => {
+        const pg = document.createElement('div'); pg.className = 'gd-page bguide';
+        let sec = null, secKey = null;
+        for (const i of list) {
+          const u = units[i];
+          if (!u.sec) { pg.appendChild(u.el); sec = null; secKey = null; continue; }
+          if (u.sec !== secKey) {
+            sec = document.createElement('div'); sec.className = 'bg-sec';
+            sec.innerHTML = `<h3>${u.sec}${u.first ? '' : ' <small class="gd-cont">cont.</small>'}</h3>`;
+            pg.appendChild(sec); secKey = u.sec;
+          }
+          sec.appendChild(u.el);
+        }
+        box.appendChild(pg);
+      });
+      flow.remove();
+      dots.innerHTML = pages.length > 1 ? pages.map((_, i) => `<button class="gd-dot" data-dot="${i}" aria-label="Page ${i + 1}"></button>`).join('') : '';
+      m.querySelector('.gd-foot').classList.toggle('single', pages.length < 2);
+    }
+    function show(i) {
+      cur = Math.max(0, Math.min(pages.length - 1, i));
+      box.querySelectorAll('.gd-page').forEach((p, j) => p.classList.toggle('on', j === cur));
+      dots.querySelectorAll('.gd-dot').forEach((d, j) => d.classList.toggle('on', j === cur));
+      m.querySelector('[data-page="-1"]').disabled = cur === 0;
+      m.querySelector('[data-page="1"]').disabled = cur >= pages.length - 1;
+      hideScanTooltip();
+    }
+    const pageOf = el => [...box.querySelectorAll('.gd-page')].findIndex(p => p.contains(el));
+    layout(); show(startPage);
+    m.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => show(cur + +b.dataset.page)));
+    dots.addEventListener('click', e => { const d = e.target.closest('[data-dot]'); if (d) show(+d.dataset.dot); });
+    // Swipe between pages (ignores taps on terms and rows).
+    let sx = null, sy = 0;
+    box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+    box.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1)); });
+    let rz = 0;
+    const onResize = () => { if (!m.isConnected) { removeEventListener('resize', onResize); return; } clearTimeout(rz); rz = setTimeout(() => { const anchor = box.querySelector('.gd-page.on')?.firstElementChild; layout(); show(anchor ? pageOf(anchor) : 0); }, 150); };
+    addEventListener('resize', onResize);
+    return {
+      go: d => show(cur + d), show,
+      toggle(head) {
+        const card = head.closest('.fold'), body = card.querySelector('.fold-body'), open = body.hidden;
+        // One open row at a time keeps pages short.
+        box.querySelectorAll('.fold-body:not([hidden])').forEach(b => { if (b !== body) { b.hidden = true; b.previousElementSibling.setAttribute('aria-expanded', 'false'); b.parentElement.classList.remove('open'); } });
+        body.hidden = !open; head.setAttribute('aria-expanded', String(open)); card.classList.toggle('open', open);
+        layout(); show(pageOf(card));
+      },
+    };
+  }
+
   function codexTab(t) {
     hideScanTooltip();
     useTips(guideGlossary(), t);
     const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
     const lists = {
-      rules: [battleGuideBody(), engagementBody()],
+      rules: [['battle', '⚔️ Battle guide', 'Stamina, Focus, Blitz, Resolve, Block, the d20 roll and matchups.'], ['engage', '⚖️ Engagement', 'How ATK vs DEF turns move AP into damage.'], ['vs', '📘 Vs Guide', 'Every class, element, enhancer, trait and style.'], ['codex', '📚 Codex', 'World, towns, quests, items, gear, bosses and progress.']].map(([k, t2, d]) => `<button class="cx cx-link" data-guide="${k}"><b>${t2}</b><small>${d}</small><i>▸</i></button>`),
       classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
       enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
