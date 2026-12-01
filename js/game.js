@@ -432,7 +432,7 @@
   function jukeboxModal(opts = {}) {
     const songs = D.MUSIC.songs;
     let timer = null, busy = false, picking = null;
-    const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-tweeter"></i></div>`;
+    const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
         <div class="bb-deck-info"><b></b><small></small></div>
@@ -443,12 +443,10 @@
         <section class="bb-view bb-main" aria-label="Boombox">
           <div class="bb-handle" aria-hidden="true"></div>
           <div class="bb-body">
-            <div class="bb-top">${spk('l')}
-              <div class="bb-topmid"><span class="bb-brand"><small>ANIME VS+</small><b>BOOMBOX</b></span>
-                <div class="jb-display" aria-live="polite"><span class="jb-led"></span><div class="jb-marquee"><span></span></div><div class="jb-eq" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>
-                <button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■ STOP</button></div>
-              ${spk('r')}</div>
-            <div class="bb-decks">${deck('A')}${deck('B')}</div>
+            <div class="bb-top"><span class="bb-brand"><small>ANIME VS+</small><b>BOOMBOX</b></span>
+              <div class="jb-display" aria-live="polite"><span class="jb-led"></span><div class="jb-marquee"><span></span></div><div class="jb-eq" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>
+              <button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button></div>
+            <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
           </div>
           <p class="jb-note">Tap a disc to load a different song.</p>
         </section>
@@ -472,7 +470,7 @@
           w.querySelector('.bb-disc span').textContent = x ? x.code : d;
           w.querySelector('.bb-deck-info b').textContent = x ? x.title : 'Empty';
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
-          const p = w.querySelector('[data-play]'); p.textContent = live === d ? '▶ ON AIR' : `▶ PLAY ${d}`; p.setAttribute('aria-label', `Play deck ${d}`);
+          const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
         box.querySelector('.jb-display').classList.toggle('on', !!live);
         box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : '■ AREA MUSIC';
