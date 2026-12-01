@@ -237,7 +237,7 @@
   const skinVars = k => ({ '--bb-top': k.top, '--bb-mid': k.mid, '--bb-bot': k.bot, '--bb-trim': k.trim, '--bb-handle': k.handle,
     '--bb-lcd': k.lcd, '--bb-ink': k.ink, '--bb-grille': k.grille, '--bb-disc': discGradient(k.disc) });
   const skinStyle = k => Object.entries(skinVars(k)).map(([n, v]) => `${n}:${v}`).join(';');
-  const skinSwatch = (k, size = 32) => `<span class="bb-swatch" style="${skinStyle(k)};--sw:${size}px" aria-hidden="true"><i></i><i></i></span>`;
+  const skinSwatch = (k, size = 32) => `<span class="bb-swatch" data-pattern="${k.pattern || ''}" style="${skinStyle(k)};--sw:${size}px" aria-hidden="true"><i></i><i></i></span>`;
   /** Enhancers this class may pick at creation (two starters + mastered ones). */
   const allowedEnh = cls => E.classEnhancers(cls, PROFILE.enhMastery.unlocked);
   const masteredEnh = (cls, k) => !(D.CLASS_ENHANCERS[cls] || []).includes(k);
@@ -488,13 +488,13 @@
       const m = host, box = m.querySelector('.boombox');
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // ---- skins: paint the boombox, and the picker view (owned = tap to use, locked = where to find it)
-      const applySkin = () => { for (const [n, v] of Object.entries(skinVars(skinOf(PROFILE.boombox.skin)))) box.style.setProperty(n, v); };
+      const applySkin = () => { const k = skinOf(PROFILE.boombox.skin); for (const [n, v] of Object.entries(skinVars(k))) box.style.setProperty(n, v); box.dataset.pattern = k.pattern || ''; };
       const renderSkins = () => {
         const cur = PROFILE.boombox.skin;
         box.querySelector('.bb-skin-now').innerHTML = skinSwatch(skinOf(cur), 40);
         box.querySelector('.bb-skin-count').textContent = `${SKINS.filter(k => ownsSkin(k.id)).length} / ${SKINS.length} OWNED`;
         box.querySelector('.bb-skin-list').innerHTML = SKINS.map(k => {
-          const own = ownsSkin(k.id), src = k.shop ? D.MUSIC.skinSources[k.shop.at] + (k.shop.gold ? ` · ${k.shop.gold}g` : ` · 💎${k.shop.gems}`) : D.MUSIC.skinSources[k.find] || '';
+          const own = ownsSkin(k.id), src = k.shop ? (k.shop.gold ? `${k.shop.gold}g · ` : `💎${k.shop.gems} · `) + D.MUSIC.skinSources[k.shop.at] : D.MUSIC.skinSources[k.find] || '';
           return `<button class="bb-skin${own ? '' : ' locked'}${k.id === cur ? ' on' : ''}" data-skin="${k.id}" type="button" ${own ? '' : 'aria-disabled="true"'} title="${esc(k.desc)}">${skinSwatch(k, 34)}
             <span class="bb-skin-txt"><b>${own ? '' : '🔒 '}${esc(k.name)}</b><small>${k.id === cur ? '✓ Equipped' : own ? 'Tap to use' : esc(src)}</small></span></button>`;
         }).join('');
@@ -2184,6 +2184,7 @@
       case 'tree': case 'fruit': case 'cactus': {
         if (S.ws.searched[o.uid]) return exp.say('', [o.act === 'cactus' ? 'This cactus has already been picked over.' : 'You already searched this tree.']);
         S.ws.searched[o.uid] = true; save();
+        if (o.act === 'tree') { const skin = findSkin('tree'); if (skin) return done('Hollow Tree', [`🌳 The trunk is hollow! Tucked inside: ${skin}!`], false); }
         const r = Math.random();
         if (o.act === 'fruit' && r < 0.45) { healParty(0.15); return done('', [`🍎 You shake down some fruit and share it out. (+15% HP)${Math.random() < 0.3 ? ` Something else fell too: ${grantGold(R2(10, 50))}.` : ''}`], false); }
         if (o.act === 'cactus' && r < 0.3) { healParty(0.1); return done('', ['🌵 You carefully tap the cactus for water. (+10% HP)'], false); }
@@ -2206,7 +2207,7 @@
         const name = o.key.replace(/^w_|^npc_/, '');
         const r = Math.random();
         if (r < 0.33) { exp.removeObj(o); return exp.say('', [`The ${name} darts away into the wild...`]); }
-        if (r < 0.75) { exp.removeObj(o); return done('Hunting', [`You successfully hunt the ${name}. ${grantItem(name === 'deer' ? 'meat' : Math.random() < 0.5 ? 'meat' : 'herb', name === 'deer' ? 2 : 1)} added to your bag.`], false); }
+        if (r < 0.75) { exp.removeObj(o); const skin = findSkin('hunt'); return done('Hunting', [`You successfully hunt the ${name}. ${grantItem(name === 'deer' ? 'meat' : Math.random() < 0.5 ? 'meat' : 'herb', name === 'deer' ? 2 : 1)} added to your bag.`, ...(skin ? [`Snagged in the brush nearby: ${skin}!`] : [])], false); }
         exp.removeObj(o); return done('', [`The ${name} sniffs at you curiously... and leaves a gift! ${Math.random() < 0.5 ? grantGold(R2(10, 50)) : grantItem('herb')}.`], false);
       }
     }
@@ -3237,6 +3238,7 @@
         const fl = VS.abyss[spec.f];
         if (spec.f >= S.abyss) {
           S.abyss = spec.f + 1;
+          if (S.abyss >= 10 && findSkin('abyss')) skinGot = SKINS.find(k => k.find === 'abyss');
           for (const [k, n] of [['titles', fl.title], ['arms', fl.arm], ['pets', fl.pet]]) { const g = grantGear(k, n); if (g) gearGot.push(g); }
           S.ws.gems += 5 + spec.f; S.gold += 40 + spec.f * 15;
         }

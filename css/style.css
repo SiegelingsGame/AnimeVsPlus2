@@ -1675,3 +1675,50 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .boombox.reskin .bb-body { animation: bbReskin .55s ease-out; }
 @keyframes bbNope { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 @keyframes bbReskin { 0% { transform: scale(.94); filter: brightness(1.8); } 60% { transform: scale(1.02); } 100% { transform: scale(1); filter: none; } }
+
+/* Patterned boombox skins (D.MUSIC.skins[].pattern), painted from the skin's --bb-top/mid/bot colours.
+   Godot: each pattern is a texture (or shader) on the body StyleBoxTexture; rainbow scrolls its UV. */
+.boombox[data-pattern="rainbow"] .bb-body, .bb-swatch[data-pattern="rainbow"] {
+  background: linear-gradient(180deg, transparent 35%, #0006), linear-gradient(115deg, #ff4f4f, #ffb84f, #fff14f, #4fff7a, #4fd2ff, #b44fff, #ff4fd8, #ff4f4f) 0 0 / 300% 100%;
+  animation: bbRainbow 9s linear infinite;
+}
+.boombox[data-pattern="rainbow"] .bb-body { border-color: #0d0f1c; }
+.boombox[data-pattern="camo"] .bb-body, .bb-swatch[data-pattern="camo"] {
+  background:
+    radial-gradient(ellipse 22% 16% at 18% 22%, var(--bb-bot) 96%, transparent),
+    radial-gradient(ellipse 18% 24% at 72% 18%, var(--bb-top) 96%, transparent),
+    radial-gradient(ellipse 26% 14% at 48% 52%, var(--bb-bot) 96%, transparent),
+    radial-gradient(ellipse 16% 22% at 86% 70%, var(--bb-bot) 96%, transparent),
+    radial-gradient(ellipse 24% 18% at 26% 78%, var(--bb-top) 96%, transparent),
+    radial-gradient(ellipse 14% 12% at 60% 88%, #c2b27a 96%, transparent),
+    radial-gradient(ellipse 12% 10% at 38% 30%, #c2b27a 96%, transparent),
+    var(--bb-mid);
+  background-size: 140px 120px;
+}
+.bb-swatch[data-pattern="camo"] { background-size: 26px 22px; }
+.boombox[data-pattern="chrome"] .bb-body, .bb-swatch[data-pattern="chrome"] {
+  background:
+    repeating-linear-gradient(90deg, #ffffff14 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--bb-top) 0%, #d9dee6 14%, var(--bb-mid) 42%, #f3f5f8 52%, var(--bb-mid) 70%, var(--bb-bot) 100%);
+}
+.boombox[data-pattern="chrome"] .bb-body::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, #ffffff55 38%, transparent 46%) 0 0 / 250% 100%; animation: bbShine 5s ease-in-out infinite;
+}
+.boombox[data-pattern="wood"] .bb-body, .bb-swatch[data-pattern="wood"] {
+  background:
+    linear-gradient(180deg, #ffffff18, transparent 20%, #0003),
+    repeating-radial-gradient(ellipse 180% 22% at 35% 135%, var(--bb-top) 0 5px, var(--bb-mid) 5px 10px, var(--bb-bot) 10px 12px, var(--bb-mid) 12px 17px),
+    var(--bb-mid);
+}
+/* light bodies: keep the brand legible */
+.boombox[data-pattern="chrome"] .bb-brand small, .boombox[data-pattern="rainbow"] .bb-brand small { color: #0d0f1c; }
+.boombox[data-pattern="chrome"] .bb-brand b { -webkit-text-stroke: .5px #0d0f1c88; }
+@keyframes bbRainbow { to { background-position: 0 0, 300% 0; } }
+@keyframes bbShine { 0%, 55% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+.bb-skin-list { grid-template-rows: repeat(var(--rows, 7), minmax(0, 1fr)); gap: 4px; }
+.bb-skin { padding: 1px 6px 1px 8px; gap: 6px; overflow: hidden; }
+.bb-skin .bb-swatch { --sw: 28px !important; }
+.bb-skin-txt b { font-size: 11px; line-height: 1.15; }
+.bb-skin-txt small { display: block; white-space: nowrap; text-overflow: ellipsis; font-size: 9.5px; }
+@media (prefers-reduced-motion: reduce) { .boombox[data-pattern] .bb-body, .bb-swatch[data-pattern], .boombox .bb-body::after { animation: none !important; } }

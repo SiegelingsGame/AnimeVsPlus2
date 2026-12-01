@@ -612,11 +612,14 @@
       decks: { A: 'assets/music/character_builder.mp3', B: 'assets/music/i_rise_again.mp3' } },  // songs on a fresh boombox
     // Where each skin comes from, as shown on a locked skin in the boombox.
     skinSources: { general: '🏪 General Store', black: '🕴️ Black Market', wizard: '🧙 Wizard',
+      outfitter: '🏯 Outfitter', abyss: 'Find: Abyss Tower floor 10', hunt: 'Find: hunting', tree: 'Find: searching trees',
       chest: 'Find: treasure chests', fish: 'Find: fishing (sunken chest)', crystal: 'Find: mining crystals', brick: 'Find: cracked brick wall', rift: 'Find: Crown Rift boss' },
     // Boombox skins. Owned skins live in the cross-save profile, so they carry over between adventures.
     //   shop:  { at: 'general' | 'black' | 'wizard', gold | gems }  -> bought from that merchant
-    //   find:  'chest' | 'fish' | 'crystal' | 'brick' | 'rift', chance -> dropped while exploring (chance 1 = always)
+    //   shop:  { at: 'general' | 'outfitter' | 'black' | 'wizard', gold | gems }
+    //   find:  'chest' | 'fish' | 'crystal' | 'brick' | 'rift' | 'abyss' | 'hunt' | 'tree', chance (1 = always)
     // Colours: body gradient (top/mid/bot), trim glow, handle, LCD background + ink, disc rainbow, speaker grille.
+    // pattern (optional): 'rainbow' | 'camo' | 'chrome' | 'wood' paints the body with that surface, using top/mid/bot.
     // Godot: each skin is a Theme/StyleBox resource built from the same colours.
     skins: [
       { id: 'midnight', name: 'Midnight', desc: 'The stock boombox. Neon pink trim on midnight steel.', starter: true,
@@ -649,6 +652,18 @@
       { id: 'prism', name: 'Rift Prism', desc: 'Refracts light from other universes. Claimed from a Crown Rift boss.', find: 'rift', chance: 1,
         top: '#ffffff', mid: '#b8a6ff', bot: '#3b1f6e', trim: '#ff7af5', handle: '#ffffff', lcd: '#12061f', ink: '#ff9ef9', grille: '#4b2a80',
         disc: ['#ff7af5', '#7af5ff', '#fff27a', '#7aff9e', '#a87aff', '#ffffff'] },
+      { id: 'rainbow', name: 'Rainbow Riot', desc: 'Every colour at once, always moving. Earned on floor 10 of the Abyss Tower.', find: 'abyss', chance: 1, pattern: 'rainbow',
+        top: '#ff4f6d', mid: '#7a4fff', bot: '#2a1a5e', trim: '#ffffff', handle: '#ffffff', lcd: '#0d0820', ink: '#ff9ef0', grille: '#3a2a70',
+        disc: ['#ff4f4f', '#ffb84f', '#fff14f', '#4fff7a', '#4fd2ff', '#b44fff'] },
+      { id: 'camo', name: 'Jungle Camo', desc: 'Olive, moss and bark blotches. Turned up while hunting in the wild.', find: 'hunt', chance: 0.12, pattern: 'camo',
+        top: '#7c8a4a', mid: '#4f5c2e', bot: '#2c3319', trim: '#c8d48a', handle: '#a9b07a', lcd: '#0e130a', ink: '#c8f06a', grille: '#3a4422',
+        disc: ['#e6edc8', '#c8d48a', '#a3b06a', '#e8dcb0', '#bfc98f', '#f2f5e0'] },
+      { id: 'silver', name: 'Silver Chrome', desc: 'Mirror-polished, brushed steel. The Outfitter\'s pride.', shop: { at: 'outfitter', gold: 400 }, pattern: 'chrome',
+        top: '#ffffff', mid: '#a7aeb9', bot: '#4d535d', trim: '#e8f4ff', handle: '#f4f6fa', lcd: '#081018', ink: '#8fe3ff', grille: '#5b626d',
+        disc: ['#ffffff', '#dfe6ef', '#b9c4d2', '#f2f6fb', '#c9d2de', '#e8eef6'] },
+      { id: 'wood', name: 'Woodgrain', desc: 'Warm walnut veneer, like a 70s hi-fi. Tucked inside a hollow tree.', find: 'tree', chance: 0.06, pattern: 'wood',
+        top: '#b07a45', mid: '#8a5a30', bot: '#5a361a', trim: '#f2c48a', handle: '#e8d2b0', lcd: '#140c05', ink: '#ffb35a', grille: '#4a2c14',
+        disc: ['#fff1dc', '#f2c48a', '#d99a5a', '#ffe0b0', '#c98a50', '#fff8ec'] },
     ],
   };
 
