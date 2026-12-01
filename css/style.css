@@ -857,33 +857,43 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xview { background: rgba(10,12,28,.75); padding: 7px 10px; font-weight: 800; }
 
 /* Fighter entry, studio, and options */
-.fighter-start { min-height: 100dvh; display: grid; place-items: center; padding: clamp(18px, 4vw, 52px); position: relative; overflow-x: hidden; overflow-y: auto; }
+/* The fighter entry menu always fits one screen (no scrolling): the cards share whatever height the header and
+   boombox leave, and shrink their art and text through container queries. Portrait stacks cards over the boombox;
+   landscape puts the boombox beside them.
+   Godot: a VBox/HBox (by aspect) with the cards in size-flags EXPAND containers. */
+.fighter-start { height: 100dvh; min-height: 0; display: flex; justify-content: center; padding: max(10px, env(safe-area-inset-top)) max(clamp(12px, 3vw, 44px), env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(clamp(12px, 3vw, 44px), env(safe-area-inset-left)); position: relative; overflow: hidden; }
 .fighter-start::before { content: ''; position: absolute; width: min(75vw, 850px); aspect-ratio: 1; top: -55%; right: -17%; border: 1px solid #ffffff18; border-radius: 50%; box-shadow: 0 0 0 70px #ffffff05, 0 0 0 140px #ffffff05, 0 0 0 210px #ffffff04; pointer-events: none; }
-.fighter-start-inner { width: min(1180px, 100%); position: relative; z-index: 1; }
-.fighter-start-head { display: flex; gap: 22px; align-items: flex-start; margin-bottom: clamp(22px, 4vh, 46px); }
+.fighter-start-inner { width: min(1180px, 100%); height: 100%; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 18px); position: relative; z-index: 1; }
+.fighter-start-head > button { white-space: nowrap; }
+.fighter-start-head { flex: none; display: flex; gap: clamp(10px, 2vw, 22px); align-items: center; padding-right: 56px; }
 .fighter-start-head small { color: #ffcf4a; font-size: 11px; font-weight: 900; letter-spacing: .2em; }
-.fighter-start-head h1 { margin: 6px 0; color: #fff4d9; font-family: 'Bebas Neue', sans-serif; font-size: clamp(48px, 7vw, 94px); line-height: .95; letter-spacing: .025em; text-shadow: 4px 5px 0 #4e205e; }
-.fighter-start-head p { margin: 8px 0 0; color: #c2c9e8; font-size: clamp(14px, 1.5vw, 18px); }
-.fighter-start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.fighter-path { min-width: 0; min-height: 230px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 6px; text-align: left; padding: 22px 26px; position: relative; overflow: hidden; border: 2px solid #fff6; border-radius: 20px; color: #fff; background: #25234c; box-shadow: 0 18px 40px #03051266, inset 0 1px #ffffff33; transition: transform .18s, box-shadow .18s, border-color .18s; }
-.fighter-path:hover, .fighter-path:focus-visible { transform: translateY(-5px); border-color: #fff; box-shadow: 0 23px 45px #03051288, 0 0 0 3px #fff4; }
+.fighter-start-head h1 { margin: 2px 0 0; color: #fff4d9; font-family: 'Bebas Neue', sans-serif; font-size: clamp(28px, min(7vw, 8vh), 94px); line-height: .95; letter-spacing: .025em; text-shadow: 4px 5px 0 #4e205e; }
+.fighter-start-head p { margin: 4px 0 0; color: #c2c9e8; font-size: clamp(13px, 1.5vw, 18px); }
+.fighter-start-grid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.6vh, 16px) clamp(12px, 2vw, 24px); }
+.fighter-path { container-type: size; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; text-align: left; padding: clamp(10px, 2vh, 22px) clamp(14px, 2vw, 26px); position: relative; overflow: hidden; border: 2px solid #fff6; border-radius: 18px; color: #fff; background: #25234c; box-shadow: 0 12px 30px #03051266, inset 0 1px #ffffff33; transition: transform .18s, box-shadow .18s, border-color .18s; }
+.fighter-path:hover, .fighter-path:focus-visible { transform: translateY(-3px); border-color: #fff; box-shadow: 0 18px 38px #03051288, 0 0 0 3px #fff4; }
 .fighter-path:active { transform: translateY(-1px); }
 .fighter-path::before { content: ''; position: absolute; width: 280px; height: 280px; border: 1px solid #ffffff38; border-radius: 50%; top: -92px; right: -54px; box-shadow: 0 0 0 32px #ffffff0c, 0 0 0 64px #ffffff08; }
 .custom-path { background: linear-gradient(128deg, #602654, #bc3971 68%, #ec8963); }
 .premade-path { background: linear-gradient(128deg, #1e356b, #3169a3 67%, #49b5c3); }
-.settings-path { grid-column: 1 / -1; min-height: 138px; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; background: linear-gradient(110deg, #29264d, #4b377a 65%, #77559d); }
-.path-number { grid-column: 1; font-size: 11px; font-weight: 900; letter-spacing: .19em; color: #fff3b7; }
-.path-art { grid-column: 2; grid-row: 1 / 4; align-self: center; justify-self: center; width: 172px; height: 170px; display: grid; place-items: center; filter: drop-shadow(0 13px 1px #100d2d77); }
+.settings-path { background: linear-gradient(110deg, #29264d, #4b377a 65%, #77559d); }
+.path-number { position: relative; z-index: 1; font-size: 11px; font-weight: 900; letter-spacing: .19em; color: #fff3b7; }
+/* art and gear sit on the right, sized from the card's height */
+.path-art, .path-symbol { position: absolute; right: clamp(34px, 6cqw, 70px); top: 50%; translate: 0 -50%; width: min(172px, 92cqh); height: min(172px, 92cqh); display: grid; place-items: center; pointer-events: none; }
+.path-art { filter: drop-shadow(0 10px 1px #100d2d77); }
 .path-art .pxi { image-rendering: pixelated; }
-.path-copy { grid-column: 1; grid-row: 3; position: relative; z-index: 1; display: block; max-width: 310px; }
-.path-copy strong { display: block; font-family: 'Bebas Neue', sans-serif; font-size: clamp(30px, 3.2vw, 43px); line-height: 1; letter-spacing: .025em; }
-.path-copy small { display: block; margin-top: 9px; color: #fffde9; font-size: 13px; font-weight: 600; line-height: 1.4; }
-.path-arrow { position: absolute; right: 22px; bottom: 17px; font-size: 27px; font-weight: 800; opacity: .85; }
-.path-symbol { position: absolute; right: 67px; top: 12px; font-size: 96px; line-height: 1; color: #ffffff35; }
-.settings-path .path-copy { grid-row: 2; max-width: none; }
-.settings-path .path-copy strong { font-size: 34px; }
-.settings-path .path-copy small { margin-top: 3px; }
-.fighter-start-note { margin: 12px 0 0; color: #aeb6db; font-size: 13px; text-align: center; }
+.path-symbol { font-size: min(96px, 62cqh); line-height: 1; color: #ffffff35; }
+.path-copy { position: relative; z-index: 1; display: block; max-width: min(420px, calc(100% - min(172px, 92cqh) - 20px)); }
+.path-copy strong { display: block; font-family: 'Bebas Neue', sans-serif; font-size: clamp(20px, min(5.2cqw, 24cqh), 43px); line-height: 1; letter-spacing: .025em; }
+.path-copy small { display: block; margin-top: 6px; color: #fffde9; font-size: clamp(11px, 9cqh, 13px); font-weight: 600; line-height: 1.35; }
+.path-arrow { position: absolute; right: 16px; bottom: 10px; font-size: clamp(18px, 18cqh, 27px); font-weight: 800; opacity: .85; }
+/* container heights are content-box (padding excluded) */
+@container (max-height: 130px) { .path-art .pxi { transform: scale(.8); } }
+@container (max-height: 100px) { .path-art .pxi { transform: scale(.66); } .path-copy small { margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
+@container (max-height: 78px) { .path-art .pxi { transform: scale(.56); } .path-copy small { -webkit-line-clamp: 1; } }
+@container (max-height: 60px) { .path-art .pxi { transform: scale(.48); } .path-copy small { display: none; } }
+@container (max-height: 42px) { .path-number { display: none; } .fighter-path .path-copy { margin: auto 0; } }
+.fighter-start-note { flex: none; margin: 0; color: #aeb6db; font-size: 13px; text-align: center; }
 .setup-shell { background: radial-gradient(circle at 82% 0, #353471 0, transparent 42%), radial-gradient(circle at 8% 90%, #5b214c55 0, transparent 40%), #101227; }
 .create { max-width: none; padding: clamp(12px, 2vw, 24px); }
 .create-head { padding: 2px 0 12px; border-bottom: 1px solid #7173ab66; }
@@ -1032,18 +1042,6 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .setting-row .btn { min-width: 62px; padding: 7px 10px; }
 .setup-footer { max-width: 1050px; margin: 20px auto 0; display: flex; align-items: center; justify-content: flex-end; gap: 18px; color: #aeb6dc; font-size: 13px; }
 @media (max-width: 760px) {
-  .fighter-start { display: block; }
-  .fighter-start-head { display: block; }
-  .fighter-start-head > button { margin-bottom: 18px; }
-  .fighter-start-grid { grid-template-columns: 1fr; gap: 12px; }
-  .fighter-path { min-height: 156px; padding: 16px 18px; }
-  .fighter-path::before { width: 200px; height: 200px; top: -65px; }
-  .path-art { width: 120px; height: 120px; }
-  .path-art .pxi { transform: scale(.78); }
-  .path-copy strong { font-size: 29px; }
-  .path-copy small { font-size: 11px; max-width: 240px; }
-  .settings-path { grid-column: auto; min-height: 118px; }
-  .path-symbol { font-size: 72px; }
   .create-main { grid-template-columns: 1fr; }
   .custom-studio { padding: 9px 10px; gap: 7px; }
   .custom-studio .create-head { gap: 5px; }
@@ -1081,15 +1079,6 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
   .create-foot .btn { flex: 1; min-width: 0; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
-  .fighter-start { display: block; padding: 12px 22px; }
-  .fighter-start-head { margin-bottom: 10px; }
-  .fighter-start-head h1 { font-size: 42px; }
-  .fighter-start-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .fighter-path, .settings-path { grid-column: auto; min-height: 150px; padding: 12px; }
-  .path-art { opacity: .55; position: absolute; right: 3px; top: 15px; }
-  .path-copy strong, .settings-path .path-copy strong { font-size: 25px; }
-  .path-copy small { font-size: 10px; }
-  .fighter-start-note { margin-top: 8px; }
   .custom-studio { gap: 4px; padding: 5px 10px; }
   .custom-studio .create-head .name-input { max-width: 170px; width: auto; flex: 0 1 auto; }
   .studio-detail { min-height: 0; padding: 5px 9px; }
@@ -1521,7 +1510,53 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
    Godot: a Boombox scene with two Control states; the eject/load/spin/speaker pulse become AnimationPlayer tracks. */
 .jb-ico { display: inline-grid; place-items: center; width: 32px; height: 32px; font-size: 24px; line-height: 1; }
 
-.fighter-boombox { grid-column: 1 / -1; width: min(560px, 100%); justify-self: center; margin-top: 6px; }
+/* Fighter-select boombox: beside the cards in landscape (width bounded by the screen height so it always fits),
+   under them in portrait. Short screens drop the hint line and tighten the song list. */
+.fighter-boombox { grid-column: 2; grid-row: 1 / -1; align-self: center; width: min(560px, 44vw, calc((100dvh - 150px) * 1.45)); min-width: 0; }
+/* Landscape: the boombox gets its own full-height column (beside the header too), starting below the mute chip. */
+@media (orientation: landscape) {
+  .fighter-start-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto repeat(3, minmax(0, 1fr)) auto; gap: clamp(8px, 1.6vh, 16px) clamp(12px, 2vw, 24px); }
+  .fighter-start-grid { display: contents; }
+  .fighter-start-head { grid-column: 1; grid-row: 1; padding-right: 0; }
+  .custom-path { grid-column: 1; grid-row: 2; }
+  .premade-path { grid-column: 1; grid-row: 3; }
+  .settings-path { grid-column: 1; grid-row: 4; }
+  .fighter-start-note { grid-column: 1 / -1; grid-row: 5; }
+  .fighter-boombox { grid-column: 2; grid-row: 1 / 5; align-self: center; margin-top: 48px; width: min(560px, 44vw, calc((100dvh - 110px) * 1.45)); }
+}
+@media (orientation: portrait) {
+  .fighter-start-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)) auto; }
+  .fighter-boombox { grid-column: 1; grid-row: 4; justify-self: center; width: min(560px, 100%); }
+}
+@media (max-height: 860px) { .fighter-start-note { display: none; } }
+@media (max-height: 760px) {
+  .fighter-start-head p { display: none; }
+  .fighter-boombox .jb-note { display: none; }
+  .fighter-boombox .bb-main { gap: 6px; }
+  .fighter-boombox .jb-list { grid-template-rows: repeat(var(--rows, 6), minmax(22px, 1fr)); gap: 4px; padding: 5px; }
+  .fighter-boombox .jb-song { padding: 2px 5px; }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .fighter-start-head { flex-direction: column; align-items: flex-start; gap: 8px; padding-right: 0; }
+  .fighter-start-head > button { padding: 7px 14px; }
+}
+@media (orientation: portrait) and (max-width: 640px) and (max-height: 760px) {
+  .fighter-start-head { display: grid; grid-template-columns: auto 1fr; padding-right: 52px; }
+  .fighter-start-head small { display: none; }
+  .fighter-start-head h1 { margin: 0; font-size: clamp(22px, 7.4vw, 30px); white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .fighter-start-head small, .fighter-start-head p { display: none; }
+  .fighter-start-head h1 { margin: 0; font-size: clamp(22px, 4.6vw, 30px); white-space: nowrap; }
+  .fighter-start-head > button { padding: 6px 14px; }
+  .fighter-boombox { width: min(460px, 50vw, calc((100dvh - 60px) * 1.25)); margin-top: 50px; }
+  .fighter-boombox .bb-pick, .fighter-boombox .bb-skins { padding: 7px; gap: 5px; }
+  .fighter-boombox .bb-pick-head b { font-size: 18px; }
+  .fighter-boombox .jb-list { grid-template-rows: repeat(var(--rows, 6), minmax(18px, 1fr)); gap: 3px; padding: 4px; }
+  .fighter-boombox .jb-title small { display: none; }
+  .fighter-boombox .bb-body { padding: 8px; }
+  .fighter-boombox .bb-face { margin-top: 6px; }
+}
 .modal.jb-modal { background: transparent; border: 0; box-shadow: none; padding: 0; width: min(480px, 100%); overflow: visible; max-height: none; }
 .boombox {
   display: flex; flex-direction: column; gap: 12px; color: #f2f4ff;
@@ -1579,7 +1614,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .jb-key:disabled { opacity: .45; cursor: default; }
 .bb-face { flex: 1; display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); gap: 6px; margin-top: 10px; align-items: stretch; }
 .bb-deck-wrap { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 5px; border-radius: 12px; background: #14162a; border: 2px solid #3a3f5c; transition: border-color .3s, box-shadow .3s; }
-.bb-deck-wrap.live { border-color: var(--bb-trim); box-shadow: 0 0 calc(8px + var(--kick, 0) * 22px) color-mix(in srgb, var(--bb-trim) 60%, transparent); }
+.bb-deck-wrap.live, .bb-deck-wrap.spinning { border-color: var(--bb-trim); box-shadow: 0 0 calc(8px + var(--kick, 0) * 22px) color-mix(in srgb, var(--bb-trim) 60%, transparent); }
 .bb-deck {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; cursor: pointer; border-radius: 12px; border: 3px solid #0d0f1c; overflow: hidden;
   background: radial-gradient(ellipse at 50% 30%, #3be8ff22, transparent 70%), linear-gradient(180deg, #0b0c16, #1c1f33);
@@ -1597,7 +1632,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   box-shadow: 0 0 12px #3be8ff44;
 }
 .bb-disc span { position: absolute; top: 15%; font: 800 9px/1 'Courier New', monospace; color: #1c1f33; background: #ffffffcc; padding: 2px 5px; border-radius: 4px; }
-.bb-disc.spin, .bb-deck-wrap.live .bb-disc { animation: bbSpin 1.8s linear infinite; }
+/* the disc you hear spins at a record's 33⅓ rpm (1.8 s a turn); a live deck that is paused or blocked stays still */
+.bb-disc.spin, .bb-deck-wrap.spinning .bb-disc { animation: bbSpin 1.8s linear infinite; }
 .bb-deck-wrap.eject .bb-disc { animation: bbEject .32s ease-in forwards; }
 .bb-deck-wrap.loading .bb-disc { animation: bbLoad .55s cubic-bezier(.2, 1.3, .4, 1); }
 .bb-deck-info { min-width: 0; text-align: center; }
@@ -1638,6 +1674,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes bbLoad { 0% { transform: translateY(-110%) rotate(160deg) scale(.8); opacity: 0; } 70% { opacity: 1; } 100% { transform: translateY(0) rotate(0) scale(1); } }
 @keyframes jbScroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { .boombox * { animation: none !important; transition: none !important; } .jb-display.on .jb-marquee span { padding-left: 0; } }
+/* the playing disc still turns with Reduce Motion on (a slow, steady spin is the "it's playing" signal) */
+@media (prefers-reduced-motion: reduce) { .boombox .bb-deck-wrap.spinning:not(.eject):not(.loading) .bb-disc { animation: bbSpin 1.8s linear infinite !important; } }
 @media (max-width: 420px) {
   .jb-song { gap: 4px; padding: 3px 4px; }
   .jb-code { width: 18px; height: 18px; font-size: 8px; }
@@ -1934,4 +1972,156 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .guide-modal .gd-head { gap: 6px; margin-bottom: 8px; }
   .guide-modal .bg-intro { font-size: 12px; }
   .guide-modal .gd-sub { padding: 2px 9px; }
+}
+
+/* ---------------- Fighter setup screens: always one screen, clear of the notch and the mute chip ----------------
+   The mute chip (.mute-chip) is fixed in the top-right corner, so the header row keeps that corner free, and every
+   setup screen pads by the safe-area insets (Dynamic Island / notch in landscape).
+   Godot: a MarginContainer fed by DisplayServer.get_display_safe_area(); the mute button is a CanvasLayer overlay. */
+.create { padding-left: max(clamp(12px, 2vw, 24px), env(safe-area-inset-left)); padding-right: max(clamp(12px, 2vw, 24px), env(safe-area-inset-right));
+  padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.create-head { padding-right: 56px; min-height: 46px; }
+.fighter-start-head { min-height: 46px; }
+/* Choose-your-look: two cards and no boombox, so they share the space without an empty third row */
+.fighter-start-grid:not(:has(.fighter-boombox)) { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+@media (orientation: landscape) {
+  .fighter-start-inner:not(:has(.fighter-boombox)) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto repeat(2, minmax(0, 1fr)) auto; }
+  .fighter-start-inner:not(:has(.fighter-boombox)) .fighter-start-head { padding-right: 56px; }
+  .fighter-start-inner:not(:has(.fighter-boombox)) .fighter-start-note { grid-row: 4; }
+}
+/* Short landscape (phones): one compact header row, and the 3D preview gives up height before anything is cut off */
+@media (orientation: landscape) and (max-height: 560px) {
+  .create { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .create-head { flex-wrap: nowrap; gap: 8px; padding-bottom: 4px; min-height: 0; align-items: center; }
+  .create-head .btn { padding: 6px 11px; font-size: 13px; white-space: nowrap; }
+  .create-title { min-width: 0; flex: 1 1 auto; }
+  .create-title small { display: none; }
+  .create-title h1 { font-size: clamp(20px, 3.4vw, 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .custom-studio .create-head .name-input { max-width: 190px; min-width: 110px; padding: 6px 10px; }
+  .studio-progress { font-size: 10px; }
+  .studio-progress { padding-right: 52px; }
+  .studio-progress strong { font-size: 11px; }
+  .studio-preview { min-height: 60px; }
+  .studio-preview-badge { top: 6px; left: 6px; padding: 3px 7px; font-size: 9px; }
+  .studio-preview-action { bottom: 6px; padding: 3px 9px; font-size: 12px; }
+  .studio-select { padding: 5px 8px; }
+  .studio-sprite-filters { margin-bottom: 4px; }
+  .studio-sprite-filters select, .studio-sprite-filters input { padding: 4px 8px; }
+  .studio-carousel { min-height: 34px; }
+  .studio-arrow { height: 32px; font-size: 26px; }
+  .studio-current { padding: 4px 8px; }
+  .studio-footer { padding: 0; }
+  .studio-footer .btn { padding: 6px 12px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .create-head .guide-btn { display: none; }
+  .studio-progress { display: none; }
+  .studio-detail-title > span { display: none; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  .premade-studio .studio-preview, .custom-studio .studio-preview { min-height: 110px; }
+}
+
+/* ---------------- Character studio + premade fighter: arcade look ----------------
+   The same chunky style as the landing menu and the Vs Guide: white/yellow pills with thick ink outlines and hard
+   drop shadows, skewed main buttons, light info cards. Scoped to .custom-studio (both studio screens).
+   Godot: one Theme resource (StyleBoxFlat with border + shadow_offset) shared by the studio scenes. */
+.custom-studio { --ink: #2a0f4a; --arc-yellow: #ffe066; --arc-pink: #ff4fa7; --arc-mint: #7be0a8; --arc-card: #f7f1ff; }
+.custom-studio .create-head { border-bottom: 0; }
+.custom-studio .create-head .btn { background: #fff; color: #2a1840; border: 3px solid var(--ink); border-radius: 999px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); transition: transform .1s, box-shadow .1s; }
+.custom-studio .create-head .btn.guide-btn { background: var(--arc-yellow); }
+.custom-studio .create-head .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.custom-studio .create-title small { color: var(--arc-yellow); }
+.custom-studio .create-title h1 { color: #fff; text-shadow: 3px 3px 0 var(--arc-pink), 5px 5px 0 var(--ink); }
+.custom-studio .premade-crumb { color: #ffe9a8; }
+.custom-studio .name-input { background: #fff; color: #2a1840; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); font-weight: 800; }
+.custom-studio .name-input::placeholder { color: #8a76a8; font-weight: 700; }
+/* step bar: one outlined track like the guide's d20 bar */
+.custom-studio .studio-progress > span:first-child { padding: 3px 9px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: #2a1840; letter-spacing: .08em; box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-progress-track { gap: 0; padding: 0; height: 12px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: #e9def8; box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-progress-track span { height: 100%; border-radius: 0; background: transparent; border-right: 2px solid var(--ink); }
+.custom-studio .studio-progress-track span:last-child { border-right: 0; }
+.custom-studio .studio-progress-track span.done { background: var(--arc-mint); }
+.custom-studio .studio-progress-track span.active { background: var(--arc-yellow); box-shadow: none; }
+.custom-studio .studio-progress strong { color: #fff; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: .06em; font-weight: 400; }
+/* 3D preview: framed like a cabinet screen */
+.custom-studio .studio-preview { border: 3px solid var(--ink); outline: 3px solid var(--studio-accent); outline-offset: -6px; border-radius: 16px; box-shadow: 0 6px 0 var(--ink), 0 0 26px color-mix(in srgb, var(--studio-accent) 45%, transparent); }
+.custom-studio .studio-preview-badge { background: #fff; color: #2a1840; border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-preview-action { background: var(--arc-yellow); color: #2a1840; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.custom-studio .studio-preview-points { background: #fff; color: #2a1840; border: 2px solid var(--ink); }
+/* info card: light Vs Guide card with the choice's colour as a thick left stripe */
+.custom-studio .studio-detail { background: var(--arc-card); color: #2a1840; border: 3px solid var(--ink); border-left: 8px solid var(--studio-accent); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); }
+.custom-studio .studio-detail-title > span { background: #fff; border: 2px solid var(--ink); }
+.custom-studio .studio-detail-title small { color: #b5177e; }
+.custom-studio .studio-detail-title h2 { color: #2a1840; text-shadow: 2px 2px 0 var(--arc-yellow); }
+.custom-studio .studio-detail p { color: #3d2a5c; font-weight: 600; }
+.custom-studio .studio-move { color: #5b4a7a; }
+.custom-studio .studio-more { background: var(--arc-yellow); color: #2a1840; border: 2px solid var(--ink); border-radius: 999px; font-weight: 900; box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .premade-tags .tag { background: #fff; color: #2a1840; border: 2px solid var(--ink); font-weight: 800; }
+.custom-studio .premade-moves span { color: #3d2a5c; }
+.custom-studio .premade-trait { color: #b5177e; }
+/* picker: yellow arrow keys, the current choice as a skewed landing-menu button */
+.custom-studio .studio-select { background: #1d1640; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 #0c0620, inset 0 0 0 2px #ffffff14; }
+.custom-studio .studio-arrow { background: var(--arc-yellow); color: #2a1840; border: 3px solid var(--ink); border-radius: 12px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); }
+.custom-studio .studio-arrow:hover, .custom-studio .studio-arrow:focus-visible { background: #fff; border-color: var(--ink); }
+.custom-studio .studio-arrow:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.custom-studio .studio-adjacent { color: #b9a9dd; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.custom-studio .studio-current { background: #fff; color: #2a1840; border: 3px solid var(--ink); border-radius: 12px; transform: skewX(-8deg); box-shadow: 0 5px 0 var(--ink), 0 0 0 3px var(--studio-accent); }
+.custom-studio .studio-current > * { transform: skewX(8deg); }
+.custom-studio .studio-current b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .05em; }
+.custom-studio .studio-sprite-filters select, .custom-studio .studio-sprite-filters input, .custom-studio .premade-select .name-input { background: #fff; color: #2a1840; border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--ink); font-weight: 700; }
+/* footer: skewed arcade buttons — white back, pink/yellow go */
+.custom-studio .studio-footer .btn { border: 3px solid var(--ink); border-radius: 12px; transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); background: #fff; color: #2a1840; font-weight: 900; transition: transform .1s, box-shadow .1s; }
+.custom-studio .studio-footer .btn > * { transform: skewX(10deg); }
+.custom-studio .studio-footer .btn.primary { background: var(--arc-pink); color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-footer #tutorial { background: var(--arc-yellow); }
+.custom-studio .studio-footer .btn:active:not(:disabled) { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-footer .btn:disabled { background: #cfc4e2; color: #6d5d8c; box-shadow: 0 3px 0 var(--ink); opacity: .55; }
+
+/* Landscape: preview on the left, everything you choose with on the right (like Select A Fighter) */
+@media (orientation: landscape) {
+  .custom-studio:not(.premade-studio) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 8px 14px; max-width: 1280px; }
+  .custom-studio:not(.premade-studio) > .create-head { grid-column: 1 / -1; grid-row: 1; }
+  .custom-studio:not(.premade-studio) > .studio-preview { grid-column: 1; grid-row: 2 / 6; min-height: 0; }
+  .custom-studio:not(.premade-studio) > .studio-progress { grid-column: 2; grid-row: 2; padding-right: 0; }
+  .custom-studio:not(.premade-studio) > .studio-detail { grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .custom-studio:not(.premade-studio) > .studio-detail p { -webkit-line-clamp: 6; }
+  .custom-studio:not(.premade-studio) > .studio-select { grid-column: 2; grid-row: 4; }
+  .custom-studio:not(.premade-studio) > .studio-footer { grid-column: 2; grid-row: 5; }
+  .custom-studio:not(.premade-studio) .studio-carousel { grid-template-columns: 38px minmax(0, .6fr) minmax(110px, 1.6fr) minmax(0, .6fr) 38px; gap: 5px; }
+  .custom-studio .studio-footer { gap: 10px; padding: 0 4px 4px; }
+  .custom-studio .studio-final .spacer { display: none; }
+  .custom-studio .studio-final .btn { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .custom-studio:not(.premade-studio) { gap: 6px 10px; }
+  .custom-studio:not(.premade-studio) > .studio-detail p { -webkit-line-clamp: 4; }
+  .custom-studio:not(.premade-studio) > .studio-progress { padding-right: 52px; }
+  .custom-studio .studio-current b { font-size: 18px; }
+  .custom-studio .studio-footer .btn { box-shadow: 0 4px 0 var(--ink); font-size: 13px; }
+  .custom-studio .create-head .btn { box-shadow: 0 3px 0 var(--ink); }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .custom-studio:not(.premade-studio) > .studio-progress { display: flex; }
+  .custom-studio:not(.premade-studio) { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+}
+@media (orientation: landscape) {
+  .custom-studio .studio-final #step-prev { flex: .7 1 0; }
+  .custom-studio .studio-final #go { flex: 1.3 1 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .custom-studio .studio-final .btn { font-size: 12px; letter-spacing: -.01em; }
+}
+/* Style step: the two dropdowns (finisher, aura) get room for their full labels, stacking when the column is narrow */
+.studio-sprite-filters { flex-wrap: wrap; }
+.custom-studio .studio-sprite-filters select { flex: 1 1 190px; max-width: none; min-width: 0; padding-right: 26px; text-overflow: ellipsis; }
+.custom-studio .studio-sprite-filters input { flex: 1 1 160px; }
+@media (orientation: landscape) and (max-height: 360px) {
+  .custom-studio:not(.premade-studio) > .studio-detail p { -webkit-line-clamp: 1; }
+}
+@media (orientation: portrait) {
+  .custom-studio .studio-final .spacer { display: none; }
+  .custom-studio .studio-final .btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 12px; white-space: nowrap; }
+  .custom-studio .studio-final #step-prev { flex: .75 1 0; }
+  .custom-studio .studio-final #go { flex: 1.35 1 0; }
 }

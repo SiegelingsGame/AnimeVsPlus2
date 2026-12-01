@@ -175,10 +175,10 @@
   const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(u || 'Unbound')}</span>`;
   const ATTACK_ARMS = ['BASIC', 'SPECIAL', 'ULTIMATE'];
   // Fighting style choices (js/attack_styles.js prefs), shared by the Character Studio and the party menu.
-  const FIGHT_STYLE_CHOICES = [['mixed', 'Class style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
+  const FIGHT_STYLE_CHOICES = [['mixed', 'Combat style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
   // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
   const FIGHT_STYLES = {
-    mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
+    mixed: ['⚖️', 'Combat style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
     imbue: ['🗡️', 'Imbuer', () => 'Every element is imbued into your weapon: you close in and strike with it burning, frozen or crackling.'],
     cast: ['✋', 'Elementalist', () => 'Every element is cast: from your hands, or cut as a wave from your blade, while the weapon stays for physical blows.']
   };
@@ -484,7 +484,7 @@
   /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
   function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
-    let timer = null, busy = false, picking = null, lcdFile = null;
+    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
@@ -542,22 +542,27 @@
       // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
       const refresh = () => {
         const live = playingDeck(), cur = live && songOf(DECKS[live]);
+        const np = AU.nowPlaying && AU.nowPlaying();
+        // the boombox plays whatever you hear: the live deck spins, or for area music the deck loaded with that
+        // song (deck A when neither holds it), at 33⅓ rpm
+        const spinDeck = np && np.playing ? (live || ['A', 'B'].find(d => DECKS[d] === np.file) || 'A') : null;
         box.classList.toggle('on', !!live);
         for (const d of ['A', 'B']) {
           const x = songOf(DECKS[d]), w = box.querySelector(`[data-deck-wrap="${d}"]`);
           w.classList.toggle('live', live === d);
+          w.classList.toggle('spinning', spinDeck === d);
           w.querySelector('.bb-disc span').textContent = x ? x.code : d;
           w.querySelector('.bb-deck-info b').textContent = x ? x.title : 'Empty';
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
           const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
         // the LCD names whatever song is really playing: a deck, or the area's own music
-        const np = AU.nowPlaying && AU.nowPlaying(), area = !live && np && songOf(np.file), song = cur || area;
+        const area = !live && np && songOf(np.file), song = cur || area;
         box.querySelector('.jb-display').classList.toggle('on', !!song);
         box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : area ? '♪ AREA' : '■ STOPPED';
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
-        lcdFile = np && np.file;
+        lcdFile = np && np.file; lcdPlaying = !!(np && np.playing);
         box.querySelector('#jb-stop').disabled = !live;
       };
       const openPick = async d => {
@@ -605,7 +610,7 @@
       timer = setInterval(() => {
         if (!box.isConnected) { clearInterval(timer); return; }
         const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
-        else if ((AU.nowPlaying?.()?.file || null) !== (lcdFile || null)) refresh();  // area song changed or faded in
+        else { const n = AU.nowPlaying?.(); if ((n?.file || null) !== (lcdFile || null) || !!n?.playing !== lcdPlaying) refresh(); }  // area song changed, started or paused
       }, 700);
       boomboxVisuals(box);
     }
@@ -872,7 +877,9 @@
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,
     // or the custom sprite from the builder). The Party menu can still switch it later.
-    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
+    // Combat style (fight / finisher / aura) is not a creation step: a new fighter starts on the defaults (the class
+    // and weapon decide) and can change them later from Party → Style. The 'style' branches below stay for that data.
+    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait']];
     const FINISHERS = STYLE_FINISHERS, AURAS = STYLE_AURAS;
     const fightStyle = () => ({ fight: st.fight, finisher: st.finisher, aura: st.aura || null });
     const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
@@ -1576,7 +1583,7 @@
     const fs = Object.assign({ fight: 'mixed', finisher: 'auto', aura: '' }, c.fightStyle || {});
     const opt = (list, v) => list.map(([k, l]) => `<option value="${k}" ${(v || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
     const imbue = window.AVAttackStyle?.CLASS_IMBUE[c.cls];
-    const classNote = imbue ? `Class style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Class style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
+    const classNote = imbue ? `Combat style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Combat style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
     modal(`<h2>⚔️ Fighting style · ${esc(c.name)}</h2>
       <p class="muted small">${esc(classNote)} Imbuers close in with every element burning on the weapon; Elementalists cast every element and keep the weapon for physical blows.</p>
       <div class="setting-row"><span>Elements</span><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>
@@ -2563,7 +2570,7 @@
         step(3, '🔥', 'Element', 'el', [gPill('hit effect'), gPill('weak ×1.6', 'up'), gPill('resist ×0.45', 'down')], 'Every attack carries it.'),
         step(4, '🔮', 'Enhancer', 'enh', [gPill(`${COST.enhancer} ST`), gPill('buff or debuff')], 'Your support move.'),
         step(5, '✴️', 'Trait', 'uni', [gPill('always on', 'up')], 'Your universe\'s passive.'),
-        step(6, '⚖️', 'Style', 'style', [gPill('looks only', 'info')], 'How elements leave your weapon, plus finisher and aura.'),
+        gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${['basic', 'special', 'enhancer', 'ultimate'].map(k => gPill(slot(k), 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`);
     } else if (sub === 'cls') {
