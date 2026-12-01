@@ -1971,3 +1971,51 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .guide-modal .bg-intro { font-size: 12px; }
   .guide-modal .gd-sub { padding: 2px 9px; }
 }
+
+/* ---------------- Fighter setup screens: always one screen, clear of the notch and the mute chip ----------------
+   The mute chip (.mute-chip) is fixed in the top-right corner, so the header row keeps that corner free, and every
+   setup screen pads by the safe-area insets (Dynamic Island / notch in landscape).
+   Godot: a MarginContainer fed by DisplayServer.get_display_safe_area(); the mute button is a CanvasLayer overlay. */
+.create { padding-left: max(clamp(12px, 2vw, 24px), env(safe-area-inset-left)); padding-right: max(clamp(12px, 2vw, 24px), env(safe-area-inset-right));
+  padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.create-head { padding-right: 56px; min-height: 46px; }
+.fighter-start-head { min-height: 46px; }
+/* Choose-your-look: two cards and no boombox, so they share the space without an empty third row */
+.fighter-start-grid:not(:has(.fighter-boombox)) { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+@media (orientation: landscape) {
+  .fighter-start-inner:not(:has(.fighter-boombox)) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto repeat(2, minmax(0, 1fr)) auto; }
+  .fighter-start-inner:not(:has(.fighter-boombox)) .fighter-start-head { padding-right: 56px; }
+  .fighter-start-inner:not(:has(.fighter-boombox)) .fighter-start-note { grid-row: 4; }
+}
+/* Short landscape (phones): one compact header row, and the 3D preview gives up height before anything is cut off */
+@media (orientation: landscape) and (max-height: 560px) {
+  .create { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .create-head { flex-wrap: nowrap; gap: 8px; padding-bottom: 4px; min-height: 0; align-items: center; }
+  .create-head .btn { padding: 6px 11px; font-size: 13px; white-space: nowrap; }
+  .create-title { min-width: 0; flex: 1 1 auto; }
+  .create-title small { display: none; }
+  .create-title h1 { font-size: clamp(20px, 3.4vw, 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .custom-studio .create-head .name-input { max-width: 190px; min-width: 110px; padding: 6px 10px; }
+  .studio-progress { font-size: 10px; }
+  .studio-progress { padding-right: 52px; }
+  .studio-progress strong { font-size: 11px; }
+  .studio-preview { min-height: 60px; }
+  .studio-preview-badge { top: 6px; left: 6px; padding: 3px 7px; font-size: 9px; }
+  .studio-preview-action { bottom: 6px; padding: 3px 9px; font-size: 12px; }
+  .studio-select { padding: 5px 8px; }
+  .studio-sprite-filters { margin-bottom: 4px; }
+  .studio-sprite-filters select, .studio-sprite-filters input { padding: 4px 8px; }
+  .studio-carousel { min-height: 34px; }
+  .studio-arrow { height: 32px; font-size: 26px; }
+  .studio-current { padding: 4px 8px; }
+  .studio-footer { padding: 0; }
+  .studio-footer .btn { padding: 6px 12px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .create-head .guide-btn { display: none; }
+  .studio-progress { display: none; }
+  .studio-detail-title > span { display: none; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  .premade-studio .studio-preview, .custom-studio .studio-preview { min-height: 110px; }
+}
