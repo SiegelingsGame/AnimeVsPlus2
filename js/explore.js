@@ -271,6 +271,7 @@
         open = open ?? pop.hidden;
         pop.hidden = !open; setBtn.setAttribute('aria-expanded', String(open)); setBtn.classList.toggle('on', open);
         if (open) { this.refreshOptions(); pop.querySelector('button')?.focus({ preventScroll: true }); }
+        if (!this.o.demo && (open || this.$('.xsheet')?.hidden !== false)) root.AVAudio?.menuMusic(open);  // keep pause music while a panel is still open
       };
       setBtn.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog) this.toggleOptions(); });
       this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
@@ -369,11 +370,13 @@
       this.$('.xsheet-actions').innerHTML = (content.actions || []).map(a => `<button type="button" class="btn${a.primary ? ' primary' : ''}" data-sheet-act="${a.id}">${a.label}</button>`).join('');
       const sheet = this.$('.xsheet'); sheet.hidden = false; sheet.dataset.kind = kind;
       if (!this.paused) { this.pause(true); this.overlayPaused = true; }
+      if (!this.o.demo) root.AVAudio?.menuMusic(true);
       this.$('.xsheet-close').focus({ preventScroll: true });
     }
     closeSheet() {
       const sheet = this.$('.xsheet'); if (sheet.hidden) return;
       sheet.hidden = true; this.sheetKind = null;
+      if (!this.o.demo) root.AVAudio?.menuMusic(false);
       if (this.overlayPaused) { this.overlayPaused = false; this.pause(false); }
     }
     /** Place panel content: what this town / area / building holds, from world data. */
@@ -502,7 +505,7 @@
       this.updateHud();
       if (this.v3) { this.v3.camPos = null; this.v3.resetFirstAim(); }
       this.sync3D();
-      if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? (this.region >= 4 ? 'abyss' : 'field') : m.kind === 'town' ? 'town' : m.kind === 'cave' ? 'cave' : 'home');
+      if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? this.worldMusic(sp.x, sp.y) : m.kind === 'town' ? 'town' : m.kind === 'cave' ? (root.AVData.MUSIC.biome[this.biome] || 'cave') : 'home');
       this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
@@ -564,6 +567,11 @@
       const b = this.$('.xbanner');
       b.innerHTML = `<div class="xb-sub">${sub || ''}</div><div class="xb-title">${title}</div><div class="xb-line"></div>`;
       b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+    }
+    /** Music slot for a world tile: the area's base biome (AVData.MUSIC.biome), grave regions as fallback. */
+    worldMusic(x, y) {
+      const M = root.AVData.MUSIC, b = this.map.areaBiomeAt ? this.map.areaBiomeAt(x, y) : null;
+      return M.biome[b] || (this.map.regionAt(x, y) >= 4 ? 'grave' : 'forest');
     }
     updateHud() {
       const m = this.map;
@@ -1103,7 +1111,7 @@
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
-        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(r >= 4 ? 'abyss' : 'field'); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
+        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(this.worldMusic(this.p.x, this.p.y)); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const chance = wildChance(this.tile(this.p.x, this.p.y));
         if (chance && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
           const roll = this.wildRolls.shift();

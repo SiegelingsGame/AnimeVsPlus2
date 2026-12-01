@@ -561,8 +561,35 @@
     landscapeFocus: 0.16,
   };
 
+  // Music. Each slot plays its files in turn (looping the list); a slot with no files falls back to
+  // the built-in synth track named in `synth`. Add a song: put the .mp3 in assets/music/ and list it here.
+  // Godot: AudioStreamPlayer per slot, files imported as AudioStreamMP3 with the same paths.
+  const MUSIC = {
+    slots: {
+      title:    { synth: 'title',  files: ['assets/music/i_rise_again.mp3'] },
+      create:   { synth: 'title',  files: ['assets/music/character_builder.mp3'] },
+      forest:   { synth: 'field',  files: ['assets/music/determined_groove.mp3', 'assets/music/legend_of_the_shining.mp3'] },
+      desert:   { synth: 'field',  files: ['assets/music/perfect_focus.mp3', 'assets/music/warped_alehouse_reverie.mp3'] },
+      ice:      { synth: 'field',  files: ['assets/music/never_back_down.mp3'] },
+      city:     { synth: 'field',  files: ['assets/music/neon_lights.mp3', 'assets/music/break_the_limit.mp3'] },
+      grave:    { synth: 'abyss',  files: ['assets/music/the_last_stand.mp3'] },
+      rift:     { synth: 'abyss',  files: ['assets/music/iron_resolve.mp3', 'assets/music/critical_rhythm.mp3', 'assets/music/victorys_crooked_toast.mp3'] },  // battle songs for now
+      cave:     { synth: 'cave',   files: ['assets/music/shadows_in_the_vents.mp3'] },
+      crypt:    { synth: 'cave',   files: ['assets/music/unfamiliar_mechanism.mp3'] },
+      volcanic: { synth: 'cave',   files: ['assets/music/lava_river_loop.mp3'] },
+      battle:   { synth: 'battle', files: ['assets/music/iron_resolve.mp3', 'assets/music/critical_rhythm.mp3', 'assets/music/victorys_crooked_toast.mp3'] },
+      pause:    { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },  // world menus: ⚙ options, panels, pop-ups
+      town:     { synth: 'town',   files: [] },
+      home:     { synth: 'home',   files: [] },
+      boss:     { synth: 'boss',   files: [] },
+      abyss:    { synth: 'abyss',  files: [] },
+    },
+    // Map/area biome -> music slot.
+    biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
+  };
+
   const NAMES = {
-    GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
+    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,

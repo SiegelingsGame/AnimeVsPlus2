@@ -665,6 +665,8 @@
       .find(({ x, y }) => walkable(m, idx(m, x, y)) && !m.warps[key(x, y)] && !m.triggers[key(x, y)] && !m.npcs.some(n => n.x === x && n.y === y) && !m.objs.some(o => o.x === x && o.y === y));
     if (hatch) ladder(m, hatch.x, hatch.y, 'Survey hatch', 'cave:survey_cache', 3, 9, 'right', 'down', 'woodlands-hatch');
     m.areaAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? '' : G[keys[a]].name; };
+    // Base biome of the area under (x, y) (ignores patches like meadow/coast); drives area music.
+    m.areaBiomeAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? null : AREAS[keys[a]].biome; };
     m.willowmereSites = willowmereWorldSites(m);
     OVERWORLD = expandCardinal(m);
     return OVERWORLD;
@@ -760,12 +762,15 @@
     m.regionAt = (x, y) => m.tileRegion[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))];
     const areaNames = Object.keys(AREAS).map(k => core.areaAt(AREAS[k].col * AREA_TILES + 27, AREAS[k].row * AREA_TILES + 27));
     m.areaAt = (x, y) => areaNames[m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]] || '';
+    const areaBiomes = Object.keys(AREAS).map(k => AREAS[k].biome);
+    m.areaBiomeAt = (x, y) => areaBiomes[m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]] || null;
     const field = noise2(1401, 24), patches = noise2(3901, 7), shore = noise2(5309, 11), rnd = mulberry(77431);
     const cells = [];
     for (const region of CARDINAL_REGIONS) for (let row = 0; row < region.rows; row++) for (let col = 0; col < region.cols; col++) {
       const n = row * region.cols + col, left = region.x + col * AREA_TILES, top = region.y + row * AREA_TILES;
       const cx = left + 27, cy = top + 27, biome = region.biomes[n], areaId = 18 + cells.length;
       areaNames[areaId] = region.areas[n];
+      areaBiomes[areaId] = biome;
       cells.push({ region, n, left, top, cx, cy, biome, areaId });
       for (let y = top; y < top + AREA_TILES; y++) for (let x = left; x < left + AREA_TILES; x++) {
         const i = idx(m, x, y), shape = field(x, y), p = patches(x, y);

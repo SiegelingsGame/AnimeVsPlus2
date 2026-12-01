@@ -19,7 +19,7 @@ retires something the port has to handle.
 | `js/world3d.js` | 3D towns: generated textures, buildings, trees, lamps, post FX | GridMap/MeshLibrary + editor-built town scenes; `WorldEnvironment` (glow, DOF, fog, tonemap), `OmniLight3D` lamps, `DirectionalLight3D` shadows | Rebuild (better in the editor) |
 | `js/battle3d.js` | Extended 3D battle locations, billboards, camera director | Battle scene with `Sprite3D` billboards, `Camera3D` + AnimationPlayer/Tween shots, GPUParticles3D effects | Rebuild |
 | `js/render.js` | 2D isometric battle fallback, sprite helpers | Not needed (Godot is always 3D-capable) | Drop |
-| `js/audio.js` | Synthesized chiptune music and sound effects | Real audio files on `AudioStreamPlayer` buses; keep the same track/sfx names | Rebuild (assets) |
+| `js/audio.js` | Music files per slot (`AVData.MUSIC`) with chiptune fallback; synthesized sound effects | Real audio files on `AudioStreamPlayer` buses; keep the same track/sfx names | Rebuild (assets) |
 | `js/game.js`, `css/style.css` | All screens: title, creation, hub tabs, gear, shops, battle HUD, results | Control-node scenes with a shared Theme; one scene per screen | **Largest** |
 | `assets/lpc/*.png` + `js/lpc_data.js` (from `tools/build_lpc.js`) + `js/lpc_sprites.js` | LPC class sprites: idle/move/attack/cast/ko clips facing left and right, 64–192 px frames with a feet offset; each sheet's `move` style (lunge/charge/leap/blink, hover/channel/recoil/step) shapes the attack motion in `battle3d.js` (`moveOffset`, `SWING_WINDOW`) | One `SpriteFrames` per sheet (clip_dir animations) on the fighter's `AnimatedSprite3D`; offset from `feet`; one Tween/AnimationPlayer track per movement style (position, height, `modulate.a`) playing the move clip, then the attack clip in the style's swing window | Easy |
 | `assets/pfx/*.png` + `js/pfx_data.js` (from `tools/pfx_specs.js` via `tools/build_pfx.js`) | PixelForge element/enhancer/trait sheets, same record shape as `AVFX` plus a `ground` flag; `FX.traits` maps universe → sheet | `SpriteFrames` per sheet, exactly like `assets/fx`; `ground` picks the feet anchor | Easy |
@@ -48,7 +48,7 @@ retires something the port has to handle.
 ## Known gaps to fix before (or during) the port
 - **UI:** `game.js` mixes screen markup with game flow (rewards, encounters, shops). Moving the flow logic, such as reward rolls and encounter building, into pure functions would let Godot reuse the rules and only redo the screens. Those rolls still call `Math.random()` (about 28 places); move them to the engine's seedable helpers at the same time.
 - **IDs:** unit and character IDs use `Date.now()`. That's fine for saves, but tests should be able to inject IDs.
-- **Audio:** it is fully synthesized. Godot will want real music and sound files; keep the track and effect names stable so they can be swapped in.
+- **Audio:** music slots and their `.mp3` files are data in `AVData.MUSIC` and import as-is (one `AudioStreamPlayer` cycling the slot's streams). Sound effects are still synthesized. Godot will want real music and sound files; keep the track and effect names stable so they can be swapped in.
 
 ## Web-only work the port will have to redo
 Add an entry whenever a change adds presentation work with no direct Godot equivalent.
