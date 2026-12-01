@@ -261,8 +261,8 @@
     else done();
   }
   function stopFile() { fadeCurrent(() => {}); }
-  function startFile(id, files) {
-    const el = fileEl(), f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length), blocked: false };
+  function startFile(id, files, start) {
+    const el = fileEl(), f = A.file = { id, el, files, i: start ?? Math.floor(Math.random() * files.length), blocked: false };
     el.volume = 0; el.src = files[f.i];
     tryPlay(f);
     const t0 = performance.now();
@@ -285,6 +285,7 @@
   /** Play the slot's song, or its synth track when the slot has no files. Always fades out first. */
   function startTrack(id) {
     if (!musicOn()) return;
+    if (A.pick) return startPick();
     const slot = slotOf(id), files = slot && slot.files && slot.files.length ? slot.files : null;
     const synthId = (slot && slot.synth) || id;
     if (files ? (A.file && A.file.id === id) : (!A.file && A.cur && A.cur.id === synthId)) return;
@@ -294,6 +295,36 @@
       if (files) startFile(id, files); else startSynth(synthId);
     });
   }
+  // ---- jukebox: a song the player picked overrides every slot until they hand control back.
+  // It plays the picked song, then carries on through the rest of the catalog (AVData.MUSIC.songs).
+  // Godot: one AudioStreamPlayer whose stream the jukebox scene sets; slot requests are ignored while it plays.
+  const catalog = () => ((root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.songs) || []).map(x => x.file);
+  function startPick() {
+    const list = catalog(), at = Math.max(0, list.indexOf(A.pick)), key = 'jukebox:' + A.pick;
+    if (A.file && A.file.id === key) return;
+    const token = A.token = (A.token || 0) + 1;
+    fadeCurrent(() => { if (A.token === token && musicOn() && A.pick) startFile(key, list.length ? list : [A.pick], list.length ? at : 0); });
+  }
+  /** Play a song file from the catalog (null hands music back to the area/screen track). */
+  function jukebox(file) {
+    A.pick = file || null;
+    if (A.pick && !musicOn()) { A.prefs.mode = 'all'; savePrefs(); }
+    unlock(); applyPrefs();
+    if (A.pick) startPick();
+    else if (A.want) startTrack(A.want);
+    else stopTrack();
+  }
+  /** Skip to the next/previous catalog song while the jukebox is playing. */
+  function jukeboxStep(dir) {
+    const list = catalog(); if (!list.length) return null;
+    const cur = A.file && A.file.id && A.file.id.startsWith('jukebox:') ? A.file.files[A.file.i] : A.pick;
+    const i = list.indexOf(cur);
+    jukebox(list[((i < 0 ? 0 : i + dir) + list.length) % list.length]);
+    return A.pick;
+  }
+  /** The catalog file playing from the jukebox right now, or null when area music is on. */
+  function jukeboxSong() { return A.pick ? (A.file && A.file.id && A.file.id.startsWith('jukebox:') ? A.file.files[A.file.i] : A.pick) : null; }
+
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
   function music(id) { A.resume = null; A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
   /** Pause-menu music: on switches to the 'pause' slot, off returns to the track that was playing. */
@@ -377,5 +408,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, jukebox, jukeboxStep, jukeboxSong, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);

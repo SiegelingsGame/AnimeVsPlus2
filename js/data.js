@@ -586,6 +586,29 @@
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
+    // Jukebox catalog: every song in the game, in play order. `code` is the button pair shown on the jukebox.
+    // The jukebox is free on the fighter-select screen; in the world it needs the Music Player tool.
+    songs: [
+      { code: 'A1', title: 'I Rise Again', file: 'assets/music/i_rise_again.mp3', where: 'Title' },
+      { code: 'A2', title: 'Character Builder', file: 'assets/music/character_builder.mp3', where: 'Fighter select' },
+      { code: 'A3', title: 'Determined Groove', file: 'assets/music/determined_groove.mp3', where: 'Forest' },
+      { code: 'A4', title: 'Legend of the Shining', file: 'assets/music/legend_of_the_shining.mp3', where: 'Forest' },
+      { code: 'A5', title: 'Perfect Focus', file: 'assets/music/perfect_focus.mp3', where: 'Desert' },
+      { code: 'A6', title: 'Warped Alehouse Reverie', file: 'assets/music/warped_alehouse_reverie.mp3', where: 'Town' },
+      { code: 'B1', title: 'Never Back Down', file: 'assets/music/never_back_down.mp3', where: 'Ice fields' },
+      { code: 'B2', title: 'Neon Lights', file: 'assets/music/neon_lights.mp3', where: 'City' },
+      { code: 'B3', title: 'Break the Limit', file: 'assets/music/break_the_limit.mp3', where: 'Boss' },
+      { code: 'B4', title: 'The Last Stand', file: 'assets/music/the_last_stand.mp3', where: 'Graveyard' },
+      { code: 'B5', title: 'Iron Resolve', file: 'assets/music/iron_resolve.mp3', where: 'Battle' },
+      { code: 'B6', title: 'Critical Rhythm', file: 'assets/music/critical_rhythm.mp3', where: 'Battle' },
+      { code: 'C1', title: "Victory's Crooked Toast", file: 'assets/music/victorys_crooked_toast.mp3', where: 'Battle' },
+      { code: 'C2', title: 'Shadows in the Vents', file: 'assets/music/shadows_in_the_vents.mp3', where: 'Cave' },
+      { code: 'C3', title: 'Unfamiliar Mechanism', file: 'assets/music/unfamiliar_mechanism.mp3', where: 'Crypt' },
+      { code: 'C4', title: 'Lava River Loop', file: 'assets/music/lava_river_loop.mp3', where: 'Volcano' },
+      { code: 'C5', title: 'Zero Gravity', file: 'assets/music/zero_gravity.mp3', where: 'Home & menus' },
+    ],
+    // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the jukebox anywhere.
+    player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A pocket jukebox. Play any song in the game from your Bag or the ⚙ Options menu.' },
   };
 
   const NAMES = {

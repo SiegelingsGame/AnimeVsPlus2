@@ -235,6 +235,7 @@ To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the
 Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Music comes from audio files where there are some.
 - **Music:** each screen or biome has a music slot in `AVData.MUSIC` (`js/data.js`): title, character creation, forest, desert, ice, city, grave, rift, cave, crypt, volcanic, battle and more. A slot plays its `.mp3` files from `assets/music/` in turn. A slot with no files falls back to a built-in chiptune loop. On the overworld the song follows the area's biome. To add a song, drop the file in `assets/music/` and list it in its slot.
 - **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
+- **Jukebox:** a retro arcade jukebox plays any of the game's songs (catalog in `AVData.MUSIC.songs`). It is free on the Create Your Fighter screen. In the world you need a 📻 **Music Player** (250 gold at any 🏪 General Store); open it from Bag → Tools & Treasures or ⚙ Options → Music Player. A picked song plays through the catalog until you press stop, which hands music back to the area.
 - Sound cycles between music + sound, sound only, and mute: in the world it is under ⚙ Options, in battle it is the 🔊 button. The choice is remembered.
 
 ## Battle system
@@ -357,7 +358,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Caves** (🚪 doors, each realised as a full 55×55 cavern): Large Tunnel → Crystal Caverns (under Damp Woodlands), Mountain Mines (Frosty Peaks), and the Desert Vault (Scorched Lands). The Vault is locked, and its key is hidden in the Ancient Ruin. Caves are dark, torch-lit, and have tougher encounters.
 - **Mining:** the first 🪨 rock you inspect gives you a Pickaxe. Mine 🪨 ore and 💎 crystals for **gems**. Mined nodes regrow when you rest at an inn.
 - **Finding items:** 🎁 chests, 🎒 lost packs, 💰 sacks, 👛 purses, 🪙 coins, 💀🦴☠️ remains (gold, gems, move scrolls), 🎃 pumpkins, 🆙 XP boosts and 💗 hearts. You can also search trees, fruit trees and cacti (loot, healing, or an ambush), fish in any water with a rod, and hunt 🦌🐇🦊🐍🦂🦇 wildlife for food.
-- **Shops on the map:** 🏪 General Store (permanent stat seeds, supplies), 🏯 Outfitter (pickaxe, fishing rod, hammer) and 🏥 Clinic. Walk in through the front door.
+- **Shops on the map:** 🏪 General Store (permanent stat seeds, supplies, the Music Player), 🏯 Outfitter (pickaxe, fishing rod, hammer) and 🏥 Clinic. Walk in through the front door.
 - **Secret merchants:** the 🧙 Hermit Wizard and 🕴️ Black Market Dealer are hidden in Oasis City, North Pole, Winter Forest, Eerie Graveyard and deep in the Crystal Caverns. They sell XP tomes, Arcane Ultimate scrolls, forbidden SOULCHAIN/GAMBLE enhancers, mercenary recruits and a slot machine, mostly for gems.
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a scroll. They line the Ethereal Plane, the mines and the vault.

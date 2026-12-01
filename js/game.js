@@ -234,13 +234,11 @@
   window.AVEffectsMode = defaultSettings().effects || 'full';
 
   function newState(hero) {
-    const starts = { meadow: { map: 'world', x: 82, y: 137, dir: 'down' }, coast: { map: 'world', x: 412, y: 247, dir: 'down' }, highlands: { map: 'world', x: 192, y: 82, dir: 'down' }, volcanic: { map: 'world', x: 247, y: 27, dir: 'down' }, crypt: { map: 'world', x: 247, y: 467, dir: 'down' } };
-    const start = localStorage.getItem('animevs_start_biome') || 'classic';
     return {
       v: 7, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
-      items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
+      items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
       gear: { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] }, abyss: 0, rifts: {},
     };
@@ -381,7 +379,6 @@
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
-    const startBiome = localStorage.getItem('animevs_start_biome') || 'classic';
     $app.innerHTML = `<main class="setup-shell fighter-start">
       <div class="fighter-start-inner">
         <header class="fighter-start-head"><button class="btn ghost" id="back">← Title</button><div><small>ANIME VS+ / NEW ADVENTURE</small><h1>Create your fighter</h1><p>Choose how your adventure begins.</p></div></header>
@@ -391,14 +388,64 @@
           <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
         </div>
         <p class="fighter-start-note">After choosing a fighter, play the tutorial or enter the world.</p>
-        <label class="fighter-start-note" for="start-biome">Starting biome <select id="start-biome" class="name-input"><option value="classic" ${startBiome === 'classic' ? 'selected' : ''}>Willowmere (Classic)</option><option value="meadow" ${startBiome === 'meadow' ? 'selected' : ''}>Wildwood March (Meadow)</option><option value="coast" ${startBiome === 'coast' ? 'selected' : ''}>Azure Littoral (Coast)</option><option value="highlands" ${startBiome === 'highlands' ? 'selected' : ''}>Cinder Crown (Highlands)</option><option value="volcanic" ${startBiome === 'volcanic' ? 'selected' : ''}>Cinder Crown (Volcanic)</option><option value="crypt" ${startBiome === 'crypt' ? 'selected' : ''}>Gravewind Reach (Crypt)</option></select></label>
+        <div id="jb-mini-host">${jukeboxMini()}</div>
       </div>
     </main>`;
     on('#back', 'click', titleScreen);
     on('#create-path', 'click', lookChoiceScreen);
     on('#premade-path', 'click', () => createScreen('card'));
     on('#settings-path', 'click', () => settingsScreen(fighterStartScreen));
-    on('#start-biome', 'change', b => localStorage.setItem('animevs_start_biome', b.value));
+    const host = document.getElementById('jb-mini-host');
+    const wire = () => on('#jb-mini', 'click', () => jukeboxModal({ onClose: () => { if (host.isConnected) { host.innerHTML = jukeboxMini(); wire(); } } }), host);
+    wire();
+  }
+
+  // ---------------- Jukebox (music player) ----------------
+  // Free on the fighter-select screen; in the world it needs the Music Player tool (S.ws.tools.music).
+  // Songs come from D.MUSIC.songs; playback goes through AU.jukebox. Godot: a Jukebox scene over the same list.
+  const songOf = file => D.MUSIC.songs.find(x => x.file === file) || null;
+  function jukeboxMini() {
+    const cur = songOf(AU.jukeboxSong && AU.jukeboxSong());
+    return `<button class="jb-mini" id="jb-mini" type="button"><span class="jb-mini-dome" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="jb-mini-copy"><small>JUKEBOX · ${D.MUSIC.songs.length} SONGS</small><b>${cur ? `${cur.code} · ${esc(cur.title)}` : 'Pick the music'}</b></span><span class="jb-mini-go">▶</span></button>`;
+  }
+  function jukeboxModal(opts = {}) {
+    const songs = D.MUSIC.songs;
+    let shown = null, timer = null;
+    const render = () => {
+      const curFile = AU.jukeboxSong(), cur = songOf(curFile); shown = curFile;
+      const panel = $modal.querySelector('.modal');
+      const html = `<div class="jukebox">
+        <div class="jb-arch"><div class="jb-tubes" aria-hidden="true">${'<i></i>'.repeat(7)}</div><div class="jb-brand"><small>ANIME VS+</small><b>JUKEBOX</b></div></div>
+        <div class="jb-display${cur ? ' on' : ''}" aria-live="polite"><span class="jb-led">${cur ? 'NOW PLAYING' : 'AREA MUSIC'}</span>
+          <div class="jb-marquee"><span>${cur ? `${cur.code} ★ ${esc(cur.title)} ★ ${esc(cur.where)}` : 'Insert coin… pick a song below'}</span></div>
+          <div class="jb-eq" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>
+        <div class="jb-list">${songs.map((x, i) => `<button class="jb-song${x.file === curFile ? ' on' : ''}" data-song="${i}" type="button"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b><small>${esc(x.where)}</small></span></button>`).join('')}</div>
+        <div class="jb-controls"><button class="jb-key" id="jb-prev" type="button" aria-label="Previous song">⏮</button><button class="jb-key big" id="jb-play" type="button" aria-label="${cur ? 'Stop' : 'Play'}">${cur ? '■' : '▶'}</button><button class="jb-key" id="jb-next" type="button" aria-label="Next song">⏭</button></div>
+        <p class="jb-note">${cur ? 'Stop hands the music back to the area.' : 'Pick a song: it keeps playing through the catalog until you stop it.'}</p>
+        <div class="jb-grille" aria-hidden="true"></div>
+        <button class="btn jb-close" id="jb-close" type="button">Close</button>
+      </div>`;
+      if (panel && panel.querySelector('.jukebox')) { const scroll = panel.querySelector('.jb-list').scrollTop; panel.innerHTML = html; panel.querySelector('.jb-list').scrollTop = scroll; mount(panel); }
+      else modal(html, mount);
+    };
+    const close = () => { clearInterval(timer); closeModal(); if (opts.onClose) opts.onClose(); };
+    function mount(m) {
+      m.closest('.modal').classList.add('jb-modal');
+      on('[data-song]', 'click', b => { AU.sfx('coin'); AU.jukebox(songs[+b.dataset.song].file); render(); }, m);
+      on('#jb-play', 'click', () => { AU.sfx('click'); AU.jukebox(AU.jukeboxSong() ? null : songs[0].file); render(); }, m);
+      on('#jb-prev', 'click', () => { AU.sfx('blip'); AU.jukeboxStep(-1); render(); }, m);
+      on('#jb-next', 'click', () => { AU.sfx('blip'); AU.jukeboxStep(1); render(); }, m);
+      on('#jb-close', 'click', close, m);
+    }
+    render();
+    // follow the catalog when a song ends on its own; stop polling once the modal is gone
+    timer = setInterval(() => { if (!$modal.querySelector('.jukebox')) { clearInterval(timer); if (opts.onClose) opts.onClose(); return; } if (AU.jukeboxSong() !== shown) render(); }, 1000);
+  }
+  /** The Music Player tool: opens the jukebox in the world, or explains where to buy one. */
+  function musicPlayer() {
+    if (S.ws.tools.music) return jukeboxModal();
+    toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);
   }
 
   function settingsScreen(back = fighterStartScreen) {
@@ -1547,6 +1594,7 @@
       body = `<div class="panel"><div class="movelist">
         ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
         <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
+        <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
     } else {
@@ -1554,6 +1602,7 @@
     }
     t.innerHTML = `${sub.html}${body}`;
     on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
+    on('#bag-music', 'click', () => jukeboxModal({ onClose: () => { if (t.isConnected) bagTab(t); } }), t);
   }
 
   // ------------------------------------------------------------------
@@ -1779,6 +1828,7 @@
   }
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
+    if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
@@ -1819,6 +1869,8 @@
       onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
       onBag: () => { S.inDojo = false; hub('bag'); },
       onSettings: () => settingsScreen(() => enterWorld(true)),
+      hasMusic: () => !!S.ws.tools.music,
+      onMusic: () => musicPlayer(),
       onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
@@ -2133,6 +2185,7 @@
         { id: 'seed_hp', name: 'Life Seed', icon: 'i_seed_hp', desc: 'Permanently +150 max HP for one fighter.', gold: Math.round(220 * mult), pick: c => { c.bonus = c.bonus || {}; c.bonus.hp = (c.bonus.hp || 0) + 150; } },
         { id: 'herb', name: ITEMS.herb.name, icon: ITEMS.herb.icon, desc: ITEMS.herb.desc, gold: ITEMS.herb.price, buy: () => grantItem('herb') },
         { id: 'tent', name: ITEMS.tent.name, icon: ITEMS.tent.icon, desc: ITEMS.tent.desc, gold: ITEMS.tent.price, buy: () => grantItem('tent') },
+        { id: 'music', name: D.MUSIC.player.name, emoji: D.MUSIC.player.emoji, desc: D.MUSIC.player.desc, gold: D.MUSIC.player.price, owned: !!S.ws.tools.music, buy: () => { S.ws.tools.music = true; return `${D.MUSIC.player.name}. Open it from the Bag or ⚙ Options.`; } },
       ];
     } else if (type === 'outfitter') {
       goods = [
@@ -2175,7 +2228,7 @@
     }
     const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet}</div></div>
       ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold)">${msg}</div>` : ''}
-      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${pxIcon(g2.icon, 32)} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
+      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32)} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {
@@ -2188,7 +2241,7 @@
           });
           return;
         }
-        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer')) g2.owned = true;
+        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer' || g2.id === 'music')) g2.owned = true;
         save(); render(`${g2.repeat ? '' : 'Purchased: '}${got}`);
       }, m);
     });
