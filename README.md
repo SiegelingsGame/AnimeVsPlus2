@@ -48,6 +48,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
   - Manga halftone corners.
   - A slanted magenta-to-violet band with feature chips (combat, exploration, universe traits, regions) and **New Game**, **How to Play**, and **Sound**. Continue appears when a save exists.
 - The menu works with the mouse, touch, or the arrow keys and Enter.
+- The title song is **Zero Gravity**, the same track the pause menus play (⚙ options, panels and pop-ups).
 
 New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A Premade**, and **Settings**. Custom creation is a five-step carousel for class, element, enhancer, universe trait, and sprite. Each choice plays an ability preview in a rotating 3D battle arena, with full details available on demand. Class previews demonstrate their mechanics: dummy attacks trigger Parry, Barrier, Shield, and healing; Resolve leads into critical or double strikes; summons attack; and Tactician blocks earn Strategy Points before crafting protections. Premade selection starts with a universe picker, then a fighter carousel with a large rotating battle viewport. The preview cycles through each fighter’s attacks, enhancer, class, and universe trait; a compact move and trait summary stays visible. Both paths can enter the world directly or play a short Willowmere tutorial that teaches movement and interaction.
 
@@ -233,7 +234,7 @@ To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the
 ## Sound
 
 Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Music comes from audio files where there are some.
-- **Music:** each screen or biome has a music slot in `AVData.MUSIC` (`js/data.js`): title, character creation, forest, desert, ice, city, grave, rift, cave, crypt, volcanic, battle and more. A slot plays its `.mp3` files from `assets/music/` in turn. A slot with no files falls back to a built-in chiptune loop. On the overworld the song follows the area's biome. To add a song, drop the file in `assets/music/` and list it in its slot.
+- **Music:** each screen or biome has a music slot in `AVData.MUSIC` (`js/data.js`): title, character creation, forest, desert, ice, city, grave, rift, cave, crypt, volcanic, battle and more. A slot plays its `.mp3` files from `assets/music/` in turn. A slot with no files falls back to a built-in chiptune loop. On the overworld the song follows the area's biome. The title screen and the pause menus both play Zero Gravity (`assets/music/zero_gravity.mp3`). To add a song, drop the file in `assets/music/` and list it in its slot.
 - **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
 - Sound cycles between music + sound, sound only, and mute: in the world it is under ⚙ Options, in battle it is the 🔊 button. The choice is remembered.
 

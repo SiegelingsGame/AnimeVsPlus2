@@ -566,7 +566,7 @@
   // Godot: AudioStreamPlayer per slot, files imported as AudioStreamMP3 with the same paths.
   const MUSIC = {
     slots: {
-      title:    { synth: 'title',  files: ['assets/music/i_rise_again.mp3'] },
+      title:    { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },  // landing page: same song as pause
       create:   { synth: 'title',  files: ['assets/music/character_builder.mp3'] },
       forest:   { synth: 'field',  files: ['assets/music/determined_groove.mp3', 'assets/music/legend_of_the_shining.mp3'] },
       desert:   { synth: 'field',  files: ['assets/music/perfect_focus.mp3', 'assets/music/warped_alehouse_reverie.mp3'] },
