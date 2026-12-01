@@ -398,7 +398,9 @@
     const run = m => {
       if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); enterWorld(); }
       else if (m === 'new') {
-        fighterStartScreen();
+        // Opening music video, then the character-select screen.
+        muteChip(false);
+        if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
       } else if (m === 'rules') {
         modal(`${rulesHtml()}<div class="row" style="justify-content:flex-end"><button class="btn primary" id="x">Close</button></div>`);
         on('#x', 'click', closeModal);

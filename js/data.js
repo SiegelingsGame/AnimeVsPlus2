@@ -566,7 +566,7 @@
   // Godot: AudioStreamPlayer per slot, files imported as AudioStreamMP3 with the same paths.
   const MUSIC = {
     slots: {
-      title:    { synth: 'title',  files: ['assets/music/i_rise_again.mp3'] },
+      title:    { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },  // landing page: same song as pause
       create:   { synth: 'title',  files: ['assets/music/character_builder.mp3'] },
       forest:   { synth: 'field',  files: ['assets/music/determined_groove.mp3', 'assets/music/legend_of_the_shining.mp3'] },
       desert:   { synth: 'field',  files: ['assets/music/perfect_focus.mp3', 'assets/music/warped_alehouse_reverie.mp3'] },
@@ -607,7 +607,7 @@
       { code: 'C2', title: 'Shadows in the Vents', file: 'assets/music/shadows_in_the_vents.mp3', where: 'Cave' },
       { code: 'C3', title: 'Unfamiliar Mechanism', file: 'assets/music/unfamiliar_mechanism.mp3', where: 'Crypt' },
       { code: 'C4', title: 'Lava River Loop', file: 'assets/music/lava_river_loop.mp3', where: 'Volcano' },
-      { code: 'C5', title: 'Zero Gravity', file: 'assets/music/zero_gravity.mp3', where: 'Home & menus' },
+      { code: 'C5', title: 'Zero Gravity', file: 'assets/music/zero_gravity.mp3', where: 'Home & menus', starter: true },
     ],
     // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the boombox anywhere.
     player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A portable boombox with two disc decks. Load any song on either side from your Bag or the ⚙ Options menu.',
