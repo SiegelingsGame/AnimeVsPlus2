@@ -4,6 +4,7 @@
  *   battleStart, turnStart, focus, oppFocus, block, blitz, resolve, summon,
  *   attackAp (value = AP, return new AP), dmgOut / dmgIn (value = {dmg, el, crit, t|u}, return dmg),
  *   afterHit (value = {t, dealt, el}), miss (return true to turn a miss into a crit), death (return true to prevent).
+ * A Blitz-focus skips the unit's own 'focus' hook unless its trait sets blitzKeepsFocus: true.
  * Randomness: use only H.rand / H.randInt / H.chance / H.pick (the engine's seedable RNG), never Math.random().
  */
 (function (root) {
@@ -43,7 +44,8 @@
     },
     'Naruto': {
       name: 'Substitution · Hashirama Cells · Chakra Control',
-      desc: 'At 0 ST, incoming hits are replaced by a log. Avoided damage is stored as Hashirama Cells, which heal on Resolve. Attacks made above 100 ST deal 60% more damage.',
+      desc: 'At 0 ST, incoming hits are replaced by a log. Avoided damage is stored as Hashirama Cells, which heal on Resolve. Attacks made above 100 ST deal 60% more damage. Blitz does not switch off this trait\'s Focus effects.',
+      blitzKeepsFocus: true,
       substitute(B, u, H, damage) {
         if (u.stamina !== 0) return false;
         u.tr.cells = (u.tr.cells || 0) + damage;
