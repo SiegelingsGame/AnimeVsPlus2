@@ -852,6 +852,9 @@
         const proj = style.aimUp ? Object.assign({}, style.projectile, { arc: 2.4 }) : style.projectile;
         const shot = this.weaponShot(proj, actor, target, projStart, travel, style.prop ? 'muzzle' : 'hand', style.carry ? glow : armColor || null,
           { figure8: style.combo === 'figure8', miss: outcome === 'miss' });
+        // a hurled sword, mace or club (or a boomerang) leaves the hand: the fighter is drawn empty-handed until it
+        // comes back (see emptyHanded in the frame loop)
+        if (shot && proj.returns && A) A.emptyHand = { from: projStart, to: projStart + travel * 2 };
         if (shot && style.carry) this.trail(shot, element, glow);
         else if (shot && armColor && arm.e) this.trail(shot, arm.e, armColor, 4);
         // a miss: arrows, bolts and daggers stick in the ground past the target; a block: it bounces off
@@ -1607,8 +1610,14 @@
         else if (active && ['freeze', 'launch', 'levitate', 'slide', 'jolt'].includes(m.kind)) { clip = 'ko'; progress = m.kind === 'freeze' ? 0.15 : Math.min(0.3, progress * 2); }
         else if (active && m.kind === 'slow') { clip = 'ko'; progress = progress * 0.35; }
         else if (active && m.kind === 'slump') { clip = 'ko'; progress = Math.min(0.45, progress * 1.2); }
+        // the held weapon is in flight (thrown and recalled): LPC weapons have no spellcast frames, so the sheet's cast
+        // clip is the same fighter with empty hands. Reach out after the throw, hold, and catch it as it returns.
+        // Godot: swap to the unarmed SpriteFrames animation (or hide the weapon layer) between the throw and catch signals.
+        const eh = x.emptyHand, emptyHanded = eh && now >= eh.from && now < eh.to && ['idle', 'attack', 'cast', 'move'].includes(clip) && root.AVLpc.sheet(lpcId).clips.cast;
+        if (eh && now >= eh.to) x.emptyHand = null;
+        if (emptyHanded) { clip = 'cast'; progress = Math.min(0.999, 0.45 + 0.55 * clamp((now - eh.from) / (eh.to - eh.from), 0, 1)); }
         // each style walks in on the move clip and lands its swing in its own window of the motion
-        if (clip === 'attack' || clip === 'cast') {
+        else if (clip === 'attack' || clip === 'cast') {
           const win = SWING_WINDOW[moveStyleOf(x, m && m.style)];
           if (win && progress < win[0] && m.kind === 'dash' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
           else if (win) progress = clamp((progress - win[0]) / (win[1] - win[0]), 0, 1);

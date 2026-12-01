@@ -161,7 +161,8 @@
     boomerang: { kind: 'boomerang', spin: 22, arc: 0.9, size: 0.9, returns: true },
     boulder: { kind: 'stone', spin: 4, arc: 1.3, size: 1.45 }
   };
-  // thrown big weapons spin end over end and are recalled to the hand (the sprite never lets go of them)
+  // thrown big weapons spin end over end and are recalled to the hand; while one is out the fighter is drawn
+  // empty-handed (the battle view switches to the weaponless cast frames until the catch)
   const hurl = (kind, size, spin, arc) => ({ kind, spin, arc, size, returns: true });
   const THROWN = {
     arming: hurl('sword', 1.05, 18, 0.6), katana: hurl('katana', 1.15, 18, 0.5), scimitar: hurl('scimitar', 1.05, 18, 0.6),
