@@ -400,14 +400,14 @@
     wire();
   }
 
-  // ---------------- Jukebox (music player) ----------------
+  // ---------------- Boombox (music player) ----------------
   // Free on the fighter-select screen; in the world it needs the Music Player tool (S.ws.tools.music).
-  // Songs come from D.MUSIC.songs; playback goes through AU.jukebox. Godot: a Jukebox scene over the same list.
+  // Songs come from D.MUSIC.songs; playback goes through AU.jukebox. Godot: a Boombox scene over the same list.
   const songOf = file => D.MUSIC.songs.find(x => x.file === file) || null;
   function jukeboxMini() {
     const cur = songOf(AU.jukeboxSong && AU.jukeboxSong());
-    return `<button class="jb-mini" id="jb-mini" type="button"><span class="jb-mini-dome" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="jb-mini-copy"><small>JUKEBOX · ${D.MUSIC.songs.length} SONGS</small><b>${cur ? `${cur.code} · ${esc(cur.title)}` : 'Pick the music'}</b></span><span class="jb-mini-go">▶</span></button>`;
+    return `<button class="jb-mini${cur ? ' on' : ''}" id="jb-mini" type="button"><span class="jb-mini-box" aria-hidden="true"><i class="bb-cone"></i><span class="bb-disc"></span><i class="bb-cone"></i></span>
+      <span class="jb-mini-copy"><small>BOOMBOX · ${D.MUSIC.songs.length} SONGS</small><b>${cur ? `${cur.code} · ${esc(cur.title)}` : 'Pick the music'}</b></span><span class="jb-mini-go">▶</span></button>`;
   }
   function jukeboxModal(opts = {}) {
     const songs = D.MUSIC.songs;
@@ -415,15 +415,22 @@
     const render = () => {
       const curFile = AU.jukeboxSong(), cur = songOf(curFile); shown = curFile;
       const panel = $modal.querySelector('.modal');
-      const html = `<div class="jukebox">
-        <div class="jb-arch"><div class="jb-tubes" aria-hidden="true">${'<i></i>'.repeat(7)}</div><div class="jb-brand"><small>ANIME VS+</small><b>JUKEBOX</b></div></div>
-        <div class="jb-display${cur ? ' on' : ''}" aria-live="polite"><span class="jb-led">${cur ? 'NOW PLAYING' : 'AREA MUSIC'}</span>
-          <div class="jb-marquee"><span>${cur ? `${cur.code} ★ ${esc(cur.title)} ★ ${esc(cur.where)}` : 'Insert coin… pick a song below'}</span></div>
-          <div class="jb-eq" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>
+      const spk = '<div class="bb-spk" aria-hidden="true"><i class="bb-cone"></i><i class="bb-tweeter"></i></div>';
+      const html = `<div class="jukebox boombox${cur ? ' on' : ''}">
+        <div class="bb-handle" aria-hidden="true"></div>
+        <div class="bb-body">
+          <div class="bb-top"><span class="bb-brand"><small>ANIME VS+</small><b>BOOMBOX</b></span><span class="bb-leds" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="bb-face">${spk}
+            <div class="bb-mid">
+              <div class="bb-deck"><div class="bb-disc" aria-hidden="true"><span>${cur ? cur.code : 'VS+'}</span></div></div>
+              <div class="jb-display${cur ? ' on' : ''}" aria-live="polite"><span class="jb-led">${cur ? '▶ NOW PLAYING' : '■ AREA MUSIC'}</span>
+                <div class="jb-marquee"><span>${cur ? `${cur.code} · ${esc(cur.title)} · ${esc(cur.where)}` : 'Pick a track'}</span></div>
+                <div class="jb-eq" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>
+            </div>${spk}</div>
+          <div class="jb-controls"><button class="jb-key" id="jb-prev" type="button" aria-label="Previous song">⏮</button><button class="jb-key big" id="jb-play" type="button" aria-label="${cur ? 'Stop' : 'Play'}">${cur ? '■' : '▶'}</button><button class="jb-key" id="jb-next" type="button" aria-label="Next song">⏭</button></div>
+        </div>
         <div class="jb-list">${songs.map((x, i) => `<button class="jb-song${x.file === curFile ? ' on' : ''}" data-song="${i}" type="button"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b><small>${esc(x.where)}</small></span></button>`).join('')}</div>
-        <div class="jb-controls"><button class="jb-key" id="jb-prev" type="button" aria-label="Previous song">⏮</button><button class="jb-key big" id="jb-play" type="button" aria-label="${cur ? 'Stop' : 'Play'}">${cur ? '■' : '▶'}</button><button class="jb-key" id="jb-next" type="button" aria-label="Next song">⏭</button></div>
-        <p class="jb-note">${cur ? 'Stop hands the music back to the area.' : 'Pick a song: it keeps playing through the catalog until you stop it.'}</p>
-        <div class="jb-grille" aria-hidden="true"></div>
+        <p class="jb-note">${cur ? 'Stop hands the music back to the area.' : 'Pick a track: it keeps playing through the list until you stop it.'}</p>
         <button class="btn jb-close" id="jb-close" type="button">Close</button>
       </div>`;
       if (panel && panel.querySelector('.jukebox')) { const scroll = panel.querySelector('.jb-list').scrollTop; panel.innerHTML = html; panel.querySelector('.jb-list').scrollTop = scroll; mount(panel); }
@@ -442,7 +449,7 @@
     // follow the catalog when a song ends on its own; stop polling once the modal is gone
     timer = setInterval(() => { if (!$modal.querySelector('.jukebox')) { clearInterval(timer); if (opts.onClose) opts.onClose(); return; } if (AU.jukeboxSong() !== shown) render(); }, 1000);
   }
-  /** The Music Player tool: opens the jukebox in the world, or explains where to buy one. */
+  /** The Music Player tool: opens the boombox in the world, or explains where to buy one. */
   function musicPlayer() {
     if (S.ws.tools.music) return jukeboxModal();
     toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);

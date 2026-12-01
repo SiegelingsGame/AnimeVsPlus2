@@ -586,8 +586,8 @@
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
-    // Jukebox catalog: every song in the game, in play order. `code` is the button pair shown on the jukebox.
-    // The jukebox is free on the fighter-select screen; in the world it needs the Music Player tool.
+    // Boombox catalog: every song in the game, in play order. `code` is the track number shown on the boombox.
+    // The boombox is free on the fighter-select screen; in the world it needs the Music Player tool.
     songs: [
       { code: 'A1', title: 'I Rise Again', file: 'assets/music/i_rise_again.mp3', where: 'Title' },
       { code: 'A2', title: 'Character Builder', file: 'assets/music/character_builder.mp3', where: 'Fighter select' },
@@ -607,8 +607,8 @@
       { code: 'C4', title: 'Lava River Loop', file: 'assets/music/lava_river_loop.mp3', where: 'Volcano' },
       { code: 'C5', title: 'Zero Gravity', file: 'assets/music/zero_gravity.mp3', where: 'Home & menus' },
     ],
-    // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the jukebox anywhere.
-    player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A pocket jukebox. Play any song in the game from your Bag or the ⚙ Options menu.' },
+    // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the boombox anywhere.
+    player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A portable boombox with a disc player. Play any song in the game from your Bag or the ⚙ Options menu.' },
   };
 
   const NAMES = {
