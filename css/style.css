@@ -2021,3 +2021,94 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: portrait) and (max-height: 760px) {
   .premade-studio .studio-preview, .custom-studio .studio-preview { min-height: 110px; }
 }
+
+/* ---------------- Character studio + premade fighter: arcade look ----------------
+   The same chunky style as the landing menu and the Vs Guide: white/yellow pills with thick ink outlines and hard
+   drop shadows, skewed main buttons, light info cards. Scoped to .custom-studio (both studio screens).
+   Godot: one Theme resource (StyleBoxFlat with border + shadow_offset) shared by the studio scenes. */
+.custom-studio { --ink: #2a0f4a; --arc-yellow: #ffe066; --arc-pink: #ff4fa7; --arc-mint: #7be0a8; --arc-card: #f7f1ff; }
+.custom-studio .create-head { border-bottom: 0; }
+.custom-studio .create-head .btn { background: #fff; color: #2a1840; border: 3px solid var(--ink); border-radius: 999px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); transition: transform .1s, box-shadow .1s; }
+.custom-studio .create-head .btn.guide-btn { background: var(--arc-yellow); }
+.custom-studio .create-head .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.custom-studio .create-title small { color: var(--arc-yellow); }
+.custom-studio .create-title h1 { color: #fff; text-shadow: 3px 3px 0 var(--arc-pink), 5px 5px 0 var(--ink); }
+.custom-studio .premade-crumb { color: #ffe9a8; }
+.custom-studio .name-input { background: #fff; color: #2a1840; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); font-weight: 800; }
+.custom-studio .name-input::placeholder { color: #8a76a8; font-weight: 700; }
+/* step bar: one outlined track like the guide's d20 bar */
+.custom-studio .studio-progress > span:first-child { padding: 3px 9px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: #2a1840; letter-spacing: .08em; box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-progress-track { gap: 0; padding: 0; height: 12px; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; background: #e9def8; box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-progress-track span { height: 100%; border-radius: 0; background: transparent; border-right: 2px solid var(--ink); }
+.custom-studio .studio-progress-track span:last-child { border-right: 0; }
+.custom-studio .studio-progress-track span.done { background: var(--arc-mint); }
+.custom-studio .studio-progress-track span.active { background: var(--arc-yellow); box-shadow: none; }
+.custom-studio .studio-progress strong { color: #fff; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: .06em; font-weight: 400; }
+/* 3D preview: framed like a cabinet screen */
+.custom-studio .studio-preview { border: 3px solid var(--ink); outline: 3px solid var(--studio-accent); outline-offset: -6px; border-radius: 16px; box-shadow: 0 6px 0 var(--ink), 0 0 26px color-mix(in srgb, var(--studio-accent) 45%, transparent); }
+.custom-studio .studio-preview-badge { background: #fff; color: #2a1840; border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-preview-action { background: var(--arc-yellow); color: #2a1840; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.custom-studio .studio-preview-points { background: #fff; color: #2a1840; border: 2px solid var(--ink); }
+/* info card: light Vs Guide card with the choice's colour as a thick left stripe */
+.custom-studio .studio-detail { background: var(--arc-card); color: #2a1840; border: 3px solid var(--ink); border-left: 8px solid var(--studio-accent); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); }
+.custom-studio .studio-detail-title > span { background: #fff; border: 2px solid var(--ink); }
+.custom-studio .studio-detail-title small { color: #b5177e; }
+.custom-studio .studio-detail-title h2 { color: #2a1840; text-shadow: 2px 2px 0 var(--arc-yellow); }
+.custom-studio .studio-detail p { color: #3d2a5c; font-weight: 600; }
+.custom-studio .studio-move { color: #5b4a7a; }
+.custom-studio .studio-more { background: var(--arc-yellow); color: #2a1840; border: 2px solid var(--ink); border-radius: 999px; font-weight: 900; box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .premade-tags .tag { background: #fff; color: #2a1840; border: 2px solid var(--ink); font-weight: 800; }
+.custom-studio .premade-moves span { color: #3d2a5c; }
+.custom-studio .premade-trait { color: #b5177e; }
+/* picker: yellow arrow keys, the current choice as a skewed landing-menu button */
+.custom-studio .studio-select { background: #1d1640; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 #0c0620, inset 0 0 0 2px #ffffff14; }
+.custom-studio .studio-arrow { background: var(--arc-yellow); color: #2a1840; border: 3px solid var(--ink); border-radius: 12px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); }
+.custom-studio .studio-arrow:hover, .custom-studio .studio-arrow:focus-visible { background: #fff; border-color: var(--ink); }
+.custom-studio .studio-arrow:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.custom-studio .studio-adjacent { color: #b9a9dd; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.custom-studio .studio-current { background: #fff; color: #2a1840; border: 3px solid var(--ink); border-radius: 12px; transform: skewX(-8deg); box-shadow: 0 5px 0 var(--ink), 0 0 0 3px var(--studio-accent); }
+.custom-studio .studio-current > * { transform: skewX(8deg); }
+.custom-studio .studio-current b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .05em; }
+.custom-studio .studio-sprite-filters select, .custom-studio .studio-sprite-filters input, .custom-studio .premade-select .name-input { background: #fff; color: #2a1840; border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--ink); font-weight: 700; }
+/* footer: skewed arcade buttons — white back, pink/yellow go */
+.custom-studio .studio-footer .btn { border: 3px solid var(--ink); border-radius: 12px; transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); background: #fff; color: #2a1840; font-weight: 900; transition: transform .1s, box-shadow .1s; }
+.custom-studio .studio-footer .btn > * { transform: skewX(10deg); }
+.custom-studio .studio-footer .btn.primary { background: var(--arc-pink); color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-footer #tutorial { background: var(--arc-yellow); }
+.custom-studio .studio-footer .btn:active:not(:disabled) { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.custom-studio .studio-footer .btn:disabled { background: #cfc4e2; color: #6d5d8c; box-shadow: 0 3px 0 var(--ink); opacity: .55; }
+
+/* Landscape: preview on the left, everything you choose with on the right (like Select A Fighter) */
+@media (orientation: landscape) {
+  .custom-studio:not(.premade-studio) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 8px 14px; max-width: 1280px; }
+  .custom-studio:not(.premade-studio) > .create-head { grid-column: 1 / -1; grid-row: 1; }
+  .custom-studio:not(.premade-studio) > .studio-preview { grid-column: 1; grid-row: 2 / 6; min-height: 0; }
+  .custom-studio:not(.premade-studio) > .studio-progress { grid-column: 2; grid-row: 2; padding-right: 0; }
+  .custom-studio:not(.premade-studio) > .studio-detail { grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .custom-studio:not(.premade-studio) > .studio-detail p { -webkit-line-clamp: 6; }
+  .custom-studio:not(.premade-studio) > .studio-select { grid-column: 2; grid-row: 4; }
+  .custom-studio:not(.premade-studio) > .studio-footer { grid-column: 2; grid-row: 5; }
+  .custom-studio:not(.premade-studio) .studio-carousel { grid-template-columns: 38px minmax(0, .6fr) minmax(110px, 1.6fr) minmax(0, .6fr) 38px; gap: 5px; }
+  .custom-studio .studio-footer { gap: 10px; padding: 0 4px 4px; }
+  .custom-studio .studio-final .spacer { display: none; }
+  .custom-studio .studio-final .btn { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .custom-studio:not(.premade-studio) { gap: 6px 10px; }
+  .custom-studio:not(.premade-studio) > .studio-detail p { -webkit-line-clamp: 4; }
+  .custom-studio:not(.premade-studio) > .studio-progress { padding-right: 52px; }
+  .custom-studio .studio-current b { font-size: 18px; }
+  .custom-studio .studio-footer .btn { box-shadow: 0 4px 0 var(--ink); font-size: 13px; }
+  .custom-studio .create-head .btn { box-shadow: 0 3px 0 var(--ink); }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .custom-studio:not(.premade-studio) > .studio-progress { display: flex; }
+  .custom-studio:not(.premade-studio) { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+}
+@media (orientation: landscape) {
+  .custom-studio .studio-final #step-prev { flex: .7 1 0; }
+  .custom-studio .studio-final #go { flex: 1.3 1 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .custom-studio .studio-final .btn { font-size: 12px; letter-spacing: -.01em; }
+}
