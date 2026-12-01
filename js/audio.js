@@ -1,5 +1,6 @@
 /* ANIME VS+ Adventure — music and sound effects.
- * Everything is synthesized with the Web Audio API: no audio files to load or license.
+ * Sound effects are synthesized with the Web Audio API. Music plays the audio files listed in
+ * AVData.MUSIC (js/data.js) for a slot, or the slot's built-in synth track when it has none.
  *  - Music: a small chiptune sequencer. Each track is generated from a seed (chords, bass, arpeggio,
  *    a 2-bar melody motif carried through the progression, drums) and loops seamlessly.
  *  - SFX: short synth recipes (footsteps per terrain, hits, crits, heals, UI blips, jingles).
@@ -206,11 +207,37 @@
   }
   /** Tear down the playing track and stop the scheduler (no track left ticking while muted). */
   function stopTrack() {
+    stopFile();
     if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.cancelScheduledValues(A.ctx.currentTime); old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.12); setTimeout(() => old.disconnect(), 800); }
     A.cur = null;
     if (A.timer) { clearInterval(A.timer); A.timer = null; }
   }
+  // ---- audio-file music (Godot: AudioStreamPlayer playing the slot's streams in turn)
+  const slotOf = id => (root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.slots[id]) || null;
+  const FILE_VOL = 0.55;
+  function fadeOut(el) {
+    const t = setInterval(() => { el.volume = Math.max(0, el.volume - 0.05); if (el.volume <= 0) { clearInterval(t); el.pause(); el.src = ''; } }, 40);
+  }
+  function stopFile() { if (A.file) { fadeOut(A.file.el); A.file = null; } }
+  function playFile(id, files) {
+    if (A.file && A.file.id === id) return;
+    stopFile();
+    const el = new Audio(); const f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length) };
+    el.preload = 'auto'; el.volume = 0;
+    const play = () => { el.src = files[f.i]; el.play().catch(() => {}); };
+    el.addEventListener('ended', () => { f.i = (f.i + 1) % files.length; play(); });
+    const fade = setInterval(() => { if (A.file !== f) return clearInterval(fade); el.volume = Math.min(FILE_VOL, el.volume + 0.04); if (el.volume >= FILE_VOL) clearInterval(fade); }, 40);
+    play();
+  }
   function startTrack(id) {
+    const slot = slotOf(id);
+    if (slot && slot.files && slot.files.length) {
+      if (!musicOn()) return;
+      if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); A.cur = null; }
+      return playFile(id, slot.files);
+    }
+    stopFile();
+    if (slot && slot.synth) id = slot.synth;
     const ctx = A.ctx; if (!ctx || !TRACKS[id] || !musicOn()) return;
     if (A.cur && A.cur.id === id) return;
     if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); }
@@ -220,7 +247,12 @@
     if (!A.timer) A.timer = setInterval(scheduler, 25);
   }
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
-  function music(id) { A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
+  function music(id) { A.resume = null; A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
+  /** Pause-menu music: on switches to the 'pause' slot, off returns to the track that was playing. */
+  function menuMusic(on) {
+    if (on) { if (A.resume || A.want === 'pause') return; const back = A.want; music('pause'); A.resume = back; }
+    else if (A.resume) { const back = A.resume; music(back); }
+  }
   function stopMusic() { A.want = null; stopTrack(); }
 
   // ------------------------------------------------------------------ sound effects
@@ -295,5 +327,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);

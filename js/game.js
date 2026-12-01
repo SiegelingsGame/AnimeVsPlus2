@@ -508,6 +508,7 @@
 
   /** The builder: tabs for each body area, colour swatches, and a live animated preview. */
   function spriteBuilder({ look, onDone, onBack, title = 'Design your sprite', doneLabel = 'Continue →' }) {
+    AU.music('create');
     const K = window.AVLpcKit, CU = window.AVLpcCustom;
     if (!K || !CU) { toast('The sprite builder needs the LPC kit.'); return onBack(); }
     muteChip(true);
@@ -580,6 +581,7 @@
 
   function createScreen(mode = 'custom', opts = {}) {
     muteChip(true);
+    AU.music('create');
     setView(null);
     const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));

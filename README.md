@@ -232,8 +232,8 @@ To make new attack effects or cutscenes, open **`pixelforge/`** (PixelForge, the
 
 ## Sound
 
-All music and sound effects are synthesized in the browser (`js/audio.js`, Web Audio API), so there are no audio files.
-- **Music:** a chiptune sequencer generates seeded loops for the title, towns, houses, the overworld, caves, battles, the Abyss and bosses, plus victory, defeat and level-up jingles.
+Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Music comes from audio files where there are some.
+- **Music:** each screen or biome has a music slot in `AVData.MUSIC` (`js/data.js`): title, character creation, forest, desert, ice, city, grave, rift, cave, crypt, volcanic, battle and more. A slot plays its `.mp3` files from `assets/music/` in turn. A slot with no files falls back to a built-in chiptune loop. On the overworld the song follows the area's biome. To add a song, drop the file in `assets/music/` and list it in its slot.
 - **Effects:** footsteps change with the ground (grass, tall grass, stone, wood, sand, snow, caves). Battles have sounds for swings, casts, hits, crits, misses, heals, block, focus, blitz, resolve, summons and KOs, and there are UI blips.
 - Sound cycles between music + sound, sound only, and mute: in the world it is under ⚙ Options, in battle it is the 🔊 button. The choice is remembered.
 
