@@ -435,7 +435,7 @@
       <div class="fighter-start-inner">
         <header class="fighter-start-head"><button class="btn ghost" id="back">← Title</button><div><small>ANIME VS+ / NEW ADVENTURE</small><h1>Create your fighter</h1><p>Choose how your adventure begins.</p></div></header>
         <div class="fighter-start-grid">
-          <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a sprite, class, enhancer, attack element and universe trait.</small></span><span class="path-arrow">↗</span></button>
+          <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a sprite, class, attack element and enhancer. You start Unbound, with no universe trait.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art">${pxIcon('pk_Abra', 112)}</span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
           <div class="fighter-boombox" id="bb-inline"></div>
@@ -861,7 +861,7 @@
     muteChip(true);
     AU.music('create');
     setView(null);
-    const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Naruto', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
+    const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: 'FIRE', enh: 'ATK', universe: 'Unbound', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
     const presets = VS.cards.filter(c => c.av && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort();
@@ -876,9 +876,10 @@
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,
     // or the custom sprite from the builder). The Party menu can still switch it later.
-    // Combat style (fight / finisher / aura) is not a creation step: a new fighter starts on the defaults (the class
-    // and weapon decide) and can change them later from Party → Style. The 'style' branches below stay for that data.
-    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait']];
+    // Not creation steps: combat style (a new fighter starts on the defaults — the class and weapon decide — and can
+    // change them later from Party → Style) and the universe trait (a custom fighter starts Unbound, with no trait,
+    // and earns one later). The 'uni' / 'style' branches below stay for that data.
+    const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer']];
     const FINISHERS = STYLE_FINISHERS, AURAS = STYLE_AURAS;
     const fightStyle = () => ({ fight: st.fight, finisher: st.finisher, aura: st.aura || null });
     const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
@@ -2568,7 +2569,7 @@
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('2 starting enhancers', 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
         step(3, '🔥', 'Element', 'el', [gPill('hit effect'), gPill('weak ×1.6', 'up'), gPill('resist ×0.45', 'down')], 'Every attack carries it.'),
         step(4, '🔮', 'Enhancer', 'enh', [gPill(`${COST.enhancer} ST`), gPill('buff or debuff')], 'Your support move.'),
-        step(5, '✴️', 'Trait', 'uni', [gPill('always on', 'up')], 'Your universe\'s passive.'),
+        gCard('✴️', 'Trait', 'not at creation', [gPill('starts Unbound', 'info'), '<button class="bg-pill link" data-vs="uni">Open ▸</button>'], 'A new custom fighter is Unbound: no universe trait yet. Premade fighters keep their universe\'s trait.'),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${['basic', 'special', 'enhancer', 'ultimate'].map(k => gPill(slot(k), 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`);
@@ -2582,7 +2583,7 @@
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. Use one ${D.ENHANCER_MASTERY} times with a class to master it for that class (★).`;
       cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`starts with ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
-      intro = 'Your universe gives a trait that is always on in battle. The pills show when it fires.';
+      intro = 'Your universe gives a trait that is always on in battle. Custom fighters start Unbound (no trait); premade fighters keep theirs. The pills show when it fires.';
       cards = Object.entries(TR.TRAITS).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(typeof T.focus === 'function' ? [gPill(T.blitzKeepsFocus ? '💢 Blitz keeps its Focus effect' : '💢 Blitz skips its Focus effect', T.blitzKeepsFocus ? 'up' : 'down')] : [])], scanRich(T.desc))).join('');
     } else {
       intro = 'Style changes how your attacks look. It does not change damage.';
