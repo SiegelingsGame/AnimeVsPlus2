@@ -1636,3 +1636,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .gd-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 460px) { .gd-tabs { grid-template-columns: repeat(2, 1fr); } }
 .bg-ico img, .bg-ico canvas { image-rendering: pixelated; }
+/* Shared CK3-style tooltip: above modals; terms in light (sticker) panels */
+.scan-tooltip { z-index: 65; }
+.modal .scan-key, .codex-panel .scan-key, .cx .scan-key { color: #6a2bb8; text-decoration-color: #6a2bb8aa; }
+.modal .scan-key:hover, .modal .scan-key:focus-visible, .codex-panel .scan-key:hover, .cx .scan-key:hover { color: #ff3d7f; }
+.bg-name .scan-key { font-weight: 900; }
+.bg-pill .scan-key { color: inherit; font-weight: 900; }

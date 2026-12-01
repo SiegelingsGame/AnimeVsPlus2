@@ -2217,10 +2217,10 @@
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
         <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`)}
       ${gSec('🔁 When stamina runs out', `
-        ${gCard('🌀', 'Focus', `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
-        ${gCard('💢', 'Blitz', `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('✔ keep turn', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
-        ${gCard('⚡', 'Resolve', `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
-        ${gCard('🛡️', 'Block', `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
+        ${gCard('🌀', tipName('focus', 'Focus'), `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
+        ${gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('✔ keep turn', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
+        ${gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
+        ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
       ${gSec('🎲 Every hit rolls a d20', `
         <div class="bg-d20">${roll}</div>
         <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
@@ -2276,7 +2276,6 @@
   const TRAIT_HOOK_PILLS = [['battleStart', '🏁 battle start'], ['turnStart', '⏱️ every turn'], ['focus', '🌀 Focus'], ['oppFocus', '👀 foe Focus'], ['blitz', '💢 Blitz'], ['block', '🛡️ Block'], ['resolve', '⚡ Resolve'], ['summon', '🧬 Summon'], ['afterHit', '🎯 on hit'], ['dmgIn', '🛡️ when hit'], ['substitute', '🪵 when hit'], ['death', '💀 on KO']];
   function vsGuideBody(sub = 'start') {
     const mult = (icon, v) => gPill(`${icon} ×${v}`, v > 1 ? 'up' : v < 1 ? 'down' : '');
-    const els = list => list.map(e => ELEMENTS[e] ? ELEMENTS[e].emoji : '').join('');
     const starters = k => Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k));
     let intro = '', cards = '';
     if (sub === 'start') {
@@ -2294,19 +2293,19 @@
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${['basic', 'special', 'enhancer', 'ultimate'].map(k => gPill(slot(k), 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`);
     } else if (sub === 'cls') {
       intro = 'Your class sets your stats and a battle perk. It also decides your two starting enhancers.';
-      cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, k[0] + k.slice(1).toLowerCase(), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}`).join(' · ')}`, 'info')], esc(c.desc))).join('');
+      cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
     } else if (sub === 'el') {
       intro = 'Your attack element adds an effect to every hit. Hitting a weakness deals ×1.6 damage. A resistance takes only ×0.45.';
-      cards = D.PLAYABLE_ELEMENTS.map(k => { const e = ELEMENTS[k]; return gCard(e.emoji, k[0] + k.slice(1).toLowerCase(), '', [e.weak.length ? gPill(`weak to ${els(e.weak)}`, 'down') : '', e.resist.length ? gPill(`resists ${els(e.resist)}`, 'up') : ''].filter(Boolean), esc(e.desc)); }).join('');
+      cards = D.PLAYABLE_ELEMENTS.map(k => { const e = ELEMENTS[k]; return gCard(e.emoji, tipName(`element:${k}`, k[0] + k.slice(1).toLowerCase()), '', [e.weak.length ? gPill(`weak to ${e.weak.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'down') : '', e.resist.length ? gPill(`resists ${e.resist.map(w => tipName(`element:${w}`, ELEMENTS[w].emoji)).join('')}`, 'up') : ''].filter(Boolean), scanRich(e.desc)); }).join('');
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. Use one ${D.ENHANCER_MASTERY} times with a class to master it for that class (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, k, '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`starts with ${who.map(c => CLASSES[c].emoji).join('')}`, 'info') : gPill('learn on the road', 'info')], esc(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`starts with ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = 'Your universe gives a trait that is always on in battle. The pills show when it fires.';
-      cards = Object.entries(TR.TRAITS).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', esc(u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(typeof T.focus === 'function' ? [gPill(T.blitzKeepsFocus ? '💢 Blitz keeps its Focus effect' : '💢 Blitz skips its Focus effect', T.blitzKeepsFocus ? 'up' : 'down')] : [])], esc(T.desc))).join('');
+      cards = Object.entries(TR.TRAITS).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(typeof T.focus === 'function' ? [gPill(T.blitzKeepsFocus ? '💢 Blitz keeps its Focus effect' : '💢 Blitz skips its Focus effect', T.blitzKeepsFocus ? 'up' : 'down')] : [])], scanRich(T.desc))).join('');
     } else {
       intro = 'Style changes how your attacks look. It does not change damage.';
-      cards = Object.entries(FIGHT_STYLES).map(([k, [icon, name, desc]]) => gCard(icon, name, '', [], esc(desc(null)))).join('')
+      cards = Object.entries(FIGHT_STYLES).map(([k, [icon, name, desc]]) => gCard(icon, name, '', [], scanRich(desc(null)))).join('')
         + gCard('💥', 'Ultimate finisher', '', STYLE_FINISHERS.map(([, l]) => gPill(esc(l))))
         + gCard('🌈', 'Aura colour', '', STYLE_AURAS.map(([c, l]) => `<span class="bg-pill"><i class="bg-swatch" style="background:${c || 'conic-gradient(#ff5a36,#3d9bff,#38d47a,#ffcf4a,#ff5a36)'}"></i>${esc(l)}</span>`));
     }
@@ -2316,7 +2315,7 @@
   // Codex (world side): hand-written cards from D.GUIDE_CODEX plus cards built from the game's own tables.
   const CODEX_TABS = [['world', '🗺️ World'], ['towns', '🏘️ Towns'], ['quests', '📜 Quests'], ['items', '🎒 Items'], ['gear', '🎖️ Gear'], ['bosses', '👑 Bosses'], ['grow', '📈 Progress']];
   function codexGuideBody(sub = 'world') {
-    const fromData = list => (list || []).map(c => gCard(c.icon, esc(c.name), esc(c.tag || ''), (c.pills || []).map(([t, tone]) => gPill(esc(t), tone || '')), esc(c.desc || ''))).join('');
+    const fromData = list => (list || []).map(c => gCard(c.icon, esc(c.name), esc(c.tag || ''), (c.pills || []).map(([t, tone]) => gPill(esc(t), tone || '')), scanRich(c.desc || ''))).join('');
     const intro = {
       world: 'Getting around, and the six story regions.', towns: 'Every town has the same core buildings.', quests: 'Ways to earn gold, gear and allies.',
       items: 'Healing, tools and where loot comes from.', gear: 'Each fighter wears a title, an arm and a summon.', bosses: 'Boss tactics, and where to find the hardest fights.', grow: 'How fighters and your party get stronger.',
@@ -2325,29 +2324,32 @@
     if (sub === 'world') {
       extra = gSec('🧭 Regions', D.REGIONS.map((r, i) => {
         const boss = r.stages[r.stages.length - 1].boss, town = WD.TOWNS[i];
-        return gCard(r.emoji, esc(r.name), `Lv ${r.minLevel}+`, [town ? gPill(`🏘️ ${esc(town.name)}`, 'info') : '', boss ? gPill(`👑 ${esc(boss.name)}`, 'down') : '', ...(boss?.mechanics || []).map(k => D.MECHANICS[k] ? gPill(esc(D.MECHANICS[k].name), 'down') : '')].filter(Boolean), esc(r.desc));
+        return gCard(r.emoji, tipName(`region:${r.id}`, r.name), `Lv ${r.minLevel}+`, [town ? gPill(`🏘️ ${esc(town.name)}`, 'info') : '', boss ? gPill(`👑 ${esc(boss.name)}`, 'down') : '', ...(boss?.mechanics || []).map(k => D.MECHANICS[k] ? gPill(tipName(`mech:${k}`, D.MECHANICS[k].name), 'down') : '')].filter(Boolean), scanRich(r.desc));
       }).join(''));
     } else if (sub === 'towns') {
       const places = [['inn', 'Inn'], ['item', 'Item Shop'], ['arcana', 'Arcana'], ['dojo', 'Dojo'], ['guild', 'Guild Hall'], ['General Store', 'General Store'], ['Outfitter', 'Outfitter'], ['Clinic', 'Clinic']];
-      extra = gSec('🏛️ Buildings', places.filter(([k]) => WD.PLACE_INFO[k]).map(([k, name]) => gCard(pxIcon(WD.PLACE_INFO[k].icon, 30), name, ['General Store', 'Outfitter', 'Clinic'].includes(k) ? 'on the map' : 'in town', [], esc(WD.PLACE_INFO[k].blurb))).join(''));
+      extra = gSec('🏛️ Buildings', places.filter(([k]) => WD.PLACE_INFO[k]).map(([k, name]) => gCard(pxIcon(WD.PLACE_INFO[k].icon, 30), name, ['General Store', 'Outfitter', 'Clinic'].includes(k) ? 'on the map' : 'in town', [], scanRich(WD.PLACE_INFO[k].blurb))).join(''));
     } else if (sub === 'items') {
-      extra = gSec('🧪 Consumables', Object.values(ITEMS).map(it => gCard(pxIcon(it.icon, 30), esc(it.name), '', [it.noShop ? gPill(it.icon === 'i_fish' ? '🎣 fishing' : '🏹 hunting', 'info') : gPill(`🪙 ${it.price}`), it.revive ? gPill('revives', 'up') : '', it.overworldOnly ? gPill('overworld only', 'down') : ''].filter(Boolean), esc(it.desc))).join(''));
+      extra = gSec('🧪 Consumables', Object.values(ITEMS).map(it => gCard(pxIcon(it.icon, 30), tipName(`item:${Object.keys(ITEMS).find(k => ITEMS[k] === it)}`, it.name), '', [it.noShop ? gPill(it.icon === 'i_fish' ? '🎣 fishing' : '🏹 hunting', 'info') : gPill(`🪙 ${it.price}`), it.revive ? gPill('revives', 'up') : '', it.overworldOnly ? gPill('overworld only', 'down') : ''].filter(Boolean), scanRich(it.desc))).join(''));
     } else if (sub === 'bosses') {
-      extra = gSec('⚠️ Boss tactics', Object.values(D.MECHANICS).map(m => gCard('👹', esc(m.name), '', [], esc(m.desc))).join(''));
+      extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
       extra = gSec('🔓 Unlocks', `<div class="bg-pills">${D.SLOT_ORDER.map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
-        + gSec('🤝 Recruits', Object.values(D.RECRUITS).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${r.cls[0] + r.cls.slice(1).toLowerCase()}`), gPill(`${ELEMENTS[r.element].emoji} ${r.element[0] + r.element.slice(1).toLowerCase()}`), r.universe ? gPill(`✴️ ${esc(r.universe)}`, 'info') : ''].filter(Boolean), esc(r.blurb))).join(''));
+        + gSec('🤝 Recruits', Object.values(D.RECRUITS).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${ELEMENTS[r.element].emoji} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
   }
 
   /** Guide modal with tabs: Battle · Engage · Vs Guide · Codex. `sub` picks the Vs Guide or Codex sub-tab. */
   function openGuide(tab = 'battle', sub) {
+    hideScanTooltip();
+    useTips(guideGlossary());
     const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide'], ['codex', '📚 Codex']];
     const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide', codex: 'Codex' }[tab];
     const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start') : codexGuideBody(sub || 'world');
     modal(`<h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div>${body}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="x">Close</button></div>`, m => {
-      on('#x', 'click', closeModal, m);
+      TIP.panel = m;
+      on('#x', 'click', () => { hideScanTooltip(); closeModal(); }, m);
       on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab), m);
       on('[data-guide]', 'click', b => openGuide(b.dataset.guide), m);
       on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
@@ -2355,19 +2357,21 @@
     });
   }
   function codexTab(t) {
+    hideScanTooltip();
+    useTips(guideGlossary(), t);
     const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
     const lists = {
       rules: [battleGuideBody(), engagementBody()],
-      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${esc(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
-      elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${esc(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
-      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${esc(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
-      traits: Object.entries(TR.TRAITS).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), esc(T.desc))),
+      classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
+      elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      traits: Object.entries(TR.TRAITS).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), scanRich(T.desc))),
       gear: [
-        row('🎖️ Titles', '', 'Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).'),
-        row('🦾 Arms', '', 'Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves: teach them from the Gear tab.'),
-        row('🧬 Summons', '', 'Unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.'),
+        row('🎖️ Titles', '', scanRich('Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).')),
+        row('🦾 Arms', '', scanRich('Shield, Barrier, Parry, Siphon, Ultimax and Mana arms work at battle start. Basic/Special/Ultimate arms are moves: teach them from the Gear tab.')),
+        row('🧬 Summons', '', scanRich('Unlock on Resolve and regain one charge each time you Focus while resolved. Summoners start with two charges, regain both on Focus, and summon with 50% more power. Summoning does not spend your turn.')),
       ],
-      bosses: Object.entries(D.MECHANICS).map(([k, m]) => row(esc(m.name), '', esc(m.desc))),
+      bosses: Object.entries(D.MECHANICS).map(([k, m]) => row(esc(m.name), '', scanRich(m.desc))),
     };
     const sub = subnav('codex', [['rules', 'Rules'], ['classes', 'Classes'], ['elements', 'Elements'], ['enhancers', 'Enhancers'], ['traits', 'Traits'], ['gear', 'Gear'], ['bosses', 'Bosses']], 'rules');
     const pg = paged('codex-' + sub.cur, lists[sub.cur], fitRows(50, 90));
@@ -2788,12 +2792,14 @@
     BT.scene.inspectUnit?.(uid);
   }
 
-  const scanWord = { focus: 'focus', resolve: 'resolve', enhancer: 'enhancer-rule', trait: 'trait-rule', arm: 'arm-rule', title: 'title-rule', summon: 'summon-rule', ap: 'ap', st: 'st', hp: 'hp', atk: 'atk', def: 'def', barrier: 'barrier', shield: 'shield', parry: 'parry', block: 'block' };
-  const scanWordPattern = /\b(Focus|Resolve|Enhancer|Trait|Arm|Title|Summon|AP|ST|HP|ATK|DEF|Barrier|Shield|Parry|Block)\b/gi;
+  const scanWord = { focus: 'focus', focuses: 'focus', resolve: 'resolve', blitz: 'blitz', enhancer: 'enhancer-rule', enhancers: 'enhancer-rule', trait: 'trait-rule', arm: 'arm-rule', title: 'title-rule', summon: 'summon-rule', ap: 'ap', st: 'st', stamina: 'st', hp: 'hp', atk: 'atk', def: 'def', spd: 'spd', speed: 'spd', barrier: 'barrier', barriers: 'barrier', shield: 'shield', shields: 'shield', parry: 'parry', parries: 'parry', block: 'block', blocking: 'block', engagement: 'engagement', critical: 'crit', crit: 'crit', weakness: 'affinity', resistance: 'affinity' };
+  const scanWordPattern = /\b(Focus|Focuses|Resolve|Blitz|Enhancers?|Trait|Arm|Title|Summon|AP|ST|Stamina|HP|ATK|DEF|SPD|Speed|Barriers?|Shields?|Parry|Parries|Block|Blocking|Engagement|Critical|Crit|Weakness|Resistance)\b/gi;
   const scanKey = (key, label) => `<button type="button" class="scan-key" data-scan-key="${esc(key)}">${esc(label)}</button>`;
-  const scanRich = text => String(text).split(scanWordPattern).map(part => scanWord[part.toLowerCase()] ? scanKey(scanWord[part.toLowerCase()], part) : esc(part)).join('');
-  function scanGlossary(u, statuses) {
-    const entries = new Map(), add = (key, title, kind, body, links = []) => entries.set(key, { title, kind, body, links });
+  // Links known rule words in a text to their tooltip entry (only words the current glossary has).
+  const scanRich = text => String(text).split(scanWordPattern).map(part => { const k = scanWord[part.toLowerCase()]; return k && TIP.entries.has(k) ? scanKey(k, part) : esc(part); }).join('');
+  const tipName = (key, label) => TIP.entries.has(key) ? scanKey(key, label) : esc(label);
+  /** Rule entries shared by every glossary (battle scan, guide, Codex). */
+  function ruleGlossary(add) {
     add('focus', 'Focus', 'Battle rule', `When stamina falls below ${D.FOCUS_THRESHOLD}, this fighter spends a turn to recover to ${D.FOCUS_RECOVERY} ST, heal, and gain ATK and DEF. Focus also recharges a resolved summon.`, ['st', 'resolve', 'summon-rule']);
     add('resolve', 'Resolve', 'Battle rule', `After the first Focus, Resolve can be used once to heal, raise ATK, lower DEF, and gain ${D.RESOLVE_STAMINA} ST. It activates class and trait bonuses.`, ['focus', 'trait-rule', 'st']);
     add('enhancer-rule', 'Enhancer', 'Move type', 'An enhancer changes stats, heals, drains resources, or applies a special effect. It costs 20 ST and uses its listed AP.', ['ap', 'st', 'focus']);
@@ -2804,13 +2810,21 @@
     add('ap', 'AP', 'Combat stat', 'Attack Power determines a move’s damage, healing, or enhancer strength. The move list shows each move’s current AP.', ['enhancer-rule', 'arm-rule']);
     add('st', 'ST', 'Combat stat', 'Stamina pays for battle actions. Focus restores it when it drops below the threshold.', ['focus', 'resolve']);
     add('hp', 'HP', 'Combat stat', 'Health Points. A fighter is knocked out when HP reaches zero.', ['shield']);
-    add('atk', 'ATK', 'Combat stat', 'Attack raises damage dealt by offensive moves.', ['ap', 'def']);
-    add('def', 'DEF', 'Combat stat', 'Defense reduces incoming damage.', ['atk', 'block']);
+    add('atk', 'ATK', 'Combat stat', 'Attack sets your Engagement: the higher your ATK against the target\'s DEF, the more of each move\'s AP lands.', ['engagement', 'ap', 'def']);
+    add('def', 'DEF', 'Combat stat', 'Defense lowers the Engagement of attacks against you, so each hit lands less of its AP.', ['engagement', 'atk', 'block']);
     add('spd', 'SPD', 'Combat stat', 'Speed influences turn order, accuracy, and evasion.', ['st']);
     add('shield', 'Shield', 'Protection', 'Shield absorbs incoming damage until its HP is depleted.', ['barrier', 'parry', 'block']);
     add('barrier', 'Barrier', 'Protection', 'Each Barrier charge nullifies one incoming attack.', ['shield', 'parry']);
     add('parry', 'Parry', 'Protection', 'Parry reflects part of an incoming attack.', ['barrier', 'shield']);
-    add('block', 'Block', 'Battle action', 'Block spends 20 ST to strengthen DEF against the next attack.', ['st', 'def']);
+    add('block', 'Block', 'Battle action', `Block spends ${COST.block} ST to double DEF (Tanks triple it) until your next turn.`, ['st', 'def', 'engagement']);
+    add('blitz', 'Blitz', 'Battle action', `At ${D.BLITZ_MAX} ST or less (Lv ${D.RESOLVE_UNLOCK}, after the first Focus), spend all ST to Focus at once: no heal, bigger ATK and DEF gains, and you keep the turn. Your own trait's Focus effect does not fire.`, ['focus', 'st', 'trait-rule']);
+    add('engagement', 'Engagement', 'Damage rule', `Base damage is move AP × engagement. Engagement comes from your ATK ÷ the target's DEF: ×${E.engagementMult(50, 100).toFixed(2)} at half their DEF, ×${E.engagementMult(100, 100).toFixed(2)} when even, ×${E.engagementMult(200, 100).toFixed(2)} at double.`, ['atk', 'def', 'ap', 'crit']);
+    add('crit', 'Critical hit', 'Hit roll', 'A natural 20 on the d20 hit roll deals ×2.5 damage. A 1 misses; 2–6 deal ×0.7, 16–19 ×1.2. Speed shifts the roll.', ['spd', 'engagement']);
+    add('affinity', 'Affinities', 'Damage rule', 'Hitting a Weakness deals ×1.6 damage; a Resistance takes ×0.45. Some foes are immune, absorb or repel an element.', ['engagement']);
+  }
+  function scanGlossary(u, statuses) {
+    const entries = new Map(), add = (key, title, kind, body, links = []) => entries.set(key, { title, kind, body, links });
+    ruleGlossary(add);
     add('class', u.cls, 'Class', CLASSES[u.cls]?.desc || 'A fighter class with its own battle bonus.', ['trait-rule', 'resolve']);
     add('element', u.element, 'Element', ELEMENTS[u.element]?.desc || 'Determines damage affinity and attack effects.', ['ap']);
     add('trait', traitOf(u.universe)?.name || 'No trait', 'Universe trait', traitOf(u.universe)?.desc || 'This fighter has no universe trait.', ['trait-rule', 'focus', 'resolve']);
@@ -2824,24 +2838,44 @@
     for (const [element, detail] of Object.entries(ELEMENTS)) add(`element:${element}`, element, 'Element', detail.desc, ['ap']);
     return entries;
   }
+  /** Glossary for the guide and the Codex: the rules plus every class, element, enhancer, trait, boss tactic,
+   *  region, building and item, all read from the data tables. */
+  let guideGlossaryCache = null;
+  function guideGlossary() {
+    if (guideGlossaryCache) return guideGlossaryCache;
+    const entries = new Map(), add = (key, title, kind, body, links = []) => entries.set(key, { title, kind, body, links });
+    ruleGlossary(add);
+    const cap = k => k[0] + k.slice(1).toLowerCase();
+    for (const [k, c] of Object.entries(CLASSES)) add(`class:${k}`, cap(k), 'Class', `${c.desc} Stats: HP ×${c.hp}, ATK ×${c.atk}, DEF ×${c.def}, SPD ${c.spd}. Starts with ${allowedEnh(k).join(' and ')}.`, [...allowedEnh(k).map(e => `enh:${e}`), 'trait-rule']);
+    for (const [k, e] of Object.entries(ELEMENTS)) add(`element:${k}`, cap(k), 'Element', `${e.desc}${e.weak.length ? ` Weak to ${e.weak.map(cap).join(', ')}.` : ''}${e.resist.length ? ` Resists ${e.resist.map(cap).join(', ')}.` : ''}`, [...e.weak.map(w => `element:${w}`), ...e.resist.map(w => `element:${w}`), 'affinity']);
+    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
+    const hookLinks = { focus: 'focus', oppFocus: 'focus', resolve: 'resolve', blitz: 'blitz', block: 'block', summon: 'summon-rule' };
+    for (const [u, T] of Object.entries(TR.TRAITS)) add(`trait:${u}`, T.name, `${u} trait`, T.desc, ['trait-rule', ...new Set(Object.keys(hookLinks).filter(h => typeof T[h] === 'function').map(h => hookLinks[h]))]);
+    for (const [k, m] of Object.entries(D.MECHANICS)) add(`mech:${k}`, m.name, 'Boss tactic', m.desc, []);
+    D.REGIONS.forEach((r, i) => { const boss = r.stages[r.stages.length - 1].boss; add(`region:${r.id}`, r.name, `Region · Lv ${r.minLevel}+`, `${r.desc}${WD.TOWNS[i] ? ` Town: ${WD.TOWNS[i].name}.` : ''}${boss ? ` Boss: ${boss.name}.` : ''}`, (boss?.mechanics || []).map(k => `mech:${k}`)); });
+    for (const [k, p] of Object.entries(WD.PLACE_INFO)) add(`place:${k}`, ({ inn: 'Inn', item: 'Item Shop', arcana: 'Arcana', dojo: 'Dojo', guild: 'Guild Hall' })[k] || k[0].toUpperCase() + k.slice(1), 'Building', p.blurb, []);
+    for (const [k, it] of Object.entries(ITEMS)) add(`item:${k}`, it.name, 'Item', `${it.desc}${it.noShop ? '' : ` ${it.price} gold.`}`, []);
+    return (guideGlossaryCache = entries);
+  }
+
   function hideScanTooltip() {
     const pop = document.getElementById('scan-tooltip');
     if (pop) pop.hidden = true;
-    if (BT) { clearTimeout(BT.scanCloseTimer); clearTimeout(BT.scanHoverTimer); BT.scanStack = []; BT.scanPinned = false; }
+    clearTimeout(TIP.closeTimer); clearTimeout(TIP.hoverTimer); TIP.stack = []; TIP.pinned = false;
   }
   function showScanTooltip(key, anchor, nested = false, pinned = false) {
-    if (!BT?.scanEntries?.has(key)) return;
-    const pop = document.getElementById('scan-tooltip'); if (!pop) return;
-    clearTimeout(BT.scanCloseTimer);
-    if (!pop.hidden && BT.scanStack?.at(-1) === key) { BT.scanPinned ||= pinned; return; }
+    if (!TIP.entries.has(key)) return;
+    const pop = tipEl();
+    clearTimeout(TIP.closeTimer);
+    if (!pop.hidden && TIP.stack?.at(-1) === key) { TIP.pinned ||= pinned; return; }
     const keepPosition = nested && !pop.hidden, previousLeft = pop.style.left, previousTop = pop.style.top;
-    BT.scanStack = nested && BT.scanStack?.length ? [...BT.scanStack, key] : [key];
-    BT.scanPinned = pinned || BT.scanPinned || false;
-    const entry = BT.scanEntries.get(key);
-    pop.innerHTML = `<div class="scan-tip-head"><div><small>${esc(entry.kind)}</small><h4>${esc(entry.title)}</h4></div><div class="scan-tip-actions">${BT.scanStack.length > 1 ? '<button type="button" data-scan-back aria-label="Back to previous detail">←</button>' : ''}<button type="button" data-scan-close aria-label="Close detail">✕</button></div></div><p>${scanRich(entry.body)}</p>${entry.links.length ? `<div class="scan-tip-links"><small>RELATED</small>${entry.links.filter(k => BT.scanEntries.has(k) && k !== key).map(k => scanKey(k, BT.scanEntries.get(k).title)).join('')}</div>` : ''}`;
+    TIP.stack = nested && TIP.stack?.length ? [...TIP.stack, key] : [key];
+    TIP.pinned = pinned || TIP.pinned || false;
+    const entry = TIP.entries.get(key);
+    pop.innerHTML = `<div class="scan-tip-head"><div><small>${esc(entry.kind)}</small><h4>${esc(entry.title)}</h4></div><div class="scan-tip-actions">${TIP.stack.length > 1 ? '<button type="button" data-scan-back aria-label="Back to previous detail">←</button>' : ''}<button type="button" data-scan-close aria-label="Close detail">✕</button></div></div><p>${scanRich(entry.body)}</p>${entry.links.length ? `<div class="scan-tip-links"><small>RELATED</small>${entry.links.filter(k => TIP.entries.has(k) && k !== key).map(k => scanKey(k, TIP.entries.get(k).title)).join('')}</div>` : ''}`;
     pop.hidden = false;
     if (keepPosition) { pop.style.left = previousLeft; pop.style.top = previousTop; return; }
-    const panel = document.getElementById('battle-inspect').getBoundingClientRect();
+    const panel = (TIP.panel?.isConnected ? TIP.panel : document.getElementById('battle-inspect') || document.body).getBoundingClientRect();
     const width = pop.getBoundingClientRect().width;
     const left = panel.right + width + 12 < innerWidth ? panel.right + 8 : panel.left - width - 8 > 0 ? panel.left - width - 8 : Math.max(8, innerWidth - width - 8);
     pop.style.left = `${left}px`;
@@ -2858,8 +2892,8 @@
     const trait = traitOf(u.universe);
     const statuses = window.AVStatus.list(u);
     const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));
-    BT.scanEntries = scanGlossary(u, statuses);
-    if (BT.scanStack?.length && !BT.scanEntries.has(BT.scanStack.at(-1))) hideScanTooltip();
+    useTips(scanGlossary(u, statuses), panel);
+    if (TIP.stack?.length && !TIP.entries.has(TIP.stack.at(-1))) hideScanTooltip();
     panel.querySelector('.inspect-content').innerHTML = `
       <div class="inspect-meta">LV ${u.level} <span>✦</span> ${scanKey('class', u.cls)} <span>✦</span> ${scanKey('element', u.element)}</div>
       <div class="inspect-hp"><span>HP</span><b>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</b></div>
@@ -2868,7 +2902,7 @@
       <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
       <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${m.element === 'DRACONIC' ? fmt((u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)) : fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
-    if (scanStatuses.length > 4) BT.scanEntries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
+    if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
   function buildBattleLayout() {
@@ -2907,7 +2941,6 @@
       <div class="battle-entry${BT.enc.boss ? ' boss-entry' : ''}" role="status">
         <div class="battle-entry-copy"><div class="battle-entry-kicker">${BT.enc.boss ? 'Boss battle' : 'Battle start'}</div><h2>${esc(BT.enc.title)}</h2></div>
       </div>
-      <aside id="scan-tooltip" class="scan-tooltip" aria-live="polite" hidden></aside>
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
@@ -2960,24 +2993,39 @@
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
-    const scanPop = document.getElementById('scan-tooltip');
-    const scanButton = target => target.closest?.('[data-scan-key]');
-    field.addEventListener('pointerover', e => { const b = scanButton(e.target); if (e.pointerType === 'mouse' && b && field.contains(b)) showScanTooltip(b.dataset.scanKey, b); });
-    field.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && scanButton(e.target) && !e.relatedTarget?.closest?.('[data-scan-key]')) BT.scanCloseTimer = setTimeout(() => { if (!BT.scanPinned) hideScanTooltip(); }, 350); });
-    field.addEventListener('click', e => { const b = scanButton(e.target); if (b && field.contains(b)) { e.stopPropagation(); showScanTooltip(b.dataset.scanKey, b, false, true); } });
-    scanPop.addEventListener('pointerenter', () => clearTimeout(BT?.scanCloseTimer));
-    scanPop.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !BT?.scanPinned) BT.scanCloseTimer = setTimeout(hideScanTooltip, 350); });
-    scanPop.addEventListener('pointerover', e => { const b = scanButton(e.target); if (e.pointerType === 'mouse' && b && scanPop.contains(b)) { clearTimeout(BT.scanHoverTimer); BT.scanHoverTimer = setTimeout(() => { if (b.isConnected && scanPop.matches(':hover')) showScanTooltip(b.dataset.scanKey, b, true); }, 480); } });
-    scanPop.addEventListener('pointerout', () => clearTimeout(BT?.scanHoverTimer));
-    scanPop.addEventListener('click', e => {
-      clearTimeout(BT?.scanHoverTimer);
-      if (e.target.closest('[data-scan-close]')) { hideScanTooltip(); return; }
-      if (e.target.closest('[data-scan-back]')) { const prior = BT.scanStack?.at(-2); if (prior) { BT.scanStack = BT.scanStack.slice(0, -2); showScanTooltip(prior, scanPop, true, true); } return; }
-      const b = scanButton(e.target); if (b) showScanTooltip(b.dataset.scanKey, b, true, true);
-    });
     document.getElementById('actions').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act); });
   }
 
+  // ---- CK3-style nested tooltip, shared by the battle Fighter Scan, the guide and the Codex ----
+  // TIP.entries: key -> { title, kind, body, links }. Underlined [data-scan-key] terms open an entry; terms inside
+  // the tooltip open nested entries (← goes back). Hover previews on mouse, tap/click pins.
+  // Godot: one RichTextLabel popup with meta links (meta_hover_started / meta_clicked) and a back stack.
+  const TIP = { entries: new Map(), stack: [], pinned: false, closeTimer: 0, hoverTimer: 0, panel: null };
+  const scanButton = target => target.closest?.('[data-scan-key]');
+  function tipEl() {
+    let pop = document.getElementById('scan-tooltip');
+    if (pop) return pop;
+    pop = document.createElement('aside');
+    pop.id = 'scan-tooltip'; pop.className = 'scan-tooltip'; pop.hidden = true; pop.setAttribute('aria-live', 'polite');
+    document.body.appendChild(pop);
+    pop.addEventListener('pointerenter', () => clearTimeout(TIP.closeTimer));
+    pop.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !TIP.pinned) TIP.closeTimer = setTimeout(hideScanTooltip, 350); });
+    pop.addEventListener('pointerover', e => { const b = scanButton(e.target); if (e.pointerType === 'mouse' && b && pop.contains(b)) { clearTimeout(TIP.hoverTimer); TIP.hoverTimer = setTimeout(() => { if (b.isConnected && pop.matches(':hover')) showScanTooltip(b.dataset.scanKey, b, true); }, 480); } });
+    pop.addEventListener('pointerout', () => clearTimeout(TIP.hoverTimer));
+    pop.addEventListener('click', e => {
+      clearTimeout(TIP.hoverTimer);
+      if (e.target.closest('[data-scan-close]')) { hideScanTooltip(); return; }
+      if (e.target.closest('[data-scan-back]')) { const prior = TIP.stack.at(-2); if (prior) { TIP.stack = TIP.stack.slice(0, -2); showScanTooltip(prior, pop, true, true); } return; }
+      const b = scanButton(e.target); if (b) showScanTooltip(b.dataset.scanKey, b, true, true);
+    });
+    return pop;
+  }
+  /** Point the tooltip at a glossary and the panel it should sit beside. */
+  function useTips(entries, panel) { TIP.entries = entries; TIP.panel = panel || null; }
+  const outsideTip = el => !document.getElementById('scan-tooltip')?.contains(el);
+  document.addEventListener('pointerover', e => { const b = scanButton(e.target); if (e.pointerType === 'mouse' && b && outsideTip(b)) showScanTooltip(b.dataset.scanKey, b); });
+  document.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && scanButton(e.target) && outsideTip(e.target) && !e.relatedTarget?.closest?.('[data-scan-key], #scan-tooltip')) TIP.closeTimer = setTimeout(() => { if (!TIP.pinned) hideScanTooltip(); }, 350); });
+  document.addEventListener('click', e => { const b = scanButton(e.target); if (b && outsideTip(b)) { e.stopPropagation(); e.preventDefault(); showScanTooltip(b.dataset.scanKey, b, false, true); } }, true);
   document.addEventListener('pointerdown', e => { const tip = document.getElementById('scan-tooltip'); if (tip && !tip.hidden && !tip.contains(e.target) && !e.target.closest?.('[data-scan-key]')) hideScanTooltip(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('scan-tooltip') && !document.getElementById('scan-tooltip').hidden) { e.stopPropagation(); hideScanTooltip(); } }, true);
 
@@ -3309,7 +3357,7 @@
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
     tutorial: document.querySelector('.xtutorial')?.textContent || null,
     levelChoice: document.querySelector('#result-choice [data-choice]') ? { title: document.querySelector('.level-choice-head h3')?.textContent, options: [...document.querySelectorAll('#result-choice [data-choice]')].map(b => b.dataset.choice), selected: document.querySelector('#result-choice [data-choice].sel')?.dataset.choice || null } : null,
-    battle: BT ? { turn: BT.B.turn, auto: S.settings.auto, scan: BT.inspectUid ? { fighter: E.byUid(BT.B, BT.inspectUid)?.name, term: BT.scanStack?.at(-1) || null } : null } : null,
+    battle: BT ? { turn: BT.B.turn, auto: S.settings.auto, scan: BT.inspectUid ? { fighter: E.byUid(BT.B, BT.inspectUid)?.name, term: TIP.stack?.at(-1) || null } : null } : null,
   });
   window.advanceTime = ms => { if (VIEW instanceof window.AVExplore.Explorer && !VIEW._dead) { VIEW.update(ms); VIEW.draw(); } };
   titleScreen();
