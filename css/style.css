@@ -861,7 +861,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
    boombox leave, and shrink their art and text through container queries. Portrait stacks cards over the boombox;
    landscape puts the boombox beside them.
    Godot: a VBox/HBox (by aspect) with the cards in size-flags EXPAND containers. */
-.fighter-start { height: 100dvh; min-height: 0; display: flex; justify-content: center; padding: max(10px, env(safe-area-inset-top)) clamp(12px, 3vw, 44px) max(10px, env(safe-area-inset-bottom)); position: relative; overflow: hidden; }
+.fighter-start { height: 100dvh; min-height: 0; display: flex; justify-content: center; padding: max(10px, env(safe-area-inset-top)) max(clamp(12px, 3vw, 44px), env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(clamp(12px, 3vw, 44px), env(safe-area-inset-left)); position: relative; overflow: hidden; }
 .fighter-start::before { content: ''; position: absolute; width: min(75vw, 850px); aspect-ratio: 1; top: -55%; right: -17%; border: 1px solid #ffffff18; border-radius: 50%; box-shadow: 0 0 0 70px #ffffff05, 0 0 0 140px #ffffff05, 0 0 0 210px #ffffff04; pointer-events: none; }
 .fighter-start-inner { width: min(1180px, 100%); height: 100%; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 18px); position: relative; z-index: 1; }
 .fighter-start-head > button { white-space: nowrap; }
@@ -1513,6 +1513,17 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Fighter-select boombox: beside the cards in landscape (width bounded by the screen height so it always fits),
    under them in portrait. Short screens drop the hint line and tighten the song list. */
 .fighter-boombox { grid-column: 2; grid-row: 1 / -1; align-self: center; width: min(560px, 44vw, calc((100dvh - 150px) * 1.45)); min-width: 0; }
+/* Landscape: the boombox gets its own full-height column (beside the header too), starting below the mute chip. */
+@media (orientation: landscape) {
+  .fighter-start-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto repeat(3, minmax(0, 1fr)) auto; gap: clamp(8px, 1.6vh, 16px) clamp(12px, 2vw, 24px); }
+  .fighter-start-grid { display: contents; }
+  .fighter-start-head { grid-column: 1; grid-row: 1; padding-right: 0; }
+  .custom-path { grid-column: 1; grid-row: 2; }
+  .premade-path { grid-column: 1; grid-row: 3; }
+  .settings-path { grid-column: 1; grid-row: 4; }
+  .fighter-start-note { grid-column: 1 / -1; grid-row: 5; }
+  .fighter-boombox { grid-column: 2; grid-row: 1 / 5; align-self: center; margin-top: 48px; width: min(560px, 44vw, calc((100dvh - 110px) * 1.45)); }
+}
 @media (orientation: portrait) {
   .fighter-start-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)) auto; }
   .fighter-boombox { grid-column: 1; grid-row: 4; justify-self: center; width: min(560px, 100%); }
@@ -1536,9 +1547,13 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .fighter-start-head small, .fighter-start-head p { display: none; }
-  .fighter-start-head h1 { margin: 0; font-size: 30px; }
+  .fighter-start-head h1 { margin: 0; font-size: clamp(22px, 4.6vw, 30px); white-space: nowrap; }
   .fighter-start-head > button { padding: 6px 14px; }
-  .fighter-boombox { width: min(460px, 50vw, calc((100dvh - 70px) * 1.3)); }
+  .fighter-boombox { width: min(460px, 50vw, calc((100dvh - 60px) * 1.25)); margin-top: 50px; }
+  .fighter-boombox .bb-pick, .fighter-boombox .bb-skins { padding: 7px; gap: 5px; }
+  .fighter-boombox .bb-pick-head b { font-size: 18px; }
+  .fighter-boombox .jb-list { grid-template-rows: repeat(var(--rows, 6), minmax(18px, 1fr)); gap: 3px; padding: 4px; }
+  .fighter-boombox .jb-title small { display: none; }
   .fighter-boombox .bb-body { padding: 8px; }
   .fighter-boombox .bb-face { margin-top: 6px; }
 }
