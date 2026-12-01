@@ -386,18 +386,16 @@
           <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a sprite, class, enhancer, attack element and universe trait.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art">${pxIcon('pk_Abra', 112)}</span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
+          <div class="fighter-boombox" id="bb-inline"></div>
         </div>
         <p class="fighter-start-note">After choosing a fighter, play the tutorial or enter the world.</p>
-        <div id="jb-mini-host">${jukeboxMini()}</div>
       </div>
     </main>`;
     on('#back', 'click', titleScreen);
     on('#create-path', 'click', lookChoiceScreen);
     on('#premade-path', 'click', () => createScreen('card'));
     on('#settings-path', 'click', () => settingsScreen(fighterStartScreen));
-    const host = document.getElementById('jb-mini-host');
-    const wire = () => on('#jb-mini', 'click', () => jukeboxModal({ onClose: () => { if (host.isConnected) { host.innerHTML = jukeboxMini(); wire(); } } }), host);
-    wire();
+    mountBoombox(document.getElementById('bb-inline'));
   }
 
   // ---------------- Boombox (music player) ----------------
@@ -424,12 +422,15 @@
   }
   function playDeck(d) { liveDeck = d; AU.jukebox(DECKS[d], [DECKS[d], DECKS[otherDeck(d)]]); }
   const discHtml = (d, cls = '') => { const x = songOf(DECKS[d]); return `<span class="bb-disc ${cls}" aria-hidden="true"><span>${x ? x.code : d}</span></span>`; };
-  function jukeboxMini() {
-    const live = playingDeck(), cur = live && songOf(DECKS[live]);
-    return `<button class="jb-mini${live ? ' on' : ''}" id="jb-mini" type="button"><span class="jb-mini-box" aria-hidden="true">${discHtml('A', live === 'A' ? 'spin' : '')}${discHtml('B', live === 'B' ? 'spin' : '')}</span>
-      <span class="jb-mini-copy"><small>BOOMBOX · ${live ? `DECK ${live}` : 'STOPPED'}</small><b>${cur ? `${cur.code} · ${esc(cur.title)}` : 'Pick the music'}</b></span><span class="jb-mini-go">▶</span></button>`;
-  }
+  /** The boombox in a pop-up (world: Bag / ⚙ Options). */
   function jukeboxModal(opts = {}) {
+    modal('<div class="bb-host"></div>', m => {
+      m.classList.add('jb-modal');
+      mountBoombox(m.querySelector('.bb-host'), { onClose: () => { closeModal(); if (opts.onClose) opts.onClose(); } });
+    });
+  }
+  /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
+  function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
     let timer = null, busy = false, picking = null;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
@@ -438,7 +439,7 @@
         <div class="bb-deck-info"><b></b><small></small></div>
         <button class="jb-key bb-play" data-play="${d}" type="button"></button>
       </div>`;
-    modal(`<div class="jukebox boombox" data-view="box">
+    host.innerHTML = `<div class="jukebox boombox" data-view="box">
       <div class="bb-stage">
         <section class="bb-view bb-main" aria-label="Boombox">
           <div class="bb-handle" aria-hidden="true"></div>
@@ -452,13 +453,13 @@
         </section>
         <section class="bb-view bb-pick" aria-label="Choose a song">
           <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC</small><b class="bb-pick-title"></b></div></div>
-          <div class="jb-list">${songs.map((x, i) => `<button class="jb-song" data-song="${i}" type="button"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b><small>${esc(x.where)}</small></span></button>`).join('')}</div>
+          <div class="jb-list" style="--rows:${Math.ceil(songs.length / 3)}">${songs.map((x, i) => `<button class="jb-song" data-song="${i}" type="button" title="${esc(x.title)} · ${esc(x.where)}"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b></span></button>`).join('')}</div>
         </section>
       </div>
-      <button class="btn jb-close" id="jb-close" type="button">Close</button>
-    </div>`, m => {
-      m.classList.add('jb-modal');
-      const box = m.querySelector('.boombox');
+      ${opts.onClose ? '<button class="btn jb-close" id="jb-close" type="button">Close</button>' : ''}
+    </div>`;
+    {
+      const m = host, box = m.querySelector('.boombox');
       const wait = ms => new Promise(r => setTimeout(r, ms));
       // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
       const refresh = () => {
@@ -486,7 +487,6 @@
         box.querySelector('.bb-pick-title').textContent = `Deck ${d}`;
         box.querySelectorAll('[data-song]').forEach(b => b.classList.toggle('on', songs[+b.dataset.song].file === DECKS[d]));
         box.dataset.view = 'pick'; w.classList.remove('eject');
-        const on = box.querySelector('.jb-song.on'); if (on) on.scrollIntoView({ block: 'center' });
         await wait(360); busy = false;
       };
       const backToBox = async load => {
@@ -504,15 +504,15 @@
       on('#jb-stop', 'click', () => { AU.sfx('click'); AU.jukebox(null); refresh(); }, m);
       on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
       on('[data-song]', 'click', b => { AU.sfx('coin'); backToBox(songs[+b.dataset.song].file); }, m);
-      on('#jb-close', 'click', () => { clearInterval(timer); closeModal(); if (opts.onClose) opts.onClose(); }, m);
+      on('#jb-close', 'click', () => { clearInterval(timer); opts.onClose(); }, m);
       refresh();
       // follow the decks when a song ends and the other one takes over; stop once the modal is gone
       let shown = AU.jukeboxSong();
       timer = setInterval(() => {
-        if (!$modal.contains(box)) { clearInterval(timer); if (opts.onClose) opts.onClose(); return; }
+        if (!box.isConnected) { clearInterval(timer); return; }
         const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
       }, 700);
-    });
+    }
   }
   /** The Music Player tool: opens the boombox in the world, or explains where to buy one. */
   function musicPlayer() {
