@@ -47,10 +47,10 @@
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => root.addEventListener(ev, unlock, { capture: true, passive: true }));
   // Safari/iOS only let a media element start inside a completed gesture (touchend/click/keydown), and each
-  // element must be unlocked separately. So music uses two persistent elements, unlocked on the first such
-  // gesture and reused for every song; a song blocked before that is resumed on the next gesture.
+  // element must be unlocked on its own. Music therefore uses ONE persistent element, unlocked on the first such
+  // gesture and reused for every song; a song blocked before that resumes on the next gesture.
   // Godot: not needed (no autoplay policy).
-  ['touchend', 'click', 'keydown', 'pointerup'].forEach(ev => root.addEventListener(ev, () => primeFiles(), { capture: true, passive: true }));
+  ['touchend', 'click', 'keydown', 'pointerup'].forEach(ev => root.addEventListener(ev, () => primeFile(), { capture: true, passive: true }));
 
   const musicOn = () => A.prefs.mode === 'all';
   function applyPrefs() {
@@ -215,11 +215,31 @@
   // starts the next song, so two songs never overlap. `token` makes the newest request win when
   // screens change faster than a fade.
   const slotOf = id => (root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.slots[id]) || null;
-  const FILE_VOL = 0.55, FADE_STEP_MS = 40, FADE_OUT = 0.07, FADE_IN = 0.045;
+  // iOS ignores element.volume (it always reads 1), so fades are timed and never wait for the volume
+  // to reach 0: the song is paused when the fade-out time is up, on every platform.
+  const FILE_VOL = 0.55, FADE_STEP_MS = 40, FADE_OUT_MS = 550, FADE_IN_MS = 800;
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+  let songEl = null, primed = false;
+  function fileEl() {
+    if (songEl) return songEl;
+    songEl = new Audio(); songEl.preload = 'auto';
+    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; songEl.src = f.files[f.i]; tryPlay(f); } });
+    return songEl;
+  }
+  function tryPlay(f) { f.el.play().then(() => { f.blocked = false; }, () => { if (A.file === f) f.blocked = true; }); }
+  /** Runs on every gesture: unlock the element once, and resume a song the browser blocked. */
+  function primeFile() {
+    const el = fileEl(), f = A.file;
+    if (!primed && !f && !A.fading) { primed = true; el.src = SILENT; el.play().then(() => { if (!A.file) el.pause(); }, () => { primed = false; }); }
+    if (f && musicOn() && (f.blocked || el.paused)) { primed = true; tryPlay(f); }
+  }
   function fadeOut(el, done) {
+    const from = el.volume, t0 = performance.now();
+    A.fading = true;
     const t = setInterval(() => {
-      el.volume = Math.max(0, el.volume - FADE_OUT);
-      if (el.volume <= 0) { clearInterval(t); el.pause(); el.src = ''; done(); }
+      const k = Math.min(1, (performance.now() - t0) / FADE_OUT_MS);
+      el.volume = from * (1 - k);
+      if (k >= 1) { clearInterval(t); el.pause(); A.fading = false; done(); const next = A.afterFade; A.afterFade = null; if (next) next(); }
     }, FADE_STEP_MS);
   }
   /** Fade the synth sequencer out and stop it. */
@@ -236,21 +256,22 @@
     const hadSynth = !!A.cur;
     if (hadSynth) stopSynth();
     if (f) fadeOut(f.el, done);
+    else if (A.fading) A.afterFade = done;  // the one song element is still fading out: start after it
     else if (hadSynth) setTimeout(done, 320);
     else done();
   }
   function stopFile() { fadeCurrent(() => {}); }
   function startFile(id, files) {
-    const el = new Audio(), f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length) };
-    el.preload = 'auto'; el.volume = 0;
-    const play = () => { el.src = files[f.i]; el.play().catch(() => {}); };
-    el.addEventListener('ended', () => { f.i = (f.i + 1) % files.length; play(); });
+    const el = fileEl(), f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length), blocked: false };
+    el.volume = 0; el.src = files[f.i];
+    tryPlay(f);
+    const t0 = performance.now();
     A.fadeIn = setInterval(() => {
       if (A.file !== f) return clearInterval(A.fadeIn);
-      el.volume = Math.min(FILE_VOL, el.volume + FADE_IN);
-      if (el.volume >= FILE_VOL) { clearInterval(A.fadeIn); A.fadeIn = null; }
+      const k = Math.min(1, (performance.now() - t0) / FADE_IN_MS);
+      el.volume = FILE_VOL * k;
+      if (k >= 1) { clearInterval(A.fadeIn); A.fadeIn = null; }
     }, FADE_STEP_MS);
-    play();
   }
   function startSynth(id) {
     const ctx = A.ctx; if (!ctx || !TRACKS[id] || !musicOn()) return;
