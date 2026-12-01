@@ -1111,7 +1111,7 @@
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';
-        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio) root.AVAudio.music(this.worldMusic(this.p.x, this.p.y)); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
+        if (r !== this.region || an !== this.areaName) { this.region = r; this.areaName = an; this.updateHud(); if (root.AVAudio && !this.o.demo) root.AVAudio.music(this.worldMusic(this.p.x, this.p.y)); this.banner(an || root.AVData.REGIONS[r].name, root.AVData.REGIONS[r].name); }
         const chance = wildChance(this.tile(this.p.x, this.p.y));
         if (chance && !this.wildWarningMs && ++this.stepsSince > WILD_GRACE_STEPS) {
           const roll = this.wildRolls.shift();
