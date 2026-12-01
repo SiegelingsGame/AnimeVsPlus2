@@ -46,6 +46,10 @@
     if (A.want) startTrack(A.want);
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => root.addEventListener(ev, unlock, { capture: true, passive: true }));
+  // iOS/Safari only allow media playback from a completed gesture (touchend/click), not touchstart/pointerdown:
+  // if a song was blocked, retry it then. Godot: not needed (no autoplay policy).
+  const retryFile = () => { if (A.file && A.file.el.paused && musicOn()) A.file.el.play().catch(() => {}); };
+  ['click', 'touchend', 'keyup'].forEach(ev => root.addEventListener(ev, retryFile, { capture: true, passive: true }));
 
   const musicOn = () => A.prefs.mode === 'all';
   function applyPrefs() {
