@@ -1614,7 +1614,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .jb-key:disabled { opacity: .45; cursor: default; }
 .bb-face { flex: 1; display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); gap: 6px; margin-top: 10px; align-items: stretch; }
 .bb-deck-wrap { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 5px; border-radius: 12px; background: #14162a; border: 2px solid #3a3f5c; transition: border-color .3s, box-shadow .3s; }
-.bb-deck-wrap.live { border-color: var(--bb-trim); box-shadow: 0 0 calc(8px + var(--kick, 0) * 22px) color-mix(in srgb, var(--bb-trim) 60%, transparent); }
+.bb-deck-wrap.live, .bb-deck-wrap.spinning { border-color: var(--bb-trim); box-shadow: 0 0 calc(8px + var(--kick, 0) * 22px) color-mix(in srgb, var(--bb-trim) 60%, transparent); }
 .bb-deck {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; cursor: pointer; border-radius: 12px; border: 3px solid #0d0f1c; overflow: hidden;
   background: radial-gradient(ellipse at 50% 30%, #3be8ff22, transparent 70%), linear-gradient(180deg, #0b0c16, #1c1f33);
@@ -1674,6 +1674,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes bbLoad { 0% { transform: translateY(-110%) rotate(160deg) scale(.8); opacity: 0; } 70% { opacity: 1; } 100% { transform: translateY(0) rotate(0) scale(1); } }
 @keyframes jbScroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { .boombox * { animation: none !important; transition: none !important; } .jb-display.on .jb-marquee span { padding-left: 0; } }
+/* the playing disc still turns with Reduce Motion on (a slow, steady spin is the "it's playing" signal) */
+@media (prefers-reduced-motion: reduce) { .boombox .bb-deck-wrap.spinning:not(.eject):not(.loading) .bb-disc { animation: bbSpin 1.8s linear infinite !important; } }
 @media (max-width: 420px) {
   .jb-song { gap: 4px; padding: 3px 4px; }
   .jb-code { width: 18px; height: 18px; font-size: 8px; }

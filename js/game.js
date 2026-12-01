@@ -543,8 +543,9 @@
       const refresh = () => {
         const live = playingDeck(), cur = live && songOf(DECKS[live]);
         const np = AU.nowPlaying && AU.nowPlaying();
-        // the disc holding the song you hear spins (33⅓ rpm): the live deck, or a deck loaded with the area song
-        const spinDeck = np && np.playing ? (live || (['A', 'B'].find(d => DECKS[d] === np.file) || null)) : null;
+        // the boombox plays whatever you hear: the live deck spins, or for area music the deck loaded with that
+        // song (deck A when neither holds it), at 33⅓ rpm
+        const spinDeck = np && np.playing ? (live || ['A', 'B'].find(d => DECKS[d] === np.file) || 'A') : null;
         box.classList.toggle('on', !!live);
         for (const d of ['A', 'B']) {
           const x = songOf(DECKS[d]), w = box.querySelector(`[data-deck-wrap="${d}"]`);
