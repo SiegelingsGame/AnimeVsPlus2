@@ -1001,13 +1001,16 @@
     if (el === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`); }
   }
 
-  function engagement(att, def) {
-    if (att >= def * 2) return [1.0, 1.2];
-    if (att > def * 1.05) return [0.8, 1.1];
-    if (att <= def / 2) return [0.3, 0.6];
-    if (att < def * 0.95) return [0.5, 0.8];
-    return [0.7, 0.9];
+  /** Engagement band for ATK vs DEF (table: D.ENGAGEMENT). Returns the band's [low, high] damage multiplier. */
+  function engagementBand(att, def) {
+    for (const band of D.ENGAGEMENT) {
+      const edge = def * band.ratio;
+      if (band.test === 'else' || (band.test === '>=' && att >= edge) || (band.test === '>' && att > edge) ||
+        (band.test === '<=' && att <= edge) || (band.test === '<' && att < edge)) return band;
+    }
+    return D.ENGAGEMENT[D.ENGAGEMENT.length - 1];
   }
+  function engagement(att, def) { return engagementBand(att, def).range; }
 
   function strike(B, u, t, m, ap, o) {
     const el = m.element;
@@ -1038,7 +1041,7 @@
     dmg = clamp(dmg, ap / 3, ap * 2);
     const [lo, hi] = engagement(u.atk, t.def);
     dmg = dmg * rand(lo, hi);
-    dmg = Math.max(50, Math.round(dmg * rand(0.95, 1.05)));
+    dmg = Math.max(D.MIN_DAMAGE, Math.round(dmg * rand(0.95, 1.05)));
 
     // --- hit roll ---
     let roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
@@ -1342,7 +1345,7 @@
     if (dmg <= 0) dmg = ap;
     dmg = clamp(dmg, ap / 3, ap * 2);
     const [lo, hi] = engagement(u.atk, def);
-    dmg = Math.max(50, dmg * (lo + hi) / 2);
+    dmg = Math.max(D.MIN_DAMAGE, dmg * (lo + hi) / 2);
     if (u.critStrikes > 0) dmg *= 2.5;
     if (el === 'RANGED' && slot !== 'basic') dmg *= 1.4;
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;

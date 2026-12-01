@@ -14,6 +14,17 @@
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
 
+  // Engagement: attacker ATK vs target DEF picks a damage band (multiplier range on base damage).
+  // Checked in this order; ratio = ATK / DEF. `test` is one of '>=', '>', '<=', '<' or 'else'.
+  const ENGAGEMENT = [
+    { key: 'OVERPOWER',    name: 'Overpower',    emoji: '💪', test: '>=', ratio: 2,    range: [1.0, 1.2] },
+    { key: 'ADVANTAGE',    name: 'Advantage',    emoji: '⬆️', test: '>',  ratio: 1.05, range: [0.8, 1.1] },
+    { key: 'OUTMATCHED',   name: 'Outmatched',   emoji: '🧱', test: '<=', ratio: 0.5,  range: [0.3, 0.6] },
+    { key: 'DISADVANTAGE', name: 'Disadvantage', emoji: '⬇️', test: '<',  ratio: 0.95, range: [0.5, 0.8] },
+    { key: 'EVEN',         name: 'Even',         emoji: '⚖️', test: 'else', ratio: 1,  range: [0.7, 0.9] },
+  ];
+  const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
+
   // Level at which each move slot unlocks.
   const SLOT_UNLOCK = { basic: 1, special: 2, enhancer: 3, ultimate: 4 };
   const TRAIN_UNLOCK = 5;
@@ -589,7 +600,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
+    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,

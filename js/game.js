@@ -176,6 +176,13 @@
   const ATTACK_ARMS = ['BASIC', 'SPECIAL', 'ULTIMATE'];
   // Fighting style choices (js/attack_styles.js prefs), shared by the Character Studio and the party menu.
   const FIGHT_STYLE_CHOICES = [['mixed', 'Class style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
+  // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
+  const FIGHT_STYLES = {
+    mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
+    imbue: ['🗡️', 'Imbuer', () => 'Every element is imbued into your weapon: you close in and strike with it burning, frozen or crackling.'],
+    cast: ['✋', 'Elementalist', () => 'Every element is cast: from your hands, or cut as a wave from your blade, while the weapon stays for physical blows.']
+  };
+  const CLASS_PREVIEW = { FIGHTER: 'Parry Counter', MAGE: 'Elemental Surge', RANGER: 'Barrier Defense', TANK: 'Shield Defense', HEALER: 'Stored Damage → Healing Focus', ASSASSIN: 'Sneak Attack', SWORDSMAN: 'Resolve → Critical Strike', MONSTROSITY: 'Resolve → Double Strike', SUMMONER: 'Summon Attack', TACTICIAN: 'Strategy Points → Protections' };
   const STYLE_FINISHERS = [['auto', 'Weapon default'], ['whirl', 'Whirlwind'], ['leapspin', 'Somersault slam'], ['warp', 'Teleport strike'], ['iai', 'Quick-draw']];
   const STYLE_AURAS = [['', 'Element colour'], ['#ff4a6a', 'Crimson'], ['#4ab0ff', 'Azure'], ['#ffd34a', 'Gold'], ['#b06aff', 'Violet'], ['#5affb0', 'Jade'], ['#ffffff', 'White']];
   const ARM_EMOJI = { BASIC: '🗡️', SPECIAL: '⚔️', ULTIMATE: '💥', SHIELD: '🌐', BARRIER: '💠', PARRY: '🔄', SIPHON: '🩸', ULTIMAX: '✴️', MANA: '🔮' };
@@ -204,6 +211,8 @@
   }
   const gearLabel = g => `${{ titles: '🎖️ Title', arms: ARM_EMOJI[g.rec.k] + ' Arm', pets: '🧬 Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
 
+  // Any [data-open-guide] button opens the Vs Guide on that tab (Character Studio and premade headers).
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-open-guide]'); if (b) openGuide('vs', b.dataset.openGuide || 'start'); });
   function on(sel, evt, fn, rootEl) { (rootEl || document).querySelectorAll(sel).forEach(el => el.addEventListener(evt, e => fn(el, e))); }
 
   // ------------------------------------------------------------------
@@ -362,8 +371,7 @@
         muteChip(false);
         if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
       } else if (m === 'rules') {
-        modal(`${rulesHtml()}<div class="row" style="justify-content:flex-end"><button class="btn primary" id="x">Close</button></div>`);
-        on('#x', 'click', closeModal);
+        openGuide('battle');
       } else if (m === 'sound') { AU.cycle(); const label = document.getElementById('land-snd'); if (label) label.textContent = AU.label(); }
     };
     items.forEach((b, i) => { b.addEventListener('mouseenter', () => focus(i)); b.addEventListener('click', () => run(b.dataset.m)); });
@@ -612,12 +620,6 @@
     // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,
     // or the custom sprite from the builder). The Party menu can still switch it later.
     const studioSteps = [['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
-    // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
-    const FIGHT_STYLES = {
-      mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
-      imbue: ['🗡️', 'Imbuer', () => 'Every element is imbued into your weapon: you close in and strike with it burning, frozen or crackling.'],
-      cast: ['✋', 'Elementalist', () => 'Every element is cast: from your hands, or cut as a wave from your blade, while the weapon stays for physical blows.']
-    };
     const FINISHERS = STYLE_FINISHERS, AURAS = STYLE_AURAS;
     const fightStyle = () => ({ fight: st.fight, finisher: st.finisher, aura: st.aura || null });
     const mobileTextEntry = () => window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
@@ -694,7 +696,6 @@
         field.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTextEntry(field, renderPage); } });
       }
     }
-    const classPreview = { FIGHTER: 'Parry Counter', MAGE: 'Elemental Surge', RANGER: 'Barrier Defense', TANK: 'Shield Defense', HEALER: 'Stored Damage → Healing Focus', ASSASSIN: 'Sneak Attack', SWORDSMAN: 'Resolve → Critical Strike', MONSTROSITY: 'Resolve → Double Strike', SUMMONER: 'Summon Attack', TACTICIAN: 'Strategy Points → Protections' };
     function studioOptions() {
       if (st.step === 'cls') return Object.keys(CLASSES);
       if (st.step === 'el') return D.PLAYABLE_ELEMENTS;
@@ -714,7 +715,7 @@
       return '✴️';
     }
     function studioInfo(key) {
-      if (st.step === 'cls') return { name: classPreview[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
+      if (st.step === 'cls') return { name: CLASS_PREVIEW[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
       if (st.step === 'el') return { name: D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
       if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
@@ -893,7 +894,7 @@
       const prev = options.length ? options[(index - 1 + options.length) % options.length] : null;
       const next = options.length ? options[(index + 1) % options.length] : null;
       $app.innerHTML = `<main class="create setup-shell custom-studio" data-stage="${st.step}" style="--studio-accent:${info.color}">
-        <header class="create-head"><button class="btn ghost" id="back">← Back</button><div class="create-title"><small>ANIME VS+ / CHARACTER STUDIO</small><h1>Create Your Vs Fighter</h1></div><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}"></header>
+        <header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / CHARACTER STUDIO</small><h1>Create Your Vs Fighter</h1></div><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}"></header>
         <div class="studio-progress"><span>STEP ${stepIndex + 1} OF ${studioSteps.length}</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
         <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">ABILITY PREVIEW · ROTATING 3D CAMERA</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
         <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]} · ${index + 1} / ${options.length}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">Full details</button></div><p>${esc(info.desc)}</p></section>
@@ -1049,7 +1050,7 @@
       const chooseUniverse = st.presetStage === 'universe';
       const shownUnis = presetUnis.filter(u => u.toLowerCase().includes(st.uq.trim().toLowerCase()));
       if (chooseUniverse) {
-        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
+        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
         on('#back', 'click', fighterStartScreen);
         on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; renderPremade(); });
         const uq = document.getElementById('universe-query');
@@ -1064,7 +1065,7 @@
       const T = traitOf(c.u);
       const sc = E.charStats({ level: 1, cls: c.c, statMul: null, spd: c.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, c); return ch; })() });
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
-        <header class="create-head"><button class="btn ghost" id="back">← Universes</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Fighter</h1><p class="premade-crumb">${esc(st.uf)} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div></header>
+        <header class="create-head"><button class="btn ghost" id="back">← Universes</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Fighter</h1><p class="premade-crumb">${esc(st.uf)} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
         <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(c.u)}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span></div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
         <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
@@ -1096,7 +1097,7 @@
       $app.innerHTML = `
         <div class="create setup-shell ${chooseUniverse ? 'premade-universe' : mobilePremade ? 'premade-fighters' : ''}" data-stage="${chooseUniverse ? 'universe' : 'fighter'}">
           <div class="create-head">
-            <button class="btn ghost" id="back">${mobilePremade && !chooseUniverse ? '← Universes' : '← Back'}</button><div class="create-title"><small>ANIME VS+ / ${st.mode === 'card' ? 'PREMADE ROSTER' : 'CHARACTER STUDIO'}</small><h1>${mobilePremade ? chooseUniverse ? 'Select A Universe' : `Select A Fighter` : st.mode === 'card' ? 'Select A Premade' : 'Create Your Vs Fighter'}</h1>${mobilePremade && !chooseUniverse ? `<p class="premade-crumb">${esc(st.uf)} · ${presets.filter(c => c.u === st.uf).length} fighters</p>` : ''}</div>
+            <button class="btn ghost" id="back">${mobilePremade && !chooseUniverse ? '← Universes' : '← Back'}</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / ${st.mode === 'card' ? 'PREMADE ROSTER' : 'CHARACTER STUDIO'}</small><h1>${mobilePremade ? chooseUniverse ? 'Select A Universe' : `Select A Fighter` : st.mode === 'card' ? 'Select A Premade' : 'Create Your Vs Fighter'}</h1>${mobilePremade && !chooseUniverse ? `<p class="premade-crumb">${esc(st.uf)} · ${presets.filter(c => c.u === st.uf).length} fighters</p>` : ''}</div>
             ${st.mode === 'custom' ? `<input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}">` : ''}
           </div>
           <div class="create-main">
@@ -2198,42 +2199,124 @@
   }
 
   // ---------------- Codex ----------------
-  // Battle guide: a visual cheat sheet built from data numbers (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*).
-  function rulesBody() {
-    const pill = (t, tone = '') => `<span class="bg-pill ${tone}">${t}</span>`;
-    const card = (icon, name, when, pills) => `<div class="bg-card"><div class="bg-ico">${icon}</div><div><div class="bg-name">${name} <small>${when}</small></div><div class="bg-pills">${pills.join('')}</div></div></div>`;
-    const keepers = Object.keys(TR.TRAITS).filter(u => TR.TRAITS[u].blitzKeepsFocus);
-    const cost = [['👊', 'Basic', COST.basic], ['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block], ['✨', 'Special', COST.special], ['💥', 'Ultimate', COST.ultimate]];
-    const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${n === 1 || n === 20 || n === 6 || n === 15 ? n : ''}</i>`; }).join('');
+  // ---------------- Guides ----------------
+  // Visual cheat sheets built from data (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*, D.ENGAGEMENT, CLASSES, ELEMENTS,
+  // ENHANCERS, traits). Godot: one Control scene per tab, filled from the same tables.
+  const gPill = (t, tone = '') => `<span class="bg-pill ${tone}">${t}</span>`;
+  const gCard = (icon, name, when, pills, desc = '') => `<div class="bg-card"><div class="bg-ico">${icon}</div><div class="bg-body"><div class="bg-name">${name} ${when ? `<small>${when}</small>` : ''}</div>${desc ? `<div class="bg-desc">${desc}</div>` : ''}<div class="bg-pills">${pills.join('')}</div></div></div>`;
+  const gSec = (title, body) => `<div class="bg-sec"><h3>${title}</h3>${body}</div>`;
+
+  function battleGuideBody() {
+    const chip = ([i, n, c]) => `<span><em>${i}</em>${n}<b>${c}</b></span>`;
+    const attacks = [['👊', 'Basic', COST.basic], ['✨', 'Special', COST.special], ['💥', 'Ultimate', COST.ultimate]];
+    const support = [['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block]];
+    const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${[1, 6, 15, 20].includes(n) ? n : ''}</i>`; }).join('');
     return `<div class="bguide">
-      <div class="bg-sec"><h3>⚡ Stamina · ${D.MAX_STAMINA} each</h3>
+      ${gSec(`⚡ Stamina · ${D.MAX_STAMINA} each`, `
         <div class="bg-st"><span class="z-focus" style="width:${D.FOCUS_THRESHOLD}%">🌀</span><span class="z-blitz" style="width:${D.BLITZ_MAX - D.FOCUS_THRESHOLD}%">💢 blitz zone</span><span class="z-ok"></span></div>
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
-        <div class="bg-costs">${cost.map(([i, n, c]) => `<span><em>${i}</em>${n}<b>${c}</b></span>`).join('')}</div>
-      </div>
-      <div class="bg-sec"><h3>🔁 Your moves when stamina runs out</h3>
-        ${card('🌀', 'Focus', `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [pill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), pill('+❤️ heal', 'up'), pill('+⚔️ +🛡️', 'up'), pill('✖ lose turn', 'down')])}
-        ${card('💢', 'Blitz', `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [pill('ST → 0, Focus now', ''), pill('++⚔️ ++🛡️', 'up'), pill('✔ keep turn', 'up'), pill('✖ no heal', 'down'), pill('✖ trait Focus effect', 'down'), ...keepers.map(u => pill(`✴️ ${esc(u)}: trait still fires`, 'info')), pill('🥷 Assassin: any ST, from turn 1', 'info')])}
-        ${card('⚡', 'Resolve', `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [pill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), pill('+❤️', 'up'), pill('+⚔️', 'up'), pill('−🛡️', 'down'), pill('✴️ trait', 'info'), pill('🧬 summon', 'info')])}
-        ${card('🛡️', 'Block', `${COST.block} ST`, [pill('🛡️ ×2 till your next turn', 'up'), pill('Tank ×3', 'info')])}
-      </div>
-      <div class="bg-sec"><h3>🎲 Every hit rolls a d20</h3>
+        <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`)}
+      ${gSec('🔁 When stamina runs out', `
+        ${gCard('🌀', 'Focus', `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
+        ${gCard('💢', 'Blitz', `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('✔ keep turn', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
+        ${gCard('⚡', 'Resolve', `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
+        ${gCard('🛡️', 'Block', `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
+      ${gSec('🎲 Every hit rolls a d20', `
         <div class="bg-d20">${roll}</div>
         <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
-        <div class="bg-pills">${pill('⚔️ ATK vs 🛡️ DEF = base damage')}${pill('💨 faster = more hits, more dodges', 'info')}</div>
-      </div>
-      <div class="bg-sec"><h3>🧪 Matchups &amp; protections</h3>
-        <div class="bg-pills">${pill('Weak ×1.6', 'up')}${pill('Resist ×0.45', 'down')}${pill('Some bosses absorb', 'info')}</div>
-        <div class="bg-pills">${pill('💠 Barrier: hit → 0')}${pill('🔄 Parry: 25% bounces back')}${pill('🌐 Shield: soaks damage')}</div>
-        <p class="bg-foot">Each element has its own effect and some pierce protections → <b>Codex ▸ Elements</b></p>
-      </div>
+        <div class="bg-pills"><button class="bg-pill link" data-guide="engage">⚔️ ATK vs 🛡️ DEF sets the base ▸ Engagement</button>${gPill('💨 faster = more hits, more dodges', 'info')}</div>`)}
+      ${gSec('🧪 Matchups &amp; protections', `
+        <div class="bg-pills">${gPill('Weak ×1.6', 'up')}${gPill('Resist ×0.45', 'down')}${gPill('Some bosses absorb', 'info')}</div>
+        <div class="bg-pills">${gPill('💠 Barrier: hit → 0')}${gPill('🔄 Parry: 25% bounces back')}${gPill('🌐 Shield: soaks damage')}</div>
+        <p class="bg-foot">Each element has its own effect, and some pierce protections ▸ <b>Vs Guide › Element</b></p>`)}
     </div>`;
   }
-  function rulesHtml() { return `<h2>Battle guide</h2>${rulesBody()}`; }
+
+  function engagementBody() {
+    const sym = { '>=': '≥', '>': '>', '<=': '≤', '<': '<' };
+    const fmtR = r => (r === 0.5 ? '½' : r === 1 ? '' : `${r}`) + (r === 1 ? '' : '×');
+    // Example ATK:DEF ratio drawn for each band (purely visual).
+    const sample = b => b.test === 'else' ? 1 : b.test === '>=' ? b.ratio * 1.1 : b.test === '<=' ? b.ratio * 0.9 : b.test === '>' ? 1.4 : 0.72;
+    const order = ['OVERPOWER', 'ADVANTAGE', 'EVEN', 'DISADVANTAGE', 'OUTMATCHED'].map(k => D.ENGAGEMENT.find(b => b.key === k)).filter(Boolean);
+    const max = Math.max(...D.ENGAGEMENT.map(b => b.range[1]));
+    const rows = order.map(b => {
+      const r = sample(b), atkW = Math.round(100 * r / (r + 1));
+      const cond = b.test === 'else' ? 'ATK ≈ DEF' : `ATK ${sym[b.test]} ${fmtR(b.ratio)} DEF`;
+      return `<div class="eg-row eg-${b.key.toLowerCase()}">
+        <div class="eg-head"><span class="eg-name">${b.emoji} ${b.name}</span><small>${cond}</small></div>
+        <div class="eg-tug" title="${cond}"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div>
+        <div class="eg-band"><i style="left:${100 * b.range[0] / max}%;width:${100 * (b.range[1] - b.range[0]) / max}%"></i><span>${Math.round(b.range[0] * 100)}–${Math.round(b.range[1] * 100)}%</span></div>
+      </div>`;
+    }).join('');
+    return `<div class="bguide">
+      ${gSec('🧮 Base damage', `
+        <div class="eg-formula"><span class="up">⚔️ ATK</span><b>+</b><span class="up">💥 move AP</span><b>−</b><span class="down">🛡️ DEF above your ATK</span><b>=</b><span class="info">Base</span></div>
+        <div class="bg-pills">${gPill('Base stays between ⅓ and 2× the move\'s AP', 'info')}${gPill(`Every hit lands ${D.MIN_DAMAGE}+`, 'info')}</div>`)}
+      ${gSec('⚖️ Your ATK vs their DEF', `<div class="eg-key"><span><i class="eg-atk"></i>your ATK</span><span><i class="eg-def"></i>their DEF</span><span><i class="eg-bandkey"></i>% of base you deal</span></div>${rows}`)}
+      ${gSec('🎯 Tilt it your way', `
+        <div class="bg-pills">${gPill('🌀 Focus / 💢 Blitz: +⚔️ +🛡️', 'up')}${gPill('⚡ Resolve: +⚔️', 'up')}${gPill('🔮 ATK enhancers', 'up')}${gPill('🔮 DEF-cutting enhancers on foes', 'up')}${gPill('🛡️ Block: your DEF ×2', 'info')}</div>
+        <p class="bg-foot">Then the 🎲 d20 roll multiplies the result ▸ <b>Battle</b> tab</p>`)}
+    </div>`;
+  }
+
+  const VS_TABS = [['start', 'Overview'], ['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
+  // Trait hooks shown as "fires on" pills (hook names from js/traits.js).
+  const TRAIT_HOOK_PILLS = [['battleStart', '🏁 battle start'], ['turnStart', '⏱️ every turn'], ['focus', '🌀 Focus'], ['oppFocus', '👀 foe Focus'], ['blitz', '💢 Blitz'], ['block', '🛡️ Block'], ['resolve', '⚡ Resolve'], ['summon', '🧬 Summon'], ['afterHit', '🎯 on hit'], ['dmgIn', '🛡️ when hit'], ['substitute', '🪵 when hit'], ['death', '💀 on KO']];
+  function vsGuideBody(sub = 'start') {
+    const mult = (icon, v) => gPill(`${icon} ×${v}`, v > 1 ? 'up' : v < 1 ? 'down' : '');
+    const els = list => list.map(e => ELEMENTS[e] ? ELEMENTS[e].emoji : '').join('');
+    const starters = k => Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k));
+    let intro = '', cards = '';
+    if (sub === 'start') {
+      intro = 'Two ways to start. Every choice below has its own tab.';
+      const step = (n, icon, name, tab, pills, desc) => gCard(icon, name, `step ${n}`, [...pills, tab ? `<button class="bg-pill link" data-vs="${tab}">Open ▸</button>` : ''], desc);
+      const slot = k => `${D.SLOT_LABEL[k] || k} Lv ${D.SLOT_UNLOCK[k]}`;
+      cards = gSec('🛠️ Create your Vs Fighter', [
+        step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
+        step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('2 starting enhancers', 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
+        step(3, '🔥', 'Element', 'el', [gPill('hit effect'), gPill('weak ×1.6', 'up'), gPill('resist ×0.45', 'down')], 'Every attack carries it.'),
+        step(4, '🔮', 'Enhancer', 'enh', [gPill(`${COST.enhancer} ST`), gPill('buff or debuff')], 'Your support move.'),
+        step(5, '✴️', 'Trait', 'uni', [gPill('always on', 'up')], 'Your universe\'s passive.'),
+        step(6, '⚖️', 'Style', 'style', [gPill('looks only', 'info')], 'How elements leave your weapon, plus finisher and aura.'),
+      ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
+        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${['basic', 'special', 'enhancer', 'ultimate'].map(k => gPill(slot(k), 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`);
+    } else if (sub === 'cls') {
+      intro = 'Your class sets your stats and a battle perk. It also decides your two starting enhancers.';
+      cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, k[0] + k.slice(1).toLowerCase(), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}`).join(' · ')}`, 'info')], esc(c.desc))).join('');
+    } else if (sub === 'el') {
+      intro = 'Your attack element adds an effect to every hit. Hitting a weakness deals ×1.6 damage. A resistance takes only ×0.45.';
+      cards = D.PLAYABLE_ELEMENTS.map(k => { const e = ELEMENTS[k]; return gCard(e.emoji, k[0] + k.slice(1).toLowerCase(), '', [e.weak.length ? gPill(`weak to ${els(e.weak)}`, 'down') : '', e.resist.length ? gPill(`resists ${els(e.resist)}`, 'up') : ''].filter(Boolean), esc(e.desc)); }).join('');
+    } else if (sub === 'enh') {
+      intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. Use one ${D.ENHANCER_MASTERY} times with a class to master it for that class (★).`;
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, k, '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`starts with ${who.map(c => CLASSES[c].emoji).join('')}`, 'info') : gPill('learn on the road', 'info')], esc(e.desc)); }).join('');
+    } else if (sub === 'uni') {
+      intro = 'Your universe gives a trait that is always on in battle. The pills show when it fires.';
+      cards = Object.entries(TR.TRAITS).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', esc(u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(typeof T.focus === 'function' ? [gPill(T.blitzKeepsFocus ? '💢 Blitz keeps its Focus effect' : '💢 Blitz skips its Focus effect', T.blitzKeepsFocus ? 'up' : 'down')] : [])], esc(T.desc))).join('');
+    } else {
+      intro = 'Style changes how your attacks look. It does not change damage.';
+      cards = Object.entries(FIGHT_STYLES).map(([k, [icon, name, desc]]) => gCard(icon, name, '', [], esc(desc(null)))).join('')
+        + gCard('💥', 'Ultimate finisher', '', STYLE_FINISHERS.map(([, l]) => gPill(esc(l))))
+        + gCard('🌈', 'Aura colour', '', STYLE_AURAS.map(([c, l]) => `<span class="bg-pill"><i class="bg-swatch" style="background:${c || 'conic-gradient(#ff5a36,#3d9bff,#38d47a,#ffcf4a,#ff5a36)'}"></i>${esc(l)}</span>`));
+    }
+    return `<div class="bguide"><div class="gd-subtabs">${VS_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-vs="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${cards}</div>`;
+  }
+
+  /** Guide modal with tabs: Battle · Engagement · Vs Guide. */
+  function openGuide(tab = 'battle', sub = 'start') {
+    const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide']];
+    const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide' }[tab];
+    const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : vsGuideBody(sub);
+    modal(`<h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div>${body}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="x">Close</button></div>`, m => {
+      on('#x', 'click', closeModal, m);
+      on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab, sub), m);
+      on('[data-guide]', 'click', b => openGuide(b.dataset.guide, sub), m);
+      on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
+    });
+  }
   function codexTab(t) {
     const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
     const lists = {
-      rules: [rulesBody()],
+      rules: [battleGuideBody(), engagementBody()],
       classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${esc(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${esc(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
       enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${esc(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
@@ -2254,6 +2337,7 @@
     }[sub.cur];
     t.innerHTML = `${sub.html}<div class="panel codex-panel">${help ? `<p class="muted small" style="margin-top:0">${help}</p>` : ''}<div class="cx-list">${pg.items.join('')}</div>${pg.html}
       ${sub.cur === 'rules' ? '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost small" id="wipe">Delete save</button></div>' : ''}</div>`;
+    on('[data-guide]', 'click', b => openGuide(b.dataset.guide), t);
     on('#wipe', 'click', () => { if (confirm('Delete your save permanently?')) { wipe(); S = null; titleScreen(); } }, t);
   }
 
