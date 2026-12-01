@@ -1,7 +1,7 @@
 /* ANIME VS+ Adventure — character model and battle engine.
  * Pure logic, no DOM. Works in the browser (window.AVEngine) and in Node (globalThis.AVEngine).
  * The damage pipeline follows card_class.damage_cal from the Discord version:
- *   engagement levels -> 5% variance -> d20 hit roll (+speed accuracy/evasion) ->
+ *   move AP × engagement (ATK ÷ DEF on D.ENGAGEMENT.curve) -> 5% variance -> d20 hit roll (+speed accuracy/evasion) ->
  *   element bonuses -> affinities -> protections (barrier, parry, shield) -> element effects.
  */
 (function (root) {
@@ -705,7 +705,10 @@
     let atkG = Math.round((statFort * (u.tier / 20) + 0.05 * u.atk) * iq);
     let defG = Math.round((statFort * (u.tier / 20) + 0.05 * u.def) * iq);
     if (titleHas(u, 'SYNTHESIS')) healAmt += u.stats.taken * 0.2;
-    focusHooks(B, u);
+    // Blitz-focus skips your own trait's focus effect unless the trait says it keeps it (data flag blitzKeepsFocus).
+    const blitzMutesTrait = u.usedBlitz && !(trait(u) && trait(u).blitzKeepsFocus);
+    focusHooks(B, u, blitzMutesTrait);
+    if (blitzMutesTrait && trait(u) && trait(u).focus) log(B, `💢 Blitz skips ${u.name}'s ${trait(u).name.split(' · ')[0]} focus effect.`, 'eff');
     if (u.usedBlitz) {
       const bb = Math.round((u.spd + u.blitzBuff + u.tier) / 2) + (u.cls === 'ASSASSIN' ? u.spd : 0);
       atkG += bb; defG += bb;
@@ -722,8 +725,8 @@
     return true;
   }
 
-  function focusHooks(B, u) {
-    hook(B, 'focus', u);
+  function focusHooks(B, u, skipOwn) {
+    if (!skipOwn) hook(B, 'focus', u);
     for (const f of foesOf(B, u)) hook(B, 'oppFocus', f);
   }
 
@@ -830,8 +833,9 @@
 
   /** Read-only move preview, using the same protection rules as strike(). */
   function moveMatchup(u, t, m) {
-    if (!u || !t || !m?.element) return { affinity: null, defenses: [] };
+    if (!u || !t || !m?.element) return { affinity: null, defenses: [], engagement: null };
     const el = m.element, defenses = [];
+    const engagement = el === 'DRACONIC' ? null : engagementInfo(u.atk, t.def);
     if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => ({ text: `Pierces ${name}`, tone: 'pierce' })) };
     let affinity = null;
     if (t.immune.includes(el)) affinity = { text: 'IMMUNE', tone: 'danger' };
@@ -839,13 +843,13 @@
     else if (t.repel.includes(el)) affinity = { text: 'REPELS', tone: 'danger' };
     else if (t.weak.includes(el) || t.tr.exposed) affinity = { text: 'WEAK ×1.6', tone: 'strong' };
     else if (t.resist.includes(el) && !u.isBoss) affinity = { text: 'RESISTS ×0.45', tone: 'resist' };
-    if (affinity?.tone === 'danger') return { affinity, defenses };
+    if (affinity?.tone === 'danger') return { affinity, defenses, engagement };
     const pierce = penetration(u, el, !!(u.tr.cursed || u.critStrikes > 0), u.sneak > 0);
     if (t.barrier > 0) defenses.push({ text: pierce.barrier ? 'Pierces Barrier' : el === 'ENERGY' ? 'Crit pierces Barrier' : 'Barrier blocks', tone: pierce.barrier ? 'pierce' : 'guard' });
     if (t.parry > 0) defenses.push({ text: pierce.parry ? 'Bypasses Parry' : el === 'ENERGY' ? 'Crit bypasses Parry' : 'Parry counters', tone: pierce.parry ? 'pierce' : 'guard' });
     if (t.shield > 0) defenses.push({ text: pierce.shield ? 'Pierces Shield' : el === 'ENERGY' ? 'Crit pierces Shield' : 'Shield absorbs', tone: pierce.shield ? 'pierce' : 'guard' });
     if (t.blocking && el === 'GRAVITY') defenses.push({ text: 'Disables Block on hit', tone: 'pierce' });
-    return { affinity, defenses };
+    return { affinity, defenses, engagement };
   }
 
   /** Perform an action. Returns {ok, msg}. On ok the turn is over. */
@@ -998,13 +1002,26 @@
     if (el === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`); }
   }
 
-  function engagement(att, def) {
-    if (att >= def * 2) return [1.0, 1.2];
-    if (att > def * 1.05) return [0.8, 1.1];
-    if (att <= def / 2) return [0.3, 0.6];
-    if (att < def * 0.95) return [0.5, 0.8];
-    return [0.7, 0.9];
+  // ---- Engagement: the heart of damage. Base damage = move AP × engagementMult(ATK, DEF). ----
+  function engagementRatio(atk, def) { return Math.max(0, atk) / Math.max(1, def); }
+  /** Multiplier on move AP for this ATK vs DEF: linear between the points of D.ENGAGEMENT.curve. */
+  function engagementMult(atk, def) {
+    const c = D.ENGAGEMENT.curve, r = engagementRatio(atk, def);
+    if (r <= c[0][0]) return c[0][1];
+    for (let i = 1; i < c.length; i++) {
+      if (r <= c[i][0]) { const [x0, y0] = c[i - 1], [x1, y1] = c[i]; return y0 + (y1 - y0) * (r - x0) / (x1 - x0); }
+    }
+    return c[c.length - 1][1];
   }
+  /** Named band for this ATK vs DEF (UI and log label only; damage uses engagementMult). */
+  function engagementBand(atk, def) {
+    const r = engagementRatio(atk, def);
+    let band = D.ENGAGEMENT.bands[0];
+    for (const b of D.ENGAGEMENT.bands) if (r >= b.from) band = b;
+    return band;
+  }
+  function engagementInfo(atk, def) { const b = engagementBand(atk, def); return { key: b.key, name: b.name, emoji: b.emoji, ratio: engagementRatio(atk, def), mult: engagementMult(atk, def) }; }
+  function baseDamage(ap, atk, def) { return Math.max(0, ap) * engagementMult(atk, def); }
 
   function strike(B, u, t, m, ap, o) {
     const el = m.element;
@@ -1027,15 +1044,10 @@
       }
       return;
     }
-    // --- base damage (engagement) ---
-    const defensePower = Math.max(0, t.def - u.atk);
-    const attackPower = Math.max(25, Math.round(u.atk + ap));
-    let dmg = attackPower - defensePower;
-    if (dmg <= 0) dmg = ap;
-    dmg = clamp(dmg, ap / 3, ap * 2);
-    const [lo, hi] = engagement(u.atk, t.def);
-    dmg = dmg * rand(lo, hi);
-    dmg = Math.max(50, Math.round(dmg * rand(0.95, 1.05)));
+    // --- base damage: move AP × engagement ---
+    const engage = engagementBand(u.atk, t.def);
+    const vr = D.ENGAGEMENT.variance;
+    let dmg = Math.max(D.MIN_DAMAGE, Math.round(baseDamage(ap, u.atk, t.def) * rand(1 - vr, 1 + vr)));
 
     // --- hit roll ---
     let roll = randInt(1, 20) + (speedMod(t.spd) - speedMod(u.spd));
@@ -1122,7 +1134,8 @@
     }
 
     // --- apply ---
-    log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${verb} ${t.name} for ${fmt(Math.max(0, dmg))}${tag}`, crit ? 'crit' : (u.side === 'party' ? 'hit' : 'ehit'));
+    const engageTag = engage.key === 'EVEN' ? '' : ` ${engage.emoji}`;
+    log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${verb} ${t.name} for ${fmt(Math.max(0, dmg))}${engageTag}${tag}`, crit ? 'crit' : (u.side === 'party' ? 'hit' : 'ehit'));
     const dealt = applyDamage(B, u, t, dmg, crit ? 'crit' : 'dmg');
     if (u.siphon && !u.dead) { const h = heal(B, u, u.siphon + dealt * 0.1); if (h) log(B, `🩸 ${u.arm.n} siphons ${fmt(h)} HP.`, 'heal'); }
     hook(B, 'afterHit', u, { t, dealt, el, cost: o.cost, follow: o.follow });
@@ -1335,11 +1348,7 @@
     if (t.barrier > 0 && !pierce.barrier) return 0;
     let ap = m.ap + u.apBuff + u.shock + (el === 'WATER' ? u.waterBuff : 0) + (el === 'TIME' ? Math.min(300, B.turn * 4) : 0);
     const def = defOverride === undefined ? t.def : defOverride;
-    let dmg = Math.max(25, Math.round(u.atk + ap)) - Math.max(0, def - u.atk);
-    if (dmg <= 0) dmg = ap;
-    dmg = clamp(dmg, ap / 3, ap * 2);
-    const [lo, hi] = engagement(u.atk, def);
-    dmg = Math.max(50, dmg * (lo + hi) / 2);
+    let dmg = Math.max(D.MIN_DAMAGE, baseDamage(ap, u.atk, def));
     if (u.critStrikes > 0) dmg *= 2.5;
     if (el === 'RANGED' && slot !== 'basic') dmg *= 1.4;
     if (el === 'RECKLESS') dmg *= u.resolved ? 3 : 2;
@@ -1592,6 +1601,6 @@
     xpToNext, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

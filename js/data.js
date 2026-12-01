@@ -14,6 +14,24 @@
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
 
+  // Engagement is the core of damage: base damage = move AP × engagement multiplier.
+  // The multiplier comes from the attacker's ATK ÷ the target's DEF, read off `curve`
+  // (points [ratio, multiplier], straight lines between them, flat past both ends).
+  // `bands` only name stretches of the curve for the UI and log (lowest `from` first).
+  // Godot: `curve` maps to a Curve resource sampled at ATK/DEF.
+  const ENGAGEMENT = {
+    curve: [[0.25, 0.28], [0.5, 0.5], [0.75, 0.87], [1, 1.3], [1.5, 1.7], [2, 2.0], [3, 2.3]],
+    variance: 0.05,             // ± spread on every hit before the d20 roll
+    bands: [
+      { key: 'OUTMATCHED',   name: 'Outmatched',   emoji: '🧱', from: 0 },
+      { key: 'DISADVANTAGE', name: 'Disadvantage', emoji: '⬇️', from: 0.5 },
+      { key: 'EVEN',         name: 'Even',         emoji: '⚖️', from: 0.95 },
+      { key: 'ADVANTAGE',    name: 'Advantage',    emoji: '⬆️', from: 1.05 },
+      { key: 'OVERPOWER',    name: 'Overpower',    emoji: '💪', from: 2 },
+    ],
+  };
+  const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
+
   // Level at which each move slot unlocks.
   const SLOT_UNLOCK = { basic: 1, special: 2, enhancer: 3, ultimate: 4 };
   const TRAIN_UNLOCK = 5;
@@ -295,6 +313,57 @@
     garrow:{ name: 'Garrow Quill', cls: 'RANGER', element: 'GUN', universe: 'One Piece', blurb: 'A bounty hunter with a six-shooter and a soft spot for strays.' },
     onimaru:{ name: 'Onimaru', cls: 'MONSTROSITY', element: 'RECKLESS', universe: 'Chainsawman', blurb: 'A horned brawler who fights like there\'s no tomorrow.' },
     seren: { name: 'Seren Vale', cls: 'FIGHTER', element: 'LIGHT', universe: 'Dragon Ball Z', blurb: 'A monk of the dawn temple with fists like sunrise.' },
+  };
+
+  // ---------- Guide › Codex (help text for the world side) ----------
+  // Hand-written cards per Codex category. The guide also adds cards built from REGIONS, MECHANICS,
+  // RECRUITS, SLOT_UNLOCK and the world tables (AVWorld.ITEMS / PLACE_INFO). Pill tone: up | down | info | ''.
+  const GUIDE_CODEX = {
+    world: [
+      { icon: '🕹️', name: 'Moving', desc: 'Move freely in any direction.', pills: [['👆 thumbstick: left half of the screen'], ['⌨️ WASD / arrows · Shift runs'], ['🖱️ tap to walk'], ['🅰️ Space · Enter · A: interact', 'info'], ['☰ Esc: menu', 'info']] },
+      { icon: '🗺️', name: 'Map', desc: 'Tap the minimap to open it full screen.', pills: [['World · Region · Local'], ['🟡 next story fight', 'info'], ['🩷 region boss', 'down'], ['🔵 side quest', 'info'], ['👑 you']] },
+      { icon: '⚠️', name: 'Encounters', desc: 'Your party aura warns you before a fight.', pills: [['⚪ → 🟡 → 🔴 = closer'], ['🔴 wild: 4 s to reach safe ground', 'down'], ['🌾 tall grass: more fights', 'down']] },
+      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['2D'], ['3D'], ['1st person'], ['V to switch', 'info']] },
+      { icon: '🚧', name: 'Sealed passes', desc: 'Each hub pass opens when that region\'s boss falls.', pills: [['beat the boss → next region', 'up']] },
+      { icon: '🕳️', name: 'Caves', desc: 'Cave doors lead to large dark caverns.', pills: [['torch-lit'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
+    ],
+    towns: [
+      { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
+      { icon: '🧙', name: 'Secret merchants', tag: 'Hermit Wizard · Black Market', desc: 'Hidden in far corners and deep caves. They mostly take gems.', pills: [['XP tomes', 'up'], ['Arcane Ultimate scrolls', 'up'], ['SOULCHAIN · GAMBLE', 'info'], ['mercenaries', 'info'], ['🎰 slot machine'], ['💎 gems', 'down']] },
+    ],
+    quests: [
+      { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss and opens the next pass.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
+      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, visit both blue waypoints, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
+      { icon: '📜', name: 'Town jobs', tag: 'Willowmere: 20 quests', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
+      { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['📜 scroll', 'up']] },
+      { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
+    ],
+    items: [
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals and the Abyss Tower.', pills: [['🪙 gold: inns · shops · Arcana · Dojo'], ['💎 gems: secret Wizard & Black Market', 'info']] },
+      { icon: '⛏️', name: 'Pickaxe', tag: 'first rock gives one', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
+      { icon: '🎣', name: 'Fishing rod', tag: 'Outfitter', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
+      { icon: '🔨', name: 'Hammer', tag: 'Outfitter', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
+      { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['📜 move scrolls', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
+      { icon: '🦌', name: 'Hunting', desc: 'Chase down wild animals.', pills: [['🍖 Roast Meat', 'up']] },
+    ],
+    gear: [
+      { icon: '🎖️', name: 'Title', desc: 'A passive that ticks every turn, or a rule such as Elemental Buff, Pierce or Sharpshooter.', pills: [['every turn', 'info'], ['rules', 'info']] },
+      { icon: '🦾', name: 'Arm · defence', desc: 'Works from the start of every battle.', pills: [['🌐 Shield'], ['💠 Barrier'], ['🔄 Parry'], ['🩸 Siphon: heal on hit', 'up'], ['✴️ Ultimax: +AP, +ATK/DEF', 'up'], ['🔮 Mana: AP on Focus', 'up']] },
+      { icon: '🗡️', name: 'Arm · attack', desc: 'A Basic, Special or Ultimate arm boosts that slot, or can be taught as a new move.', pills: [['up to +22% AP', 'up'], ['teach as a move (Gear tab)', 'info']] },
+      { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks on ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: 2 charges, +50%', 'up']] },
+      { icon: '📦', name: 'Where gear comes from', desc: 'Everyone starts with Starter / Stock / Chick.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
+    ],
+    bosses: [
+      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
+      { icon: '👑', name: 'Crown Rifts', tag: 'after Abyss floor 10', desc: 'The universe bosses with their card, tactics and gear.', pills: [['tactics', 'down'], ['their gear + legendary gear', 'up']] },
+    ],
+    grow: [
+      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage at the Guild Hall', 'info']] },
+      { icon: '📜', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['scrolls', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
+      { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can start with it forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
+      { icon: '🩹', name: 'Earned affinities', desc: 'A critical hit from an element you have no affinity with may leave you weak to it. The Dojo can train it away.', pills: [['crit → maybe weak', 'down'], ['Dojo fixes it', 'up']] },
+      { icon: '🌱', name: 'Stat seeds', tag: 'General Store', desc: 'Power, Guard and Life Seeds raise one fighter\'s stats for good.', pills: [['+ATK', 'up'], ['+DEF', 'up'], ['+HP', 'up']] },
+    ],
   };
 
   // ---------- Regions & enemies ----------
@@ -589,9 +658,9 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK,
+    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
+    GUIDE_CODEX, MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };
   root.AVData = NAMES;
