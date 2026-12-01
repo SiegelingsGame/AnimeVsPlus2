@@ -225,6 +225,48 @@
   const PROFILE_KEY = 'animevs_profile_v1';
   const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
   function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  // ---- Boombox skins (D.MUSIC.skins). Owned skins are profile-wide: they carry over between adventures.
+  const SKINS = D.MUSIC.skins;
+  const skinOf = id => SKINS.find(k => k.id === id) || SKINS[0];
+  PROFILE.boombox = Object.assign({ skins: SKINS.filter(k => k.starter).map(k => k.id), skin: SKINS[0].id, songs: D.MUSIC.songs.filter(x => x.starter).map(x => x.file) }, PROFILE.boombox);
+  const ownsSkin = id => PROFILE.boombox.skins.includes(id);
+  // ---- Song collection: a song joins the boombox the first time it plays in the game (AU.onSong). Collecting
+  // songs unlocks the record skins (find: 'songs', collect = share of the catalog; Diamond = every song).
+  const ownsSong = file => PROFILE.boombox.songs.includes(file);
+  const songsOwned = () => D.MUSIC.songs.filter(x => ownsSong(x.file)).length;
+  const songsNeeded = k => Math.ceil(k.collect * D.MUSIC.songs.length);
+  function checkSongSkins(quiet) {
+    for (const k of SKINS.filter(x => x.find === 'songs' && !ownsSkin(x.id) && songsOwned() >= songsNeeded(x))) {
+      grantSkin(k.id);
+      if (!quiet) { AU.sfx('levelup'); toast(`🏆 <b>${esc(k.name)}</b> boombox skin unlocked! Pick it with 🎨.`); }
+    }
+  }
+  function collectSong(file) {
+    const x = D.MUSIC.songs.find(y => y.file === file);
+    if (!x || ownsSong(file)) return;
+    PROFILE.boombox.songs.push(file); saveProfile();
+    toast(`🎵 New song for your boombox: <b>${esc(x.title)}</b> (${songsOwned()}/${D.MUSIC.songs.length})`);
+    checkSongSkins(false);
+  }
+  if (AU.onSong) AU.onSong(collectSong);
+  /** Unlock a skin; returns a short line for dialogue/results, or null if it was already owned. */
+  function grantSkin(id) {
+    if (ownsSkin(id)) return null;
+    PROFILE.boombox.skins.push(id); saveProfile();
+    return `🎨 a <b>${esc(skinOf(id).name)}</b> boombox skin`;
+  }
+  /** Roll for the next unowned skin found from `source` ('chest' | 'fish' | 'crystal' | 'brick' | 'rift'). */
+  function findSkin(source) {
+    const k = SKINS.find(x => x.find === source && !ownsSkin(x.id));
+    return k && E.chance(k.chance) ? grantSkin(k.id) : null;
+  }
+  const discGradient = c => `conic-gradient(from 0deg, ${[...c, c[0], ...c, c[0]].join(', ')})`;
+  /** CSS custom properties that paint a boombox (or a swatch) in a skin's colours. */
+  const skinVars = k => ({ '--bb-top': k.top, '--bb-mid': k.mid, '--bb-bot': k.bot, '--bb-trim': k.trim, '--bb-handle': k.handle,
+    '--bb-lcd': k.lcd, '--bb-ink': k.ink, '--bb-grille': k.grille, '--bb-disc': discGradient(k.disc) });
+  const skinStyle = k => Object.entries(skinVars(k)).map(([n, v]) => `${n}:${v}`).join(';');
+  checkSongSkins(true);  // thresholds may have changed since the profile was saved
+  const skinSwatch = (k, size = 32) => `<span class="bb-swatch" data-pattern="${k.pattern || ''}" style="${skinStyle(k)};--sw:${size}px" aria-hidden="true"><i></i><i></i></span>`;
   /** Enhancers this class may pick at creation (two starters + mastered ones). */
   const allowedEnh = cls => E.classEnhancers(cls, PROFILE.enhMastery.unlocked);
   const masteredEnh = (cls, k) => !(D.CLASS_ENHANCERS[cls] || []).includes(k);
@@ -243,13 +285,11 @@
   window.AVEffectsMode = defaultSettings().effects || 'full';
 
   function newState(hero) {
-    const starts = { meadow: { map: 'world', x: 82, y: 137, dir: 'down' }, coast: { map: 'world', x: 412, y: 247, dir: 'down' }, highlands: { map: 'world', x: 192, y: 82, dir: 'down' }, volcanic: { map: 'world', x: 247, y: 27, dir: 'down' }, crypt: { map: 'world', x: 247, y: 467, dir: 'down' } };
-    const start = localStorage.getItem('animevs_start_biome') || 'classic';
     return {
       v: 7, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
-      items: { herb: 3, potion: 1 }, world: starts[start] || { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
+      items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
       ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
       gear: { titles: ['Starter'], arms: ['Stock'], pets: ['Chick'] }, abyss: 0, rifts: {},
     };
@@ -391,7 +431,6 @@
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
-    const startBiome = localStorage.getItem('animevs_start_biome') || 'classic';
     $app.innerHTML = `<main class="setup-shell fighter-start">
       <div class="fighter-start-inner">
         <header class="fighter-start-head"><button class="btn ghost" id="back">← Title</button><div><small>ANIME VS+ / NEW ADVENTURE</small><h1>Create your fighter</h1><p>Choose how your adventure begins.</p></div></header>
@@ -399,16 +438,230 @@
           <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a sprite, class, enhancer, attack element and universe trait.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art">${pxIcon('pk_Abra', 112)}</span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
+          <div class="fighter-boombox" id="bb-inline"></div>
         </div>
         <p class="fighter-start-note">After choosing a fighter, play the tutorial or enter the world.</p>
-        <label class="fighter-start-note" for="start-biome">Starting biome <select id="start-biome" class="name-input"><option value="classic" ${startBiome === 'classic' ? 'selected' : ''}>Willowmere (Classic)</option><option value="meadow" ${startBiome === 'meadow' ? 'selected' : ''}>Wildwood March (Meadow)</option><option value="coast" ${startBiome === 'coast' ? 'selected' : ''}>Azure Littoral (Coast)</option><option value="highlands" ${startBiome === 'highlands' ? 'selected' : ''}>Cinder Crown (Highlands)</option><option value="volcanic" ${startBiome === 'volcanic' ? 'selected' : ''}>Cinder Crown (Volcanic)</option><option value="crypt" ${startBiome === 'crypt' ? 'selected' : ''}>Gravewind Reach (Crypt)</option></select></label>
       </div>
     </main>`;
     on('#back', 'click', titleScreen);
     on('#create-path', 'click', lookChoiceScreen);
     on('#premade-path', 'click', () => createScreen('card'));
     on('#settings-path', 'click', () => settingsScreen(fighterStartScreen));
-    on('#start-biome', 'change', b => localStorage.setItem('animevs_start_biome', b.value));
+    mountBoombox(document.getElementById('bb-inline'));
+  }
+
+  // ---------------- Boombox (music player) ----------------
+  // Two disc decks (A and B), each loaded with a song. Free on the fighter-select screen; in the world it needs
+  // the Music Player tool (S.ws.tools.music). Two views: the boombox, and a song list for loading one deck.
+  // Playback goes through AU.jukebox(song, [song, otherDeck]) so the decks alternate when a song ends.
+  // Godot: a Boombox scene with two states (box / pick) and an AnimationPlayer for the eject/load transitions.
+  const songOf = file => D.MUSIC.songs.find(x => x.file === file) || null;
+  const DECK_KEY = 'animevs_boombox_v1';  // which songs are loaded on each deck (a per-player convenience)
+  const DECKS = (() => {
+    const def = { ...D.MUSIC.player.decks };
+    try { const s = JSON.parse(localStorage.getItem(DECK_KEY) || '{}'); for (const d of ['A', 'B']) if (songOf(s[d]) && ownsSong(s[d])) def[d] = s[d]; } catch (e) { /* storage blocked */ }
+    return def;
+  })();
+  let liveDeck = null;  // last deck started, to tell the decks apart when both hold the same song
+  const saveDecks = () => { try { localStorage.setItem(DECK_KEY, JSON.stringify({ A: DECKS.A, B: DECKS.B })); } catch (e) { /* ignore */ } };
+  const otherDeck = d => d === 'A' ? 'B' : 'A';
+  /** Which deck is playing ('A' | 'B'), or null when the boombox is stopped. */
+  function playingDeck() {
+    const f = AU.jukeboxSong && AU.jukeboxSong();
+    if (!f) return null;
+    if (DECKS[liveDeck] === f) return liveDeck;
+    return DECKS.A === f ? 'A' : DECKS.B === f ? 'B' : null;
+  }
+  function playDeck(d) { liveDeck = d; AU.jukebox(DECKS[d], [DECKS[d], DECKS[otherDeck(d)]]); }
+  const discHtml = (d, cls = '') => { const x = songOf(DECKS[d]); return `<span class="bb-disc ${cls}" aria-hidden="true"><span>${x ? x.code : d}</span></span>`; };
+  /** The boombox in a pop-up (world: Bag / ⚙ Options). */
+  function jukeboxModal(opts = {}) {
+    modal('<div class="bb-host"></div>', m => {
+      m.classList.add('jb-modal');
+      mountBoombox(m.querySelector('.bb-host'), { onClose: () => { closeModal(); if (opts.onClose) opts.onClose(); } });
+    });
+  }
+  /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
+  function mountBoombox(host, opts = {}) {
+    const songs = D.MUSIC.songs;
+    let timer = null, busy = false, picking = null, lcdFile = null;
+    const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
+    const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
+        <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
+        <div class="bb-deck-info"><b></b><small></small></div>
+        <button class="jb-key bb-play" data-play="${d}" type="button"></button>
+      </div>`;
+    host.innerHTML = `<div class="jukebox boombox" data-view="box">
+      <div class="bb-stage">
+        <section class="bb-view bb-main" aria-label="Boombox">
+          <div class="bb-handle" aria-hidden="true"></div>
+          <div class="bb-body">
+            <div class="bb-top"><span class="bb-brand"><small>ANIME VS+</small><b>BOOMBOX</b></span>
+              <div class="jb-display"><span class="jb-led"></span><span class="jb-time"></span><div class="jb-marquee" aria-live="polite"><span></span></div><canvas class="jb-wave" aria-hidden="true"></canvas></div>
+              <div class="bb-keys"><button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button><button class="jb-key bb-skin-key" id="jb-skin" type="button" aria-label="Boombox skins">🎨</button></div></div>
+            <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
+          </div>
+          <p class="jb-note">Tap a disc to load a different song.</p>
+        </section>
+        <section class="bb-view bb-pick" aria-label="Choose a song">
+          <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC · <span class="bb-song-count"></span></small><b class="bb-pick-title"></b></div></div>
+          <div class="jb-list" style="--rows:${Math.ceil(songs.length / 3)}"></div>
+        </section>
+        <section class="bb-view bb-skins" aria-label="Boombox skins">
+          <div class="bb-pick-head"><button class="jb-key bb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-skin-now"></span><div><small>SKINS · <span class="bb-skin-count"></span></small><b>Pick a look</b></div></div>
+          <div class="bb-skin-list" style="--rows:${Math.ceil(SKINS.length / 2)}"></div>
+        </section>
+      </div>
+      ${opts.onClose ? '<button class="btn jb-close" id="jb-close" type="button">Close</button>' : ''}
+    </div>`;
+    {
+      const m = host, box = m.querySelector('.boombox');
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      // ---- skins: paint the boombox, and the picker view (owned = tap to use, locked = where to find it)
+      const applySkin = () => { const k = skinOf(PROFILE.boombox.skin); for (const [n, v] of Object.entries(skinVars(k))) box.style.setProperty(n, v); box.dataset.pattern = k.pattern || ''; };
+      const renderSkins = () => {
+        const cur = PROFILE.boombox.skin;
+        box.querySelector('.bb-skin-now').innerHTML = skinSwatch(skinOf(cur), 40);
+        box.querySelector('.bb-skin-count').textContent = `${SKINS.filter(k => ownsSkin(k.id)).length} / ${SKINS.length} OWNED`;
+        box.querySelector('.bb-skin-list').innerHTML = SKINS.map(k => {
+          const own = ownsSkin(k.id), src = k.shop ? (k.shop.gold ? `${k.shop.gold}g · ` : `💎${k.shop.gems} · `) + D.MUSIC.skinSources[k.shop.at]
+            : k.find === 'songs' ? `${D.MUSIC.skinSources.songs.replace('{n}', songsNeeded(k))} · ${songsOwned()}/${songsNeeded(k)}` : D.MUSIC.skinSources[k.find] || '';
+          return `<button class="bb-skin${own ? '' : ' locked'}${k.id === cur ? ' on' : ''}" data-skin="${k.id}" type="button" ${own ? '' : 'aria-disabled="true"'} title="${esc(k.desc)}">${skinSwatch(k, 34)}
+            <span class="bb-skin-txt"><b>${own ? '' : '🔒 '}${esc(k.name)}</b><small>${k.id === cur ? '✓ Equipped' : own ? 'Tap to use' : esc(src)}</small></span></button>`;
+        }).join('');
+      };
+      const openSkins = async () => { if (busy) return; busy = true; renderSkins(); box.dataset.view = 'skins'; await wait(360); busy = false; };
+      const pickSkin = async id => {
+        if (busy) return;
+        if (!ownsSkin(id)) { AU.sfx('bump'); const b = box.querySelector(`[data-skin="${id}"]`); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        busy = true; PROFILE.boombox.skin = id; saveProfile(); AU.sfx('enhance');
+        applySkin(); box.dataset.view = 'box'; box.classList.remove('reskin'); void box.offsetWidth; box.classList.add('reskin');
+        await wait(560); busy = false;
+      };
+      applySkin();
+      // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
+      const refresh = () => {
+        const live = playingDeck(), cur = live && songOf(DECKS[live]);
+        box.classList.toggle('on', !!live);
+        for (const d of ['A', 'B']) {
+          const x = songOf(DECKS[d]), w = box.querySelector(`[data-deck-wrap="${d}"]`);
+          w.classList.toggle('live', live === d);
+          w.querySelector('.bb-disc span').textContent = x ? x.code : d;
+          w.querySelector('.bb-deck-info b').textContent = x ? x.title : 'Empty';
+          w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
+          const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
+        }
+        // the LCD names whatever song is really playing: a deck, or the area's own music
+        const np = AU.nowPlaying && AU.nowPlaying(), area = !live && np && songOf(np.file), song = cur || area;
+        box.querySelector('.jb-display').classList.toggle('on', !!song);
+        box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : area ? '♪ AREA' : '■ STOPPED';
+        const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
+        const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
+        lcdFile = np && np.file;
+        box.querySelector('#jb-stop').disabled = !live;
+      };
+      const openPick = async d => {
+        if (busy) return; busy = true; picking = d;
+        const w = box.querySelector(`[data-deck-wrap="${d}"]`);
+        w.classList.add('eject'); AU.sfx('door');
+        await wait(320);
+        box.querySelector('.bb-pick-disc').innerHTML = discHtml(d, 'spin');
+        box.querySelector('.bb-pick-title').textContent = `Deck ${d}`;
+        box.querySelector('.bb-song-count').textContent = `${songsOwned()} / ${songs.length} SONGS`;
+        // locked songs show where to hear them; they join the collection the first time they play
+        box.querySelector('.jb-list').innerHTML = songs.map((x, i) => ownsSong(x.file)
+          ? `<button class="jb-song" data-song="${i}" type="button" title="${esc(x.title)} · ${esc(x.where)}"><span class="jb-code">${x.code}</span><span class="jb-title"><b>${esc(x.title)}</b></span></button>`
+          : `<button class="jb-song locked" data-locked="${i}" type="button" aria-disabled="true" title="Hear it in: ${esc(x.where)}"><span class="jb-code">🔒</span><span class="jb-title"><b>???</b><small>${esc(x.where)}</small></span></button>`).join('');
+        box.querySelectorAll('[data-song]').forEach(b => b.classList.toggle('on', songs[+b.dataset.song].file === DECKS[d]));
+        box.dataset.view = 'pick'; w.classList.remove('eject');
+        await wait(360); busy = false;
+      };
+      const backToBox = async load => {
+        if (busy) return; busy = true;
+        const d = picking; picking = null;
+        if (load) { DECKS[d] = load; saveDecks(); playDeck(d); }
+        refresh();
+        box.dataset.view = 'box';
+        const w = box.querySelector(`[data-deck-wrap="${d}"]`);
+        if (w && load) { w.classList.add('loading'); AU.sfx('item'); }
+        await wait(560); if (w) w.classList.remove('loading'); busy = false;
+      };
+      on('[data-deck]', 'click', b => openPick(b.dataset.deck), m);
+      on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); refresh(); }, m);
+      on('#jb-stop', 'click', () => { AU.sfx('click'); AU.jukebox(null); refresh(); }, m);
+      on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
+      on('#jb-skin', 'click', () => { AU.sfx('click'); openSkins(); }, m);
+      on('.bb-skins [data-back]', 'click', () => { AU.sfx('blip'); box.dataset.view = 'box'; }, m);
+      box.querySelector('.bb-skin-list').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (b) pickSkin(b.dataset.skin); });
+      box.querySelector('.jb-list').addEventListener('click', e => {
+        const b = e.target.closest('[data-song], [data-locked]'); if (!b) return;
+        if (b.dataset.locked != null) { AU.sfx('bump'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        AU.sfx('coin'); backToBox(songs[+b.dataset.song].file);
+      });
+      on('#jb-close', 'click', () => { clearInterval(timer); opts.onClose(); }, m);
+      refresh();
+      // follow the decks when a song ends and the other one takes over; stop once the modal is gone
+      let shown = AU.jukeboxSong();
+      timer = setInterval(() => {
+        if (!box.isConnected) { clearInterval(timer); return; }
+        const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
+        else if ((AU.nowPlaying?.()?.file || null) !== (lcdFile || null)) refresh();  // area song changed or faded in
+      }, 700);
+      boomboxVisuals(box);
+    }
+  }
+  // Pre-simulated visuals (js/music_waves.js, built by tools/build_waveforms.py): band levels per song, sampled at
+  // the real playback position so the speakers, LCD waveform and deck glow move with the actual music.
+  // Godot: sample the same tracks from AudioStreamPlayer.get_playback_position() in _process.
+  const WAVE_VAL = (() => { const W = window.AVMusicWaves, m = {}; if (W) [...W.alphabet].forEach((c, i) => { m[c] = i / 63; }); return m; })();
+  function waveAt(track, frame) {
+    const i = Math.floor(frame), t = frame - i;
+    const a = WAVE_VAL[track[i]] || 0, b = WAVE_VAL[track[i + 1]] || 0;
+    return a + (b - a) * t;
+  }
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function boomboxVisuals(box) {
+    const W = window.AVMusicWaves, cv = box.querySelector('.jb-wave'), g = cv.getContext('2d'), timeEl = box.querySelector('.jb-time');
+    const lv = { kick: 0, bass: 0, mid: 0, treb: 0 };
+    let lastClock = '';
+    const frame = () => {
+      if (!box.isConnected) return;
+      requestAnimationFrame(frame);
+      const np = AU.nowPlaying && AU.nowPlaying(), data = np && np.playing && W && W.songs[np.file];
+      const f = data ? np.time * W.rate : 0;
+      const tgt = data ? { kick: waveAt(data.k, f), bass: waveAt(data.b, f), mid: waveAt(data.m, f), treb: waveAt(data.h, f) } : { kick: 0, bass: 0, mid: 0, treb: 0 };
+      // fast attack, slower release, like a real meter
+      for (const k in lv) lv[k] = tgt[k] > lv[k] ? lv[k] + (tgt[k] - lv[k]) * 0.6 : lv[k] * 0.86 + tgt[k] * 0.14;
+      box.style.setProperty('--kick', lv.kick.toFixed(3));
+      box.style.setProperty('--bass', lv.bass.toFixed(3));
+      box.style.setProperty('--treb', lv.treb.toFixed(3));
+      const c = np ? `${clock(np.time)} / ${np.duration ? clock(np.duration) : '--:--'}` : '';
+      if (c !== lastClock) { timeEl.textContent = c; lastClock = c; }
+      // LCD waveform: ~6 s window scrolling past a playhead; played part bright, upcoming dim
+      const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+      if (!w || !h) return;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      g.clearRect(0, 0, w, h);
+      const span = W ? W.rate * 6 : 90, head = Math.round(w * 0.35), step = Math.max(2, Math.round(3 * dpr)), mid = h / 2;
+      const ink = box.style.getPropertyValue('--bb-ink').trim() || '#4bffb0';  // the skin's LCD colour (6-digit hex)
+      g.fillStyle = ink + '33'; g.fillRect(0, mid - 0.5 * dpr, w, dpr);
+      if (!np || !W || !W.songs[np.file]) return;
+      const S = W.songs[np.file];
+      for (let x = 0; x < w; x += step) {
+        const fr = f + (x - head) / w * span;
+        if (fr < 0 || fr >= S.n) continue;
+        const amp = Math.max(0.04, waveAt(S.m, fr) * 0.55 + waveAt(S.b, fr) * 0.45) * (mid - dpr);
+        g.fillStyle = x <= head ? ink : ink + '55';
+        g.fillRect(x, mid - amp, step - dpr, amp * 2);
+      }
+      g.fillStyle = '#ffcf4a'; g.fillRect(head, 0, dpr * 1.5, h);
+    };
+    requestAnimationFrame(frame);
+  }
+  /** The Music Player tool: opens the boombox in the world, or explains where to buy one. */
+  function musicPlayer() {
+    if (S.ws.tools.music) return jukeboxModal();
+    toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);
   }
 
   function settingsScreen(back = fighterStartScreen) {
@@ -1550,6 +1803,7 @@
       body = `<div class="panel"><div class="movelist">
         ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
         <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
+        <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
     } else {
@@ -1557,6 +1811,7 @@
     }
     t.innerHTML = `${sub.html}${body}`;
     on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
+    on('#bag-music', 'click', () => jukeboxModal({ onClose: () => { if (t.isConnected) bagTab(t); } }), t);
   }
 
   // ------------------------------------------------------------------
@@ -1782,6 +2037,7 @@
   }
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
+    if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
@@ -1822,6 +2078,8 @@
       onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
       onBag: () => { S.inDojo = false; hub('bag'); },
       onSettings: () => settingsScreen(() => enterWorld(true)),
+      hasMusic: () => !!S.ws.tools.music,
+      onMusic: () => musicPlayer(),
       onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
@@ -1928,6 +2186,7 @@
         if (Math.random() < 0.4) lines.push(`Inside a padded pouch: ${grantItem(E.pick(['potion', 'orb', 'elixir', 'herb']))}.`);
         if (Math.random() < 0.3) lines.push(`A hidden compartment holds ${grantScroll(lvl)}.`);
         if (Math.random() < 0.3) lines.push(`Glittering gems! ${grantGems(R2(10, 30))}.`);
+        const skin = findSkin('chest'); if (skin) lines.push(`Wrapped in oilcloth at the bottom: ${skin}!`);
         return done('Treasure', lines);
       }
       case 'body': return done('', [`💀 You search a fallen adventurer. ${grantGold(R2(20, 80))}${Math.random() < 0.3 ? ` and ${grantItem('herb')}` : ''}.`]);
@@ -1947,15 +2206,18 @@
         if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. If only you had a pickaxe...']);
         const lines = [`⛏️ You chip away a shining crystal! ${grantGems(R2(20, 60))}.`];
         if (Math.random() < 0.08) lines.push(`Inside the geode: ${grantItem('orb')}!`);
+        const skin = findSkin('crystal'); if (skin) lines.push(`The crystal splits clean, revealing ${skin}!`);
         exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#c9f4ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
       }
       case 'brick': {
         if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... A hammer could break it.']);
-        return done('Secret Stash', ['🔨 The wall crumbles, revealing a hidden stash!', `${grantGold(R2(150, 300))}, ${grantGems(R2(30, 60))} and ${grantScroll(lvl + 2, 'ultimate')}.`]);
+        const skin = findSkin('brick');
+        return done('Secret Stash', ['🔨 The wall crumbles, revealing a hidden stash!', `${grantGold(R2(150, 300))}, ${grantGems(R2(30, 60))} and ${grantScroll(lvl + 2, 'ultimate')}.`, ...(skin ? [`Spray cans and a tagged-up case: ${skin}!`] : [])]);
       }
       case 'tree': case 'fruit': case 'cactus': {
         if (S.ws.searched[o.uid]) return exp.say('', [o.act === 'cactus' ? 'This cactus has already been picked over.' : 'You already searched this tree.']);
         S.ws.searched[o.uid] = true; save();
+        if (o.act === 'tree') { const skin = findSkin('tree'); if (skin) return done('Hollow Tree', [`🌳 The trunk is hollow! Tucked inside: ${skin}!`], false); }
         const r = Math.random();
         if (o.act === 'fruit' && r < 0.45) { healParty(0.15); return done('', [`🍎 You shake down some fruit and share it out. (+15% HP)${Math.random() < 0.3 ? ` Something else fell too: ${grantGold(R2(10, 50))}.` : ''}`], false); }
         if (o.act === 'cactus' && r < 0.3) { healParty(0.1); return done('', ['🌵 You carefully tap the cactus for water. (+10% HP)'], false); }
@@ -1978,7 +2240,7 @@
         const name = o.key.replace(/^w_|^npc_/, '');
         const r = Math.random();
         if (r < 0.33) { exp.removeObj(o); return exp.say('', [`The ${name} darts away into the wild...`]); }
-        if (r < 0.75) { exp.removeObj(o); return done('Hunting', [`You successfully hunt the ${name}. ${grantItem(name === 'deer' ? 'meat' : Math.random() < 0.5 ? 'meat' : 'herb', name === 'deer' ? 2 : 1)} added to your bag.`], false); }
+        if (r < 0.75) { exp.removeObj(o); const skin = findSkin('hunt'); return done('Hunting', [`You successfully hunt the ${name}. ${grantItem(name === 'deer' ? 'meat' : Math.random() < 0.5 ? 'meat' : 'herb', name === 'deer' ? 2 : 1)} added to your bag.`, ...(skin ? [`Snagged in the brush nearby: ${skin}!`] : [])], false); }
         exp.removeObj(o); return done('', [`The ${name} sniffs at you curiously... and leaves a gift! ${Math.random() < 0.5 ? grantGold(R2(10, 50)) : grantItem('herb')}.`], false);
       }
     }
@@ -1994,7 +2256,7 @@
       if (r < 0.3) line = 'Nothing is biting.';
       else if (r < 0.7) line = `A catch! ${grantItem('fish')} added to your bag.`;
       else if (r < 0.9) line = `You reel in a waterlogged pouch: ${grantGold(Math.round(E.randInt(20, 80) * mult))}!`;
-      else line = `Something heavy! A sunken chest with ${grantGems(Math.round(E.randInt(10, 40) * mult))} and ${grantScroll(partyAvgLevel())}!`;
+      else { const skin = findSkin('fish'); line = `Something heavy! A sunken chest with ${grantGems(Math.round(E.randInt(10, 40) * mult))} and ${grantScroll(partyAvgLevel())}${skin ? `, plus ${skin}` : ''}!`; }
       save(); exp.updateHud(); exp.pause(false); exp.say('Fishing', [line]);
     });
   }
@@ -2136,6 +2398,7 @@
         { id: 'seed_hp', name: 'Life Seed', icon: 'i_seed_hp', desc: 'Permanently +150 max HP for one fighter.', gold: Math.round(220 * mult), pick: c => { c.bonus = c.bonus || {}; c.bonus.hp = (c.bonus.hp || 0) + 150; } },
         { id: 'herb', name: ITEMS.herb.name, icon: ITEMS.herb.icon, desc: ITEMS.herb.desc, gold: ITEMS.herb.price, buy: () => grantItem('herb') },
         { id: 'tent', name: ITEMS.tent.name, icon: ITEMS.tent.icon, desc: ITEMS.tent.desc, gold: ITEMS.tent.price, buy: () => grantItem('tent') },
+        { id: 'music', name: D.MUSIC.player.name, emoji: D.MUSIC.player.emoji, desc: D.MUSIC.player.desc, gold: D.MUSIC.player.price, owned: !!S.ws.tools.music, buy: () => { S.ws.tools.music = true; return `${D.MUSIC.player.name}. Open it from the Bag or ⚙ Options.`; } },
       ];
     } else if (type === 'outfitter') {
       goods = [
@@ -2176,9 +2439,13 @@
         } },
       ];
     }
+    // boombox skins this merchant sells (D.MUSIC.skins[].shop.at)
+    for (const k of SKINS.filter(x => x.shop && x.shop.at === type)) {
+      goods.push({ id: `skin_${k.id}`, name: `${k.name} boombox skin`, iconHtml: skinSwatch(k), desc: k.desc, gold: k.shop.gold, gems: k.shop.gems, owned: ownsSkin(k.id), buy: () => { grantSkin(k.id); return `${k.name} boombox skin. Pick it with 🎨 on the boombox.`; } });
+    }
     const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet}</div></div>
       ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold)">${msg}</div>` : ''}
-      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${pxIcon(g2.icon, 32)} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
+      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {
@@ -2191,7 +2458,7 @@
           });
           return;
         }
-        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer')) g2.owned = true;
+        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer' || g2.id === 'music' || g2.id.startsWith('skin_'))) g2.owned = true;
         save(); render(`${g2.repeat ? '' : 'Purchased: '}${got}`);
       }, m);
     });
@@ -3306,12 +3573,14 @@
 
     // Gear drops, Abyss and Crown Rift rewards
     const gearGot = [];
+    let skinGot = null;
     if (win) {
       for (const e of enc.enemies) if (e.card && e.universe && Math.random() < (e.isBoss ? 0.5 : 0.08)) { const g = universeGear(e.universe); if (g) gearGot.push(g); }
       if (spec.type === 'abyss') {
         const fl = VS.abyss[spec.f];
         if (spec.f >= S.abyss) {
           S.abyss = spec.f + 1;
+          if (S.abyss >= 10 && findSkin('abyss')) skinGot = SKINS.find(k => k.find === 'abyss');
           for (const [k, n] of [['titles', fl.title], ['arms', fl.arm], ['pets', fl.pet]]) { const g = grantGear(k, n); if (g) gearGot.push(g); }
           S.ws.gems += 5 + spec.f; S.gold += 40 + spec.f * 15;
         }
@@ -3321,6 +3590,7 @@
         const first = !S.rifts[b.n]; S.rifts[b.n] = true;
         for (const [k, n] of [['titles', b.title], ['arms', b.arm], ['pets', b.pet]].concat(first ? [['titles', u.utitle], ['arms', u.uarm], ['pets', u.upet]] : [])) { const g = grantGear(k, n); if (g) gearGot.push(g); }
         S.ws.gems += first ? 150 : 40; S.gold += first ? 1500 : 300;
+        if (findSkin('rift')) skinGot = SKINS.find(k => k.find === 'rift');
       }
     }
 
@@ -3358,6 +3628,7 @@
       ...(gemsChange ? [`<div class="result-spoil"><span>💎 GEMS</span><b>+${fmt(gemsChange)}</b></div>`] : []),
       ...itemDrops.map(item => `<div class="result-spoil"><span>✦ ITEM</span><b>${esc(ITEMS[item.id].name)} ×${item.count}</b></div>`),
       ...scrollsFound.map(m => `<div class="result-spoil"><span>📜 MOVE SCROLL</span><b>${esc(m.name)}</b></div>`),
+      ...(skinGot ? [`<div class="result-spoil"><span>🎨 SKIN</span><b>${esc(skinGot.name)} boombox</b></div>`] : []),
       ...gearGot.map(g => `<div class="result-spoil"><span>🎁 ${g.kind.toUpperCase()}</span><b>${esc(g.rec.n)}</b>${!g.isNew ? '<small>Duplicate</small>' : ''}</div>`),
     ].join('');
     const notes = [];

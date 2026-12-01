@@ -223,9 +223,11 @@
   function fileEl() {
     if (songEl) return songEl;
     songEl = new Audio(); songEl.preload = 'auto';
-    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; songEl.src = f.files[f.i]; tryPlay(f); } });
+    songEl.addEventListener('ended', () => { const f = A.file; if (f) { f.i = (f.i + 1) % f.files.length; songEl.src = f.files[f.i]; tryPlay(f); songStarted(f.files[f.i]); } });
     return songEl;
   }
+  /** Tell the game a song file started (it collects songs for the boombox). Godot: a `song_started(file)` signal. */
+  function songStarted(file) { if (A.onSong) try { A.onSong(file); } catch (e) { /* listener errors never stop the music */ } }
   function tryPlay(f) { f.el.play().then(() => { f.blocked = false; }, () => { if (A.file === f) f.blocked = true; }); }
   /** Runs on every gesture: unlock the element once, and resume a song the browser blocked. */
   function primeFile() {
@@ -261,10 +263,10 @@
     else done();
   }
   function stopFile() { fadeCurrent(() => {}); }
-  function startFile(id, files) {
-    const el = fileEl(), f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length), blocked: false };
+  function startFile(id, files, start) {
+    const el = fileEl(), f = A.file = { id, el, files, i: start ?? Math.floor(Math.random() * files.length), blocked: false };
     el.volume = 0; el.src = files[f.i];
-    tryPlay(f);
+    tryPlay(f); songStarted(files[f.i]);
     const t0 = performance.now();
     A.fadeIn = setInterval(() => {
       if (A.file !== f) return clearInterval(A.fadeIn);
@@ -285,6 +287,7 @@
   /** Play the slot's song, or its synth track when the slot has no files. Always fades out first. */
   function startTrack(id) {
     if (!musicOn()) return;
+    if (A.pick) return startPick();
     const slot = slotOf(id), files = slot && slot.files && slot.files.length ? slot.files : null;
     const synthId = (slot && slot.synth) || id;
     if (files ? (A.file && A.file.id === id) : (!A.file && A.cur && A.cur.id === synthId)) return;
@@ -294,6 +297,40 @@
       if (files) startFile(id, files); else startSynth(synthId);
     });
   }
+  // ---- jukebox (the boombox): a song the player picked overrides every slot until they hand control back.
+  // It plays the picked song, then carries on through `list` (the boombox passes its two decks, so they
+  // alternate; default is the whole catalog in AVData.MUSIC.songs).
+  // Godot: one AudioStreamPlayer whose stream the boombox scene sets; slot requests are ignored while it plays.
+  const catalog = () => ((root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.songs) || []).map(x => x.file);
+  const PICK = 'jukebox';
+  function startPick() {
+    const list = A.pickList && A.pickList.length ? A.pickList : catalog().length ? catalog() : [A.pick];
+    const at = Math.max(0, list.indexOf(A.pick));
+    // already playing this song: keep it going and just swap what comes next
+    if (A.file && A.file.id === PICK && A.file.files[A.file.i] === A.pick) { A.file.files = list; A.file.i = at; return; }
+    const token = A.token = (A.token || 0) + 1;
+    fadeCurrent(() => { if (A.token === token && musicOn() && A.pick) startFile(PICK, list, at); });
+  }
+  /** Play a song file (then the rest of `list`); null hands music back to the area/screen track. */
+  function jukebox(file, list) {
+    A.pick = file || null; A.pickList = file && list ? list.slice() : null;
+    if (A.pick && !musicOn()) { A.prefs.mode = 'all'; savePrefs(); }
+    unlock(); applyPrefs();
+    if (A.pick) startPick();
+    else if (A.want) startTrack(A.want);
+    else stopTrack();
+  }
+  /** Whatever song file is actually playing (boombox or area music): {file, time, duration, playing}, or null
+   *  (synth fallback, silence, mid-fade). The boombox syncs its pre-simulated waveforms to `time`.
+   *  Godot: AudioStreamPlayer.stream + get_playback_position(). */
+  function nowPlaying() {
+    const f = A.file;
+    if (!f || !f.el || !musicOn()) return null;
+    return { file: f.files[f.i], time: f.el.currentTime || 0, duration: f.el.duration || 0, playing: !f.el.paused && !f.blocked };
+  }
+  /** The song file the boombox is playing right now, or null when area music is on. */
+  function jukeboxSong() { return A.pick ? (A.file && A.file.id === PICK ? A.file.files[A.file.i] : A.pick) : null; }
+
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
   function music(id) { A.resume = null; A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
   /** Pause-menu music: on switches to the 'pause' slot, off returns to the track that was playing. */
@@ -377,5 +414,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, onSong: fn => { A.onSong = fn; }, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);

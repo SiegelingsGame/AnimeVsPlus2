@@ -181,6 +181,7 @@
           <div class="xsettings" role="menu" hidden>
             <div class="xs-title">Options</div>
             <button class="xs-row xsound" type="button" role="menuitem"></button>
+            <button class="xs-row xs-music" type="button" role="menuitem" hidden><i>📻</i><span>Music Player<small>Pick any song in the game</small></span></button>
             <button class="xs-row xs-view" type="button" role="menuitem"></button>
             <button class="xs-row xs-gfx" type="button" role="menuitem"></button>
             <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes, graphics</small></span></button>
@@ -277,6 +278,7 @@
       this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
       pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
       pop.querySelector('.xs-gfx').addEventListener('click', () => this.cycleGraphics());
+      pop.querySelector('.xs-music').addEventListener('click', () => { this.toggleOptions(false); this.o.onMusic?.(); });
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xladder').addEventListener('click', () => {
@@ -288,6 +290,7 @@
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
       this.refreshOptions = () => {
         showSnd();
+        this.$('.xs-music').hidden = !this.o.hasMusic?.();
         const v = this.$('.xs-view'), can = !this.$('.xview').hidden;
         v.hidden = !can;
         const names = { '2d': '2D map', centered: '3D', first: '1st Person' };

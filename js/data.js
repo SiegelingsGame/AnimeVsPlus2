@@ -655,6 +655,101 @@
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },
+    // Boombox catalog: every song in the game, in play order. `code` is the track number shown on the boombox.
+    // Songs are collected the first time they play in the game (`starter` ones are owned from the start); `where`
+    // is the hint shown on a locked song. The collection unlocks the record skins (find: 'songs').
+    // The boombox is free on the fighter-select screen; in the world it needs the Music Player tool.
+    songs: [
+      { code: 'A1', title: 'I Rise Again', file: 'assets/music/i_rise_again.mp3', where: 'Title', starter: true },
+      { code: 'A2', title: 'Character Builder', file: 'assets/music/character_builder.mp3', where: 'Fighter select', starter: true },
+      { code: 'A3', title: 'Determined Groove', file: 'assets/music/determined_groove.mp3', where: 'Forest' },
+      { code: 'A4', title: 'Legend of the Shining', file: 'assets/music/legend_of_the_shining.mp3', where: 'Forest' },
+      { code: 'A5', title: 'Perfect Focus', file: 'assets/music/perfect_focus.mp3', where: 'Desert' },
+      { code: 'A6', title: 'Warped Alehouse Reverie', file: 'assets/music/warped_alehouse_reverie.mp3', where: 'Town' },
+      { code: 'B1', title: 'Never Back Down', file: 'assets/music/never_back_down.mp3', where: 'Ice fields' },
+      { code: 'B2', title: 'Neon Lights', file: 'assets/music/neon_lights.mp3', where: 'City' },
+      { code: 'B3', title: 'Break the Limit', file: 'assets/music/break_the_limit.mp3', where: 'Boss' },
+      { code: 'B4', title: 'The Last Stand', file: 'assets/music/the_last_stand.mp3', where: 'Graveyard' },
+      { code: 'B5', title: 'Iron Resolve', file: 'assets/music/iron_resolve.mp3', where: 'Battle' },
+      { code: 'B6', title: 'Critical Rhythm', file: 'assets/music/critical_rhythm.mp3', where: 'Battle' },
+      { code: 'C1', title: "Victory's Crooked Toast", file: 'assets/music/victorys_crooked_toast.mp3', where: 'Battle' },
+      { code: 'C2', title: 'Shadows in the Vents', file: 'assets/music/shadows_in_the_vents.mp3', where: 'Cave' },
+      { code: 'C3', title: 'Unfamiliar Mechanism', file: 'assets/music/unfamiliar_mechanism.mp3', where: 'Crypt' },
+      { code: 'C4', title: 'Lava River Loop', file: 'assets/music/lava_river_loop.mp3', where: 'Volcano' },
+      { code: 'C5', title: 'Zero Gravity', file: 'assets/music/zero_gravity.mp3', where: 'Home & menus', starter: true },
+    ],
+    // The Music Player tool: bought from General Stores (🏪), kept in the Bag, opens the boombox anywhere.
+    player: { id: 'music', name: 'Music Player', emoji: '📻', price: 250, desc: 'A portable boombox with two disc decks. Load any song on either side from your Bag or the ⚙ Options menu.',
+      decks: { A: 'assets/music/character_builder.mp3', B: 'assets/music/i_rise_again.mp3' } },  // songs on a fresh boombox
+    // Where each skin comes from, as shown on a locked skin in the boombox.
+    skinSources: { general: '🏪 General Store', black: '🕴️ Black Market', wizard: '🧙 Wizard',
+      outfitter: '🏯 Outfitter', songs: 'Collect {n} songs', abyss: 'Find: Abyss Tower floor 10', hunt: 'Find: hunting', tree: 'Find: searching trees',
+      chest: 'Find: treasure chests', fish: 'Find: fishing (sunken chest)', crystal: 'Find: mining crystals', brick: 'Find: cracked brick wall', rift: 'Find: Crown Rift boss' },
+    // Boombox skins. Owned skins live in the cross-save profile, so they carry over between adventures.
+    //   shop:  { at: 'general' | 'black' | 'wizard', gold | gems }  -> bought from that merchant
+    //   shop:  { at: 'general' | 'outfitter' | 'black' | 'wizard', gold | gems }
+    //   find:  'chest' | 'fish' | 'crystal' | 'brick' | 'rift' | 'abyss' | 'hunt' | 'tree', chance (1 = always)
+    //          'songs', collect: share of the song catalog to own (1 = every song)
+    // Colours: body gradient (top/mid/bot), trim glow, handle, LCD background + ink, disc rainbow, speaker grille.
+    // pattern (optional): 'rainbow' | 'camo' | 'chrome' | 'wood' | 'metal' | 'diamond' paints the body with that surface.
+    // Godot: each skin is a Theme/StyleBox resource built from the same colours.
+    skins: [
+      { id: 'midnight', name: 'Midnight', desc: 'The stock boombox. Neon pink trim on midnight steel.', starter: true,
+        top: '#4a5072', mid: '#2a2e48', bot: '#1c1f33', trim: '#ff4fa7', handle: '#c9ccd8', lcd: '#0e1a14', ink: '#4bffb0', grille: '#2a2e48',
+        disc: ['#e8ecff', '#ff9ed0', '#ffe58a', '#9dffd8', '#9ee8ff', '#c9b0ff'] },
+      { id: 'sunset', name: 'Sunset Arcade', desc: 'Orange-to-violet fade, like a beach-town arcade at dusk.', shop: { at: 'general', gold: 300 },
+        top: '#ff9a5a', mid: '#c2457a', bot: '#4a1f5e', trim: '#ffcf4a', handle: '#ffe2b8', lcd: '#1d0b1f', ink: '#ffb35a', grille: '#5a2346',
+        disc: ['#fff1c9', '#ffb35a', '#ff6f91', '#c77dff', '#ffd6a5', '#ff9e7a'] },
+      { id: 'mint', name: 'Mint Cassette', desc: 'Pastel mint plastic with a cream handle. Very 1986.', shop: { at: 'general', gold: 300 },
+        top: '#b8f2dc', mid: '#6fcfae', bot: '#2f7d6b', trim: '#fff6d6', handle: '#fff6d6', lcd: '#0d2420', ink: '#9dffe0', grille: '#3f8f7c',
+        disc: ['#ffffff', '#c6fff0', '#fff3b0', '#ffd1e8', '#bde0ff', '#d7c6ff'] },
+      { id: 'chrome', name: 'Gold Chrome', desc: 'Polished gold plating. The Black Market swears it is real.', shop: { at: 'black', gems: 150 },
+        top: '#fff1b0', mid: '#d4a52c', bot: '#6e4b0c', trim: '#ffe066', handle: '#fff6d0', lcd: '#1a1204', ink: '#ffd24a', grille: '#7a5612',
+        disc: ['#fff8dc', '#ffe066', '#ffc94a', '#fff1b0', '#e6b84a', '#fffbe8'] },
+      { id: 'arcane', name: 'Arcane Tome', desc: 'Bound in starry violet leather. Hums with old magic.', shop: { at: 'wizard', gems: 120 },
+        top: '#6b4bd6', mid: '#3a2585', bot: '#160d3a', trim: '#b99cff', handle: '#d9cbff', lcd: '#0b0620', ink: '#c9b0ff', grille: '#2a1a66',
+        disc: ['#efe6ff', '#b99cff', '#7fd8ff', '#ffb3f0', '#9a7bff', '#ffffff'] },
+      { id: 'brass', name: 'Pirate Brass', desc: 'Salt-crusted brass and walnut. Found in treasure chests.', find: 'chest', chance: 0.15,
+        top: '#9b6b3a', mid: '#6a4423', bot: '#3a2312', trim: '#e0a94a', handle: '#e0a94a', lcd: '#1b1206', ink: '#f2c46a', grille: '#4a2f18',
+        disc: ['#ffe9b8', '#e0a94a', '#c98a4a', '#fff1d0', '#b9783a', '#f2c46a'] },
+      { id: 'pearl', name: 'Sunken Pearl', desc: 'Pearly shell and sea-glass. Reeled up from a sunken chest.', find: 'fish', chance: 0.35,
+        top: '#e6f6ff', mid: '#8fd3e8', bot: '#2b6f8a', trim: '#7ff0ff', handle: '#ffffff', lcd: '#04202a', ink: '#8ff6ff', grille: '#3a86a0',
+        disc: ['#ffffff', '#d6f6ff', '#ffd6f0', '#e6ffe0', '#c9e6ff', '#fff6d6'] },
+      { id: 'geode', name: 'Crystal Geode', desc: 'Cut from the heart of a crystal. Mined, not made.', find: 'crystal', chance: 0.08,
+        top: '#d9f6ff', mid: '#6fb8ff', bot: '#24307a', trim: '#9ff0ff', handle: '#e6fbff', lcd: '#050d24', ink: '#9fe8ff', grille: '#2f4a9a',
+        disc: ['#ffffff', '#9ff0ff', '#c6b0ff', '#6fb8ff', '#e6fbff', '#b0ffe6'] },
+      { id: 'graffiti', name: 'Street Graffiti', desc: 'Spray-painted tags on black. Waits behind a cracked brick wall.', find: 'brick', chance: 1,
+        top: '#2b2b2b', mid: '#1a1a1a', bot: '#0b0b0b', trim: '#39ff14', handle: '#ff3df0', lcd: '#050505', ink: '#39ff14', grille: '#262626',
+        disc: ['#39ff14', '#ff3df0', '#ffe600', '#00e5ff', '#ff6a00', '#ffffff'] },
+      { id: 'prism', name: 'Rift Prism', desc: 'Refracts light from other universes. Claimed from a Crown Rift boss.', find: 'rift', chance: 1,
+        top: '#ffffff', mid: '#b8a6ff', bot: '#3b1f6e', trim: '#ff7af5', handle: '#ffffff', lcd: '#12061f', ink: '#ff9ef9', grille: '#4b2a80',
+        disc: ['#ff7af5', '#7af5ff', '#fff27a', '#7aff9e', '#a87aff', '#ffffff'] },
+      { id: 'rainbow', name: 'Rainbow Riot', desc: 'Every colour at once, always moving. Earned on floor 10 of the Abyss Tower.', find: 'abyss', chance: 1, pattern: 'rainbow',
+        top: '#ff4f6d', mid: '#7a4fff', bot: '#2a1a5e', trim: '#ffffff', handle: '#ffffff', lcd: '#0d0820', ink: '#ff9ef0', grille: '#3a2a70',
+        disc: ['#ff4f4f', '#ffb84f', '#fff14f', '#4fff7a', '#4fd2ff', '#b44fff'] },
+      { id: 'camo', name: 'Jungle Camo', desc: 'Olive, moss and bark blotches. Turned up while hunting in the wild.', find: 'hunt', chance: 0.12, pattern: 'camo',
+        top: '#7c8a4a', mid: '#4f5c2e', bot: '#2c3319', trim: '#c8d48a', handle: '#a9b07a', lcd: '#0e130a', ink: '#c8f06a', grille: '#3a4422',
+        disc: ['#e6edc8', '#c8d48a', '#a3b06a', '#e8dcb0', '#bfc98f', '#f2f5e0'] },
+      { id: 'silver', name: 'Silver Chrome', desc: 'Mirror-polished, brushed steel. The Outfitter\'s pride.', shop: { at: 'outfitter', gold: 400 }, pattern: 'chrome',
+        top: '#ffffff', mid: '#a7aeb9', bot: '#4d535d', trim: '#e8f4ff', handle: '#f4f6fa', lcd: '#081018', ink: '#8fe3ff', grille: '#5b626d',
+        disc: ['#ffffff', '#dfe6ef', '#b9c4d2', '#f2f6fb', '#c9d2de', '#e8eef6'] },
+      { id: 'wood', name: 'Woodgrain', desc: 'Warm walnut veneer, like a 70s hi-fi. Tucked inside a hollow tree.', find: 'tree', chance: 0.06, pattern: 'wood',
+        top: '#b07a45', mid: '#8a5a30', bot: '#5a361a', trim: '#f2c48a', handle: '#e8d2b0', lcd: '#140c05', ink: '#ffb35a', grille: '#4a2c14',
+        disc: ['#fff1dc', '#f2c48a', '#d99a5a', '#ffe0b0', '#c98a50', '#fff8ec'] },
+      // Record awards: unlocked by collecting songs. Diamond needs every song in the game.
+      { id: 'bronze', name: 'Bronze Record', desc: 'Awarded for a growing song collection.', find: 'songs', collect: 0.35, pattern: 'metal',
+        top: '#f0b27a', mid: '#a8643a', bot: '#4e2a14', trim: '#ffcf9a', handle: '#f0c29a', lcd: '#140a04', ink: '#ffb37a', grille: '#5a3218',
+        disc: ['#ffe2c4', '#e0a070', '#b8703f', '#ffd0a6', '#c98552', '#fff0e0'] },
+      { id: 'silverrec', name: 'Silver Record', desc: 'Awarded for collecting over half the songs.', find: 'songs', collect: 0.55, pattern: 'metal',
+        top: '#ffffff', mid: '#9aa3b0', bot: '#3f4650', trim: '#ffffff', handle: '#e8edf3', lcd: '#070c12', ink: '#cfe6ff', grille: '#4f5762',
+        disc: ['#ffffff', '#e3e8ef', '#b8c1cc', '#f5f8fb', '#c9d1db', '#eef2f7'] },
+      { id: 'goldrec', name: 'Gold Record', desc: 'Awarded for a near-complete song collection.', find: 'songs', collect: 0.8, pattern: 'metal',
+        top: '#fff3b8', mid: '#d6a21e', bot: '#6a4706', trim: '#fff0a0', handle: '#ffe680', lcd: '#140e02', ink: '#ffdd55', grille: '#7a5408',
+        disc: ['#fffbe6', '#ffe680', '#f2c02e', '#fff3b8', '#d9a21e', '#fff8d6'] },
+      { id: 'diamond', name: 'Diamond Record', desc: 'Every song in the game, collected. The rarest boombox there is.', find: 'songs', collect: 1, pattern: 'diamond',
+        top: '#ffffff', mid: '#bfe9ff', bot: '#4a7fb0', trim: '#e6fbff', handle: '#ffffff', lcd: '#04101c', ink: '#bff4ff', grille: '#3e6a96',
+        disc: ['#ffffff', '#d9f6ff', '#ffe6fb', '#e6fff6', '#d6e2ff', '#fffbe6'] },
+    ],
   };
 
   const NAMES = {
