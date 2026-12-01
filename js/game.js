@@ -484,7 +484,7 @@
   /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
   function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
-    let timer = null, busy = false, picking = null, lcdFile = null;
+    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
@@ -542,22 +542,26 @@
       // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
       const refresh = () => {
         const live = playingDeck(), cur = live && songOf(DECKS[live]);
+        const np = AU.nowPlaying && AU.nowPlaying();
+        // the disc holding the song you hear spins (33⅓ rpm): the live deck, or a deck loaded with the area song
+        const spinDeck = np && np.playing ? (live || (['A', 'B'].find(d => DECKS[d] === np.file) || null)) : null;
         box.classList.toggle('on', !!live);
         for (const d of ['A', 'B']) {
           const x = songOf(DECKS[d]), w = box.querySelector(`[data-deck-wrap="${d}"]`);
           w.classList.toggle('live', live === d);
+          w.classList.toggle('spinning', spinDeck === d);
           w.querySelector('.bb-disc span').textContent = x ? x.code : d;
           w.querySelector('.bb-deck-info b').textContent = x ? x.title : 'Empty';
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
           const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
         // the LCD names whatever song is really playing: a deck, or the area's own music
-        const np = AU.nowPlaying && AU.nowPlaying(), area = !live && np && songOf(np.file), song = cur || area;
+        const area = !live && np && songOf(np.file), song = cur || area;
         box.querySelector('.jb-display').classList.toggle('on', !!song);
         box.querySelector('.jb-led').textContent = live ? `▶ DECK ${live}` : area ? '♪ AREA' : '■ STOPPED';
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
-        lcdFile = np && np.file;
+        lcdFile = np && np.file; lcdPlaying = !!(np && np.playing);
         box.querySelector('#jb-stop').disabled = !live;
       };
       const openPick = async d => {
@@ -605,7 +609,7 @@
       timer = setInterval(() => {
         if (!box.isConnected) { clearInterval(timer); return; }
         const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
-        else if ((AU.nowPlaying?.()?.file || null) !== (lcdFile || null)) refresh();  // area song changed or faded in
+        else { const n = AU.nowPlaying?.(); if ((n?.file || null) !== (lcdFile || null) || !!n?.playing !== lcdPlaying) refresh(); }  // area song changed, started or paused
       }, 700);
       boomboxVisuals(box);
     }
