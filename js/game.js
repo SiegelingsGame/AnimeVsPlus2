@@ -175,10 +175,10 @@
   const uniTag = u => `<span class="tag uni${traitOf(u) ? '' : ' muted'}" title="${esc(traitDesc(u))}">✴️ ${esc(u || 'Unbound')}</span>`;
   const ATTACK_ARMS = ['BASIC', 'SPECIAL', 'ULTIMATE'];
   // Fighting style choices (js/attack_styles.js prefs), shared by the Character Studio and the party menu.
-  const FIGHT_STYLE_CHOICES = [['mixed', 'Class style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
+  const FIGHT_STYLE_CHOICES = [['mixed', 'Combat style'], ['imbue', 'Imbuer · imbue every element'], ['cast', 'Elementalist · cast every element']];
   // Fighting style: how elemental attacks use the weapon (js/attack_styles.js); the finisher and aura are cosmetic.
   const FIGHT_STYLES = {
-    mixed: ['⚖️', 'Class style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
+    mixed: ['⚖️', 'Combat style', cls => (window.AVAttackStyle?.CLASS_IMBUE[cls] ? `Your class decides: a ${cls[0] + cls.slice(1).toLowerCase()} imbues ${window.AVAttackStyle.CLASS_IMBUE[cls].map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest from the hands.` : 'Your class and weapon decide which elements are imbued into the weapon and which are cast.')],
     imbue: ['🗡️', 'Imbuer', () => 'Every element is imbued into your weapon: you close in and strike with it burning, frozen or crackling.'],
     cast: ['✋', 'Elementalist', () => 'Every element is cast: from your hands, or cut as a wave from your blade, while the weapon stays for physical blows.']
   };
@@ -1581,7 +1581,7 @@
     const fs = Object.assign({ fight: 'mixed', finisher: 'auto', aura: '' }, c.fightStyle || {});
     const opt = (list, v) => list.map(([k, l]) => `<option value="${k}" ${(v || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
     const imbue = window.AVAttackStyle?.CLASS_IMBUE[c.cls];
-    const classNote = imbue ? `Class style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Class style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
+    const classNote = imbue ? `Combat style: a ${c.cls[0] + c.cls.slice(1).toLowerCase()} imbues ${imbue.map(e => e[0] + e.slice(1).toLowerCase()).join(', ')} into the weapon and casts the rest.` : 'Combat style: the class and weapon decide which elements are imbued into the weapon and which are cast.';
     modal(`<h2>⚔️ Fighting style · ${esc(c.name)}</h2>
       <p class="muted small">${esc(classNote)} Imbuers close in with every element burning on the weapon; Elementalists cast every element and keep the weapon for physical blows.</p>
       <div class="setting-row"><span>Elements</span><select id="fs-fight">${opt(FIGHT_STYLE_CHOICES, fs.fight)}</select></div>

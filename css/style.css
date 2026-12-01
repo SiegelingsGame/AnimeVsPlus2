@@ -2112,3 +2112,16 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) and (max-height: 560px) {
   .custom-studio .studio-final .btn { font-size: 12px; letter-spacing: -.01em; }
 }
+/* Style step: the two dropdowns (finisher, aura) get room for their full labels, stacking when the column is narrow */
+.studio-sprite-filters { flex-wrap: wrap; }
+.custom-studio .studio-sprite-filters select { flex: 1 1 190px; max-width: none; min-width: 0; padding-right: 26px; text-overflow: ellipsis; }
+.custom-studio .studio-sprite-filters input { flex: 1 1 160px; }
+@media (orientation: landscape) and (max-height: 360px) {
+  .custom-studio:not(.premade-studio) > .studio-detail p { -webkit-line-clamp: 1; }
+}
+@media (orientation: portrait) {
+  .custom-studio .studio-final .spacer { display: none; }
+  .custom-studio .studio-final .btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 12px; white-space: nowrap; }
+  .custom-studio .studio-final #step-prev { flex: .75 1 0; }
+  .custom-studio .studio-final #go { flex: 1.35 1 0; }
+}
