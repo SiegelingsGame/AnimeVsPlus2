@@ -9,6 +9,16 @@
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
+  // Highlight blip when the selection moves onto a menu button, by pointer or by keyboard focus.
+  const SELECTABLE = '.land-menu button, .fighter-path, .setup-shell button, .panel button, .seg button';
+  let lastHover = null, lastHoverAt = 0;
+  function selectSound(b) {
+    if (!b || b.disabled || b === lastHover && performance.now() - lastHoverAt < 400) return;
+    lastHover = b; lastHoverAt = performance.now();
+    AU.sfx('select');
+  }
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const b = e.target.closest(SELECTABLE); if (b) selectSound(b); }, true);
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest(SELECTABLE); if (b) selectSound(b); }, true);
   const ITEMS = WD.ITEMS;
   const { ELEMENTS, CLASSES, ENHANCERS, COST } = D;
   const SAVE_KEY = 'animevs_adventure_save_v1';
@@ -369,6 +379,7 @@
 
   function fighterStartScreen() {
     muteChip(true);
+    AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
     const startBiome = localStorage.getItem('animevs_start_biome') || 'classic';
     $app.innerHTML = `<main class="setup-shell fighter-start">
