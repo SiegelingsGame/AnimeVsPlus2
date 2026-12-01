@@ -2198,25 +2198,42 @@
   }
 
   // ---------------- Codex ----------------
-  function rulesHtml() {
-    return `<h2>How battles work</h2>
-      <ul class="rules">
-        <li>Every fighter has <b>100 stamina (ST)</b>. Moves cost <b>10</b> (Basic), <b>30</b> (Special) and <b>80</b> (Ultimate). The <b>Enhancer</b> costs <b>20</b>.</li>
-        <li><b>🛡️ Block</b> (20 ST): doubles your DEF until your next turn (Tanks triple it).</li>
-        <li><b>🌀 Focus</b>: when your ST drops below ${D.FOCUS_THRESHOLD} you automatically focus on your turn. You recover to ${D.FOCUS_RECOVERY} ST, heal and gain ATK/DEF, but lose the turn.</li>
-        <li><b>💢 Blitz</b> (speed blitz): unlocks at Lv ${D.RESOLVE_UNLOCK}, and in battle after your first Focus (Assassins have it from the start). At ${D.BLITZ_MAX} ST or less, spend all ST to enter Focus at once. You give up the heal, gain extra ATK/DEF from (ST spent + Speed + Tier) and <b>keep your turn</b>.</li>
-        <li><b>⚡ Resolve</b>: unlocks at Lv ${D.RESOLVE_UNLOCK}; once per battle, after focusing at least once. It may activate your universe trait and unlocks your summon. Heal, +ATK, −DEF and +${D.RESOLVE_STAMINA} ST (can go past 100).</li>
-        <li><b>Damage</b> depends on ATK vs DEF (engagement), then a d20 roll: miss, low, normal, high or <b>critical (2.5x)</b>. Speed improves accuracy and evasion.</li>
-        <li><b>Affinities</b>: hitting a weakness deals 1.6x damage, resistances take 0.45x. Some bosses absorb elements.</li>
-        <li><b>Protections</b>: 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.</li>
-        <li>Every element has its own effect (burns, freezes, shields, drains, execute…). Check the Codex.</li>
-      </ul>`;
+  // Battle guide: a visual cheat sheet built from data numbers (D.COST, D.FOCUS_*, D.BLITZ_MAX, D.RESOLVE_*).
+  function rulesBody() {
+    const pill = (t, tone = '') => `<span class="bg-pill ${tone}">${t}</span>`;
+    const card = (icon, name, when, pills) => `<div class="bg-card"><div class="bg-ico">${icon}</div><div><div class="bg-name">${name} <small>${when}</small></div><div class="bg-pills">${pills.join('')}</div></div></div>`;
+    const keepers = Object.keys(TR.TRAITS).filter(u => TR.TRAITS[u].blitzKeepsFocus);
+    const cost = [['👊', 'Basic', COST.basic], ['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block], ['✨', 'Special', COST.special], ['💥', 'Ultimate', COST.ultimate]];
+    const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${n === 1 || n === 20 || n === 6 || n === 15 ? n : ''}</i>`; }).join('');
+    return `<div class="bguide">
+      <div class="bg-sec"><h3>⚡ Stamina · ${D.MAX_STAMINA} each</h3>
+        <div class="bg-st"><span class="z-focus" style="width:${D.FOCUS_THRESHOLD}%">🌀</span><span class="z-blitz" style="width:${D.BLITZ_MAX - D.FOCUS_THRESHOLD}%">💢 blitz zone</span><span class="z-ok"></span></div>
+        <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
+        <div class="bg-costs">${cost.map(([i, n, c]) => `<span><em>${i}</em>${n}<b>${c}</b></span>`).join('')}</div>
+      </div>
+      <div class="bg-sec"><h3>🔁 Your moves when stamina runs out</h3>
+        ${card('🌀', 'Focus', `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [pill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), pill('+❤️ heal', 'up'), pill('+⚔️ +🛡️', 'up'), pill('✖ lose turn', 'down')])}
+        ${card('💢', 'Blitz', `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [pill('ST → 0, Focus now', ''), pill('++⚔️ ++🛡️', 'up'), pill('✔ keep turn', 'up'), pill('✖ no heal', 'down'), pill('✖ trait Focus effect', 'down'), ...keepers.map(u => pill(`✴️ ${esc(u)}: trait still fires`, 'info')), pill('🥷 Assassin: any ST, from turn 1', 'info')])}
+        ${card('⚡', 'Resolve', `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [pill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), pill('+❤️', 'up'), pill('+⚔️', 'up'), pill('−🛡️', 'down'), pill('✴️ trait', 'info'), pill('🧬 summon', 'info')])}
+        ${card('🛡️', 'Block', `${COST.block} ST`, [pill('🛡️ ×2 till your next turn', 'up'), pill('Tank ×3', 'info')])}
+      </div>
+      <div class="bg-sec"><h3>🎲 Every hit rolls a d20</h3>
+        <div class="bg-d20">${roll}</div>
+        <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
+        <div class="bg-pills">${pill('⚔️ ATK vs 🛡️ DEF = base damage')}${pill('💨 faster = more hits, more dodges', 'info')}</div>
+      </div>
+      <div class="bg-sec"><h3>🧪 Matchups &amp; protections</h3>
+        <div class="bg-pills">${pill('Weak ×1.6', 'up')}${pill('Resist ×0.45', 'down')}${pill('Some bosses absorb', 'info')}</div>
+        <div class="bg-pills">${pill('💠 Barrier: hit → 0')}${pill('🔄 Parry: 25% bounces back')}${pill('🌐 Shield: soaks damage')}</div>
+        <p class="bg-foot">Each element has its own effect and some pierce protections → <b>Codex ▸ Elements</b></p>
+      </div>
+    </div>`;
   }
+  function rulesHtml() { return `<h2>Battle guide</h2>${rulesBody()}`; }
   function codexTab(t) {
     const row = (title, note, detail) => `<details class="cx"><summary><span>${title}</span>${note ? `<small>${note}</small>` : ''}</summary><div>${detail}</div></details>`;
-    const rules = rulesHtml().split('<li>').slice(1).map(li => li.replace(/<\/li>[\s\S]*$/, '').trim());
     const lists = {
-      rules: rules.map(li => { const m = li.match(/^<b>(.*?)<\/b>/); return row(m ? m[1] : /stamina/i.test(li) ? '⚡ Stamina & costs' : '🌈 Element effects', '', li); }),
+      rules: [rulesBody()],
       classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${esc(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${esc(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
       enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${esc(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
@@ -2605,7 +2622,11 @@
         return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
-      if (a.action === 'blitz') return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'}><span class="ac">${a.requiresLevel || a.requiresFocus ? '🔒' : u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'After first Focus' : `${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · focus, keep turn`}</span></button>`;
+      if (a.action === 'blitz') {
+        const T = traitOf(u.universe), muted = T && T.focus && !T.blitzKeepsFocus;
+        const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal, keep your turn. ${!T ? '' : muted ? `Your ${T.name.split(' · ')[0]} focus effect does not trigger.` : `Your ${esc(u.universe)} trait keeps its Focus effects.`}`;
+        return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}"><span class="ac">${a.requiresLevel || a.requiresFocus ? '🔒' : u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'After first Focus' : `${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · keep turn${muted ? ' · no trait focus' : ''}`}</span></button>`;
+      }
       if (a.action === 'summon') {
         const sm = a.summon;
         const detail = a.requiresResolve ? 'Resolve to unlock' : u.summonUses ? `${esc(sm.ability)} · ${u.summonUses} left` : 'Focus to recharge';

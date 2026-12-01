@@ -705,7 +705,10 @@
     let atkG = Math.round((statFort * (u.tier / 20) + 0.05 * u.atk) * iq);
     let defG = Math.round((statFort * (u.tier / 20) + 0.05 * u.def) * iq);
     if (titleHas(u, 'SYNTHESIS')) healAmt += u.stats.taken * 0.2;
-    focusHooks(B, u);
+    // Blitz-focus skips your own trait's focus effect unless the trait says it keeps it (data flag blitzKeepsFocus).
+    const blitzMutesTrait = u.usedBlitz && !(trait(u) && trait(u).blitzKeepsFocus);
+    focusHooks(B, u, blitzMutesTrait);
+    if (blitzMutesTrait && trait(u) && trait(u).focus) log(B, `💢 Blitz skips ${u.name}'s ${trait(u).name.split(' · ')[0]} focus effect.`, 'eff');
     if (u.usedBlitz) {
       const bb = Math.round((u.spd + u.blitzBuff + u.tier) / 2) + (u.cls === 'ASSASSIN' ? u.spd : 0);
       atkG += bb; defG += bb;
@@ -722,8 +725,8 @@
     return true;
   }
 
-  function focusHooks(B, u) {
-    hook(B, 'focus', u);
+  function focusHooks(B, u, skipOwn) {
+    if (!skipOwn) hook(B, 'focus', u);
     for (const f of foesOf(B, u)) hook(B, 'oppFocus', f);
   }
 

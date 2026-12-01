@@ -46,7 +46,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
   - A bold Anime Vs Adventure logo using the menu's cream, yellow, magenta and violet colors over the live town scene.
   - A JRPG-style location tag showing where the party is and what it's doing.
   - Manga halftone corners.
-  - A slanted magenta-to-violet band with feature chips (combat, exploration, universe traits, regions) and **New Game**, **How to Play**, and **Sound**. Continue appears when a save exists.
+  - A slanted magenta-to-violet band with feature chips (combat, exploration, universe traits, regions) and **New Game**, **How to Play** (a visual Battle guide: stamina bar, Focus/Blitz/Resolve/Block cards, d20 strip, matchups), and **Sound**. Continue appears when a save exists.
 - The menu works with the mouse, touch, or the arrow keys and Enter.
 - The title song is **Zero Gravity**, the same track the pause menus play (⚙ options, panels and pop-ups).
 
@@ -247,7 +247,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 | Ultimate | **80 ST** | Heavy attack |
 | Enhancer | **20 ST** | Buff, debuff, heal or drain (22 types) |
 | 🛡️ Block | 20 ST | DEF ×2 until your next turn (Tank ×3) |
-| 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier, and you **keep your turn** |
+| 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier, and you **keep your turn**. Your universe trait's own Focus effect does not fire (Naruto's trait is immune) |
 | 🌀 Focus | automatic below 10 ST | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
 | ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal, +ATK, −DEF, +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
 
