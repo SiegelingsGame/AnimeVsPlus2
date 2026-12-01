@@ -15,7 +15,7 @@ const path = require('node:path');
         const c = E.createCharacter({ name: 'Mira', cls: 'SUMMONER', element: 'PSYCHIC', level: 4, isHero: true, universe: 'Naruto' });
         c.subclass = { element: 'PSYCHIC', name: 'Mindbinder' }; c.sprite = D.SUBCLASS_SPRITES.SUMMONER.PSYCHIC;
         c.xp = E.xpToNext(4) - 1;
-        S = newState(c);
+        S = newState(c); unlockChick(S);
         const hero = E.makeUnit(S.roster[0], 'party'), foe = E.makeEnemy(D.REGIONS[0].enemies[0], 1);
         const B = E.newBattle([hero], [foe]); B.winner = 'party'; B.over = true; B.turn = 3;
         S.settings.cutscenes = 'off';

@@ -1251,6 +1251,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .guide-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .guide-nav .btn { padding: 6px 9px; font-size: 13px; }
 .guide-search { width: 100%; margin: 0 0 10px; }
+.guide-summon-search .name-input { flex: 1; min-width: 0; }
 .guide-entry, .guide-class { border: 1px solid #687bb255; border-radius: 9px; background: #131a33; padding: 10px; margin: 0 0 7px; }
 .guide-entry h3, .guide-entry p { margin: 0; }
 .guide-entry h3 { font-size: 17px; }

@@ -1518,7 +1518,7 @@
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -2846,10 +2846,10 @@
     </div>`;
   }
 
-  const VS_TABS = [['start', 'Overview'], ['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['style', 'Style']];
+  const VS_TABS = [['start', 'Overview'], ['cls', 'Class'], ['el', 'Element'], ['enh', 'Enhancer'], ['uni', 'Trait'], ['summon', 'Summons'], ['style', 'Style']];
   // Trait hooks shown as "fires on" pills (hook names from js/traits.js).
   const TRAIT_HOOK_PILLS = [['battleStart', '🏁 battle start'], ['turnStart', '⏱️ every turn'], ['focus', '🌀 Focus'], ['oppFocus', '👀 foe Focus'], ['blitz', '💢 Blitz'], ['block', '🛡️ Block'], ['resolve', '⚡ Resolve'], ['summon', '🧬 Summon'], ['afterHit', '🎯 on hit'], ['dmgIn', '🛡️ when hit'], ['substitute', '🪵 when hit'], ['death', '💀 on KO']];
-  function vsGuideBody(sub = 'start') {
+  function vsGuideBody(sub = 'start', summonQuery = '') {
     const mult = (icon, v) => gPill(`${icon} ×${v}`, v > 1 ? 'up' : v < 1 ? 'down' : '');
     const starters = k => Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k));
     let intro = '', cards = '';
@@ -2860,14 +2860,13 @@
       cards = gSec('🛠️ Create your Vs Fighter', [
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('2 starting enhancers', 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
-        step(3, '🔥', 'Element', 'el', [gPill('hit effect'), gPill('weak ×1.6', 'up'), gPill('resist ×0.45', 'down')], 'Every attack carries it.'),
-        step(4, '🔮', 'Enhancer', 'enh', [gPill(`${COST.enhancer} ST`), gPill('buff or debuff')], 'Your support move.'),
-        step(5, '✴️', 'Trait', 'uni', [gPill('always on', 'up')], 'Your universe\'s passive.'),
+        step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
+        step(4, '✴️', 'Unbound', 'uni', [gPill('free Basic above 15 ST', 'up')], 'Earn your first universe trait by defeating a boss once Willowmere’s portal opens at level 6.'),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
-        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${['basic', 'special', 'enhancer', 'ultimate'].map(k => gPill(slot(k), 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`);
+        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(slot('enhancer'), 'info')}${gPill(slot('special'), 'info')}${gPill(`Resolve and summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(slot('ultimate'), 'info')}${gPill(`Universe Portal Lv ${P.PORTAL_LEVEL}`, 'info')}</div>`);
     } else if (sub === 'cls') {
-      intro = 'Your class sets your stats and a battle perk. It also decides your two starting enhancers.';
+      intro = 'Your class sets your stats, battle perk, starting elements, and level 2 enhancer choices.';
       cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
     } else if (sub === 'el') {
       intro = 'Your attack element adds an effect to every hit. Hitting a weakness deals ×1.6 damage. A resistance takes only ×0.45.';
@@ -2876,8 +2875,16 @@
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. Use one ${D.ENHANCER_MASTERY} times with a class to master it for that class (★).`;
       cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`starts with ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
-      intro = 'Your universe gives a trait that is always on in battle. The pills show when it fires.';
+      intro = 'Created fighters start Unbound. After level 6, visit Willowmere’s portal to earn universe traits.';
       cards = Object.entries(TR.TRAITS).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(typeof T.focus === 'function' ? [gPill(T.blitzKeepsFocus ? '💢 Blitz keeps its Focus effect' : '💢 Blitz skips its Focus effect', T.blitzKeepsFocus ? 'up' : 'down')] : [])], scanRich(T.desc))).join('');
+    } else if (sub === 'summon') {
+      intro = `Summons unlock at level ${D.RESOLVE_UNLOCK}. Resolve activates your summon, and Focus restores its charges.`;
+      const search = summonQuery.toLowerCase();
+      const matches = search ? VS.pets.filter(pet => !DISABLED_UNIVERSES.has(pet.u) && `${pet.n} ${pet.u} ${pet.an} ${pet.ty}`.toLowerCase().includes(search)) : [];
+      cards = `<form class="row guide-summon-search"><input name="summon" class="name-input" type="search" maxlength="80" aria-label="Summon name, universe or ability" placeholder="Name, universe or ability" value="${esc(summonQuery)}"><button class="btn" type="submit">Search</button></form>`;
+      if (search) cards += matches.map(pet => gCard('🧬', esc(pet.n), esc(pet.u), [], esc(petDesc(pet.n === 'Chick' ? E.findPet('Chick') : pet)))).join('') || '<p>No summons match your search.</p>';
+      else cards += gCard('🐥', 'Chick', `Joins at level ${D.RESOLVE_UNLOCK}`, [], `Healing Chirp restores an ally’s HP. At level ${CHICK_RETRAIN_LEVEL}, the Dojo can train Chick to use Peck for ${CHICK_RETRAIN_PRICE} gold.`)
+        + gCard('🧬', 'Summoner class', '', [], 'Start with two summon charges after unlocking summons. Your summons are stronger, and Focus restores both charges.');
     } else {
       intro = 'Style changes how your attacks look. It does not change damage.';
       cards = Object.entries(FIGHT_STYLES).map(([k, [icon, name, desc]]) => gCard(icon, name, '', [], scanRich(desc(null)))).join('')
@@ -2918,13 +2925,13 @@
   /** Guide modal with tabs: Battle · Engage · Vs Guide · Codex. `sub` picks the Vs Guide or Codex sub-tab.
    *  Nothing scrolls: content is split into pages that fit the screen (◀ ▶, dots, swipe, arrow keys),
    *  and Vs Guide / Codex lists are tap-to-expand rows. */
-  function openGuide(tab = 'battle', sub, page = 0) {
+  function openGuide(tab = 'battle', sub, page = 0, summonQuery = '') {
     hideScanTooltip();
     useTips(guideGlossary());
     const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide'], ['codex', '📚 Codex']];
     const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide', codex: 'Codex' }[tab];
     GUIDE_FOLD = tab === 'vs' || tab === 'codex';
-    const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start') : codexGuideBody(sub || 'world');
+    const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start', summonQuery) : codexGuideBody(sub || 'world');
     GUIDE_FOLD = false;
     modal(`<div class="gd-shell"><div class="gd-head"><h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div></div>
       <div class="gd-pages">${body}</div>
@@ -2933,16 +2940,21 @@
       TIP.panel = m;
       const flow = m.querySelector('.gd-pages > .bguide');
       // Sub-tabs and the intro line belong in the fixed header, not on a page.
-      for (const el of [...flow.querySelectorAll(':scope > .gd-subtabs, :scope > .bg-intro')]) m.querySelector('.gd-head').appendChild(el);
+      for (const el of [...flow.querySelectorAll(':scope > .gd-subtabs, :scope > .bg-intro, :scope > .guide-summon-search')]) m.querySelector('.gd-head').appendChild(el);
       m.querySelector('.gd-sub.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
       const pager = guidePager(m, flow, page);
       on('#x', 'click', () => { hideScanTooltip(); closeModal(); }, m);
       on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab), m);
       on('[data-guide]', 'click', b => openGuide(b.dataset.guide), m);
       on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
+      m.querySelector('.guide-summon-search')?.addEventListener('submit', event => {
+        event.preventDefault();
+        openGuide('vs', 'summon', 0, new FormData(event.currentTarget).get('summon').trim());
+      });
       on('[data-cx]', 'click', b => openGuide('codex', b.dataset.cx), m);
       m.addEventListener('click', e => { const h = e.target.closest('.fold-head'); if (h && m.contains(h)) pager.toggle(h); });
       m.addEventListener('keydown', e => {
+        if (e.target instanceof HTMLInputElement) return;
         const h = e.target.closest?.('.fold-head');
         if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pager.toggle(h); }
         else if (e.key === 'ArrowRight') pager.go(1); else if (e.key === 'ArrowLeft') pager.go(-1);

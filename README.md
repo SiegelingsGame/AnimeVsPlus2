@@ -56,7 +56,7 @@ Settings save default manual/auto battle control, battle speed, sound mode, dial
 
 ## Class enhancers and mastery
 
-At level 2, each custom fighter chooses one of two class enhancers:
+At level 2, each custom fighter chooses a class enhancer. The Vs Guide also includes a searchable summon catalog.
 
 | Class | Starting enhancers | | Class | Starting enhancers |
 |---|---|---|---|---|
