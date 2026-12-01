@@ -374,7 +374,8 @@
     grow: [
       { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage at the Guild Hall', 'info']] },
       { icon: '📜', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['scrolls', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
-      { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can start with it forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
+      { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can pick it at level 2 forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
+      { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s portal opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['portal Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
       { icon: '🩹', name: 'Earned affinities', desc: 'A critical hit from an element you have no affinity with may leave you weak to it. The Dojo can train it away.', pills: [['crit → maybe weak', 'down'], ['Dojo fixes it', 'up']] },
       { icon: '🌱', name: 'Stat seeds', tag: 'General Store', desc: 'Power, Guard and Life Seeds raise one fighter\'s stats for good.', pills: [['+ATK', 'up'], ['+DEF', 'up'], ['+HP', 'up']] },
     ],

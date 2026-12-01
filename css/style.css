@@ -582,7 +582,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 }
 .modal .gold { color: #b8860b; }
 .modal .tag { background: rgba(42,15,74,.08); border-color: rgba(42,15,74,.3); color: #2a1840; }
-/* Keep battle results on their own dark theme (overrides sticker modal look) */
+/* Battle results base (the paper-arcade theme at the end of this file restyles it; keep both in step) */
 .modal.battle-results-modal {
   background: #091326; color: #eef5ff; border: 1px solid #779ad3; border-radius: 8px;
   box-shadow: 0 0 0 3px #050a17, 0 0 40px #4f8dff55, 0 24px 70px #000c; padding: 0;
@@ -2272,3 +2272,74 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* the boombox's "tap a disc" hint and the footer note gave their space to the cards */
 .fighter-boombox .jb-note { display: none; }
 @media (orientation: landscape) { .fighter-start-inner:not(:has(.fighter-boombox)) .fighter-start-head { min-height: 54px; } }
+
+/* ================= Paper-arcade theme (shared tokens) =================
+   The house look for menus, the Vs Guide, the character studio and battle results: light "paper" cards with thick
+   ink outlines and hard drop shadows, white / yellow / pink pill buttons, Bebas headings with an offset shadow.
+   Keep new screens on these tokens; tools/test_arcade_style_browser.cjs fails if a screen drifts off them.
+   Godot: one Theme resource (StyleBoxFlat: bg = paper, border = ink, shadow_offset) shared by every UI scene. */
+:root { --ink: #2a0f4a; --paper: #fff; --paper-2: #f7f1ff; --paper-3: #efe6fb; --arc-yellow: #ffe066; --arc-pink: #ff4fa7; --arc-mint: #7be0a8; --arc-text: #2a1840; --arc-muted: #6d5a8c; }
+
+/* ---------------- Battle results (victory / defeat wizard) in paper-arcade ---------------- */
+.modal.battle-results-modal { background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 8px 0 var(--ink), 0 22px 50px rgba(0,0,0,.45); }
+.modal-bg.battle-results-backdrop { background: radial-gradient(ellipse at 50% 20%, rgba(255, 61, 127, .35), transparent 50%), rgba(12, 6, 28, .78); }
+.result-wizard { color: var(--arc-text); }
+/* step pills like the guide's sub-tabs; the right end stays clear of the mute chip */
+.result-steps { gap: 6px; padding: 10px 58px 10px 12px; background: var(--paper-3); border-bottom: 3px solid var(--ink); }
+.result-steps li { color: var(--arc-muted); font-size: 12px; font-weight: 900; }
+.result-steps li > span { border: 2px solid var(--ink); background: #fff; color: var(--arc-text); font-weight: 900; box-shadow: 0 2px 0 var(--ink); }
+.result-steps li[aria-current] { color: var(--arc-text); }
+.result-steps li[aria-current] > span { border-color: var(--ink); background: var(--arc-yellow); color: var(--arc-text); box-shadow: 0 2px 0 var(--ink); }
+.result-steps li.is-complete > span { border-color: var(--ink); background: var(--arc-mint); color: var(--arc-text); }
+.result-page { background: transparent; }
+.result-page-heading h2, .modal.battle-results-modal .result-page-heading h2 { color: var(--ink); text-shadow: 3px 3px 0 var(--arc-yellow); font-family: 'Bebas Neue', sans-serif; letter-spacing: .04em; }
+.result-page-heading p, .results-header p { color: var(--arc-muted); font-weight: 700; }
+/* the banner: a pink sticker for a win, slate for a loss */
+.results-header { background: var(--arc-pink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 var(--ink); overflow: hidden; }
+.results-header::before, .results-header::after { color: var(--arc-yellow); text-shadow: 0 2px 0 var(--ink); }
+.modal.battle-results-modal .results-header h2, .results-header h2 { color: #fff; text-shadow: 3px 3px 0 var(--ink), 6px 6px 0 var(--arc-yellow); font-family: 'Bebas Neue', sans-serif; }
+.results-header p { color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.is-defeat .results-header { background: #7a84b8; }
+.modal.battle-results-modal .is-defeat .results-header h2, .is-defeat .results-header h2 { color: #fff; text-shadow: 3px 3px 0 var(--ink), 6px 6px 0 #c9cfee; }
+/* stat tiles, MVP, XP source: white cards with ink outlines */
+.result-combat-stats > div, .result-xp-source, .result-report-item, .result-report-note, .result-spoil { background: #fff; color: var(--arc-text); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
+.result-combat-stats small, .result-mvp small { color: #b5177e; }
+.result-combat-stats strong { color: var(--ink); text-shadow: 2px 2px 0 var(--arc-yellow); }
+.result-mvp { background: var(--arc-yellow); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); }
+.result-mvp h3 { color: var(--ink); font-family: 'Bebas Neue', sans-serif; }
+.result-mvp p { color: var(--arc-text); }
+.result-xp-source { color: var(--arc-text); }
+.result-xp-source b { color: #b5177e; }
+/* fighter rows: paper cards with the element as a thick stripe, an outlined XP track with a mint fill */
+.result-fighter { background: var(--paper-2); color: var(--arc-text); border: 3px solid var(--ink); border-left: 8px solid var(--elc, var(--arc-pink)); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
+.result-fighter-head b { color: var(--ink); }
+.result-fighter-level, .result-level-badge { color: #b5177e; }
+.result-xp-bar { height: 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-3); }
+.result-xp-bar i { background: var(--arc-mint); box-shadow: none; border-right: 2px solid var(--ink); }
+.result-xp-caption { color: var(--arc-muted); }
+.result-xp-caption strong { color: #1d8a55; }
+.reward-counter, .result-more-grants, .result-summary-pages span { color: var(--arc-muted); }
+.result-report-item b { color: var(--ink); }
+.result-report-item small { color: var(--arc-muted); }
+.result-auto-reward { background: var(--arc-yellow); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.result-achievement { background: var(--arc-yellow); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.result-achievement h3, .result-achievement-row b { color: var(--ink); }
+.result-achievement-row small { color: var(--arc-text); }
+.result-achievement-row .ach-icon { background: #fff; border: 2px solid var(--ink); }
+/* level reward picker inside the results: the 3D stage keeps its scene, framed in ink */
+.result-page .level-choice-head > span { color: #b5177e; }
+.result-page .level-choice-head h3 { color: var(--ink); text-shadow: 2px 2px 0 var(--arc-yellow); }
+.result-page .level-choice-head p, .result-page .level-choice-desc { color: var(--arc-text); }
+.result-page .level-choice-stage { border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.level-choice-selected { background: #fff; color: var(--arc-text); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink), 0 0 0 3px var(--elc, var(--arc-pink)); transform: skewX(-8deg); }
+.level-choice-selected > * { transform: skewX(8deg); }
+.level-choice-selected small { color: var(--arc-muted); }
+.modal .level-choice-picker .btn, .modal .result-summary-pages .btn { background: var(--arc-yellow); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); font-weight: 900; }
+/* footer: skewed arcade buttons like the studio — white Back, yellow/pink go */
+.results-actions { background: var(--paper-3); border-top: 3px solid var(--ink); padding: 10px 16px 14px; }
+.modal .results-actions .btn { transform: skewX(-10deg); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); font-weight: 900; }
+.modal .results-actions .btn:active:not(:disabled) { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.modal .results-actions .btn.primary { background: var(--arc-pink); color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.modal .results-actions .btn:not(.primary) { background: #fff; color: var(--arc-text); }
+.result-summary-nav .btn { border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
+.result-summary-nav .btn.sel, .result-summary-nav .btn[aria-pressed="true"], .result-summary-nav .btn.on { background: var(--arc-yellow); }

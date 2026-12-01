@@ -188,6 +188,7 @@ They nest when several are active. The barrier is the inner shell. The shield si
   - Monstrosity: an orc with a club or mace.
   - Tactician: rapier or crossbow.
 - In battle the attack swing plays across the attack motion, casts play the cast clip and KO plays the fall.
+- A thrown weapon that comes back (a hurled sword, mace or club, or a boomerang) leaves the fighter's hands: the fighter is drawn empty-handed until they catch it. The empty-handed frames are the sheet's cast clip, which LPC draws without melee weapons (and without the shield).
 - The 30 Lv 3 subclasses have LPC versions too (`tools/lpc_subclasses.js` derives the outfit, headgear and colours from the subclass specs). Their `sc_<id>` sprite keys resolve to these, so fighters keep the detailed look after choosing a subclass. The 16 px `sc_*` atlas frames remain as the fallback.
 - The 90 Lv 5 specialities have their own looks (`tools/lpc_specialities.js`, built from `MOVE_TREES`), starting from their subclass look.
 - **Designed, not generated.** `tools/lpc_designs.js` gives every subclass and speciality a hand-picked weapon (with shield and material), attack motion, battle movement, outfit colour, aura and extras that fit its name. For example:

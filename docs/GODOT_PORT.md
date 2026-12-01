@@ -60,6 +60,7 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - Protection auras in `js/defense_fx.js` (barrier mesh sphere over a fresnel bubble, mesh shield badge, orbiting parry blades, siphon motes and sigil): small ShaderMaterials with fresnel and ordered-dither maths plus CPU-animated points. Godot: `MeshInstance3D` + `ShaderMaterial` with the same formulas (dither on `FRAGCOORD`), and `GPUParticles3D` for the motes.
 - Hand-written post-processing shader in `world3d.js` (tilt-shift, glow, grade, vignette). Godot: `WorldEnvironment` + `CameraAttributes`.
 - Graphics presets (`AVData.GRAPHICS`: render height + DOF strength, chosen by `settings.graphics`). The web version renders to a smaller buffer and upscales with nearest-neighbour. Godot: `Viewport.scaling_3d_scale` (nearest) and the `CameraAttributes` DOF amount, read from the same table.
+- Empty-handed throws in `battle3d.js` (`emptyHand` window from the throw to the catch; the frame loop swaps to the LPC cast clip, which has no melee weapon). Godot: hide the weapon layer (or play an unarmed SpriteFrames animation) between `weapon_thrown` and `weapon_caught` signals.
 - Camera director in `battle3d.js` (orbit, focus, turn, attack, impact, spin, push shots). Godot: the same shot list as functions driving a `Camera3D`, or AnimationPlayer tracks.
 - Procedural cobblestone, grass, wall and shingle textures in `world3d.js`. Godot: paint or generate them once as image files.
 - Floating thumbstick in `explore.js`. Godot: a `TouchScreenButton`-based joystick scene, or an addon.
