@@ -50,13 +50,13 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 - The menu works with the mouse, touch, or the arrow keys and Enter.
 - The title song is **Zero Gravity**, the same track the pause menus play (⚙ options, panels and pop-ups).
 
-New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A Premade**, and **Settings**. Custom creation starts with your look (class sprite or the sprite builder), then a three-step carousel for class, element and enhancer. A custom fighter starts **Unbound** (no universe trait); premade fighters keep their universe's trait. Earning a trait by level is planned but not in yet. Combat style (how elements leave the weapon, Ultimate finisher, aura colour) starts from your class and weapon and can be changed later from Party → Style. Each choice plays an ability preview in a rotating 3D battle arena, with full details available on demand. Class previews demonstrate their mechanics: dummy attacks trigger Parry, Barrier, Shield, and healing; Resolve leads into critical or double strikes; summons attack; and Tactician blocks earn Strategy Points before crafting protections. Premade selection starts with a universe picker, then a fighter carousel with a large rotating battle viewport. The preview cycles through each fighter’s attacks, enhancer, class, and universe trait; a compact move and trait summary stays visible. Both paths can enter the world directly or play a short Willowmere tutorial that teaches movement and interaction. The studio and premade headers have a **📘 Vs Guide** button that opens the guide on the current step's tab. Every setup screen fits one screen without scrolling; in landscape both the studio and the premade picker put the 3D preview on the left and the choice card, picker and buttons on the right, styled with the same chunky arcade buttons as the title menu and Vs Guide.
+New Game opens a fighter entry page with **Create Your Vs Fighter**, **Select A Premade**, and **Settings**. Custom creation starts with your look (class sprite or the sprite builder), then a carousel for class, starting element and the Unbound trait. Full Details lists each class’s starter elements, enhancers and future subclasses. Combat style (how elements leave the weapon, Ultimate finisher, aura colour) starts from your class and weapon and can be changed later from Party → Style. Each choice plays an ability preview in a rotating 3D battle arena, with full details available on demand. Class previews demonstrate their mechanics: dummy attacks trigger Parry, Barrier, Shield, and healing; Resolve leads into critical or double strikes; summons attack; and Tactician blocks earn Strategy Points before crafting protections. Premade selection starts with a universe picker, then a fighter carousel with a large rotating battle viewport. The preview cycles through each fighter’s attacks, enhancer, class, and universe trait; a compact move and trait summary stays visible. Both paths can enter the world directly or play a short Willowmere tutorial that teaches movement and interaction. The studio and premade headers have a **📘 Vs Guide** button that opens the guide on the current step's tab. Every setup screen fits one screen without scrolling; in landscape both the studio and the premade picker put the 3D preview on the left and the choice card, picker and buttons on the right, styled with the same chunky arcade buttons as the title menu and Vs Guide.
 
 Settings save default manual/auto battle control, battle speed, sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
 ## Class enhancers and mastery
 
-Each class starts with a choice of two enhancers in character creation:
+At level 2, each custom fighter chooses a class enhancer. The Vs Guide also includes a searchable summon catalog.
 
 | Class | Starting enhancers | | Class | Starting enhancers |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ Each class starts with a choice of two enhancers in character creation:
 | Assassin | FLOG, WITHER | | Monstrosity | FEAR, BZRK |
 
 - **Learning more:** other enhancers come from the world: level-ups, move scrolls, shops, quests and stories. A fighter can equip and use any enhancer they have learned.
-- **Mastery:** using an off-class enhancer **10 times** with a class earns an achievement and unlocks it for that class forever. Every future fighter of that class can pick it at creation (marked ★).
+- **Mastery:** using an off-class enhancer **10 times** with a class earns an achievement and unlocks it for that class forever. Every future fighter of that class can pick it at level 2 (marked ★).
   - Uses are counted per class across battles, and the battle results show progress such as "FIGHTER · WAVE mastery 4 / 10".
   - Mastery lives in a player profile (`animevs_profile_v1` in localStorage), separate from the save, so it carries over to new games.
 - **Card presets** keep their card's signature enhancer.
@@ -112,7 +112,7 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 
 ## Subclass sprites and signature attacks
 
-All 30 Lv 2 subclasses have their own animated fighter and a signature attack effect:
+All 30 Lv 3 subclasses have their own animated fighter and a signature attack effect:
 
 | Class | Subclass sprites (weapon · attack) |
 |---|---|
@@ -136,7 +136,7 @@ All 30 Lv 2 subclasses have their own animated fighter and a signature attack ef
 
 ## Class move trees
 
-Your starting element sets your Basic move. At Lv 2, a custom fighter chooses one of three class-specific Special elements and gains a named subclass. At Lv 4, they choose one of three Ultimate specialities from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+Your class offers six starting elements that determine your Basic move. At Lv 3, you choose one of three class-specific Special elements and gain a named subclass. At Lv 5, you choose one of three Ultimate specialties from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
 ## Battle stadium (3D)
 
@@ -188,8 +188,8 @@ They nest when several are active. The barrier is the inner shell. The shield si
   - Monstrosity: an orc with a club or mace.
   - Tactician: rapier or crossbow.
 - In battle the attack swing plays across the attack motion, casts play the cast clip and KO plays the fall.
-- The 30 Lv 2 subclasses have LPC versions too (`tools/lpc_subclasses.js` derives the outfit, headgear and colours from the subclass specs). Their `sc_<id>` sprite keys resolve to these, so fighters keep the detailed look after choosing a subclass. The 16 px `sc_*` atlas frames remain as the fallback.
-- The 90 Lv 4 specialities have their own looks (`tools/lpc_specialities.js`, built from `MOVE_TREES`), starting from their subclass look.
+- The 30 Lv 3 subclasses have LPC versions too (`tools/lpc_subclasses.js` derives the outfit, headgear and colours from the subclass specs). Their `sc_<id>` sprite keys resolve to these, so fighters keep the detailed look after choosing a subclass. The 16 px `sc_*` atlas frames remain as the fallback.
+- The 90 Lv 5 specialities have their own looks (`tools/lpc_specialities.js`, built from `MOVE_TREES`), starting from their subclass look.
 - **Designed, not generated.** `tools/lpc_designs.js` gives every subclass and speciality a hand-picked weapon (with shield and material), attack motion, battle movement, outfit colour, aura and extras that fit its name. For example:
   - Duelist fights with a rapier.
   - Blood Knight's Scarlet Sword gets a red-tinted blade.
@@ -212,7 +212,7 @@ They nest when several are active. The barrier is the inner shell. The shield si
   - **Auras:** each speciality has a crown, rising side flares, a low crescent or none, in its Ultimate element's colours.
   - **Colours:** the cape and sash take the element colour.
   - **Extras:** wings (red dragon, white feathered, black bat), quivers, masks and bandanas where they fit. Blades are tinted where the name calls for it, such as red for Scarlet Sword and Crimson Blade.
-  - The Lv 4 picker shows all three looks side by side.
+  - The Lv 5 picker previews each of the three looks.
   - The save keeps `sc_<id>` plus `speciality`, and the look is derived from them, so existing saves pick it up.
 - Existing `cls_<CLASS>` sprites upgrade automatically. The builder's Sprite step lists every weapon set.
 - To rebuild: `node tools/build_lpc.js <LPC generator checkout>` (`--plan` checks layers and licences first). Loadouts live in `tools/lpc_classes.js`, `tools/lpc_subclasses.js`, `tools/lpc_specialities.js` and `tools/lpc_designs.js`.
@@ -251,7 +251,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 | Enhancer | **20 ST** | Buff, debuff, heal or drain (22 types) |
 | 🛡️ Block | 20 ST | DEF ×2 until your next turn (Tank ×3) |
 | 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier, and you **keep your turn**. Your universe trait's own Focus effect does not fire (Naruto's trait is immune) |
-| 🌀 Focus | automatic below 10 ST | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
+| 🌀 Focus | automatic below 10 ST from Lv 1. Unbound fighters can also choose it at 10–15 ST | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
 | ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal, +ATK, −DEF, +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
 
 - Every fighter has **100 stamina**.
@@ -314,9 +314,9 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 
 `js/vs_data.js` is generated from the original game's database exports by `tools/build_vs_data.py` (`python3 tools/build_vs_data.py <folder with PCGPROD_*.json>`). It holds 1,656 cards, 4,658 arms, 917 titles, 338 summons, 38 universes, 27 bosses and 100 Abyss floors. Elements and enhancers outside this game's set are mapped to their closest match (Spirit → Energy, Recoil → Reckless, Haste → Stam, …).
 
-- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4). Or build a **custom fighter** and pick a universe.
+- **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Enhancer at Lv 2, Special at Lv 3, Ultimate at Lv 5). Or build a **custom fighter** who starts with Unbound.
 - **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups draw from arms of your element (favoring your universe). The **Arcana** and **Dojo** sell random named arms from that pool — prices scale with AP and slot, so strong Ultimates cost the most. The enhancer is the 4th move.
-- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters choose one. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
+- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters start Unbound, then earn a universe trait by defeating a level 10 boss via Willowmere’s level 6 portal. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
 - **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action for damage, protection, or an enhancer). Resolve grants one summon charge, and Focus restores it while resolved. Summoners start with two charges and refill both on Focus. Everyone starts with Starter / Stock / Chick.
 - **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
 - **Abyss Tower** (any Guild Hall): 100 floors of database fighters wearing that floor's gear. Each new floor rewards its title, arm and summon.
@@ -403,8 +403,11 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 
 ## Progression
 
-- **Move slots unlock by level:** Basic at Lv 1, Special at Lv 2, Enhancer at Lv 3, Ultimate at Lv 4. Each new slot comes with a move you can use immediately.
+- **Move slots unlock by level.** Start with Basic at Lv 1, choose an Enhancer at Lv 2, choose a Special and subclass at Lv 3, and choose an Ultimate specialty at Lv 5. The victory report shows results, animated party XP, any level rewards, and a summary.
 - **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and buy named arms at the **Dojo** (own-element discount). After the slot unlocks, you also gain a new move every other level.
+- Resolve and summons unlock at Lv 4. Chick joins as a healer and can be retrained to attack at the Dojo.
+- At Lv 6, Willowmere’s portal opens. Defeat a universe’s Lv 10 boss to unlock its trait. Once a fighter reaches Lv 20, they can spend that universe’s Essence to equip additional unlocked traits. Tales and Lv 50 Dungeons award increasing rewards per floor and heal the party between wins.
+- Arcana sells elemental talismans. Equip one to bypass the matching element’s defensive affinities.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.

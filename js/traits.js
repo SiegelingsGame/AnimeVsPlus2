@@ -12,6 +12,10 @@
   const lvlScale = u => 1 + u.level / 12; // keeps flat numbers meaningful as fighters level up
 
   const TRAITS = {
+    'Unbound': {
+      name: 'Unbound',
+      desc: `Your Basic is free above ${root.AVData.UNBOUND.staminaThreshold} ST and costs ${root.AVData.COST.basic} ST at or below it. At level ${root.AVData.UNBOUND.traitLevel}, visit Willowmere’s portal to earn a universe trait.`,
+    },
     'My Hero Academia': {
       name: 'Quirk Awakening · Plus Ultra',
       desc: 'Store AP every turn and every Block. On Resolve, gain the stored AP × focus count — but lose some AP each turn afterwards.',
@@ -120,8 +124,8 @@
       name: 'Combo Recognition · Second Phase',
       desc: 'When a foe focuses, gain ATK. On Resolve: Basic hits like your Special and Special like your Ultimate. Below 40% HP, attacks add a Basic follow-up.',
       oppFocus(B, u) { u.atk += 8 * u.tier + B.round; },
-      resolve(B, u, H) { if (u.moves.basic && u.moves.special) u.moves.basic = { ...u.moves.basic, ap: u.moves.special.ap }; if (u.moves.special && u.moves.ultimate) u.moves.special = { ...u.moves.special, ap: u.moves.ultimate.ap }; H.log(B, `🔥 SECOND PHASE!`, 'resolve'); },
-      afterHit(B, u, H, x) { if (!x.follow && u.hp < u.maxHp * 0.4 && u.moves.basic && !x.t.dead) { H.log(B, `⚔️ Phase 3 follow-up!`, 'eff'); H.strikeWith(B, u, x.t, u.moves.basic, u.moves.basic.ap, { follow: true }); } },
+      resolve(B, u, H) { u.tr.originalBasic ||= u.moves.basic; if (u.moves.basic && u.moves.special) u.moves.basic = { ...u.moves.basic, ap: u.moves.special.ap }; if (u.moves.special && u.moves.ultimate) u.moves.special = { ...u.moves.special, ap: u.moves.ultimate.ap }; H.log(B, `🔥 SECOND PHASE!`, 'resolve'); },
+      afterHit(B, u, H, x) { if (!x.follow && u.hp < u.maxHp * 0.4 && u.moves.basic && !x.t.dead) { H.log(B, `⚔️ Phase 3 follow-up!`, 'eff'); const basic = x.el === 'DRACONIC' ? (u.tr.originalBasic || u.moves.basic) : u.moves.basic; H.strikeWith(B, u, x.t, basic, basic.ap, { follow: true }); } },
     },
     'Death Note': {
       name: 'Scheduled Death · Shinigami Eyes',

@@ -5,6 +5,7 @@
 (function (root) {
   'use strict';
   const D = root.AVData;
+  const P = root.AVUniverseProgression;
 
   // Tile kinds
   const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11, FOREST: 12 };
@@ -1152,6 +1153,9 @@
     if (m.exitNorth) {
       prop(13, 2, 't_signpost', false, 1.3);
       prop(18, 2, 't_lamp', false, 1.3);
+      const portal = P.PORTAL;
+      prop(portal.x, portal.y, 'lm_portal', true, 1.6, { uid: portal.uid, act: 'universePortal', name: 'Universe Portal' });
+      set(m, portal.returnX, portal.returnY, K.PLAZA);
       m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     }
     prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
@@ -1284,10 +1288,40 @@
     return m;
   }
 
+  const domainCache = new Map();
+  function universeDomain(universe) {
+    if (domainCache.has(universe.id)) return domainCache.get(universe.id);
+    const id = `domain:${universe.id}`, boss = universe.boss;
+    const map = makeMap(id, 15, 13, { outdoor: false, biome: universe.biome, name: boss.domain, kind: 'interior', theme: TOWNS[5].theme });
+    map.region = 5;
+    map.floorStyle = 'stone';
+    map.biomeAt = () => universe.biome;
+    map.universe = universe.name;
+    map.spawn = { x: 7, y: 10 };
+    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+      const wall = x === 0 || y < 2 || x === map.w - 1 || y === map.h - 1;
+      set(map, x, y, wall ? K.WALL : K.FLOOR);
+      map.variant[idx(map, x, y)] = (x * 5 + y * 7) % 4;
+    }
+    set(map, 7, 12, K.FLOOR);
+    map.warps[key(7, 12)] = { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' };
+    map.objs.push({ x: 7, y: 12, key: 'lm_portal', name: 'Return to Willowmere', scale: 1.2, block: false });
+    for (const [x, y] of [[3, 3], [11, 3], [3, 8], [11, 8]]) {
+      map.objs.push({ x, y, key: 'lm_obelisk', scale: 1.5, block: true, light: LIGHT_KEYS.lm_obelisk });
+    }
+    const card = root.AVEngine.findCard(boss.card);
+    const sprite = root.AVSprites?.frames[`en_${boss.card}`] ? `en_${boss.card}` : `cls_${card.c}`;
+    map.npcs.push({ id: `${id}:boss`, name: boss.name, key: sprite, x: 7, y: 4, home: { x: 7, y: 4 }, wander: 0,
+      shop: 'universeBoss', lines: [] });
+    domainCache.set(universe.id, map);
+    return map;
+  }
+
   function getMap(id) {
     if (id === 'world') return overworld();
     if (id.startsWith('town:')) return town(+id.split(':')[1]);
     if (id.startsWith('int:')) return interior(id);
+    if (id.startsWith('domain:') && P.byId.has(id.slice(7))) return universeDomain(P.byId.get(id.slice(7)));
     if (id === 'cave:survey_cache' || id === 'cave:inn_cellar') return cellar(id.slice(5));
     if (id.startsWith('cave:')) return cave(id.slice(5));
     return overworld();
