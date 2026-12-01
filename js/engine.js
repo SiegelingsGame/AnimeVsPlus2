@@ -117,7 +117,10 @@
   }
 
   function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
+    const unboundStarter = isHero && !card;
+    if (unboundStarter) universe = 'Unbound';
     const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null } };
+    if (unboundStarter) ch.unboundStarter = true;
     if (card) applyCardTemplate(ch, card);
     else ch.affinity = newAffinity(); // created characters earn their affinities in play
     learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe), true);
@@ -141,7 +144,10 @@
   }
   function findArm(name) { return VS() && name ? VS().arms.find(a => a.n === name) || null : null; }
   function findTitle(name) { return VS() && name ? VS().titles.find(a => a.n === name) || null : null; }
-  function findPet(name) { return VS() && name ? VS().pets.find(a => a.n === name) || null : null; }
+  function findPet(name, chickMode) {
+    const pet = VS() && name ? VS().pets.find(a => a.n === name) || null : null;
+    return pet?.n === 'Chick' && chickMode !== 'attack' ? { ...pet, an: 'Healing Chirp', ty: 'HLT' } : pet;
+  }
   /** The card's main element: its most used move element. */
   function cardElement(card) {
     const cnt = {}; for (const m of card.m) cnt[m[2]] = (cnt[m[2]] || 0) + 1 + (m === card.m[0] ? 0.5 : 0);
@@ -185,25 +191,34 @@
 
   function slotUnlocked(ch, slot) { return ch.level >= D.SLOT_UNLOCK[slot]; }
 
-  function standardChoices(ch, slot) {
+  function standardChoices(ch, slot, unlocked) {
+    if (ch.cardMoves) return [];
+    if (slot === 'enhancer') return classEnhancers(ch.cls, unlocked).map(type => ({ type, name: D.ENHANCER_NAMES[type]?.[0] || type }));
     const tree = D.MOVE_TREES[ch.cls];
-    if (!tree || ch.cardMoves) return [];
+    if (!tree) return [];
     if (slot === 'special') return Object.entries(tree).map(([element, [name]]) => ({ element, name }));
     if (slot !== 'ultimate') return [];
-    const branch = tree[ch.subclass?.element || ch.moves.find(m => m.slot === 'special')?.element];
-    return branch ? branch[1].map(([element, name]) => ({ element, name })) : [];
+    const branch = tree[ch.subclass?.element || equippedMove(ch, 'special')?.element] || Object.values(tree)[0];
+    return branch[1].map(([element, name]) => ({ element, name }));
   }
 
-  function chooseStandardMove(ch, slot, element) {
-    if (!(ch.pendingChoices || []).includes(slot)) return null;
-    const choice = standardChoices(ch, slot).find(c => c.element === element);
+  function chooseStandardMove(ch, slot, key, unlocked) {
+    if (!slotUnlocked(ch, slot) || ch.pendingChoices?.[0] !== slot) return null;
+    const choice = standardChoices(ch, slot, unlocked).find(c => (c.type || c.element) === key);
     if (!choice) return null;
-    const move = generateAttackMove(slot, element, ch.level, ch.moves, ch.universe);
+    const { element, type } = choice;
+    const learnedAt = D.SLOT_UNLOCK[slot];
+    const move = type
+      ? generateEnhancer(type, learnedAt, ch.moves)
+      : generateAttackMove(slot, element, learnedAt, ch.moves, ch.universe);
     move.standard = true;
     learnMove(ch, move, true);
-    if (slot === 'special') { ch.subclass = { element, name: choice.name }; ch.sprite = D.SUBCLASS_SPRITES[ch.cls]?.[element] || ch.sprite; }
-    else ch.speciality = { element, name: choice.name };
-    ch.pendingChoices.splice(ch.pendingChoices.indexOf(slot), 1);
+    if (slot === 'special') {
+      ch.subclass = { element, name: choice.name };
+      ch.sprite = D.SUBCLASS_SPRITES[ch.cls]?.[element] || ch.sprite;
+    }
+    else if (slot === 'ultimate') ch.speciality = { element, name: choice.name };
+    ch.pendingChoices.shift();
     return move;
   }
 
@@ -211,11 +226,16 @@
   function ensureUnlockedMoves(ch) {
     ch.moves = ch.moves || [];
     ch.equipped = ch.equipped || {};
+    ch.pendingChoices = (ch.pendingChoices || []).filter(slot => slotUnlocked(ch, slot));
     const learned = [];
-    for (const slot of D.SLOT_ORDER) {
+    for (const slot of ['basic', 'enhancer', 'special', 'ultimate']) {
       if (!slotUnlocked(ch, slot) || ch.pendingChoices?.includes(slot)) continue;
       let moves = ch.moves.filter(m => m.slot === slot);
       if (!moves.length) {
+        if (ch.isHero && !ch.cardMoves && D.MOVE_TREES[ch.cls] && slot !== 'basic') {
+          ch.pendingChoices.push(slot);
+          continue;
+        }
         const mv = cardMove(ch, slot, D.SLOT_UNLOCK[slot]) || (slot === 'enhancer'
           ? generateEnhancer(ch._preferredEnhancer || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS), D.SLOT_UNLOCK[slot], ch.moves)
           : generateAttackMove(slot, ch.element, D.SLOT_UNLOCK[slot], ch.moves, ch.universe));
@@ -224,10 +244,11 @@
       }
       if (!moves.some(m => m.id === ch.equipped[slot])) ch.equipped[slot] = moves[0].id;
     }
+    ch.pendingChoices.sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]);
     return learned;
   }
 
-  /** Enhancers a class may pick at creation and train at the Dojo: its two starting ones plus any it has mastered. */
+  /** Enhancers a class may pick at level 2 and train at the Dojo: its two starting ones plus any it has mastered. */
   function classEnhancers(cls, unlocked) {
     return [...new Set([...(D.CLASS_ENHANCERS[cls] || D.COMMON_ENHANCERS), ...((unlocked && unlocked[cls]) || [])])];
   }
@@ -252,9 +273,15 @@
     const learned = [];
     for (const slot of D.SLOT_ORDER) {
       if (D.SLOT_UNLOCK[slot] === ch.level) {
-        if (!ch.cardMoves && (slot === 'special' || slot === 'ultimate') && D.MOVE_TREES[ch.cls]) {
-          (ch.pendingChoices ||= []).push(slot);
-          if (silent) learned.push(chooseStandardMove(ch, slot, standardChoices(ch, slot)[0].element));
+        if (!ch.cardMoves && D.MOVE_TREES[ch.cls] && (slot !== 'enhancer' || ch.isHero)) {
+          if (ch.moves.some(move => move.slot === slot)) continue;
+          const pending = ch.pendingChoices ||= [];
+          if (!pending.includes(slot)) pending.push(slot);
+          if (silent) {
+            const choices = standardChoices(ch, slot);
+            const choice = choices.find(c => c.type && c.type === ch._preferredEnhancer) || choices[0];
+            if (choice) learned.push(chooseStandardMove(ch, slot, choice.type || choice.element));
+          }
           continue;
         }
         // New slot unlocked: guaranteed move.
@@ -392,6 +419,7 @@
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0 },
       universe: src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
+      unboundStarter: src.unboundStarter === true,
       title: null, arm: null, summon: null, summonUses: 0, blitzCount: 0, dmgCheck: null,
     };
     if (src.aff) {
@@ -415,11 +443,13 @@
 
   /** AP scale for gear values recorded in the Discord game's numbers (special-move median 220). */
   const gearScale = u => D.moveAP('special', u.level) / 220;
-  /** Equip title / arm / summon on a battle unit. gear = {title, arm, pet} (names or records). */
+  /** Equip the fighter's title, arm, summon, and elemental talisman. */
   function applyGear(u, gear) {
     if (!gear || !VS()) return;
     const rec = (v, f) => (v && typeof v === 'object') ? v : f(v);
-    const title = rec(gear.title, findTitle), arm = rec(gear.arm, findArm), pet = rec(gear.pet, findPet);
+    const title = rec(gear.title, findTitle), arm = rec(gear.arm, findArm);
+    const pet = (typeof gear.pet === 'object' && gear.pet?.n !== 'Chick') ? gear.pet : findPet(gear.pet?.n || gear.pet, gear.chickMode);
+    if (D.PLAYABLE_ELEMENTS.includes(gear.talisman)) u.talisman = gear.talisman;
     if (title) {
       u.title = title;
       const has = ab => title.a.find(x => x[0] === ab);
@@ -449,7 +479,8 @@
       refreshSummon(u);
     }
   }
-  const summonUnlocked = u => u.cls === 'SUMMONER' || u.resolved;
+  const resolveLevelUnlocked = u => u.side !== 'party' || u.level >= D.RESOLVE_UNLOCK;
+  const summonUnlocked = u => resolveLevelUnlocked(u) && (u.cls === 'SUMMONER' || u.resolved);
   function refreshSummon(u) {
     u.summonUses = u.summon && summonUnlocked(u) ? (u.cls === 'SUMMONER' ? 2 : 1) : 0;
   }
@@ -790,6 +821,11 @@
   // ---------------------------------------------------------------------
   //  Actions
   // ---------------------------------------------------------------------
+  function attackCost(u, slot) {
+    if (slot === 'basic' && u.unboundStarter && u.universe === 'Unbound') return u.stamina > D.UNBOUND.staminaThreshold ? 0 : COST.basic;
+    return u.sneak > 0 ? 0 : COST[slot];
+  }
+
   /** Resolve and Blitz share a level lock (D.RESOLVE_UNLOCK). */
   const focusMovesUnlocked = u => (u.level || 1) >= D.RESOLVE_UNLOCK;
   function canResolve(u) {
@@ -803,21 +839,26 @@
     const list = [];
     for (const slot of D.SLOT_ORDER) {
       const m = u.moves[slot];
-      if (!m) { list.push({ action: slot, locked: true, cost: COST[slot] }); continue; }
-      let cost = COST[slot];
+      if (!m || (u.side === 'party' && !slotUnlocked(u, slot))) {
+        list.push({ action: slot, locked: true, cost: COST[slot], unlockLevel: D.SLOT_UNLOCK[slot] });
+        continue;
+      }
+      let cost = slot === 'enhancer' ? COST.enhancer : attackCost(u, slot);
       if (slot === 'enhancer' && m.type === 'GAMBLE') cost = Math.max(20, u.stamina);
-      const free = slot !== 'enhancer' && u.sneak > 0;
-      list.push({ action: slot, move: m, cost: free ? 0 : cost, enabled: u.stamina >= (free ? 0 : cost), target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
+      list.push({ action: slot, move: m, cost, enabled: u.stamina >= cost, target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
     }
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
+    if (u.unboundStarter) list.push({ action: 'focus', cost: 0, enabled: u.stamina <= D.UNBOUND.staminaThreshold, target: 'none' });
     // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
     const levelOk = focusMovesUnlocked(u);
     const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
     list.push({ action: 'blitz', cost: u.stamina, enabled: blitzReady && (u.stamina <= D.BLITZ_MAX || u.cls === 'ASSASSIN' || !!titleHas(u, 'BLITZ')), requiresLevel: !levelOk, requiresFocus: levelOk && !blitzReady, target: 'none' });
     list.push({ action: 'resolve', cost: 0, enabled: canResolve(u), requiresLevel: !levelOk, target: 'none' });
+    const locked = !resolveLevelUnlocked(u);
+    const unlockLevel = locked ? D.RESOLVE_UNLOCK : undefined;
     if (u.summon) {
-      const requiresResolve = !summonUnlocked(u);
-      list.push({ action: 'summon', cost: 0, enabled: !requiresResolve && u.summonUses > 0, requiresResolve, target: summonTarget(u.summon), free: true, summon: u.summon });
+      const requiresResolve = !locked && !summonUnlocked(u);
+      list.push({ action: 'summon', cost: 0, enabled: !locked && !requiresResolve && u.summonUses > 0, locked, unlockLevel, requiresResolve, target: summonTarget(u.summon), free: true, summon: u.summon });
     }
     return list;
   }
@@ -832,17 +873,27 @@
   }
 
   /** Read-only move preview, using the same protection rules as strike(). */
+  function attackAffinity(u, t, element, reflected = false) {
+    const blocked = t.immune.includes(element) ? 'immune'
+      : t.absorb.includes(element) ? 'absorb' : !reflected && t.repel.includes(element) ? 'repel' : null;
+    const talisman = u.talisman === element;
+    if (blocked && !talisman) return blocked;
+    if (t.weak.includes(element) || t.tr.exposed) return 'weak';
+    const resisted = t.resist.includes(element) && !u.isBoss;
+    if (!talisman && resisted) return 'resist';
+    return talisman && (blocked || resisted) ? 'pierce' : null;
+  }
+
   function moveMatchup(u, t, m) {
     if (!u || !t || !m?.element) return { affinity: null, defenses: [], engagement: null };
     const el = m.element, defenses = [];
     const engagement = el === 'DRACONIC' ? null : engagementInfo(u.atk, t.def);
     if (el === 'DRACONIC') return { affinity: { text: 'FIXED AP', tone: 'strong' }, defenses: ['Barrier', 'Parry', 'Shield'].filter((_, i) => [t.barrier, t.parry, t.shield][i] > 0).map(name => ({ text: `Pierces ${name}`, tone: 'pierce' })) };
-    let affinity = null;
-    if (t.immune.includes(el)) affinity = { text: 'IMMUNE', tone: 'danger' };
-    else if (t.absorb.includes(el)) affinity = { text: 'ABSORBS', tone: 'danger' };
-    else if (t.repel.includes(el)) affinity = { text: 'REPELS', tone: 'danger' };
-    else if (t.weak.includes(el) || t.tr.exposed) affinity = { text: 'WEAK ×1.6', tone: 'strong' };
-    else if (t.resist.includes(el) && !u.isBoss) affinity = { text: 'RESISTS ×0.45', tone: 'resist' };
+    const affinity = ({
+      immune: { text: 'IMMUNE', tone: 'danger' }, absorb: { text: 'ABSORBS', tone: 'danger' },
+      repel: { text: 'REPELS', tone: 'danger' }, weak: { text: 'WEAK ×1.6', tone: 'strong' },
+      resist: { text: 'RESISTS ×0.45', tone: 'resist' }, pierce: { text: 'TALISMAN PIERCE', tone: 'pierce' },
+    })[attackAffinity(u, t, el)] || null;
     if (affinity?.tone === 'danger') return { affinity, defenses, engagement };
     const pierce = penetration(u, el, !!(u.tr.cursed || u.critStrikes > 0), u.sneak > 0);
     if (t.barrier > 0) defenses.push({ text: pierce.barrier ? 'Pierces Barrier' : el === 'ENERGY' ? 'Crit pierces Barrier' : 'Barrier blocks', tone: pierce.barrier ? 'pierce' : 'guard' });
@@ -856,11 +907,17 @@
   function act(B, u, action, targetUid) {
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
-    if (!entry || entry.locked) return { ok: false, msg: 'That move is not available.' };
+    if (!entry || entry.locked) return { ok: false, msg: entry?.unlockLevel ? `Unlocks at level ${entry.unlockLevel}.` : 'That move is not available.' };
     if (entry.requiresResolve) return { ok: false, msg: 'Use Resolve to unlock your summon.' };
     if (entry.requiresLevel) return { ok: false, msg: `${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.` };
     if (entry.requiresFocus) return { ok: false, msg: 'Blitz unlocks after your first Focus this battle (Assassins can Blitz from the start).' };
-    if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
+    if (!entry.enabled) return { ok: false, msg: action === 'blitz' ? `You can only blitz at ${D.BLITZ_MAX} stamina or lower.` : action === 'focus' ? `Focus becomes available at ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'summon' ? 'Your summon needs you to Focus before it can be called again.' : 'Not enough stamina!' };
+    if (action === 'focus') {
+      const consumed = focus(B, u);
+      u.blockDisabled = false;
+      checkEnd(B);
+      return { ok: true, keepTurn: !consumed && !B.over && !u.dead };
+    }
     let target = targetUid ? byUid(B, targetUid) : null;
     if (entry.target === 'enemy' && (!target || target.dead || target.side === u.side)) target = foesOf(B, u)[0];
     if (entry.target === 'ally' && (!target || target.dead || target.side !== u.side)) target = u;
@@ -868,7 +925,7 @@
 
     const mv = u.moves[action];
     if (action !== 'summon') anim(B, { type: action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? [u.moves.basic?.element, u.moves.special?.element].filter(Boolean) : null, enh: mv && mv.type ? mv.type : null, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
-    if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target);
+    if (['basic', 'special', 'ultimate'].includes(action)) attack(B, u, action, target, entry.cost);
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
     else if (action === 'blitz') {
@@ -969,19 +1026,18 @@
     if (speed >= 90) return -3; if (speed >= 80) return -2; if (speed >= 70) return -1; return 0;
   }
 
-  function attack(B, u, slot, t) {
+  function attack(B, u, slot, t, cost) {
     const m = u.moves[slot];
     const el = m.element;
-    let cost = COST[slot];
     let sneak = false;
-    if (u.sneak > 0) { sneak = true; u.sneak--; cost = 0; }
+    if (u.sneak > 0) { sneak = true; u.sneak--; }
     const staminaBefore = u.stamina;
     u.stamina -= cost;
     let ap = m.ap + u.apBuff + u.shock;
     if (el === 'WATER') ap += u.waterBuff;
     if (el === 'TIME') ap += Math.min(300, B.turn * 4);
     ap = hook(B, 'attackAp', u, ap);
-    if (sneak) log(B, `🥷 Sneak Attack! ${u.name}'s move is free and ignores protections [${u.sneak} left].`);
+    if (sneak) log(B, `🥷 Sneak Attack! ${u.name}'s move ${cost === 0 ? 'is free and ' : ''}ignores protections [${u.sneak} left].`);
     let hits = 1;
     if (el !== 'DRACONIC' && u.doubleStrikes > 0) { hits = 2; u.doubleStrikes--; log(B, `👹 Double Strike! [${u.doubleStrikes} left]`); }
     for (let i = 0; i < hits && !t.dead; i++) strike(B, u, t, m, ap, { slot, sneak, staminaBefore, cost });
@@ -1091,20 +1147,22 @@
 
     // --- affinities ---
     let tag = '';
-    if (t.immune.includes(el)) { if (t.grow) t.grow.blocked[el] = (t.grow.blocked[el] || 0) + dmg; log(B, `🚫 ${t.name} is immune to ${el}!`, 'miss'); ev(B, t, 0, 'immune'); return; }
-    if (t.absorb.includes(el)) {
+    const affinity = attackAffinity(u, t, el, o.reflected);
+    if (affinity === 'immune') { if (t.grow) t.grow.blocked[el] = (t.grow.blocked[el] || 0) + dmg; log(B, `🚫 ${t.name} is immune to ${el}!`, 'miss'); ev(B, t, 0, 'immune'); return; }
+    if (affinity === 'absorb') {
       const h = heal(B, t, dmg);
       log(B, `🌀 ${t.name} absorbs ${u.name}'s ${ELEMENTS[el].emoji} ${m.name} and heals ${fmt(h)}!`, 'heal');
       return;
     }
-    if (t.repel.includes(el) && !o.reflected) {
+    if (affinity === 'repel') {
       log(B, `↩️ ${t.name} repels ${u.name}'s ${m.name}!`, 'prot');
       ev(B, t, 0, 'repel');
       strike(B, t, u, m, ap, { ...o, reflected: true, slot: o.slot, staminaBefore: t.stamina, summon: true });
       return;
     }
-    if (t.weak.includes(el) || t.tr.exposed) { dmg = Math.round(dmg * 1.6); tag = ` (${t.weak.includes(el) ? el.toLowerCase() : 'exposed'} weakness!)`; }
-    else if (t.resist.includes(el) && !u.isBoss) { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); if (t.grow) t.grow.resisted[el] = (t.grow.resisted[el] || 0) + dmg; }
+    if (affinity === 'weak') { dmg = Math.round(dmg * 1.6); tag = ` (${t.weak.includes(el) ? el.toLowerCase() : 'exposed'} weakness!)`; }
+    if (affinity === 'resist') { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); if (t.grow) t.grow.resisted[el] = (t.grow.resisted[el] || 0) + dmg; }
+    if (affinity === 'pierce') tag = ' (Talisman pierce!)';
 
     // --- protections ---
     if (substituted(B, t, dmg)) return;
@@ -1342,7 +1400,8 @@
     const m = u.moves[slot]; if (!m || !t) return 0;
     const el = m.element;
     if (el === 'DRACONIC' && slot === 'ultimate') return (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0);
-    if (t.immune.includes(el) || t.absorb.includes(el) || t.repel.includes(el)) return 0;
+    const affinity = attackAffinity(u, t, el);
+    if (['immune', 'absorb', 'repel'].includes(affinity)) return 0;
     const sneak = u.sneak > 0;
     const pierce = penetration(u, el, u.critStrikes > 0, sneak);
     if (t.barrier > 0 && !pierce.barrier) return 0;
@@ -1355,8 +1414,8 @@
     if (el === 'PHYSICAL' && slot === 'ultimate' && u.stamina > 80) dmg *= 1.5;
     if (u.magic && !D.NON_MAGIC.includes(el)) dmg *= 1 + u.magic;
     if (el === 'WIND') dmg += B.wind || 0;
-    if (t.weak.includes(el) || t.tr.exposed) dmg *= 1.6;
-    else if (t.resist.includes(el) && !u.isBoss) dmg *= 0.45;
+    if (affinity === 'weak') dmg *= 1.6;
+    if (affinity === 'resist') dmg *= 0.45;
     if (t.parry > 0 && !pierce.parry) dmg *= 0.75;
     if (t.shield > 0 && !pierce.shield) dmg = Math.max(0, dmg - t.shield);
     if (el !== 'DRACONIC' && u.doubleStrikes > 0) dmg *= 2;
@@ -1482,6 +1541,7 @@
     const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
     const foes = foesOf(B, u);
     const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
+    if (can('focus')) return choose('focus', null, 'focus');
     const hpPct = u.hp / u.maxHp;
     const attacks = ['basic', 'special', 'ultimate'].filter(can);
     const score = f => {
@@ -1499,7 +1559,13 @@
     if (!target) return { action: 'block', why: 'none' };
 
     // 1. Free actions first: summons never spend the turn.
-    if (can('summon')) return choose('summon', summonTarget(u.summon) === 'enemy' ? target : u, 'summon');
+    if (can('summon')) {
+      const side = summonTarget(u.summon);
+      const recipient = side === 'ally'
+        ? alliesOf(B, u).filter(ally => ally.hp < ally.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]
+        : side === 'enemy' ? target : u;
+      if (recipient) return choose('summon', recipient, 'summon');
+    }
     // 2. Boss Death Blow: be blocking when it lands (it hits on every 6th round, warned a round early).
     //    It strikes the healthiest fighter, so only they need to block.
     const deathBlow = foes.find(f => f.mechanics.includes('DEATH_BLOW'));
@@ -1538,7 +1604,7 @@
     // Ultimate at 80+ stamina, but not into a block (pick an unblocking foe, or wait).
     //    Into a barrier: hold it only for a last barrier that a Basic can pop while keeping 80 stamina; against a stack of
     //    barriers, firing anyway spends the stamina and brings the next Focus sooner.
-    const holdUlt = barred('ultimate') && target.barrier <= A.holdUltBarriers && u.stamina - COST.basic >= A.ultStamina;
+    const holdUlt = barred('ultimate') && target.barrier <= A.holdUltBarriers && u.stamina - attackCost(u, 'basic') >= A.ultStamina;
     if (attackSafe && can('ultimate') && (u.stamina >= A.ultStamina || u.sneak > 0) && !holdUlt) {
       if (!target.blocking || burst) return choose('ultimate', target, 'ultimate');
       const open = foes.find(f => !f.blocking && estimateHit(B, u, f, 'ultimate') > 0);
@@ -1557,7 +1623,7 @@
     // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
     //    With 20–29 stamina a basic leaves 10+, so you strike again instead of focusing alongside them.
     const foeSkips = foes.length && foes.every(losesNextTurn);
-    if (attackSafe && foeSkips && can('basic') && u.stamina - COST.enhancer < D.FOCUS_THRESHOLD && u.stamina - COST.basic >= D.FOCUS_THRESHOLD) return choose('basic', target, 'doubleTurn');
+    if (attackSafe && foeSkips && can('basic') && u.stamina - COST.enhancer < D.FOCUS_THRESHOLD && u.stamina - attackCost(u, 'basic') >= D.FOCUS_THRESHOLD) return choose('basic', target, 'doubleTurn');
 
     // 8. DRAIN a foe's Ultimate away before it lands (better than blocking it).
     const enh = can('enhancer') ? enhancerPlan(B, u, foes, target) : null;

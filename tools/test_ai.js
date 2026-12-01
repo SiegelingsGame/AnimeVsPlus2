@@ -50,7 +50,7 @@ check('no STAM when the Ultimate is not worth a turn', { enhancer: 'STAM' }, {},
   u.stamina = 65; t.hp = 99999; t.stamina = 20; u.moves.ultimate.ap = u.moves.special.ap;
 }, { why: 'special' });
 check('FLOG a foe with higher ATK', { enhancer: 'FLOG' }, {}, (B, u, t) => {
-  u.atk = 300; t.atk = 600; t.stamina = 20; t.hp = 99999;
+  u.atk = 300; t.atk = 600; t.stamina = 20; t.hp = 99999; u.moves.enhancer.ap = 30;
 }, { action: 'enhancer', why: 'enh:FLOG' });
 check('no FLOG when the foe is so far ahead that its hits stay on the flat top of the engagement curve', { enhancer: 'FLOG' }, {}, (B, u, t) => {
   u.atk = 300; u.def = 100; t.atk = 900; t.stamina = 20; t.hp = 99999;

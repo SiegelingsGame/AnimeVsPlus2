@@ -8,7 +8,7 @@ const path = require('node:path');
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/js/game.js', async route => {
+    await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__testResult = () => {
         S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe: 'Naruto' }));
@@ -24,21 +24,27 @@ const path = require('node:path');
     });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => window.__testResult());
-    await page.locator('#result-choice').waitFor();
-    if (!await page.locator('#x').isDisabled()) throw Error('Continue was enabled before choosing');
-    const choices = await page.locator('#result-choice [data-choice]').evaluateAll(nodes => nodes.map(n => n.dataset.choice));
-    if (choices.join(',') !== 'PHYSICAL,RECKLESS,SWORD') throw Error(`Wrong choices: ${choices}`);
-    await page.locator('[data-choice="RECKLESS"]').click();
-    if (!await page.locator('.level-choice-caption').textContent().then(s => s.includes('Vanguard'))) throw Error('Preview caption did not change');
-    const file = path.join(__dirname, '..', 'output', 'subclass-results.png');
+    await page.locator('[data-result-page="Battle results"]').waitFor();
+    await page.locator('#result-next').click();
+    await page.locator('[data-result-page="Party XP"] [role="progressbar"]').waitFor();
+    await page.locator('#result-next').click();
+    if (await page.locator('#x').count()) throw Error('Continue appeared before choosing');
+    const choices = JSON.parse(await page.locator('#result-choice').getAttribute('data-choice-options'));
+    if (choices.join(',') !== 'ATK,RAGE') throw Error(`Wrong choices: ${choices}`);
+    const before = await page.locator('.level-choice-caption').textContent();
+    await page.locator('[data-choice-offset="1"]').click();
+    const selected = await page.locator('.level-choice-selected').getAttribute('data-choice');
+    if (await page.locator('.level-choice-caption').textContent() === before) throw Error('Preview caption did not change');
+    const file = path.join(__dirname, '..', 'output', 'enhancer-results.png');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     if (!process.env.SKIP_SCREENSHOT) await page.screenshot({ path: file, timeout: 20000 });
     await page.evaluate(() => document.querySelector('#confirm-path').click());
-    const chosen = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).roster[0]; return { subclass: c.subclass, sprite: c.sprite, special: c.moves.find(m => m.id === c.equipped.special)?.element }; });
-    if (chosen.subclass?.name !== 'Vanguard' || chosen.sprite !== 'sc_vanguard' || chosen.special !== 'RECKLESS') throw Error(`Wrong saved choice: ${JSON.stringify(chosen)}`);
-    if (await page.locator('#x').isDisabled()) throw Error('Continue stayed disabled');
+    const chosen = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).roster[0]; return c.moves.find(m => m.id === c.equipped.enhancer)?.type; });
+    if (chosen !== selected) throw Error(`Wrong saved enhancer: ${chosen}`);
+    await page.locator('[data-result-page="Summary"]').waitFor();
+    if (!await page.locator('#x').isEnabled()) throw Error('Continue stayed disabled');
     if (errors.length) throw Error(`Page errors: ${errors.join('; ')}`);
-    fs.writeFileSync(path.join(__dirname, '..', 'output', 'subclass-results-test.json'), JSON.stringify({ choices, chosen, errors }));
+    fs.writeFileSync(path.join(__dirname, '..', 'output', 'enhancer-results-test.json'), JSON.stringify({ choices, chosen, errors }));
     console.log(JSON.stringify({ choices, chosen, screenshot: file }));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -10,6 +10,7 @@
   const MAX_STAMINA = 100;
   const FOCUS_THRESHOLD = 10;   // focus when stamina drops below this
   const FOCUS_RECOVERY = 90;    // stamina after focusing
+  const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
@@ -33,7 +34,8 @@
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
-  const SLOT_UNLOCK = { basic: 1, special: 2, enhancer: 3, ultimate: 4 };
+  const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
+  const TALISMAN_PRICE = 120;
   const TRAIN_UNLOCK = 5;
   const SLOT_ORDER = ['basic', 'special', 'ultimate', 'enhancer'];
   const SLOT_LABEL = { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' };
@@ -70,7 +72,19 @@
     DRACONIC: { emoji: '🐲', color: '#ff3d7f', desc: 'Ultimate-only. Deals the combined base AP of your equipped Basic and Special as fixed damage, ignoring ATK, DEF and protections. Applies both moves\' element effects and shows both effects.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
   };
   const PLAYABLE_ELEMENTS = Object.keys(ELEMENTS).filter(e => e !== 'DRACONIC');
-  // Each class chooses a Special branch at Lv 2, then one of its Ultimate specialities at Lv 4.
+  const STARTER_ELEMENTS = {
+    FIGHTER: ['PHYSICAL', 'RECKLESS', 'SWORD', 'ENERGY', 'RANGED', 'BLEED'],
+    MAGE: ['FIRE', 'EARTH', 'WIND', 'WATER', 'ELECTRIC', 'ICE'],
+    RANGER: ['RANGED', 'GUN', 'SLEEP', 'NATURE', 'POISON', 'ENERGY'],
+    TANK: ['PHYSICAL', 'RECKLESS', 'WATER', 'EARTH', 'LIFE', 'GRAVITY'],
+    ASSASSIN: ['GUN', 'SLEEP', 'BLEED', 'POISON', 'SWORD', 'DARK'],
+    HEALER: ['LIFE', 'NATURE', 'LIGHT', 'SLEEP', 'PSYCHIC', 'DEATH'],
+    SUMMONER: ['LIFE', 'DARK', 'LIGHT', 'DEATH', 'PSYCHIC', 'NATURE'],
+    SWORDSMAN: ['SWORD', 'BLEED', 'PHYSICAL', 'DEATH', 'RECKLESS', 'LIGHT'],
+    TACTICIAN: ['TIME', 'GRAVITY', 'SLEEP', 'ENERGY', 'POISON', 'PSYCHIC'],
+    MONSTROSITY: ['RECKLESS', 'BLEED', 'POISON', 'ROT', 'DARK', 'DEATH'],
+  };
+  // Each class chooses a Special branch at Lv 3, then an Ultimate specialty at Lv 5.
   // Entries are [subclass name, [[ultimate element, speciality name], ...]].
   const MOVE_TREES = {
     FIGHTER: {
@@ -351,7 +365,7 @@
       { icon: '🦾', name: 'Arm · defence', desc: 'Works from the start of every battle.', pills: [['🌐 Shield'], ['💠 Barrier'], ['🔄 Parry'], ['🩸 Siphon: heal on hit', 'up'], ['✴️ Ultimax: +AP, +ATK/DEF', 'up'], ['🔮 Mana: AP on Focus', 'up']] },
       { icon: '🗡️', name: 'Arm · attack', desc: 'A Basic, Special or Ultimate arm boosts that slot, or can be taught as a new move.', pills: [['up to +22% AP', 'up'], ['teach as a move (Gear tab)', 'info']] },
       { icon: '🧬', name: 'Summon', desc: 'A free action: damage, a protection or an enhancer. It does not use your turn.', pills: [['unlocks on ⚡ Resolve', 'info'], ['1 charge, refills on 🌀 Focus', 'info'], ['Summoner: 2 charges, +50%', 'up']] },
-      { icon: '📦', name: 'Where gear comes from', desc: 'Everyone starts with Starter / Stock / Chick.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
+      { icon: '📦', name: 'Where gear comes from', desc: 'Chick joins once an active fighter reaches level 4.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
     ],
     bosses: [
       { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
@@ -557,7 +571,7 @@
       FEAR: 'pf/enh-fear', WAVE: 'pf/enh-wave', BLAST: 'pf/enh-blast', CREATION: 'pf/enh-creation', DESTRUCTION: 'pf/enh-destruction',
       SOULCHAIN: 'pf/enh-soulchain', GAMBLE: 'pf/enh-gamble',
     },
-    // Each Lv 2 subclass's signature attack (PixelForge pf/sub-*), layered on its Special and Ultimate hits.
+    // Each Lv 3 subclass's signature attack (PixelForge pf/sub-*), layered on its Special and Ultimate hits.
     subclasses: {
       'Brawler': 'pf/sub-brawler', 'Vanguard': 'pf/sub-vanguard', 'Duelist': 'pf/sub-duelist',
       'Pyromancer': 'pf/sub-pyromancer', 'Tidecaller': 'pf/sub-tidecaller', 'Geomancer': 'pf/sub-geomancer',
@@ -753,8 +767,8 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_CODEX, MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };

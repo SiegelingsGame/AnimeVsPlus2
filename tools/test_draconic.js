@@ -41,6 +41,16 @@ assert.equal(temporal.recover, true);
 assert.equal(E.generateAttackMove('basic', 'DRACONIC', 10, []).element, 'FIRE');
 assert.equal(E.generateAttackMove('special', 'DRACONIC', 10, []).element, 'FIRE');
 assert.equal(E.generateAttackMove('ultimate', 'DRACONIC', 10, []).element, 'DRACONIC');
-const charizard = E.charFromCard(E.findCard('Charizard'), { level: 4 });
+const charizard = E.charFromCard(E.findCard('Charizard'), { level: 5 });
 assert.equal(E.equippedMove(charizard, 'ultimate').element, 'DRACONIC', 'signature Draconic Ultimate is available to party members');
+
+const souls = globalThis.AVTraits.TRAITS.Souls;
+const soulBasic = { element: 'SWORD', ap: 120 };
+const soulFighter = { hp: 39, maxHp: 100, tr: {}, moves: { basic: soulBasic, special: { ap: 250 }, ultimate: { ap: 500 } } };
+const followUps = [];
+const hooks = { log() {}, strikeWith(_b, _u, _t, move, ap) { followUps.push([move.element, ap]); } };
+souls.resolve({}, soulFighter, hooks);
+souls.afterHit({}, soulFighter, hooks, { el: 'DRACONIC', t: {} });
+souls.afterHit({}, soulFighter, hooks, { el: 'SWORD', t: {} });
+assert.deepEqual(followUps, [['SWORD', 120], ['SWORD', 250]], 'only Draconic uses the original Basic for the follow-up');
 console.log('Draconic checks passed.');
