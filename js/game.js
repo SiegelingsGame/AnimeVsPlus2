@@ -440,7 +440,6 @@
           <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
           <div class="fighter-boombox" id="bb-inline"></div>
         </div>
-        <p class="fighter-start-note">After choosing a fighter, play the tutorial or enter the world.</p>
       </div>
     </main>`;
     on('#back', 'click', titleScreen);

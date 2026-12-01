@@ -18,7 +18,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 15px; }
-body { min-height: 100vh; background: radial-gradient(ellipse at top, #1d2150 0%, var(--bg) 60%) fixed; }
+body { min-height: 100vh; min-height: 100dvh; background: radial-gradient(ellipse at top, #1d2150 0%, var(--bg) 60%) fixed; }
 button { font: inherit; color: inherit; cursor: pointer; }
 input { font: inherit; }
 h1, h2, h3 { font-family: 'Bebas Neue', 'Inter', sans-serif; letter-spacing: 1px; font-weight: 400; margin: 0 0 8px; }
@@ -2125,3 +2125,15 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .custom-studio .studio-final #step-prev { flex: .75 1 0; }
   .custom-studio .studio-final #go { flex: 1.35 1 0; }
 }
+
+/* ---------------- Setup screens are pinned to the visible screen ----------------
+   iOS Safari's 100vh is taller than the visible area, which let the page scroll up under the status bar and left an
+   empty band at the bottom. Pinning the screen to the viewport (fixed, inset 0) fills exactly what is visible; the
+   top padding stops right at the status bar (the safe-area inset) and the bottom uses the space down to the home bar.
+   Godot: the root Control anchored full-rect inside a MarginContainer fed by the display safe area. */
+.fighter-start, .create { position: fixed; inset: 0; height: auto; min-height: 0; }
+.fighter-start { padding-top: max(8px, calc(env(safe-area-inset-top) + 2px)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.create { padding-top: max(8px, calc(env(safe-area-inset-top) + 2px)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+/* the boombox's "tap a disc" hint and the footer note gave their space to the cards */
+.fighter-boombox .jb-note { display: none; }
+@media (orientation: landscape) { .fighter-start-inner:not(:has(.fighter-boombox)) .fighter-start-head { min-height: 54px; } }
