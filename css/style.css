@@ -1617,3 +1617,19 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .create-head .create-title { flex: 1 1 100%; order: 5; min-width: 0; }
   .create-head .name-input { order: 6; }
 }
+/* Engagement curve chart (Engage tab) */
+.eg-chart { display: block; width: 100%; height: auto; background: #fff; border: 2px solid #2a0f4a; border-radius: 10px; }
+.eg-z { opacity: .5; }
+.eg-z-outmatched { fill: #ffc7cf; } .eg-z-disadvantage { fill: #ffdcb8; } .eg-z-even { fill: #fff0a6; }
+.eg-z-advantage { fill: #d6f2c6; } .eg-z-overpower { fill: #a9e5bd; }
+.eg-grid { stroke: #2a0f4a; stroke-opacity: .12; stroke-width: 1; }
+.eg-tick { font: 800 9px Inter, system-ui, sans-serif; fill: #7a5a96; }
+.eg-axis { font: 900 10px Inter, system-ui, sans-serif; fill: #2a0f4a; }
+.eg-line { fill: none; stroke: #2a0f4a; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.eg-dot { fill: #ffe066; stroke: #2a0f4a; stroke-width: 2; }
+.eg-dotlbl { font: 900 10px Inter, system-ui, sans-serif; fill: #2a0f4a; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.eg-mult { font-size: 13px; font-weight: 900; text-align: center; padding: 2px 6px; border: 2px solid #2a0f4a; border-radius: 6px; background: #f4eefc; white-space: nowrap; }
+.eg-ex { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border: 2px solid #2a0f4a; border-radius: 8px; padding: 5px 10px; margin-bottom: 5px; font-size: 13px; font-weight: 800; }
+.eg-ex b { font-size: 15px; font-weight: 900; padding: 1px 8px; border-radius: 999px; background: #fff0a6; }
+.eg-ex b.up { background: #d9f7e4; color: #135c31; } .eg-ex b.down { background: #ffe0e4; color: #8a1a2c; }
+.act-match.engage { background: #7a5a1e; color: #fff6d6; }

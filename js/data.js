@@ -14,15 +14,22 @@
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
 
-  // Engagement: attacker ATK vs target DEF picks a damage band (multiplier range on base damage).
-  // Checked in this order; ratio = ATK / DEF. `test` is one of '>=', '>', '<=', '<' or 'else'.
-  const ENGAGEMENT = [
-    { key: 'OVERPOWER',    name: 'Overpower',    emoji: '💪', test: '>=', ratio: 2,    range: [1.0, 1.2] },
-    { key: 'ADVANTAGE',    name: 'Advantage',    emoji: '⬆️', test: '>',  ratio: 1.05, range: [0.8, 1.1] },
-    { key: 'OUTMATCHED',   name: 'Outmatched',   emoji: '🧱', test: '<=', ratio: 0.5,  range: [0.3, 0.6] },
-    { key: 'DISADVANTAGE', name: 'Disadvantage', emoji: '⬇️', test: '<',  ratio: 0.95, range: [0.5, 0.8] },
-    { key: 'EVEN',         name: 'Even',         emoji: '⚖️', test: 'else', ratio: 1,  range: [0.7, 0.9] },
-  ];
+  // Engagement is the core of damage: base damage = move AP × engagement multiplier.
+  // The multiplier comes from the attacker's ATK ÷ the target's DEF, read off `curve`
+  // (points [ratio, multiplier], straight lines between them, flat past both ends).
+  // `bands` only name stretches of the curve for the UI and log (lowest `from` first).
+  // Godot: `curve` maps to a Curve resource sampled at ATK/DEF.
+  const ENGAGEMENT = {
+    curve: [[0.25, 0.28], [0.5, 0.5], [0.75, 0.87], [1, 1.3], [1.5, 1.7], [2, 2.0], [3, 2.3]],
+    variance: 0.05,             // ± spread on every hit before the d20 roll
+    bands: [
+      { key: 'OUTMATCHED',   name: 'Outmatched',   emoji: '🧱', from: 0 },
+      { key: 'DISADVANTAGE', name: 'Disadvantage', emoji: '⬇️', from: 0.5 },
+      { key: 'EVEN',         name: 'Even',         emoji: '⚖️', from: 0.95 },
+      { key: 'ADVANTAGE',    name: 'Advantage',    emoji: '⬆️', from: 1.05 },
+      { key: 'OVERPOWER',    name: 'Overpower',    emoji: '💪', from: 2 },
+    ],
+  };
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.

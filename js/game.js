@@ -2224,7 +2224,7 @@
       ${gSec('🎲 Every hit rolls a d20', `
         <div class="bg-d20">${roll}</div>
         <div class="bg-legend"><span class="d-miss">miss</span><span class="d-low">×0.7</span><span class="d-mid">×1</span><span class="d-high">×1.2</span><span class="d-crit">CRIT ×2.5</span></div>
-        <div class="bg-pills"><button class="bg-pill link" data-guide="engage">⚔️ ATK vs 🛡️ DEF sets the base ▸ Engagement</button>${gPill('💨 faster = more hits, more dodges', 'info')}</div>`)}
+        <div class="bg-pills"><button class="bg-pill link" data-guide="engage">⚖️ Engagement (ATK ÷ DEF) scales every hit ▸</button>${gPill('💨 faster = more hits, more dodges', 'info')}</div>`)}
       ${gSec('🧪 Matchups &amp; protections', `
         <div class="bg-pills">${gPill('Weak ×1.6', 'up')}${gPill('Resist ×0.45', 'down')}${gPill('Some bosses absorb', 'info')}</div>
         <div class="bg-pills">${gPill('💠 Barrier: hit → 0')}${gPill('🔄 Parry: 25% bounces back')}${gPill('🌐 Shield: soaks damage')}</div>
@@ -2233,29 +2233,41 @@
   }
 
   function engagementBody() {
-    const sym = { '>=': '≥', '>': '>', '<=': '≤', '<': '<' };
-    const fmtR = r => (r === 0.5 ? '½' : r === 1 ? '' : `${r}`) + (r === 1 ? '' : '×');
-    // Example ATK:DEF ratio drawn for each band (purely visual).
-    const sample = b => b.test === 'else' ? 1 : b.test === '>=' ? b.ratio * 1.1 : b.test === '<=' ? b.ratio * 0.9 : b.test === '>' ? 1.4 : 0.72;
-    const order = ['OVERPOWER', 'ADVANTAGE', 'EVEN', 'DISADVANTAGE', 'OUTMATCHED'].map(k => D.ENGAGEMENT.find(b => b.key === k)).filter(Boolean);
-    const max = Math.max(...D.ENGAGEMENT.map(b => b.range[1]));
-    const rows = order.map(b => {
-      const r = sample(b), atkW = Math.round(100 * r / (r + 1));
-      const cond = b.test === 'else' ? 'ATK ≈ DEF' : `ATK ${sym[b.test]} ${fmtR(b.ratio)} DEF`;
-      return `<div class="eg-row eg-${b.key.toLowerCase()}">
-        <div class="eg-head"><span class="eg-name">${b.emoji} ${b.name}</span><small>${cond}</small></div>
-        <div class="eg-tug" title="${cond}"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div>
-        <div class="eg-band"><i style="left:${100 * b.range[0] / max}%;width:${100 * (b.range[1] - b.range[0]) / max}%"></i><span>${Math.round(b.range[0] * 100)}–${Math.round(b.range[1] * 100)}%</span></div>
-      </div>`;
+    const EG = D.ENGAGEMENT, bands = EG.bands, curve = EG.curve;
+    const xMax = curve[curve.length - 1][0], yMax = Math.ceil(curve[curve.length - 1][1] * 2) / 2;
+    const W = 320, H = 170, L = 30, R = 8, T = 10, Bm = 26;
+    const X = r => L + (W - L - R) * Math.min(r, xMax) / xMax, Y = m => T + (H - T - Bm) * (1 - m / yMax);
+    const mul = r => E.engagementMult(r * 100, 100);
+    const f2 = v => `×${v.toFixed(2).replace(/0$/, '')}`;
+    const zone = (b, i) => { const x0 = X(b.from), x1 = X(bands[i + 1] ? bands[i + 1].from : xMax); return `<rect class="eg-z eg-z-${b.key.toLowerCase()}" x="${x0}" y="${T}" width="${Math.max(0, x1 - x0)}" height="${H - T - Bm}"/>`; };
+    const pts = [[0, curve[0][1]], ...curve, [xMax, curve[curve.length - 1][1]]].map(([r, m]) => `${X(r).toFixed(1)},${Y(m).toFixed(1)}`).join(' ');
+    const xt = [[0.5, '½'], [1, '1'], [2, '2'], [3, '3']].filter(([r]) => r <= xMax).map(([r, l]) => `<line class="eg-grid" x1="${X(r)}" x2="${X(r)}" y1="${T}" y2="${H - Bm}"/><text class="eg-tick" x="${X(r)}" y="${H - Bm + 13}" text-anchor="middle">${l}×</text>`).join('');
+    const yt = [0.5, 1, 1.5, 2].filter(m => m <= yMax).map(m => `<line class="eg-grid" x1="${L}" x2="${W - R}" y1="${Y(m)}" y2="${Y(m)}"/><text class="eg-tick" x="${L - 4}" y="${Y(m) + 4}" text-anchor="end">×${m}</text>`).join('');
+    const dot = (r, lbl) => `<circle class="eg-dot" cx="${X(r)}" cy="${Y(mul(r))}" r="4.5"/><text class="eg-dotlbl" x="${X(r) + 6}" y="${Y(mul(r)) - 7}">${lbl} ${f2(mul(r))}</text>`;
+    const svg = `<svg class="eg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Engagement curve: damage multiplier rises with your ATK divided by their DEF">
+      ${bands.map(zone).join('')}${xt}${yt}<polyline class="eg-line" points="${pts}"/>${dot(0.5, '½')}${dot(1, 'even')}${dot(2, '2×')}
+      <text class="eg-axis" x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">your ⚔️ ATK ÷ their 🛡️ DEF</text></svg>`;
+    const rows = [...bands].reverse().map((b, ri) => {
+      const i = bands.indexOf(b), lo = b.from, hi = bands[i + 1] ? bands[i + 1].from : null;
+      const sample = hi === null ? Math.max(lo * 1.15, lo + 0.3) : (lo + hi) / 2 || hi / 2, atkW = Math.round(100 * sample / (sample + 1));
+      const cond = hi === null ? `ATK ≥ ${lo}× DEF` : lo === 0 ? `ATK < ${hi === 0.5 ? '½' : hi}× DEF` : `${lo === 0.5 ? '½' : lo}–${hi}× DEF`;
+      const range = hi === null ? `${f2(mul(lo))} → ${f2(mul(xMax))} max` : `${f2(mul(lo))} → ${f2(mul(hi))}`;
+      return `<div class="eg-row eg-${b.key.toLowerCase()}"><div class="eg-head"><span class="eg-name">${b.emoji} ${b.name}</span><small>${cond}</small></div>
+        <div class="eg-tug"><i class="eg-atk" style="width:${atkW}%">⚔️</i><i class="eg-def">🛡️</i></div><div class="eg-mult">${range}</div></div>`;
     }).join('');
+    const ex = (a, d) => f2(E.engagementMult(a, d));
     return `<div class="bguide">
-      ${gSec('🧮 Base damage', `
-        <div class="eg-formula"><span class="up">⚔️ ATK</span><b>+</b><span class="up">💥 move AP</span><b>−</b><span class="down">🛡️ DEF above your ATK</span><b>=</b><span class="info">Base</span></div>
-        <div class="bg-pills">${gPill('Base stays between ⅓ and 2× the move\'s AP', 'info')}${gPill(`Every hit lands ${D.MIN_DAMAGE}+`, 'info')}</div>`)}
-      ${gSec('⚖️ Your ATK vs their DEF', `<div class="eg-key"><span><i class="eg-atk"></i>your ATK</span><span><i class="eg-def"></i>their DEF</span><span><i class="eg-bandkey"></i>% of base you deal</span></div>${rows}`)}
-      ${gSec('🎯 Tilt it your way', `
-        <div class="bg-pills">${gPill('🌀 Focus / 💢 Blitz: +⚔️ +🛡️', 'up')}${gPill('⚡ Resolve: +⚔️', 'up')}${gPill('🔮 ATK enhancers', 'up')}${gPill('🔮 DEF-cutting enhancers on foes', 'up')}${gPill('🛡️ Block: your DEF ×2', 'info')}</div>
-        <p class="bg-foot">Then the 🎲 d20 roll multiplies the result ▸ <b>Battle</b> tab</p>`)}
+      ${gSec('🧮 Damage = move AP × engagement', `
+        <div class="eg-formula"><span class="up">💥 move AP</span><b>×</b><span class="info">⚖️ engagement</span><b>×</b><span>🎲 d20</span><b>=</b><span class="down">💢 damage</span></div>
+        <div class="bg-pills">${gPill('Engagement = your ⚔️ ATK ÷ their 🛡️ DEF', 'info')}${gPill(`then affinity, protections · min ${D.MIN_DAMAGE}`)}</div>`)}
+      ${gSec('📈 The engagement curve', `${svg}<p class="bg-foot" style="margin-top:4px">Every point of ATK or DEF moves you along the line. It flattens past ${xMax}×.</p>`)}
+      ${gSec('⚖️ Bands on the curve', rows)}
+      ${gSec('🎯 Every point counts', `
+        <div class="eg-ex"><span>⚔️ 200 vs 🛡️ 200</span><b>${ex(200, 200)}</b></div>
+        <div class="eg-ex"><span>🌀 Focus +40 ATK → 240 vs 200</span><b class="up">${ex(240, 200)}</b></div>
+        <div class="eg-ex"><span>🛡️ Foe Blocks → 200 vs 400</span><b class="down">${ex(200, 400)}</b></div>
+        <div class="bg-pills">${gPill('Raise ⚔️: Focus · Blitz · Resolve · ATK enhancers', 'up')}${gPill('Cut their 🛡️: debuff enhancers', 'up')}${gPill('Your 🛡️ shrinks their engagement', 'info')}</div>
+        <p class="bg-foot">Attack buttons show your engagement against the targeted foe.</p>`)}
     </div>`;
   }
 
@@ -2700,9 +2712,11 @@
         }
         const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
         const matchup = E.moveMatchup(u, preview, m);
-        const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
+        const eg = matchup.engagement;
+        const engNote = eg ? { text: `${eg.emoji} ×${eg.mult.toFixed(2).replace(/0$/, '')}`, tone: eg.mult >= 1.5 ? 'strong' : eg.mult < 1 ? 'resist' : 'engage', long: `${eg.name} engagement ×${eg.mult.toFixed(2)}` } : null;
+        const notes = [engNote, matchup.affinity, ...matchup.defenses].filter(Boolean);
         const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
-        const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
+        const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
         return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ac">${a.cost === 0 ? '🥷0' : a.cost}</span><span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;

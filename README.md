@@ -46,7 +46,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
   - A bold Anime Vs Adventure logo using the menu's cream, yellow, magenta and violet colors over the live town scene.
   - A JRPG-style location tag showing where the party is and what it's doing.
   - Manga halftone corners.
-  - A slanted magenta-to-violet band with feature chips (combat, exploration, universe traits, regions) and **New Game**, **How to Play** (a tabbed visual guide: **Battle** — stamina bar, Focus/Blitz/Resolve/Block cards, d20 strip, matchups; **Engage** — the ATK vs DEF engagement diagram; **Vs Guide** — every creation choice: overview, classes, elements, enhancers, traits and styles), and **Sound**. Continue appears when a save exists.
+  - A slanted magenta-to-violet band with feature chips (combat, exploration, universe traits, regions) and **New Game**, **How to Play** (a tabbed visual guide: **Battle** — stamina bar, Focus/Blitz/Resolve/Block cards, d20 strip, matchups; **Engage** — the engagement curve chart, its bands and worked examples; **Vs Guide** — every creation choice: overview, classes, elements, enhancers, traits and styles), and **Sound**. Continue appears when a save exists.
 - The menu works with the mouse, touch, or the arrow keys and Enter.
 - The title song is **Zero Gravity**, the same track the pause menus play (⚙ options, panels and pop-ups).
 
@@ -252,7 +252,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 | ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal, +ATK, −DEF, +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
 
 - Every fighter has **100 stamina**.
-- **Damage** follows the original formula: ATK vs DEF engagement (bands in `D.ENGAGEMENT`: Overpower 100–120%, Advantage 80–110%, Even 70–90%, Disadvantage 50–80%, Outmatched 30–60% of base), then ±5% variance, then a d20 hit roll (miss / low / normal / high / **crit ×2.5**). Speed adjusts both accuracy and evasion.
+- **Damage** is built around **engagement**: base damage = move AP × an engagement multiplier read from your ATK ÷ the target's DEF on a curve in `D.ENGAGEMENT.curve` (×0.5 at half their DEF, ×1.3 when even, ×2.0 at double, ×2.3 max). Every point of ATK or DEF counts. Bands (Outmatched, Disadvantage, Even, Advantage, Overpower) only name parts of the curve; attack buttons show your engagement against the targeted foe, and hits tagged ⬆️/⬇️/💪/🧱 in the log. Then ±5% variance and a d20 hit roll (miss / low / normal / high / **crit ×2.5**). Speed adjusts both accuracy and evasion.
 - **Affinities:** hitting a weakness does ×1.6 damage and a resistance takes ×0.45. Some bosses absorb an element instead.
 - **Move previews:** attack buttons show the current enemy's weakness, resistance, immunity, absorption or reflection, plus interactions with active Barrier, Parry, Shield and Gravity's Block disruption. Inspect or hover over another enemy to preview that target before choosing a move. Conditional Energy critical penetration is labeled as conditional.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
