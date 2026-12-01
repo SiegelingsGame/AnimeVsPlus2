@@ -2313,16 +2313,45 @@
     return `<div class="bguide"><div class="gd-subtabs">${VS_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-vs="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${cards}</div>`;
   }
 
-  /** Guide modal with tabs: Battle · Engagement · Vs Guide. */
-  function openGuide(tab = 'battle', sub = 'start') {
-    const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide']];
-    const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide' }[tab];
-    const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : vsGuideBody(sub);
+  // Codex (world side): hand-written cards from D.GUIDE_CODEX plus cards built from the game's own tables.
+  const CODEX_TABS = [['world', '🗺️ World'], ['towns', '🏘️ Towns'], ['quests', '📜 Quests'], ['items', '🎒 Items'], ['gear', '🎖️ Gear'], ['bosses', '👑 Bosses'], ['grow', '📈 Progress']];
+  function codexGuideBody(sub = 'world') {
+    const fromData = list => (list || []).map(c => gCard(c.icon, esc(c.name), esc(c.tag || ''), (c.pills || []).map(([t, tone]) => gPill(esc(t), tone || '')), esc(c.desc || ''))).join('');
+    const intro = {
+      world: 'Getting around, and the six story regions.', towns: 'Every town has the same core buildings.', quests: 'Ways to earn gold, gear and allies.',
+      items: 'Healing, tools and where loot comes from.', gear: 'Each fighter wears a title, an arm and a summon.', bosses: 'Boss tactics, and where to find the hardest fights.', grow: 'How fighters and your party get stronger.',
+    }[sub];
+    let extra = '';
+    if (sub === 'world') {
+      extra = gSec('🧭 Regions', D.REGIONS.map((r, i) => {
+        const boss = r.stages[r.stages.length - 1].boss, town = WD.TOWNS[i];
+        return gCard(r.emoji, esc(r.name), `Lv ${r.minLevel}+`, [town ? gPill(`🏘️ ${esc(town.name)}`, 'info') : '', boss ? gPill(`👑 ${esc(boss.name)}`, 'down') : '', ...(boss?.mechanics || []).map(k => D.MECHANICS[k] ? gPill(esc(D.MECHANICS[k].name), 'down') : '')].filter(Boolean), esc(r.desc));
+      }).join(''));
+    } else if (sub === 'towns') {
+      const places = [['inn', 'Inn'], ['item', 'Item Shop'], ['arcana', 'Arcana'], ['dojo', 'Dojo'], ['guild', 'Guild Hall'], ['General Store', 'General Store'], ['Outfitter', 'Outfitter'], ['Clinic', 'Clinic']];
+      extra = gSec('🏛️ Buildings', places.filter(([k]) => WD.PLACE_INFO[k]).map(([k, name]) => gCard(pxIcon(WD.PLACE_INFO[k].icon, 30), name, ['General Store', 'Outfitter', 'Clinic'].includes(k) ? 'on the map' : 'in town', [], esc(WD.PLACE_INFO[k].blurb))).join(''));
+    } else if (sub === 'items') {
+      extra = gSec('🧪 Consumables', Object.values(ITEMS).map(it => gCard(pxIcon(it.icon, 30), esc(it.name), '', [it.noShop ? gPill(it.icon === 'i_fish' ? '🎣 fishing' : '🏹 hunting', 'info') : gPill(`🪙 ${it.price}`), it.revive ? gPill('revives', 'up') : '', it.overworldOnly ? gPill('overworld only', 'down') : ''].filter(Boolean), esc(it.desc))).join(''));
+    } else if (sub === 'bosses') {
+      extra = gSec('⚠️ Boss tactics', Object.values(D.MECHANICS).map(m => gCard('👹', esc(m.name), '', [], esc(m.desc))).join(''));
+    } else if (sub === 'grow') {
+      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${D.SLOT_ORDER.map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
+        + gSec('🤝 Recruits', Object.values(D.RECRUITS).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${r.cls[0] + r.cls.slice(1).toLowerCase()}`), gPill(`${ELEMENTS[r.element].emoji} ${r.element[0] + r.element.slice(1).toLowerCase()}`), r.universe ? gPill(`✴️ ${esc(r.universe)}`, 'info') : ''].filter(Boolean), esc(r.blurb))).join(''));
+    }
+    return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
+  }
+
+  /** Guide modal with tabs: Battle · Engage · Vs Guide · Codex. `sub` picks the Vs Guide or Codex sub-tab. */
+  function openGuide(tab = 'battle', sub) {
+    const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide'], ['codex', '📚 Codex']];
+    const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide', codex: 'Codex' }[tab];
+    const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start') : codexGuideBody(sub || 'world');
     modal(`<h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div>${body}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="x">Close</button></div>`, m => {
       on('#x', 'click', closeModal, m);
-      on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab, sub), m);
-      on('[data-guide]', 'click', b => openGuide(b.dataset.guide, sub), m);
+      on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab), m);
+      on('[data-guide]', 'click', b => openGuide(b.dataset.guide), m);
       on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
+      on('[data-cx]', 'click', b => openGuide('codex', b.dataset.cx), m);
     });
   }
   function codexTab(t) {
@@ -2347,7 +2376,7 @@
       traits: 'Every fighter belongs to a universe. Traits are always active in battle.',
       elements: 'Weaknesses take ×1.6 damage, resistances ×0.45.',
     }[sub.cur];
-    t.innerHTML = `${sub.html}<div class="panel codex-panel">${help ? `<p class="muted small" style="margin-top:0">${help}</p>` : ''}<div class="cx-list">${pg.items.join('')}</div>${pg.html}
+    t.innerHTML = `${sub.html}<div class="panel codex-panel"><div class="row" style="margin-bottom:6px">${help ? `<p class="muted small" style="margin:0">${help}</p>` : ''}<span class="spacer"></span><button class="btn small" data-guide="codex">📚 Full guide</button></div><div class="cx-list">${pg.items.join('')}</div>${pg.html}
       ${sub.cur === 'rules' ? '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost small" id="wipe">Delete save</button></div>' : ''}</div>`;
     on('[data-guide]', 'click', b => openGuide(b.dataset.guide), t);
     on('#wipe', 'click', () => { if (confirm('Delete your save permanently?')) { wipe(); S = null; titleScreen(); } }, t);

@@ -1633,3 +1633,6 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .eg-ex b { font-size: 15px; font-weight: 900; padding: 1px 8px; border-radius: 999px; background: #fff0a6; }
 .eg-ex b.up { background: #d9f7e4; color: #135c31; } .eg-ex b.down { background: #ffe0e4; color: #8a1a2c; }
 .act-match.engage { background: #7a5a1e; color: #fff6d6; }
+.gd-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 460px) { .gd-tabs { grid-template-columns: repeat(2, 1fr); } }
+.bg-ico img, .bg-ico canvas { image-rendering: pixelated; }
