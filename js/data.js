@@ -579,10 +579,10 @@
       volcanic: { synth: 'cave',   files: ['assets/music/lava_river_loop.mp3'] },
       battle:   { synth: 'battle', files: ['assets/music/iron_resolve.mp3', 'assets/music/critical_rhythm.mp3', 'assets/music/victorys_crooked_toast.mp3'] },
       pause:    { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },  // world menus: ⚙ options, panels, pop-ups
-      town:     { synth: 'town',   files: [] },
-      home:     { synth: 'home',   files: [] },
-      boss:     { synth: 'boss',   files: [] },
-      abyss:    { synth: 'abyss',  files: [] },
+      town:     { synth: 'town',   files: ['assets/music/warped_alehouse_reverie.mp3', 'assets/music/victorys_crooked_toast.mp3'] },
+      home:     { synth: 'home',   files: ['assets/music/zero_gravity.mp3'] },
+      boss:     { synth: 'boss',   files: ['assets/music/break_the_limit.mp3', 'assets/music/never_back_down.mp3'] },
+      abyss:    { synth: 'abyss',  files: ['assets/music/the_last_stand.mp3', 'assets/music/iron_resolve.mp3'] },
     },
     // Map/area biome -> music slot.
     biome: { outskirts: 'forest', ember: 'desert', frost: 'ice', storm: 'city', abyss: 'grave', rift: 'rift', cave: 'cave', crypt: 'crypt', volcanic: 'volcanic' },

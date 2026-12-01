@@ -210,70 +210,68 @@
       A.step = (A.step + 1) % score.steps; A.stepT += dt;
     }
   }
-  /** Tear down the playing track and stop the scheduler (no track left ticking while muted). */
-  function stopTrack() {
-    stopFile();
-    if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.cancelScheduledValues(A.ctx.currentTime); old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.12); setTimeout(() => old.disconnect(), 800); }
+  // ---- audio-file music (Godot: AudioStreamPlayer playing the slot's streams in turn)
+  // One track is ever audible: a change fades what is playing down to silence first and only then
+  // starts the next song, so two songs never overlap. `token` makes the newest request win when
+  // screens change faster than a fade.
+  const slotOf = id => (root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.slots[id]) || null;
+  const FILE_VOL = 0.55, FADE_STEP_MS = 40, FADE_OUT = 0.07, FADE_IN = 0.045;
+  function fadeOut(el, done) {
+    const t = setInterval(() => {
+      el.volume = Math.max(0, el.volume - FADE_OUT);
+      if (el.volume <= 0) { clearInterval(t); el.pause(); el.src = ''; done(); }
+    }, FADE_STEP_MS);
+  }
+  /** Fade the synth sequencer out and stop it. */
+  function stopSynth() {
+    if (A.cur && A.ctx) { const old = A.cur.bus; old.gain.cancelScheduledValues(A.ctx.currentTime); old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.1); setTimeout(() => old.disconnect(), 900); }
     A.cur = null;
     if (A.timer) { clearInterval(A.timer); A.timer = null; }
   }
-  // ---- audio-file music (Godot: AudioStreamPlayer playing the slot's streams in turn)
-  const slotOf = id => (root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.slots[id]) || null;
-  const FILE_VOL = 0.55, FADE_MS = 700;
-  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-  let els = null, primed = false, flip = 0;
-  function fileEls() {
-    if (els) return els;
-    els = [new Audio(), new Audio()];
-    els.forEach(el => {
-      el.preload = 'auto';
-      el.addEventListener('ended', () => { const f = A.file; if (f && f.el === el) { f.i = (f.i + 1) % f.files.length; el.src = f.files[f.i]; tryPlay(f); } });
-    });
-    return els;
+  /** Fade whatever is playing (song or synth) down to silence, then call done. */
+  function fadeCurrent(done) {
+    const f = A.file;
+    A.file = null;
+    if (A.fadeIn) { clearInterval(A.fadeIn); A.fadeIn = null; }
+    const hadSynth = !!A.cur;
+    if (hadSynth) stopSynth();
+    if (f) fadeOut(f.el, done);
+    else if (hadSynth) setTimeout(done, 320);
+    else done();
   }
-  function tryPlay(f) { f.el.play().then(() => { f.blocked = false; }, () => { if (A.file === f) f.blocked = true; }); }
-  /** Runs on every gesture: unlock both elements once, and resume a song the browser blocked. */
-  function primeFiles() {
-    const E = fileEls(), f = A.file;
-    if (!primed) {
-      primed = true;
-      E.forEach(el => { if (!(f && f.el === el)) { el.src = SILENT; el.play().then(() => el.pause(), () => { primed = false; }); } });
-    }
-    if (f && musicOn() && (f.blocked || f.el.paused)) tryPlay(f);
+  function stopFile() { fadeCurrent(() => {}); }
+  function startFile(id, files) {
+    const el = new Audio(), f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length) };
+    el.preload = 'auto'; el.volume = 0;
+    const play = () => { el.src = files[f.i]; el.play().catch(() => {}); };
+    el.addEventListener('ended', () => { f.i = (f.i + 1) % files.length; play(); });
+    A.fadeIn = setInterval(() => {
+      if (A.file !== f) return clearInterval(A.fadeIn);
+      el.volume = Math.min(FILE_VOL, el.volume + FADE_IN);
+      if (el.volume >= FILE_VOL) { clearInterval(A.fadeIn); A.fadeIn = null; }
+    }, FADE_STEP_MS);
+    play();
   }
-  /** Ramp an element's volume to `to` over FADE_MS (time-based, so slow frames don't stretch it). */
-  function fade(el, to, done) {
-    clearInterval(el._fade); const from = el.volume, t0 = performance.now();
-    el._fade = setInterval(() => {
-      const k = Math.min(1, (performance.now() - t0) / FADE_MS); el.volume = from + (to - from) * k;
-      if (k >= 1) { clearInterval(el._fade); done && done(); }
-    }, 30);
-  }
-  function stopFile() { const f = A.file; if (!f) return; A.file = null; fade(f.el, 0, () => { if (A.file && A.file.el === f.el) return; f.el.pause(); }); }
-  function playFile(id, files) {
-    if (A.file && A.file.id === id) return;
-    stopFile();
-    const el = fileEls()[flip ^= 1];
-    const f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length), blocked: false };
-    clearInterval(el._fade); el.volume = 0; el.src = files[f.i];
-    tryPlay(f); fade(el, FILE_VOL);
-  }
-  function startTrack(id) {
-    const slot = slotOf(id);
-    if (slot && slot.files && slot.files.length) {
-      if (!musicOn()) return;
-      if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); A.cur = null; }
-      return playFile(id, slot.files);
-    }
-    stopFile();
-    if (slot && slot.synth) id = slot.synth;
+  function startSynth(id) {
     const ctx = A.ctx; if (!ctx || !TRACKS[id] || !musicOn()) return;
-    if (A.cur && A.cur.id === id) return;
-    if (A.cur) { const old = A.cur.bus; old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25); setTimeout(() => old.disconnect(), 1500); }
     const bus = ctx.createGain(); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.setTargetAtTime(TRACKS[id].mix || 1, ctx.currentTime, 0.3); bus.connect(A.musicBus);
     A.cur = { id, bus, score: compose(id) };
     A.step = 0; A.stepT = ctx.currentTime + 0.08;
     if (!A.timer) A.timer = setInterval(scheduler, 25);
+  }
+  /** Tear down the playing track and stop the scheduler (no track left ticking while muted). */
+  function stopTrack() { A.token = (A.token || 0) + 1; fadeCurrent(() => {}); }
+  /** Play the slot's song, or its synth track when the slot has no files. Always fades out first. */
+  function startTrack(id) {
+    if (!musicOn()) return;
+    const slot = slotOf(id), files = slot && slot.files && slot.files.length ? slot.files : null;
+    const synthId = (slot && slot.synth) || id;
+    if (files ? (A.file && A.file.id === id) : (!A.file && A.cur && A.cur.id === synthId)) return;
+    const token = A.token = (A.token || 0) + 1;
+    fadeCurrent(() => {
+      if (A.token !== token || !musicOn()) return;
+      if (files) startFile(id, files); else startSynth(synthId);
+    });
   }
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
   function music(id) { A.resume = null; A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
@@ -289,6 +287,8 @@
   const SFX = {
     click: t => tone(A.sfxBus, 'square', 880, t, 0.04, 0.05),
     blip: t => tone(A.sfxBus, 'square', 1320, t, 0.03, 0.03),
+    // menu highlight: a softer two-step blip for moving the selection between buttons
+    select: t => { tone(A.sfxBus, 'triangle', 740, t, 0.035, 0.05, { rel: 0.02 }); tone(A.sfxBus, 'square', 1180, t + 0.03, 0.04, 0.022, { rel: 0.02 }); },
     talk: t => { tone(A.sfxBus, 'square', 660, t, 0.05, 0.05); tone(A.sfxBus, 'square', 990, t + 0.05, 0.06, 0.05); },
     dialogue: t => tone(A.sfxBus, 'square', 690, t, 0.028, 0.018, { rel: 0.012 }),
     door: t => { noise(A.sfxBus, t, 0.18, 0.25, { freq: 600 }); tone(A.sfxBus, 'triangle', 140, t + 0.02, 0.16, 0.3, { slide: 90 }); },
