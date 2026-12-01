@@ -46,10 +46,11 @@
     if (A.want) startTrack(A.want);
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => root.addEventListener(ev, unlock, { capture: true, passive: true }));
-  // iOS/Safari only allow media playback from a completed gesture (touchend/click), not touchstart/pointerdown:
-  // if a song was blocked, retry it then. Godot: not needed (no autoplay policy).
-  const retryFile = () => { if (A.file && A.file.el.paused && musicOn()) A.file.el.play().catch(() => {}); };
-  ['click', 'touchend', 'keyup'].forEach(ev => root.addEventListener(ev, retryFile, { capture: true, passive: true }));
+  // Safari/iOS only let a media element start inside a completed gesture (touchend/click/keydown), and each
+  // element must be unlocked separately. So music uses two persistent elements, unlocked on the first such
+  // gesture and reused for every song; a song blocked before that is resumed on the next gesture.
+  // Godot: not needed (no autoplay policy).
+  ['touchend', 'click', 'keydown', 'pointerup'].forEach(ev => root.addEventListener(ev, () => primeFiles(), { capture: true, passive: true }));
 
   const musicOn = () => A.prefs.mode === 'all';
   function applyPrefs() {
@@ -218,20 +219,44 @@
   }
   // ---- audio-file music (Godot: AudioStreamPlayer playing the slot's streams in turn)
   const slotOf = id => (root.AVData && root.AVData.MUSIC && root.AVData.MUSIC.slots[id]) || null;
-  const FILE_VOL = 0.55;
-  function fadeOut(el) {
-    const t = setInterval(() => { el.volume = Math.max(0, el.volume - 0.05); if (el.volume <= 0) { clearInterval(t); el.pause(); el.src = ''; } }, 40);
+  const FILE_VOL = 0.55, FADE_MS = 700;
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+  let els = null, primed = false, flip = 0;
+  function fileEls() {
+    if (els) return els;
+    els = [new Audio(), new Audio()];
+    els.forEach(el => {
+      el.preload = 'auto';
+      el.addEventListener('ended', () => { const f = A.file; if (f && f.el === el) { f.i = (f.i + 1) % f.files.length; el.src = f.files[f.i]; tryPlay(f); } });
+    });
+    return els;
   }
-  function stopFile() { if (A.file) { fadeOut(A.file.el); A.file = null; } }
+  function tryPlay(f) { f.el.play().then(() => { f.blocked = false; }, () => { if (A.file === f) f.blocked = true; }); }
+  /** Runs on every gesture: unlock both elements once, and resume a song the browser blocked. */
+  function primeFiles() {
+    const E = fileEls(), f = A.file;
+    if (!primed) {
+      primed = true;
+      E.forEach(el => { if (!(f && f.el === el)) { el.src = SILENT; el.play().then(() => el.pause(), () => { primed = false; }); } });
+    }
+    if (f && musicOn() && (f.blocked || f.el.paused)) tryPlay(f);
+  }
+  /** Ramp an element's volume to `to` over FADE_MS (time-based, so slow frames don't stretch it). */
+  function fade(el, to, done) {
+    clearInterval(el._fade); const from = el.volume, t0 = performance.now();
+    el._fade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / FADE_MS); el.volume = from + (to - from) * k;
+      if (k >= 1) { clearInterval(el._fade); done && done(); }
+    }, 30);
+  }
+  function stopFile() { const f = A.file; if (!f) return; A.file = null; fade(f.el, 0, () => { if (A.file && A.file.el === f.el) return; f.el.pause(); }); }
   function playFile(id, files) {
     if (A.file && A.file.id === id) return;
     stopFile();
-    const el = new Audio(); const f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length) };
-    el.preload = 'auto'; el.volume = 0;
-    const play = () => { el.src = files[f.i]; el.play().catch(() => {}); };
-    el.addEventListener('ended', () => { f.i = (f.i + 1) % files.length; play(); });
-    const fade = setInterval(() => { if (A.file !== f) return clearInterval(fade); el.volume = Math.min(FILE_VOL, el.volume + 0.04); if (el.volume >= FILE_VOL) clearInterval(fade); }, 40);
-    play();
+    const el = fileEls()[flip ^= 1];
+    const f = A.file = { id, el, files, i: Math.floor(Math.random() * files.length), blocked: false };
+    clearInterval(el._fade); el.volume = 0; el.src = files[f.i];
+    tryPlay(f); fade(el, FILE_VOL);
   }
   function startTrack(id) {
     const slot = slotOf(id);
