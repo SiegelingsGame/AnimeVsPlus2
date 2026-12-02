@@ -3,6 +3,7 @@
  * The `why` key on each choice names the rule. Run: node tools/test_ai.js
  * These are also the reference cases for the Godot AI port. */
 const path = require('path');
+const assert = require('node:assert/strict');
 for (const f of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '../js', f));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 
@@ -31,9 +32,24 @@ check('blocks a strong foe when blocking lifts DEF above its ATK', {}, {}, (B, u
 check('does not block when blocking still leaves DEF under the foe ATK', {}, {}, (B, u, t) => {
   u.stamina = 40; u.def = 200; t.atk = 520; t.stamina = 90; t.hp = 99999;
 }, { why: 'special' });
+check('follows a tactical Block with an attack even while the same threat persists', {}, {}, (B, u, t) => {
+  u.stamina = 60; u.def = 300; u.atk = 300; t.atk = 520; t.def = 900; t.stamina = 90; t.hp = 99999;
+  const first = E.aiChoose(B, u);
+  assert.equal(first.action, 'block');
+  assert.equal(E.act(B, u, first.action).ok, true);
+  B.queue = [u.uid];
+  E.nextTurn(B);
+}, { action: 'special' });
+check('blocks when damage estimates show that guarding prevents a KO', {}, {}, (B, u, t) => {
+  u.stamina = 40; u.def = 300; t.atk = 520; t.stamina = 90; t.hp = 99999;
+  u.hp = E.estimateHit(B, t, u, 'ultimate', u.def * 2) + 1;
+}, { action: 'block', why: 'surviveHit' });
 check('Tactician blocks into an attack to complete a Strategy payoff', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
   u.stamina = 50; u.strategy = 1; t.stamina = 90; t.hp = 99999;
 }, { action: 'block', why: 'strategy' });
+check('Tactician follows a Block with a different action even when one point from a payoff', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
+  u.stamina = 50; u.strategy = 1; u.lastTurnAction = 'block'; t.stamina = 90; t.hp = 99999;
+}, { action: 'special' });
 check('DRAIN steals from a foe with more stamina', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
   u.stamina = 30; t.stamina = 70; t.hp = 99999;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
@@ -88,7 +104,7 @@ check('does not block while it already has a barrier', {}, {}, (B, u, t) => {
 }, { why: 'special' });
 check('Sneak Attack: free Ultimate', { cls: 'ASSASSIN' }, {}, (B, u, t) => { u.stamina = 40; u.sneak = 1; t.hp = 99999; }, { action: 'ultimate' });
 check('stored Crit Strikes go into the Special', {}, {}, (B, u, t) => { u.stamina = 50; u.critStrikes = 1; t.hp = 99999; }, { action: 'special', why: 'burst' });
-check('blocks for a boss Death Blow', {}, {}, (B, u, t) => { B.round = 5; t.mechanics = ['DEATH_BLOW']; t.hp = 99999; }, { action: 'block', why: 'deathBlow' });
+check('blocks for a boss Death Blow even after a previous Block', {}, {}, (B, u, t) => { B.round = 5; t.mechanics = ['DEATH_BLOW']; t.hp = 99999; u.lastTurnAction = 'block'; }, { action: 'block', why: 'deathBlow' });
 check('Resolve when hurt, timed so the stamina reaches an Ultimate', {}, {}, (B, u, t) => {
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 30; t.hp = 99999;
 }, { action: 'resolve' });

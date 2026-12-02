@@ -333,7 +333,6 @@
     lowHpResolve: 0.55,      // Resolve below this HP share, on a turn where its stamina lets you Ultimate next
     criticalHp: 0.3,         // ...or at once below this HP share
     resolveNow: ['SWORDSMAN', 'MONSTROSITY'], // their Resolve grants Crit / Double Strikes, so no waiting
-    blockLowHp: 0.35,        // fallback defensive block below this HP share
     enemyPassiveHp: 0.4,     // enemies stay aggressive: they only block when BOTH their HP share is below this...
     enemyPassiveStamina: 40, // ...and their stamina is below this (boss mechanics and Tactician points aside)
     healAllyBelow: 0.5,      // HLT targets an ally under this HP share
