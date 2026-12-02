@@ -2075,27 +2075,6 @@
     if (!quest?.points.length || state?.done) return null;
     return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
   }
-  function questNpc(npc) {
-    if (npc.quest == null) return false;
-    if (typeof npc.quest === 'string') return willowmereNpc(npc.quest);
-    const ri = npc.quest, quest = WD.overworld().sideQuests[ri], state = S.quests[ri];
-    if (!quest.points.length || state?.done) return false;
-    const ready = state && state.visited.length === quest.points.length;
-    const label = ready ? 'Claim reward' : state ? 'Close' : 'Accept quest';
-    const blurb = ready ? 'You investigated every site. The road patrol can follow your report.' : state ? `Sites investigated ${state.visited.length} / ${quest.points.length}. Look for compass markers on the map.` : `Investigate the ${quest.points.length} marked sites outside ${quest.location}, then report back here. Approach each site and select its marker or press Interact.`;
-    const hint = ri === 0 && !S.ws.discovered?.['woodlands-hatch'] && !ready ? '<p>Explore the far waypoint in first person to spot the old survey hatch. Get close and inspect it.</p>' : '';
-    modal(`<h2>${esc(quest.name)}</h2><p>${esc(blurb)}</p>${hint}<p class="gold">Reward · ${fmt(quest.gold)} gold</p>
-      <div class="row"><span class="spacer"></span>${!state || ready ? '<button class="btn" id="quest-cancel">Later</button>' : ''}<button class="btn primary" id="quest-go">${label}</button></div>`, panel => {
-      on('#quest-cancel', 'click', closeModal, panel);
-      on('#quest-go', 'click', () => {
-        if (!state) { S.quests[ri] = { visited: [], done: false }; toast('Quest accepted. Investigation sites marked on the map.'); }
-        if (ready && !state.done) { state.done = true; S.gold += quest.gold; toast(`Quest complete · +${fmt(quest.gold)} gold`); }
-        save(); closeModal();
-        VIEW?.updateHud?.();
-      }, panel);
-    });
-    return true;
-  }
   function investigateScoutingSite(x, y, exp) {
     if (exp.map.kind !== 'world') return false;
     for (const [ri, quest] of exp.map.sideQuests.entries()) {
@@ -2172,51 +2151,82 @@
     if (reward.recruit) lines.push(`${D.RECRUITS[reward.recruit].name} joins your roster`);
     return lines.join(' / ');
   }
-  function willowmereNpc(giver) {
-    const offers = willowmereOffers(giver);
-    if (!offers.length) return false;
-    modal(`<h2>${esc(WQ.givers[giver].name)}</h2><div class="movelist">${offers.map(([id, quest]) =>
-      `<button class="btn mv" data-quest="${id}"><div><b>${esc(quest.name)}</b><div class="small muted">${esc(willowmereStatus(id, quest))}</div></div></button>`).join('')}</div>
-      <div class="row"><span class="spacer"></span><button class="btn" id="quest-close">Leave</button></div>`, panel => {
-      on('#quest-close', 'click', closeModal, panel);
-      on('[data-quest]', 'click', button => willowmereDetails(button.dataset.quest), panel);
-    });
+  function questReady(id, quest) {
+    const state = S.quests[id];
+    if (typeof id === 'string') return WQ.ready(quest, state);
+    return !!state && !state.done && state.visited.length === quest.points.length;
+  }
+  function questNpc(npc, exp) {
+    const id = npc.quest;
+    const localQuest = typeof id === 'number' ? WD.overworld().sideQuests[id] : null;
+    const topics = localQuest
+      ? (localQuest.points.length && !S.quests[id]?.done ? [[id, localQuest]] : [])
+      : willowmereOffers(id);
+    if (!topics.length) return false;
+    if (topics.length === 1) {
+      const [[key, quest]] = topics;
+      discussQuest(npc, exp, key, quest);
+      return true;
+    }
+    const detail = (key, quest) => questReady(key, quest) ? 'Ready to report' : S.quests[key] ? 'In progress' : 'New request';
+    const priority = (key, quest) => questReady(key, quest) ? 0 : S.quests[key] ? 2 : 1;
+    topics.sort(([a, first], [b, second]) => priority(a, first) - priority(b, second));
+    const replies = topics.map(([key, quest]) => ({
+      label: quest.name, detail: detail(key, quest),
+      next: () => discussQuest(npc, exp, key, quest, () => questNpc(npc, exp)),
+    }));
+    exp.choose(npc.name, [npc.lines[0], 'What did you want to talk about?'], [
+      ...replies, { label: 'Just passing through', next: () => exp.say(npc.name, npc.lines.slice(1)) },
+    ]);
     return true;
   }
-  function willowmereDetails(id) {
-    const quest = WQ.quests[id], state = S.quests[id], ready = WQ.ready(quest, state);
-    const objectives = quest.objectives.map((point, i) => {
-      const visited = state?.visited.includes(i), action = QUEST_SITE_ACTIONS[point.kind];
-      return `<li>${visited ? '✓ ' : action ? `${action} · ` : ''}${esc(point.label)} · ${esc(questSiteLocation(point, WQ.givers[quest.giver]))}</li>`;
-    }).join('');
-    modal(`<h2>${esc(quest.name)}</h2><ul>${objectives}</ul>
-      <p class="gold">Reward · ${esc(willowmereReward(quest.reward))}</p>
-      <div class="row"><span class="spacer"></span><button class="btn" id="quest-back">Back</button>
-      ${!state || ready ? `<button class="btn primary" id="quest-go">${ready ? 'Claim reward' : 'Accept quest'}</button>` : ''}</div>`, panel => {
-      on('#quest-back', 'click', () => willowmereNpc(quest.giver), panel);
-      on('#quest-go', 'click', () => {
-        if (!state) {
-          S.quests[id] = { visited: [], done: false };
-          toast(`Quest accepted · ${esc(quest.name)}`);
-        } else {
-          state.done = true;
-          const reward = quest.reward;
-          if (reward.gold) grantGold(reward.gold);
-          for (const kind of Object.keys(QUEST_REWARD_LABELS)) grantGear(kind, reward[kind]);
-          if (reward.recruit) grantRecruit(reward.recruit);
-          const followups = WQ.entries.filter(([, next]) => next.requires.includes(id) && WQ.available(next, S.quests));
-          const contacts = [...new Set(followups.map(([, next]) => {
-            const giver = WQ.givers[next.giver];
-            return giver.map ? `${giver.name} in ${WD.getMap(giver.map).name}` : giver.name;
-          }))];
-          toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
-        }
+  function discussQuest(npc, exp, id, quest, back) {
+    const [offer, reminder, thanks] = quest.dialogue;
+    const state = S.quests[id], reward = quest.reward || { gold: quest.gold };
+    const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
+    if (questReady(id, quest)) {
+      const next = () => {
+        if (!questReady(id, quest)) return;
+        state.done = true;
+        if (reward.gold) grantGold(reward.gold);
+        for (const kind of Object.keys(QUEST_REWARD_LABELS)) grantGear(kind, reward[kind]);
+        const recruit = reward.recruit && grantRecruit(reward.recruit);
         save();
-        closeModal();
-        if (ready && quest.reward.recruit) enterWorld(true);
-        else VIEW?.updateHud?.();
-      }, panel);
-    });
+        exp.updateHud();
+        const contacts = [...new Set(WQ.entries.filter(([, followup]) =>
+          followup.requires.includes(id) && WQ.available(followup, S.quests)).map(([, followup]) => {
+          const giver = WQ.givers[followup.giver];
+          return giver.map ? `${giver.name} in ${WD.getMap(giver.map).name}` : giver.name;
+        }))];
+        toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
+        exp.say(npc.name, [thanks], recruit ? () => enterWorld(true) : undefined);
+      };
+      exp.choose(npc.name, ['You’re back. Let’s hear your report.'], [
+        { label: 'Report back', detail: willowmereReward(reward), next }, ...otherTopic, { label: 'I’ll come back later' },
+      ]);
+    } else if (state) {
+      const lines = [id === 0 && S.ws.discovered?.['woodlands-hatch']
+        ? 'Look for fresh cuts among the old trail marks. Check the survey line near the supply hatch, too.'
+        : reminder];
+      if (back) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
+      else exp.say(npc.name, lines);
+    } else {
+      exp.choose(npc.name, [offer], [{
+        label: 'I’ll help', detail: willowmereReward(reward),
+        next: () => {
+          if (S.quests[id]) return;
+          S.quests[id] = { visited: [], done: false };
+          save();
+          exp.updateHud();
+          toast(`Quest accepted · ${esc(quest.name)}`);
+          const lines = ['I’ll mark the places we talked about on your map. Come find me when you’re done.'];
+          if (id === 0 && !S.ws.discovered?.['woodlands-hatch']) {
+            lines.push('The old surveyors hid a supply hatch near their farther mark. Look from eye level if you want to find the latch.');
+          }
+          exp.say(npc.name, lines);
+        },
+      }, ...otherTopic, { label: 'Maybe later' }]);
+    }
   }
   function completeWillowmereObjective(id, index) {
     const state = S.quests[id];

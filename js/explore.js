@@ -175,7 +175,7 @@
           <div class="xbanner"></div>
           <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
           <button class="btn primary xladder" type="button" hidden></button>
-          <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore">▼</div></div>
+          <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore" aria-hidden="true">▼</div><div class="xreplies" role="group" aria-label="Dialogue replies" hidden></div></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <div class="xcluster" role="toolbar" aria-label="Actions">
             <button class="xc xview" type="button" hidden><i aria-hidden="true">👁</i><span>3D</span></button>
@@ -240,7 +240,23 @@
         if (this.mapExpanded && ['1', '2', '3'].includes(e.key)) { e.preventDefault(); this.setMapMode(['world', 'region', 'local'][+e.key - 1]); return; }
         if (e.target?.closest?.('.xmap') && e.key === 'Tab') return;
         const k = e.key.toLowerCase();
-        if (this.dialog) { if ([' ', 'enter', 'e', 'z'].includes(k)) { e.preventDefault(); this.advanceDialog(); } return; }
+        if (this.dialog) {
+          const replies = this.$('.xreplies');
+          if (k === 'escape' && this.dialog.choices) {
+            e.preventDefault();
+            if (!e.repeat) this.finishDialog();
+          } else if (!replies.hidden && ['arrowup', 'arrowdown'].includes(k)) {
+            e.preventDefault();
+            const buttons = [...replies.children], focused = buttons.indexOf(document.activeElement);
+            const next = focused < 0 ? 0 : (focused + (k === 'arrowup' ? -1 : 1) + buttons.length) % buttons.length;
+            buttons[next].focus();
+          } else if ([' ', 'enter', 'e', 'z'].includes(k)) {
+            if ((k === ' ' || k === 'enter') && !e.repeat && replies.contains(e.target)) return;
+            e.preventDefault();
+            if (!e.repeat) this.advanceDialog();
+          }
+          return;
+        }
         if (this.paused) return;
         if (k === 'v') { if (!e.repeat) this.changeView(); return; }
         if (this.nearbyTown != null && (k === 'enter' || k === ' ')) {
@@ -991,7 +1007,7 @@
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
       if (n) {
         n.dir = this.p.x < n.x ? 'left' : 'right';
-        if (n.quest != null && this.o.onQuestNpc?.(n)) return;
+        if (n.quest != null && this.o.onQuestNpc?.(n, this)) return;
         if (n.act) { this.o.onObject(n, this, true); return; }
         if (n.shop) { this.o.onShop(n.shop, n.region != null ? n.region : this.map.region, n, this); return; }
         this.say(n.name, n.lines.slice());
@@ -1009,17 +1025,52 @@
     }
 
     // ------------------------------------------------------------ dialog
-    say(name, lines, cb) {
+    say(name, lines, cb, choices) {
       const speaker = name && this.npcs.find(n => n.name === name && Math.abs(n.px - this.p.px) + Math.abs(n.py - this.p.py) <= 5);
-      this.dialog = { lines: lines.slice(), cb, i: 0, shown: 0, name, speaker, started: this.t, lastBeep: -100 };
-      this.keys.clear(); this.path = [];
+      this.dialog = { lines: lines.slice(), cb, choices, i: 0, shown: 0, name, speaker, started: this.t, lastBeep: -100 };
+      this.keys.clear(); this.path = []; this.pendingInteract = null;
       const d = this.$('.xdialog'); d.hidden = false;
       const portrait = this.$('.xportrait');
       portrait.hidden = !speaker;
       if (speaker) portrait.style.cssText = root.AVRender.spriteCss(speaker.key, 64);
       this.$('.xname').textContent = name || '';
       this.$('.xname').style.display = name ? '' : 'none';
+      this.$('.xtext').textContent = '';
+      this.$('.xmore').style.visibility = 'hidden';
       this.o.onDialogue?.(name, lines);
+    }
+    choose(name, lines, choices) {
+      this.say(name, lines, null, choices);
+    }
+    finishDialog(next) {
+      const replies = this.$('.xreplies');
+      replies.hidden = true;
+      replies.replaceChildren();
+      this.$('.xdialog').hidden = true;
+      this.dialog = null;
+      this.dialogCameraUntil = this.t + 550;
+      next?.();
+    }
+    showReplies(choices) {
+      const replies = this.$('.xreplies');
+      for (const { label, detail, next } of choices) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        if (detail) {
+          const note = document.createElement('small');
+          note.textContent = detail;
+          button.append(note);
+        }
+        button.addEventListener('click', e => {
+          e.stopPropagation();
+          root.AVAudio?.sfx('blip');
+          this.finishDialog(next);
+        });
+        replies.append(button);
+      }
+      replies.hidden = false;
+      replies.firstElementChild.focus({ preventScroll: true });
     }
     dialogFocus() {
       const dg = this.dialog;
@@ -1031,9 +1082,10 @@
       const dg = this.dialog; if (!dg) return;
       const line = dg.lines[dg.i];
       if (dg.shown < line.length) { dg.shown = line.length; return; }
+      if (dg.choices && dg.i === dg.lines.length - 1) return;
       dg.i++; dg.shown = 0; dg.started = this.t;
       if (root.AVAudio) root.AVAudio.sfx('blip');
-      if (dg.i >= dg.lines.length) { this.$('.xdialog').hidden = true; this.dialog = null; this.dialogCameraUntil = this.t + 550; dg.cb && dg.cb(); }
+      if (dg.i >= dg.lines.length) this.finishDialog(dg.cb);
     }
     tickDialog(dt) {
       const dg = this.dialog; if (!dg) return;
@@ -1045,7 +1097,10 @@
         root.AVAudio?.sfx('dialogue'); dg.lastBeep = this.t;
       }
       this.$('.xtext').textContent = line.slice(0, Math.floor(dg.shown));
-      this.$('.xmore').style.visibility = dg.shown >= line.length ? 'visible' : 'hidden';
+      const ready = dg.shown >= line.length;
+      const choosing = ready && dg.choices && dg.i === dg.lines.length - 1;
+      this.$('.xmore').style.visibility = ready && !choosing ? 'visible' : 'hidden';
+      if (choosing && this.$('.xreplies').hidden) this.showReplies(dg.choices);
     }
 
     // ------------------------------------------------------------ update

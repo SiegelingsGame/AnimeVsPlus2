@@ -475,6 +475,26 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .xmore { position: absolute; right: 14px; bottom: 6px; color: #c9b27a; animation: hop 0.9s infinite; }
 .xportrait { float: left; margin: 3px 14px 2px 0; border: 2px solid #f5d886; border-radius: 6px; background-color: #272440; box-shadow: 0 0 0 3px #17142b, 0 8px 20px #0008; }
 .xportrait[hidden] { display: none; }
+.xreplies {
+  clear: both; display: grid; gap: 6px; margin-top: 10px; padding: 2px 4px 3px;
+  max-height: min(260px, 30dvh); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+}
+.xreplies[hidden] { display: none; }
+.xreplies button {
+  min-height: 44px; padding: 7px 12px; text-align: left; font-size: 14px; font-weight: 800;
+  border: 2px solid var(--ink); border-radius: 8px; color: var(--ink); background: var(--paper);
+  box-shadow: 0 2px 0 var(--ink); touch-action: pan-y;
+}
+.xreplies button:hover { background: #ffe6a7; }
+.xreplies button:focus-visible { outline: 2px solid #ffe194; outline-offset: 1px; background: #ffe6a7; }
+.xreplies small { display: block; color: #544361; font-size: 12px; font-weight: 600; }
+#app:has(.xdialog:not([hidden])) ~ #toast-root { pointer-events: none; }
+@media (pointer: coarse), (max-width: 760px) {
+  #app:has(.xdialog:not([hidden])) ~ #toast-root { top: 96px; bottom: auto; width: max-content; max-width: min(420px, calc(100vw - 32px)); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .xreplies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .xtutorial { position: absolute; z-index: 16; top: 76px; left: 50%; transform: translateX(-50%); width: min(570px, calc(100% - 30px)); padding: 10px 16px; border: 1px solid #f8d873; border-radius: 8px; background: #14132ee8; color: #fff4ca; box-shadow: 0 8px 28px #0009; text-align: center; font-size: 13px; font-weight: 700; pointer-events: none; }
 .xfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .xfade.on { opacity: 1; }

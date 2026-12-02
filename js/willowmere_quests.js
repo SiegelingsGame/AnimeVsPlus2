@@ -8,16 +8,20 @@
     wren: { npc: 't0n1', name: 'Old Wren' },
     pip: { npc: 't0n2', name: 'Pip' },
     maren: { npc: 't0n4', name: 'Maren' },
-    quartermaster: { name: 'Quartermaster Reed', sprite: 'npc_captain', x: 16, y: 5 },
-    tracker: { name: 'Scout Tessa', sprite: 'npc_guard', x: 19, y: 17 },
-    binder: { name: 'Spiritkeeper Neri', sprite: 'npc_librarian', x: 23, y: 9 },
-    broker: { name: 'Broker Elwin', sprite: 'npc_merchant', x: 23, y: 18 },
+    quartermaster: { name: 'Quartermaster Reed', sprite: 'npc_captain', x: 16, y: 5,
+      lines: ['Everything that leaves my stores goes in the ledger. Everything that comes back wet goes by the fire.', 'If anyone offers you a blade with Willowmere’s seal, ask where they got it.'] },
+    tracker: { name: 'Scout Tessa', sprite: 'npc_guard', x: 19, y: 17,
+      lines: ['Tracks on a dry road tell you who was moving fast. Soft ground tells you what they were carrying.', 'If you take the north trail, mind the mud where it bends.'] },
+    binder: { name: 'Spiritkeeper Neri', sprite: 'npc_librarian', x: 23, y: 9,
+      lines: ['I light one lamp in the doorway before dawn. The little spirits know they can warm themselves there.', 'In the grove, wait for the wind to settle before you speak. It gives everything else a chance to listen.'] },
+    broker: { name: 'Broker Elwin', sprite: 'npc_merchant', x: 23, y: 18,
+      lines: ['A good broker learns who’s missing a delivery before asking who has something to sell.', 'If Maren is looking for me, tell her I’m still checking the ledgers.'] },
     rill: { name: 'Water Steward Rill', sprite: 'npc_farmer', map: 'village:copperwell', x: 5, y: 8,
-      line: 'Each district keeps its own water marks. Ask me about the old cistern if you are following Holt’s route.' },
+      lines: ['Each district keeps its own water marks. A bucket means anyone may draw a skin.', 'We cover our reserve so the sand stays out. Most travelers walk right past it.'] },
     kest: { name: 'Sledrunner Kest', sprite: 'npc_fisherman', map: 'village:pinewatch', x: 15, y: 8,
-      line: 'Between storms, we send sleds south with pine pitch and wool. The markers tell us how much snow we have left to work with.' },
+      lines: ['Between storms, we send sleds south with pine pitch and wool.', 'When snow covers the markers, I listen for the bells. You can hear the low one a bend away on a clear day.'] },
     vela: { name: 'Dispatcher Vela', sprite: 'npc_scholar', map: 'town:3', x: 22, y: 11,
-      line: 'I keep the freight routes for Neon Harbor. A good road report is worth more to me than a fast cart.' },
+      lines: ['I keep the freight routes for Neon Harbor. A good road report is worth more to me than a fast cart.', 'The dock crews paint the loading bays by route so nobody has to read a ledger in the rain.'] },
   };
 
   const trail = (label, distance, lore) => ({ kind: 'clue', label, distance, lore });
@@ -119,7 +123,131 @@
     ], { gold: 150 }),
   };
 
+  // NPC lines in offer, progress, and turn-in order.
+  const dialogue = {
+    'road-watch': [
+      'Poachers have been stopping carts on the north road. I need someone to clear the ambush before the next delivery leaves. Will you go?',
+      'I’m holding the next cart here. The poacher was last seen at the first bend north of town.',
+      'That makes the north road safer for tonight. I’ll send the cart out while we still have daylight.',
+    ],
+    'broken-mileposts': [
+      'The poacher may be gone, but travelers still miss the fork. Find the broken milepost and the sign that used to sit on it. I’d like to know where it was pointing.',
+      'Check the splintered post and the discarded sign. One might explain why the other was moved.',
+      'They turned our own sign against us. I’ll set a new post where the fork can be seen from both ways.',
+    ],
+    'missing-steel': [
+      'My supply crate went missing on the north road. Find the box with my seal on it and see what the poachers left behind.',
+      'Look for a crate with the garrison seal. I count what comes back, even if all you find is the box.',
+      'Steel filings in the lining? Then they sorted the blades before moving on. Keep this kunai from our reserve.',
+    ],
+    'last-roadblock': [
+      'Holt’s report and your crate give us a good lead. There’s a poacher captain farther up the road. Break up his roadblock and I can reopen the route.',
+      'The captain still holds the far stretch of the road. Clear it before we send loaded carts through.',
+      'The wagons can leave together now. I’ve entered you on the town roll as a Bodyguard.',
+    ],
+    'trampled-furrows': [
+      'Something has torn through my fence and flattened two rows of beans. Check the broken rails and follow the tracks. I’d like to mend the fence before it comes back.',
+      'Have a look at the rails and the prints. I need to know which side to brace when I rebuild.',
+      'Boars from the damp hollow. Right, I’ll brace the fence from this side and warn the neighbors.',
+    ],
+    'boar-at-the-boundary': [
+      'Those prints led back to a wallow. The bristleback is still close enough to tear up the fields again. See if you can drive it off.',
+      'The wallow is farther along the same trail. Give the boar room until you’re ready for it.',
+      'I heard the squealing from here. I can get back to planting without stopping every time the fence shakes.',
+    ],
+    'scouts-satchel': [
+      'I left a satchel on the trail when the boars doubled back. Look for the strap I tied in a loop. There are field notes in it I’d like to see again.',
+      'The satchel is off the main track. Take the herbs if you find it. I only need my notes.',
+      'There’s the turn I missed. Thanks for bringing the notes back. Take my spare bow on your next trip.',
+    ],
+    'a-place-on-the-team': [
+      'The trailkeeper’s clearing is still blocked by a briar stag. If you’re going that way, clear a path. I’d like to see what we could do with a whole route open.',
+      'Give the clearing a wide approach. The stag can hear you long before you see the antlers.',
+      'You’ve walked that trail as often as I have now. If you’ll have me, I’d like to join your company.',
+    ],
+    'whispers-at-the-well': [
+      'Someone has been cutting old watch signs beside the well again. Compare the scratches with the chalk on the eastern lane and tell me what you see.',
+      'Check both marks. A bell by itself tells me less than the place the chalk line leads.',
+      'A bell and a lantern, just as I thought. Someone has been following the old night patrol route.',
+    ],
+    'faint-lanterns': [
+      'Wren told me about the marks. A lantern went missing from my doorway that evening. Look for it along the trail and check the ring of pale stones.',
+      'If you find the lantern, look for fresh wax. Then see whether someone has disturbed the stones.',
+      'They carried the lamp all the way to the ring. Whatever they heard there, they stopped long enough to listen.',
+    ],
+    'borrowed-bell': [
+      'That old patrol bell has gone missing before. Its keeper used to leave a coffer by the trail. See what’s still inside.',
+      'Look for the keeper’s coffer. It should have a bell-shaped lining.',
+      'So the bell’s gone and the orb was left behind. Whoever took it must have wanted the sound more than the silver.',
+    ],
+    'pact-in-the-grove': [
+      'We’ve found the lantern and learned where the bell went. The grove’s warden is awake. Meet it in the spirit circle, and take care how you enter.',
+      'The circle is deeper in the grove than the lantern. Let the other creatures keep their distance.',
+      'The grove is quiet again. Akamaru seems to think you’re worth following. I’m inclined to agree.',
+    ],
+    'unmarked-parcel': [
+      'I know that knot! It’s a handoff parcel. There should be two chalk marks nearby. If you find both, we can work out where it was supposed to go.',
+      'I know the knot on that parcel! The drawing shows two chalk marks. Find them both and we can work out where the courier was headed.',
+      'A crossed-out wick means after dark. Maren will want to know somebody is still using the old courier signs.',
+    ],
+    'wax-seal': [
+      'Pip showed me the knot on that parcel. The courier dropped a wax seal and marked a post outside town. Find both and I may be able to tell who’s making these deliveries.',
+      'Look at the wax and the carved post. A matching stamp would give me something I can take to Elwin.',
+      'The lantern over a crescent. That’s the mark Elwin used to see on carts that traded after hours.',
+    ],
+    'the-hidden-stall': [
+      'I know the lantern mark. There’s a cart that sells from the side facing away from the road. Find the flap with the seal and see who’s trading from it.',
+      'The cart might look empty from the road. Check the flap on the far side before you give up.',
+      'Good, they’re still trading. I’ll leave their flap alone, but you can go back if you need supplies.',
+    ],
+    'couriers-payday': [
+      'The cart keeper told me where the courier wages ended up. Look for the chest and check the ledger before you take anything.',
+      'The chest should contain the handoff ledger. The impressions in the wax tell you who was paid.',
+      'That ledger closes the route out properly. Keep the elixir and take your share of the courier’s pay.',
+    ],
+    'market-shortfall': [
+      'My stock is three crates short. See whether any of the empty crates carry my tally, then follow the wagon ruts before the next rain wipes them out.',
+      'Check the crate tally and the wheel marks. I need enough to recognize the cart if it comes back.',
+      'A missing rim nail leaves a track I can recognize. I’ll send the description to Holt and ask Elwin to check the trading stalls.',
+    ],
+    'toll-collectors': [
+      'Maren says she saw the wagon turn off the road. There’s a false toll station ahead. Clear it so we can find out where the cargo went.',
+      'The tollkeeper doesn’t answer to Willowmere. Watch for a lookout before you approach the station.',
+      'That stops the false tolls. I’ll tell the cart drivers they can use the road again.',
+    ],
+    'off-the-books': [
+      'If Maren’s goods changed hands, someone at the Canvas Market saw them. Look for an awning patched from old wagon covers and show the trader the tally.',
+      'Go straight to the trader under the patched awning. The tally is what gets you a real answer.',
+      'So the cargo reached the market. Tell Maren we have a witness if anyone disputes the charter.',
+    ],
+    'market-charter': [
+      'Holt cleared the road and Elwin found my goods. The original market charter is still out there. Search the merchant strongbox for the seal that proves what we paid.',
+      'Take a close look inside the strongbox. The charter might be wrapped around something to keep it dry.',
+      'That seal settles it. Nobody can charge the same toll twice. The merchants owe you for getting the route back.',
+    ],
+    'roads-beyond-willowmere': [
+      'The grain carts from Copperwell and the winter sleds from Pinewatch are overdue. Look for their freight tags outside the north gate. If we can read them, we’ll know who to find at each end.',
+      'Look for both freight tags. I need the village marks and the names of the people who signed them.',
+      'Water Steward Rill in Copperwell and Sledrunner Kest in Pinewatch. They’ll each have work for you. Follow either road first and tell them Holt sent you.',
+    ],
+    'copperwell-cistern': [
+      'Holt sent you? Good. The old cistern is running low. Check its gauge peg and the inlet to our covered reserve before I send another cart for water.',
+      'The old gauge tells us what’s left. The covered inlet tells us whether we have anywhere else to draw it.',
+      'Clear water under the cover is enough to keep the carts moving. Take my report to Dispatcher Vela once the Pinewatch route is sorted too.',
+    ],
+    'pinewatch-whiteout': [
+      'We used to take the low road every winter. Now the drifts are swallowing the markers. Check the low trail bell and the pennant up on the ridge.',
+      'Listen for the low bell and look for the ridge pennant. I won’t put cargo on either route until I know how the snow is lying.',
+      'The wind cleared the ridge after all. I’ll send the sleds that way. Vela in Neon Harbor will want both my report and Copperwell’s.',
+    ],
+    'harbor-freight-routes': [
+      'I have Rill’s water report and Kest’s ridge notes. Check the westbound and northbound marks by the loading bays for me. Once they match the reports, I can give the crews their routes.',
+      'Check both loading marks. If we mix up the bays, we’ll send water barrels up a winter ridge for no reason.',
+      'Both marks match. The westbound wagons can refill at the reserve, and the winter freight can take the ridge. I’ll let the dock crews know.',
+    ],
+  };
   const entries = Object.entries(quests);
+  for (const [id, quest] of entries) quest.dialogue = dialogue[id];
   const available = (quest, states) => quest.requires.every(id => states[id]?.done);
   const ready = (quest, state) => !!state && !state.done && quest.objectives.every((_, i) => state.visited.includes(i));
 

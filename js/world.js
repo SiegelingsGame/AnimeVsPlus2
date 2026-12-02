@@ -50,46 +50,46 @@
   // ==========================================================================
   const TOWNS = [
     { name: 'Willowmere', theme: 'timber', lines: [
-      ['Farmer Bram', 'npc_farmer', 'Bandits on the road again. Gorran\'s lot camp past the boar den.'],
-      ['Old Wren', 'npc_oldwoman', 'Stamina is everything, dear. An Ultimate costs 80 — spend it and you\'ll need to Focus.'],
-      ['Pip', 'npc_child', 'If you Blitz when you\'re low on stamina, you skip the heal but you keep your turn! Neat, huh?'],
-      ['Guard Holt', 'npc_guard', 'The eastern pass to the Ember Wastes stays sealed until the Bandit King falls.'],
-      ['Maren', 'npc_girl', 'The Arcana and the Dojo sell named arms. Ultimates go for more.'],
+      ['Farmer Bram', 'npc_farmer', "I used to send a cart north before breakfast. These days I check the road before I hitch the horse.", 'Bandits on the road again. Gorran\'s lot camp past the boar den.'],
+      ['Old Wren', 'npc_oldwoman', "Sit by the well long enough and you’ll know every family by the sound of their bucket.", 'Stamina is everything, dear. An Ultimate costs 80 — spend it and you\'ll need to Focus.'],
+      ['Pip', 'npc_child', "I sort the deliveries by their knots. Maren says I’m almost old enough to carry them myself.", 'If you Blitz when you\'re low on stamina, you skip the heal but you keep your turn! Neat, huh?'],
+      ['Guard Holt', 'npc_guard', "Morning. If you’re headed north, tell me which road you’re taking. I keep a tally until travelers come home.", "The track toward the Ember Wastes runs east through the Pocket Dimension. Carry water."],
+      ['Maren', 'npc_girl', "If you see a wagon with a blue cloth on the handle, send it my way. I’ve been waiting on that delivery all morning.", "The Arcana trades in moves, and the Dojo sells named arms. Save a little gold for the road home."],
     ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog'] },
     { name: 'Sunscar', theme: 'sandstone', lines: [
-      ['Trader Qasim', 'npc_merchant', 'Water beats Fire here. The cultists hate it. Bring a water fighter.'],
-      ['Scholar Ilya', 'npc_scholar', 'Ignis absorbs fire. Hitting it with flames only heals the tyrant.'],
-      ['Guard Rhea', 'npc_guard', 'North-east lies Frostpeak. The pass opens once Ignis is ash.'],
-      ['Old Sefu', 'npc_oldman', 'Earth moves pierce parries and raise shields. Sturdy, like the dunes.'],
-      ['Nadia', 'npc_girl', 'The inn here has the coolest beds in the desert. Rest before the temple!'],
+      ['Trader Qasim', 'npc_merchant', "I buy water before I buy steel. Steel can wait in the sun. A caravan can’t.", 'Water beats Fire here. The cultists hate it. Bring a water fighter.'],
+      ['Scholar Ilya', 'npc_scholar', "The glaze on these pots comes from sand the temple fires fused overnight.", 'Ignis absorbs fire. Hitting it with flames only heals the tyrant.'],
+      ['Guard Rhea', 'npc_guard', "Fill your skins here. Once the rock turns pale, the wells get scarce.", "The road to Frostpeak runs northeast. You can feel the temperature change long before you see snow."],
+      ['Old Sefu', 'npc_oldman', "Dunes move while you sleep. Pick out a stone on the horizon before you make camp.", 'Earth moves pierce parries and raise shields. Sturdy, like the dunes.'],
+      ['Nadia', 'npc_girl', "I help hang damp cloth at the inn so the rooms cool before sundown.", 'The inn here has the coolest beds in the desert. Rest before the temple!'],
     ], animals: ['npc_horse', 'npc_cat'] },
     { name: 'Rimehold', theme: 'log', lines: [
-      ['Fisher Tove', 'npc_fisherman', 'The White Queen intimidates. Your ATK and DEF get halved for a few turns. Block it out.'],
-      ['Old Brynja', 'npc_oldwoman', 'Ice freezes on every third strike. A frozen foe loses its turn.'],
-      ['Guard Sten', 'npc_guard', 'South of here is Stormspire. The pass stays shut till Glaciera falls.'],
-      ['Liv', 'npc_child', 'I built a snowman! It\'s not an enemy. Probably.'],
-      ['Scholar Arvid', 'npc_scholar', 'Fire melts the yetis. Crit hits deal two and a half times damage.'],
+      ['Fisher Tove', 'npc_fisherman', "Hear that little cracking sound? It means the lake is shifting. Fish from the shore today.", 'The White Queen intimidates. Your ATK and DEF get halved for a few turns. Block it out.'],
+      ['Old Brynja', 'npc_oldwoman', "Come inside if you lose feeling in your fingers. I always keep broth on.", 'Ice freezes on every third strike. A frozen foe loses its turn.'],
+      ['Guard Sten', 'npc_guard', "Check the red trail cords when the snow starts coming down sideways.", "Stormspire is south of here. First you’ll see the power lines, then you’ll hear them."],
+      ['Liv', 'npc_child', "I gave the snowman Sten’s scarf. He didn’t notice until I gave it his eyebrows.", 'I built a snowman! It\'s not an enemy. Probably.'],
+      ['Scholar Arvid', 'npc_scholar', "I’ve been charting where the yetis bed down. They choose the south side of the rocks, same as we do.", 'Fire melts the yetis. Crit hits deal two and a half times damage.'],
     ], animals: ['npc_dog', 'npc_dog', 'npc_sheep'] },
     { name: 'Neon Harbor', theme: 'neon', lines: [
-      ['Dockhand Raz', 'npc_fisherman', 'Director Null strikes before you can blink. Petrified Fear, they call it.'],
-      ['Vendor Kiko', 'npc_merchant', 'Gravity pins targets so they can\'t block. Great against mechs.'],
-      ['Guard Juno', 'npc_guard', 'West is the Abyssal Hollow. Nobody goes there till Null is gone.'],
-      ['Old Moss', 'npc_oldman', 'Psychic moves slip through barriers. Dark moves slip through everything.'],
-      ['Tam', 'npc_boy', 'Neon looks better at night. It\'s always night here.'],
+      ['Dockhand Raz', 'npc_fisherman', "The blue crane sticks when it rains. Give its operator a wide berth if you’re walking the quay.", 'Director Null strikes before you can blink. Petrified Fear, they call it.'],
+      ['Vendor Kiko', 'npc_merchant', "The lights on my stall run off a dock battery. If they go out, just ask for me by name.", 'Gravity pins targets so they can\'t block. Great against mechs.'],
+      ['Guard Juno', 'npc_guard', "It’s easy to take a wrong turn under the flyover. The old lanes are painted at ankle height.", "West is the Abyssal Hollow. Check your supplies while you can still see the harbor lights."],
+      ['Old Moss', 'npc_oldman', "Before they paved the harbor, the tide used to come right up to my front step.", 'Psychic moves slip through barriers. Dark moves slip through everything.'],
+      ['Tam', 'npc_boy', "Pulse Club is down the lower lane. You can hear the bass from the steps when the door opens.", 'Neon looks better at night. It\'s always night here.'],
     ], animals: ['npc_cat', 'npc_cat'] },
     { name: 'Gloamhaven', theme: 'gothic', lines: [
-      ['Gravekeeper Ode', 'npc_oldman', 'Morrigan regenerates once. Kill her twice. Simple, really.'],
-      ['Sister Vale', 'npc_librarian', 'Life moves drain vitality — the dead hate that.'],
-      ['Guard Morne', 'npc_guard', 'Beyond the western ridge, the sky tears open. The Celestial Rift.'],
-      ['Ashling', 'npc_girl', 'Poison hurts whoever attacks while poisoned. So... don\'t?'],
-      ['Old Hester', 'npc_oldwoman', 'Resolve once you\'ve focused. Heal, hit harder, but your guard drops.'],
+      ['Gravekeeper Ode', 'npc_oldman', "I leave the little lanterns burning for the families who come after work.", 'Morrigan regenerates once. Kill her twice. Simple, really.'],
+      ['Sister Vale', 'npc_librarian', "The white ribbons mark graves whose families still live in town. Please leave them where they are.", 'Life moves drain vitality — the dead hate that.'],
+      ['Guard Morne', 'npc_guard', "Wind coming down from the rift sounds like a cart that never quite arrives.", 'Beyond the western ridge, the sky tears open. The Celestial Rift.'],
+      ['Ashling', 'npc_girl', "Can you hear the bells from here? I used to think each one was somebody knocking underground.", 'Poison hurts whoever attacks while poisoned. So... don\'t?'],
+      ['Old Hester', 'npc_oldwoman', "Come up to the high path after rain. The low stones get slick long before they look wet.", 'Resolve once you\'ve focused. Heal, hit harder, but your guard drops.'],
     ], animals: ['npc_cat'] },
     { name: 'Starfall Sanctum', theme: 'marble', lines: [
-      ['Oracle Lys', 'npc_librarian', 'Aurelion is weak to ice and to dragons. Few have either.'],
-      ['Pilgrim Dov', 'npc_villager', 'Time moves grow stronger the longer the battle runs.'],
-      ['Sentinel Ara', 'npc_captain', 'Only the strongest reach the Dragon of Eternity. Rest first.'],
-      ['Child Nim', 'npc_child', 'The stars fall here every night! Make a wish!'],
-      ['Sage Orin', 'npc_scholar', 'Energy crits pierce every protection. A fine answer to barriers.'],
+      ['Oracle Lys', 'npc_librarian', "We draw the star charts on slate. Paper tears when the rift wind blows through the windows.", 'Aurelion is weak to ice and to dragons. Few have either.'],
+      ['Pilgrim Dov', 'npc_villager', "I started up here for a blessing and stayed to mend the pilgrim steps. There’s always another loose stone.", 'Time moves grow stronger the longer the battle runs.'],
+      ['Sentinel Ara', 'npc_captain', "Leave a light at the gate for the next traveler. It can be hard to see town from the high road.", 'Only the strongest reach the Dragon of Eternity. Rest first.'],
+      ['Child Nim', 'npc_child', "If the stars land anywhere, I think they fall behind the tower. I checked twice, though, and only found a button.", 'The stars fall here every night! Make a wish!'],
+      ['Sage Orin', 'npc_scholar', "Two clocks near the rift can disagree about which one struck first. At my age I’m happy if either works.", 'Energy crits pierce every protection. A fine answer to barriers.'],
     ], animals: [] },
   ];
 
@@ -845,7 +845,7 @@
       const [x, y] = v.entry;
       m.objs.push({ x, y, key: 'lm_house', name: v.name, act: 'village', village: v.id, scale: 1.4, block: true });
       m.sideQuests[v.questId] = {
-        name: v.quest, location: v.name, giver: v.giver, returnAt: v.entry, gold: v.gold,
+        name: v.quest, location: v.name, giver: v.giver, returnAt: v.entry, gold: v.gold, dialogue: SCOUTING_DIALOGUE[v.questId],
         points: v.points.map(([x, y, label, lore]) => ({ x, y, label, lore })),
       };
     }
@@ -930,6 +930,72 @@
       ['Clockless inscription', 'The last line reads “Count the shadows, not the hours.” The eastern shadow points back toward the sanctum even as the light shifts.'],
     ]],
   ];
+  // NPC lines in offer, progress, and turn-in order.
+  const SCOUTING_DIALOGUE = [
+    [
+      'I’ve got a patrol short a pair of boots. Look at the trail notches and the old survey line north of Willowmere, then tell me who’s been using the woods.',
+      'Look for fresh cuts among the old trail marks. The survey line is farther out. From eye level you might even see the latch of an old supply hatch.',
+      'Fresh cuts beside the logging trail and a nail on the old survey line. That gives my patrol two places to start. Thanks for walking it.',
+    ],
+    [
+      'Caravans coming from the oasis have started missing the water stops. Read the water tally and check the guide stone so we can mark the safe road again.',
+      'Check the number of grooves on the tally and which way the guide stone used to point. A wrong turn means running short of water.',
+      'Three skins at the next well, and the old road curves toward the oasis. I’ll have the next caravan follow your marks.',
+    ],
+    [
+      'I haven’t had a trail report since the melt started. Check the red cord and read the ice gauge before I put people on the path.',
+      'Look at the cord first if the snow comes down. The upper notch on the gauge tells me whether the trail hollow is still firm.',
+      'The top notch stayed dry? Good. I can leave the lower trail open until the weather turns again.',
+    ],
+    [
+      'The old street lights have been flickering. Check the field junction and the circuit mark outside town. I need to tell the repair crew which branch is still powered.',
+      'Read the paint by the circuit and look at where the copper runs. The quay crew can trace the rest once they know which branch to follow.',
+      'So one feed still runs to the waterfront. I’ll send a crew along the old branch and tell them which junction to isolate.',
+    ],
+    [
+      'We’ve seen fresh signs of visitors near the graves. Look at the lantern hook and the memorial ribbon. I’d like to know whether it’s caretakers or somebody lost.',
+      'Check whether someone still uses the lamp hook. Whatever the ribbon tells you, leave it where you find it.',
+      'Caretakers still make the rounds, and families are taking the quiet path. I’ll keep the lamps lit a little longer for them.',
+    ],
+    [
+      'Our measurements disagree near the rift. Check the split stone and read the old inscription before we send another pilgrim up there.',
+      'Listen to both halves of the stone and pay attention to the shadows near the inscription. You can’t count on a clock up there.',
+      'Two notes from the stone and a shadow back toward town. I’ll tell the pilgrims to follow the shadow line home.',
+    ],
+    [
+      'A caravan asked me where it could refill. Check the old copper plate and look for the spare well pulley before I send them down the well road.',
+      'The plate should show a bucket and two arrows. If the pulley is still wrapped, it’ll be fit to use.',
+      'That’s our old public well plate, and the pulley still fits. I’ll walk the caravan out myself.',
+    ],
+    [
+      'Our supply sled is late reporting in. Check its runner grooves and the pitch blaze outside Pinewatch. I want to know whether it stayed on the road.',
+      'Look at how deep the runners cut. Then check whether somebody renewed the pitch blaze after the snowfall.',
+      'Shallow tracks and fresh pitch. The sled stayed on a firm stretch and someone’s still tending the marks.',
+    ],
+    [
+      'The city wants us to reopen the freight approach. Check the old curb anchors and find my violet survey cord. I’ll make another pass with the crew after your report.',
+      'Tell me which anchors hold and where the new line bends around the wash. The last thing I want is a loaded cart sliding down there.',
+      'Two loose bolts and a clear line around the wash. That’s enough to start the work. I’ll bring a wrench for the curb.',
+    ],
+    [
+      'The last lamp on the road has been going out early. Check my spare wick and the low bracket. People coming home after dusk rely on that light.',
+      'See if anyone opened the wick bundle, and tell me whether the bracket still has a place for the lamp.',
+      'Someone used a wick already. I’ll take fresh oil and light the low lamp before the evening walk home.',
+    ],
+    [
+      'Couriers have been missing Skyrest in the mist. Check the wind chimes and the old rest mark. I’d like to know what they can still hear or see from the road.',
+      'Listen for a missing chime and see whether the hand on the mile plate is still legible.',
+      'I’ll replace the missing chime and clean the rest mark. That should give the next rider enough to find us.',
+    ],
+  ];
+  const GATE_LINES = [
+    'Most folks use my gate to reach the north road. If you’re headed into the woods, come back before the lanterns burn down.',
+    'I open the gate early so the caravans can get out before the sand heats up.',
+    'Wipe the snow from your boots before you go inside. The innkeeper will thank you.',
+    'The dock gates stay busy after dark. Give the freight crews room to turn their carts.',
+    'Follow the lamps if the mist comes in. There’s a stretch of old road where all the stones look alike.',
+    'Touch the gatepost for luck if you like. Most pilgrims do, even the ones who say they don’t.',
+  ];
 
   function sideQuests(m) {
     const occupied = new Set([...m.objs, ...m.npcs].map(o => key(o.x, o.y)));
@@ -956,7 +1022,7 @@
         const [label, lore] = clues[i];
         points.push({ x: candidate.x, y: candidate.y, label, lore }); reserved.add(key(candidate.x, candidate.y));
       }
-      return { name, location: TOWNS[ri].name, giver: 'Gatekeeper', returnAt: poi.town, points, gold: 60 + ri * 35 };
+      return { name, location: TOWNS[ri].name, giver: 'Gatekeeper', returnAt: poi.town, points, gold: 60 + ri * 35, dialogue: SCOUTING_DIALOGUE[ri] };
     });
   }
 
@@ -1006,7 +1072,7 @@
       if (npc) npc.quest = id;
       else m.npcs.push({
         id: `willowmere:${id}`, x: giver.x, y: giver.y, home: { x: giver.x, y: giver.y },
-        key: giver.sprite, name: giver.name, quest: id, lines: [giver.line || 'Come back when you have news.'], wander: 0,
+        key: giver.sprite, name: giver.name, quest: id, lines: giver.lines, wander: 0,
       });
     }
     m.willowmereSites = [];
@@ -1219,13 +1285,13 @@
     }
     // NPCs
     const spots = [[8, 10], [22, 10], [13, 17], [18, 12], [6, 18], [25, 18], [20, 23]];
-    T.lines.forEach(([name, spr, text], i) => {
+    T.lines.forEach(([name, spr, ...lines], i) => {
       const [x, y] = spots[i % spots.length];
-      m.npcs.push({ id: `t${ri}n${i}`, x, y, home: { x, y }, key: spr, name, lines: [text], wander: name.startsWith('Guard') ? 0 : 2 });
+      m.npcs.push({ id: `t${ri}n${i}`, x, y, home: { x, y }, key: spr, name, lines, wander: name.startsWith('Guard') ? 0 : 2 });
     });
     // gate guard by the exit
     const guardY = m.exitNorth ? 2 : 24;
-    m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`], wander: 0 });
+    m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`, GATE_LINES[ri]], wander: 0 });
     T.animals.forEach((k, i) => { const x = 6 + i * 6, y = 21; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'Mrrp.' : k === 'npc_dog' ? 'Woof!' : k === 'npc_chicken' ? 'Bawk!' : k === 'npc_sheep' ? 'Baa.' : '...'], wander: 3, animal: true }); });
     m.spawn = { x: 15, y: m.exitNorth ? 2 : 23 };
     addQuestGivers(m);
@@ -1257,6 +1323,35 @@
     ] },
   ];
   const villageCache = {};
+  const VILLAGE_GREETING = {
+    copperwell: ['Draw a skin at the well before you leave. We keep the bucket low enough for anyone to reach.', 'If you hear the pulley squeak, let me know. Sand works its way into everything out here.'],
+    pinewatch: ['Come warm your hands before you go back out. I’ve been watching the snow come down since morning.', 'We keep a sled ready by the road. Even an empty one can make the trip easier for a tired traveler.'],
+    switchback: ['Watch the wheels if a cart comes down the bend. Drivers can’t see the bottom from the top.', 'That purple cord is mine. If you find any loose pieces, bring them by and I’ll put them back.'],
+    'lantern-end': ['If you come back after dark, look for the low lamp. I keep it lit for anyone walking home.', 'The oil smells a little sweet this time of year. Bess mixes pine resin into every batch.'],
+    skyrest: ['Stay a minute if the wind is up. Skyrest was built right where the high road needed a place to breathe.', 'The chimes on the road all sound different. I can tell which way a courier is coming before I see them.'],
+  };
+  const VILLAGE_HOME_LINES = {
+    copperwell: [
+      ['I keep clay lids by the door. Leave a jar uncovered and it collects more sand than water.', 'If Nera sends you to the well, ask about the old copper plate. My mother used to measure water by the marks on it.'],
+      ['I mend ropes for the caravans. The long coils by the door are for drawing water, so please leave them dry.', 'If you’re headed east, take the rope road before the afternoon wind buries the low markers.'],
+    ],
+    pinewatch: [
+      ['I leave mittens by the stove because someone always loses one on the trail.', 'I knit the larger ones in red so they stand out even if you drop them in fresh snow.'],
+      ['That old runner by the bed came off my first sled. You can still see where it dragged on the ridge.', 'On hard snow, a light sled will carry you farther than a strong horse.'],
+    ],
+    switchback: [
+      ['I used to help Tali carry survey stakes before the city widened the road.', 'The old curve is gentler on the legs. The new one will be easier on the carts when it’s finished.'],
+      ['When a cart rattles down the hill, I know who’s driving by which boards shake in my kitchen.', 'If you hear three knocks, step clear. That’s how the drivers warn each other about the blind bend.'],
+    ],
+    'lantern-end': [
+      ['Ossa lights the road every night, even when it looks like rain.', 'When I come home late, I count the lamps from the bend. The low one means I can stop counting.'],
+      ['I mix a little pine resin into the lamp oil. It sticks to the wick when the road gets damp.', 'The smell travels farther than the light on a foggy evening. That’s how we find the last post.'],
+    ],
+    skyrest: [
+      ['Carriers stop here to tie down their loads. The first gust on the high road can lift a poor knot right off a parcel.', 'I keep a basket of spare cord by the window. There’s enough for one more delivery.'],
+      ['The chime outside my door came from the old milepost. It cracked in a winter storm and never sounded the same afterward.', 'Rei says the cracks give it a note nobody can mistake for one of the road bells.'],
+    ],
+  };
   function village(v) {
     if (villageCache[v.id]) return villageCache[v.id];
     const id = `village:${v.id}`, biome = REGION_IDS[v.region], theme = TOWNS[v.region].theme;
@@ -1290,7 +1385,7 @@
     prop(7, 11, 'o_crystal', { act: 'savePoint', name: 'Save Point', scale: 1.35, light: '#79efd8' });
     prop(14, 11, v.landmark, { scale: 1.4 });
     prop(4, 10, 't_bench'); prop(5, 6, 'f_flowerpot'); prop(13, 5, 't_lamp'); prop(17, 9, 't_mailbox');
-    m.npcs.push({ id: `${id}:giver`, x: 12, y: 9, home: { x: 12, y: 9 }, key: 'npc_villager', name: v.giver, quest: v.questId, lines: ['Thanks for looking after our road.'], wander: 0 });
+    m.npcs.push({ id: `${id}:giver`, x: 12, y: 9, home: { x: 12, y: 9 }, key: 'npc_villager', name: v.giver, quest: v.questId, lines: VILLAGE_GREETING[v.id], wander: 0 });
     addQuestGivers(m);
     return (villageCache[v.id] = m);
   }
@@ -1416,7 +1511,8 @@
     } else if (def.shop === 'dojo') {
       m.npcs.push({ id: `${id}keeper`, x: 7, y: 3, home: { x: 7, y: 3 }, key: def.keeper[0], name: def.keeper[1], shop: 'dojo', lines: [], wander: 0 });
     } else {
-      const lines = kindRaw === 'ruin' ? ['These archives survived the collapse. The deeper chambers may still hold secrets.'] : HOUSE_LINES[kindRaw === 'house0' ? 0 : 1];
+      const lines = kindRaw === 'ruin' ? ['These archives survived the collapse. The deeper chambers may still hold secrets.']
+        : (v ? VILLAGE_HOME_LINES[v.id] : HOUSE_LINES)[kindRaw === 'house0' ? 0 : 1];
       const name = v ? v.residents[Number(kindRaw.at(-1))] : def.keeper[1];
       m.npcs.push({ id: `${id}res`, x: 6, y: 4, home: { x: 6, y: 4 }, key: def.keeper[0], name, lines, wander: 1 });
     }
