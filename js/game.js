@@ -1163,7 +1163,8 @@
             }
             if (key === 'SUMMONER' && summon) { pulse(summon.uid, '#c48bff', 0, 'summon'); caption('Summon enters battle'); strike('ENERGY', false, 600, summon.uid); later(1250, () => caption('Summon attacks the dummy')); return; }
             if (key === 'MAGE') pulse(hero.uid, ELEMENTS[st.element].color);
-            strike(key === 'ASSASSIN' ? 'DARK' : st.element);
+            // the Assassin shows its Sneak Attack as a Bleed dagger strike: it teleports behind the target (shadowstep)
+            strike(key === 'ASSASSIN' ? 'BLEED' : st.element);
           } else if (st.step === 'el') {
             // Show the element's full kit: basic hit, special, then the ultimate effect.
             // the class's signature names where it has one for this element (D.CLASS_MOVE_NAMES), else the element's
