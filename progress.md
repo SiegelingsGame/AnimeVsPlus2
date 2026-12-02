@@ -319,3 +319,9 @@ Verification: Mobile Playwright flow selected Arthur Pendragon, Pokemon, a sprit
   - Party → Sprite switches each fighter between Auto, Class, Subclass, Speciality and Custom, and the hero can edit their sprite.
   - Verified: `tools/test_lpc_kit.js` (1,249 checks) and the other test suites pass. A Playwright run of the builder → studio → world → party → battle at 390×844 had no page errors.
 
+
+Latest request (2026-12-02): Keep the Bleed badge fully visible on the battle character card.
+The compact battle HUD wraps badges when the card is too narrow for one row. Updated the stylesheet URL so browsers fetch the new CSS.
+Reproduced clipping with Death, Venomist and three foes. Verified the badge bounds and fighter inspection in Chromium and WebKit at 320 and 393 CSS pixels in portrait, 852 in landscape, and 1280 on desktop. The paper-arcade browser check passed.
+
+Follow-up (2026-12-02): Replaced the wrapping layout with one full-width badge row on compact battle cards. Element badges keep their full labels. The narrowest cards show subclasses in fighter inspection. Verified the single row, element labels and subclass inspection at phone and desktop sizes in Chromium and WebKit.
