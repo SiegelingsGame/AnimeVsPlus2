@@ -416,6 +416,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
 - The battle screen has **Auto** and **speed** toggles. At normal speed, move names appear over the acting fighter; trait activations get their own cue. Camera shots blend between viewpoints, and attack pacing follows the fighter's SPD.
+- **Shared Bleed and Sleep:** these build on the fighter who is hit, not the attacker. Every 2nd BLEED hit a fighter takes — from anyone — opens the wound for bonus damage, and every 2nd SLEEP hit adds a Rest, so two party members can set them up together ("🩸 Bleed 1/2" / "💤 Drowsy 1/2" chips on the target).
 - Battle statuses appear as compact, color coded chips on fighter cards, including on phones. Inspect a fighter for each effect's meaning and remaining count. The arena shows buff and debuff auras, an ice shell when frozen, and a bleed cue on bonus bleed damage; a short ribbon announces status changes. Tactician Strategy Points and active trait counters are visible during combat.
 - Animated Pokémon use the PMDCollab directional frames for idle, movement, poses, attacks, and hits. Their horizontal facing is corrected at frame selection so party and enemy Pokémon face each other in 3D and 2D battles and follow movement direction in the world.
 

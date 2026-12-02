@@ -423,7 +423,8 @@
       weak: [...(ELEMENTS[src.element].weak)], resist: [...(ELEMENTS[src.element].resist)],
       immune: [], absorb: [], repel: [],
       shield: 0, barrier: 0, parry: 0, sneak: 0, critStrikes: 0, doubleStrikes: 0,
-      burn: 0, poison: 0, rest: 0, sleepDmg: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
+      // bleedHits / sleepHits: BLEED and SLEEP hits taken from anyone (the status lives on the target, so allies share it)
+      burn: 0, poison: 0, rest: 0, sleepDmg: 0, bleedHits: 0, sleepHits: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
       counters: {}, blocking: 0, blockDisabled: false, frozen: false, stunned: false, recover: false,
       focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
@@ -1329,11 +1330,17 @@
       case 'SLEEP':
         if (t.dead) break;
         t.sleepDmg += dmg * 0.5;
-        if (c % 2 === 0) { t.rest++; log(B, `💤 ${t.name} grows drowsy [+1 Rest → ${t.rest}].`); }
+        // counted on the target: every 2nd SLEEP hit it takes, from any attacker, adds a Rest
+        t.sleepHits = (t.sleepHits || 0) + 1;
+        if (t.sleepHits % 2 === 0) { t.rest++; log(B, `💤 ${t.name} grows drowsy [+1 Rest → ${t.rest}].`); }
+        else log(B, `💤 ${t.name} is drowsy [1/2] — one more SLEEP hit from anyone adds a Rest.`, 'eff');
         break;
       case 'BLEED':
-        if (c % 2 === 1) log(B, `🩸 ${u.name}'s next BLEED attack triggers bonus damage [1/2].`, 'eff');
-        if (c % 2 === 0 && !t.dead) {
+        // counted on the target: every 2nd BLEED hit it takes, from any attacker, opens the wound
+        if (t.dead) break;
+        t.bleedHits = (t.bleedHits || 0) + 1;
+        if (t.bleedHits % 2 === 1) log(B, `🩸 ${t.name} is bleeding [1/2] — the next BLEED hit from anyone opens the wound.`, 'eff');
+        if (t.bleedHits % 2 === 0) {
           const b = Math.round(10 * B.turn + 0.05 * t.hp) * (mage ? 1.5 : 1);
           applyDamage(B, u, t, b, '🩸 bleed'); log(B, `🩸 ${t.name} bleeds for ${fmt(b)}!`, 'dot');
         }

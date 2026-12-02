@@ -29,7 +29,8 @@
     if (tr.fearDef?.turns) add('fearDef', '💀', `DEF down ${tr.fearDef.turns}`, 'Fear has reduced DEF for these remaining turns.', 'debuff', tr.fearDef.turns);
     if (u.recover) add('recover', '♻️', 'Recovering', 'The next turn is spent recovering.', 'debuff');
     if (u.cls === 'TACTICIAN') add('strategy', '♟️', `Strategy ${u.strategy || 0}/4`, 'Each Block earns a point. At 2: Shield, Barrier and Parry. At 4: expose every foe, then reset.', 'counter', u.strategy || 0);
-    if (u.counters?.BLEED && u.counters.BLEED % 2) add('bleedCharge', '🩸', 'Bleed 1/2', 'The next BLEED attack triggers bonus bleed damage. This is an attack counter, not a lasting wound.', 'counter', 1);
+    if (u.bleedHits % 2) add('bleed', '🩸', 'Bleed 1/2', 'The next BLEED hit from any attacker opens the wound for bonus damage.', 'debuff', 1);
+    if (u.sleepHits % 2) add('drowsy', '💤', 'Drowsy 1/2', 'The next SLEEP hit from any attacker adds a Rest.', 'debuff', 1);
     if (u.focusCount > 0) add('focus', '🌀', `Focus ${u.focusCount}`, u.focusGains ? `${gainDetail(u.focusGains, `Across ${u.focusCount} Focus uses`)} Focus count powers Resolve and some universe traits.` : 'Focus count powers Resolve and some universe traits.', 'counter', u.focusCount, u.focusGains ? `♥${signed(u.focusGains.healed)} ⚔${signed(u.focusGains.atk)} 🛡${signed(u.focusGains.def)}` : null);
     if (tr.store > 0) add('store', '💥', `Stored AP ${fmt(tr.store)}`, 'Trait power stored for the next Resolve.', 'counter', tr.store);
     if (tr.cells > 0) add('cells', '🌳', `Cells ${fmt(tr.cells)}`, 'Hashirama Cells store avoided damage and heal on Resolve.', 'counter', tr.cells);
