@@ -1202,6 +1202,14 @@
       if (dmg <= 0) { ev(B, t, 0, 'shield'); return; }
     }
 
+    // --- Poison / Rot: no direct damage; the hit's damage becomes a stack (elementEffect → addStack) ---
+    if (D.STACK_ELEMENTS[el]) {
+      log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${crit ? 'critically ' : ''}infects ${t.name}${tag}`, u.side === 'party' ? 'hit' : 'ehit');
+      hook(B, 'afterHit', u, { t, dealt: 0, el, cost: o.cost, follow: o.follow });
+      elementEffect(B, u, t, m, dmg, o);
+      return;
+    }
+
     // --- apply ---
     const engageTag = engage.key === 'EVEN' ? '' : ` ${engage.emoji}`;
     log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${verb} ${t.name} for ${fmt(Math.max(0, dmg))}${engageTag}${tag}`, crit ? 'crit' : (u.side === 'party' ? 'hit' : 'ehit'));
@@ -1232,6 +1240,19 @@
       u.recover = true;
       log(B, `♻️ ${u.name} takes ${fmt(r)} recoil and must recover next turn.`, 'dot');
     }
+  }
+
+  /** Poison / Rot: add a share of `dmg` to the target's stack (D.STACK_ELEMENTS); it hurts them each time they attack. */
+  function addStack(B, t, el, dmg, mage) {
+    const S = D.STACK_ELEMENTS[el]; if (!S || t.dead) return 0;
+    const before = t[S.key] || 0, after = Math.min(before + dmg * (mage ? S.mageMult : S.mult), t.maxHp * S.cap), added = Math.round(after - before);
+    t[S.key] = after;
+    if (added > 0) {
+      ev(B, t, added, S.key);
+      log(B, el === 'POISON' ? `🧪 ${t.name}'s poison builds to ${fmt(Math.round(after))} — they take it every time they attack.`
+        : `🩻 ${t.name}'s rot builds to ${fmt(Math.round(after))} — they take it every time they attack.`, 'eff');
+    }
+    return added;
   }
 
   function elementEffect(B, u, t, m, dmg, o) {
@@ -1296,11 +1317,8 @@
         if (s) log(B, `🌑 ${t.name} loses ${s} stamina.`);
         break;
       }
-      case 'POISON':
-        if (!t.dead) { const first = t.poison <= 0; t.poison = Math.min(t.poison + dmg * (mage ? 0.5 : 0.35), t.maxHp * 0.3); if (first) log(B, `🧪 ${t.name} is poisoned — damage when attacking.`, 'eff'); }
-        break;
-      case 'ROT':
-        if (!t.dead) { const first = t.rot <= 0; t.rot = Math.min(t.rot + dmg * (mage ? 0.25 : 0.15), t.maxHp * 0.2); if (first) log(B, `🩻 ${t.name} is rotting — damage when attacking.`, 'eff'); }
+      case 'POISON': case 'ROT':
+        addStack(B, t, el, dmg, mage);
         break;
       case 'NATURE': {
         if (!t.dead) { lowerStat(t, 'atk', dmg * 0.06); lowerStat(t, 'def', dmg * 0.06); }
@@ -1411,6 +1429,7 @@
     const m = u.moves[slot]; if (!m || !t) return 0;
     const el = m.element;
     if (el === 'DRACONIC' && slot === 'ultimate') return (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0);
+    if (D.STACK_ELEMENTS[el]) return 0; // Poison / Rot deal no direct damage
     const affinity = attackAffinity(u, t, el);
     if (['immune', 'absorb', 'repel'].includes(affinity)) return 0;
     const sneak = u.sneak > 0;
@@ -1651,7 +1670,9 @@
     const saved = threat ? (estimateHit(B, threat, u, threatSlot(threat)) - estimateHit(B, threat, u, threatSlot(threat), u.def * mult)) / alliesOf(B, u).length
       * (bossState(threat).bloodlust ? 1 + A.bloodlustHeal : 1) : 0;
     const myHit = Math.max(0, ...attacks.map(sl => estimateHit(B, u, target, sl)));
-    if (!bossAllIn && can('block') && threat && u.def < threat.atk && u.def * mult > threat.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
+    // Enemies stay aggressive: they only turn defensive when low on both HP and stamina.
+    const mayGuard = u.side !== 'enemy' || (hpPct < A.enemyPassiveHp && u.stamina < A.enemyPassiveStamina);
+    if (!bossAllIn && mayGuard && can('block') && threat && u.def < threat.atk && u.def * mult > threat.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
     // Tactician: Strategy Points. Block into a real attack (the block still saves damage), mainly when the point
     // completes a payoff: 2 crafts Shield/Barrier/Parry, 4 is Checkmate. Never instead of an Ultimate.
     const payoff = u.strategy === 1 || u.strategy === 3;
@@ -1660,7 +1681,7 @@
 
     // 9. Enhancer: only when its rule says this is the right moment.
     if (enh) return { action: 'enhancer', target: enh, why: 'enh:' + u.moves.enhancer.type };
-    if (!bossAllIn && hpPct < A.blockLowHp && can('block') && threat && chance(0.3)) return choose('block', null, 'lowHp');
+    if (!bossAllIn && mayGuard && hpPct < A.blockLowHp && can('block') && threat && chance(0.3)) return choose('block', null, 'lowHp');
     if (!attackSafe) return can('block') ? choose('block', null, 'poisoned') : choose('blitz', null, 'poisoned');
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.
