@@ -1064,9 +1064,15 @@
       log(B, `🧪 ${u.name} takes ${fmt(p)} poison damage while attacking.`, 'dot');
     }
     if (u.rot > 0 && !u.dead) {
-      const p = Math.round(u.rot);
-      dealRaw(B, null, u, p, '🩻 rot');
-      log(B, `🩻 ${u.name}'s body rots for ${fmt(p)} as they attack.`, 'dot');
+      // Rot only eats max HP: it lowers max HP by the stack (never below 1); current HP falls only if it is above the
+      // new maximum. Rot alone can't knock a fighter out.
+      const cut = Math.min(Math.round(u.rot), Math.max(0, u.maxHp - 1));
+      if (cut > 0) {
+        u.maxHp -= cut; ev(B, u, cut, 'maxhp');
+        const over = u.hp - u.maxHp;
+        if (over > 0) { u.hp = u.maxHp; u.stats.taken += over; }
+        log(B, `🩻 ${u.name}'s body rots as they attack: max HP −${fmt(cut)} (now ${fmt(u.maxHp)}).`, 'dot');
+      }
     }
     if (el === 'TIME' && !u.dead && !u.blocking) { u.def = Math.round(u.def * 1.5); u.blocking = 1.5; log(B, `⌛ ${u.name} braces through time.`); }
   }
@@ -1626,7 +1632,7 @@
     const bossAllIn = me.bloodlust || me.enraged || me.revive && u.isBoss;
 
     // 4. Poison / rot would kill you if you attack: protect or buff instead.
-    const selfHarm = (u.poison || 0) + (u.rot || 0);
+    const selfHarm = u.poison || 0; // rot only lowers max HP, so it can't kill
     const attackSafe = selfHarm < u.hp;
     // 5. Finish a foe with the cheapest attack that kills.
     if (attackSafe) for (const sl of attacks) {

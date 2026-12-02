@@ -532,8 +532,8 @@
         const heal = e.kind === 'heal';
         // Poison / Rot stacks (no direct damage): show what was added to the stack, in the element's colour
         const stackKind = e.kind === 'poison' || e.kind === 'rot';
-        const label = stackKind ? `+${e.amount.toLocaleString('en-US')} ${e.kind.toUpperCase()}` : e.amount === 0 ? ({ miss: 'DODGE', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL', resist: 'RESIST' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
-        const color = stackKind ? (e.kind === 'poison' ? '#7bd148' : '#b8a25a') : heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#ddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
+        const label = e.kind === 'maxhp' ? `-${e.amount.toLocaleString('en-US')} MAX HP` : stackKind ? `+${e.amount.toLocaleString('en-US')} ${e.kind.toUpperCase()}` : e.amount === 0 ? ({ miss: 'DODGE', barrier: 'NULLIFIED', shield: 'ABSORBED', immune: 'IMMUNE', repel: 'REPEL', resist: 'RESIST' }[e.kind] || '0') : `${heal ? '+' : '-'}${e.amount.toLocaleString('en-US')}`;
+        const color = e.kind === 'maxhp' ? '#b8a25a' : stackKind ? (e.kind === 'poison' ? '#7bd148' : '#b8a25a') : heal ? '#5cf08f' : e.kind === 'crit' ? '#ffcf4a' : e.amount === 0 ? '#ddd' : e.kind === 'dmg' ? '#ff6b6b' : '#ffa36b';
         const u = this.B.units.find(x => x.uid === e.uid);
         this.pops.push({ x: p.x + (n % 2 ? 8 : -6), y: p.y - 16 * this.scaleOf(u) - 4 - n * 7, text: label, color, size: e.kind === 'crit' ? 11 : 8, t0: impactAt + n * 90, dur: 1100 });
         if (String(e.kind).includes('bleed')) {

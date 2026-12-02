@@ -57,7 +57,7 @@
     LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', desc: 'Steals max HP and heals for 40% of damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
     LIGHT:    { emoji: '🌕', color: '#fff2a8', desc: 'Raises ATK. 40% of damage is stored and detonates when the target Focuses.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
     DARK:     { emoji: '🌑', color: '#5b4b8a', desc: 'Penetrates all protections and drains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
-    ROT:      { emoji: '🩻', color: '#9a8a4a', desc: 'Deals no direct damage. Each hit stacks rot (45% of the hit, up to 25% max HP) that hurts the target every time they attack. Penetrates Shields and Parry.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
+    ROT:      { emoji: '🩻', color: '#9a8a4a', desc: 'Deals no direct damage. Each hit stacks rot (45% of the hit, up to 25% max HP); every time the target attacks, rot cuts their MAX HP by the stack (current HP only drops if it is above the new max). Penetrates Shields and Parry.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
     POISON:   { emoji: '🧪', color: '#7bd148', desc: 'Deals no direct damage. Each hit stacks poison (60% of the hit, up to 30% max HP) that hurts the target every time they attack. Penetrates Shield & Parry.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
     RANGED:   { emoji: '🏹', color: '#c2b280', desc: 'Special and Ultimate ranged moves (30+ ST) deal 1.4x damage. Every 3rd ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
     GUN:      { emoji: '🔫', color: '#9aa5b1', desc: 'Penetrates Shields. 40% chance to strike twice; a double strike shreds DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
