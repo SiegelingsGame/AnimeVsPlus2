@@ -64,10 +64,10 @@ const action = name => E.actionList(battle, starter).find(a => a.action === name
 starter.stamina = 16;
 assert.equal(starter.universe, 'Unbound');
 assert.equal(action('basic').cost, 0);
-assert.equal(action('focus').enabled, false);
+assert.equal(action('focus'), undefined, 'there is no Focus action: Focus only triggers below the threshold');
 starter.stamina = 15;
 assert.equal(action('basic').cost, 10);
-assert.equal(action('focus').enabled, true);
+assert.equal(action('focus'), undefined);
 assert.equal(E.act(battle, drainer, 'enhancer', starter.uid).ok, true);
 assert.equal(starter.stamina, 5);
 battle.queue = [starter.uid];

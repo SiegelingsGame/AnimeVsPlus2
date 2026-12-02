@@ -64,7 +64,7 @@ ok(la.find(x => x.action === 'blitz').requiresLevel && !la.find(x => x.action ==
 ok(la.find(x => x.action === 'resolve').requiresLevel && !la.find(x => x.action === 'resolve').enabled, `Resolve locked below Lv ${D.RESOLVE_UNLOCK}`);
 f.stamina = 30; const atkBefore = f.atk, turns = B2.turn;
 const r = E.act(B2, f, 'blitz');
-ok(r.ok && r.keepTurn && f.stamina === D.FOCUS_RECOVERY && f.atk > atkBefore, 'Blitz focuses at once, raises ATK and keeps the turn');
+ok(r.ok && !r.keepTurn && f.stamina === D.FOCUS_RECOVERY && f.atk > atkBefore, 'Blitz focuses at once, raises ATK and ends the turn (without losing the next)');
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nall affinity checks passed');
 process.exit(fails ? 1 : 0);

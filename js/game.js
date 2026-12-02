@@ -2816,8 +2816,8 @@
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
         <div class="bg-costcols"><div><h4>Attacks</h4><div class="bg-costs">${attacks.map(chip).join('')}</div></div><div><h4>Support</h4><div class="bg-costs">${support.map(chip).join('')}</div></div></div>`))}
       ${gSec('🔁 When stamina runs out', `
-        ${gCard('🌀', tipName('focus', 'Focus'), `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill(`✴️ Unbound: choose at ≤ ${D.UNBOUND.staminaThreshold} ST`, 'info'), gPill('✖ lose turn', 'down')])}
-        ${gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('✔ keep turn', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
+        ${gCard('🌀', tipName('focus', 'Focus'), `auto · ST&lt;${D.FOCUS_THRESHOLD}`, [gPill(`ST → ${D.FOCUS_RECOVERY}`, 'up'), gPill('+❤️ heal', 'up'), gPill('+⚔️ +🛡️', 'up'), gPill('✴️ some traits fire', 'info'), gPill('✖ lose turn', 'down')])}
+        ${gCard('💢', tipName('blitz', 'Blitz'), `ST ≤ ${D.BLITZ_MAX} · Lv ${D.RESOLVE_UNLOCK} · after 1st Focus`, [gPill('ST → 0, Focus now'), gPill('++⚔️ ++🛡️', 'up'), gPill('ends turn · next turn kept', 'up'), gPill('✖ no heal', 'down'), gPill('✖ trait Focus effects', 'down'), gPill('🥷 Assassin: any ST, from turn 1', 'info')])}
         ${gCard('⚡', tipName('resolve', 'Resolve'), `once · Lv ${D.RESOLVE_UNLOCK} · after a Focus`, [gPill(`+${D.RESOLVE_STAMINA} ST (past ${D.MAX_STAMINA})`, 'up'), gPill('+❤️', 'up'), gPill('+⚔️', 'up'), gPill('−🛡️', 'down'), gPill('✴️ some traits fire', 'info'), gPill('🧬 summon unlocks', 'info')])}
         ${gCard('🛡️', tipName('block', 'Block'), `${COST.block} ST`, [gPill('🛡️ ×2 till your next turn', 'up'), gPill('Tank ×3', 'info')])}`)}
       ${gSec('🎲 Every hit rolls a d20', gKeep(`
@@ -2885,7 +2885,7 @@
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('6 starting elements', 'info'), gPill(`enhancer pick Lv ${D.SLOT_UNLOCK.enhancer}`, 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
         step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
-        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up'), gPill(`Focus any time at ≤ ${D.UNBOUND.staminaThreshold} ST`, 'up')], `No universe trait yet. Earn your first by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s portal opens at level ${P.PORTAL_LEVEL}.`),
+        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `No universe trait yet. Earn your first by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s portal opens at level ${P.PORTAL_LEVEL}.`),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 Universe Portal Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
@@ -2902,7 +2902,7 @@
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s portal leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
-        gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up'), gPill(`choose Focus at ≤ ${D.UNBOUND.staminaThreshold} ST`, 'up'), gPill('no trait', 'down')], 'Premade fighters keep their universe trait instead.'),
+        gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up'), gPill('no trait', 'down')], 'Premade fighters keep their universe trait instead.'),
         gCard('🌀', 'Universe Portal', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s Lv ${P.MODES.dungeon.level}`, 'info'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
         gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('Unbound: equipped at once', 'up')], 'Beat a universe’s boss to unlock its trait. An Unbound fighter takes it on the spot.'),
         gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend that universe’s Essence to switch to another trait you have unlocked.'),
@@ -3516,7 +3516,7 @@
       if (a.action === 'blitz') {
         const T = traitOf(u.universe), muted = T && T.focus && !T.blitzKeepsFocus;
         const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal, keep your turn. ${!T ? '' : muted ? `Your ${T.name.split(' · ')[0]} focus effect does not trigger.` : `Your ${esc(u.universe)} trait keeps its Focus effects.`}`;
-        return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}"><span class="ac">${a.requiresLevel || a.requiresFocus ? '🔒' : u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'After first Focus' : `${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · keep turn${muted ? ' · no trait focus' : ''}`}</span></button>`;
+        return `<button class="act" data-act="blitz" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}"><span class="ac">${a.requiresLevel || a.requiresFocus ? '🔒' : u.stamina}</span><span class="an">💢 Blitz</span><span class="ad">${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'After first Focus' : `${u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`} · no lost turn${muted ? ' · no trait focus' : ''}`}</span></button>`;
       }
       if (a.action === 'summon') {
         const sm = a.summon;
@@ -3560,7 +3560,7 @@
   const tipName = (key, label) => TIP.entries.has(key) ? scanKey(key, label) : esc(label);
   /** Rule entries shared by every glossary (battle scan, guide, Codex). */
   function ruleGlossary(add) {
-    add('focus', 'Focus', 'Battle rule', `Below ${D.FOCUS_THRESHOLD} ST, Focus triggers automatically, even at level 1. Custom fighters can also choose Focus at ${D.UNBOUND.staminaThreshold} ST or less. Focus restores stamina, heals, raises ATK and DEF, and recharges an eligible summon.`, ['st', 'resolve', 'summon-rule']);
+    add('focus', 'Focus', 'Battle rule', `Below ${D.FOCUS_THRESHOLD} ST, Focus triggers automatically, even at level 1. Focus restores stamina, heals, raises ATK and DEF, and recharges an eligible summon.`, ['st', 'resolve', 'summon-rule']);
     add('resolve', 'Resolve', 'Battle rule', `After the first Focus, Resolve can be used once to heal, raise ATK, lower DEF, and gain ${D.RESOLVE_STAMINA} ST. It activates class and trait bonuses.`, ['focus', 'trait-rule', 'st']);
     add('enhancer-rule', 'Enhancer', 'Move type', 'An enhancer changes stats, heals, drains resources, or applies a special effect. It costs 20 ST and uses its listed AP.', ['ap', 'st', 'focus']);
     add('trait-rule', 'Universe trait', 'Passive rule', 'A fighter’s universe grants a unique trait. Its effects can trigger from attacks, defense, Focus, Resolve, or other battle events.', ['focus', 'resolve', 'title-rule']);
@@ -3577,7 +3577,7 @@
     add('barrier', 'Barrier', 'Protection', 'Each Barrier charge nullifies one incoming attack.', ['shield', 'parry']);
     add('parry', 'Parry', 'Protection', 'Parry reflects part of an incoming attack.', ['barrier', 'shield']);
     add('block', 'Block', 'Battle action', `Block spends ${COST.block} ST to double DEF (Tanks triple it) until your next turn.`, ['st', 'def', 'engagement']);
-    add('blitz', 'Blitz', 'Battle action', `At ${D.BLITZ_MAX} ST or less (Lv ${D.RESOLVE_UNLOCK}, after the first Focus), spend all ST to Focus at once: no heal, bigger ATK and DEF gains, and you keep the turn. Your own trait's Focus effect does not fire.`, ['focus', 'st', 'trait-rule']);
+    add('blitz', 'Blitz', 'Battle action', `At ${D.BLITZ_MAX} ST or less (Lv ${D.RESOLVE_UNLOCK}, after the first Focus), spend all ST to Focus at once: no heal, bigger ATK and DEF gains. It ends your turn, but unlike a normal Focus you don't lose the next one. Your own trait's Focus effect does not fire.`, ['focus', 'st', 'trait-rule']);
     add('engagement', 'Engagement', 'Damage rule', `Base damage is move AP × engagement. Engagement comes from your ATK ÷ the target's DEF: ×${E.engagementMult(50, 100).toFixed(2)} at half their DEF, ×${E.engagementMult(100, 100).toFixed(2)} when even, ×${E.engagementMult(200, 100).toFixed(2)} at double.`, ['atk', 'def', 'ap', 'crit']);
     add('crit', 'Critical hit', 'Hit roll', 'A natural 20 on the d20 hit roll deals ×2.5 damage. A 1 misses; 2–6 deal ×0.7, 16–19 ×1.2. Speed shifts the roll.', ['spd', 'engagement']);
     add('affinity', 'Affinities', 'Damage rule', 'Hitting a Weakness deals ×1.6 damage; a Resistance takes ×0.45. Some foes are immune, absorb or repel an element.', ['engagement']);

@@ -2469,3 +2469,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* the 3D arena still fills the whole screen (behind the status bar); only the HUD — top bar, unit cards, actions —
    is inset, starting 2px below the status bar */
 .battle.full .hud { padding: calc(env(safe-area-inset-top) + 2px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+/* Battle unit cards: each side's row spans the screen (the field aligns rows to the start, which let a row grow to
+   its content and push a 2nd / 3rd party card off screen). On phones the cards share the row: up to ~250px each,
+   shrinking to fit, so one card stays card-sized and two or three always fit. */
+.battle.full .field.ov .side { align-self: stretch; min-width: 0; max-width: 100%; }
+@media (max-width: 760px) { .battle.full .field.ov .unit { flex: 0 1 250px; min-width: 0; } }
+.battle.full .field.ov .side.foes { justify-content: flex-start; } /* foes keep their top-left spot */

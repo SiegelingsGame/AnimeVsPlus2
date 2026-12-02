@@ -756,7 +756,7 @@
       atkG += bb; defG += bb;
       u.atk += atkG; u.def += defG;
       u.usedBlitz = false; u.blitzBuff = 0;
-      log(B, `💢 ${u.name} focuses from the blitz [+🗡️${atkG} | +🛡️${defG}] and keeps the turn!`, 'focus');
+      log(B, `💢 ${u.name} focuses from the blitz [+🗡️${atkG} | +🛡️${defG}] — ready to act next turn.`, 'focus');
       recordEffectGains(u, 'focusGains', before, B, logStart);
       return false;
     }
@@ -859,7 +859,6 @@
       list.push({ action: slot, move: m, cost, enabled: u.stamina >= cost, target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
     }
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
-    if (u.unboundStarter) list.push({ action: 'focus', cost: 0, enabled: u.stamina <= D.UNBOUND.staminaThreshold, target: 'none' });
     // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
     const levelOk = focusMovesUnlocked(u);
     const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
@@ -940,11 +939,12 @@
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
     else if (action === 'blitz') {
-      // Speed blitz: spend all stamina, enter Focus at once (bigger ATK/DEF gains, no heal) and keep the turn.
+      // Speed blitz: spend all stamina and Focus at once (bigger ATK/DEF gains, no heal). It ends this turn, but unlike
+      // a normal Focus it doesn't cost the next one: you come back with Focus stamina and act.
       blitz(B, u);
-      const turnUsed = focus(B, u);
+      focus(B, u);
       checkEnd(B);
-      return { ok: true, keepTurn: !turnUsed && !B.over && !u.dead };
+      return { ok: true, keepTurn: false };
     }
     else if (action === 'resolve') resolve(B, u);
     else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
@@ -1571,7 +1571,6 @@
     const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
     const foes = foesOf(B, u);
     const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
-    if (can('focus')) return choose('focus', null, 'focus');
     const hpPct = u.hp / u.maxHp;
     const attacks = ['basic', 'special', 'ultimate'].filter(can);
     const score = f => {
@@ -1647,7 +1646,8 @@
       if (popper) return choose(popper, target, 'popBarrier');
     }
 
-    // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus and act again this turn.
+    // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus now: it ends this turn but, unlike
+    // falling below 10 ST (auto Focus spends the next turn), you come back at Focus stamina and act.
     if (can('blitz') && u.stamina < COST.enhancer && !u.recover) return choose('blitz', null, 'blitz:lowStamina');
 
     // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
