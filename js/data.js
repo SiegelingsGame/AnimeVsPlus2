@@ -185,6 +185,64 @@
     DRACONIC: [[], [], ['Dragon Emperor\'s Roar', 'Wyrm Cataclysm', 'Draconic Ascension']],
   };
 
+  // Signature move names for created (custom) fighters, by class. A custom fighter's standard moves are named from
+  // here: the Basic by its starting element (STARTER_ELEMENTS), the Lv 3 Special by its subclass element and the
+  // Lv 5 Ultimate by its speciality element (MOVE_TREES). Moves learned later still come from the VS+ move pool.
+  const CLASS_MOVE_NAMES = {
+    FIGHTER: {
+      basic: { PHYSICAL: 'Haymaker', RECKLESS: 'Headlong Tackle', SWORD: 'Hilt Bash', ENERGY: 'Ki Knuckle', RANGED: 'Rock Toss', BLEED: 'Knuckle Gash' },
+      special: { PHYSICAL: 'Iron Fist Barrage', RECKLESS: 'Vanguard Charge', SWORD: 'Duelist\'s Riposte' },
+      ultimate: { PHYSICAL: 'Thousand Fist Finale', RANGED: 'Javelin Storm', RECKLESS: 'Warlord\'s Rampage', SWORD: 'Champion\'s Cleave', BLEED: 'Red Fist Requiem' },
+    },
+    MAGE: {
+      basic: { FIRE: 'Fire Bolt', EARTH: 'Stone Bolt', WIND: 'Wind Bolt', WATER: 'Water Bolt', ELECTRIC: 'Spark Bolt', ICE: 'Frost Bolt' },
+      special: { FIRE: 'Fireball', WATER: 'Tidal Orb', EARTH: 'Rock Spire' },
+      ultimate: { FIRE: 'Meteor Swarm', ELECTRIC: 'Thunder Sovereign', LIGHT: 'Arcane Sunburst', WATER: 'Grand Deluge', ICE: 'Absolute Blizzard', LIFE: 'Verdant Rebirth', EARTH: 'Earthshaker', NATURE: 'Ancient Grove', WIND: 'Archmage\'s Tempest' },
+    },
+    RANGER: {
+      basic: { RANGED: 'Quick Arrow', GUN: 'Snap Shot', SLEEP: 'Lullaby Dart', NATURE: 'Thorn Arrow', POISON: 'Venom Dart', ENERGY: 'Spirit Arrow' },
+      special: { RANGED: 'Volley', GUN: 'Trick Shot', SLEEP: 'Dreamcatcher Shot' },
+      ultimate: { RANGED: 'Rain of Arrows', GUN: 'Bullet Hell', ENERGY: 'Star Arrow', RECKLESS: 'Kamikaze Arrow', SLEEP: 'Sandman Barrage', POISON: 'Hydra Volley' },
+    },
+    TANK: {
+      basic: { PHYSICAL: 'Shield Bash', RECKLESS: 'Bulldoze', WATER: 'Tidewall Slam', EARTH: 'Bedrock Punch', LIFE: 'Guardian Pulse', GRAVITY: 'Heavy Slam' },
+      special: { PHYSICAL: 'Bulwark Smash', LIFE: 'Aegis Pulse', EARTH: 'Fortress Quake' },
+      ultimate: { PHYSICAL: 'Colossus Crush', RECKLESS: 'Juggernaut', LIFE: 'Undying Bastion', DEATH: 'Iron Coffin', DARK: 'Black Fortress', EARTH: 'Mountain Fall', GRAVITY: 'Unmovable Object' },
+    },
+    HEALER: {
+      basic: { LIFE: 'Vital Palm', NATURE: 'Herb Strike', LIGHT: 'Mending Ray', SLEEP: 'Soothing Tap', PSYCHIC: 'Calm Mind', DEATH: 'Last Breath' },
+      special: { LIFE: 'Lifebloom', DEATH: 'Mercy Stroke', SLEEP: 'Healing Dream' },
+      ultimate: { LIFE: 'Miracle', NATURE: 'Sacred Grove', SLEEP: 'Eternal Rest', DEATH: 'Requiem Bell', BLEED: 'Bloodletting', POISON: 'Bitter Remedy', ROT: 'Plague Doctor' },
+    },
+    ASSASSIN: {
+      basic: { GUN: 'Silenced Shot', SLEEP: 'Sleep Needle', BLEED: 'Throat Nick', POISON: 'Poisoned Blade', SWORD: 'Backstab', DARK: 'Shadow Stab' },
+      special: { SWORD: 'Phantom Cut', POISON: 'Viper\'s Kiss', GUN: 'Executioner\'s Shot' },
+      ultimate: { SWORD: 'Thousand Shadows', BLEED: 'Crimson Silence', DARK: 'Night Eternal', POISON: 'Black Widow', ROT: 'Silent Plague', DEATH: 'Death Mark', GUN: 'One Shot, One Kill', RANGED: 'Phantom Knives' },
+    },
+    SWORDSMAN: {
+      basic: { SWORD: 'Iaido Slash', BLEED: 'Edge Draw', PHYSICAL: 'Pommel Strike', DEATH: 'Soul Cleave', RECKLESS: 'Wild Blade', LIGHT: 'Gleaming Edge' },
+      special: { SWORD: 'Flowing Blade', RECKLESS: 'Berserk Blade', BLEED: 'Crimson Edge' },
+      ultimate: { SWORD: 'Sword Saint\'s Verdict', RECKLESS: 'Thousand Blade Storm', BLEED: 'Scarlet Moon Slash' },
+    },
+    MONSTROSITY: {
+      basic: { RECKLESS: 'Savage Lunge', BLEED: 'Rending Claw', POISON: 'Venom Bite', ROT: 'Rotting Maw', DARK: 'Shadow Fang', DEATH: 'Grave Claw' },
+      special: { PHYSICAL: 'Brute Smash', DARK: 'Nightmare Maw', BLEED: 'Frenzy Rend' },
+      ultimate: { PHYSICAL: 'Titan Stomp', RECKLESS: 'Unchained Beast', BLEED: 'Feeding Frenzy', DARK: 'Abyss Devour', LIFE: 'Regenerating Horror', DEATH: 'Doom Howl', POISON: 'Toxic Hydra', ROT: 'Plague Behemoth' },
+    },
+    SUMMONER: {
+      basic: { LIFE: 'Spirit Spark', DARK: 'Shade Call', LIGHT: 'Wisp Ray', DEATH: 'Wraith Touch', PSYCHIC: 'Familiar Pulse', NATURE: 'Sprout Call' },
+      special: { PSYCHIC: 'Astral Familiar', ENERGY: 'Spirit Surge', TIME: 'Echo Summon' },
+      ultimate: { PSYCHIC: 'Mind Colossus', ENERGY: 'Spirit Legion', DRACONIC: 'Dragon Covenant', ELECTRIC: 'Thunderbird Call', NATURE: 'Forest Guardian', TIME: 'Eon Beast', GRAVITY: 'Star Behemoth', DARK: 'Shadow Legion' },
+    },
+    TACTICIAN: {
+      basic: { TIME: 'Tempo Strike', GRAVITY: 'Pressure Point', SLEEP: 'Feint', ENERGY: 'Calculated Jab', POISON: 'Bitter Gambit', PSYCHIC: 'Mind Game' },
+      special: { TIME: 'Chrono Gambit', POISON: 'Poisoned Chalice', SLEEP: 'Stalemate' },
+      ultimate: { TIME: 'Checkmate', GRAVITY: 'Zugzwang', DARK: 'Endgame', POISON: 'Grand Poison Plan', ROT: 'War of Attrition', SLEEP: 'Dream Gambit', BLEED: 'Thousand Cuts Gambit', DEATH: 'Final Move' },
+    },
+  };
+  // Placeholder records in the VS+ database (no real name); never handed out as moves, renamed in old saves.
+  const HIDDEN_ARMS = ['MOVE1', 'MOVE2', 'C1', 'C3', 'C4', 'MH5'];
+
   // ---------- Enhancers (20 stamina) ----------
   // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
   const ENHANCERS = {
@@ -223,6 +281,14 @@
     WAVE: ['Shock Wave', 'Opening Wave', 'Sonic Boom'], BLAST: ['Charged Blast', 'Late Bloomer', 'Time Bomb'],
     CREATION: ['Creation', 'Genesis', 'Rebirth'], DESTRUCTION: ['Destruction', 'Erase', 'Unmake'],
     SOULCHAIN: ['Soul Chain', 'Bound Fate'], GAMBLE: ['All In', 'Coin Flip'],
+  };
+  // Each class's own names for its two class enhancers (the Lv 2 pick). Mastered off-class enhancers use ENHANCER_NAMES.
+  const CLASS_ENHANCER_NAMES = {
+    FIGHTER: { ATK: 'Fighting Spirit', RAGE: 'Brawler\'s Rage' }, MAGE: { STAM: 'Mana Surge', WAVE: 'Arcane Wave' },
+    RANGER: { BLAST: 'Powder Keg', CONFUSE: 'Smoke Arrow' }, TANK: { GROWTH: 'Titan Growth', DEF: 'Fortify' },
+    ASSASSIN: { FLOG: 'Sap Strength', WITHER: 'Expose Weakness' }, HEALER: { HLT: 'Healing Hands', CRYSTAL: 'Crystal Ward' },
+    SUMMONER: { CREATION: 'Spirit Bond', LIFE: 'Soul Feast' }, SWORDSMAN: { STANCE: 'Kata Shift', BRACE: 'Focused Edge' },
+    TACTICIAN: { DRAIN: 'Tempo Steal', DESTRUCTION: 'Scorched Earth' }, MONSTROSITY: { FEAR: 'Dread Roar', BZRK: 'Blood Hunger' },
   };
   // Enhancers available from level-ups / dojo (GAMBLE and SOULCHAIN are rare drops).
   // Starting enhancer choices per class (character creation and the Dojo). Other enhancers are learned in the
@@ -788,7 +854,7 @@
   const NAMES = {
     MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_CODEX, MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
+    GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };
   root.AVData = NAMES;

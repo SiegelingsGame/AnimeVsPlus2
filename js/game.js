@@ -295,7 +295,7 @@
 
   function newState(hero) {
     return {
-      v: 9, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 10, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -379,6 +379,17 @@
         if (next && !c.card && (!c.sprite || OLD.some(k => c.sprite === k || (k === 'cls_' && c.sprite.startsWith('cls_'))))) c.sprite = next;
       }
       st.v = 9;
+    }
+    // v10: placeholder move names from the VS+ database (MOVE1, C1, …) become the class's signature name for that
+    // move (or the element's first name when the class has none for it).
+    if (st.v < 10) {
+      for (const c of st.roster) for (const m of c.moves || []) {
+        if (!(D.HIDDEN_ARMS || []).includes(m.name) || !m.element) continue;
+        const used = new Set(c.moves.map(x => x.name)), sig = E.classMoveName(c.cls, m.slot, m.element);
+        const tier = { basic: 0, special: 1, ultimate: 2 }[m.slot] ?? 0, fallback = D.MOVE_NAMES[m.element]?.[tier]?.[0] || `${m.element} Strike`;
+        m.name = sig && !used.has(sig) ? sig : fallback; delete m.arm; delete m.universe;
+      }
+      st.v = 10;
     }
     unlockChick(st);
     return st;
@@ -1018,8 +1029,8 @@
     }
     function studioInfo(key) {
       if (st.step === 'cls') return { name: CLASS_PREVIEW[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
-      if (st.step === 'el') return { name: D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
-      if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
+      if (st.step === 'el') return { name: E.classMoveName(st.cls, 'basic', key) || D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
+      if (st.step === 'enh') return { name: D.CLASS_ENHANCER_NAMES?.[st.cls]?.[key] || D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
       if (st.step === 'style') return { name: `${FIGHT_STYLES[key][1]} · ${ELEMENTS[st.element].emoji} ${st.element}`, desc: `${FIGHT_STYLES[key][2](st.cls)} Ultimate finisher and aura colour are below. Specials with a signature weapon + element pairing play their own combo.`, color: st.aura || ELEMENTS[st.element].color };
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
@@ -1155,11 +1166,12 @@
             strike(key === 'ASSASSIN' ? 'DARK' : st.element);
           } else if (st.step === 'el') {
             // Show the element's full kit: basic hit, special, then the ultimate effect.
-            const moves = D.MOVE_NAMES[key] || [];
+            // the class's signature names where it has one for this element (D.CLASS_MOVE_NAMES), else the element's
+            const moves = D.MOVE_NAMES[key] || [], sig = slot => E.classMoveName(st.cls, slot, key);
             previewStrike(scene, key, hero.uid, foe.uid, now, {});
-            caption(`Basic · ${moves[0]?.[0] || key + ' Strike'}`);
-            later(1700, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { special: true }); caption(`Special · ${moves[1]?.[0] || info.name}`); });
-            later(3400, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { ultimate: true }); caption(`Ultimate · ${moves[2]?.[0] || key + ' Ultimate'}`); });
+            caption(`Basic · ${sig('basic') || moves[0]?.[0] || key + ' Strike'}`);
+            later(1700, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { special: true }); caption(`Special · ${sig('special') || moves[1]?.[0] || info.name}`); });
+            later(3400, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { ultimate: true }); caption(`Ultimate · ${sig('ultimate') || moves[2]?.[0] || key + ' Ultimate'}`); });
           }
           else if (st.step === 'enh') {
             scene.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: target });
