@@ -437,7 +437,7 @@
         muteChip(false);
         if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
       } else if (m === 'rules') {
-        openGuide('battle');
+        openGuide('start');
       } else if (m === 'sound') { AU.cycle(); const label = document.getElementById('land-snd'); if (label) label.textContent = AU.label(); }
     };
     items.forEach((b, i) => { b.addEventListener('mouseenter', () => focus(i)); b.addEventListener('click', () => run(b.dataset.m)); });
@@ -2931,15 +2931,28 @@
   /** Guide modal with tabs: Battle · Engage · Vs Guide · Codex. `sub` picks the Vs Guide or Codex sub-tab.
    *  Nothing scrolls: content is split into pages that fit the screen (◀ ▶, dots, swipe, arrow keys),
    *  and Vs Guide / Codex lists are tap-to-expand rows. */
+  /** How to Play → Start: a one-page pitch of what's fun (text in D.GUIDE_START; counts from the card data). */
+  function startGuideBody() {
+    const G = D.GUIDE_START;
+    const playable = VS.cards.filter(c => c.d !== 'SKIN' && c.d !== 'BOSS' && !DISABLED_UNIVERSES.has(c.u));
+    const floor100 = n => n >= 100 ? (Math.floor(n / 100) * 100).toLocaleString('en-US') : String(n);
+    const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length) };
+    const fill = t => t.replace(/\{(fighters|universes|summons)\}/g, (_, k) => counts[k]);
+    const steps = G.steps.map(([icon, name], i) => `${i ? '<span class="start-arrow" aria-hidden="true">➜</span>' : ''}<span class="start-step"><i aria-hidden="true">${icon}</i>${esc(name)}</span>`).join('');
+    const tiles = G.tiles.map(t => `<div class="start-tile"><span class="start-ico" aria-hidden="true">${t.icon}</span><b>${esc(fill(t.name))}</b><p>${esc(fill(t.desc))}</p></div>`).join('');
+    return `<div class="bguide gd-start"><h3 class="start-headline">${esc(G.headline)}</h3><div class="start-steps">${steps}</div><div class="start-grid">${tiles}</div>
+      <div class="start-outro"><button class="start-go" id="start-go">${esc(G.cta)}</button><span>${esc(G.more)} <button class="start-link" data-gtab="battle">⚔️ Battle</button> <button class="start-link" data-gtab="vs">📘 Vs Guide</button></span></div></div>`;
+  }
+
   function openGuide(tab = 'battle', sub, page = 0, summonQuery = '') {
     hideScanTooltip();
     useTips(guideGlossary());
-    const tabs = [['battle', '⚔️ Battle'], ['engage', '⚖️ Engage'], ['vs', '📘 Vs Guide'], ['codex', '📚 Codex']];
-    const title = { battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide', codex: 'Codex' }[tab];
+    const tabs = [['start', '⭐', 'Start'], ['battle', '⚔️', 'Battle'], ['engage', '⚖️', 'Engage'], ['vs', '📘', 'Vs Guide'], ['codex', '📚', 'Codex']];
+    const title = { start: D.GUIDE_START.title, battle: 'Battle guide', engage: 'Engagement', vs: 'Vs Guide', codex: 'Codex' }[tab];
     GUIDE_FOLD = tab === 'vs' || tab === 'codex';
-    const body = tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start', summonQuery) : codexGuideBody(sub || 'world');
+    const body = tab === 'start' ? startGuideBody() : tab === 'battle' ? battleGuideBody() : tab === 'engage' ? engagementBody() : tab === 'vs' ? vsGuideBody(sub || 'start', summonQuery) : codexGuideBody(sub || 'world');
     GUIDE_FOLD = false;
-    modal(`<div class="gd-shell"><div class="gd-head"><h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}">${l}</button>`).join('')}</div></div>
+    modal(`<div class="gd-shell"><div class="gd-head"><h2>${title}</h2><div class="gd-tabs">${tabs.map(([k, ico, l]) => `<button class="gd-tab ${k === tab ? 'on' : ''}" data-gtab="${k}"><span class="gd-tab-ico" aria-hidden="true">${ico} </span>${l}</button>`).join('')}</div></div>
       <div class="gd-pages">${body}</div>
       <div class="gd-foot"><button class="gd-nav" data-page="-1" aria-label="Previous page">◀</button><div class="gd-dots" role="tablist"></div><button class="gd-nav" data-page="1" aria-label="Next page">▶</button><span class="spacer"></span><button class="btn primary" id="x">Close</button></div></div>`, m => {
       m.classList.add('guide-modal');
@@ -2948,8 +2961,10 @@
       // Sub-tabs and the intro line belong in the fixed header, not on a page.
       for (const el of [...flow.querySelectorAll(':scope > .gd-subtabs, :scope > .bg-intro, :scope > .guide-summon-search')]) m.querySelector('.gd-head').appendChild(el);
       m.querySelector('.gd-sub.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-      const pager = guidePager(m, flow, page);
+      // Start is a single page by design: the tiles share the space instead of being paged
+      const pager = tab === 'start' ? singlePage(m, flow) : guidePager(m, flow, page);
       on('#x', 'click', () => { hideScanTooltip(); closeModal(); }, m);
+      on('#start-go', 'click', () => { hideScanTooltip(); closeModal(); }, m);
       on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab), m);
       on('[data-guide]', 'click', b => openGuide(b.dataset.guide), m);
       on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
@@ -2966,6 +2981,16 @@
         else if (e.key === 'ArrowRight') pager.go(1); else if (e.key === 'ArrowLeft') pager.go(-1);
       });
     });
+  }
+
+  /** One fixed page (How to Play → Start): the flow fills .gd-pages and the page controls are hidden. */
+  function singlePage(m, flow) {
+    const box = m.querySelector('.gd-pages'), pg = document.createElement('div');
+    pg.className = 'gd-page bguide on gd-single';
+    while (flow.firstChild) pg.appendChild(flow.firstChild);
+    flow.remove(); box.appendChild(pg);
+    m.querySelectorAll('.gd-foot .gd-nav, .gd-foot .gd-dots').forEach(el => { el.hidden = true; });
+    return { go() {}, show() {}, toggle() {} };
   }
 
   /** Splits a guide flow into pages that fit `.gd-pages` without scrolling. Units are the top-level blocks;
