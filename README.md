@@ -253,8 +253,8 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 | Ultimate | **80 ST** | Heavy attack |
 | Enhancer | **20 ST** | Buff, debuff, heal or drain (22 types) |
 | 🛡️ Block | 20 ST | DEF ×2 until your next turn (Tank ×3) |
-| 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier, and you **keep your turn**. Your universe trait's own Focus effect does not fire (Naruto's trait is immune) |
-| 🌀 Focus | automatic below 10 ST from Lv 1. Unbound fighters can also choose it at 10–15 ST | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
+| 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier. It **ends your turn**, but unlike a normal Focus you **don't lose the next one** (you come back at 90 ST). Your universe trait's own Focus effect does not fire (Naruto's trait is immune) |
+| 🌀 Focus | automatic below 10 ST from Lv 1 (there is no Focus button) | Recover to 90 ST, heal, gain ATK/DEF. Uses up the turn |
 | ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal, +ATK, −DEF, +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
 
 - Every fighter has **100 stamina**.
@@ -262,7 +262,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 - **Affinities:** hitting a weakness does ×1.6 damage and a resistance takes ×0.45. Some bosses absorb an element instead.
 - **Move previews:** attack buttons show the current enemy's weakness, resistance, immunity, absorption or reflection, plus interactions with active Barrier, Parry, Shield and Gravity's Block disruption. Inspect or hover over another enemy to preview that target before choosing a move. Conditional Energy critical penetration is labeled as conditional.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
-- **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Rot (stacking decay that goes through Shields and Parry), Draconic, and more.
+- **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Poison and Rot (no direct damage: each hit stacks poison or rot — 60% / 45% of the hit, capped at 30% / 25% of max HP, in `STACK_ELEMENTS` — that the target takes every time they attack; both go through Shields and Parry), Draconic, and more.
 - **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Blocks earn Strategy Points: 2 craft Shield, Barrier and Parry; 4 expose every foe).
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
@@ -303,6 +303,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 
 **Safety and targeting:**
 - No attacking when poison or rot would kill you.
+- **Enemies stay aggressive:** they only block when they are low on both HP and stamina (under 40% HP and under 40 ST, `AI.enemyPassiveHp` / `enemyPassiveStamina`); boss mechanics and a Tactician's Strategy Points keep their own blocks. Auto-battle for your party is unchanged.
 - Targets: killable foes first, then weaknesses and low HP. It avoids foes that are immune, absorb, repel, have a barrier or are blocking.
 
 **Boss tactics:**
@@ -417,6 +418,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
 - The battle screen has **Auto** and **speed** toggles. At normal speed, move names appear over the acting fighter; trait activations get their own cue. Camera shots blend between viewpoints, and attack pacing follows the fighter's SPD.
+- **Shared Bleed and Sleep:** these build on the fighter who is hit, not the attacker. Every 2nd BLEED hit a fighter takes — from anyone — opens the wound for bonus damage, and every 2nd SLEEP hit adds a Rest, so two party members can set them up together ("🩸 Bleed 1/2" / "💤 Drowsy 1/2" chips on the target).
 - Battle statuses appear as compact, color coded chips on fighter cards, including on phones. Inspect a fighter for each effect's meaning and remaining count. The arena shows buff and debuff auras, an ice shell when frozen, and a bleed cue on bonus bleed damage; a short ribbon announces status changes. Tactician Strategy Points and active trait counters are visible during combat.
 - Animated Pokémon use the PMDCollab directional frames for idle, movement, poses, attacks, and hits. Their horizontal facing is corrected at frame selection so party and enemy Pokémon face each other in 3D and 2D battles and follow movement direction in the world.
 

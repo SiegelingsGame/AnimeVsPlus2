@@ -423,7 +423,8 @@
       weak: [...(ELEMENTS[src.element].weak)], resist: [...(ELEMENTS[src.element].resist)],
       immune: [], absorb: [], repel: [],
       shield: 0, barrier: 0, parry: 0, sneak: 0, critStrikes: 0, doubleStrikes: 0,
-      burn: 0, poison: 0, rest: 0, sleepDmg: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
+      // bleedHits / sleepHits: BLEED and SLEEP hits taken from anyone (the status lives on the target, so allies share it)
+      burn: 0, poison: 0, rest: 0, sleepDmg: 0, bleedHits: 0, sleepHits: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
       counters: {}, blocking: 0, blockDisabled: false, lastTurnAction: null, frozen: false, stunned: false, recover: false,
       focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
@@ -756,7 +757,7 @@
       atkG += bb; defG += bb;
       u.atk += atkG; u.def += defG;
       u.usedBlitz = false; u.blitzBuff = 0;
-      log(B, `💢 ${u.name} focuses from the blitz [+🗡️${atkG} | +🛡️${defG}] and keeps the turn!`, 'focus');
+      log(B, `💢 ${u.name} focuses from the blitz [+🗡️${atkG} | +🛡️${defG}] — ready to act next turn.`, 'focus');
       recordEffectGains(u, 'focusGains', before, B, logStart);
       return false;
     }
@@ -859,7 +860,6 @@
       list.push({ action: slot, move: m, cost, enabled: u.stamina >= cost, target: slot === 'enhancer' ? ENHANCERS[m.type].target : 'enemy' });
     }
     list.push({ action: 'block', cost: COST.block, enabled: u.stamina >= COST.block && !u.blockDisabled, target: 'none' });
-    if (u.unboundStarter) list.push({ action: 'focus', cost: 0, enabled: u.stamina <= D.UNBOUND.staminaThreshold, target: 'none' });
     // Blitz and Resolve unlock at D.RESOLVE_UNLOCK. In battle, Blitz also needs a first Focus (Assassins: from the start).
     const levelOk = focusMovesUnlocked(u);
     const blitzReady = levelOk && (u.cls === 'ASSASSIN' || u.focusCount >= 1);
@@ -940,11 +940,12 @@
     else if (action === 'enhancer') enhance(B, u, target);
     else if (action === 'block') block(B, u);
     else if (action === 'blitz') {
-      // Speed blitz: spend all stamina, enter Focus at once (bigger ATK/DEF gains, no heal) and keep the turn.
+      // Speed blitz: spend all stamina and Focus at once (bigger ATK/DEF gains, no heal). It ends this turn, but unlike
+      // a normal Focus it doesn't cost the next one: you come back with Focus stamina and act.
       blitz(B, u);
-      const turnUsed = focus(B, u);
+      focus(B, u);
       checkEnd(B);
-      return { ok: true, keepTurn: !turnUsed && !B.over && !u.dead };
+      return { ok: true, keepTurn: false };
     }
     else if (action === 'resolve') resolve(B, u);
     else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
@@ -1203,6 +1204,14 @@
       if (dmg <= 0) { ev(B, t, 0, 'shield'); return; }
     }
 
+    // --- Poison / Rot: no direct damage; the hit's damage becomes a stack (elementEffect → addStack) ---
+    if (D.STACK_ELEMENTS[el]) {
+      log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${crit ? 'critically ' : ''}infects ${t.name}${tag}`, u.side === 'party' ? 'hit' : 'ehit');
+      hook(B, 'afterHit', u, { t, dealt: 0, el, cost: o.cost, follow: o.follow });
+      elementEffect(B, u, t, m, dmg, o);
+      return;
+    }
+
     // --- apply ---
     const engageTag = engage.key === 'EVEN' ? '' : ` ${engage.emoji}`;
     log(B, `${ELEMENTS[el].emoji} ${u.name}'s ${m.name} ${verb} ${t.name} for ${fmt(Math.max(0, dmg))}${engageTag}${tag}`, crit ? 'crit' : (u.side === 'party' ? 'hit' : 'ehit'));
@@ -1233,6 +1242,19 @@
       u.recover = true;
       log(B, `♻️ ${u.name} takes ${fmt(r)} recoil and must recover next turn.`, 'dot');
     }
+  }
+
+  /** Poison / Rot: add a share of `dmg` to the target's stack (D.STACK_ELEMENTS); it hurts them each time they attack. */
+  function addStack(B, t, el, dmg, mage) {
+    const S = D.STACK_ELEMENTS[el]; if (!S || t.dead) return 0;
+    const before = t[S.key] || 0, after = Math.min(before + dmg * (mage ? S.mageMult : S.mult), t.maxHp * S.cap), added = Math.round(after - before);
+    t[S.key] = after;
+    if (added > 0) {
+      ev(B, t, added, S.key);
+      log(B, el === 'POISON' ? `🧪 ${t.name}'s poison builds to ${fmt(Math.round(after))} — they take it every time they attack.`
+        : `🩻 ${t.name}'s rot builds to ${fmt(Math.round(after))} — they take it every time they attack.`, 'eff');
+    }
+    return added;
   }
 
   function elementEffect(B, u, t, m, dmg, o) {
@@ -1297,11 +1319,8 @@
         if (s) log(B, `🌑 ${t.name} loses ${s} stamina.`);
         break;
       }
-      case 'POISON':
-        if (!t.dead) { const first = t.poison <= 0; t.poison = Math.min(t.poison + dmg * (mage ? 0.5 : 0.35), t.maxHp * 0.3); if (first) log(B, `🧪 ${t.name} is poisoned — damage when attacking.`, 'eff'); }
-        break;
-      case 'ROT':
-        if (!t.dead) { const first = t.rot <= 0; t.rot = Math.min(t.rot + dmg * (mage ? 0.25 : 0.15), t.maxHp * 0.2); if (first) log(B, `🩻 ${t.name} is rotting — damage when attacking.`, 'eff'); }
+      case 'POISON': case 'ROT':
+        addStack(B, t, el, dmg, mage);
         break;
       case 'NATURE': {
         if (!t.dead) { lowerStat(t, 'atk', dmg * 0.06); lowerStat(t, 'def', dmg * 0.06); }
@@ -1312,11 +1331,17 @@
       case 'SLEEP':
         if (t.dead) break;
         t.sleepDmg += dmg * 0.5;
-        if (c % 2 === 0) { t.rest++; log(B, `💤 ${t.name} grows drowsy [+1 Rest → ${t.rest}].`); }
+        // counted on the target: every 2nd SLEEP hit it takes, from any attacker, adds a Rest
+        t.sleepHits = (t.sleepHits || 0) + 1;
+        if (t.sleepHits % 2 === 0) { t.rest++; log(B, `💤 ${t.name} grows drowsy [+1 Rest → ${t.rest}].`); }
+        else log(B, `💤 ${t.name} is drowsy [1/2] — one more SLEEP hit from anyone adds a Rest.`, 'eff');
         break;
       case 'BLEED':
-        if (c % 2 === 1) log(B, `🩸 ${u.name}'s next BLEED attack triggers bonus damage [1/2].`, 'eff');
-        if (c % 2 === 0 && !t.dead) {
+        // counted on the target: every 2nd BLEED hit it takes, from any attacker, opens the wound
+        if (t.dead) break;
+        t.bleedHits = (t.bleedHits || 0) + 1;
+        if (t.bleedHits % 2 === 1) log(B, `🩸 ${t.name} is bleeding [1/2] — the next BLEED hit from anyone opens the wound.`, 'eff');
+        if (t.bleedHits % 2 === 0) {
           const b = Math.round(10 * B.turn + 0.05 * t.hp) * (mage ? 1.5 : 1);
           applyDamage(B, u, t, b, '🩸 bleed'); log(B, `🩸 ${t.name} bleeds for ${fmt(b)}!`, 'dot');
         }
@@ -1412,6 +1437,7 @@
     const m = u.moves[slot]; if (!m || !t) return 0;
     const el = m.element;
     if (el === 'DRACONIC' && slot === 'ultimate') return (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0);
+    if (D.STACK_ELEMENTS[el]) return 0; // Poison / Rot deal no direct damage
     const affinity = attackAffinity(u, t, el);
     if (['immune', 'absorb', 'repel'].includes(affinity)) return 0;
     const sneak = u.sneak > 0;
@@ -1553,7 +1579,6 @@
     const can = a => { const x = acts.find(y => y.action === a); return x && !x.locked && x.enabled; };
     const foes = foesOf(B, u);
     const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
-    if (can('focus')) return choose('focus', null, 'focus');
     const hpPct = u.hp / u.maxHp;
     const attacks = ['basic', 'special', 'ultimate'].filter(can);
     const score = f => {
@@ -1629,7 +1654,8 @@
       if (popper) return choose(popper, target, 'popBarrier');
     }
 
-    // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus and act again this turn.
+    // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus now: it ends this turn but, unlike
+    // falling below 10 ST (auto Focus spends the next turn), you come back at Focus stamina and act.
     if (can('blitz') && u.stamina < COST.enhancer && !u.recover) return choose('blitz', null, 'blitz:lowStamina');
 
     // 7. Tempo: if the foe loses its next turn (focus, rest, stun...), keep enough stamina to hit twice.
@@ -1642,7 +1668,9 @@
     if (enh && enh.urgent) return { action: 'enhancer', target: enh.uid, why: 'enh:' + u.moves.enhancer.type };
 
     // Ordinary guards alternate with other actions. Free summons and skipped turns don't clear the previous guard.
-    const canGuard = can('block') && !bossAllIn && u.lastTurnAction !== 'block' && u.barrier === 0;
+    // Enemies also stay aggressive: they only guard when low on both HP and stamina (D.AI.enemyPassiveHp / Stamina).
+    const mayGuard = u.side !== 'enemy' || (hpPct < A.enemyPassiveHp && u.stamina < A.enemyPassiveStamina);
+    const canGuard = can('block') && !bossAllIn && mayGuard && u.lastTurnAction !== 'block' && u.barrier === 0;
     const mult = u.cls === 'TANK' ? 3 : 2;
     if (canGuard) {
       const threats = foes.filter(f => !losesNextTurn(f) && f.stamina >= A.dangerStamina).map(foe => {

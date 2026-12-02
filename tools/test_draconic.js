@@ -18,7 +18,7 @@ function run(atk, def) {
   assert.equal(E.act(battle, hero, 'ultimate', foe.uid).ok, true);
   assert.equal(before - foe.hp, 200, 'only the two source moves base AP count');
   assert.equal(foe.burn, 60, 'Basic Fire effect uses Basic AP');
-  assert.equal(foe.poison, 28, 'Special Poison effect uses Special AP');
+  assert.equal(foe.poison, 80 * globalThis.AVData.STACK_ELEMENTS.POISON.mult, 'Special Poison effect stacks from Special AP');
   assert.deepEqual([foe.barrier, foe.parry, foe.shield], [2, 2, 1000], 'protections are bypassed');
   assert.deepEqual(battle.anims.find(a => a.type === 'ultimate').comboElements, ['FIRE', 'POISON']);
   return before - foe.hp;

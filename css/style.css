@@ -2460,3 +2460,18 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: portrait) { .sb-body { grid-template-rows: minmax(150px, 1fr) minmax(0, auto); } .sb-panel { max-height: 100%; } }
 @media (orientation: portrait) and (max-height: 700px) { .sb-body { grid-template-rows: minmax(130px, 1fr) minmax(0, auto); } }
 @media (orientation: landscape) { .sprite-builder { grid-template-columns: minmax(250px, .7fr) minmax(0, 1.3fr); } .sb-anim-btn { padding: 4px 7px; } }
+
+/* ---------------- Battle: pinned to the visible screen, below the status bar ----------------
+   Like the setup screens: fixed to the viewport so iOS can't scroll it under the status bar; the top bar starts just
+   below the safe area (status bar / Dynamic Island) and the sides and bottom clear the notch and home bar.
+   Godot: the battle root anchored full-rect inside a MarginContainer fed by the display safe area. */
+.battle.full { position: fixed; inset: 0; height: auto; min-height: 0; }
+/* the 3D arena still fills the whole screen (behind the status bar); only the HUD — top bar, unit cards, actions —
+   is inset, starting 2px below the status bar */
+.battle.full .hud { padding: calc(env(safe-area-inset-top) + 2px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+/* Battle unit cards: each side's row spans the screen (the field aligns rows to the start, which let a row grow to
+   its content and push a 2nd / 3rd party card off screen). On phones the cards share the row: up to ~250px each,
+   shrinking to fit, so one card stays card-sized and two or three always fit. */
+.battle.full .field.ov .side { align-self: stretch; min-width: 0; max-width: 100%; }
+@media (max-width: 760px) { .battle.full .field.ov .unit { flex: 0 1 250px; min-width: 0; } }
+.battle.full .field.ov .side.foes { justify-content: flex-start; } /* foes keep their top-left spot */

@@ -57,8 +57,8 @@
     LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', desc: 'Steals max HP and heals for 40% of damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
     LIGHT:    { emoji: '🌕', color: '#fff2a8', desc: 'Raises ATK. 40% of damage is stored and detonates when the target Focuses.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
     DARK:     { emoji: '🌑', color: '#5b4b8a', desc: 'Penetrates all protections and drains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
-    ROT:      { emoji: '🩻', color: '#9a8a4a', desc: 'Penetrates Shields and Parry. Stacks rot (15% of damage, up to 20% max HP) that hurts the target whenever they attack.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
-    POISON:   { emoji: '🧪', color: '#7bd148', desc: 'Penetrates Shield & Parry. Stacks poison (up to 30% max HP) that hurts the target whenever they attack.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
+    ROT:      { emoji: '🩻', color: '#9a8a4a', desc: 'Deals no direct damage. Each hit stacks rot (45% of the hit, up to 25% max HP) that hurts the target every time they attack. Penetrates Shields and Parry.', weak: ['FIRE', 'LIFE'], resist: ['ROT', 'POISON'] },
+    POISON:   { emoji: '🧪', color: '#7bd148', desc: 'Deals no direct damage. Each hit stacks poison (60% of the hit, up to 30% max HP) that hurts the target every time they attack. Penetrates Shield & Parry.', weak: ['PSYCHIC', 'LIFE'], resist: ['POISON', 'NATURE'] },
     RANGED:   { emoji: '🏹', color: '#c2b280', desc: 'Special and Ultimate ranged moves (30+ ST) deal 1.4x damage. Every 3rd ranged attack gains accuracy.', weak: ['WIND', 'SWORD'], resist: ['GUN'] },
     GUN:      { emoji: '🔫', color: '#9aa5b1', desc: 'Penetrates Shields. 40% chance to strike twice; a double strike shreds DEF.', weak: ['SWORD', 'WIND'], resist: ['RANGED'] },
     NATURE:   { emoji: '🌿', color: '#4caf50', desc: 'Saps target ATK & DEF and heals HP and max HP for 35% of damage.', weak: ['FIRE', 'POISON'], resist: ['WATER', 'EARTH'] },
@@ -317,6 +317,13 @@
   };
   // ---------- Battle AI tuning (used by aiChoose in js/engine.js) ----------
   // Thresholds for the rule-based AI, which picks moves the way the Discord bot did.
+  // Poison and Rot deal no direct damage: a hit adds this share of the damage it would have dealt (Mages more) to a
+  // stack on the target, capped at cap × max HP, and the target takes the whole stack every time they attack.
+  const STACK_ELEMENTS = {
+    POISON: { key: 'poison', mult: 0.6, mageMult: 0.8, cap: 0.3 },
+    ROT: { key: 'rot', mult: 0.45, mageMult: 0.6, cap: 0.25 },
+  };
+
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
     holdUltBarriers: 2,      // hold the Ultimate while the target has at most this many barriers left (pop them first)
@@ -326,6 +333,8 @@
     lowHpResolve: 0.55,      // Resolve below this HP share, on a turn where its stamina lets you Ultimate next
     criticalHp: 0.3,         // ...or at once below this HP share
     resolveNow: ['SWORDSMAN', 'MONSTROSITY'], // their Resolve grants Crit / Double Strikes, so no waiting
+    enemyPassiveHp: 0.4,     // enemies stay aggressive: they only block when BOTH their HP share is below this...
+    enemyPassiveStamina: 40, // ...and their stamina is below this (boss mechanics and Tactician points aside)
     healAllyBelow: 0.5,      // HLT targets an ally under this HP share
     creationAllyBelow: 0.75, // CREATION also raises max HP, so it is used earlier
     statHorizon: 3,          // stat enhancers: turns of better trades counted against the hit you skip
@@ -851,7 +860,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    MUSIC, GRAPHICS, AI, STACK_ELEMENTS, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
