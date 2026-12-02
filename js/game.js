@@ -820,7 +820,8 @@
     const L = CU.normalize(look || K.defaults);
     const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
     const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
-    const TABS = [['body', '🧍 Body'], ['head', '🙂 Head'], ['hair', '💇 Hair'], ['outfit', '👕 Outfit'], ['legs', '👖 Legs'], ['weapon', '⚔️ Weapon']];
+    // each part tab has its own colour, which the options card picks up (paper-arcade palette)
+    const TABS = [['body', '🧍', 'Body', '#ffe066'], ['head', '🙂', 'Head', '#ff9ccb'], ['hair', '💇', 'Hair', '#7be0a8'], ['outfit', '👕', 'Outfit', '#8fb8ff'], ['legs', '👖', 'Legs', '#ffb877'], ['feet', '👢', 'Feet', '#7fd6e8'], ['weapon', '⚔️', 'Weapon', '#c9a6ff']];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
     const chips = (part, label) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => `<button class="btn chip ${L[part] === o.id ? 'sel' : ''}" data-part="${part}" data-val="${o.id}">${esc(o.label)}${part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''}</button>`).join('')}</div></div>`;
     const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
@@ -831,26 +832,36 @@
         case 'head': return chips('head', 'Head') + (L.head === 'human' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">Orc heads have their own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
         case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
         case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape') + swatches('cape', partMat('cape'), 'Cape colour');
-        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour') + chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
-        case 'weapon': return `<p class="muted small" style="margin-top:0">Your weapon decides your attack animation.</p>${chips('weapon', 'Weapon')}`;
+        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour');
+        case 'feet': return chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
+        case 'weapon': return chips('weapon', 'Weapon · sets your attack');
       }
       return '';
     }
+    // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a tab row and a
+    // ScrollContainer of option groups on the shared paper/ink Theme.
     $app.innerHTML = `<main class="setup-shell sprite-builder">
-      <header class="setup-header"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
+      <header class="sb-head"><button class="btn ghost" id="back">← Back</button><div class="sb-title"><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
       <div class="sb-body">
-        <section class="sb-stage"><canvas id="sb-canvas" width="240" height="200" aria-label="Sprite preview"></canvas>
-          <div class="sb-anim">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="btn chip ${ui.anim === k ? 'sel' : ''}" data-anim="${k}">${l}</button>`).join('')}</div>
-          <div class="sb-busy" id="sb-busy" hidden>Building…</div></section>
-        <section class="sb-panel"><div class="subnav" id="sb-tabs">${TABS.map(([k, l]) => `<button class="btn chip ${ui.tab === k ? 'sel' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="sb-tab" class="sb-tab"></div></section>
+        <section class="sb-stage" aria-label="Sprite preview">
+          <button class="sb-dice" id="sb-random" type="button" title="Random look"><span aria-hidden="true">🎲</span> Random</button>
+          <div class="sb-busy" id="sb-busy" hidden>Building…</div>
+          <canvas id="sb-canvas" width="240" height="200" aria-label="Sprite preview"></canvas>
+          <div class="sb-anim" role="group" aria-label="Preview animation">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="sb-anim-btn ${ui.anim === k ? 'sel' : ''}" type="button" data-anim="${k}">${l}</button>`).join('')}</div>
+        </section>
+        <section class="sb-panel">
+          <nav class="sb-tabs" id="sb-tabs" aria-label="Sprite parts">${TABS.map(([k, ico, l, c]) => `<button class="sb-tabbtn ${ui.tab === k ? 'sel' : ''}" type="button" data-tab="${k}" style="--tabc:${c}"><span aria-hidden="true">${ico}</span>${l}</button>`).join('')}</nav>
+          <div id="sb-tab" class="sb-tab"></div>
+        </section>
       </div>
-      <footer class="setup-footer"><button class="btn" id="sb-random">🎲 Randomize</button><span class="spacer"></span><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
+      <footer class="sb-foot"><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
     </main>`;
     const tabEl = document.getElementById('sb-tab'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     function renderTab() {
       tabEl.innerHTML = tabHtml();
       document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
+      document.querySelector('.sb-panel').style.setProperty('--tabc', TABS.find(([k]) => k === ui.tab)[3]);
       on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
       on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
     }
