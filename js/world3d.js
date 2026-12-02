@@ -376,7 +376,7 @@
       // Forest beyond the map edge, with an opening for the exit road.
       for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
-        if ((m.exitNorth ? y < 0 : y >= m.h) && x >= 14 && x <= 17) continue;
+        if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
@@ -425,6 +425,44 @@
           this.sun.intensity = 0.55; this.hemi.intensity = 0.7;
         }
       }
+      if (m.club) this.buildClub(m.club);
+    }
+
+    buildClub({ floor, lights }) {
+      const tiles = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.92, 0.024, 0.92), new THREE.MeshBasicMaterial(), floor.w * floor.h,
+      );
+      const matrix = new THREE.Matrix4();
+      let i = 0;
+      for (let y = floor.y; y < floor.y + floor.h; y++) for (let x = floor.x; x < floor.x + floor.w; x++) {
+        tiles.setMatrixAt(i, matrix.makeTranslation(x + 0.5, 0.015, y + 0.5));
+        tiles.setColorAt(i++, col('#3e214a'));
+      }
+      this.scene.add(tiles);
+      const fixtures = lights.map(({ x, y }) => {
+        const light = new THREE.PointLight('#ffffff', 1, 6, 1.5);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial());
+        light.position.set(x + 0.5, 2.2, y + 0.5);
+        light.add(bulb);
+        this.scene.add(light);
+        return { light, bulb };
+      });
+      this.club = { tiles, floor, fixtures, colors: Array.from({ length: 4 }, () => new THREE.Color()) };
+    }
+    updateClub() {
+      const { tiles, floor, fixtures, colors } = this.club;
+      const pulse = this.ex.clubPulse ?? 0.5;
+      colors.forEach((color, i) => color.set(this.ex.clubColor(i)).multiplyScalar(0.48 + pulse * 0.65));
+      let i = 0;
+      for (let y = floor.y; y < floor.y + floor.h; y++) for (let x = floor.x; x < floor.x + floor.w; x++) {
+        tiles.setColorAt(i++, colors[(x + y * 2) % colors.length]);
+      }
+      tiles.instanceColor.needsUpdate = true;
+      fixtures.forEach(({ light, bulb }, i) => {
+        light.color.set(this.ex.clubColor(i + 1));
+        bulb.material.color.copy(light.color);
+        light.intensity = 0.8 + pulse * 1.5;
+      });
     }
 
     terrainTop(m, x, y, kind = W.get(m, x, y)) {
@@ -778,7 +816,7 @@
       a.seen = true;
       return a;
     }
-    placeActor(id, key, px, py, dir, moving, t) {
+    placeActor(id, key, px, py, dir, moving, t, dance) {
       const a = this.actor(id, key);
       if (a.lpc) {
         // LPC characters: their own walk / idle frame for the direction they face
@@ -805,8 +843,8 @@
         a.mesh.material.map = a.mesh.material.emissiveMap = spriteTex(frameKey, flip);
         a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true;
       }
-      const bob = moving ? Math.abs(Math.sin(t / 95)) * 0.07 : 0;
-      a.mesh.position.set(px + 0.5, bob - (a.feetDrop || 0), py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
+      const bob = dance?.lift ?? (moving ? Math.abs(Math.sin(t / 95)) * 0.07 : 0);
+      a.mesh.position.set(px + 0.5 + (dance?.sway || 0), bob - (a.feetDrop || 0), py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
       a.mesh.rotation.y = this.ex.viewMode === 'first' ? Math.atan2(this.camPos.x - a.mesh.position.x, this.camPos.z - a.mesh.position.z) : 0;
     }
 
@@ -1005,6 +1043,7 @@
       this.viewLight.color.set(this.L.sun);
       this.viewLight.intensity = (0.35 + this.L.night * 0.9) * smooth(eye, 0.45, 0.95) * (0.97 + Math.sin(now / 290) * 0.03);
       for (const { l, mesh } of this.ladders) mesh.visible = ex.ladderVisible(l);
+      if (this.club) this.updateClub();
       for (const a of this.actors.values()) a.seen = false;
       const pk = ex.o.partyKeys();
       for (let i = ex.party.length - 1; i >= 1; i--) { const f = ex.party[i]; if (f.px === ex.p.px && f.py === ex.p.py) continue; if (pk[i]) this.placeActor('party' + i, pk[i], f.px, f.py, ex.p.dir, !!ex.p.mv, t + i * 60); }
@@ -1014,7 +1053,8 @@
       }
       for (const n of ex.npcs) {
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
-        this.placeActor('npc' + n.id, n.key, n.px, n.py, n.dir, !!n.mv, t);
+        const dance = ex.dancePose(n);
+        this.placeActor('npc' + n.id, n.key, n.px, n.py, dance?.dir || n.dir, !!dance || !!n.mv, t, dance);
       }
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();
@@ -1068,7 +1108,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.spray = null; this.water = null;
+      this.scene = null; this.spray = null; this.water = null; this.club = null;
     }
     destroy() { this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
   }

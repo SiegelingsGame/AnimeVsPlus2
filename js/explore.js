@@ -478,6 +478,8 @@
       this.wildWarningMs = 0;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
       this.objs = m.objs.filter(ob => !(ob.uid && this.o.isGone && this.o.isGone(ob.uid)));
+      this.placeMarkers = this.objs.filter(o => o.act === 'village' || o.act === 'savePoint')
+        .map(o => ({ x: o.x, y: o.y, kind: 'route', label: o.name }));
       this.rivalSites = m.kind === 'world' ? this.objs.filter(ob => ob.rival) : [];
       for (const ob of this.objs) {
         if (ob.block) this.blockObj.add(W.key(ob.x, ob.y));
@@ -510,7 +512,7 @@
       this.updateHud();
       if (this.v3) { this.v3.camPos = null; this.v3.resetFirstAim(); }
       this.sync3D();
-      if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.kind === 'world' ? this.worldMusic(sp.x, sp.y) : m.kind === 'town' ? 'town' : m.kind === 'cave' ? (root.AVData.MUSIC.biome[this.biome] || 'cave') : 'home');
+      if (root.AVAudio && !this.o.demo) root.AVAudio.music(m.music || (m.kind === 'world' ? this.worldMusic(sp.x, sp.y) : m.kind === 'town' ? 'town' : m.kind === 'cave' ? (root.AVData.MUSIC.biome[this.biome] || 'cave') : 'home'));
       this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
@@ -656,6 +658,7 @@
     }
     worldMapPosition() {
       if (this.map.kind === 'world') return this.p;
+      if (this.map.worldPosition) return this.map.worldPosition;
       if (this.lastWorldPosition) return this.lastWorldPosition;
       const world = W.overworld(), parts = this.map.id.split(':');
       if (parts[0] === 'int' && parts.length >= 5) return { x: +parts[3], y: +parts[4] };
@@ -718,7 +721,7 @@
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && (mode === 'local' || kind === 'town')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && (mode === 'local' || kind === 'town' || kind === 'village' && mode === 'region')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -727,6 +730,7 @@
           const own = W.placeInfo(b).icon, sprite = META.frames[own] ? own : kind === 'ruin' ? 'o_pillar' : kind === 'house' ? 'lm_house' : 'sign_item';
           addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
         };
+        for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name);
         if (mode === 'world') {
           m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
@@ -744,6 +748,7 @@
           for (const b of m.buildings || []) if (b.type !== 'tower') buildingIcon(b);
         } else {
           for (const b of m.buildings || []) buildingIcon(b);
+          for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
           for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) addPoi(l.x, l.y, 'ladder', 'o_ladder', l.name || 'Ladder');
           const exits = new Set();
@@ -802,7 +807,7 @@
 
     drawMapMarkers(questMarkers) {
       if (this.o.demo) return;
-      const marks = [...questMarkers];
+      const marks = [...questMarkers, ...this.placeMarkers];
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
       for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
       for (const route of this.map.routes || []) {
@@ -1292,6 +1297,7 @@
       this.$('.xhint').textContent = this.viewMode === 'first' ? 'WASD / Arrows to move and strafe · Drag to look · E to interact · V to switch view' : 'WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk';
     }
     draw() {
+      if (this.map.club) this.updateClubVisuals();
       const markers = this.o.questMarkers?.(this.map) || [];
       if (this.v3?.active) {
         const done = this.v3.render();
@@ -1299,6 +1305,29 @@
         this.drawMinimap(markers); this.drawMapMarkers(markers); return;
       }
       this.draw2D(markers);
+    }
+
+    // Godot: drive emissive floor panels, OmniLights and dancer poses from the music playback position.
+    updateClubVisuals() {
+      this.clubReduced = (this.clubMotion ||= root.matchMedia('(prefers-reduced-motion: reduce)')).matches;
+      const song = root.AVAudio?.nowPlaying?.();
+      const clock = song?.playing ? song.time : this.t / 1000;
+      this.clubClock = this.clubReduced ? 0 : clock;
+      const waves = root.AVMusicWaves;
+      const kick = song?.playing && waves?.songs[song.file]?.k;
+      const sample = kick?.[Math.floor(clock * (waves?.rate || 1))];
+      const strength = sample ? waves.alphabet.indexOf(sample) / 63 : 0.35;
+      this.clubPulse = this.clubReduced ? 0.35 : 0.2 + strength * 0.4 + 0.25 * (0.5 + 0.5 * Math.cos(clock * Math.PI * 2 / 0.85));
+    }
+    clubColor(offset) {
+      const colors = ['#eb4caa', '#49dce7', '#9e70ef', '#ffb34f'];
+      return colors[(Math.floor((this.clubClock || 0) / 0.85) + offset) % colors.length];
+    }
+    dancePose(n) {
+      if (!n.dance || this.clubReduced || this.dialog?.speaker === n) return null;
+      const groove = (this.clubClock || 0) * Math.PI * 4 / 0.85 + n.dance * 1.2;
+      const sway = Math.sin(groove * 0.5);
+      return { sway: sway * 0.16, lift: Math.abs(Math.sin(groove)) * 0.17, dir: sway > 0.35 ? 'right' : sway < -0.35 ? 'left' : 'down' };
     }
     draw2D(markers) {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
@@ -1309,6 +1338,9 @@
       const frame = Math.floor(this.t / 450) % 3;
       const warningAura = this.battleWarningAura();
       this.lights = [];
+      if (m.club) m.club.lights.forEach(({ x, y }, i) => this.lights.push({
+        x: this.sx(x) + T / 2, y: this.sy(y) + DP / 2, r: 35, c: this.clubColor(i + 1), a: (this.clubPulse ?? 0.5) * 0.85,
+      }));
       // actors by row
       const actors = [];
       this.npcs.forEach(n => actors.push({ row: Math.ceil(n.py - 1e-6), y: n.py, x: n.px, key: n.key, dir: n.dir, npc: n, moving: !!n.mv }));
@@ -1345,6 +1377,13 @@
       if (m.kind === 'interior') {
         if (t === K.FLOOR) g.drawImage(floorTex(m.floorStyle, m.variant[W.idx(m, x, y)]), sx, sy);
         else this.drawInteriorWall(g, x, y, sx, sy);
+        const floor = m.club?.floor;
+        if (floor && x >= floor.x && x < floor.x + floor.w && y >= floor.y && y < floor.y + floor.h) {
+          g.fillStyle = '#211830'; g.fillRect(sx, sy, T, DP);
+          g.fillStyle = hexA(this.clubColor((x + y * 2) % 4), 0.5 + (this.clubPulse ?? 0.5) * 0.4);
+          g.fillRect(sx + 1, sy + 1, T - 2, DP - 2);
+          g.fillStyle = 'rgba(255,255,255,.24)'; g.fillRect(sx + 2, sy + 2, T - 4, 1);
+        }
         if (x === 7 && y === m.h - 1) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
         return;
       }
@@ -1500,9 +1539,12 @@
       const bob = a.moving ? (Math.floor(this.t / 110) % 2) : 0;
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, base - 1, 5, 2, 0, 0, Math.PI * 2); g.fill();
       const tall = this.tile(Math.round(a.x), Math.round(a.y)) === K.TALL;
-      if (!drawLpc(g, a.key, x, base, a.dir, a.moving, this.t)) {
-        const artKey = root.AVSpriteAnim.frame(a.key, a.moving ? 'walk' : 'idle', this.t, a.dir);
-        spr(g, artKey, x, base - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: a.dir === 'left' && artKey === a.key });
+      const dance = a.npc && this.dancePose(a.npc);
+      const dir = dance?.dir || a.dir, moving = !!dance || a.moving;
+      const px = x + (dance?.sway || 0) * T, py = base - (dance?.lift || 0) * T;
+      if (!drawLpc(g, a.key, px, py, dir, moving, this.t)) {
+        const artKey = root.AVSpriteAnim.frame(a.key, moving ? 'walk' : 'idle', this.t, dir);
+        spr(g, artKey, px, py - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: dir === 'left' && artKey === a.key });
       }
       if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (warningAura && (a.player || a.follower)) {

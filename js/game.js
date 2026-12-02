@@ -227,7 +227,7 @@
   let S = null; // game state
   function save() {
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
   // Player profile: progress that outlives a save file, like enhancers mastered per class.
   // Godot: user://profile.json with the same shape.
@@ -2057,7 +2057,7 @@
     map.sideQuests.forEach((quest, ri) => {
       const state = S.quests[ri];
       if (!state || state.done) return;
-      if (state.visited.length === quest.points.length) add(...map.pois[ri].town, 'side', `Return to ${WD.TOWNS[ri].name}`);
+      if (state.visited.length === quest.points.length) add(...quest.returnAt, 'side', `Return to ${quest.location}`);
       else quest.points.forEach(({ x, y }, i) => { if (!state.visited.includes(i)) add(x, y, 'side', `${quest.name} · ${i + 1}`); });
     });
     return [...markers, ...local];
@@ -2080,7 +2080,7 @@
     if (!quest.points.length || state?.done) return false;
     const ready = state && state.visited.length === quest.points.length;
     const label = ready ? 'Claim reward' : state ? 'Close' : 'Accept quest';
-    const blurb = ready ? 'You checked every waypoint. The road patrol can follow your report.' : state ? `Waypoints checked ${state.visited.length} / ${quest.points.length}. Follow the blue markers outside town.` : `Check the ${quest.points.length} marked waypoints outside ${WD.TOWNS[ri].name}, then report back here. The waypoints will appear on your map.`;
+    const blurb = ready ? 'You checked every waypoint. The road patrol can follow your report.' : state ? `Waypoints checked ${state.visited.length} / ${quest.points.length}. Follow the blue markers on the world map.` : `Check the ${quest.points.length} marked waypoints outside ${quest.location}, then report back here. The waypoints will appear on your map.`;
     const hint = ri === 0 && !S.ws.discovered?.['woodlands-hatch'] && !ready ? '<p>Explore the far waypoint in first person to spot the old survey hatch. Get close and inspect it.</p>' : '';
     modal(`<h2>${esc(quest.name)}</h2><p>${esc(blurb)}</p>${hint}<p class="gold">Reward · ${fmt(quest.gold)} gold</p>
       <div class="row"><span class="spacer"></span>${!state || ready ? '<button class="btn" id="quest-cancel">Later</button>' : ''}<button class="btn primary" id="quest-go">${label}</button></div>`, panel => {
@@ -2101,7 +2101,7 @@
       if (index < 0 || state.visited.includes(index)) return;
       state.visited.push(index);
       save();
-      toast(state.visited.length === quest.points.length ? `Report back to the Gatekeeper in ${esc(WD.TOWNS[ri].name)}.` : `Waypoint checked · ${state.visited.length} / ${quest.points.length}`);
+      toast(state.visited.length === quest.points.length ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.` : `Waypoint checked · ${state.visited.length} / ${quest.points.length}`);
     });
   }
   const QUEST_SITE_KINDS = { clue: 'side', fight: 'questFight', cache: 'questCache', shop: 'questShop' };
@@ -2245,9 +2245,9 @@
       <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
       const state = S.quests[ri];
       if (!state) return '';
-      const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? 'Return to the Gatekeeper for your reward' : `${state.visited.length} / ${quest.points.length} waypoints checked`;
-      return `<p><b>${esc(quest.name)}</b> · ${esc(WD.TOWNS[ri].name)}<br>${detail}</p>`;
-    }).join('') || '<p>Talk to a Gatekeeper marked with ! to accept a scouting quest.</p>'}</div>
+      const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? `Return to ${esc(quest.giver)} for your reward` : `${state.visited.length} / ${quest.points.length} waypoints checked`;
+      return `<p><b>${esc(quest.name)}</b> · ${esc(quest.location)}<br>${detail}</p>`;
+    }).join('') || '<p>Talk to someone marked with ! in a town or village to accept a scouting quest.</p>'}</div>
     <div class="panel" style="margin-top:12px"><h2>Willowmere quests <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
       ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>`).join('')}</div>`;
     t.querySelector('.panel')?.insertAdjacentHTML('beforeend', `<p><b>Universe Portal</b> · ${portalReady() ? 'East of Willowmere’s fountain. Earn traits in boss domains and Essence in tower battles.' : `Opens in Willowmere at level ${P.PORTAL_LEVEL}.`}</p>`);
@@ -2394,6 +2394,13 @@
     };
     const R2 = (a, b) => Math.round(E.randInt(a, b) * mult);
     switch (o.act) {
+      case 'village': return exp.warpTo({ to: `village:${o.village}`, dir: 'up' });
+      case 'savePoint':
+        S.world = exp.state();
+        if (!save()) return exp.say(o.name, ['Could not save. Browser storage is unavailable.']);
+        AU.sfx('item');
+        exp.sparkle(o.x, o.y, '#79efd8');
+        return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'coins': return done('', [`🪙 You found some coins! ${grantGold(R2(5, 20))}.`]);
       case 'purse': return done('', [`👛 A dropped coin purse! ${grantGold(R2(15, 50))}.`]);

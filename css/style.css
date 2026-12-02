@@ -399,6 +399,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xmap-poi-cave, .xmap-poi-ruin, .xmap-poi-tower { border-color: #c7a5ff; background-color: #342348ee; }
 .xmap-poi-exit, .xmap-poi-ladder { border-color: #90efb1; background-color: #24442fee; }
 .xmap-poi-town { border-color: #ffefba; background-color: #49372cee; }
+.xmap-poi-village, .xmap-poi-save { border-color: #79efd8; background-color: #234642ee; }
 .xmap:not(.is-open) .xmap-poi { width: 17px; height: 17px; border-radius: 5px; }
 .xmap:not(.is-open) .xmap-poi i { transform: scale(.8); }
 .xmap-area-label { position: absolute; transform: translate(-50%, -50%); max-width: 31%; padding: 2px 4px; border-radius: 4px; background: #111529c9; color: #fff7df; font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

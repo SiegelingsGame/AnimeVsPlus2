@@ -721,7 +721,7 @@
     m.combat = core.combat.map(shift);
     m.caveDoors = Object.fromEntries(Object.entries(core.caveDoors).map(([id, p]) => [id, shift(p)]));
     m.pois = core.pois.map(p => ({ town: [p.town[0] + ox, p.town[1] + oy], outside: shift(p.outside), stages: p.stages.map(([x, y]) => [x + ox, y + oy]) }));
-    m.sideQuests = core.sideQuests.map(q => ({ ...q, points: q.points.map(shift) }));
+    m.sideQuests = core.sideQuests.map(q => ({ ...q, returnAt: [q.returnAt[0] + ox, q.returnAt[1] + oy], points: q.points.map(shift) }));
     m.willowmereSites = core.willowmereSites.map(shift);
     m.spawn = shift(core.spawn); m.carved = core.carved;
     const shiftKey = k => { const [x, y] = k.split(',').map(Number); return key(x + ox, y + oy); };
@@ -840,6 +840,15 @@
     }
     m.objs = m.objs.filter(o => o.keep || m.tiles[idx(m, o.x, o.y)] !== K.ROAD);
     for (const c of cells) populateCardinalArea(m, c, rnd, road);
+    m.villages = VILLAGES;
+    for (const v of VILLAGES) {
+      const [x, y] = v.entry;
+      m.objs.push({ x, y, key: 'lm_house', name: v.name, act: 'village', village: v.id, scale: 1.4, block: true });
+      m.sideQuests[v.questId] = {
+        name: v.quest, location: v.name, giver: v.giver, returnAt: v.entry, gold: v.gold,
+        points: v.points.map(([x, y]) => ({ x, y })),
+      };
+    }
     pruneDoors(m);
     return m;
   }
@@ -916,7 +925,7 @@
         if (!candidate) break;
         points.push({ x: candidate.x, y: candidate.y }); reserved.add(key(candidate.x, candidate.y));
       }
-      return { name: names[ri], points, gold: 60 + ri * 35 };
+      return { name: names[ri], location: TOWNS[ri].name, giver: 'Gatekeeper', returnAt: poi.town, points, gold: 60 + ri * 35 };
     });
   }
 
@@ -1104,6 +1113,7 @@
     { type: 'house', name: 'House', x: 3, y: 20, w: 5, d: 3, sign: null, house: 0 },
     { type: 'house', name: 'House', x: 24, y: 20, w: 5, d: 3, sign: null, house: 1 },
   ];
+  const CLUB = { type: 'club', name: 'Pulse Club', x: 12, y: 19, w: 7, d: 3, doorX: 17, sign: 'fx_ELECTRIC' };
   const townCache = {};
   function town(ri) {
     if (townCache[ri]) return townCache[ri];
@@ -1112,6 +1122,7 @@
     const m = makeMap(`town:${ri}`, 32, 26, { biome, name: T.name, kind: 'town', theme: T.theme });
     m.biomeAt = () => biome;
     m.region = ri;
+    if (ri === 3) m.music = D.MUSIC.biome.storm;
     m.exitNorth = ri === 0;
     const rnd = mulberry(900 + ri);
     m.tiles.fill(K.GROUND);
@@ -1135,8 +1146,8 @@
     // buildings
     // The former Item Shop footprint covered the north road and hid the exit.
     const townBuildings = m.exitNorth ? BUILDINGS.map(b => b.type === 'item' ? { ...b, x: 10, w: 5 } : b) : BUILDINGS;
-    for (const b of townBuildings) {
-      const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
+    for (const b of ri === 3 ? [...townBuildings, CLUB] : townBuildings) {
+      const door = { x: b.doorX ?? b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
       m.buildings.push({ ...b, door, theme: T.theme, wallH: b.type === 'house' ? 22 : 28 });
       m.warps[key(door.x, door.y)] = { to: `int:${ri}:${b.type}${b.house != null ? b.house : ''}`, x: 7, y: 10, dir: 'up', building: b.type };
       for (let y = door.y + 1; y <= (b.y < 9 ? 9 : b.y < 18 ? 18 : 23); y++) set(m, door.x, y, K.PLAZA);
@@ -1144,12 +1155,12 @@
     // fountain + props
     const prop = (x, y, k, block = true, scale = 1, extra = {}) => m.objs.push({ x, y, key: k, scale, block, light: LIGHT_KEYS[k], ...extra });
     prop(15, 13, 't_fountain', true, 2); prop(16, 13, 'none', true);
-    for (const [x, y] of [[14, 9], [17, 9], [14, 18], [17, 18], [2, 9], [29, 9], [2, 18], [29, 18], [14, 23], [17, 23]]) prop(x, y - 1 < 2 ? y : y - 1, biome === 'abyss' ? 't_torch' : biome === 'storm' ? 'map_storm_a' : 't_lamp');
+    for (const [x, y] of [[14, 9], [17, 9], [14, 18], [17, 18], [2, 9], [29, 9], [2, 18], [29, 18], [14, 23], [ri === 3 ? 20 : 17, 23]]) prop(x, y - 1 < 2 ? y : y - 1, biome === 'abyss' ? 't_torch' : biome === 'storm' ? 'map_storm_a' : 't_lamp');
     prop(12, 15, 't_bench'); prop(19, 15, 't_bench');
     prop(11, 19, 't_stall'); prop(20, 19, 't_stall');
     prop(10, 6, 'f_barrel'); prop(10, 7, 'f_crate'); prop(21, 6, 'f_barrel'); prop(21, 7, 'f_sack');
     prop(9, 15, 'f_crate'); prop(22, 15, 'f_barrel');
-    prop(13, 21, 't_signpost'); prop(9, 21, 't_mailbox');
+    prop(13, ri === 3 ? 23 : 21, 't_signpost'); prop(9, 21, 't_mailbox');
     if (m.exitNorth) {
       prop(13, 2, 't_signpost', false, 1.3);
       prop(18, 2, 't_lamp', false, 1.3);
@@ -1158,7 +1169,7 @@
       set(m, portal.returnX, portal.returnY, K.PLAZA);
       m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     }
-    prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
+    prop(18, ri === 3 ? 22 : 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
     if (biome === 'outskirts') { prop(10, 21, 't_hay'); prop(21, 21, 't_cart'); prop(4, 15, 'none', false); }
     if (biome === 'storm') { prop(10, 21, 'map_storm_b'); prop(21, 21, 'map_storm_e'); }
     if (biome === 'frost') { prop(10, 21, 'map_frost_d'); prop(21, 21, 'map_frost_b'); }
@@ -1189,6 +1200,52 @@
     return m;
   }
 
+  // Quest IDs are part of the save data. Entries and waypoints use expanded world coordinates.
+  const VILLAGES = [
+    { id: 'copperwell', name: 'Copperwell', region: 1, entry: [211, 249], arrival: [211, 248], points: [[213, 242], [215, 245]], questId: 6, quest: 'Check the Well Road', giver: 'Wellkeeper Nera', gold: 75, landmark: 'lm_well', residents: ['Mina', 'Olan'] },
+    { id: 'pinewatch', name: 'Pinewatch', region: 2, entry: [282, 268], arrival: [282, 267], points: [[284, 263], [287, 263]], questId: 7, quest: 'Scout the Snow Road', giver: 'Trailkeeper Soren', gold: 105, landmark: 'map_frost_d', residents: ['Edda', 'Ivar'] },
+    { id: 'switchback', name: 'Switchback', region: 0, entry: [229, 228], arrival: [229, 227], points: [[228, 226], [232, 232]], questId: 8, quest: 'Survey the City Approach', giver: 'Surveyor Tali', gold: 125, landmark: 't_cart', residents: ['Anya', 'Lio'] },
+    { id: 'lantern-end', name: 'Lantern End', region: 0, entry: [249, 324], arrival: [248, 324], points: [[247, 323], [247, 327]], questId: 9, quest: 'Walk the Lantern Road', giver: 'Lamplighter Ossa', gold: 150, landmark: 'lm_campfire', residents: ['Ari', 'Bess'] },
+    { id: 'skyrest', name: 'Skyrest', region: 3, entry: [244, 177], arrival: [244, 176], points: [[245, 171], [249, 180]], questId: 10, quest: 'Watch the High Road', giver: 'Waykeeper Rei', gold: 180, landmark: 'map_storm_d', residents: ['Jin', 'Mara'] },
+  ];
+  const villageCache = {};
+  function village(v) {
+    if (villageCache[v.id]) return villageCache[v.id];
+    const id = `village:${v.id}`, biome = REGION_IDS[v.region], theme = TOWNS[v.region].theme;
+    const m = makeMap(id, 20, 16, { biome, name: v.name, kind: 'town', theme });
+    m.region = v.region;
+    m.biomeAt = () => biome;
+    m.worldPosition = { x: v.entry[0], y: v.entry[1] };
+    m.spawn = { x: 9, y: 13 };
+    const prop = (x, y, key, extra) => m.objs.push({ x, y, key, scale: 1, block: true, light: LIGHT_KEYS[key], ...extra });
+    const tree = OW_DECO[biome].trees[0];
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+      const lane = x === 9 || x === 10;
+      const edge = x === 0 || x === m.w - 1 || y === 0 || y === m.h - 1 && !lane;
+      set(m, x, y, edge ? K.FOREST : lane || y >= 7 && y <= 9 ? K.ROAD : K.GROUND);
+      m.variant[idx(m, x, y)] = (x * 3 + y) % 4;
+      if (edge && (x + y) % 2 === 0) prop(x, y, tree, { scale: 1.5 });
+    }
+    const [x, y] = v.arrival;
+    for (const lane of [9, 10]) m.warps[key(lane, 15)] = { to: 'world', x, y, dir: 'down' };
+    const buildings = [
+      { kind: 'item', type: 'item', name: 'Supply Shop', x: 7, w: 6, y: 2, d: 4, sign: 'sign_item' },
+      { kind: 'house0', type: 'house', name: `${v.residents[0]}’s House`, x: 1, w: 5, y: 3, d: 3 },
+      { kind: 'house1', type: 'house', name: `${v.residents[1]}’s House`, x: 14, w: 5, y: 3, d: 3 },
+    ];
+    for (const b of buildings) {
+      const door = { x: b.x + Math.floor(b.w / 2), y: b.y + b.d - 1 };
+      m.buildings.push({ ...b, door, theme, wallH: 21 });
+      m.warps[key(door.x, door.y)] = { to: `int:${v.region}:${b.kind}:village:${v.id}`, x: 7, y: 10, dir: 'up' };
+      set(m, door.x, 6, K.ROAD);
+    }
+    prop(7, 11, 'o_crystal', { act: 'savePoint', name: 'Save Point', scale: 1.35, light: '#79efd8' });
+    prop(14, 11, v.landmark, { scale: 1.4 });
+    prop(4, 10, 't_bench'); prop(5, 6, 'f_flowerpot'); prop(13, 5, 't_lamp'); prop(17, 9, 't_mailbox');
+    m.npcs.push({ id: `${id}:giver`, x: 12, y: 9, home: { x: 12, y: 9 }, key: 'npc_villager', name: v.giver, quest: v.questId, lines: ['Thanks for looking after our road.'], wander: 0 });
+    return (villageCache[v.id] = m);
+  }
+
   // ==========================================================================
   //  Interiors
   // ==========================================================================
@@ -1200,6 +1257,7 @@
     arcana: { icon: 'ui_scroll', blurb: 'New moves to learn: basics, specials, ultimates and enhancers.' },
     dojo: { icon: 'fx_SWORD', blurb: 'Named arms for your fighters and affinity training.' },
     guild: { icon: 'sign_guild', blurb: 'Manage your party, climb the Abyss Tower and open the Crown Rifts.' },
+    club: { icon: 'fx_ELECTRIC', blurb: 'Dance floor and city music.' },
     house: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
     owhouse: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
     ruin: { icon: 'o_pillar', blurb: 'Old ruins. Search them for loot.' },
@@ -1212,6 +1270,12 @@
   const placeInfo = b => PLACE_INFO[b.name] || PLACE_INFO[b.type] || PLACE_INFO.shop;
   const intCache = {};
   const INTERIOR_DEF = {
+    club: { title: 'Pulse Club', floor: 'stone', furniture: [
+      ['f_piano', 7, 3], ['f_barcounter', 6, 4], ['f_barcounter', 7, 4], ['f_barcounter', 8, 4],
+      ['map_storm_d', 3, 1, 0, 1], ['map_storm_d', 10, 1, 0, 1], ['fx_ELECTRIC', 7, 1, 0, 1],
+      ['f_table', 2, 6], ['f_stool', 1, 6], ['f_table', 11, 6], ['f_stool', 12, 6],
+      ['f_stool', 2, 8], ['f_stool', 11, 8], ['f_plant', 1, 9], ['f_plant', 12, 9],
+    ] },
     inn: { title: 'Inn', keeper: ['npc_innkeeper', 'Innkeeper'], shop: 'inn', floor: 'wood', furniture: [
       ['f_fireplace', 2, 1, 1, 1], ['f_painting', 5, 1, 0, 1], ['f_clock', 11, 1, 1, 1],
       ['f_bed', 10, 3], ['f_bed', 10, 5], ['f_bed', 10, 7], ['f_rug', 6, 7, 0], ['f_table', 3, 8], ['f_chair', 2, 8], ['f_chair', 4, 8], ['f_plant', 1, 3], ['f_lamp', 12, 9]] },
@@ -1249,7 +1313,8 @@
     if (intCache[id]) return intCache[id];
     const [, ris, kindRaw, wx, wy] = id.split(':');
     const ri = +ris;
-    const fromWorld = wx != null;
+    const v = wx === 'village' ? VILLAGES.find(v => v.id === wy) : null;
+    const fromWorld = wx != null && !v;
     const def = INTERIOR_DEF[kindRaw];
     const T = TOWNS[ri];
     const m = makeMap(id, 14, 12, { outdoor: false, biome: REGION_IDS[ri], name: `${T.name} · ${def.title}`, kind: 'interior', theme: T.theme });
@@ -1263,24 +1328,48 @@
     set(m, 7, 11, K.FLOOR);
     m.warps[key(7, 11)] = fromWorld ? { to: 'world', x: +wx, y: +wy + 1, dir: 'down' } : { to: `town:${ri}`, exitFrom: kindRaw };
     if (fromWorld) m.name = `${overworld().areaAt(+wx, +wy) || D.REGIONS[ri].name} · ${def.title}`;
+    if (v) {
+      const parent = village(v), b = parent.buildings.find(b => b.kind === kindRaw);
+      m.worldPosition = parent.worldPosition;
+      m.name = `${v.name} · ${b.name}`;
+      m.warps[key(7, 11)] = { to: parent.id, x: b.door.x, y: b.door.y + 1, dir: 'down' };
+    }
     for (const [k, x, y, block = 1, wall = 0] of def.furniture) {
       if (k.startsWith('npc_')) { m.npcs.push({ id: `${id}pet`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'The cat ignores you magnificently.' : 'Woof! *tail wag*'], wander: 2, animal: true }); continue; }
       m.objs.push({ x, y, key: k, scale: 1, block: !!block && !wall, wall: !!wall, light: LIGHT_KEYS[k], flat: k === 'f_rug' });
     }
-    for (let ry = 0; ry < 2; ry++) for (let rx = 0; rx < 3; rx++)
+    if (kindRaw !== 'club') for (let ry = 0; ry < 2; ry++) for (let rx = 0; rx < 3; rx++)
       m.objs.push({ x: 4 + rx, y: 7 + ry, key: `modern_rug_${ry * 3 + rx}`, scale: 1, block: false, flat: true });
     if (def.shop && def.shop !== 'dojo') {
       for (const [asset, x, y, wall] of [['shelf', 2, 2, true], ['shelf', 11, 2, true], ['cabinet', 11, 4, true], ['wares', 2, 4, false], ['counter', 9, 5, false]])
         m.objs.push({ x, y, key: `modern_shop_${asset}`, scale: 1.25, block: false, wall });
     }
-    if (COUNTER[def.shop]) {
+    if (kindRaw === 'club') {
+      m.music = D.MUSIC.biome.storm;
+      m.club = {
+        floor: { x: 4, y: 5, w: 6, h: 5 },
+        lights: [{ x: 2, y: 3 }, { x: 11, y: 3 }, { x: 4, y: 9 }, { x: 9, y: 9 }],
+      };
+      const performers = [
+        [7, 2, 'npc_barmaid', 'DJ Nyx', 'This is the Neon Harbor set. Head down to the floor!', false],
+        [5, 6, 'npc_villager', 'Nova', 'I’ve been waiting for this track all night.', true],
+        [8, 6, 'npc_merchant', 'Sable', 'Give it a few beats. The whole floor changes color.', true],
+        [6, 8, 'npc_villager', 'Kite', 'I’m trying a new step. How does it look?', true],
+        [9, 8, 'npc_villager', 'Mica', 'There’s room on the floor. Come dance!', true],
+        [4, 8, 'npc_villager', 'Lumen', 'Best sound system on the waterfront.', true],
+      ];
+      performers.forEach(([x, y, key, name, line, dance], i) => {
+        m.npcs.push({ id: `${id}:performer:${i}`, x, y, home: { x, y }, key, name, lines: [line], wander: 0, dance: dance ? i : 0 });
+      });
+    } else if (COUNTER[def.shop]) {
       for (let x = 3; x <= 8; x++) m.objs.push({ x, y: 5, key: def.shop === 'guild' ? 'f_barcounter' : 'f_counter', scale: 1, block: true, counter: true });
       m.npcs.push({ id: `${id}keeper`, x: 5, y: 4, home: { x: 5, y: 4 }, key: def.keeper[0], name: def.keeper[1], shop: def.shop, lines: [], wander: 0 });
     } else if (def.shop === 'dojo') {
       m.npcs.push({ id: `${id}keeper`, x: 7, y: 3, home: { x: 7, y: 3 }, key: def.keeper[0], name: def.keeper[1], shop: 'dojo', lines: [], wander: 0 });
     } else {
       const lines = kindRaw === 'ruin' ? ['These archives survived the collapse. The deeper chambers may still hold secrets.'] : HOUSE_LINES[kindRaw === 'house0' ? 0 : 1];
-      m.npcs.push({ id: `${id}res`, x: 6, y: 4, home: { x: 6, y: 4 }, key: def.keeper[0], name: def.keeper[1], lines, wander: 1 });
+      const name = v ? v.residents[Number(kindRaw.at(-1))] : def.keeper[1];
+      m.npcs.push({ id: `${id}res`, x: 6, y: 4, home: { x: 6, y: 4 }, key: def.keeper[0], name, lines, wander: 1 });
     }
     m.spawn = { x: 7, y: 10 };
     if (id === 'int:0:inn') ladder(m, 11, 8, 'Inn Cellar', 'cave:inn_cellar', 3, 9, 'right', 'down');
@@ -1320,6 +1409,10 @@
   function getMap(id) {
     if (id === 'world') return overworld();
     if (id.startsWith('town:')) return town(+id.split(':')[1]);
+    if (id.startsWith('village:')) {
+      const v = VILLAGES.find(v => v.id === id.slice(8));
+      if (v) return village(v);
+    }
     if (id.startsWith('int:')) return interior(id);
     if (id.startsWith('domain:') && P.byId.has(id.slice(7))) return universeDomain(P.byId.get(id.slice(7)));
     if (id === 'cave:survey_cache' || id === 'cave:inn_cellar') return cellar(id.slice(5));
