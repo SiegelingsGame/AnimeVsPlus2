@@ -789,6 +789,12 @@
             a.frameKey = fr.key;
             a.mesh.material.map = a.mesh.material.emissiveMap = lpcFrameTex(c);
             a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true;
+            // Frames are 64px, or 128px for sheets with long weapons (some subclasses / specialities); the body is
+            // BODY_PX tall in both. Scale the quad by the frame size and drop it so the feet sit on the ground,
+            // as the battle view does — otherwise a 128px sheet draws the character at half size.
+            const k = (fr.f / 64), base = a.baseSize || (a.baseSize = a.mesh.scale.y);
+            // drop = how far below the feet the frame extends, relative to a standard 64px frame (feet at 62)
+            a.mesh.scale.set(base * k, base * k, 1); a.feetDrop = base * k * (fr.f - fr.feet) / fr.f - base * 2 / 64;
           } else L.preload(key);
         }
       }
@@ -800,7 +806,7 @@
         a.mesh.customDepthMaterial.map = a.mesh.material.map; a.mesh.material.needsUpdate = true;
       }
       const bob = moving ? Math.abs(Math.sin(t / 95)) * 0.07 : 0;
-      a.mesh.position.set(px + 0.5, bob, py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
+      a.mesh.position.set(px + 0.5, bob - (a.feetDrop || 0), py + 0.62); a.shadow.position.set(px + 0.5, 0.012, py + 0.62);
       a.mesh.rotation.y = this.ex.viewMode === 'first' ? Math.atan2(this.camPos.x - a.mesh.position.x, this.camPos.z - a.mesh.position.z) : 0;
     }
 
