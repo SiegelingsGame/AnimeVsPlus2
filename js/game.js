@@ -295,7 +295,7 @@
 
   function newState(hero) {
     return {
-      v: 9, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 10, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -379,6 +379,17 @@
         if (next && !c.card && (!c.sprite || OLD.some(k => c.sprite === k || (k === 'cls_' && c.sprite.startsWith('cls_'))))) c.sprite = next;
       }
       st.v = 9;
+    }
+    // v10: placeholder move names from the VS+ database (MOVE1, C1, …) become the class's signature name for that
+    // move (or the element's first name when the class has none for it).
+    if (st.v < 10) {
+      for (const c of st.roster) for (const m of c.moves || []) {
+        if (!(D.HIDDEN_ARMS || []).includes(m.name) || !m.element) continue;
+        const used = new Set(c.moves.map(x => x.name)), sig = E.classMoveName(c.cls, m.slot, m.element);
+        const tier = { basic: 0, special: 1, ultimate: 2 }[m.slot] ?? 0, fallback = D.MOVE_NAMES[m.element]?.[tier]?.[0] || `${m.element} Strike`;
+        m.name = sig && !used.has(sig) ? sig : fallback; delete m.arm; delete m.universe;
+      }
+      st.v = 10;
     }
     unlockChick(st);
     return st;
@@ -820,7 +831,8 @@
     const L = CU.normalize(look || K.defaults);
     const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
     const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
-    const TABS = [['body', '🧍 Body'], ['head', '🙂 Head'], ['hair', '💇 Hair'], ['outfit', '👕 Outfit'], ['legs', '👖 Legs'], ['weapon', '⚔️ Weapon']];
+    // each part tab has its own colour, which the options card picks up (paper-arcade palette)
+    const TABS = [['body', '🧍', 'Body', '#ffe066'], ['head', '🙂', 'Head', '#ff9ccb'], ['hair', '💇', 'Hair', '#7be0a8'], ['outfit', '👕', 'Outfit', '#8fb8ff'], ['legs', '👖', 'Legs', '#ffb877'], ['feet', '👢', 'Feet', '#7fd6e8'], ['weapon', '⚔️', 'Weapon', '#c9a6ff']];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
     const chips = (part, label) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => `<button class="btn chip ${L[part] === o.id ? 'sel' : ''}" data-part="${part}" data-val="${o.id}">${esc(o.label)}${part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''}</button>`).join('')}</div></div>`;
     const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
@@ -831,26 +843,36 @@
         case 'head': return chips('head', 'Head') + (L.head === 'human' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">Orc heads have their own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
         case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
         case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape') + swatches('cape', partMat('cape'), 'Cape colour');
-        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour') + chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
-        case 'weapon': return `<p class="muted small" style="margin-top:0">Your weapon decides your attack animation.</p>${chips('weapon', 'Weapon')}`;
+        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour');
+        case 'feet': return chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
+        case 'weapon': return chips('weapon', 'Weapon · sets your attack');
       }
       return '';
     }
+    // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a tab row and a
+    // ScrollContainer of option groups on the shared paper/ink Theme.
     $app.innerHTML = `<main class="setup-shell sprite-builder">
-      <header class="setup-header"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
+      <header class="sb-head"><button class="btn ghost" id="back">← Back</button><div class="sb-title"><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
       <div class="sb-body">
-        <section class="sb-stage"><canvas id="sb-canvas" width="240" height="200" aria-label="Sprite preview"></canvas>
-          <div class="sb-anim">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="btn chip ${ui.anim === k ? 'sel' : ''}" data-anim="${k}">${l}</button>`).join('')}</div>
-          <div class="sb-busy" id="sb-busy" hidden>Building…</div></section>
-        <section class="sb-panel"><div class="subnav" id="sb-tabs">${TABS.map(([k, l]) => `<button class="btn chip ${ui.tab === k ? 'sel' : ''}" data-tab="${k}">${l}</button>`).join('')}</div><div id="sb-tab" class="sb-tab"></div></section>
+        <section class="sb-stage" aria-label="Sprite preview">
+          <button class="sb-dice" id="sb-random" type="button" title="Random look"><span aria-hidden="true">🎲</span> Random</button>
+          <div class="sb-busy" id="sb-busy" hidden>Building…</div>
+          <canvas id="sb-canvas" width="240" height="200" aria-label="Sprite preview"></canvas>
+          <div class="sb-anim" role="group" aria-label="Preview animation">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="sb-anim-btn ${ui.anim === k ? 'sel' : ''}" type="button" data-anim="${k}">${l}</button>`).join('')}</div>
+        </section>
+        <section class="sb-panel">
+          <nav class="sb-tabs" id="sb-tabs" aria-label="Sprite parts">${TABS.map(([k, ico, l, c]) => `<button class="sb-tabbtn ${ui.tab === k ? 'sel' : ''}" type="button" data-tab="${k}" style="--tabc:${c}"><span aria-hidden="true">${ico}</span>${l}</button>`).join('')}</nav>
+          <div id="sb-tab" class="sb-tab"></div>
+        </section>
       </div>
-      <footer class="setup-footer"><button class="btn" id="sb-random">🎲 Randomize</button><span class="spacer"></span><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
+      <footer class="sb-foot"><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
     </main>`;
     const tabEl = document.getElementById('sb-tab'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     function renderTab() {
       tabEl.innerHTML = tabHtml();
       document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
+      document.querySelector('.sb-panel').style.setProperty('--tabc', TABS.find(([k]) => k === ui.tab)[3]);
       on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
       on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
     }
@@ -1007,8 +1029,8 @@
     }
     function studioInfo(key) {
       if (st.step === 'cls') return { name: CLASS_PREVIEW[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
-      if (st.step === 'el') return { name: D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
-      if (st.step === 'enh') return { name: D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
+      if (st.step === 'el') return { name: E.classMoveName(st.cls, 'basic', key) || D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
+      if (st.step === 'enh') return { name: D.CLASS_ENHANCER_NAMES?.[st.cls]?.[key] || D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
       if (st.step === 'style') return { name: `${FIGHT_STYLES[key][1]} · ${ELEMENTS[st.element].emoji} ${st.element}`, desc: `${FIGHT_STYLES[key][2](st.cls)} Ultimate finisher and aura colour are below. Specials with a signature weapon + element pairing play their own combo.`, color: st.aura || ELEMENTS[st.element].color };
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
@@ -1144,11 +1166,12 @@
             strike(key === 'ASSASSIN' ? 'DARK' : st.element);
           } else if (st.step === 'el') {
             // Show the element's full kit: basic hit, special, then the ultimate effect.
-            const moves = D.MOVE_NAMES[key] || [];
+            // the class's signature names where it has one for this element (D.CLASS_MOVE_NAMES), else the element's
+            const moves = D.MOVE_NAMES[key] || [], sig = slot => E.classMoveName(st.cls, slot, key);
             previewStrike(scene, key, hero.uid, foe.uid, now, {});
-            caption(`Basic · ${moves[0]?.[0] || key + ' Strike'}`);
-            later(1700, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { special: true }); caption(`Special · ${moves[1]?.[0] || info.name}`); });
-            later(3400, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { ultimate: true }); caption(`Ultimate · ${moves[2]?.[0] || key + ' Ultimate'}`); });
+            caption(`Basic · ${sig('basic') || moves[0]?.[0] || key + ' Strike'}`);
+            later(1700, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { special: true }); caption(`Special · ${sig('special') || moves[1]?.[0] || info.name}`); });
+            later(3400, () => { previewStrike(scene, key, hero.uid, foe.uid, performance.now(), { ultimate: true }); caption(`Ultimate · ${sig('ultimate') || moves[2]?.[0] || key + ' Ultimate'}`); });
           }
           else if (st.step === 'enh') {
             scene.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: target });

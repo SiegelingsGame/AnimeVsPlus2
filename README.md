@@ -92,12 +92,14 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 
 "Create your VS fighter" now starts with a choice: **use the class sprite** (the creator as before) or **design your sprite**.
 
+- **Layout:** a preview stage (with a 🎲 Random button and Idle / Walk / Attack / Cast / Hurt pills along its floor), seven coloured part tabs that always fit in one row, and an options card tinted by the open tab. Phones stack the stage over the editor; landscape puts them side by side. It uses the paper-arcade look.
 - **Builder tabs:**
   - **Body:** build and skin.
   - **Head:** human or orc, eye colour, headwear and its colour.
   - **Hair:** 14 styles plus bald, and hair colour.
   - **Outfit:** top (shirt, leather or plate) and cape, with colours.
-  - **Legs:** legs and feet, with colours.
+  - **Legs:** legs, with colour.
+  - **Feet:** shoes, boots or plate, with colour.
   - **Weapon:** 13 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash).
 - **Preview and Randomize:** a live preview plays Idle, Walk, Attack, Cast and Hurt. 🎲 Randomize rolls a whole look.
 - **No sprite step in the creator:** the look choice settles it. The class sprite follows the class you pick; a designed sprite stays your sprite.
@@ -136,7 +138,7 @@ All 30 Lv 3 subclasses have their own animated fighter and a signature attack ef
 
 ## Class move trees
 
-Your class offers six starting elements that determine your Basic move. At Lv 3, you choose one of three class-specific Special elements and gain a named subclass. At Lv 5, you choose one of three Ultimate specialties from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
+Your class offers six starting elements that determine your Basic move. A created fighter's standard moves carry **class signature names** (`CLASS_MOVE_NAMES` in `js/data.js`): the Basic is named for the class and starting element (a Mage's Fire Bolt, a Fighter's Haymaker), and the Lv 3 Special and Lv 5 Ultimate for the class and the element chosen; the class's two enhancers have their own names too (`CLASS_ENHANCER_NAMES`, e.g. the Mage's Mana Surge). Moves learned later come from the ANIME VS+ move pool. Placeholder database records (`HIDDEN_ARMS`: MOVE1, C1, …) are never handed out, and saves that had one are renamed on load (save v10). At Lv 3, you choose one of three class-specific Special elements and gain a named subclass. At Lv 5, you choose one of three Ultimate specialties from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found arms, scrolls, and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
 ## Battle stadium (3D)
 

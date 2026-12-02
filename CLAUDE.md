@@ -34,9 +34,9 @@ module-by-module mapping live in [`docs/GODOT_PORT.md`](docs/GODOT_PORT.md); kee
    - Simulation results are the reference the Godot port's battle engine is checked against.
 
 ## Visual style: paper-arcade (do not regress)
-- Menus, the Vs Guide, the character studio / premade picker and the battle results share one look: light "paper" cards (`--paper`, `--paper-2`), thick `--ink` outlines, hard ink drop shadows (`0 4-8px 0 var(--ink)`), white / yellow (`--arc-yellow`) / pink (`--arc-pink`) pill or skewed buttons, Bebas headings with an offset shadow.
+- Menus, How to Play, the Vs Guide, the character studio / premade picker, the sprite builder and the battle results share one look: light "paper" cards (`--paper`, `--paper-2`), thick `--ink` outlines, hard ink drop shadows (`0 4-8px 0 var(--ink)`), white / yellow (`--arc-yellow`) / pink (`--arc-pink`) pill or skewed buttons, Bebas headings with an offset shadow.
 - The tokens live in `:root` at the end of `css/style.css`. New screens and restyles use them; don't bring back the old dark navy panels.
-- `node tools/test_arcade_style_browser.cjs` (with `python3 -m http.server 8765` running) checks the guide, studio and battle results and must pass after UI changes to them.
+- `node tools/test_arcade_style_browser.cjs` (with `python3 -m http.server 8765` running) checks How to Play, the guide, studio, sprite builder and battle results and must pass after UI changes to them.
 
 ## Every change
 - Run `node tools/simulate.js 1 20` after engine changes. Do a browser check (Playwright, served with `python3 -m http.server`) after UI or rendering changes, including `node tools/test_arcade_style_browser.cjs`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Guards the paper-arcade look (see the theme tokens at the end of css/style.css) against regressions.
- * Opens How to Play (Start), the Vs Guide, the character studio and the battle results, and checks the computed styles of their key
+ * Opens How to Play (Start), the Vs Guide, the character studio, the sprite builder and the battle results, and checks the computed styles of their key
  * parts: light "paper" cards, thick ink outlines, hard ink drop shadows and the pink / yellow buttons.
  *
  *   python3 -m http.server 8765 &   node tools/test_arcade_style_browser.cjs
@@ -25,7 +25,8 @@ async function look(page, sel) {
   return page.evaluate(sel => {
     const e = document.querySelector(sel); if (!e) return null;
     const cs = getComputedStyle(e);
-    return { bg: cs.backgroundColor, bgImage: cs.backgroundImage, border: cs.borderTopColor, borderW: parseFloat(cs.borderTopWidth), shadow: cs.boxShadow };
+    return { bg: cs.backgroundColor, bgImage: cs.backgroundImage, shadow: cs.boxShadow,
+      sides: Object.fromEntries(['Top', 'Right', 'Bottom', 'Left'].map(k => [k.toLowerCase(), [cs[`border${k}Color`], parseFloat(cs[`border${k}Width`])]])) };
   }, sel);
 }
 
@@ -36,7 +37,9 @@ async function expect(page, screen, sel, rules) {
   const fill = l.bg !== 'rgba(0, 0, 0, 0)' ? rgb(l.bg) : firstColor(l.bgImage);
   if (rules.paper && !light(fill)) problems.push(`${screen}: ${sel} is not a light paper card (fill ${fill})`);
   if (rules.fill && !near(fill, rules.fill)) problems.push(`${screen}: ${sel} fill ${fill}, expected ${rules.fill}`);
-  if (rules.ink && !(near(rgb(l.border), INK) && l.borderW >= 2)) problems.push(`${screen}: ${sel} has no ink outline (${l.border} ${l.borderW}px)`);
+  // the ink outline is read on one side (default top; a card with a coloured stripe on top names another side)
+  const [bc, bw] = l.sides[rules.inkSide || 'top'];
+  if (rules.ink && !(near(rgb(bc), INK) && bw >= 2)) problems.push(`${screen}: ${sel} has no ink outline (${bc} ${bw}px)`);
   if (rules.shadow && !(l.shadow.includes('rgb(42, 15, 74)') && /rgb\(42, 15, 74\) 0px [3-9]px 0px/.test(l.shadow))) problems.push(`${screen}: ${sel} has no hard ink drop shadow (${l.shadow})`);
 }
 
@@ -84,6 +87,15 @@ async function expect(page, screen, sel, rules) {
     await expect(page, 'studio', '.custom-studio .studio-current', { paper: true, ink: true, shadow: true });
     await expect(page, 'studio', '.custom-studio .studio-footer .btn.primary', { fill: PINK, ink: true, shadow: true });
 
+    // 2b. Sprite builder (fighter menu → Create → Design your sprite)
+    await page.click('#back'); await page.waitForSelector('#create-path'); await page.click('#create-path');
+    await page.click('#look-custom'); await page.waitForSelector('.sb-tab .sb-group');
+    await expect(page, 'sprite builder', '.sb-tab', { paper: true, ink: true, inkSide: 'right', shadow: true });
+    await expect(page, 'sprite builder', '.sb-stage', { ink: true, shadow: true });
+    await expect(page, 'sprite builder', '.sb-dice', { fill: YELLOW, ink: true, shadow: true });
+    await expect(page, 'sprite builder', '.sb-tabbtn:not(.sel)', { paper: true, ink: true, shadow: true });
+    await expect(page, 'sprite builder', '.sb-foot .btn.primary', { fill: PINK, ink: true, shadow: true });
+
     // 3. Battle results (victory wizard)
     await page.evaluate(() => window.__testResult());
     await page.waitForSelector('[data-result-page="Battle results"]');
@@ -97,6 +109,6 @@ async function expect(page, screen, sel, rules) {
 
     if (errors.length) problems.push(`page errors: ${errors.join('; ')}`);
     if (problems.length) { console.error('Paper-arcade style check FAILED:\n  ' + problems.join('\n  ')); process.exitCode = 1; }
-    else console.log('Paper-arcade style check passed: how to play, guide, studio and battle results.');
+    else console.log('Paper-arcade style check passed: how to play, guide, studio, sprite builder and battle results.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

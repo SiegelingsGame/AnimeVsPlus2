@@ -42,7 +42,8 @@
   /** Arms grouped by "KIND|ELEMENT" (attack arms are the game's move pool). */
   function armPool(slot, element) {
     if (!VS()) return [];
-    if (!armIdx) { armIdx = {}; for (const a of VS().arms) (armIdx[a.k + '|' + a.e] = armIdx[a.k + '|' + a.e] || []).push(a); }
+    // placeholder records (D.HIDDEN_ARMS) are never handed out
+    if (!armIdx) { armIdx = {}; for (const a of VS().arms) if (!(D.HIDDEN_ARMS || []).includes(a.n)) (armIdx[a.k + '|' + a.e] = armIdx[a.k + '|' + a.e] || []).push(a); }
     return armIdx[KIND[slot] + '|' + element] || [];
   }
   /** A move built from an arm record: AP follows the level curve, scaled by how strong the arm is. */
@@ -51,12 +52,19 @@
     const ratio = clamp(a.v / VS().medians.arm[a.k], 0.85, 1.2);
     return { id: newId('m'), slot, name: a.n, element: a.e, ap: Math.round(D.moveAP(slot, level) * ratio), learnedAt: level, universe: a.u, arm: true };
   }
-  function generateAttackMove(slot, element, level, known, universe) {
+  /** A class's signature name for a standard move (D.CLASS_MOVE_NAMES), or null. */
+  function classMoveName(cls, slot, element) { return (cls && D.CLASS_MOVE_NAMES && D.CLASS_MOVE_NAMES[cls]?.[slot]?.[element]) || null; }
+  /** cls: when given (a created fighter's standard Basic / Special / Ultimate), the move takes its class's signature
+   *  name for that element if it is free; otherwise it comes from the VS+ move pool. */
+  function generateAttackMove(slot, element, level, known, universe, cls) {
     if (element === 'DRACONIC' && slot !== 'ultimate') element = 'FIRE';
     const knownNames = new Set((known || []).map(m => m.name));
+    const sig = classMoveName(cls, slot, element);
+    if (sig && !knownNames.has(sig)) return { id: newId('m'), slot, name: sig, element, ap: Math.round(D.moveAP(slot, level) * rand(0.96, 1.04)), learnedAt: level, signature: true };
     const pool = armPool(slot, element).filter(a => !knownNames.has(a.n));
     if (pool.length) {
-      const own = universe ? pool.filter(a => a.u === universe) : [];
+      // an Unbound fighter has no universe of its own to favour
+      const own = universe && universe !== 'Unbound' ? pool.filter(a => a.u === universe) : [];
       const a = own.length && chance(0.6) ? pick(own) : pick(pool);
       const m = moveFromArm(a, level); m.ap = Math.round(m.ap * rand(0.96, 1.04)); return m;
     }
@@ -68,9 +76,12 @@
     return { id: newId('m'), slot, name: base, element, ap, learnedAt: level };
   }
 
-  function generateEnhancer(type, level, known) {
-    const names = D.ENHANCER_NAMES[type] || [type];
+  /** cls: a class enhancer picked by that class takes the class's own name (D.CLASS_ENHANCER_NAMES) when free. */
+  function generateEnhancer(type, level, known, cls) {
     const knownNames = new Set((known || []).map(m => m.name));
+    const sig = cls && D.CLASS_ENHANCER_NAMES && D.CLASS_ENHANCER_NAMES[cls]?.[type];
+    if (sig && !knownNames.has(sig)) return { id: newId('m'), slot: 'enhancer', name: sig, type, ap: ENHANCERS[type].ap(level), learnedAt: level, signature: true };
+    const names = D.ENHANCER_NAMES[type] || [type];
     const free = names.filter(n => !knownNames.has(n));
     const name = free.length ? pick(free) : `${pick(names)} +${level}`;
     return { id: newId('m'), slot: 'enhancer', name, type, ap: ENHANCERS[type].ap(level), learnedAt: level };
@@ -123,7 +134,7 @@
     if (unboundStarter) ch.unboundStarter = true;
     if (card) applyCardTemplate(ch, card);
     else ch.affinity = newAffinity(); // created characters earn their affinities in play
-    learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe), true);
+    learnMove(ch, cardMove(ch, 'basic', 1) || generateAttackMove('basic', element, 1, ch.moves, universe, ch.cls), true);
     ch._preferredEnhancer = enhancer || (ch.cardMoves ? ch.cardMoves.enhancer[1] : null) || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS);
     for (let l = 2; l <= level; l++) levelUp(ch, true);
     return ch;
@@ -193,7 +204,7 @@
 
   function standardChoices(ch, slot, unlocked) {
     if (ch.cardMoves) return [];
-    if (slot === 'enhancer') return classEnhancers(ch.cls, unlocked).map(type => ({ type, name: D.ENHANCER_NAMES[type]?.[0] || type }));
+    if (slot === 'enhancer') return classEnhancers(ch.cls, unlocked).map(type => ({ type, name: D.CLASS_ENHANCER_NAMES?.[ch.cls]?.[type] || D.ENHANCER_NAMES[type]?.[0] || type }));
     const tree = D.MOVE_TREES[ch.cls];
     if (!tree) return [];
     if (slot === 'special') return Object.entries(tree).map(([element, [name]]) => ({ element, name }));
@@ -209,8 +220,8 @@
     const { element, type } = choice;
     const learnedAt = D.SLOT_UNLOCK[slot];
     const move = type
-      ? generateEnhancer(type, learnedAt, ch.moves)
-      : generateAttackMove(slot, element, learnedAt, ch.moves, ch.universe);
+      ? generateEnhancer(type, learnedAt, ch.moves, ch.cls)
+      : generateAttackMove(slot, element, learnedAt, ch.moves, ch.universe, ch.cls);
     move.standard = true;
     learnMove(ch, move, true);
     if (slot === 'special') {
@@ -237,8 +248,8 @@
           continue;
         }
         const mv = cardMove(ch, slot, D.SLOT_UNLOCK[slot]) || (slot === 'enhancer'
-          ? generateEnhancer(ch._preferredEnhancer || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS), D.SLOT_UNLOCK[slot], ch.moves)
-          : generateAttackMove(slot, ch.element, D.SLOT_UNLOCK[slot], ch.moves, ch.universe));
+          ? generateEnhancer(ch._preferredEnhancer || pick(D.CLASS_ENHANCERS[ch.cls] || D.COMMON_ENHANCERS), D.SLOT_UNLOCK[slot], ch.moves, ch.cardMoves ? null : ch.cls)
+          : generateAttackMove(slot, ch.element, D.SLOT_UNLOCK[slot], ch.moves, ch.universe, ch.cardMoves ? null : ch.cls));
         learned.push(learnMove(ch, mv, true));
         moves = [mv];
       }
@@ -1664,7 +1675,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

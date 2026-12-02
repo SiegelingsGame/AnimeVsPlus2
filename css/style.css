@@ -1625,13 +1625,6 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .sprite-builder .chip.sel { background: #ffe066; }
 .sprite-builder .subnav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; padding-bottom: 4px; }
 .sprite-builder .setup-footer { width: 100%; margin-top: 10px; }
-@media (max-width: 760px) {
-  .sb-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 10px; }
-  .sb-stage { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 8px; }
-  .sb-stage canvas { max-width: 200px; }
-  .sb-anim { flex-direction: column; }
-  .sprite-builder .setup-header small { display: none; }
-}
 /* Party: sprite display mode */
 .sprite-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .hub-shell .sprite-modes .chip { padding: 4px 10px; font-size: 12px; }
@@ -2388,3 +2381,82 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .start-ico { font-size: 26px; }
 }
 @media (orientation: landscape) and (max-height: 370px) { .start-steps { display: none; } .start-ico { font-size: 20px; } .start-tile { gap: 1px; padding: 4px 5px; } .start-tile b { font-size: 16px; } .start-tile p { font-size: 10.5px; line-height: 1.2; } .start-headline { font-size: 22px; } }
+
+/* ---------------- Sprite builder (paper-arcade redesign) ----------------
+   Header like the studio; a colourful stage with a Random button in its corner and the animation pills along its
+   floor; six coloured part tabs that always fit in one row; a paper options card tinted by the open tab; a big
+   skewed Continue. Portrait stacks stage over editor; landscape puts them side by side.
+   Godot: header HBox; stage = Panel + AnimatedSprite2D + HBox of toggles; TabBar + ScrollContainer on the shared Theme. */
+.sprite-builder { gap: 10px; padding-top: max(8px, calc(env(safe-area-inset-top) + 2px)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.sb-head { flex: none; display: flex; align-items: center; gap: 12px; padding-right: 56px; width: 100%; max-width: 1100px; margin: 0 auto; }
+.sb-head .btn { background: #fff; color: var(--arc-text); border: 3px solid var(--ink); border-radius: 999px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); white-space: nowrap; }
+.sb-head .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.sb-title { min-width: 0; }
+.sb-title small { display: block; color: var(--arc-yellow); font-size: 11px; font-weight: 900; letter-spacing: .18em; }
+.sb-title h1 { margin: 2px 0 0; color: #fff; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(28px, 7vw, 46px); line-height: .95; letter-spacing: .03em; text-shadow: 3px 3px 0 var(--arc-pink), 5px 5px 0 var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-body { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(170px, .85fr) minmax(0, 1.15fr); gap: 12px; }
+/* the stage: an arcade backdrop with a floor the fighter stands on */
+.sb-stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; min-height: 0; padding: 10px 10px 12px; overflow: hidden;
+  border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 6px 0 var(--ink);
+  background: linear-gradient(180deg, transparent 62%, rgba(42, 15, 74, .18) 62%, rgba(42, 15, 74, .08) 100%),
+    radial-gradient(circle at 50% 42%, #fff6fb 0, #ffc6e2 32%, #b98cff 70%, #6f5bd6 100%); }
+.sb-stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .14) 0 2px, transparent 2px 44px) 0 62% / 100% 38% no-repeat; }
+.sb-stage canvas { position: relative; flex: 1 1 auto; min-height: 0; width: auto; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 240 / 200; image-rendering: pixelated; }
+.sb-dice { position: absolute; z-index: 2; top: 10px; right: 10px; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: var(--arc-text); font: inherit; font-size: 13px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+.sb-dice:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.sb-busy { position: absolute; z-index: 2; top: 14px; left: 12px; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 11px; font-weight: 900; }
+.sb-anim { position: relative; z-index: 2; flex: none; display: flex; gap: 0; padding: 3px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; box-shadow: 0 4px 0 var(--ink); max-width: 100%; }
+.sb-anim-btn { flex: 1 1 auto; min-width: 0; padding: 5px 11px; border: 0; border-radius: 999px; background: transparent; color: var(--arc-text); font: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+.sb-anim-btn.sel { background: var(--arc-pink); color: #fff; text-shadow: 0 1px 0 var(--ink); }
+/* the editor: six coloured part tabs in one row, then the options for the open part */
+.sb-panel { --tabc: var(--arc-yellow); min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+.sb-tabs { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.sb-tabbtn { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 5px 2px 4px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--arc-text); font: inherit; font-size: 11px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-tabbtn span { font-size: 20px; line-height: 1.1; }
+.sb-tabbtn.sel { background: var(--tabc); transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+.sb-tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 12px 4px; border: 3px solid var(--ink); border-top: 10px solid var(--tabc); border-radius: 16px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); overscroll-behavior: contain; }
+.sb-group { margin-bottom: 10px; }
+.sb-group:last-child { margin-bottom: 4px; }
+.sb-group h4 { margin: 0 0 6px; display: inline-block; padding: 1px 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--tabc); color: var(--ink); font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 17px; letter-spacing: .06em; line-height: 1.2; }
+.sb-tab > p.muted { color: var(--arc-muted); font-weight: 700; }
+.sprite-builder .sb-chips .chip { padding: 5px 11px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 12.5px; font-weight: 800; box-shadow: 0 3px 0 var(--ink); }
+.sprite-builder .sb-chips .chip.sel { background: var(--arc-yellow); transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink), 0 0 0 2px var(--arc-pink); }
+.sb-swatches { grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 7px; }
+.sb-swatch { min-height: 32px; border: 2px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
+.sb-swatch.sel { outline: none; transform: translateY(-2px) scale(1.06); box-shadow: 0 4px 0 var(--ink), 0 0 0 3px #fff, 0 0 0 6px var(--arc-pink); }
+/* Continue: the big skewed go button */
+.sb-foot { flex: none; display: flex; justify-content: flex-end; width: 100%; max-width: 1100px; margin: 0 auto; padding: 4px 4px 2px; }
+.sb-foot .btn.primary { min-width: min(60%, 300px); padding: 10px 26px; border: 3px solid var(--ink); border-radius: 14px; background: var(--arc-pink); color: #fff; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 24px; letter-spacing: .06em; text-shadow: 0 2px 0 var(--ink); transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); }
+.sb-foot .btn.primary:active { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+/* phones */
+@media (max-width: 520px) { .sb-tabbtn { font-size: 10px; border-width: 2px; border-radius: 10px; } .sb-tabs { gap: 4px; } .sb-head { gap: 8px; } .sb-title small { display: none; } .sb-anim-btn { padding: 5px 8px; font-size: 12px; } .sb-foot .btn.primary { width: 100%; } }
+@media (max-height: 700px) and (orientation: portrait) { .sb-body { grid-template-rows: minmax(150px, .8fr) minmax(0, 1.2fr); gap: 10px; } .sb-tabbtn span { font-size: 17px; } .sb-foot .btn.primary { padding: 8px 22px; font-size: 21px; } }
+/* landscape: stage on the left, editor on the right, Continue under the editor */
+@media (orientation: landscape) {
+  .sprite-builder { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px; }
+  .sb-head { grid-column: 1 / -1; }
+  .sb-body { display: contents; }
+  .sb-stage { grid-column: 1; grid-row: 2 / 4; }
+  .sb-panel { grid-column: 2; grid-row: 2; }
+  .sb-foot { grid-column: 2; grid-row: 3; padding: 0 4px 2px; }
+  .sb-foot .btn.primary { width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .sb-head .btn { padding: 5px 12px; box-shadow: 0 3px 0 var(--ink); } .sb-title small { display: none; } .sb-title h1 { font-size: 28px; }
+  .sb-tabbtn { flex-direction: row; justify-content: center; gap: 3px; padding: 4px 2px; } .sb-tabbtn span { font-size: 15px; }
+  .sb-tab { padding: 6px 10px 2px; border-top-width: 7px; } .sb-group { margin-bottom: 6px; } .sb-group h4 { font-size: 15px; margin-bottom: 4px; }
+  .sprite-builder .sb-chips .chip { padding: 3px 9px; font-size: 11.5px; } .sb-swatches { grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 5px; } .sb-swatch { min-height: 26px; }
+  .sb-anim-btn { padding: 4px 8px; font-size: 11.5px; } .sb-foot .btn.primary { padding: 6px 20px; font-size: 20px; }
+}
+@media (orientation: portrait) { .sb-swatches { grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 6px; } .sb-swatch { min-height: 28px; border-radius: 8px; } }
+@media (orientation: portrait) and (max-height: 700px) { .sb-group { margin-bottom: 7px; } .sb-group h4 { font-size: 15px; margin-bottom: 4px; } .sprite-builder .sb-chips .chip { padding: 4px 9px; font-size: 12px; } .sb-tab { padding: 8px 10px 2px; border-top-width: 8px; } }
+@media (orientation: landscape) { .sb-head { min-height: 50px; } }
+@media (orientation: portrait) and (max-height: 700px) { .sb-body { grid-template-rows: minmax(130px, .62fr) minmax(0, 1.38fr); } .sb-tabbtn { padding: 3px 2px; } .sb-tabbtn span { font-size: 16px; } }
+/* landscape: the wide options card lays its groups out in two columns */
+@media (orientation: landscape) { .sb-tab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; align-content: start; } .sb-tab > p.muted, .sb-group:only-of-type { grid-column: 1 / -1; } }
+@media (orientation: landscape) { .sprite-builder { grid-template-columns: minmax(200px, .62fr) minmax(0, 1.38fr); } }
+@media (orientation: portrait) and (max-height: 700px) { .sprite-builder .sb-chips { gap: 5px; } .sprite-builder .sb-chips .chip small { font-size: 9px; } }
+/* portrait: the options card is as tall as its options; the stage takes the rest */
+@media (orientation: portrait) { .sb-body { grid-template-rows: minmax(150px, 1fr) minmax(0, auto); } .sb-panel { max-height: 100%; } }
+@media (orientation: portrait) and (max-height: 700px) { .sb-body { grid-template-rows: minmax(130px, 1fr) minmax(0, auto); } }
+@media (orientation: landscape) { .sprite-builder { grid-template-columns: minmax(250px, .7fr) minmax(0, 1.3fr); } .sb-anim-btn { padding: 4px 7px; } }
