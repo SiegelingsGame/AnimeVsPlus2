@@ -2049,8 +2049,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .eg-ex b { font-size: 15px; font-weight: 900; padding: 1px 8px; border-radius: 999px; background: #fff0a6; }
 .eg-ex b.up { background: #d9f7e4; color: #135c31; } .eg-ex b.down { background: #ffe0e4; color: #8a1a2c; }
 .act-match.engage { background: #7a5a1e; color: #fff6d6; }
-.gd-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 460px) { .gd-tabs { grid-template-columns: repeat(2, 1fr); } }
+.gd-tabs { display: grid; grid-template-columns: repeat(5, 1fr); }
 .bg-ico img, .bg-ico canvas { image-rendering: pixelated; }
 /* Shared CK3-style tooltip: above modals; terms in light (sticker) panels */
 .scan-tooltip { z-index: 65; }
@@ -2099,8 +2098,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .gd-pages .bg-sec .bg-card.fold + .bg-card.fold { margin-top: 6px; }
 .fold-head { min-height: 36px; padding: 4px 10px; }
 @media (max-width: 460px) {
-  .gd-tabs { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .gd-tabs { grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .gd-tab { font-size: 11.5px; padding: 4px 2px; }
+  .gd-tab-ico { display: none; }
 }
 @media (max-height: 760px) {
   .guide-modal .gd-head h2 { font-size: 24px; }
@@ -2343,3 +2343,48 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .modal .results-actions .btn:not(.primary) { background: #fff; color: var(--arc-text); }
 .result-summary-nav .btn { border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
 .result-summary-nav .btn.sel, .result-summary-nav .btn[aria-pressed="true"], .result-summary-nav .btn.on { background: var(--arc-yellow); }
+
+/* ---------------- How to Play → Start: a one-page pitch (paper-arcade) ----------------
+   A big headline, the whole game in three steps, six "what's cool" tiles and one big button. It sells the fun, not
+   the rules; it is one fixed page (no paging): the tiles share the height, 2 across on phones, 3 on wide/landscape.
+   Godot: a VBox (headline, HBox of steps, GridContainer of PanelContainer tiles, button) on the shared paper/ink Theme. */
+.gd-page.gd-single { display: flex; flex-direction: column; gap: 10px; }
+.gd-foot [hidden] { display: none !important; }
+/* the page's own big button closes it, so the footer (Close) goes */
+.guide-modal:has(.gd-single) .gd-foot { display: none; }
+.guide-modal:has(.gd-single) .gd-head .bg-intro { display: none; }
+.start-headline { flex: none; margin: 0; text-align: center; color: var(--ink); font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(24px, 6.6vw, 38px); line-height: 1.05; letter-spacing: .03em; text-shadow: 3px 3px 0 var(--arc-yellow); }
+.start-steps { flex: none; display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: nowrap; min-width: 0; }
+.start-step { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: var(--arc-text); font-size: 12px; font-weight: 900; white-space: nowrap; box-shadow: 0 3px 0 var(--ink); }
+.start-step i { font-style: normal; }
+.start-arrow { color: var(--arc-pink); font-weight: 900; font-size: 14px; }
+.start-grid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; padding-bottom: 5px; }
+.start-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 0; overflow: hidden; padding: 8px; text-align: center; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); }
+.start-tile:nth-child(6n+1) { background: #fff4c2; } .start-tile:nth-child(6n+2) { background: #ffe1f0; } .start-tile:nth-child(6n+3) { background: #def7ea; }
+.start-tile:nth-child(6n+4) { background: #e6e8ff; } .start-tile:nth-child(6n+5) { background: #ffe9d6; } .start-tile:nth-child(6n+6) { background: #e0f4ff; }
+.start-ico { font-size: clamp(26px, 6vh, 40px); line-height: 1; filter: drop-shadow(0 3px 0 rgba(42, 15, 74, .35)); }
+.start-tile b { color: var(--ink); font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(19px, 5vw, 24px); line-height: 1; letter-spacing: .03em; text-shadow: 2px 2px 0 #fff; }
+.start-tile p { margin: 0; color: var(--arc-text); font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.start-outro { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.start-go { min-width: 60%; padding: 9px 26px; border: 3px solid var(--ink); border-radius: 14px; background: var(--arc-pink); color: #fff; font: 400 26px/1 'Bebas Neue', sans-serif; letter-spacing: .06em; text-shadow: 0 2px 0 var(--ink); transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+.start-go:active { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.start-outro > span { color: var(--arc-muted); font-size: 12px; font-weight: 700; }
+.start-link { padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 11px; font-weight: 800; line-height: 1.5; cursor: pointer; }
+/* wide or landscape: three across, two rows; the steps and tiles tighten on short screens */
+@media (min-width: 720px), (orientation: landscape) { .start-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-height: 700px) { .start-tile p { font-size: 11.5px; } .gd-page.gd-single { gap: 7px; } .start-go { padding: 7px 22px; font-size: 22px; } }
+@media (max-height: 460px) { .start-headline { font-size: 24px; } .start-steps { display: none; } .start-ico { font-size: 22px; } .start-tile { padding: 4px 6px; gap: 1px; } .start-tile b { font-size: 17px; } .start-tile p { font-size: 11px; } .start-outro > span { display: none; } .start-go { padding: 5px 20px; font-size: 19px; } }
+@media (max-width: 420px) { .start-step { padding: 3px 7px; font-size: 11px; gap: 3px; } .start-arrow { font-size: 11px; } }
+@media (max-width: 400px) { .start-step i { display: none; } }
+/* shorter phones: the icon sits beside the name so each tile keeps room for its line */
+@media (max-height: 760px) and (orientation: portrait) {
+  .start-tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-content: center; justify-items: start; column-gap: 6px; row-gap: 2px; text-align: left; padding: 6px 8px; }
+  .start-ico { grid-row: 1; font-size: 24px; } .start-tile b { grid-row: 1; font-size: 19px; } .start-tile p { grid-column: 1 / -1; }
+}
+/* short landscape (phones on their side): all six tiles in one row */
+@media (orientation: landscape) and (max-height: 560px) {
+  .start-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 7px; }
+  .start-steps { display: flex; } .start-tile { padding: 6px 5px; gap: 3px; } .start-tile b { font-size: 17px; } .start-tile p { font-size: 11px; }
+  .start-ico { font-size: 26px; }
+}
+@media (orientation: landscape) and (max-height: 370px) { .start-steps { display: none; } .start-ico { font-size: 20px; } .start-tile { gap: 1px; padding: 4px 5px; } .start-tile b { font-size: 16px; } .start-tile p { font-size: 10.5px; line-height: 1.2; } .start-headline { font-size: 22px; } }

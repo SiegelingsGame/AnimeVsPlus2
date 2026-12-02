@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Guards the paper-arcade look (see the theme tokens at the end of css/style.css) against regressions.
- * Opens the character studio, the Vs Guide and the battle results, and checks the computed styles of their key
+ * Opens How to Play (Start), the Vs Guide, the character studio and the battle results, and checks the computed styles of their key
  * parts: light "paper" cards, thick ink outlines, hard ink drop shadows and the pink / yellow buttons.
  *
  *   python3 -m http.server 8765 &   node tools/test_arcade_style_browser.cjs
@@ -65,6 +65,10 @@ async function expect(page, screen, sel, rules) {
 
     // 1. Vs Guide (title → How to Play → Vs Guide)
     await page.click('[data-m="rules"]'); await page.waitForSelector('.gd-tab');
+    // How to Play opens on the Start pitch: paper tiles and the pink Let's go button, on one page
+    await page.waitForSelector('.start-tile');
+    await expect(page, 'start', '.start-tile', { paper: true, ink: true, shadow: true });
+    await expect(page, 'start', '.start-go', { fill: PINK, ink: true, shadow: true });
     await page.click('.gd-tab[data-gtab="vs"]'); await page.waitForTimeout(200);
     await expect(page, 'guide', '.modal', { paper: true, ink: true, shadow: true });
     await expect(page, 'guide', '.gd-tab.on', { fill: YELLOW, ink: true });
@@ -93,6 +97,6 @@ async function expect(page, screen, sel, rules) {
 
     if (errors.length) problems.push(`page errors: ${errors.join('; ')}`);
     if (problems.length) { console.error('Paper-arcade style check FAILED:\n  ' + problems.join('\n  ')); process.exitCode = 1; }
-    else console.log('Paper-arcade style check passed: guide, studio and battle results.');
+    else console.log('Paper-arcade style check passed: how to play, guide, studio and battle results.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

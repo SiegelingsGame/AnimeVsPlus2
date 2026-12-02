@@ -330,6 +330,24 @@
   };
 
   // ---------- Guide › Codex (help text for the world side) ----------
+  // How to Play → Start: the one-page pitch for brand-new players. It sells the fun and how simple it is; the rules
+  // live in the other guide tabs. {fighters} {universes} {summons} are filled from the card data (rounded down).
+  const GUIDE_START = {
+    title: 'How to Play',
+    headline: 'Your anime fighter. Your adventure.',
+    steps: [['🎨', 'Make a fighter'], ['🧭', 'Explore'], ['⚔️', 'Win battles']],
+    tiles: [
+      { icon: '🃏', name: '{fighters}+ fighters', desc: 'Play a legend or build your own.' },
+      { icon: '🌌', name: '{universes} universes', desc: 'Heroes and villains from your favourite anime.' },
+      { icon: '🗺️', name: 'A 3D world', desc: 'Towns, caves, secrets and huge bosses.' },
+      { icon: '👆', name: 'One-tap battles', desc: 'Tap a move. Watch it land. That’s it.' },
+      { icon: '✴️', name: 'Steal powers', desc: 'Beat a universe boss and take its power.' },
+      { icon: '🐉', name: '{summons}+ summons', desc: 'Call in allies in the middle of a fight.' },
+    ],
+    cta: 'Let’s go!',
+    more: 'Want the details?',
+  };
+
   // Hand-written cards per Codex category. The guide also adds cards built from REGIONS, MECHANICS,
   // RECRUITS, SLOT_UNLOCK and the world tables (AVWorld.ITEMS / PLACE_INFO). Pill tone: up | down | info | ''.
   const GUIDE_CODEX = {
@@ -770,7 +788,7 @@
   const NAMES = {
     MUSIC, GRAPHICS, AI, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_CODEX, MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
+    GUIDE_START, GUIDE_CODEX, MOVE_NAMES, ENHANCERS, ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
   };
   root.AVData = NAMES;
