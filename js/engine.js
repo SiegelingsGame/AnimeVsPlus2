@@ -424,7 +424,7 @@
       immune: [], absorb: [], repel: [],
       shield: 0, barrier: 0, parry: 0, sneak: 0, critStrikes: 0, doubleStrikes: 0,
       burn: 0, poison: 0, rest: 0, sleepDmg: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
-      counters: {}, blocking: 0, blockDisabled: false, frozen: false, stunned: false, recover: false,
+      counters: {}, blocking: 0, blockDisabled: false, lastTurnAction: null, frozen: false, stunned: false, recover: false,
       focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
@@ -948,6 +948,7 @@
     }
     else if (action === 'resolve') resolve(B, u);
     else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
+    u.lastTurnAction = action;
     if (action !== 'block') u.blockDisabled = false;
     checkEnd(B);
     return { ok: true };
@@ -1640,27 +1641,30 @@
     const enh = can('enhancer') ? enhancerPlan(B, u, foes, target) : null;
     if (enh && enh.urgent) return { action: 'enhancer', target: enh.uid, why: 'enh:' + u.moves.enhancer.type };
 
-    // Block: a foe can hit hard next turn, your DEF is below their ATK, and blocking lifts it above.
+    // Ordinary guards alternate with other actions. Free summons and skipped turns don't clear the previous guard.
+    const canGuard = can('block') && !bossAllIn && u.lastTurnAction !== 'block' && u.barrier === 0;
     const mult = u.cls === 'TANK' ? 3 : 2;
-    // (A barrier already nullifies the next hit, so blocking on top of one wastes the turn.)
-    const threat = u.barrier > 0 ? null : foes.filter(f => !losesNextTurn(f) && f.stamina >= A.dangerStamina).sort((a, b) => b.atk - a.atk)[0];
-    //    Only when the damage the block saves is worth more than the hit you would land instead.
-    const threatSlot = likelySlot;
-    //    With allies beside you, the foe may hit one of them instead, so the saving is shared out.
-    //    Against Bloodlust, damage you block is also healing the boss does not get.
-    const saved = threat ? (estimateHit(B, threat, u, threatSlot(threat)) - estimateHit(B, threat, u, threatSlot(threat), u.def * mult)) / alliesOf(B, u).length
-      * (bossState(threat).bloodlust ? 1 + A.bloodlustHeal : 1) : 0;
-    const myHit = Math.max(0, ...attacks.map(sl => estimateHit(B, u, target, sl)));
-    if (!bossAllIn && can('block') && threat && u.def < threat.atk && u.def * mult > threat.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
-    // Tactician: Strategy Points. Block into a real attack (the block still saves damage), mainly when the point
-    // completes a payoff: 2 crafts Shield/Barrier/Parry, 4 is Checkmate. Never instead of an Ultimate.
-    const payoff = u.strategy === 1 || u.strategy === 3;
-    if (u.cls === 'TACTICIAN' && can('block') && threat && u.stamina < A.ultStamina && u.stamina - COST.block >= D.FOCUS_THRESHOLD
-      && (payoff || saved >= myHit * A.tacticianBlockWorth)) return choose('block', null, 'strategy');
+    if (canGuard) {
+      const threats = foes.filter(f => !losesNextTurn(f) && f.stamina >= A.dangerStamina).map(foe => {
+        const slot = likelySlot(foe);
+        return { foe, hit: estimateHit(B, foe, u, slot), guarded: estimateHit(B, foe, u, slot, u.def * mult) };
+      }).filter(threat => threat.hit > threat.guarded).sort((a, b) => b.hit - a.hit);
+      const threat = threats[0];
+      if (threat) {
+        const { foe, hit, guarded } = threat;
+        if (hit >= u.hp && guarded < u.hp) return choose('block', null, 'surviveHit');
+        // Allies split the risk. Against Bloodlust, a guard can also deny the boss healing.
+        const saved = (hit - guarded) / alliesOf(B, u).length * (bossState(foe).bloodlust ? 1 + A.bloodlustHeal : 1);
+        const myHit = Math.max(0, ...attacks.map(slot => estimateHit(B, u, target, slot)));
+        if (u.def < foe.atk && u.def * mult > foe.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
+        const payoff = u.strategy === 1 || u.strategy === 3;
+        if (u.cls === 'TACTICIAN' && u.stamina < A.ultStamina && u.stamina - COST.block >= D.FOCUS_THRESHOLD
+          && (payoff || saved >= myHit * A.tacticianBlockWorth)) return choose('block', null, 'strategy');
+      }
+    }
 
     // 9. Enhancer: only when its rule says this is the right moment.
     if (enh) return { action: 'enhancer', target: enh, why: 'enh:' + u.moves.enhancer.type };
-    if (!bossAllIn && hpPct < A.blockLowHp && can('block') && threat && chance(0.3)) return choose('block', null, 'lowHp');
     if (!attackSafe) return can('block') ? choose('block', null, 'poisoned') : choose('blitz', null, 'poisoned');
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.

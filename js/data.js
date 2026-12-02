@@ -326,7 +326,6 @@
     lowHpResolve: 0.55,      // Resolve below this HP share, on a turn where its stamina lets you Ultimate next
     criticalHp: 0.3,         // ...or at once below this HP share
     resolveNow: ['SWORDSMAN', 'MONSTROSITY'], // their Resolve grants Crit / Double Strikes, so no waiting
-    blockLowHp: 0.35,        // fallback defensive block below this HP share
     healAllyBelow: 0.5,      // HLT targets an ally under this HP share
     creationAllyBelow: 0.75, // CREATION also raises max HP, so it is used earlier
     statHorizon: 3,          // stat enhancers: turns of better trades counted against the hit you skip

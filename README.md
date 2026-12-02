@@ -289,6 +289,8 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 **Block:**
 - When a foe can Special or Ultimate next turn, your DEF is below its ATK, and Block lifts it above, as long as the damage saved beats the hit you'd land instead.
 - A barrier already stops the next hit, so it doesn't block on top of one.
+- After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow and avoids attacking when poison or rot would knock it out.
+- The AI compares predicted damage with and without Block. It can guard when the damage reduction would prevent an imminent knockout.
 - **Tacticians** block into real attacks to earn Strategy Points, especially for the 2-point (Shield/Barrier/Parry) and 4-point (Checkmate) payoffs. They never block instead of an Ultimate.
 
 **Enhancers:**
