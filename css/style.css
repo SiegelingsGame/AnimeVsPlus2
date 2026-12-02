@@ -184,6 +184,7 @@ h1 { font-size: 44px; } h2 { font-size: 30px; } h3 { font-size: 22px; }
 .act .an { font-weight: 800; font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .act .ad { font-size: 11px; color: var(--muted); display: block; }
 .act .ac { float: right; color: var(--st); font-weight: 800; font-size: 12px; }
+.act .ac.sneak { float: none; display: block; white-space: nowrap; font-size: 10px; letter-spacing: .2px; line-height: 1.2; } /* free attack because of a Sneak Attack charge */
 .act-matchups { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 3px; }
 .act-match { display: inline-block; max-width: 100%; padding: 1px 4px; border-radius: 4px; font-size: 9px; font-weight: 900; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #52617b; color: #fff; }
 .act-match.strong { background: #1b8b5b; color: #e6fff2; }
@@ -700,6 +701,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .battle .act .an { font-size: 11px; }
   .battle .act .ad { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .battle .act .ac { font-size: 10px; }
+  .battle .act .ac.sneak { font-size: 9px; }
   .battle .log { height: 54px; font-size: 11px; padding: 4px 8px; }
 }
 /* Phone held sideways: arena on the left (full height), actions + log on the right */
