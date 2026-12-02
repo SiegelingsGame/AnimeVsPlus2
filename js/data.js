@@ -324,6 +324,10 @@
     ROT: { key: 'rot', mult: 0.45, mageMult: 0.6, cap: 0.25 },
   };
 
+  // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
+  // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
+  const ENCOUNTERS = { grace: 6, tall: 0.075, ground: 0.0375, road: 0.0135, caveGrace: 10, caveChance: 0.05 };
+
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
     holdUltBarriers: 2,      // hold the Ultimate while the target has at most this many barriers left (pop them first)
@@ -860,7 +864,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, STACK_ELEMENTS, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    MUSIC, GRAPHICS, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,

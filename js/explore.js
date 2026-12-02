@@ -134,10 +134,12 @@
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const TOWN_PROMPT_RADIUS = 2.5;
   const BATTLE_WARNING_RADIUS = 5;
-  const WILD_GRACE_STEPS = 6, WILD_WARNING_STEPS = 3;
+  const WILD_GRACE_STEPS = root.AVData.ENCOUNTERS.grace, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 1800;
   const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], questFight: ['⚔', '#ffa485'], questCache: ['✦', '#ffe197'], questShop: ['🛍', '#8bf2ba'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
-  const wildChance = tile => tile === K.TALL ? 0.1 : tile === K.GROUND ? 0.05 : tile === K.ROAD ? 0.018 : 0;
+  // encounter tuning lives in data (AVData.ENCOUNTERS)
+  const ENC = () => root.AVData.ENCOUNTERS;
+  const wildChance = tile => tile === K.TALL ? ENC().tall : tile === K.GROUND ? ENC().ground : tile === K.ROAD ? ENC().road : 0;
   const WARNING_AURA = {
     1: { color: '#f5f6ff', period: 1200 },
     2: { color: '#ffce56', period: 930 },
@@ -1106,7 +1108,7 @@
       }
       if (m.kind === 'cave' && m.encounters && !this.ladderAt(this.p.x, this.p.y)) {
         const t = this.tile(this.p.x, this.p.y);
-        if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > 6 && Math.random() < 0.09) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
+        if (t === K.GROUND) { this.stepsSince++; if (this.stepsSince > ENC().caveGrace && Math.random() < ENC().caveChance) { this.stepsSince = 0; this.path = []; this.keys.clear(); this.encounter(); return; } }
       }
       if (m.kind === 'world') {
         this.lastWorldPosition = { x: this.p.x, y: this.p.y };
