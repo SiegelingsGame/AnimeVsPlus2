@@ -136,7 +136,11 @@
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = root.AVData.ENCOUNTERS.grace, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 1800;
-  const MARKER_STYLES = { main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['◇', '#71e7ff'], questFight: ['⚔', '#ffa485'], questCache: ['✦', '#ffe197'], questShop: ['🛍', '#8bf2ba'], route: ['', '#eee0aa'], npc: ['', '#71e7ff'], ladder: ['↕', '#d9b8ff'] };
+  const MARKER_STYLES = {
+    main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['⚑', '#bde8a9'],
+    questClue: ['✦', '#ffe0a0'], questFight: ['⚔', '#ffa485'], questCache: ['◇', '#ffbf78'],
+    questShop: ['⌂', '#a5e4b7'], route: ['', '#eee0aa'], npc: ['', '#ffe0a0'], ladder: ['↕', '#d9b8ff'],
+  };
   // encounter tuning lives in data (AVData.ENCOUNTERS)
   const ENC = () => root.AVData.ENCOUNTERS;
   const wildChance = tile => tile === K.TALL ? ENC().tall : tile === K.GROUND ? ENC().ground : tile === K.ROAD ? ENC().road : 0;
@@ -152,7 +156,7 @@
       host.innerHTML = `
         <div class="xw${opts.demo ? ' demo' : ''}">
           <canvas class="xcanvas"></canvas>
-          <div class="xmarkers" aria-hidden="true"></div>
+          <div class="xmarkers"></div>
           <div class="xreticle" aria-hidden="true" hidden></div>
           <div class="xencounter-status" role="status"></div>
           <div class="xhud-top"><div class="xloc" role="button" tabindex="0" aria-label="About this place"></div><div class="xtop"><span class="xgold" role="button" tabindex="0" aria-label="Wallet"></span></div></div>
@@ -163,7 +167,7 @@
             </div>
             <div class="xmap-caption" hidden></div>
             <div class="xmap-stage"><div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div>
-            <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>◇ Side quest</span></div>
+            <div class="xmap-key" hidden><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
           <div class="xparty" role="button" tabindex="0" aria-label="Party details"></div>
           <div class="xsheet" hidden><div class="xsheet-card" role="dialog" aria-modal="true" aria-labelledby="xsheet-title"><header class="xsheet-head"><div><small class="xsheet-sub"></small><h2 id="xsheet-title" class="xsheet-title"></h2></div><button type="button" class="xsheet-close" aria-label="Close">×</button></header><div class="xsheet-body"></div><div class="xsheet-actions"></div></div></div>
@@ -704,9 +708,10 @@
         for (let x = Math.ceil(view.x / W.AREA_TILES) * W.AREA_TILES; x < view.x + view.w; x += W.AREA_TILES) { g.beginPath(); g.moveTo(x - view.x, 0); g.lineTo(x - view.x, view.h); g.stroke(); }
         for (let y = Math.ceil(view.y / W.AREA_TILES) * W.AREA_TILES; y < view.y + view.h; y += W.AREA_TILES) { g.beginPath(); g.moveTo(0, y - view.y); g.lineTo(view.w, y - view.y); g.stroke(); }
       }
-      // Location badges use the game's sprite atlas. Rebuild only when the
-      // viewport changes; the terrain and quest markers can still update each frame.
-      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}`;
+      const mapMarkers = m === this.map ? markers : (this.o.questMarkers?.(m) || []);
+      const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
+      // Quest flags on location badges stay above the atlas icon at any map scale.
+      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${JSON.stringify([...contacts])}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
@@ -717,7 +722,10 @@
           badge.className = `xmap-poi xmap-poi-${kind}`;
           badge.style.left = `${(x - view.x + .5) / view.w * 100}%`;
           badge.style.top = `${(y - view.y + .5) / view.h * 100}%`;
-          badge.title = title; badge.setAttribute('aria-label', title);
+          const contact = kind === 'town' || kind === 'village' ? contacts.get(W.key(x, y)) : null;
+          badge.title = contact ? `${title} · ${contact}` : title;
+          badge.setAttribute('aria-label', badge.title);
+          if (contact) badge.classList.add('xmap-poi-contact');
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
@@ -781,12 +789,23 @@
           for (const k of Object.keys(m.warps || {})) { const [x, y] = k.split(',').map(Number); mark(x, y, '#ffebaa', 2); }
         }
       }
-      const mapMarkers = m === this.map ? markers : (this.o.questMarkers?.(m) || []);
-      for (const { x, y, kind } of mapMarkers) {
+      for (const { x, y, kind, action } of mapMarkers) {
         if (!visible(x, y)) continue;
         const size = mode === 'world' ? 5 : mode === 'region' ? 3 : 2;
-        g.fillStyle = MARKER_STYLES[kind]?.[1] || '#71e7ff'; g.strokeStyle = '#151628'; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(x - view.x, y - view.y - size); g.lineTo(x - view.x + size, y - view.y); g.lineTo(x - view.x, y - view.y + size); g.lineTo(x - view.x - size, y - view.y); g.closePath(); g.stroke(); g.fill();
+        const cx = x - view.x + 0.5, cy = y - view.y + 0.5;
+        const color = MARKER_STYLES[kind][1];
+        g.fillStyle = action ? '#33291c' : color; g.strokeStyle = action ? color : '#151628'; g.lineWidth = 1;
+        g.beginPath();
+        if (action) g.arc(cx, cy, size + 0.5, 0, Math.PI * 2);
+        else {
+          g.moveTo(cx, cy - size); g.lineTo(cx + size, cy); g.lineTo(cx, cy + size); g.lineTo(cx - size, cy); g.closePath();
+        }
+        g.fill(); g.stroke();
+        if (action) {
+          g.fillStyle = color;
+          g.fillRect(cx - 0.5, cy - size + 0.5, 1, size * 2 - 1);
+          g.fillRect(cx - size + 0.5, cy - 0.5, size * 2 - 1, 1);
+        }
       }
       const player = this.$('.xmap-player'); player.hidden = false;
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
@@ -798,9 +817,9 @@
           const locations = ['👑 You', mode === 'local' ? '↥ Exit / ladder' : '♜ Town', '🛍 Shop'];
           if (mode !== 'world') locations.push('⌂ House / inn');
           if (mode !== 'local') locations.push('✦ Cave / ruins');
-          const objectives = [['side', 'Quest'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']];
+          const objectives = [['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']];
           this.$('.xmap-key').innerHTML = locations.map(label => `<span>${label}</span>`).join('') +
-            objectives.map(([kind, label]) => `<span style="color:${MARKER_STYLES[kind][1]}">◆ ${label}</span>`).join('');
+            objectives.map(([kind, label]) => `<span style="color:${MARKER_STYLES[kind][1]}">${MARKER_STYLES[kind][0]} ${label}</span>`).join('');
         }
       }
     }
@@ -821,10 +840,11 @@
       const visible = new Set(), layer = this.$('.xmarkers');
       const width = this.canvas.clientWidth, height = this.canvas.clientHeight, ratio = this.scale / this.dpr;
       for (const marker of marks) {
-        const { x, y, kind, label } = marker;
+        const { x, y, kind, label, action } = marker;
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
-        const lift = kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const themed = kind !== 'route' && kind !== 'ladder';
+        const lift = action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -834,12 +854,38 @@
         visible.add(id);
         let node = this.markerNodes.get(id);
         if (!node) {
-          node = document.createElement('div'); node.className = 'xmarker'; node.dataset.kind = kind;
+          node = document.createElement(action ? 'button' : 'div');
+          node.className = themed ? 'xmarker xmarker-crest' : 'xmarker';
+          node.dataset.kind = kind;
           node.style.setProperty('--marker-color', MARKER_STYLES[kind][1]);
+          if (themed) {
+            const emblem = document.createElement('span'), caption = document.createElement('span');
+            emblem.className = 'xmarker-emblem'; emblem.setAttribute('aria-hidden', 'true');
+            caption.className = 'xmarker-caption'; caption.setAttribute('aria-hidden', 'true');
+            node.append(emblem, caption);
+          }
+          if (action) {
+            node.type = 'button'; node.tabIndex = -1;
+            node.addEventListener('click', () => {
+              if (!this.dialog && !this.paused && !this.switchingView) this.walkTo(x, y, true);
+            });
+          }
           this.markerNodes.set(id, node); layer.appendChild(node);
         }
-        const text = kind === 'npc' || kind === 'route' ? label : `${MARKER_STYLES[kind][0]}${distance <= 5 ? ` ${label}` : ''}`;
-        if (node.textContent !== text) node.textContent = text;
+        if (action) {
+          const unavailable = !!this.dialog || this.paused || this.switchingView;
+          if (node.disabled !== unavailable) node.disabled = unavailable;
+          if (node.getAttribute('aria-label') !== `${action} ${label}`) node.setAttribute('aria-label', `${action} ${label}`);
+        }
+        if (themed) {
+          const symbol = kind === 'npc' ? label : MARKER_STYLES[kind][0];
+          const caption = kind === 'npc' || distance > 5 ? '' : label;
+          if (node.firstChild.textContent !== symbol) node.firstChild.textContent = symbol;
+          if (node.lastChild.textContent !== caption) node.lastChild.textContent = caption;
+        } else {
+          const text = kind === 'route' ? label : `${MARKER_STYLES[kind][0]}${distance <= 5 ? ` ${label}` : ''}`;
+          if (node.textContent !== text) node.textContent = text;
+        }
         node.style.left = `${Math.round(pos.x)}px`;
         node.style.top = `${Math.round(pos.y)}px`;
       }
@@ -876,11 +922,14 @@
       this.walkTo(tx, ty);
     }
     /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. */
-    walkTo(tx, ty) {
-      if (tx === this.p.x && ty === this.p.y) return;
+    walkTo(tx, ty, inspect = false) {
       const target = { x: tx, y: ty };
+      if (tx === this.p.x && ty === this.p.y) {
+        if (inspect) this.interact(target);
+        return;
+      }
       const l = this.ladderAt(tx, ty);
-      const interactTarget = (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      const interactTarget = inspect || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
     }
@@ -935,6 +984,8 @@
         this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
         this.warpTo(l.warp); return;
       }
+      if (this.o.onQuestSite?.(x, y, this)) return;
+      if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
       let n = this.npcAt(x, y);
       // talk across shop counters
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
@@ -946,7 +997,6 @@
         this.say(n.name, n.lines.slice());
         return;
       }
-      if (this.o.onQuestSite?.(x, y, this)) return;
       const g = this.gateAt(x, y);
       if (g && !this.o.gateOpen(g)) { this.say(g.type === 'door' ? 'Locked Door' : 'Sealed Pass', [this.o.gateText(g)]); return; }
       const act = this.objs.find(o => o.x === x && o.y === y && o.act);
@@ -955,7 +1005,7 @@
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);
       if (b) { this.say(b.name, [b.noDoor ? (b.type === 'ruin' ? 'A crumbling ruin. Nobody has lived here for a long time.' : 'The door is shut tight.') : `The ${b.name}. The door is at the front.`]); return; }
       const ob = this.objs.find(o => o.x === x && o.y === y && o.site);
-      if (ob) { this.o.onStage(ob.site.ri, ob.site.si, this); }
+      if (ob) this.o.onStage(ob.site.ri, ob.site.si, this);
     }
 
     // ------------------------------------------------------------ dialog
@@ -1107,7 +1157,7 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
-      if (this.o.onQuestSite?.(this.p.x, this.p.y, this)) {
+      if (this.o.onQuestEnter?.(this.p.x, this.p.y, this)) {
         this.o.onMove(this.state());
         return;
       }
@@ -1117,7 +1167,6 @@
       }
       if (m.kind === 'world') {
         this.lastWorldPosition = { x: this.p.x, y: this.p.y };
-        this.o.onQuestTile?.(this.p.x, this.p.y);
         const r = m.regionAt(this.p.x, this.p.y);
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const an = m.areaAt ? m.areaAt(this.p.x, this.p.y) : '';

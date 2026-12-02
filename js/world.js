@@ -846,9 +846,12 @@
       m.objs.push({ x, y, key: 'lm_house', name: v.name, act: 'village', village: v.id, scale: 1.4, block: true });
       m.sideQuests[v.questId] = {
         name: v.quest, location: v.name, giver: v.giver, returnAt: v.entry, gold: v.gold,
-        points: v.points.map(([x, y]) => ({ x, y })),
+        points: v.points.map(([x, y, label, lore]) => ({ x, y, label, lore })),
       };
     }
+    for (const [id, quest] of root.AVWillowmere?.entries || []) quest.objectives.forEach((point, index) => {
+      if (point.world) m.willowmereSites.push({ id, index, ...point.world });
+    });
     pruneDoors(m);
     return m;
   }
@@ -901,11 +904,38 @@
     if (n % 2 === 0) m.npcs.push({ id: `cardinal:${region.id}:${n}`, x: cx + 5, y: cy + 1, home: { x: cx + 5, y: cy + 1 }, key: biome === 'crypt' ? 'npc_oldman' : 'npc_villager', name: 'Traveler', lines: [`Welcome to ${region.areas[n]}. The creatures here start around level ${BIOME_DIFFICULTY[biome]?.minLevel || D.REGIONS[region.region].minLevel}.`], wander: 1 });
   }
 
+  const SCOUTING = [
+    ['Scout the Woodlands', [
+      ['Notches on the trail', 'The double cuts are Willowmere patrol marks. A fresh third cut points away from the road. Someone wants travelers to take the old logging path.'],
+      ['Old survey line', 'A survey nail sits flush with the packed earth. Before the road was laid, Willowmere’s surveyors used iron nails to mark the line above their supply shelters.'],
+    ]],
+    ['Mark the Desert Road', [
+      ['Water tally', 'Three short grooves beside a cup mark mean a caravan can draw three skins at the next well. A fourth groove has been scratched out.'],
+      ['Buried guide stone', 'Only the tip of the guide stone shows above the drift. The old road bent toward the oasis here so laden carts could avoid the soft sand.'],
+    ]],
+    ['Check the Frost Trail', [
+      ['Red trail cord', 'Travelers from Rimehold tie red cord at knee height. In a whiteout, following the knots gets you down the slope without crossing the ice.'],
+      ['Ice gauge', 'The top notch is still dry. The melt has slowed this week, and the trail hollow should stay firm through the next crossing.'],
+    ]],
+    ['Survey the Neon District', [
+      ['Field junction', 'A hot copper lead runs beneath the pavement. Neon Harbor used to power its quay from this branch before the district put up its first towers.'],
+      ['Painted circuit mark', 'The blue loop is a maintenance mark for the old lighting circuit. Most of the feeds are dead, but one still runs toward the waterfront.'],
+    ]],
+    ['Patrol the Graveyard', [
+      ['Iron lantern hook', 'The hook is polished on the inside. Gloamhaven’s caretakers still hang a lamp here when they make the evening rounds.'],
+      ['Fresh memorial ribbon', 'Someone tied the ribbon with a sailor’s knot. The quiet path between the graves doubles as a route home for families from the coast.'],
+    ]],
+    ['Trace the Rift', [
+      ['Split paving stone', 'The two halves ring at different pitches when tapped. Starfall’s masons used paired stones to hear a rift opening before they could see it.'],
+      ['Clockless inscription', 'The last line reads “Count the shadows, not the hours.” The eastern shadow points back toward the sanctum even as the light shifts.'],
+    ]],
+  ];
+
   function sideQuests(m) {
-    const names = ['Scout the Woodlands', 'Mark the Desert Road', 'Check the Frost Trail', 'Survey the Neon District', 'Patrol the Graveyard', 'Trace the Rift'];
     const occupied = new Set([...m.objs, ...m.npcs].map(o => key(o.x, o.y)));
     const reserved = new Set();
     return m.pois.map((poi, ri) => {
+      const [name, clues] = SCOUTING[ri];
       const queue = [{ x: poi.outside.x, y: poi.outside.y, distance: 0 }];
       const seen = new Set([key(poi.outside.x, poi.outside.y)]), candidates = [];
       for (let i = 0; i < queue.length; i++) {
@@ -919,13 +949,14 @@
         }
       }
       const points = [];
-      for (const desired of [9, 18]) {
+      for (const [i, desired] of [9, 18].entries()) {
         const candidate = candidates.filter(p => points.every(q => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) >= 4))
           .sort((a, b) => Math.abs(a.distance - desired) - Math.abs(b.distance - desired))[0];
         if (!candidate) break;
-        points.push({ x: candidate.x, y: candidate.y }); reserved.add(key(candidate.x, candidate.y));
+        const [label, lore] = clues[i];
+        points.push({ x: candidate.x, y: candidate.y, label, lore }); reserved.add(key(candidate.x, candidate.y));
       }
-      return { name: names[ri], location: TOWNS[ri].name, giver: 'Gatekeeper', returnAt: poi.town, points, gold: 60 + ri * 35 };
+      return { name, location: TOWNS[ri].name, giver: 'Gatekeeper', returnAt: poi.town, points, gold: 60 + ri * 35 };
     });
   }
 
@@ -966,22 +997,24 @@
     return sites;
   }
 
-  function addWillowmereQuests(m) {
+  function addQuestGivers(m) {
     const content = root.AVWillowmere;
     if (!content) return;
     for (const [id, giver] of Object.entries(content.givers)) {
+      if ((giver.map || 'town:0') !== m.id) continue;
       const npc = m.npcs.find(n => n.id === giver.npc);
       if (npc) npc.quest = id;
       else m.npcs.push({
         id: `willowmere:${id}`, x: giver.x, y: giver.y, home: { x: giver.x, y: giver.y },
-        key: giver.sprite, name: giver.name, quest: id, lines: ['Come back when you have news.'], wander: 0,
+        key: giver.sprite, name: giver.name, quest: id, lines: [giver.line || 'Come back when you have news.'], wander: 0,
       });
     }
     m.willowmereSites = [];
     for (const [id, quest] of content.entries) {
+      if ((content.givers[quest.giver].map || 'town:0') !== m.id) continue;
       if (quest.start) m.willowmereSites.push({ id, index: -1, x: quest.start.x, y: quest.start.y });
       quest.objectives.forEach((point, index) => {
-        if (point.distance == null) m.willowmereSites.push({ id, index, x: point.x, y: point.y });
+        if (point.distance == null && !point.world) m.willowmereSites.push({ id, index, x: point.x, y: point.y });
       });
     }
   }
@@ -1195,18 +1228,33 @@
     m.npcs.push({ id: `t${ri}gate`, x: 17, y: guardY, home: { x: 17, y: guardY }, key: 'npc_guard', name: 'Gatekeeper', quest: ri, lines: [`Welcome to ${T.name}. Leave through the ${m.exitNorth ? 'north' : 'south'} road to reach the wilds.`], wander: 0 });
     T.animals.forEach((k, i) => { const x = 6 + i * 6, y = 21; m.npcs.push({ id: `t${ri}a${i}`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'Mrrp.' : k === 'npc_dog' ? 'Woof!' : k === 'npc_chicken' ? 'Bawk!' : k === 'npc_sheep' ? 'Baa.' : '...'], wander: 3, animal: true }); });
     m.spawn = { x: 15, y: m.exitNorth ? 2 : 23 };
-    if (ri === 0) addWillowmereQuests(m);
+    addQuestGivers(m);
     townCache[ri] = m;
     return m;
   }
 
   // Quest IDs are part of the save data. Entries and waypoints use expanded world coordinates.
   const VILLAGES = [
-    { id: 'copperwell', name: 'Copperwell', region: 1, entry: [211, 249], arrival: [211, 248], points: [[213, 242], [215, 245]], questId: 6, quest: 'Check the Well Road', giver: 'Wellkeeper Nera', gold: 75, landmark: 'lm_well', residents: ['Mina', 'Olan'] },
-    { id: 'pinewatch', name: 'Pinewatch', region: 2, entry: [282, 268], arrival: [282, 267], points: [[284, 263], [287, 263]], questId: 7, quest: 'Scout the Snow Road', giver: 'Trailkeeper Soren', gold: 105, landmark: 'map_frost_d', residents: ['Edda', 'Ivar'] },
-    { id: 'switchback', name: 'Switchback', region: 0, entry: [229, 228], arrival: [229, 227], points: [[228, 226], [232, 232]], questId: 8, quest: 'Survey the City Approach', giver: 'Surveyor Tali', gold: 125, landmark: 't_cart', residents: ['Anya', 'Lio'] },
-    { id: 'lantern-end', name: 'Lantern End', region: 0, entry: [249, 324], arrival: [248, 324], points: [[247, 323], [247, 327]], questId: 9, quest: 'Walk the Lantern Road', giver: 'Lamplighter Ossa', gold: 150, landmark: 'lm_campfire', residents: ['Ari', 'Bess'] },
-    { id: 'skyrest', name: 'Skyrest', region: 3, entry: [244, 177], arrival: [244, 176], points: [[245, 171], [249, 180]], questId: 10, quest: 'Watch the High Road', giver: 'Waykeeper Rei', gold: 180, landmark: 'map_storm_d', residents: ['Jin', 'Mara'] },
+    { id: 'copperwell', name: 'Copperwell', region: 1, entry: [211, 249], arrival: [211, 248], questId: 6, quest: 'Check the Well Road', giver: 'Wellkeeper Nera', gold: 75, landmark: 'lm_well', residents: ['Mina', 'Olan'], points: [
+      [213, 242, 'Copper well plate', 'The plate shows a bucket and two arrows. The people of Copperwell used it to direct caravans to a public well during the dry months.'],
+      [215, 245, 'Spare pulley', 'Someone wrapped the pulley in oiled cloth and tucked it beside the track. Its axle matches the spare parts hanging at Copperwell’s well.'],
+    ] },
+    { id: 'pinewatch', name: 'Pinewatch', region: 2, entry: [282, 268], arrival: [282, 267], questId: 7, quest: 'Scout the Snow Road', giver: 'Trailkeeper Soren', gold: 105, landmark: 'map_frost_d', residents: ['Edda', 'Ivar'], points: [
+      [284, 263, 'Sled runner grooves', 'The grooves are shallow and even. Pinewatch’s supply sled took this road after the last snowfall, and the runners never sank through.'],
+      [287, 263, 'Pine pitch blaze', 'The pitch is still tacky. Trailkeepers renew this mark after each storm so travelers know which bend leads back to the village.'],
+    ] },
+    { id: 'switchback', name: 'Switchback', region: 0, entry: [229, 228], arrival: [229, 227], questId: 8, quest: 'Survey the City Approach', giver: 'Surveyor Tali', gold: 125, landmark: 't_cart', residents: ['Anya', 'Lio'], points: [
+      [228, 226, 'Old curb anchors', 'The bolts were spaced for a handrail, back when workers hauled crates up the city approach on foot. Two of the bolts are loose.'],
+      [232, 232, 'Road survey stake', 'Tali’s violet survey cord is caught on the stake. The new line curves around this patch of ground to keep loaded carts out of the wash.'],
+    ] },
+    { id: 'lantern-end', name: 'Lantern End', region: 0, entry: [249, 324], arrival: [248, 324], questId: 9, quest: 'Walk the Lantern Road', giver: 'Lamplighter Ossa', gold: 150, landmark: 'lm_campfire', residents: ['Ari', 'Bess'], points: [
+      [247, 323, 'Spare lantern wick', 'Ossa leaves dry wicks in waxed bundles along the road. This one has been opened recently. The glass beside it still smells of lamp oil.'],
+      [247, 327, 'Low lantern bracket', 'The bracket hangs low enough for a child to reach. Lantern End’s last lamp was set here so mourners could find the road home after dusk.'],
+    ] },
+    { id: 'skyrest', name: 'Skyrest', region: 3, entry: [244, 177], arrival: [244, 176], questId: 10, quest: 'Watch the High Road', giver: 'Waykeeper Rei', gold: 180, landmark: 'map_storm_d', residents: ['Jin', 'Mara'], points: [
+      [245, 171, 'Wind-chime post', 'One of the brass chimes is missing. Skyrest hangs them along the high road so couriers can follow the route when mist rolls in.'],
+      [249, 180, 'Courier’s rest mark', 'A hand punched into the old mile plate means a rider can stop here and ask for water. The mark predates the city road paint.'],
+    ] },
   ];
   const villageCache = {};
   function village(v) {
@@ -1243,6 +1291,7 @@
     prop(14, 11, v.landmark, { scale: 1.4 });
     prop(4, 10, 't_bench'); prop(5, 6, 'f_flowerpot'); prop(13, 5, 't_lamp'); prop(17, 9, 't_mailbox');
     m.npcs.push({ id: `${id}:giver`, x: 12, y: 9, home: { x: 12, y: 9 }, key: 'npc_villager', name: v.giver, quest: v.questId, lines: ['Thanks for looking after our road.'], wander: 0 });
+    addQuestGivers(m);
     return (villageCache[v.id] = m);
   }
 
