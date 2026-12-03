@@ -482,3 +482,10 @@ Follow-up (2026-12-02): Replaced the wrapping layout with one full-width badge r
 - Verified all six cave entrance and exit routes with a connectivity check. Played through portal travel, the ward before three seals, three cave victories, the final boss and a save reload. The paper-arcade UI check passed.
 
 Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a northwest-to-southeast diagonal with three bridges. The routes and camp placement are original. V13 relocates existing outdoor expedition saves to the new Azure Nexus while preserving their seals and victory. Verified bridge count, all camp routes, the final boss flow and migration from V12.
+
+### Verdant Reach route redesign
+
+- Replaced the small island layout with an original route from Alderport through Glimmerwood Forest to Copperleaf City and Tideglass Shore. Saltglass Grotto and Flintroot Cavern are separate, reachable cave maps.
+- Kept twelve wild species and the victory catch flow. Added two route trainers, two field clinics and Gym Leader Sable, who awards the Brassleaf Badge on the first win.
+- V14 moves saves from the previous Verdant Reach layout to Alderport and preserves all caught Pokémon. Trainer victories are serializable by trainer ID.
+- Verified reachability for each encounter, cave and gym door. Checked battle, catching, badge persistence, and the 2D and 3D gym renderers.

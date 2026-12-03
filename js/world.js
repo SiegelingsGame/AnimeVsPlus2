@@ -1552,7 +1552,7 @@
     return map;
   }
 
-  let pokemonMap;
+  const pokemonMaps = new Map();
   const crystalfrontMaps = new Map();
   function getMap(id) {
     const rift = root.AVCrystalfront;
@@ -1563,8 +1563,12 @@
       const map = id === rift.id ? rift.overworld(tools) : camp && rift.cave(camp, tools);
       if (map) { crystalfrontMaps.set(id, map); return map; }
     }
-    if (root.AVPokemonRegion && id === root.AVPokemonRegion.id) {
-      return pokemonMap ||= root.AVPokemonRegion.build({ K, makeMap, get, set, idx });
+    const pokemon = root.AVPokemonRegion;
+    if (pokemon && (id === pokemon.id || id.startsWith(pokemon.id + ':'))) {
+      if (pokemonMaps.has(id)) return pokemonMaps.get(id);
+      const tools = { K, makeMap, get, set, key, idx };
+      const map = id === pokemon.id ? pokemon.build(tools) : pokemon.buildInterior(id.slice(pokemon.id.length + 1), tools);
+      if (map) { pokemonMaps.set(id, map); return map; }
     }
     if (id === 'world') return overworld();
     if (id.startsWith('town:')) return town(+id.split(':')[1]);

@@ -612,6 +612,7 @@
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
       this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
       if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
+      if (m.kind === 'sanctuary' && this.o.pokemonBadge?.()) this.$('.xloc span').append(` · ${this.o.pokemonBadge()}`);
       this.$('.xmap-key').hidden = !this.mapExpanded;
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
     }
@@ -687,7 +688,7 @@
       const scale = 8, c = document.createElement('canvas');
       c.width = m.w * scale; c.height = m.h * scale;
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-      const colors = { [K.GROUND]: '#8cc377', [K.TALL]: '#599461', [K.ROAD]: '#e9c99a',
+      const colors = { [K.GROUND]: '#8cc377', [K.TALL]: '#599461', [K.FOREST]: '#326649', [K.ROAD]: '#e9c99a',
         [K.PLAZA]: '#c3cbe1', [K.WATER]: '#289cae', [K.BRIDGE]: '#ad784c', [K.CLIFF]: '#68748a' };
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const tile = W.get(m, x, y), px = x * scale, py = y * scale, variant = (x * 7 + y * 11) % 17;
@@ -699,7 +700,7 @@
           g.fillStyle = '#47bfd0';
           if (variant < 4) g.fillRect(px + 1, py + 3, 3, 1);
           if (y && W.get(m, x, y - 1) !== K.WATER) g.fillRect(px, py, scale, 1);
-        } else if (tile === K.TALL) {
+        } else if (tile === K.TALL || tile === K.FOREST) {
           g.fillStyle = '#91b56b';
           g.fillRect(px + (variant % 5), py + 3, 1, 3);
           g.fillStyle = '#417951';
@@ -811,11 +812,6 @@
         for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name);
         if (m.mapSites) {
           for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
-        } else if (m.kind === 'sanctuary') {
-          const { x, y, name } = root.AVPokemonRegion.clinic;
-          addPoi(x, y, 'inn', 'sign_inn', name);
-          const portal = root.AVPokemonRegion.portals.verdant;
-          addPoi(portal.x, portal.y, 'exit', 'lm_portal', 'Willowmere Portal');
         } else if (mode === 'world') {
           m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
@@ -845,7 +841,7 @@
           }
         }
       }
-      if (m.kind === 'sanctuary') {
+      if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
           mark(n.x + 0.5, n.y + 0.5, '#151628', 1.65);
           mark(n.x + 0.5, n.y + 0.5, this.o.isCaught(n.encounter.card) ? '#77ffaf' : '#ffcb68', 1.1);
@@ -903,7 +899,7 @@
             return;
           }
           if (m.kind === 'sanctuary') {
-            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span style="color:#ffcb68">● Wild Pokémon</span><span style="color:#77ffaf">● Caught</span><span>✚ Field Clinic</span><span>↥ Willowmere</span>';
+            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span style="color:#ffcb68">● Wild Pokémon</span><span style="color:#77ffaf">● Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
             return;
           }
           const locations = ['👑 You', mode === 'local' ? '↥ Exit / ladder' : '♜ Town', '🛍 Shop'];
