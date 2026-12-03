@@ -45,7 +45,8 @@
     if (u.critStrikes > 0) add('crit', '⚔️', `Crit ${u.critStrikes}`, 'Remaining guaranteed critical strikes.', 'buff', u.critStrikes);
     if (u.doubleStrikes > 0) add('double', '👹', `Double ${u.doubleStrikes}`, 'Remaining double strikes.', 'buff', u.doubleStrikes);
     if (u.apBuff) add('ap', '✴️', `AP ${u.apBuff > 0 ? '+' : ''}${fmt(u.apBuff)}`, 'Current bonus or penalty to attack power.', u.apBuff > 0 ? 'buff' : 'debuff', u.apBuff);
-    if (u.shock > 0) add('shock', '🌩️', `Shock +${fmt(u.shock)}`, 'Electric charge adds attack power.', 'buff', u.shock);
+    if (u.shock > 0) add('shock', '🌩️', `Shock +${fmt(u.shock)}`, 'Electric charge adds attack power. A non-Electric move discharges it to 0.', 'buff', u.shock);
+    if (u.reap > 0) add('reap', '☠️', `Reap +${fmt(u.reap)}`, 'Damage reaped adds attack power to your Death moves.', 'buff', u.reap);
     if (u.waterBuff > 0) add('water', '💧', `Water +${fmt(u.waterBuff)}`, 'Water attack power bonus.', 'buff', u.waterBuff);
     if (u.healRate && u.healStore > 0) add('healing', '❤️‍🩹', `Healing ${fmt(u.healStore)}`, 'Stored damage available for healing.', 'buff', u.healStore);
     if (u.enraged) add('enraged', '😤', 'Enraged', 'Enrage bonuses are active.', 'buff');

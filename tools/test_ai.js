@@ -50,15 +50,20 @@ check('Tactician blocks into an attack to complete a Strategy payoff', { cls: 'T
 check('Tactician follows a Block with a different action even when one point from a payoff', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
   u.stamina = 50; u.strategy = 1; u.lastTurnAction = 'block'; t.stamina = 90; t.hp = 99999;
 }, { action: 'special' });
-check('DRAIN steals from a foe with more stamina', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
-  u.stamina = 30; t.stamina = 70; t.hp = 99999;
+// DRAIN and LIFE work on allies: add a second party member to the duel.
+const addAlly = (B, o = {}) => { const a = E.makeUnit(E.createCharacter({ name: 'Pal', level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: 'ATK' }), 'party'); Object.assign(a, { barrier: 0, parry: 0, shield: 0, stamina: 60 }, o); B.units.push(a); return a; };
+check('DRAIN pushes a hurt ally into Focus', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  const a = addAlly(B); a.stamina = 20; a.hp = Math.round(a.maxHp * 0.3); t.hp = 99999;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
-check('DRAIN up to 80 stamina for the Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
-  u.stamina = 75; t.stamina = 40; t.hp = 99999; u.moves.ultimate.ap *= 3;
+check('DRAIN takes ally stamina to reach the Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  addAlly(B, { stamina: 60 }); u.stamina = 75; t.hp = 99999; u.moves.ultimate.ap *= 3;
 }, { action: 'enhancer', why: 'enh:DRAIN' });
-check('DRAIN denies an incoming Ultimate', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
-  u.stamina = 40; t.stamina = 85; t.hp = 99999;
-}, { action: 'enhancer', why: 'enh:DRAIN' });
+check('DRAIN is not used with no ally', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
+  u.stamina = 40; t.stamina = 40; t.hp = 99999;
+}, { why: 'special' });
+check('LIFE gives a healthy fighter\'s life to a hurt ally', { enhancer: 'LIFE' }, {}, (B, u, t) => {
+  const a = addAlly(B); a.hp = Math.round(a.maxHp * 0.25); t.hp = 99999;
+}, { action: 'enhancer', why: 'enh:LIFE' });
 check('STAM to reach 80 for the Ultimate', { enhancer: 'STAM' }, {}, (B, u, t) => {
   u.stamina = 65; t.hp = 99999; t.stamina = 20; u.moves.ultimate.ap *= 3;
 }, { action: 'enhancer', why: 'enh:STAM' });
