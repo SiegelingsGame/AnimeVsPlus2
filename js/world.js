@@ -1544,7 +1544,8 @@
       map.objs.push({ x, y, key: 'lm_obelisk', scale: 1.5, block: true, light: LIGHT_KEYS.lm_obelisk });
     }
     const card = root.AVEngine.findCard(boss.card);
-    const sprite = root.AVSprites?.frames[`en_${boss.card}`] ? `en_${boss.card}` : `cls_${card.c}`;
+    const cardKey = `cd_${boss.card}`;
+    const sprite = root.AVSprites?.frames[cardKey] ? cardKey : root.AVSprites?.frames[`en_${boss.card}`] ? `en_${boss.card}` : `cls_${card.c}`;
     map.npcs.push({ id: `${id}:boss`, name: boss.name, key: sprite, x: 7, y: 4, home: { x: 7, y: 4 }, wander: 0,
       shop: 'universeBoss', lines: [] });
     domainCache.set(universe.id, map);

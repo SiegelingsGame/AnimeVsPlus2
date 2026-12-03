@@ -137,6 +137,10 @@
     if (land) land.textContent = AU.label();
   }
   // Card art takes precedence over generic class and enemy art when available.
+  function cardSprite(c) {
+    const key = 'cd_' + (c.card || c.name);
+    return R.has(key) ? key : null;
+  }
   function pokemonSprite(c) {
     const key = 'pk_' + (c.card || c.name);
     return c.universe === 'Pokemon' && R.has(key) ? key : null;
@@ -162,8 +166,8 @@
     if (mode === 'speciality' && c.speciality) return (window.AVLpc && window.AVLpc.specialityKey(subclassSprite(c), c.speciality.element)) || subclassSprite(c) || 'cls_' + c.cls;
     return spriteForCharAuto(c);
   }
-  function spriteForCharAuto(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
-  function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
+  function spriteForCharAuto(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || cardSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
+  function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || cardSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
   const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
   // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
   const VS = window.AVVS, TR = window.AVTraits, P = window.AVUniverseProgression;
@@ -924,8 +928,8 @@
     // animated monsters drawn in code (js/custom_sprites.js) join the atlas sprites
     // a look designed in the sprite builder is offered first, as the draft key 'cu_draft'
     if (st.look && window.AVLpcCustom) { st.sprite = 'cu_draft'; window.AVLpcCustom.register('draft', st.look, { cls: st.cls, label: 'Your custom sprite' }).then(() => { if (document.querySelector('.studio, .create-shell, .setup-shell')) render(); }); }
-    const spriteChoices = (st.look ? ['cu_draft'] : []).concat(lpcKeys).concat(Object.keys(window.AVSprites.frames).filter(k => /^(rec_|npc_|en_|pk_)/.test(k) || (/^cls_/.test(k) && !lpcKeys.length)), window.AVCustom ? window.AVCustom.MONSTERS : []);
-    const spriteGroup = k => k === 'cu_draft' ? 'Classes' : k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon', mon: 'Monsters' })[k.split('_')[0]] || 'Other';
+    const spriteChoices = (st.look ? ['cu_draft'] : []).concat(lpcKeys).concat(Object.keys(window.AVSprites.frames).filter(k => /^(rec_|npc_|en_|pk_|cd_)/.test(k) || (/^cls_/.test(k) && !lpcKeys.length)), window.AVCustom ? window.AVCustom.MONSTERS : []);
+    const spriteGroup = k => k === 'cu_draft' ? 'Classes' : k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon', cd: 'Roster', mon: 'Monsters' })[k.split('_')[0]] || 'Other';
     const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || (window.AVCustom && window.AVCustom.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
     st.card = presets.find(c => c.n === 'Naruto Uzumaki') || presets[0];
     // No sprite step: the look was settled on the look-choice screen (class sprite, following the class you pick,

@@ -21,6 +21,17 @@ requires noncommercial use and attribution (CC BY-NC 4.0 for submitted art).
 Original Chunsoft sprites in the collection are credited to CHUNSOFT.
 Pokémon and related characters belong to their respective rights holders.
 Rebuild these atlas rows with `python tools/build_pokemon_sprites.py`.
+The Pokémon builder crops the atlas to its own rows, so run `python3 tools/build_franchise_sprites.py` again afterwards.
+
+## Naruto, Bleach, One Piece and Digimon card sprites
+
+246 of the 367 fighters in those four universes have resized idle, walk, attack and hurt frames in the same atlas (`cd_` plus the card name). The rest keep their class sprite. `franchise-credits.json` records each match.
+
+- One Piece: 112 fighters from the [One Piece Sprites DB](https://one-piece-sprites-data-base.onrender.com/) (fan pixel art; credit the artist named in the credits file). 6 more come from Sprite Database.
+- Digimon: 22 from [dannyphang/digimon-up-sprites](https://github.com/dannyphang/digimon-up-sprites) and 4 (Cherubimon, Chrysalimon, Wendigomon, Ordinemon) from game sprites hosted on [Wikimon](https://wikimon.net/). Both Omnimon cards are from Sprite Database. The artwork belongs to Bandai Namco and is included for non-commercial fan use.
+- Naruto (52) and Bleach (48), plus the remaining One Piece and Digimon sheets, are standing frames from [Sprite Database](https://spritedatabase.net/). That site allows private or non-commercial use. Naruto Online sheets that would cover many later-war ninja are not included; the host blocks this builder.
+
+Rebuild with `python3 tools/build_franchise_sprites.py`. It only replaces `cd_` / `fa_` rows.
 
 ## Expansion effects and interiors
 

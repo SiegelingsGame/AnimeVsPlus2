@@ -1,0 +1,1944 @@
+{
+  "100 Seal Sakura Haruno": {
+    "source": "https://spritedatabase.net/file/2539",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Sakura.png",
+    "character": "Sakura",
+    "game": 59,
+    "note": "Matched from roster card 100 Seal Sakura Haruno. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Aarlong": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Arlong",
+    "variant": "Arlong Park",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Aarlong",
+    "universe": "One Piece"
+  },
+  "Adult Toshiro Hitsugaya": {
+    "source": "https://spritedatabase.net/file/610",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Hitsugaya.png",
+    "character": "T\u014dshir\u014d Hitsugaya",
+    "game": 3,
+    "note": "Matched from roster card Adult Toshiro Hitsugaya. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Agumon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/agumon",
+    "character": "agumon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Agumon",
+    "universe": "Digimon"
+  },
+  "Akainu": {
+    "source": "https://spritedatabase.net/file/12761",
+    "sheet": "https://spritedatabase.net/files/ds/2000/Sprite/Akainu.png",
+    "character": "Akainu",
+    "game": 2000,
+    "note": "Matched from roster card Akainu. Sprite Database allows private or non-commercial use.",
+    "universe": "One Piece"
+  },
+  "Anbu Kakashi Hatake": {
+    "source": "https://spritedatabase.net/file/4481",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kakashi.png",
+    "character": "Kakashi",
+    "game": 59,
+    "note": "Matched from roster card Anbu Kakashi Hatake. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Aokiji": {
+    "source": "https://spritedatabase.net/file/12457",
+    "sheet": "https://spritedatabase.net/files/ds/2000/Sprite/Aokiji.png",
+    "character": "Aokiji",
+    "game": 2000,
+    "note": "Matched from roster card Aokiji. Sprite Database allows private or non-commercial use.",
+    "universe": "One Piece"
+  },
+  "Armageddemon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/armageddemon",
+    "character": "armageddemon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Armageddemon",
+    "universe": "Digimon"
+  },
+  "Asuma Sarutobi": {
+    "source": "https://spritedatabase.net/file/1310",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Asuma.png",
+    "character": "Asuma",
+    "game": 55,
+    "note": "Matched from roster card Asuma Sarutobi. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Axe Hand Morgan": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Morgan",
+    "variant": "Marine",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Axe Hand Morgan",
+    "universe": "One Piece"
+  },
+  "Bartholomew Kuma": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Bartholomew Kuma",
+    "variant": "Shichibukai",
+    "artist": "Peke",
+    "note": "Matched from roster card Bartholomew Kuma",
+    "universe": "One Piece"
+  },
+  "Bartolomeo": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Bartolomeo",
+    "variant": "Dressrosa",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Bartolomeo",
+    "universe": "One Piece"
+  },
+  "Basil Hawkins": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Basil Hawkins",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Basil Hawkins",
+    "universe": "One Piece"
+  },
+  "Bellamy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Bellamy",
+    "variant": "Jaya",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Bellamy",
+    "universe": "One Piece"
+  },
+  "Big Mom": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Charlotte Lin Lin",
+    "variant": "Whole Cake",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Big Mom",
+    "universe": "One Piece"
+  },
+  "Biyomon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/biyomon",
+    "character": "biyomon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Biyomon",
+    "universe": "Digimon"
+  },
+  "Black Beard": {
+    "source": "https://spritedatabase.net/file/12635",
+    "sheet": "https://spritedatabase.net/files/ds/2000/Sprite/Blackbeard.png",
+    "character": "Blackbeard",
+    "game": 2000,
+    "note": "Matched from roster card Black Beard. Sprite Database allows private or non-commercial use.",
+    "universe": "One Piece"
+  },
+  "Black Maria": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Black Maria",
+    "variant": "Beasts",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Black Maria",
+    "universe": "One Piece"
+  },
+  "Blueno": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Blueno",
+    "variant": "CP0",
+    "artist": "Pes77swfc",
+    "note": "Matched from roster card Blueno",
+    "universe": "One Piece"
+  },
+  "Boa Hancock": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Boa Hancock",
+    "variant": "Impel Down",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Boa Hancock",
+    "universe": "One Piece"
+  },
+  "Boa Marigold": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Boa Marigold",
+    "variant": "Zoan",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Boa Marigold",
+    "universe": "One Piece"
+  },
+  "Boa Sandersonia": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Boa Sandersonia",
+    "variant": "Zoan",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Boa Sandersonia",
+    "universe": "One Piece"
+  },
+  "Bon Clay": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Bentham (Mr. 2 Bon Kure)",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Bon Clay",
+    "universe": "One Piece"
+  },
+  "Bounceman Luffy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Luffy",
+    "variant": "Whole Cake Post",
+    "artist": "muhammadkhaerul63",
+    "note": "Matched from roster card Bounceman Luffy",
+    "universe": "One Piece"
+  },
+  "Brook": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Brook",
+    "variant": "Thriller Bark",
+    "artist": "Peke",
+    "note": "Matched from roster card Brook",
+    "universe": "One Piece"
+  },
+  "Brulee": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Charlotte Brulee",
+    "variant": "Whole Cake",
+    "artist": "kawaibear7",
+    "note": "Matched from roster card Brulee",
+    "universe": "One Piece"
+  },
+  "Buggy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Buggy",
+    "variant": "Orange Town",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Buggy",
+    "universe": "One Piece"
+  },
+  "Byakuya Kuchiki": {
+    "source": "https://spritedatabase.net/file/608",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Byakuya.png",
+    "character": "Byakuya Kuchiki",
+    "game": 3,
+    "note": "Matched from roster card Byakuya Kuchiki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Caesar Clown": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Caesar Clown",
+    "variant": "Punk Hazard",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Caesar Clown",
+    "universe": "One Piece"
+  },
+  "Capone Bege": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Capone Bege",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Capone Bege",
+    "universe": "One Piece"
+  },
+  "Captain Yamato": {
+    "source": "https://spritedatabase.net/file/1401",
+    "sheet": "https://spritedatabase.net/files/ds/63/Sprite/Yamato.png",
+    "character": "Yamato",
+    "game": 63,
+    "note": "Matched from roster card Captain Yamato. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Carrot": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Carrot",
+    "variant": "Zou",
+    "artist": "Hacker93",
+    "note": "Matched from roster card Carrot",
+    "universe": "One Piece"
+  },
+  "Cavendish": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Cavendish",
+    "variant": "Dressrosa",
+    "artist": "MrKuroRyo",
+    "note": "Matched from roster card Cavendish",
+    "universe": "One Piece"
+  },
+  "Chaka": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Chaka",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Chaka",
+    "universe": "One Piece"
+  },
+  "Charlotte Cracker": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Charlotte Cracker",
+    "variant": "Whole Cake",
+    "artist": "Hacker93",
+    "note": "Matched from roster card Charlotte Cracker",
+    "universe": "One Piece"
+  },
+  "Charlotte Katakuri": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Charlotte Katakuri",
+    "variant": "Whole Cake",
+    "artist": "VolknerThanh",
+    "note": "Matched from roster card Charlotte Katakuri",
+    "universe": "One Piece"
+  },
+  "Cherubimon": {
+    "source": "https://wikimon.net/File:Cherubimon_good_rpg.gif",
+    "character": "Cherubimon",
+    "artist": "Bandai Namco (Wikimon-hosted game sprite, non-commercial)",
+    "note": "Digimon World RPG frames of Cherubimon (Virtue), via Wikimon.",
+    "universe": "Digimon"
+  },
+  "Choji Akimichi": {
+    "source": "https://spritedatabase.net/file/2541",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Choji.png",
+    "character": "Choji",
+    "game": 59,
+    "note": "Matched from roster card Choji Akimichi. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Chrysalimon": {
+    "source": "https://wikimon.net/File:Chrysalimon_dst_battle.png",
+    "character": "Chrysalimon",
+    "artist": "Bandai Namco (Wikimon-hosted game sprite, non-commercial)",
+    "note": "Digimon Story battle, attack and hit frames, via Wikimon.",
+    "universe": "Digimon"
+  },
+  "Coby": {
+    "source": "https://spritedatabase.net/file/14568",
+    "sheet": "https://spritedatabase.net/files/ds/2232/Sprite/OPGB2_Coby.png",
+    "character": "Coby",
+    "game": 2232,
+    "note": "Matched from roster card Coby. Sprite Database allows private or non-commercial use.",
+    "universe": "One Piece"
+  },
+  "Corazon": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Donquixote Rosinante",
+    "variant": "Spider",
+    "artist": "Degue-1297",
+    "note": "Matched from roster card Corazon",
+    "universe": "One Piece"
+  },
+  "Crocodile": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Crocodile",
+    "variant": "Arabasta",
+    "artist": "Peke",
+    "note": "Matched from roster card Crocodile",
+    "universe": "One Piece"
+  },
+  "DMS Kakashi Hatake": {
+    "source": "https://spritedatabase.net/file/4481",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kakashi.png",
+    "character": "Kakashi",
+    "game": 59,
+    "note": "Matched from roster card DMS Kakashi Hatake. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Daifuku": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Charlotte Daifuku",
+    "variant": "Whole Cake",
+    "artist": "kawaibear7",
+    "note": "Matched from roster card Daifuku",
+    "universe": "One Piece"
+  },
+  "Daz Bones": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Daz Bonez (Mr. 1)",
+    "variant": "Impel Down",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Daz Bones",
+    "universe": "One Piece"
+  },
+  "Deidera": {
+    "source": "https://spritedatabase.net/file/1416",
+    "sheet": "https://spritedatabase.net/files/ds/62/Sprite/Deidara.png",
+    "character": "Deidara",
+    "game": 62,
+    "note": "Matched from roster card Deidera. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Diaboromon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/diablomon",
+    "character": "diablomon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Diaboromon",
+    "universe": "Digimon"
+  },
+  "Don Chinjao": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Don Chinjao",
+    "variant": "Dressrosa",
+    "artist": "dDeAdLy",
+    "note": "Matched from roster card Don Chinjao",
+    "universe": "One Piece"
+  },
+  "Don Krieg": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Don Krieg",
+    "variant": "Baratie",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Don Krieg",
+    "universe": "One Piece"
+  },
+  "Donquixote Doflamingo": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Donquixote Doflamingo",
+    "variant": "Jaya",
+    "artist": "Peke",
+    "note": "Matched from roster card Donquixote Doflamingo",
+    "universe": "One Piece"
+  },
+  "Dracule Mihawk": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Dracule Mihawk",
+    "variant": "Shichibukai",
+    "artist": "Peke",
+    "note": "Matched from roster card Dracule Mihawk",
+    "universe": "One Piece"
+  },
+  "EMS Sasuke": {
+    "source": "https://spritedatabase.net/file/2538",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Sasuke.png",
+    "character": "Sasuke",
+    "game": 59,
+    "note": "Matched from roster card EMS Sasuke. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Edward Newgate": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Edward Newgate",
+    "variant": "Yonkou",
+    "artist": "Peke",
+    "note": "Matched from roster card Edward Newgate",
+    "universe": "One Piece"
+  },
+  "Emporio Ivankov": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Emporio Ivankov",
+    "variant": "Gender",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Emporio Ivankov",
+    "universe": "One Piece"
+  },
+  "Enel": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Enel",
+    "variant": "Amaru",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Enel",
+    "universe": "One Piece"
+  },
+  "Eustass Kid": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Eustass Kid",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Eustass Kid",
+    "universe": "One Piece"
+  },
+  "First Kenpachi Retsu Unohana": {
+    "source": "https://spritedatabase.net/file/13836",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/BDS4_RetsuUnohana.png",
+    "character": "Retsu Unohana",
+    "game": 1717,
+    "note": "Matched from roster card First Kenpachi Retsu Unohana. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Franky": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Franky",
+    "variant": "Water 7",
+    "artist": "Peke",
+    "note": "Matched from roster card Franky",
+    "universe": "One Piece"
+  },
+  "Fullbringer Ichigo": {
+    "source": "https://spritedatabase.net/file/604",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ichigo-BleachDS2.png",
+    "character": "Ichigo Kurosaki",
+    "game": 3,
+    "note": "Matched from roster card Fullbringer Ichigo. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Gaara": {
+    "source": "https://spritedatabase.net/file/4487",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Gaara.png",
+    "character": "Gaara",
+    "game": 59,
+    "note": "Matched from roster card Gaara. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Gabumon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/gabumon",
+    "character": "gabumon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Gabumon",
+    "universe": "Digimon"
+  },
+  "Gan Fall": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Gan Fall",
+    "variant": "Skypiea",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Gan Fall",
+    "universe": "One Piece"
+  },
+  "Ganju Shiba": {
+    "source": "https://spritedatabase.net/file/12847",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_GanjuShiba.png",
+    "character": "Ganju Shiba",
+    "game": 3,
+    "note": "Matched from roster card Ganju Shiba. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Garudamon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/garudamon",
+    "character": "garudamon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Garudamon",
+    "universe": "Digimon"
+  },
+  "Gatomon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/gatomon",
+    "character": "gatomon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Gatomon",
+    "universe": "Digimon"
+  },
+  "Gear 5 Luffy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Luffy",
+    "variant": "Awaken",
+    "artist": "Jayzen-San",
+    "note": "Matched from roster card Gear 5 Luffy",
+    "universe": "One Piece"
+  },
+  "Gecko Moria": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Gecko Moria",
+    "variant": "Thriller Bark",
+    "artist": "Peke",
+    "note": "Matched from roster card Gecko Moria",
+    "universe": "One Piece"
+  },
+  "Genma Shiranui": {
+    "source": "https://spritedatabase.net/file/1313",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Genma.png",
+    "character": "Genma",
+    "game": 55,
+    "note": "Matched from roster card Genma Shiranui. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Gin Ichimaru": {
+    "source": "https://spritedatabase.net/file/11825",
+    "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Gin.PNG",
+    "character": "Gin Ichimaru",
+    "game": 1637,
+    "note": "Matched from roster card Gin Ichimaru. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Gol D. Roger": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Gol D. Roger",
+    "variant": "Pirate King",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Gol D. Roger",
+    "universe": "One Piece"
+  },
+  "Gomamon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/gomamon",
+    "character": "gomamon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Gomamon",
+    "universe": "Digimon"
+  },
+  "Grand Fisher": {
+    "source": "https://spritedatabase.net/file/612",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Granfisher.png",
+    "character": "Grandfisher",
+    "game": 3,
+    "note": "Matched from roster card Grand Fisher. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Grimmjow Jaegerjaquez": {
+    "source": "https://spritedatabase.net/file/10334",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Grimmjow.png",
+    "character": "Grimmjow Jaegerjaquez",
+    "game": 1717,
+    "note": "Matched from roster card Grimmjow Jaegerjaquez. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Haku": {
+    "source": "https://spritedatabase.net/file/12489",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Haku.png",
+    "character": "Haku",
+    "game": 59,
+    "note": "Matched from roster card Haku. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Hanataro Yamada": {
+    "source": "https://spritedatabase.net/file/10387",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/B4_HanataroYamada.png",
+    "character": "Hanataro Yamada",
+    "game": 1717,
+    "note": "Matched from roster card Hanataro Yamada. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Helmeppo": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Helmeppo",
+    "variant": "Officer",
+    "artist": "Peke",
+    "note": "Matched from roster card Helmeppo",
+    "universe": "One Piece"
+  },
+  "Hinata Hyuga": {
+    "source": "https://spritedatabase.net/file/4477",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Hinata.png",
+    "character": "Hinata",
+    "game": 59,
+    "note": "Matched from roster card Hinata Hyuga. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Hiyori Sarugaki": {
+    "source": "https://spritedatabase.net/file/10290",
+    "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Hiyori.png",
+    "character": "Hiyori Sarugaki",
+    "game": 1637,
+    "note": "Matched from roster card Hiyori Sarugaki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Hody Jones": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Hody Jones",
+    "variant": "Gyojin",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Hody Jones",
+    "universe": "One Piece"
+  },
+  "Hogyoku Aizen": {
+    "source": "https://spritedatabase.net/file/10267",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Aizen.png",
+    "character": "S\u014dsuke Aizen",
+    "game": 3,
+    "note": "Matched from roster card Hogyoku Aizen. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Holdem": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Holdem",
+    "variant": "Beasts",
+    "artist": "kawaibear7",
+    "note": "Matched from roster card Holdem",
+    "universe": "One Piece"
+  },
+  "Hollow Ichigo": {
+    "source": "https://spritedatabase.net/file/605",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-IchigoInnerHollow.png",
+    "character": "Ichigo Kurosaki (Inner Hollow)",
+    "game": 3,
+    "note": "Matched from roster card Hollow Ichigo. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Hybrid Sajin Komamura": {
+    "source": "https://spritedatabase.net/file/14449",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Komamura.png",
+    "character": "Sajin Komamura",
+    "game": 3,
+    "note": "Matched from roster card Hybrid Sajin Komamura. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Ichigo Kurosaki": {
+    "source": "https://spritedatabase.net/file/604",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ichigo-BleachDS2.png",
+    "character": "Ichigo Kurosaki",
+    "game": 3,
+    "note": "Matched from roster card Ichigo Kurosaki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Igaram": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Igaram",
+    "variant": "Whiskey Peak",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Igaram",
+    "universe": "One Piece"
+  },
+  "Ikkaku Madarame": {
+    "source": "https://spritedatabase.net/file/606",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Ikkaku.png",
+    "character": "Ikkaku Madarame",
+    "game": 3,
+    "note": "Matched from roster card Ikkaku Madarame. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Imprisioned Aizen": {
+    "source": "https://spritedatabase.net/file/10267",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Aizen.png",
+    "character": "S\u014dsuke Aizen",
+    "game": 3,
+    "note": "Matched from roster card Imprisioned Aizen. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Infermon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/infermon",
+    "character": "infermon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Infermon",
+    "universe": "Digimon"
+  },
+  "Iruka Sensei": {
+    "source": "https://spritedatabase.net/file/4483",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Iruka.png",
+    "character": "Iruka",
+    "game": 59,
+    "note": "Matched from roster card Iruka Sensei. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Isane Kotetsu": {
+    "source": "https://spritedatabase.net/file/10335",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Kotetsu.png",
+    "character": "Kotetsu Isane",
+    "game": 1717,
+    "note": "Matched from roster card Isane Kotetsu. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Issho Fujitora": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Issho",
+    "variant": "Dressrosa",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Issho Fujitora",
+    "universe": "One Piece"
+  },
+  "Itachi Uchiha": {
+    "source": "https://spritedatabase.net/file/4480",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Itachi.png",
+    "character": "Itachi",
+    "game": 59,
+    "note": "Matched from roster card Itachi Uchiha. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Izuru Kira": {
+    "source": "https://spritedatabase.net/file/12846",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_IzuruKira.png",
+    "character": "Izuru Kira",
+    "game": 3,
+    "note": "Matched from roster card Izuru Kira. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Jabra": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Jabra",
+    "variant": "Zoan",
+    "artist": "hermoduro123",
+    "note": "Matched from roster card Jabra",
+    "universe": "One Piece"
+  },
+  "Jack": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Jack",
+    "variant": "Beasts",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Jack",
+    "universe": "One Piece"
+  },
+  "Jewelry Bonney": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Jewelry Bonney",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Jewelry Bonney",
+    "universe": "One Piece"
+  },
+  "Jinbe": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Jinbe",
+    "variant": "Marineford",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Jinbe",
+    "universe": "One Piece"
+  },
+  "Jiraiya": {
+    "source": "https://spritedatabase.net/file/7126",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Jiraiya.png",
+    "character": "Jiraiya",
+    "game": 59,
+    "note": "Matched from roster card Jiraiya. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Jirobo": {
+    "source": "https://spritedatabase.net/file/1302",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Jirobo.png",
+    "character": "Jirobo",
+    "game": 55,
+    "note": "Matched from roster card Jirobo. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Jugo": {
+    "source": "https://spritedatabase.net/file/11444",
+    "sheet": "https://spritedatabase.net/files/ds/1889/Sprite/Jugo.PNG",
+    "character": "J\u016bgo",
+    "game": 1889,
+    "note": "Matched from roster card Jugo. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "KCM Naruto": {
+    "source": "https://spritedatabase.net/file/2537",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Naruto.png",
+    "character": "Naruto",
+    "game": 59,
+    "note": "Matched from roster card KCM Naruto. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "KCM2 Naruto": {
+    "source": "https://spritedatabase.net/file/2537",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Naruto.png",
+    "character": "Naruto",
+    "game": 59,
+    "note": "Matched from roster card KCM2 Naruto. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kabuto": {
+    "source": "https://spritedatabase.net/file/1301",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Kabuto.png",
+    "character": "Kabuto",
+    "game": 55,
+    "note": "Matched from roster card Kabuto. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kaido": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kaido",
+    "variant": "Yonkou",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Kaido",
+    "universe": "One Piece"
+  },
+  "Kakashi Hatake": {
+    "source": "https://spritedatabase.net/file/4481",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kakashi.png",
+    "character": "Kakashi",
+    "game": 59,
+    "note": "Matched from roster card Kakashi Hatake. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kaku": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kaku",
+    "variant": "Zoan",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Kaku",
+    "universe": "One Piece"
+  },
+  "Kalifa": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kalifa",
+    "variant": "Water 7",
+    "artist": "Gintonic.00",
+    "note": "Matched from roster card Kalifa",
+    "universe": "One Piece"
+  },
+  "Kankuro": {
+    "source": "https://spritedatabase.net/file/4489",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kankuro.png",
+    "character": "Kankuro",
+    "game": 59,
+    "note": "Matched from roster card Kankuro. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kenpachi Zaraki": {
+    "source": "https://spritedatabase.net/file/609",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Kenpachi.png",
+    "character": "Kenpachi Zaraki",
+    "game": 3,
+    "note": "Matched from roster card Kenpachi Zaraki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Keramon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/keramon",
+    "character": "keramon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Keramon",
+    "universe": "Digimon"
+  },
+  "Kiba Inuzuka": {
+    "source": "https://spritedatabase.net/file/4478",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kiba.png",
+    "character": "Kiba",
+    "game": 59,
+    "note": "Matched from roster card Kiba Inuzuka. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kidomaru": {
+    "source": "https://spritedatabase.net/file/1317",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Kidoumaru.png",
+    "character": "Kidoumaru",
+    "game": 55,
+    "note": "Matched from roster card Kidomaru. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Killer": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Killer",
+    "variant": "Timeskip",
+    "artist": "JUSTSMILElikeMEE",
+    "note": "Matched from roster card Killer",
+    "universe": "One Piece"
+  },
+  "Kimimaro": {
+    "source": "https://spritedatabase.net/file/1304",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Kimimaro.png",
+    "character": "Kimimaro",
+    "game": 55,
+    "note": "Matched from roster card Kimimaro. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kin'emon": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kinemon",
+    "variant": "Wano",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Kin'emon",
+    "universe": "One Piece"
+  },
+  "King": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "King",
+    "variant": "Beasts",
+    "artist": "Hecbator",
+    "note": "Matched from roster card King",
+    "universe": "One Piece"
+  },
+  "Kisame": {
+    "source": "https://spritedatabase.net/file/4479",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kisame.png",
+    "character": "Kisame",
+    "game": 59,
+    "note": "Matched from roster card Kisame. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kisuke Urahara": {
+    "source": "https://spritedatabase.net/file/607",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Urahara.png",
+    "character": "Kisuke Urahara",
+    "game": 3,
+    "note": "Matched from roster card Kisuke Urahara. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Kizaru": {
+    "source": "https://spritedatabase.net/file/9445",
+    "sheet": "https://spritedatabase.net/files/ds/2000/Sprite/Kizaru.png",
+    "character": "Kizaru",
+    "game": 2000,
+    "note": "Matched from roster card Kizaru. Sprite Database allows private or non-commercial use.",
+    "universe": "One Piece"
+  },
+  "Konan": {
+    "source": "https://spritedatabase.net/file/11532",
+    "sheet": "https://spritedatabase.net/files/ds/1889/Sprite/Konan.PNG",
+    "character": "Konan",
+    "game": 1889,
+    "note": "Matched from roster card Konan. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Konohamaru": {
+    "source": "https://spritedatabase.net/file/3964",
+    "sheet": "https://spritedatabase.net/files/gba/1082/Sprite/KonohamaruRPG.gif",
+    "character": "Konohamaru",
+    "game": 1082,
+    "note": "Matched from roster card Konohamaru. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kozuki Oden": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kouzuki Oden",
+    "variant": "Wano",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Kozuki Oden",
+    "universe": "One Piece"
+  },
+  "Kumadori": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kumadori",
+    "variant": "CP9",
+    "artist": "Unknown",
+    "note": "Matched from roster card Kumadori",
+    "universe": "One Piece"
+  },
+  "Kuramon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/kuramon",
+    "character": "kuramon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Kuramon",
+    "universe": "Digimon"
+  },
+  "Kurenai Yuhi": {
+    "source": "https://spritedatabase.net/file/1311",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Kurenai.png",
+    "character": "Kurenai",
+    "game": 55,
+    "note": "Matched from roster card Kurenai Yuhi. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Kuro": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kuro",
+    "variant": "Pirate",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Kuro",
+    "universe": "One Piece"
+  },
+  "Kurozumi Orochi": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kurozumi Orochi",
+    "variant": "Wano",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Kurozumi Orochi",
+    "universe": "One Piece"
+  },
+  "Kyros": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Kyros",
+    "variant": "Toy",
+    "artist": "Mark975",
+    "note": "Matched from roster card Kyros",
+    "universe": "One Piece"
+  },
+  "Lillymon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/lillymon",
+    "character": "lillymon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Lillymon",
+    "universe": "Digimon"
+  },
+  "Little Oars Jr.": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Little Oars Jr",
+    "variant": "Marineford",
+    "artist": "gianco996",
+    "note": "Matched from roster card Little Oars Jr.",
+    "universe": "One Piece"
+  },
+  "Luffy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Luffy",
+    "variant": "Romance Dawn",
+    "artist": "Peke",
+    "note": "Matched from roster card Luffy",
+    "universe": "One Piece"
+  },
+  "Magellan": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Magellan",
+    "variant": "Impel Down",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Magellan",
+    "universe": "One Piece"
+  },
+  "Magnaangemon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/magnaangemon",
+    "character": "magnaangemon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Magnaangemon",
+    "universe": "Digimon"
+  },
+  "Magnadramon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/magnadramon",
+    "character": "magnadramon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Magnadramon",
+    "universe": "Digimon"
+  },
+  "Marco": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Marco",
+    "variant": "Marineford",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Marco",
+    "universe": "One Piece"
+  },
+  "Mayuri Kurotsuchi": {
+    "source": "https://spritedatabase.net/file/12845",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_MayuriKurotsuchi.png",
+    "character": "Mayuri Kurotsuchi",
+    "game": 3,
+    "note": "Matched from roster card Mayuri Kurotsuchi. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Megakabuterimon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/megakabuterimon",
+    "character": "megakabuterimon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Megakabuterimon",
+    "universe": "Digimon"
+  },
+  "Metal Greymon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/metalgreymon",
+    "character": "metalgreymon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Metal Greymon",
+    "universe": "Digimon"
+  },
+  "Might Guy": {
+    "source": "https://spritedatabase.net/file/1439",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Guy.png",
+    "character": "Might Guy",
+    "game": 59,
+    "note": "Matched from roster card Might Guy. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Miss Merry Christmas": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Drophy (Miss Merry Christmas)",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Miss Merry Christmas",
+    "universe": "One Piece"
+  },
+  "Miss Valentine": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Mikita (Miss Valentine)",
+    "variant": "Little Garden",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Miss Valentine",
+    "universe": "One Piece"
+  },
+  "Momo Hinamori": {
+    "source": "https://spritedatabase.net/file/12844",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_MomoHinamori.png",
+    "character": "Momo Hinamori",
+    "game": 3,
+    "note": "Matched from roster card Momo Hinamori. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Monet": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monet",
+    "variant": "Punk Hazard",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Monet",
+    "universe": "One Piece"
+  },
+  "Monkey D. Garp": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Garp",
+    "variant": "Hat",
+    "artist": "Peke",
+    "note": "Matched from roster card Monkey D. Garp",
+    "universe": "One Piece"
+  },
+  "Monkey D. Luffy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Luffy",
+    "variant": "Romance Dawn",
+    "artist": "Peke",
+    "note": "Matched from roster card Monkey D. Luffy",
+    "universe": "One Piece"
+  },
+  "Mr. 3": {
+    "source": "https://spritedatabase.net/file/12103",
+    "sheet": "https://spritedatabase.net/files/ds/2000/Sprite/Mr3.png",
+    "character": "Mr. 3",
+    "game": 2000,
+    "note": "Matched from roster card Mr. 3. Sprite Database allows private or non-commercial use.",
+    "universe": "One Piece"
+  },
+  "Mr. 4": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Babe (Mr. 4)",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Mr. 4",
+    "universe": "One Piece"
+  },
+  "Nami": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Nami",
+    "variant": "Long Ring",
+    "artist": "Peke",
+    "note": "Matched from roster card Nami",
+    "universe": "One Piece"
+  },
+  "Naruto Uzumaki": {
+    "source": "https://spritedatabase.net/file/2537",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Naruto.png",
+    "character": "Naruto",
+    "game": 59,
+    "note": "Matched from roster card Naruto Uzumaki. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Neji Hyuga": {
+    "source": "https://spritedatabase.net/file/4486",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Neji.png",
+    "character": "Neji",
+    "game": 59,
+    "note": "Matched from roster card Neji Hyuga. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Neliel Tu Odelschwanck": {
+    "source": "https://spritedatabase.net/file/10271",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Neliel.png",
+    "character": "Nelliel Tu Odelschwanck",
+    "game": 1717,
+    "note": "Matched from roster card Neliel Tu Odelschwanck. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Nico Robin": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Nico Robin",
+    "variant": "Long Ring",
+    "artist": "Peke",
+    "note": "Matched from roster card Nico Robin",
+    "universe": "One Piece"
+  },
+  "Omnimon": {
+    "source": "https://spritedatabase.net/file/2717",
+    "sheet": "https://spritedatabase.net/files/gba/957/Sprite/Omnimon.gif",
+    "character": "Omnimon",
+    "game": 957,
+    "note": "Matched from roster card Omnimon. Sprite Database allows private or non-commercial use.",
+    "universe": "Digimon"
+  },
+  "Omnimon Merciful Mode": {
+    "source": "https://spritedatabase.net/file/2717",
+    "sheet": "https://spritedatabase.net/files/gba/957/Sprite/Omnimon.gif",
+    "character": "Omnimon",
+    "game": 957,
+    "note": "Matched from roster card Omnimon Merciful Mode. Sprite Database allows private or non-commercial use.",
+    "universe": "Digimon"
+  },
+  "Ordinemon": {
+    "source": "https://wikimon.net/File:Ordinemon_vpet_dv.gif",
+    "character": "Ordinemon",
+    "artist": "Bandai Namco (Wikimon-hosted game sprite, non-commercial)",
+    "note": "Digivice sprite of Ordinemon, via Wikimon.",
+    "universe": "Digimon"
+  },
+  "Orihime Inoue": {
+    "source": "https://spritedatabase.net/file/10333",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/OrihimeInoue.png",
+    "character": "Orihime Inoue",
+    "game": 1717,
+    "note": "Matched from roster card Orihime Inoue. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Orochimaru": {
+    "source": "https://spritedatabase.net/file/4490",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Orochimaru.png",
+    "character": "Orochimaru",
+    "game": 59,
+    "note": "Matched from roster card Orochimaru. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Oven": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Charlotte Oven",
+    "variant": "Whole Cake",
+    "artist": "kawaibear7",
+    "note": "Matched from roster card Oven",
+    "universe": "One Piece"
+  },
+  "Pacifista": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Pacifista",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Pacifista",
+    "universe": "One Piece"
+  },
+  "Page One": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Page One",
+    "variant": "Beasts",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Page One",
+    "universe": "One Piece"
+  },
+  "Pain": {
+    "source": "https://spritedatabase.net/file/11303",
+    "sheet": "https://spritedatabase.net/files/ds/1889/Sprite/Pain.png",
+    "character": "Pain",
+    "game": 1889,
+    "note": "Matched from roster card Pain. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Palmon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/palmon",
+    "character": "palmon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Palmon",
+    "universe": "Digimon"
+  },
+  "Patamon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/patamon",
+    "character": "patamon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Patamon",
+    "universe": "Digimon"
+  },
+  "Paulie": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Pauly",
+    "variant": "Water 7",
+    "artist": "Gintonic.00",
+    "note": "Matched from roster card Paulie",
+    "universe": "One Piece"
+  },
+  "Pell": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Pell",
+    "variant": "Arabasta",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Pell",
+    "universe": "One Piece"
+  },
+  "Portgas D. Ace": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Portgas D. Ace",
+    "variant": "Marineford",
+    "artist": "Pes77swfc",
+    "note": "Matched from roster card Portgas D. Ace",
+    "universe": "One Piece"
+  },
+  "Queen": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Queen",
+    "variant": "Beasts",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Queen",
+    "universe": "One Piece"
+  },
+  "Rangiku Matsumoto": {
+    "source": "https://spritedatabase.net/file/14451",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Rangiku.png",
+    "character": "Rangiku Matsumoto",
+    "game": 3,
+    "note": "Matched from roster card Rangiku Matsumoto. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Rebecca": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Rebecca",
+    "variant": "Colosseum",
+    "artist": "Degue-1297",
+    "note": "Matched from roster card Rebecca",
+    "universe": "One Piece"
+  },
+  "Renji Abarai": {
+    "source": "https://spritedatabase.net/file/14450",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Renji.png",
+    "character": "Renji Abarai",
+    "game": 3,
+    "note": "Matched from roster card Renji Abarai. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Retsu Unohana": {
+    "source": "https://spritedatabase.net/file/13836",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/BDS4_RetsuUnohana.png",
+    "character": "Retsu Unohana",
+    "game": 1717,
+    "note": "Matched from roster card Retsu Unohana. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Rob Lucci": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Rob Lucci",
+    "variant": "CP9",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Rob Lucci",
+    "universe": "One Piece"
+  },
+  "Rock Lee": {
+    "source": "https://spritedatabase.net/file/1438",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/RockLee.png",
+    "character": "Rock Lee",
+    "game": 59,
+    "note": "Matched from roster card Rock Lee. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Roronoa Zoro": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Roronoa Zoro",
+    "variant": "Romance Dawn",
+    "artist": "Peke",
+    "note": "Matched from roster card Roronoa Zoro",
+    "universe": "One Piece"
+  },
+  "Royal Byakuya Kuchiki": {
+    "source": "https://spritedatabase.net/file/608",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Byakuya.png",
+    "character": "Byakuya Kuchiki",
+    "game": 3,
+    "note": "Matched from roster card Royal Byakuya Kuchiki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Royal Ichigo Kurosaki": {
+    "source": "https://spritedatabase.net/file/604",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ichigo-BleachDS2.png",
+    "character": "Ichigo Kurosaki",
+    "game": 3,
+    "note": "Matched from roster card Royal Ichigo Kurosaki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Royal Renji Abarai": {
+    "source": "https://spritedatabase.net/file/14450",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Renji.png",
+    "character": "Renji Abarai",
+    "game": 3,
+    "note": "Matched from roster card Royal Renji Abarai. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Royal Rukia Kuchiki": {
+    "source": "https://spritedatabase.net/file/616",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Rukia.png",
+    "character": "Rukia Kuchiki",
+    "game": 3,
+    "note": "Matched from roster card Royal Rukia Kuchiki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Rukia Kuchiki": {
+    "source": "https://spritedatabase.net/file/616",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Rukia.png",
+    "character": "Rukia Kuchiki",
+    "game": 3,
+    "note": "Matched from roster card Rukia Kuchiki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Ryokugyu": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Aramaki",
+    "variant": "Admiral",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Ryokugyu",
+    "universe": "One Piece"
+  },
+  "Sabo": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Sabo",
+    "variant": "Kid",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Sabo",
+    "universe": "One Piece"
+  },
+  "Sage Kabuto": {
+    "source": "https://spritedatabase.net/file/1301",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Kabuto.png",
+    "character": "Kabuto",
+    "game": 55,
+    "note": "Matched from roster card Sage Kabuto. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Sage Naruto": {
+    "source": "https://spritedatabase.net/file/2537",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Naruto.png",
+    "character": "Naruto",
+    "game": 59,
+    "note": "Matched from roster card Sage Naruto. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Sai": {
+    "source": "https://spritedatabase.net/file/11416",
+    "sheet": "https://spritedatabase.net/files/ds/1889/Sprite/Sai.PNG",
+    "character": "Sai",
+    "game": 1889,
+    "note": "Matched from roster card Sai. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Sajin Komamura": {
+    "source": "https://spritedatabase.net/file/14449",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Komamura.png",
+    "character": "Sajin Komamura",
+    "game": 3,
+    "note": "Matched from roster card Sajin Komamura. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Sakon": {
+    "source": "https://spritedatabase.net/file/1306",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Sakon.png",
+    "character": "Sakon",
+    "game": 55,
+    "note": "Matched from roster card Sakon. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Sakura Haruno": {
+    "source": "https://spritedatabase.net/file/2539",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Sakura.png",
+    "character": "Sakura",
+    "game": 59,
+    "note": "Matched from roster card Sakura Haruno. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Sasori": {
+    "source": "https://spritedatabase.net/file/1419",
+    "sheet": "https://spritedatabase.net/files/ds/62/Sprite/Sasori.png",
+    "character": "Sasori",
+    "game": 62,
+    "note": "Matched from roster card Sasori. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Sasuke Uchiha": {
+    "source": "https://spritedatabase.net/file/2538",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Sasuke.png",
+    "character": "Sasuke",
+    "game": 59,
+    "note": "Matched from roster card Sasuke Uchiha. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Scratchmen Apoo": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Scratchmen Apoo",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Scratchmen Apoo",
+    "universe": "One Piece"
+  },
+  "Sengoku": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Sengoku",
+    "variant": "Fleet Admiral",
+    "artist": "Peke",
+    "note": "Matched from roster card Sengoku",
+    "universe": "One Piece"
+  },
+  "Sentomaru": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Sentomaru",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Sentomaru",
+    "universe": "One Piece"
+  },
+  "Shanks": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Shanks",
+    "variant": "Yonkou",
+    "artist": "Peke",
+    "note": "Matched from roster card Shanks",
+    "universe": "One Piece"
+  },
+  "Shikamaru Nara": {
+    "source": "https://spritedatabase.net/file/12491",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Shikamaru.png",
+    "character": "Shikamaru",
+    "game": 59,
+    "note": "Matched from roster card Shikamaru Nara. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Shinji Hirako": {
+    "source": "https://spritedatabase.net/file/11849",
+    "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Shinji.PNG",
+    "character": "Shinji Hirako",
+    "game": 1637,
+    "note": "Matched from roster card Shinji Hirako. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Shino Aburame": {
+    "source": "https://spritedatabase.net/file/1440",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Shino.png",
+    "character": "Shino",
+    "game": 59,
+    "note": "Matched from roster card Shino Aburame. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Shuhei Hisagi": {
+    "source": "https://spritedatabase.net/file/19365",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS-Shuhei_Hisagi.png",
+    "character": "Sh\u016bhei Hisagi",
+    "game": 3,
+    "note": "Matched from roster card Shuhei Hisagi. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Shunsui Kyoraku": {
+    "source": "https://spritedatabase.net/file/12672",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_ShunsuiKyoraku.png",
+    "character": "Shunsui Ky\u014draku",
+    "game": 3,
+    "note": "Matched from roster card Shunsui Kyoraku. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Silvers Rayleigh": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Silvers Rayleigh",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Silvers Rayleigh",
+    "universe": "One Piece"
+  },
+  "Six paths Rinnegan Sasuke": {
+    "source": "https://spritedatabase.net/file/2538",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Sasuke.png",
+    "character": "Sasuke",
+    "game": 59,
+    "note": "Matched from roster card Six paths Rinnegan Sasuke. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Six paths Sage Naruto": {
+    "source": "https://spritedatabase.net/file/2537",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Naruto.png",
+    "character": "Naruto",
+    "game": 59,
+    "note": "Matched from roster card Six paths Sage Naruto. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Smoker": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Smoker",
+    "variant": "Marine",
+    "artist": "Peke",
+    "note": "Matched from roster card Smoker",
+    "universe": "One Piece"
+  },
+  "Snakeman Luffy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Luffy",
+    "variant": "Wano",
+    "artist": "muhammadkhaerul63",
+    "note": "Matched from roster card Snakeman Luffy",
+    "universe": "One Piece"
+  },
+  "Soifon": {
+    "source": "https://spritedatabase.net/file/12397",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Soifon.png",
+    "character": "Soifon",
+    "game": 3,
+    "note": "Matched from roster card Soifon. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Sosuke Aizen": {
+    "source": "https://spritedatabase.net/file/10267",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Aizen.png",
+    "character": "S\u014dsuke Aizen",
+    "game": 3,
+    "note": "Matched from roster card Sosuke Aizen. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Spandam": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Spandam",
+    "variant": "CP9",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Spandam",
+    "universe": "One Piece"
+  },
+  "Successor Uryu Ishida": {
+    "source": "https://spritedatabase.net/file/9691",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ishida.png",
+    "character": "Ury\u016b Ishida",
+    "game": 3,
+    "note": "Matched from roster card Successor Uryu Ishida. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Suigetsu Hozuki": {
+    "source": "https://spritedatabase.net/file/11424",
+    "sheet": "https://spritedatabase.net/files/ds/1889/Sprite/Suigetsu.PNG",
+    "character": "Suigetsu",
+    "game": 1889,
+    "note": "Matched from roster card Suigetsu Hozuki. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Tankman Luffy": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Monkey D. Luffy",
+    "variant": "Whole Cake Post",
+    "artist": "muhammadkhaerul63",
+    "note": "Matched from roster card Tankman Luffy",
+    "universe": "One Piece"
+  },
+  "Tayuya": {
+    "source": "https://spritedatabase.net/file/1308",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Tayuya.png",
+    "character": "Tayuya",
+    "game": 55,
+    "note": "Matched from roster card Tayuya. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Temari": {
+    "source": "https://spritedatabase.net/file/4488",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Temari.png",
+    "character": "Temari",
+    "game": 59,
+    "note": "Matched from roster card Temari. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "TenTen": {
+    "source": "https://spritedatabase.net/file/4485",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/TenTen.png",
+    "character": "Tenten",
+    "game": 59,
+    "note": "Matched from roster card TenTen. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Tentomon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/tentomon",
+    "character": "tentomon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Tentomon",
+    "universe": "Digimon"
+  },
+  "Tony Tony Chopper": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Tony Tony Chopper",
+    "variant": "Drum",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Tony Tony Chopper",
+    "universe": "One Piece"
+  },
+  "Toshiro Hitsugaya": {
+    "source": "https://spritedatabase.net/file/610",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Hitsugaya.png",
+    "character": "T\u014dshir\u014d Hitsugaya",
+    "game": 3,
+    "note": "Matched from roster card Toshiro Hitsugaya. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Trafalgar D. Law": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Trafalgar D. Water Law",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Trafalgar D. Law",
+    "universe": "One Piece"
+  },
+  "Tsumemon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/tsumemon",
+    "character": "tsumemon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Tsumemon",
+    "universe": "Digimon"
+  },
+  "Tsunade": {
+    "source": "https://spritedatabase.net/file/8849",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/NPON2_Tsunade.png",
+    "character": "Tsunade",
+    "game": 59,
+    "note": "Matched from roster card Tsunade. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Ulquiorra Cifer": {
+    "source": "https://spritedatabase.net/file/10339",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Bleach4_Ulqu.png",
+    "character": "Ulquiorra Schiffer",
+    "game": 1717,
+    "note": "Matched from roster card Ulquiorra Cifer. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Ulti": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Ulti",
+    "variant": "Beasts",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Ulti",
+    "universe": "One Piece"
+  },
+  "Unleashed Kenpachi Zaraki": {
+    "source": "https://spritedatabase.net/file/609",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Kenpachi.png",
+    "character": "Kenpachi Zaraki",
+    "game": 3,
+    "note": "Matched from roster card Unleashed Kenpachi Zaraki. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Urouge": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Urouge",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Urouge",
+    "universe": "One Piece"
+  },
+  "Uryu Ishida": {
+    "source": "https://spritedatabase.net/file/9691",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ishida.png",
+    "character": "Ury\u016b Ishida",
+    "game": 3,
+    "note": "Matched from roster card Uryu Ishida. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Usopp": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Usopp",
+    "variant": "Thriller Bark",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Usopp",
+    "universe": "One Piece"
+  },
+  "Vasto Lordes Ichigo": {
+    "source": "https://spritedatabase.net/file/604",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ichigo-BleachDS2.png",
+    "character": "Ichigo Kurosaki",
+    "game": 3,
+    "note": "Matched from roster card Vasto Lordes Ichigo. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Vergo": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vergo",
+    "variant": "Punk Hazard",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Vergo",
+    "universe": "One Piece"
+  },
+  "Vinsmoke Ichiji": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vinsmoke Ichiji",
+    "variant": "Germa 66",
+    "artist": "YoungItachi271",
+    "note": "Matched from roster card Vinsmoke Ichiji",
+    "universe": "One Piece"
+  },
+  "Vinsmoke Judge": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vinsmoke Judge",
+    "variant": "Germa 66",
+    "artist": "kawaibear7",
+    "note": "Matched from roster card Vinsmoke Judge",
+    "universe": "One Piece"
+  },
+  "Vinsmoke Niji": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vinsmoke Niji",
+    "variant": "Germa 66",
+    "artist": "YoungItachi271",
+    "note": "Matched from roster card Vinsmoke Niji",
+    "universe": "One Piece"
+  },
+  "Vinsmoke Reiju": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vinsmoke Reiju",
+    "variant": "Germa 66",
+    "artist": "dimps0",
+    "note": "Matched from roster card Vinsmoke Reiju",
+    "universe": "One Piece"
+  },
+  "Vinsmoke Sanji": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vinsmoke Sanji",
+    "variant": "Mr Prince",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Vinsmoke Sanji",
+    "universe": "One Piece"
+  },
+  "Vinsmoke Yonji": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Vinsmoke Yonji",
+    "variant": "Germa 66",
+    "artist": "Hacker93",
+    "note": "Matched from roster card Vinsmoke Yonji",
+    "universe": "One Piece"
+  },
+  "Wapol": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Wapol",
+    "variant": "Slim",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Wapol",
+    "universe": "One Piece"
+  },
+  "Wendigomon": {
+    "source": "https://wikimon.net/File:Wendimon_dssm_battle.png",
+    "character": "Wendigomon",
+    "artist": "Bandai Namco (Wikimon-hosted game sprite, non-commercial)",
+    "note": "Digimon Story battle, attack and hit frames of Wendimon, via Wikimon.",
+    "universe": "Digimon"
+  },
+  "Weregarurumon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/weregarurumon",
+    "character": "weregarurumon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Weregarurumon",
+    "universe": "Digimon"
+  },
+  "Wyper": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Wyper",
+    "variant": "Skypiea",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Wyper",
+    "universe": "One Piece"
+  },
+  "X Drake": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "X-Drake",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card X Drake",
+    "universe": "One Piece"
+  },
+  "X-Drake": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "X-Drake",
+    "variant": "Sabaody",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card X-Drake",
+    "universe": "One Piece"
+  },
+  "Yachiru Kusajishi": {
+    "source": "https://spritedatabase.net/file/12398",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_YachiruKusajishi.png",
+    "character": "Yachiru Kusajishi",
+    "game": 3,
+    "note": "Matched from roster card Yachiru Kusajishi. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Yamato": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Yamato",
+    "variant": "Wano",
+    "artist": "Hecbator",
+    "note": "Matched from roster card Yamato",
+    "universe": "One Piece"
+  },
+  "Yasopp": {
+    "source": "https://one-piece-sprites-data-base.onrender.com/",
+    "character": "Yasopp",
+    "variant": "Timeskip",
+    "artist": "Ganbarion",
+    "note": "Matched from roster card Yasopp",
+    "universe": "One Piece"
+  },
+  "Yasutora Sado": {
+    "source": "https://spritedatabase.net/file/617",
+    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Chad.png",
+    "character": "Yasutora Sado",
+    "game": 3,
+    "note": "Matched from roster card Yasutora Sado. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Yoruichi Shihoin": {
+    "source": "https://spritedatabase.net/file/10323",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Bleach4_Yoruichi.PNG",
+    "character": "Yoruichi Shih\u014din",
+    "game": 1717,
+    "note": "Matched from roster card Yoruichi Shihoin. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Yumichika Ayasegawa": {
+    "source": "https://spritedatabase.net/file/10292",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/B4_Yumichika.png",
+    "character": "Yumichika Ayasegawa",
+    "game": 1717,
+    "note": "Matched from roster card Yumichika Ayasegawa. Sprite Database allows private or non-commercial use.",
+    "universe": "Bleach"
+  },
+  "Zabuza": {
+    "source": "https://spritedatabase.net/file/12488",
+    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Zabuza.png",
+    "character": "Zabuza",
+    "game": 59,
+    "note": "Matched from roster card Zabuza. Sprite Database allows private or non-commercial use.",
+    "universe": "Naruto"
+  },
+  "Zudomon": {
+    "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/zudomon",
+    "character": "zudomon",
+    "artist": "Bandai Namco (fan rip, non-commercial)",
+    "note": "Matched from roster card Zudomon",
+    "universe": "Digimon"
+  }
+}
