@@ -26,6 +26,20 @@ const dummy = () => { const f = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', elem
   assert.equal(u.shock, 0, 'a Fire move discharges shock to 0');
   assert.ok(B.log.some(l => /shock discharges/.test(l.text)), 'discharge is logged');
 }
+// The non-Electric move that discharges Shock still gets the Shock AP bonus on that hit.
+{
+  const hitWith = shock => {
+    E.seed(11);
+    const u = E.makeUnit({ name: 'Volt', cls: 'FIGHTER', element: 'ELECTRIC', level: 10 }, 'party', { moves: moves('ELECTRIC', 'FIRE') });
+    const t = dummy(); const B = E.newBattle([u], [t]);
+    u.stamina = 100; u.shock = shock; u.critStrikes = 0; t.hp = t.maxHp = 1e7; t.burn = 0;
+    const hp = t.hp; E.act(B, u, 'special', t.uid);
+    assert.equal(u.shock, 0, 'discharged after the hit');
+    return hp - t.hp;
+  };
+  const plain = hitWith(0), charged = hitWith(400);
+  assert.ok(charged > plain * 1.5, `Fire hit with 400 Shock (${charged}) beats the same hit without (${plain})`);
+}
 
 // Death: damage reaped raises Death-move AP (capped), no longer raises ATK.
 {

@@ -1,6 +1,6 @@
 Latest request (2026-12-03, rules + guide batch): Shock discharges on non-Electric moves; Death gains AP from damage reaped; Burn keeps ticking each turn until a tick would be 5 or less; Life gives your HP to an ally; Drain takes an ally's stamina (can force a Focus); One Punch Man scales with tier and HP; add the missing Pokémon (Charmander etc.); remove the Crown Rift universes (but keep them as an Abyss Easter egg); Vs Guide gets Draconic, a Focus/Blitz/Resolve page, a Fear link and a "Blitz compatible" badge; fortitude uses max HP.
 Implementation:
-- Engine (`js/engine.js`):
+- Engine (`js/engine.js`): (the discharging non-Electric move still gets the full Shock AP bonus on that hit — covered by `test_element_rules.js`)
   - Shock powers the move it rides on, then a non-Electric move sets it to 0 (logged).
   - Death no longer adds ATK. It adds `reap` (10% of damage, 15% for Mages) to Death-move AP, capped at 60 × level + 100.
   - Burn ends only once the next tick would be <= 5 (was < 15).
