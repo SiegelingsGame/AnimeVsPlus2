@@ -46,9 +46,9 @@ ENHANCER_BY_ELEMENT = {'FIRE': ['Kindled Notch', 'RAGE'], 'WATER': ['Tidal Notch
                        'PSYCHIC': ['Mind Notch', 'CONFUSE'], 'DARK': ['Umbral Notch', 'FEAR'], 'DEATH': ['Grave Notch', 'WITHER'],
                        'SWORD': ['Forged Notch', 'STANCE']}
 TIER = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'EPIC': 4, 'LEGENDARY': 5}
-# Sieglings whose TCG folder holds pose strips. (Glacia, Pyla and the knights ship 8-direction overworld sheets instead.)
+# Sieglings whose TCG folder holds pose strips. (Glacia, Pyla, Ser Airek and Squire Bob are knights/NPCs with 8-direction overworld sheets and no Siegeling card.)
 SPRITE_IDS = ['draco', 'dracoil', 'raydile', 'solgator', 'cacty', 'jackedty', 'cactyjackedty', 'generoot', 'floraknight',
-              'breezee', 'hurricrane', 'gagglestand', 'chilldoe', 'frostag', 'fawny']
+              'breezee', 'hurricrane', 'gagglestand', 'chilldoe', 'frostag', 'fawny', 'sundile', 'squirebud']
 # card id -> sprite folder when they differ
 FOLDER = {'jackedty': 'jackedty', 'cactyjackedty': 'cactyjackedty'}
 
