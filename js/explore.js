@@ -220,7 +220,10 @@
     // ------------------------------------------------------------ setup
     resize() {
       const cw = this.canvas.clientWidth || this.host.clientWidth || 800, ch = this.canvas.clientHeight || this.host.clientHeight || 600;
-      const dpr = Math.min(2, root.devicePixelRatio || 1);
+      // Match the backing store to physical pixels (iPhones are 3x). A 2x cap made the browser stretch every
+      // frame by 1.5x, so art pixels came out 4 or 5 device pixels wide and the sprites looked soft and uneven.
+      // Godot: viewport stretch mode "viewport" with integer scaling.
+      const dpr = Math.min(3, root.devicePixelRatio || 1);
       this.scale = Math.max(2, Math.round(Math.min(ch / 216, cw / 300) * dpr * (this.o.zoom || 1)));
       this.canvas.width = Math.round(cw * dpr); this.canvas.height = Math.round(ch * dpr);
       this.VW = Math.ceil(this.canvas.width / this.scale); this.VH = Math.ceil(this.canvas.height / this.scale);
@@ -1785,10 +1788,13 @@
       if (this.map.kind !== 'interior') {
         const d = this.dctx;
         d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.VW, this.VH);
-        d.filter = 'blur(1.6px)'; d.drawImage(this.low, 0, 0); d.filter = 'none';
+        // Tilt-shift follows the Graphics preset (Sharp 0.35 … Retro 1) like the 3D view's post shader.
+        const G = root.AVData && root.AVData.GRAPHICS, dofK = ((G && G.presets[this.graphicsKey()]) || { dof: 1 }).dof;
+        d.filter = `blur(${(0.6 + dofK).toFixed(2)}px)`; d.drawImage(this.low, 0, 0); d.filter = 'none';
         d.globalCompositeOperation = 'destination-in';
         const gr = d.createLinearGradient(0, 0, 0, this.VH);
-        gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.24, 'rgba(0,0,0,0)'); gr.addColorStop(0.8, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.9)');
+        const edge = 0.45 + 0.55 * dofK;
+        gr.addColorStop(0, `rgba(0,0,0,${edge})`); gr.addColorStop(0.12 + 0.12 * dofK, 'rgba(0,0,0,0)'); gr.addColorStop(0.92 - 0.12 * dofK, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${0.9 * edge})`);
         d.fillStyle = gr; d.fillRect(0, 0, this.VW, this.VH);
         c.imageSmoothingEnabled = true; c.drawImage(this.dof, 0, 0, this.VW * this.scale, this.VH * this.scale); c.imageSmoothingEnabled = false;
       }

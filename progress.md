@@ -1,3 +1,14 @@
+Latest request (2026-12-03, sharper 2D sprites): Slightly improve the quality of the 2D overworld sprites.
+Implementation:
+- `explore.js` capped the canvas at 2x DPR. iPhones are 3x, so the browser stretched every frame by 1.5x with nearest-neighbour, and art pixels came out 4 or 5 device pixels wide (soft, uneven sprites).
+- The cap is now 3x, so the backing store matches physical pixels and art pixels are a whole 4 device pixels. On a 390px-wide iPhone the view shows about 293 art pixels across (was 260), roughly 11% more map.
+- The 2D tilt-shift now follows the Graphics preset's `dof`, like the 3D post shader. On Sharp (0.35) the blur is 0.95px (was a fixed 1.6px) over narrower top/bottom bands. Retro keeps the old strength.
+Verification:
+- A headless 2D-map harness at 390x844 with deviceScaleFactor 3 reports the canvas going from 780x1688 (scale 3) to 1170x2532 (scale 4).
+- Measured on screenshots, horizontal pixel-run widths went from an even mix of 4 and 5 px to 4 px.
+- Sharp, Balanced and Retro all render with no page errors.
+- `test_fainted_followers_browser.cjs` passes.
+
 Latest request (2026-12-03, element label, clipped names, enemy cards default): Show the element next to the AP ("195 WATER"), fix the hard cut through the move button text, and hide enemy cards by default.
 Implementation:
 - `apNum(n, label)` adds the element key after the AP number on Basic/Special/Ultimate cards, in Bebas, tinted toward the element and mixed with ink so pale elements stay readable (lighter on black Sneak cards). The enhancer card already names its type in the slot line.
