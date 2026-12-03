@@ -1,3 +1,21 @@
+Latest request (2026-12-03, punch cards): Tuck the party cards behind the HUD so only their names show, like punch cards. They pop up and sway during that fighter's turn; tapping the name raises the card for 2 seconds, and tapping again opens the inspection as before.
+Implementation:
+- The party rail is now only as tall as a name tab (30px). Cards hang below it behind the stage, which is drawn above the rail.
+- A card rises (`.up`) on its fighter's turn, as an ally target, while scanned, or for 2 s after a tab tap (`BT.peek`). The acting card sways (`ah-wade`).
+- Each tab has a thin HP line, so party health stays visible while the cards are tucked.
+- Taps: tapping a tucked tab raises the card; tapping a raised card scans it. With a mouse, hovering raises the card, so one click scans.
+- `inspectBattleUnit` updates the raise and scan classes directly, so closing the scan lowers the card.
+- On landscape phones the rail sits on the arena column's bottom edge, so cards hang off-screen and rise into the arena.
+- `battleInsets` now measures the rail and stage separately.
+Verification:
+- At 390x844 the open arena runs from 138px to 543px (was 138px to 465px).
+- The playthrough passes with no page errors:
+  - a tab tap raises the card without scanning; a tap on the raised card scans it; Close ends the scan
+  - the card tucks again after 2 s, and the active card stays raised
+  - plus the earlier menu, log, Cancel, Auto, Flee and full-battle checks
+- `test_arcade_style_browser.cjs` passes.
+- Screenshots at 390x844 (3v3, peek, 5 party), 375x667, 844x390 and 1920x1080.
+
 Latest request (2026-12-03, follow-up): The arena shrank too much. Drop the turn-order strip and the deck header (name, ST, vs target), make the log a HUD toggle, put Blitz on the left flank, put Resolve and Summon in a row under Ultimate/Enhancer, and let the FAB portrait open the screen the left flank used to (the fighter scan).
 Implementation:
 - Removed the "Up next" strip, the log ticker and the deck header.

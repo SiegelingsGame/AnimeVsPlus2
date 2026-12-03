@@ -3509,11 +3509,15 @@
     const fx = plateEffects(u), shown = fx.slice(0, 4);
     const cls = CLASSES[u.cls];
     const label = `${targetable ? 'Target' : 'Inspect'} ${u.name}, level ${u.level}${cls ? ` ${clsName(u.cls)}` : ''}, ${fmt(Math.max(0, u.hp))} of ${fmt(u.maxHp)} HP, ${fmt(u.stamina)} stamina${fx.length ? `, ${fx.map(f => f.label).join(', ')}` : ''}`;
-    return `<div class="bp ${u.side} ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''} ${BT.inspectUid === u.uid ? 'scanned' : ''}" data-uid="${u.uid}" data-cls="${esc(u.cls || '')}" role="button" tabindex="0" aria-label="${esc(label)}" style="${elc(u.element)}">
+    // Party cards stay tucked behind the stage with only the name tab showing; they rise on their turn,
+    // as ally targets, while scanned, or for 2 s after a tap on the tab (BT.peek).
+    const peek = BT.peek && BT.peek.uid === u.uid && performance.now() < BT.peek.until;
+    const up = u.side === 'party' && !u.dead && (active || targetable || peek || BT.inspectUid === u.uid);
+    return `<div class="bp ${u.side} ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''} ${BT.inspectUid === u.uid ? 'scanned' : ''} ${up ? 'up' : ''}" data-uid="${u.uid}" data-cls="${esc(u.cls || '')}" role="button" tabindex="0" aria-label="${esc(label)}" style="${elc(u.element)}">
       ${aff}${active ? `<span class="bp-turn">${u.side === 'party' ? 'Turn' : 'Acting'}</span>` : ''}${u.isBoss ? '<span class="bp-crown" aria-hidden="true">👑</span>' : ''}
       <div class="bp-face">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}${cls ? `<span class="bp-cls" title="${esc(clsName(u.cls))}: ${esc(cls.desc)}">${cls.emoji}</span>` : ''}</div>
       <div class="bp-body">
-        <div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
+        ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
         ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}" title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
@@ -3584,6 +3588,12 @@
     if (BT.inspectUid !== uid) hideScanTooltip();
     BT.inspectUid = uid;
     renderBattleInspection();
+    // Plates re-render only on battle updates, so flip the scan/raise classes here.
+    for (const el of document.querySelectorAll('.ahud .bp[data-uid]')) {
+      const scanned = el.dataset.uid === uid;
+      el.classList.toggle('scanned', scanned);
+      if (el.classList.contains('party') && !el.classList.contains('dead')) el.classList.toggle('up', scanned || el.classList.contains('active') || el.classList.contains('targetable') || (BT.peek?.uid === el.dataset.uid && performance.now() < BT.peek.until));
+    }
     if (BT.waiting) document.getElementById('actions').innerHTML = actionsHtml(BT.B);
     battleInsets();
     BT.scene.inspectUnit?.(uid);
@@ -3791,10 +3801,22 @@
     });
     // Delegated clicks for the parts that re-render.
     const field = $app.querySelector('.battle .hud');
-    field.addEventListener('click', e => { const el = e.target.closest('.bp[data-uid]'); if (el) pickUnit(el.dataset.uid); });
+    // A tucked party card: the first tap raises it for 2 s, a tap on a raised card opens the scan.
+    // Targeting and foe plates act at once. A mouse already raises the card on hover, so one click scans.
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+    const tapPlate = el => {
+      const uid = el.dataset.uid, u = E.byUid(BT.B, uid);
+      if (BT.pending || !u || u.side !== 'party' || u.dead || el.classList.contains('up') || finePointer.matches) return pickUnit(uid);
+      BT.peek = { uid, until: performance.now() + 2000 };
+      el.classList.add('up');
+      clearTimeout(BT.peekTimer);
+      const battle = BT;
+      BT.peekTimer = setTimeout(() => { if (BT === battle && !BT.ended && BT.peek?.uid === uid) { BT.peek = null; renderBattleReadouts(); } }, 2000);
+    };
+    field.addEventListener('click', e => { const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el); });
     field.addEventListener('keydown', e => {
       const el = e.target.closest('.bp[data-uid]');
-      if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickUnit(el.dataset.uid); }
+      if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapPlate(el); }
     });
     const hoverCard = e => {
       if (e.pointerType !== 'mouse') return;
@@ -3948,13 +3970,14 @@
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {
     if (!BT || !BT.scene || !BT.scene.setInsets) return;
-    const box = $app.querySelector('.battle'), top = $app.querySelector('.battle .ah-top'), con = $app.querySelector('.battle .ah-bottom'), inspect = document.getElementById('battle-inspect');
-    if (!box || !top || !con) return;
-    const b = box.getBoundingClientRect(), t = top.getBoundingClientRect(), c = con.getBoundingClientRect();
-    const beside = c.left > b.left + b.width * 0.35; // HUD column on the right (phone held sideways)
+    const box = $app.querySelector('.battle'), top = $app.querySelector('.battle .ah-top'), stage = $app.querySelector('.battle .ah-stage'), rail = document.getElementById('side-party'), inspect = document.getElementById('battle-inspect');
+    if (!box || !top || !stage || !rail) return;
+    const b = box.getBoundingClientRect(), t = top.getBoundingClientRect(), c = stage.getBoundingClientRect(), r = rail.getBoundingClientRect();
+    const beside = c.left > b.left + b.width * 0.35; // stage column on the right (phone held sideways)
     const ir = inspect && !inspect.hidden ? inspect.getBoundingClientRect() : null;
-    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - c.top), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
+    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: Math.max(0, b.bottom - (beside ? r.top : Math.min(r.top, c.top))), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
   }
+
 
   // ------------------------------------------------------------------
   //  Rewards
