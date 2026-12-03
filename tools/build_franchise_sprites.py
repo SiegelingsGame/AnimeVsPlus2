@@ -22,8 +22,8 @@ import io
 import json
 import re
 import shutil
-import struct
 import subprocess
+import sys
 import tempfile
 import zipfile
 import unicodedata
@@ -36,11 +36,14 @@ import numpy as np
 import requests
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mugen_sff as mugen  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path('/tmp/franchise_sprite_cache')
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; AnimeVsSpriteBuilder/1.0)',
       'Accept': 'text/html,image/png,image/*;q=0.8,*/*;q=0.5'}
-UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds', 'Demon Slayer', 'Attack On Titan')
+UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds', 'Demon Slayer', 'Attack On Titan', 'Black Clover', 'Chainsawman')
 # Earlier games win ties: chibi RPG sheets before huge fighting-game sheets.
 GAMES = {
     'Naruto': [59, 1085, 58, 55, 62, 56, 1889, 1083, 1084, 57, 64, 63, 61,
@@ -55,6 +58,8 @@ GAMES = {
     '7ds': [],
     'Demon Slayer': [],
     'Attack On Titan': [],
+    'Black Clover': [],
+    'Chainsawman': [],
 }
 SKIP_NAME = re.compile(
     r'\b(?:intro|soundtrack|backgrounds?|mugshots?|portraits?|effects?|items?|'
@@ -663,10 +668,47 @@ AOT_SHIMEJI = {
     'Ymir': 'ymir-attack-on-titan', 'Historia Reiss': 'historia-reiss', 'Hange Zoe': 'hange-zoe',
     'Connie Springer': 'connie-springer', 'Jean Kirstein': 'jean-kirstein',
 }
-# MUGEN JUS characters whose archives download directly (no ad gate). Other Demon Slayer
-# characters on MugenDB and the MUGEN forums sit behind ad or account gates and are not used.
+# MUGEN JUS characters whose archives download directly from MediaFire or Google Drive (no ad or account gate).
+# Demon Slayer and Black Clover links come from bmmugenforever.wixsite.com's download posts, Tanjiro (FF) from the
+# MUGEN Free For All Demon Slayer topic and the Chainsaw Man pair from the author release posts. Characters on
+# MugenDB or behind Linkvertise are not used. The name is matched to roster cards like any other source.
 MUGEN_JUS = [
-    {'name': 'Tanjiro Kamado', 'page': 'https://www.mediafire.com/file/amx9jqegehes5u0/TanjiroKamadoFF.rar/file'},
+    {'name': 'Tanjiro Kamado', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/amx9jqegehes5u0/TanjiroKamadoFF.rar/file'},
+    {'name': 'Tanjiro Kamado', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/2p69hsxfcyfijv4/file'},
+    {'name': 'Zenitsu Agatsuma', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/eqj23vl9yxzp3ug/file'},
+    {'name': 'Nezuko Kamado', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/yspkffypjh7s9c5/file'},
+    {'name': 'Inosuke Hashibira', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/xb2bxnzhdfay1c2/Inosuke.rar/file'},
+    {'name': 'Giyu Tomioka', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/143ltives67vgn8/Tomioka.rar/file'},
+    {'name': 'Gyomei Himejima', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/4846tga7rvp7yfy/Gyomei.zip/file'},
+    {'name': 'Sabito', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/6i3j1dwo6l0hj0k/Sabito.rar/file'},
+    {'name': 'Akaza', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/6j3l2ma1a1ems6h/Akaza.zip/file'},
+    {'name': 'Mitsuri Kanroji', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/7uzmaph7e66zcya/Mitsuri_Kanroji.rar/file'},
+    {'name': 'Kyojuro Rengoku', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/7xpqg1aesvibe7h/Rengoku_V2.rar/file'},
+    {'name': 'Muichiro Tokito', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/8j31u0q72ul1rcw/Tokito.zip/file'},
+    {'name': 'Doma', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/9hmuwyr0qnldma5/Doma.rar/file'},
+    {'name': 'Shinobu Kocho', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/k9xshg7wl5wzung/shinobu+kocho.zip/file'},
+    {'name': 'Tengen Uzui', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/kdmewarj1qbd0te/Uzui_TengenV2.zip/file'},
+    {'name': 'Enmu', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/p8icse4mkun9s69/Enmu.rar/file'},
+    {'name': 'Muzan Kibutsuji', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/ssvxexhdjacny2p/Muzan.rar/file'},
+    {'name': 'Kokushibo', 'u': 'Demon Slayer', 'page': 'https://www.mediafire.com/file/xb94suez9iv315q/Kokushibo.zip/file'},
+    {'name': 'Yuno', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/b1w9g6lmjzozuzw/file'},
+    {'name': 'Julius Nova Chrono', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/gd0x6o5g9gpgyj0/file'},
+    {'name': 'Yami Sukehiro', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/4jkxy5m1z7c9jv9/JX_Yami.rar/file'},
+    {'name': 'Finral', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/b8jcltjrzs7c4a4/Finral.rar/file'},
+    {'name': 'Mereoleona', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/cct47qnwv2te7lo/Mereoleona.zip/file'},
+    {'name': 'Gordon Agrippa', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/ehdaco42oszau41/Gordon.rar/file'},
+    {'name': 'Noelle Silva', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/hkts6kyj7gztnqq/E99_Noelle.rar/file'},
+    {'name': 'Zagred', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/lcan3cdpf6g2t1j/Zagred.rar/file'},
+    {'name': 'Langris', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/ldj6p11hm7iel6h/Langris_Vaude.rar/file'},
+    {'name': 'Fana', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/oa7h1xsqapwoaa9/Fana.rar/file'},
+    {'name': 'Zenon Zogratis', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/osavbfk6r9otmyq/Zenon.rar/file'},
+    {'name': 'Dorothy Unsworth', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/q9kau6xp4l4bwyh/Dorothy.rar/file'},
+    {'name': 'Asta', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/qu8t9mmk4hhom74/Asta_All_Forms_MateoG9.rar/file'},
+    {'name': 'Vanica Zogratis', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/r7thz1yyaxtav1t/Vanica.zip/file'},
+    {'name': 'Luck', 'u': 'Black Clover', 'page': 'https://www.mediafire.com/file/v6asm5043ri4ixz/Luck_Voltia.rar/file'},
+    {'name': 'Denji', 'u': 'Chainsawman', 'page': 'https://www.mediafire.com/file/u3t0z9biqo79w8g/Chainsaw+Man+JUS_SX+by+Stand+User+X.zip/file'},
+    {'name': 'Reze', 'u': 'Chainsawman', 'page': 'https://www.mediafire.com/file/i3ydp2v5eym80xr/BombDevil.zip/file'},
+    {'name': 'Makima', 'u': 'Chainsawman', 'page': 'https://drive.google.com/file/d/1RtnX8pbv0wqX10VeBJqK90I17hCpbf7b/view?usp=drive_link'},
 ]
 ACTION_STAND, ACTION_WALK = 0, 20
 
@@ -722,121 +764,132 @@ def load_shime(source, card):
 
 
 def mugen_catalog():
-    return [{'kind': 'mugen', 'name': entry['name'], 'page': entry['page']} for entry in MUGEN_JUS]
+    return [{'kind': 'mugen', 'name': entry['name'], 'u': entry['u'], 'page': entry['page'], 'hint': entry.get('hint')}
+            for entry in MUGEN_JUS]
 
 
-def read_sff2(path):
-    data = open(path, 'rb').read()
-    if data[:12] != b'ElecbyteSpr\x00' or data[15] != 2:
-        raise RuntimeError(f'{path.name} is not an SFF v2 file')
-    ofs_spr, num_spr = struct.unpack_from('<II', data, 36)
-    ofs_pal, num_pal = struct.unpack_from('<II', data, 44)
-    ldata = struct.unpack_from('<I', data, 52)[0]
-    nodes = [struct.unpack_from('<HHHHhhHBBIIHH', data, ofs_spr + i * 28) for i in range(num_spr)]
-    palettes = [struct.unpack_from('<HHHHII', data, ofs_pal + i * 16) for i in range(num_pal)]
-    index = {}
-    for i, node in enumerate(nodes):
-        index.setdefault((node[0], node[1]), i)
-    cache = {}
-
-    def pixels(i, depth=0):
-        if i in cache:
-            return cache[i]
-        group, number, width, height, _xo, _yo, link, fmt, _cd, offset, size, palidx, _fl = nodes[i]
-        if size == 0 and link and depth < 8:
-            cache[i] = pixels(link, depth + 1)
-            return cache[i]
-        if fmt not in (1, 2):
-            raise RuntimeError(f'SFF format {fmt} is not decoded')
-        chunk = data[ldata + offset: ldata + offset + size]
-        raw = chunk if fmt == 1 else rle8(chunk, width * height)
-        indices = np.frombuffer(bytes(raw[:width * height]).ljust(width * height, b'\x00'), dtype=np.uint8).reshape(height, width)
-        _g, _n, _c, _l, pal_off, pal_size = palettes[palidx if palidx < num_pal else 0]
-        colors = np.frombuffer(data[ldata + pal_off: ldata + pal_off + 1024], dtype=np.uint8).reshape(-1, 4)[:, :3]
-        rgba = np.zeros((height, width, 4), dtype=np.uint8)
-        rgba[:, :, :3] = colors[indices]
-        rgba[:, :, 3] = np.where(indices == 0, 0, 255)
-        cache[i] = Image.fromarray(rgba, 'RGBA')
-        return cache[i]
-
-    def frame(group, number):
-        i = index.get((group, number))
-        return None if i is None else pixels(i)
-
-    return frame
+def mediafire_direct(page):
+    html_text = get_text(page)
+    link = re.search(r'href="(https://download\d+\.mediafire\.com/[^"]+)"', html_text)
+    if not link:
+        raise RuntimeError(f'no direct download on {page}')
+    return link.group(1)
 
 
-def rle8(chunk, total):
-    out = bytearray()
-    i = 0
-    while i < len(chunk) and len(out) < total:
-        b = chunk[i]
-        i += 1
-        if (b & 0xC0) == 0x40:
-            run = b & 0x3F
-            out.extend([chunk[i] if i < len(chunk) else 0] * (run or 64))
-            i += 1
-        else:
-            out.append(b)
-    return bytes(out[:total])
+def drive_bytes(page):
+    """A public Google Drive file; large files answer with a virus-scan form that has to be confirmed."""
+    ident = re.search(r'/file/d/([\w-]+)', page).group(1)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    cached = CACHE / f'drive_{ident}.bin'
+    if cached.exists() and cached.stat().st_size > 1024:
+        return cached.read_bytes()
+    first = HTTP.get('https://drive.google.com/uc', params={'export': 'download', 'id': ident}, timeout=60)
+    response = first
+    if 'text/html' in first.headers.get('content-type', ''):
+        fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', first.text))
+        response = HTTP.get('https://drive.usercontent.google.com/download', params=fields, timeout=900)
+    response.raise_for_status()
+    cached.write_bytes(response.content)
+    return response.content
 
 
-def air_frames(text, action):
-    frames, current = [], None
-    for line in text.splitlines():
-        head = re.match(r'\s*\[Begin Action (\d+)\]', line, re.I)
-        if head:
-            current = int(head.group(1))
-            continue
-        pose = re.match(r'^\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*$', line)
-        if pose and current == action:
-            frames.append((int(pose.group(1)), int(pose.group(2))))
-    return frames
-
-
-def unpack_rar(archive, target):
-    for tool in (['unrar-free', '-x', str(archive), str(target) + '/'], ['unrar', 'x', '-o+', str(archive), str(target) + '/']):
+def unpack_archive(archive, target):
+    tools = (['bsdtar', '-xf', str(archive), '-C', str(target)],
+             ['7z', 'x', '-y', f'-o{target}', str(archive)],
+             ['unrar-free', '-x', str(archive), f'{target}/'])
+    for tool in tools:
         if shutil.which(tool[0]):
-            subprocess.run(tool, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return
-    raise RuntimeError('install unrar-free or unrar to read MUGEN archives')
+            subprocess.run(tool, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if any(target.rglob('*.def')):
+                return
+    raise RuntimeError('could not open the archive; install bsdtar, 7z or unrar to read MUGEN archives')
+
+
+def find_in(folder, name):
+    wanted = name.replace('\\', '/').strip().lower()
+    for path in folder.rglob('*'):
+        if path.is_file() and str(path.relative_to(folder)).replace('\\', '/').lower() == wanted:
+            return path
+    return None
+
+
+def character_def(root, hint=None):
+    """The fighter's DEF: it names a sprite, an animation and a command file that all exist."""
+    best = None
+    for path in root.rglob('*.def'):
+        text = path.read_text(encoding='latin-1', errors='replace')
+        sprite, anim, cmd = (mugen.def_value(text, key) for key in ('sprite', 'anim', 'cmd'))
+        if not (sprite and anim and cmd):
+            continue
+        sff, air = find_in(path.parent, sprite), find_in(path.parent, anim)
+        if not sff or not air:
+            continue
+        low = str(path).lower()
+        key = (bool(hint) and hint.lower() not in low, 'backup' in low, len(path.relative_to(root).parts), -sff.stat().st_size)
+        if best is None or key < best[0]:
+            best = (key, path, text, sff, air)
+    if not best:
+        raise RuntimeError('no character DEF with sprites and animations')
+    return best[1:]
+
+
+def shrink_set(images):
+    """Fit a character's frames into 16 px with one scale, so the idle bob does not change the size."""
+    boxes = [image.getbbox() for image in images]
+    sizes = [(box[2] - box[0], box[3] - box[1]) for box in boxes if box]
+    if not sizes:
+        return []
+    scale = min(16 / max(w for w, _h in sizes), 16 / max(h for _w, h in sizes), 1)
+    out = []
+    for image, box in zip(images, boxes):
+        if not box:
+            continue
+        crop = image.crop(box)
+        small = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.Resampling.BOX)
+        pixels = np.array(small)
+        pixels[:, :, 3] = np.where(pixels[:, :, 3] >= 128, 255, 0)
+        out.append(Image.fromarray(pixels))
+    return out
 
 
 def load_mugen(source, card):
-    page = get_text(source['page'])
-    link = re.search(r'aria-label="Download file" href="([^"]+)"', page)
-    if not link:
-        raise RuntimeError(f'no direct download on {source["page"]}')
-    archive_bytes = get_bytes(link.group(1))
+    page = source['page']
+    data = drive_bytes(page) if 'drive.google.com' in page else get_bytes(mediafire_direct(page), timeout=600)
     with tempfile.TemporaryDirectory() as work:
-        archive = Path(work) / 'character.rar'
-        archive.write_bytes(archive_bytes)
+        archive = Path(work) / 'archive'
+        archive.write_bytes(data)
         target = Path(work) / 'extract'
         target.mkdir()
-        unpack_rar(archive, target)
-        definition = next(target.rglob('*.def'))
-        def_text = definition.read_text(encoding='latin-1')
-        sprite_name = re.search(r'^\s*sprite\s*=\s*"?([^"\s;]+)', def_text, re.M).group(1)
-        anim_name = re.search(r'^\s*anim\s*=\s*"?([^"\s;]+)', def_text, re.M).group(1)
-        author = re.search(r'^\s*author\s*=\s*"([^"]*)"', def_text, re.M)
-        frame = read_sff2(next(definition.parent.rglob(sprite_name)))
-        air_text = next(definition.parent.rglob(anim_name)).read_text(encoding='latin-1')
-    by_state = {}
-    for state, action, limit in (('idle', ACTION_STAND, FRAME_LIMIT['idle']), ('walk', ACTION_WALK, FRAME_LIMIT['walk'])):
-        images, seen = [], set()
-        for group, number in air_frames(air_text, action):
-            if (group, number) in seen or len(images) >= limit:
-                continue
-            seen.add((group, number))
-            image = frame(group, number)
-            small = shrink16(image) if image is not None else None
-            if small is not None:
-                images.append(small)
-        if images:
-            by_state[state] = {'R': images}
+        unpack_archive(archive, target)
+        _path, def_text, sff, air = character_def(target, source.get('hint'))
+        sprites = mugen.read_sff(sff)
+        air_text = air.read_text(encoding='latin-1', errors='replace')
+        author = mugen.def_value(def_text, 'author')
+        groups = {}
+        for state, action, limit in (('idle', ACTION_STAND, FRAME_LIMIT['idle']), ('walk', ACTION_WALK, FRAME_LIMIT['walk'])):
+            images, seen = [], set()
+            for group, number in mugen.air_frames(air_text, action):
+                if (group, number) in seen or len(images) >= limit:
+                    continue
+                seen.add((group, number))
+                try:
+                    image = sprites.frame(group, number)
+                except Exception:
+                    image = None
+                if image is not None:
+                    images.append(image)
+            groups[state] = images
+    if not groups['idle']:
+        raise RuntimeError('no readable standing frames')
+    fitted = shrink_set(groups['idle'] + groups['walk'])
+    idle = fitted[:len(groups['idle'])]
+    walk = fitted[len(groups['idle']):]
+    by_state = {'idle': {'R': idle}}
+    if walk:
+        by_state['walk'] = {'R': walk}
     actions = actions_from_directions(by_state)
     credit = {'source': source['page'], 'character': source['name'],
-              'artist': author.group(1) if author else 'MUGEN JUS author (see the MUGEN Free For All page)',
+              'artist': f'{author} (MUGEN JUS author)' if author else 'MUGEN JUS author (see the download page)',
               'note': f'Matched from roster card {card}. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.'}
     return actions, credit
 
@@ -997,7 +1050,8 @@ def main():
         pools['Digimon'].insert(0, {'kind': 'digimon', 'name': name, 'folder': folder})
     pools['7ds'] = illust_catalog()
     pools['Attack On Titan'] = shime_catalog()
-    pools['Demon Slayer'] = mugen_catalog()
+    for entry in mugen_catalog():
+        pools[entry['u']].append(entry)
     for name, spec in WIKI_SPRITES.items():
         pools['Digimon'].insert(0, {'kind': 'wiki', 'name': name, 'spec': spec})
     # Omnimon is on Sprite Database under that English name; the repo calls the line Omegamon and omits it.
