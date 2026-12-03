@@ -395,6 +395,27 @@
   }
 
   // ---------- Recruits ----------
+  // ---------- Creature summons ----------
+  // Every Pokémon and Digimon card also exists as a summon named "<card> Bud". Hand-made database summons
+  // with that name are kept as they are (they only gain a tier). tools/build_creature_summons.js turns this
+  // table into js/creature_summons.js; re-run it after changing anything here.
+  // power: summon power by card tier. statScale: power × the card's ATK ÷ its tier's median ATK, clamped.
+  // guard: classes whose summon protects its caller instead of attacking. drop: [highest tier, drop style].
+  // dropTierSlack: a defeated foe drops summons up to its own card tier + this (its own summon first).
+  const CREATURE_SUMMONS = {
+    universes: ['Pokemon', 'Digimon'],
+    suffix: ' Bud',
+    skip: ['Ash Ketchum', 'Blue', 'Brock', 'Dawn', 'May', 'Misty', 'Red', 'Stephen Stone', 'Team Aqua', 'Team Galactic', 'Team Magma', 'Team Rocket', 'Zinnia'],
+    power: { 1: 40, 2: 48, 3: 55, 4: 65, 5: 80, 6: 120, 7: 155, 8: 185, 9: 210, 10: 240 },
+    statScale: [0.95, 1.05],
+    round: 5,
+    guard: { TANK: 'SHIELD' },
+    elementFallback: { DRACONIC: 'FIRE' },
+    drop: [[4, 'TALES'], [8, 'DUNGEON'], [10, 'BOSS']],
+    ownDropChance: 0.5,
+    dropTierSlack: 1,
+  };
+
   const RECRUITS = {
     tessa: { name: 'Scout Tessa', cls: 'RANGER', element: 'RANGED', blurb: 'A Willowmere scout who knows the trails by heart.' },
     kaede: { name: 'Kaede Hoshiro', cls: 'SWORDSMAN', element: 'SWORD', universe: 'Demon Slayer', blurb: 'A wandering swordswoman searching for a worthy rival.' },
@@ -867,7 +888,7 @@
     MUSIC, GRAPHICS, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
+    baseStats, moveAP, CREATURE_SUMMONS, RECRUITS, REGIONS, MECHANICS, FX,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);

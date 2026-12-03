@@ -2,6 +2,7 @@
 /** Shops sell real VS+ arms; prices scale with AP and slot (Ultimates highest). */
 require('../js/data.js');
 require('../js/vs_data.js');
+require('../js/creature_summons.js');
 require('../js/engine.js');
 const assert = require('assert');
 const E = globalThis.AVEngine;

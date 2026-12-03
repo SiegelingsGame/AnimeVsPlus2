@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const assert = require('node:assert/strict');
 const path = require('node:path');
-for (const file of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '..', 'js', file));
+for (const file of ['data.js', 'vs_data.js', 'creature_summons.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '..', 'js', file));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 
 function advance(ch, level) {
