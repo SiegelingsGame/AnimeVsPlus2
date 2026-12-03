@@ -38,6 +38,20 @@
     "note": "Matched from roster card Akainu. Sprite Database allows private or non-commercial use.",
     "universe": "One Piece"
   },
+  "Akaza": {
+    "source": "https://www.mediafire.com/file/6j3l2ma1a1ems6h/Akaza.zip/file",
+    "character": "Akaza",
+    "artist": "Luciano Machado, Edit VegettoMods, Beand (MUGEN JUS author)",
+    "note": "Matched from roster card Akaza. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
+  "All Might": {
+    "source": "https://www.mediafire.com/file/s7vrq636q7rporp/file",
+    "character": "All Might",
+    "artist": "Salah (MUGEN JUS author)",
+    "note": "Matched from roster card All Might. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Anbu Kakashi Hatake": {
     "source": "https://spritedatabase.net/file/4481",
     "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Kakashi.png",
@@ -101,6 +115,13 @@
     "note": "Matched from roster card Armin. Shimeji desktop-pet pack; the ZIP states no license for the art. Credit shimejis.org if used.",
     "universe": "Attack On Titan"
   },
+  "Armored All Might": {
+    "source": "https://www.mediafire.com/file/s7vrq636q7rporp/file",
+    "character": "All Might",
+    "artist": "Salah (MUGEN JUS author)",
+    "note": "Matched from roster card Armored All Might. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Arthur Pendragon": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_arthur_1404001.png",
     "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_arthur_1404001.png",
@@ -108,6 +129,13 @@
     "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
     "note": "Matched from roster card Arthur Pendragon. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
+  },
+  "Asta": {
+    "source": "https://www.mediafire.com/file/qu8t9mmk4hhom74/Asta_All_Forms_MateoG9.rar/file",
+    "character": "Asta",
+    "artist": "MateoG9 (MUGEN JUS author)",
+    "note": "Matched from roster card Asta. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   },
   "Asuma Sarutobi": {
     "source": "https://spritedatabase.net/file/1310",
@@ -124,6 +152,13 @@
     "artist": "Hecbator",
     "note": "Matched from roster card Axe Hand Morgan",
     "universe": "One Piece"
+  },
+  "Bakugo": {
+    "source": "https://www.mediafire.com/file/41grc4v7lwvoluu/JX_Bakugou.rar/file",
+    "character": "Bakugo",
+    "artist": "Jhon-X (MUGEN JUS author)",
+    "note": "Matched from roster card Bakugo. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
   },
   "Ban": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_ban_1064001.png",
@@ -396,13 +431,6 @@
     "note": "Matched from roster card Charlotte Katakuri",
     "universe": "One Piece"
   },
-  "Cherubimon": {
-    "source": "https://wikimon.net/File:Cherubimon_good_rpg.gif",
-    "character": "Cherubimon",
-    "artist": "Bandai Namco (Wikimon-hosted game sprite, non-commercial)",
-    "note": "Digimon World RPG frames of Cherubimon (Virtue), via Wikimon.",
-    "universe": "Digimon"
-  },
   "Choji Akimichi": {
     "source": "https://spritedatabase.net/file/2541",
     "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Choji.png",
@@ -458,6 +486,13 @@
     "note": "Matched from roster card DMS Kakashi Hatake. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Dabi": {
+    "source": "https://www.mediafire.com/file/snfsf4rifh3g163/file",
+    "character": "Dabi",
+    "artist": "VanguardMugen (MUGEN JUS author)",
+    "note": "Matched from roster card Dabi. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Dabura": {
     "source": "https://spritedatabase.net/file/17854",
     "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/Dabura.PNG",
@@ -498,6 +533,13 @@
     "note": "Matched from roster card Deidera. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Deku": {
+    "source": "https://www.mediafire.com/file/zf87o504tw836oy/file",
+    "character": "Deku",
+    "artist": "Rivelio (MUGEN JUS author)",
+    "note": "Matched from roster card Deku. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Demon God Meliodas": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_meliodas_demon_1015001.png",
     "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_meliodas_demon_1015001.png",
@@ -530,6 +572,13 @@
     "note": "Matched from roster card Demon King Zeldris. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
   },
+  "Denji": {
+    "source": "https://www.mediafire.com/file/u3t0z9biqo79w8g/Chainsaw+Man+JUS_SX+by+Stand+User+X.zip/file",
+    "character": "Denji",
+    "artist": "STAND USER X (MUGEN JUS author)",
+    "note": "Matched from roster card Denji. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Chainsawman"
+  },
   "Derieri": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_derieri_1575001.png",
     "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_derieri_1575001.png",
@@ -537,6 +586,20 @@
     "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
     "note": "Matched from roster card Derieri. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
+  },
+  "Devil Asta": {
+    "source": "https://www.mediafire.com/file/qu8t9mmk4hhom74/Asta_All_Forms_MateoG9.rar/file",
+    "character": "Asta",
+    "artist": "MateoG9 (MUGEN JUS author)",
+    "note": "Matched from roster card Devil Asta. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
+  "Devil Union Asta": {
+    "source": "https://www.mediafire.com/file/qu8t9mmk4hhom74/Asta_All_Forms_MateoG9.rar/file",
+    "character": "Asta",
+    "artist": "MateoG9 (MUGEN JUS author)",
+    "note": "Matched from roster card Devil Union Asta. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   },
   "Diaboromon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/diablomon",
@@ -552,6 +615,13 @@
     "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
     "note": "Matched from roster card Diane. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
+  },
+  "Doma": {
+    "source": "https://www.mediafire.com/file/9hmuwyr0qnldma5/Doma.rar/file",
+    "character": "Doma",
+    "artist": "Sebasti\u00e3o (MUGEN JUS author)",
+    "note": "Matched from roster card Doma. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
   },
   "Don Chinjao": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -576,6 +646,13 @@
     "artist": "Peke",
     "note": "Matched from roster card Donquixote Doflamingo",
     "universe": "One Piece"
+  },
+  "Dorothy Unsworth": {
+    "source": "https://www.mediafire.com/file/q9kau6xp4l4bwyh/Dorothy.rar/file",
+    "character": "Dorothy Unsworth",
+    "artist": "SkFenix (MUGEN JUS author)",
+    "note": "Matched from roster card Dorothy Unsworth. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   },
   "Dr. Gero": {
     "source": "https://spritedatabase.net/file/30203",
@@ -641,6 +718,13 @@
     "note": "Matched from roster card Enel",
     "universe": "One Piece"
   },
+  "Enmu": {
+    "source": "https://www.mediafire.com/file/p8icse4mkun9s69/Enmu.rar/file",
+    "character": "Enmu",
+    "artist": "Dark Night and dimi2000 (MUGEN JUS author)",
+    "note": "Matched from roster card Enmu. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Eren Jaeger": {
     "source": "https://shimejis.org/shimeji/eren-yeager",
     "sheet": "https://cdn.shimejis.org/packs/eren-yeager/eren-yeager.zip",
@@ -673,6 +757,20 @@
     "note": "Matched from roster card Eustass Kid",
     "universe": "One Piece"
   },
+  "Fana": {
+    "source": "https://www.mediafire.com/file/oa7h1xsqapwoaa9/Fana.rar/file",
+    "character": "Fana",
+    "artist": "SkFenix (MUGEN JUS author)",
+    "note": "Matched from roster card Fana. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
+  "Finral": {
+    "source": "https://www.mediafire.com/file/b8jcltjrzs7c4a4/Finral.rar/file",
+    "character": "Finral",
+    "artist": "SkFenix (MUGEN JUS author)",
+    "note": "Matched from roster card Finral. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "First Kenpachi Retsu Unohana": {
     "source": "https://spritedatabase.net/file/11850",
     "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Unohana.PNG",
@@ -696,6 +794,13 @@
     "game": 282,
     "note": "Matched from roster card Frieza. Sprite Database allows private or non-commercial use.",
     "universe": "Dragon Ball Z"
+  },
+  "Full Devil Denji": {
+    "source": "https://www.mediafire.com/file/u3t0z9biqo79w8g/Chainsaw+Man+JUS_SX+by+Stand+User+X.zip/file",
+    "character": "Denji",
+    "artist": "STAND USER X (MUGEN JUS author)",
+    "note": "Matched from roster card Full Devil Denji. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Chainsawman"
   },
   "Fullbringer Ichigo": {
     "source": "https://spritedatabase.net/file/604",
@@ -806,6 +911,13 @@
     "note": "Matched from roster card Gin Ichimaru. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },
+  "Giyu Tomioka": {
+    "source": "https://www.mediafire.com/file/143ltives67vgn8/Tomioka.rar/file",
+    "character": "Giyu Tomioka",
+    "artist": "Luciano Machado (MUGEN JUS author)",
+    "note": "Matched from roster card Giyu Tomioka. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Gloxinia": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_gloxinia_1535001.png",
     "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_gloxinia_1535001.png",
@@ -869,6 +981,13 @@
     "note": "Matched from roster card Gomamon",
     "universe": "Digimon"
   },
+  "Gordon Agrippa": {
+    "source": "https://www.mediafire.com/file/ehdaco42oszau41/Gordon.rar/file",
+    "character": "Gordon Agrippa",
+    "artist": "SkFenix (MUGEN JUS author)",
+    "note": "Matched from roster card Gordon Agrippa. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "Goten": {
     "source": "https://spritedatabase.net/file/18195",
     "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/Goten.png",
@@ -892,6 +1011,13 @@
     "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
     "note": "Matched from roster card Gowther. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
+  },
+  "Gyomei Himejima": {
+    "source": "https://www.mediafire.com/file/4846tga7rvp7yfy/Gyomei.zip/file",
+    "character": "Gyomei Himejima",
+    "artist": "sanji_66 (MUGEN JUS author)",
+    "note": "Matched from roster card Gyomei Himejima. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
   },
   "Haku": {
     "source": "https://spritedatabase.net/file/12489",
@@ -1021,6 +1147,13 @@
     "note": "Matched from roster card Igaram",
     "universe": "One Piece"
   },
+  "Iida": {
+    "source": "https://www.mediafire.com/file/6mbiog9zpga2alu/Iida.zip/file",
+    "character": "Iida",
+    "artist": "Gogetacris, edit Jorge Diaz (MUGEN JUS author)",
+    "note": "Matched from roster card Iida. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Ikkaku Madarame": {
     "source": "https://spritedatabase.net/file/606",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Ikkaku.png",
@@ -1051,6 +1184,13 @@
     "artist": "Bandai Namco (fan rip, non-commercial)",
     "note": "Matched from roster card Infermon",
     "universe": "Digimon"
+  },
+  "Inosuke Hashibira": {
+    "source": "https://www.mediafire.com/file/xb2bxnzhdfay1c2/Inosuke.rar/file",
+    "character": "Inosuke Hashibira",
+    "artist": "mysh_2002 (MUGEN JUS author)",
+    "note": "Matched from roster card Inosuke Hashibira. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
   },
   "Iruka Sensei": {
     "source": "https://spritedatabase.net/file/4483",
@@ -1180,6 +1320,13 @@
     "note": "Matched from roster card Jugo. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Julius Nova Chrono": {
+    "source": "https://www.mediafire.com/file/gd0x6o5g9gpgyj0/file",
+    "character": "Julius Nova Chrono",
+    "artist": "Zheninjas (MUGEN JUS author)",
+    "note": "Matched from roster card Julius Nova Chrono. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "KCM Naruto": {
     "source": "https://spritedatabase.net/file/2537",
     "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Naruto.png",
@@ -1235,6 +1382,13 @@
     "artist": "dimps0",
     "note": "Matched from roster card Kalifa",
     "universe": "One Piece"
+  },
+  "Kaminari": {
+    "source": "https://www.mediafire.com/file/6l3cdtxim3j99c6/Denki_Kaminari.rar/file",
+    "character": "Kaminari",
+    "artist": "SantoryuMUGENJUS (MUGEN JUS author)",
+    "note": "Matched from roster card Kaminari. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
   },
   "Kankuro": {
     "source": "https://spritedatabase.net/file/4489",
@@ -1355,6 +1509,13 @@
     "note": "Matched from roster card Kizaru. Sprite Database allows private or non-commercial use.",
     "universe": "One Piece"
   },
+  "Kokushibo": {
+    "source": "https://www.mediafire.com/file/xb94suez9iv315q/Kokushibo.zip/file",
+    "character": "Kokushibo",
+    "artist": "Sebasti\u00e3o (MUGEN JUS author)",
+    "note": "Matched from roster card Kokushibo. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Konan": {
     "source": "https://spritedatabase.net/file/11532",
     "sheet": "https://spritedatabase.net/files/ds/1889/Sprite/Konan.PNG",
@@ -1426,6 +1587,13 @@
     "note": "Matched from roster card Kurozumi Orochi",
     "universe": "One Piece"
   },
+  "Kyojuro Rengoku": {
+    "source": "https://www.mediafire.com/file/7xpqg1aesvibe7h/Rengoku_V2.rar/file",
+    "character": "Kyojuro Rengoku",
+    "artist": "Entah99 (MUGEN JUS author)",
+    "note": "Matched from roster card Kyojuro Rengoku. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Kyros": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kyros",
@@ -1442,6 +1610,13 @@
     "note": "Matched from roster card Lady Merlin. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
   },
+  "Langris": {
+    "source": "https://www.mediafire.com/file/ldj6p11hm7iel6h/Langris_Vaude.rar/file",
+    "character": "Langris",
+    "artist": "Entah99 (MUGEN JUS author)",
+    "note": "Matched from roster card Langris. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "Lillymon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/lillymon",
     "character": "lillymon",
@@ -1456,6 +1631,13 @@
     "artist": "gianco996",
     "note": "Matched from roster card Little Oars Jr.",
     "universe": "One Piece"
+  },
+  "Luck": {
+    "source": "https://www.mediafire.com/file/v6asm5043ri4ixz/Luck_Voltia.rar/file",
+    "character": "Luck",
+    "artist": "Xenodar123, Dark Night and FuwaitizFon5 (MUGEN JUS author)",
+    "note": "Matched from roster card Luck. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   },
   "Ludociel": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_goddess_ludociel_1815001.png",
@@ -1510,6 +1692,13 @@
     "game": 2393,
     "note": "Matched from roster card Majin Vegeta. Sprite Database allows private or non-commercial use.",
     "universe": "Dragon Ball Z"
+  },
+  "Makima": {
+    "source": "https://drive.google.com/file/d/1RtnX8pbv0wqX10VeBJqK90I17hCpbf7b/view?usp=drive_link",
+    "character": "Makima",
+    "artist": "Giojo (MUGEN JUS author)",
+    "note": "Matched from roster card Makima. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Chainsawman"
   },
   "Malascula": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_melascula_1515001.png",
@@ -1566,6 +1755,13 @@
     "note": "Matched from roster card Meliodas. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
   },
+  "Mereoleona": {
+    "source": "https://www.mediafire.com/file/cct47qnwv2te7lo/Mereoleona.zip/file",
+    "character": "Mereoleona",
+    "artist": "Sanji_66 (MUGEN JUS author)",
+    "note": "Matched from roster card Mereoleona. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "Merlin": {
     "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_merlin_1134001.png",
     "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_merlin_1134001.png",
@@ -1612,6 +1808,13 @@
     "artist": "Hecbator",
     "note": "Matched from roster card Miss Valentine",
     "universe": "One Piece"
+  },
+  "Mitsuri Kanroji": {
+    "source": "https://www.mediafire.com/file/7uzmaph7e66zcya/Mitsuri_Kanroji.rar/file",
+    "character": "Mitsuri Kanroji",
+    "artist": "Soulfire (MUGEN JUS author)",
+    "note": "Matched from roster card Mitsuri Kanroji. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
   },
   "Momo Hinamori": {
     "source": "https://spritedatabase.net/file/10462",
@@ -1669,6 +1872,20 @@
     "note": "Matched from roster card Mr. 4",
     "universe": "One Piece"
   },
+  "Muichiro Tokito": {
+    "source": "https://www.mediafire.com/file/8j31u0q72ul1rcw/Tokito.zip/file",
+    "character": "Muichiro Tokito",
+    "artist": "Renan Games (MUGEN JUS author)",
+    "note": "Matched from roster card Muichiro Tokito. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
+  "Muzan Kibutsuji": {
+    "source": "https://www.mediafire.com/file/ssvxexhdjacny2p/Muzan.rar/file",
+    "character": "Muzan Kibutsuji",
+    "artist": "Dox&&Mikel8888 (MUGEN JUS author)",
+    "note": "Matched from roster card Muzan Kibutsuji. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Nami": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Nami",
@@ -1701,6 +1918,13 @@
     "note": "Matched from roster card Neji Hyuga. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Nezuko Kamado": {
+    "source": "https://www.mediafire.com/file/yspkffypjh7s9c5/file",
+    "character": "Nezuko Kamado",
+    "artist": "Entah99 (MUGEN JUS author)",
+    "note": "Matched from roster card Nezuko Kamado. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Nico Robin": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Nico Robin",
@@ -1708,6 +1932,27 @@
     "artist": "Peke",
     "note": "Matched from roster card Nico Robin",
     "universe": "One Piece"
+  },
+  "Noelle Silva": {
+    "source": "https://www.mediafire.com/file/hkts6kyj7gztnqq/E99_Noelle.rar/file",
+    "character": "Noelle Silva",
+    "artist": "Entah99 (MUGEN JUS author)",
+    "note": "Matched from roster card Noelle Silva. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
+  "OFA Bakugo": {
+    "source": "https://www.mediafire.com/file/41grc4v7lwvoluu/JX_Bakugou.rar/file",
+    "character": "Bakugo",
+    "artist": "Jhon-X (MUGEN JUS author)",
+    "note": "Matched from roster card OFA Bakugo. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
+  "Ochaco Uraraka": {
+    "source": "https://www.mediafire.com/file/z6owkm535tsi9k7/Uraraka_Uravity_.rar/file",
+    "character": "Ochaco Uraraka",
+    "artist": "SaulPRO (MUGEN JUS author)",
+    "note": "Matched from roster card Ochaco Uraraka. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
   },
   "Omnimon": {
     "source": "https://spritedatabase.net/file/2717",
@@ -1826,6 +2071,13 @@
     "note": "Matched from roster card Portgas D. Ace",
     "universe": "One Piece"
   },
+  "Prime Deku": {
+    "source": "https://www.mediafire.com/file/zf87o504tw836oy/file",
+    "character": "Deku",
+    "artist": "Rivelio (MUGEN JUS author)",
+    "note": "Matched from roster card Prime Deku. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Queen": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Queen",
@@ -1881,6 +2133,13 @@
     "game": 1637,
     "note": "Matched from roster card Retsu Unohana. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
+  },
+  "Reze": {
+    "source": "https://www.mediafire.com/file/i3ydp2v5eym80xr/BombDevil.zip/file",
+    "character": "Reze",
+    "artist": "DrAnimation (MUGEN JUS author)",
+    "note": "Matched from roster card Reze. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Chainsawman"
   },
   "Rob Lucci": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -1993,6 +2252,13 @@
     "game": 977,
     "note": "Matched from roster card SSJ4 Vegeta. Sprite Database allows private or non-commercial use.",
     "universe": "Dragon Ball Z"
+  },
+  "Sabito": {
+    "source": "https://www.mediafire.com/file/6i3j1dwo6l0hj0k/Sabito.rar/file",
+    "character": "Sabito",
+    "artist": "RakionMugen,Luciano Machado, Edit by Dark Night and MPS (MUGEN JUS author)",
+    "note": "Matched from roster card Sabito. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
   },
   "Sabo": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -2130,6 +2396,20 @@
     "note": "Matched from roster card Shino Aburame. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Shinobu Kocho": {
+    "source": "https://www.mediafire.com/file/k9xshg7wl5wzung/shinobu+kocho.zip/file",
+    "character": "Shinobu Kocho",
+    "artist": "Soulfire (MUGEN JUS author)",
+    "note": "Matched from roster card Shinobu Kocho. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
+  "Shoto Todoroki": {
+    "source": "https://www.mediafire.com/file/7i7psekov66nfkv/file",
+    "character": "Shoto Todoroki",
+    "artist": "Akashi (MUGEN JUS author)",
+    "note": "Matched from roster card Shoto Todoroki. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
+  },
   "Shuhei Hisagi": {
     "source": "https://spritedatabase.net/file/19365",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS-Shuhei_Hisagi.png",
@@ -2237,7 +2517,7 @@
   "Tanjiro Kamado": {
     "source": "https://www.mediafire.com/file/amx9jqegehes5u0/TanjiroKamadoFF.rar/file",
     "character": "Tanjiro Kamado",
-    "artist": "Fiction Fight",
+    "artist": "Fiction Fight (MUGEN JUS author)",
     "note": "Matched from roster card Tanjiro Kamado. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
     "universe": "Demon Slayer"
   },
@@ -2289,6 +2569,13 @@
     "note": "Matched from roster card TenTen. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Tengen Uzui": {
+    "source": "https://www.mediafire.com/file/kdmewarj1qbd0te/Uzui_TengenV2.zip/file",
+    "character": "Tengen Uzui",
+    "artist": "mysh_2002 (MUGEN JUS author)",
+    "note": "Matched from roster card Tengen Uzui. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
   "Tentomon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/tentomon",
     "character": "tentomon",
@@ -2303,6 +2590,13 @@
     "game": 1660,
     "note": "Matched from roster card Tien. Sprite Database allows private or non-commercial use.",
     "universe": "Dragon Ball Z"
+  },
+  "Tokoyami": {
+    "source": "https://www.mediafire.com/file/kccg9adh1zrpi59/file",
+    "character": "Tokoyami",
+    "artist": "JOEY,Edit by zJonUwU,Sprites by FoxYSGaming (MUGEN JUS author)",
+    "note": "Matched from roster card Tokoyami. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "My Hero Academia"
   },
   "Tony Tony Chopper": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -2398,6 +2692,13 @@
     "artist": "Hecbator",
     "note": "Matched from roster card Usopp",
     "universe": "One Piece"
+  },
+  "Vanica Zogratis": {
+    "source": "https://www.mediafire.com/file/r7thz1yyaxtav1t/Vanica.zip/file",
+    "character": "Vanica Zogratis",
+    "artist": "SkFenix (MUGEN JUS author)",
+    "note": "Matched from roster card Vanica Zogratis. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   },
   "Vasto Lordes Ichigo": {
     "source": "https://spritedatabase.net/file/604",
@@ -2549,6 +2850,13 @@
     "note": "Matched from roster card Yamcha. Sprite Database allows private or non-commercial use.",
     "universe": "Dragon Ball Z"
   },
+  "Yami Sukehiro": {
+    "source": "https://www.mediafire.com/file/4jkxy5m1z7c9jv9/JX_Yami.rar/file",
+    "character": "Yami Sukehiro",
+    "artist": "Jhon-X (MUGEN JUS author)",
+    "note": "Matched from roster card Yami Sukehiro. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "Yasopp": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Yasopp",
@@ -2581,6 +2889,13 @@
     "note": "Matched from roster card Yumichika Ayasegawa. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },
+  "Yuno": {
+    "source": "https://www.mediafire.com/file/b1w9g6lmjzozuzw/file",
+    "character": "Yuno",
+    "artist": "TrafalgarLawzz edited by Entah99 (MUGEN JUS author)",
+    "note": "Matched from roster card Yuno. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "Zabuza": {
     "source": "https://spritedatabase.net/file/12488",
     "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Zabuza.png",
@@ -2588,6 +2903,13 @@
     "game": 59,
     "note": "Matched from roster card Zabuza. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
+  },
+  "Zagred": {
+    "source": "https://www.mediafire.com/file/lcan3cdpf6g2t1j/Zagred.rar/file",
+    "character": "Zagred",
+    "artist": "mysh_2002 (MUGEN JUS author)",
+    "note": "Matched from roster card Zagred. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   },
   "Zarbon": {
     "source": "https://spritedatabase.net/file/16981",
@@ -2605,11 +2927,32 @@
     "note": "Matched from roster card Zeldris. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
     "universe": "7ds"
   },
+  "Zenitsu Agatsuma": {
+    "source": "https://www.mediafire.com/file/eqj23vl9yxzp3ug/file",
+    "character": "Zenitsu Agatsuma",
+    "artist": "SaulPRO (MUGEN JUS author)",
+    "note": "Matched from roster card Zenitsu Agatsuma. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Demon Slayer"
+  },
+  "Zenon Zogratis": {
+    "source": "https://www.mediafire.com/file/osavbfk6r9otmyq/Zenon.rar/file",
+    "character": "Zenon Zogratis",
+    "artist": "Soulfire (MUGEN JUS author)",
+    "note": "Matched from roster card Zenon Zogratis. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
+  },
   "Zudomon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/zudomon",
     "character": "zudomon",
     "artist": "Bandai Namco (fan rip, non-commercial)",
     "note": "Matched from roster card Zudomon",
     "universe": "Digimon"
+  },
+  "spirit dive yuno": {
+    "source": "https://www.mediafire.com/file/b1w9g6lmjzozuzw/file",
+    "character": "Yuno",
+    "artist": "TrafalgarLawzz edited by Entah99 (MUGEN JUS author)",
+    "note": "Matched from roster card spirit dive yuno. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.",
+    "universe": "Black Clover"
   }
 }

@@ -503,3 +503,22 @@ Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a 
   - Fix: the deck captures the finger on touch-down, and only its own capture loss ends the drag. Rotation now comes from the finger's sideways motion around the centre, with a minimum radius, so straight swipes across the middle stay smooth.
   - New `tools/test_boombox_scratch_touch.cjs` drives real touch events (iPhone 13 emulation): the song follows rewind → forward → rewind → forward.
 
+
+### Shinobi Lands
+
+Original prompt: Use the linked Konoha village background to design a Naruto map with Konoha and neighboring Rain and Sand villages.
+
+- Added a 65 × 51 region available from Willowmere's Universe Portal. Canal Road and Cedar Ridge link Konoha to Amegakure, and Windcut Pass leads to Sunagakure.
+- Created a terrain sheet, gate and pipe sprites, plus four enterable sites. Ichiraku Ramen restores the party, and the portal by the Leaf Gate returns to Willowmere.
+- Save V14 already records the map ID and tile position. The new area uses the existing exploration and dialogue systems.
+- The 2D browser route check covered portal travel, all three villages, Cedar Ridge, the four interiors, healing, save reload and the return to Willowmere. The paper-arcade UI check passed.
+- Repeated the route in the centered 3D view and inspected village and sluice captures. The higher centered camera cleared the gate on arrival.
+
+### Wall Maria & Marley
+
+Original prompt: Build an Attack on Titan map with a breach through Wall Maria, Titans outside, and a distant city called Marley.
+
+- Added an 88 × 49 portal region with Garrison Square, a passable rubble breach, Titan territory, Paradis Landing, a ferry crossing, and Marley’s harbor and rail depot.
+- Created original terrain, masonry, Titan and ferry art using the supplied references for the wall and roof palette. The Titans use existing combat and defeated-object save state. Two medics restore the party, and Titan defeats send the party to the Garrison Infirmary.
+- The 2D browser test confirmed the breach is the only route on foot, the strait needs a ferry, Titan victory persists across reload, both ferries work, and the Marley portal returns to Willowmere. The paper-arcade UI check passed.
+- The centered 3D browser run completed the route and verified both ferry directions. The defeat test verified recovery at the Garrison Infirmary and that the Titan remains available.

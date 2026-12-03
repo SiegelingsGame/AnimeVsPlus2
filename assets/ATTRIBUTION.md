@@ -27,9 +27,9 @@ Pokémon and related characters belong to their respective rights holders.
 Rebuild these atlas rows with `python tools/build_pokemon_sprites.py`.
 The Pokémon builder crops the atlas to its own rows, so run `python3 tools/build_franchise_sprites.py` again afterwards.
 
-## Naruto, Bleach, One Piece, Digimon, Dragon Ball Z, Seven Deadly Sins, Demon Slayer and Attack on Titan card sprites
+## Franchise card sprites (Naruto, Bleach, One Piece, Digimon, Dragon Ball Z, Seven Deadly Sins, Attack on Titan, Demon Slayer, Black Clover, Chainsaw Man, My Hero Academia)
 
-330 of the 564 fighters in those eight universes have frames in the same atlas (`cd_` plus the card name). Naruto, Bleach, One Piece and Digimon have resized idle, walk, attack and hurt frames. The rest keep their class sprite. `franchise-credits.json` records each match.
+379 of the 711 fighters in those eleven universes have frames in the same atlas (`cd_` plus the card name). Naruto, Bleach, One Piece and Digimon have resized idle, walk, attack and hurt frames; the MUGEN, Shimeji and illustration sources have idle and walk only. The rest keep their class sprite. `franchise-credits.json` records each match.
 
 - One Piece: 112 fighters from the [One Piece Sprites DB](https://one-piece-sprites-data-base.onrender.com/) (fan pixel art; credit the artist named in the credits file). 6 more come from Sprite Database.
 - Digimon: 22 from [dannyphang/digimon-up-sprites](https://github.com/dannyphang/digimon-up-sprites) and 4 (Cherubimon, Chrysalimon, Wendigomon, Ordinemon) from game sprites hosted on [Wikimon](https://wikimon.net/). Both Omnimon cards are from Sprite Database. The artwork belongs to Bandai Namco and is included for non-commercial fan use.
@@ -37,10 +37,10 @@ The Pokémon builder crops the atlas to its own rows, so run `python3 tools/buil
 - Dragon Ball Z (49): standing frames from Sprite Database Super Butouden, Budokai-era and GBA/DS games. Super Saiyan forms and Goku Black use the base Goku frame. The Game Boy Legendary Super Warriors set is excluded because its frames are auras and rings. The artwork belongs to Akira Toriyama, Shueisha and Toei and is included for non-commercial fan use.
 - Seven Deadly Sins (30): one full-body illustration per character from [dokkanart/SDSGC](https://github.com/dokkanart/SDSGC) (game art from Netmarble's mobile game), reduced to 16 px with a box filter. Each is a single pose, so these cards have idle and walk only. Credit the SDSGC repository and Netmarble if used.
 - Attack on Titan (11): desktop-pet Shimeji packs from [shimejis.org](https://shimejis.org/) (Eren, Mikasa, Levi, Armin, Annie, Sasha, Ymir, Historia, Hange, Connie, Jean). The stand and walk poses are reduced to 16 px. The ZIPs name no license for the character art, so credit shimejis.org and the pack creators, and check before commercial use. Chibi heads read mostly by hair colour at 16 px.
-- Demon Slayer (1): the Tanjiro Kamado MUGEN JUS archive (author Fiction Fight, per its DEF file) from the [MUGEN Free For All](https://mugenfreeforall.com/topic/47866-demon-slayer/) topic. Other Demon Slayer characters sit behind ad or account gates on MugenDB and the forums and are not used.
-- Not covered: Death Note (its Sprite Database game only holds dialogue CGs and portraits, so those cards keep class sprites), Black Clover (no downloadable sprites) and League of Legends (the available sources are portrait icons or fan art that does not downscale to a readable 16 px sprite).
+- Demon Slayer (17), Black Clover (18), My Hero Academia (12) and Chainsaw Man (4): M.U.G.E.N JUS fan characters. The archives are public MediaFire or Google Drive downloads listed on [bmmugenforever.wixsite.com](https://brunomateus62.wixsite.com/bmmugenforever) (Demon Slayer, Black Clover and My Hero Academia), the [MUGEN Free For All](https://mugenfreeforall.com/topic/47866-demon-slayer/) Demon Slayer topic (Tanjiro, Fiction Fight), and the authors' own release posts (Chainsaw Man: Denji by Stand User X with sprites by Rekull, Reze by Dr Animation, Makima by Giojo MUGEN). The standing and walking animations are read from each character's SFF and AIR files (`tools/mugen_sff.py`) and reduced to 16 px. `franchise-credits.json` names the character author from each DEF file. Archives behind Linkvertise or other ad and account gates are not used. The sprites belong to their original publishers and are included for non-commercial fan use.
+- Not covered: Death Note (its Sprite Database game only holds dialogue CGs and portraits, so those cards keep class sprites), Black Clover's and Chainsaw Man's other characters (no public archive found for Power, Aki, Himeno, Kobeni and the rest), and League of Legends (the available sources are portrait icons or fan art that does not downscale to a readable 16 px sprite).
 
-Rebuild with `python3 tools/build_franchise_sprites.py`. It only replaces `cd_` / `fa_` rows.
+Rebuild with `python3 tools/build_franchise_sprites.py` (needs `bsdtar`, `7z` or `unrar-free` to open the MUGEN archives). It only replaces `cd_` / `fa_` rows.
 
 ## Expansion effects and interiors
 
@@ -78,3 +78,10 @@ The crowns and tiaras are drawn by the build script itself, because the LPC ones
 Animals and monsters without an LPC body (town animals, wildlife, slimes, golems, wraiths, the dragons) are drawn in code
 (`js/creatures_hd.js`) and are original to this project.
 
+## Shinobi Lands
+
+The terrain sheet, gate, pipes, village plans and interiors are original to this project. The [Konoha Village background archived by The Spriters Resource](https://www.spriters-resource.com/game_boy_advance/narutorpg/asset/14388/) served as a visual reference for Konoha's palette and streetscape.
+
+## Wall Maria & Marley
+
+The terrain sheet, Titan and ferry sprites, wall plan and city layout are original to this project. The supplied Attack on Titan references informed the stone wall, rubble breach, and roof colors.

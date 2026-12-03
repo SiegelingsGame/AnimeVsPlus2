@@ -222,7 +222,7 @@
       this.resize();
     }
     static supported() { return supported(); }
-    static handles(m) { return m && ['town', 'world', 'cave', 'interior', 'sanctuary', 'expedition'].includes(m.kind); }
+    static handles(m) { return m && ['town', 'world', 'cave', 'interior', 'sanctuary', 'expedition', 'journey'].includes(m.kind); }
 
     resetFirstAim() { this.firstAim = null; }
     firstHeading() { return this.camPos ? this.firstYaw : HEADING[this.ex.p.dir]; }
@@ -948,6 +948,10 @@
         const off = portrait ? V3(side * 1.5, 2.6, 5.2) : V3(side * 2.4, 2.35, 4.6);
         return { pos: target.clone().add(off), look: target.clone().add(V3(0, 0.15, 0)), fov: portrait ? 37 : 30 };
       }
+      // Godot: use a higher Camera3D orbit to keep streets visible behind village gates.
+      if (mode === 'centered' && this.ex.map.kind === 'journey') {
+        return { pos: target.clone().add(V3(0, 8, portrait ? 10 : 9)), look: target, fov };
+      }
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
         : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
@@ -1017,7 +1021,7 @@
       if (!this.scene) return;
       const ex = this.ex, now = performance.now(), t = ex.t;
       if (this.adventure) {
-        if (ex.map.kind === 'world' && ex.biome !== this.lightBiome) {
+        if ((ex.map.kind === 'world' || ex.map.kind === 'journey') && ex.biome !== this.lightBiome) {
           this.lightBiome = ex.biome;
           const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
           this.scene.background.set(L.sky); this.scene.fog.color.copy(this.scene.background);

@@ -7,6 +7,8 @@
   const WD = window.AVWorld;
   const PK = window.AVPokemonRegion;
   const CF = window.AVCrystalfront;
+  const SH = window.AVShinobi;
+  const WM = window.AVWallMaria;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -241,6 +243,24 @@
   const PROFILE_KEY = 'animevs_profile_v1';
   const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
   function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  // Hidden fighters (the original game's Dungeon, Scenario, Destiny, Raid and Tales characters) join this list when you
+  // meet them in battle: D.cardKey values, kept in the profile so they stay selectable in every new adventure.
+  PROFILE.found = Array.isArray(PROFILE.found) ? PROFILE.found.filter(k => typeof k === 'string') : [];
+  const FOUND = new Set(PROFILE.found);
+  const cardPlayable = c => D.cardAvailable(c, FOUND);
+  /** Mark the database fighters among `foes` as found. Returns the cards that were new. */
+  function discoverFighters(foes) {
+    const fresh = [];
+    for (const foe of foes) {
+      const card = foe && foe.card ? VS.cards.find(c => c.n === foe.card && c.u === foe.universe) : null;
+      if (!card || !D.cardFindable(card) || DISABLED_UNIVERSES.has(card.u) || FOUND.has(D.cardKey(card))) continue;
+      FOUND.add(D.cardKey(card)); PROFILE.found.push(D.cardKey(card)); fresh.push(card);
+    }
+    if (fresh.length) saveProfile();
+    return fresh;
+  }
+  /** Fighters of a universe still hidden from the premade picker. */
+  const unfoundCount = u => VS.cards.filter(c => c.u === u && D.cardFindable(c) && !FOUND.has(D.cardKey(c))).length;
   // ---- Boombox skins (D.MUSIC.skins). Owned skins are profile-wide: they carry over between adventures.
   const SKINS = D.MUSIC.skins;
   const skinOf = id => SKINS.find(k => k.id === id) || SKINS[0];
@@ -1019,7 +1039,7 @@
     AU.music('create');
     setView(null);
     const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: D.STARTER_ELEMENTS.FIGHTER[0], enh: 'ATK', universe: 'Unbound', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
-    const presets = VS.cards.filter(c => D.cardAvailable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
+    const presets = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort();
     // LPC class loadouts (weapon variants) first, then the atlas sprites.
@@ -1470,7 +1490,7 @@
       const chooseUniverse = st.presetStage === 'universe';
       const shownUnis = presetUnis.filter(u => u.toLowerCase().includes(st.uq.trim().toLowerCase()));
       if (chooseUniverse) {
-        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
+        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}${unfoundCount(u) ? ` · ${unfoundCount(u)} to find` : ''}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
         on('#back', 'click', fighterStartScreen);
         on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; renderPremade(); });
         const uq = document.getElementById('universe-query');
@@ -1487,7 +1507,7 @@
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
         <header class="create-head"><button class="btn ghost" id="back">← Universes</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Fighter</h1><p class="premade-crumb">${esc(st.uf)} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(c.u)}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span></div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(c.u)}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
         <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
         <footer class="studio-footer studio-final"><button class="btn" id="tutorial" ${list.length ? '' : 'disabled'}>Play Tutorial</button><button class="btn primary" id="go" ${list.length ? '' : 'disabled'}>Enter The World →</button></footer>
       </main>`;
@@ -1521,7 +1541,7 @@
             ${st.mode === 'custom' ? `<input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}">` : ''}
           </div>
           <div class="create-main">
-            ${chooseUniverse ? `<section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section>` : st.mode === 'card' ? `
+            ${chooseUniverse ? `<section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}${unfoundCount(u) ? ` · ${unfoundCount(u)} to find` : ''}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section>` : st.mode === 'card' ? `
             <div class="panel cpick">
               ${mobilePremade ? '' : `<div class="setup-label">1 · Select a universe</div><div class="preset-universes scroll">${presetUnis.map(u => `<button class="chip ${st.uf === u ? 'sel' : ''}" data-preset-uni="${esc(u)}">${esc(u)}</button>`).join('')}</div>`}
               <div class="setup-label">${mobilePremade ? esc(st.uf) + ' fighters' : '2 · Select a fighter'}</div><div class="filters"><input id="q" class="name-input" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}"></div>
@@ -2146,6 +2166,8 @@
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
   function questMarkers(map) {
+    if (map.id === WM.id) return WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)])
+      .map(({ x, y, name }) => ({ x, y, kind: 'boss', label: name, mapSize: 1.15 }));
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     const local = willowmereMarkers(map);
     if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
@@ -2560,10 +2582,17 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'maria_ferry': return exp.warpTo(o.destination);
+      case 'maria_titan': {
+        const entry = WM.titans.find(titan => titan.id === o.titan);
+        return preBattle({ type: 'wallMariaTitan', titan: entry.id, ri: 0, biome: entry.biome });
+      }
+      case 'field_rest':
+      case 'shinobi_meal':
       case 'rift_rest':
         partyChars().forEach(c => { c.hp = null; });
         save(); exp.updateHud(); AU.sfx('item');
-        return exp.say(o.name, ['Your party is fully rested.']);
+        return exp.say(o.name, [o.act === 'shinobi_meal' ? 'A hot bowl for everyone. Your party is fully rested.' : 'Your party is fully rested.']);
       case 'rift_challenge': {
         const siege = o.challenge === 'enemy';
         const camp = CF.camps.find(c => c.id === o.challenge);
@@ -2768,14 +2797,16 @@
     }
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon').sort((a, b) => a.localeCompare(b));
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => !['Pokemon', 'Naruto', 'Attack On Titan'].includes(n)).sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    const returning = exp.map.id === PK.id || exp.map.id === CF.id;
+    const returning = [PK.id, CF.id, SH.id, WM.id].includes(exp.map.id);
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
       { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Forest routes, caves and the Copperleaf Gym', warp: PK.arrival },
       { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
+      { name: SH.name, icon: 'lm_castle', detail: 'Naruto · Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival },
+      { name: WM.name, icon: 'lm_keep', detail: 'Attack on Titan · Wall breach, Titan territory and Marley', warp: { to: WM.id, ...WM.home } },
     ];
     modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
@@ -2880,7 +2911,7 @@
       const free = HIRE_NAMES.filter(n => !S.roster.some(c => c.name === n));
       goods = [
         { id: 'hire', name: 'Mercenary Contract', icon: 'i_contract', desc: 'Hire a wandering fighter from another universe to join your roster.', gold: Math.round(600 * mult), buy: () => {
-          const pool = VS.cards.filter(c => D.cardAvailable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u) && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
+          const pool = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u) && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
           const card = E.pick(pool);
           const ch = E.charFromCard(card, { level: Math.max(1, lvl - 1), gear: { title: null, arm: null, pet: null } });
           S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
@@ -3311,19 +3342,10 @@
   // ------------------------------------------------------------------
   //  Battle setup
   // ------------------------------------------------------------------
-  // Universes whose fighters roam each region, and the card tiers that appear there.
-  const REGION_UNIS = [
-    ['Naruto', 'Pokemon', 'One Piece', 'My Hero Academia', 'Black Clover', 'Demon Slayer'],
-    ['Dragon Ball Z', 'Fairy Tail', 'Fate', 'Bleach', 'League Of Legends', 'Attack On Titan'],
-    ['7ds', 'Souls', 'Digimon', 'Pokemon', 'Black Clover', 'Bleach'],
-    ['Persona', 'Solo Leveling', 'One Punch Man', 'Death Note', 'Overlord', 'Chainsawman'],
-    ['Jujutsu Kaisen', 'Soul Eater', 'God Of War', 'YuYu Hakusho', 'That Time I Got Reincarnated as a Slime', 'Full Metal Alchemist'],
-    ['Dragon Ball Z', 'Souls', 'Jujutsu Kaisen', 'Bleach'],
-  ];
-  const REGION_TIERS = [[1, 3], [2, 4], [3, 6], [4, 7], [5, 9], [6, 10]];
+  // Universes whose fighters roam each region, and the card tiers that appear there: D.REGION_FOES in js/data.js.
   const cardPool = {};
   function regionCard(ri) {
-    const pool = cardPool[ri] || (cardPool[ri] = VS.cards.filter(c => !DISABLED_UNIVERSES.has(c.u) && REGION_UNIS[ri].includes(c.u) && c.t >= REGION_TIERS[ri][0] && c.t <= REGION_TIERS[ri][1] && c.d !== 'BOSS' && c.d !== 'SKIN'));
+    const pool = cardPool[ri] || (cardPool[ri] = VS.cards.filter(c => !DISABLED_UNIVERSES.has(c.u) && c.d !== 'BOSS' && c.d !== 'SKIN' && D.cardRoamsRegion(c, ri)));
     return pool.length ? E.pick(pool) : null;
   }
   /** Random gear from a universe (titles, arms or summons that drop in the open world). */
@@ -3338,6 +3360,11 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'wallMariaTitan') {
+      const entry = WM.titans.find(titan => titan.id === spec.titan);
+      const enemy = E.makeEnemy(entry, entry.level);
+      return { title: entry.name, enemies: [enemy], level: entry.level, flee: true };
+    }
     if (spec.type === 'crystalfront') {
       const camp = CF.camps.find(c => c.id === spec.camp);
       const { name, level, cls, element, hpMult } = camp ? { ...camp, name: camp.foe } : CF.boss;
@@ -3509,6 +3536,8 @@
     muteChip(false);
     const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
+    const found = discoverFighters(enc.enemies);
+    if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };
@@ -4195,13 +4224,18 @@
         S.world = { map: PK.id, x: pokemonClinic.x, y: pokemonClinic.y + 1, dir: 'up' };
       } else if (spec.type === 'crystalfront') {
         S.world = { map: CF.id, ...CF.home };
+      } else if (spec.type === 'wallMariaTitan') {
+        S.world = { map: WM.id, x: WM.infirmary.x, y: WM.infirmary.y, dir: WM.infirmary.dir };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
         S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
       }
       BT.lostGold = lost;
     }
-    if (win) S.shopSeed++;
+    if (win) {
+      S.shopSeed++;
+      if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
+    }
     let rivalScroll = null;
     if (win && spec.type === 'rival') {
       S.ws.gone[spec.uid] = true;
@@ -4323,7 +4357,11 @@
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
     const notes = [];
-    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'crystalfront' ? 'Azure Nexus' : spec.type === 'pokemon' || spec.type === 'pokemonTrainer' ? pokemonClinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    const defeatSite = {
+      crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
+      wallMariaTitan: WM.infirmary.name,
+    }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
+    if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
     if (earnedGymBadge) notes.push(`You earned the ${PK.gym.badge}.`);
     if (win && spec.type === 'crystalfront') notes.push(spec.camp
       ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
@@ -4578,6 +4616,11 @@
       area: VIEW.areaName,
       nearby: VIEW.npcs.filter(n => n.encounter && Math.hypot(n.x - VIEW.p.x, n.y - VIEW.p.y) <= 7)
         .map(n => ({ name: n.name, x: n.x, y: n.y, level: n.encounter.level, caught: isCaught(n.name) })),
+    } : null,
+    shinobiArea: VIEW instanceof window.AVExplore.Explorer &&
+      (VIEW.map.id === SH.id || VIEW.map.id.startsWith(SH.id + ':')) ? VIEW.areaName || VIEW.map.name : null,
+    wallMaria: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === WM.id ? {
+      area: VIEW.areaName, titansRemaining: WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)]).map(entry => entry.name),
     } : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
