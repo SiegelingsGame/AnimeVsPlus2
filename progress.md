@@ -1,3 +1,41 @@
+Latest request (2026-12-03, rules + guide batch): Shock discharges on non-Electric moves; Death gains AP from damage reaped; Burn keeps ticking each turn until a tick would be 5 or less; Life gives your HP to an ally; Drain takes an ally's stamina (can force a Focus); One Punch Man scales with tier and HP; add the missing Pokémon (Charmander etc.); remove the Crown Rift universes (but keep them as an Abyss Easter egg); Vs Guide gets Draconic, a Focus/Blitz/Resolve page, a Fear link and a "Blitz compatible" badge; fortitude uses max HP.
+Implementation:
+- Engine (`js/engine.js`):
+  - Shock powers the move it rides on, then a non-Electric move sets it to 0 (logged).
+  - Death no longer adds ATK. It adds `reap` (10% of damage, 15% for Mages) to Death-move AP, capped at 60 × level + 100.
+  - Burn ends only once the next tick would be <= 5 (was < 15).
+  - Life heals an ally by AP + 9% of your HP and you lose what they gain, keeping at least 1 HP.
+  - Drain takes up to AP stamina from an ally; one left under 10 ST Focuses on their next turn.
+  - AI: Life targets a clearly hurt ally from a healthier fighter. Drain pushes a hurt ally into Focus or reaches your own Ultimate.
+  - Fortitude is 10% of max HP (was current HP), and Resolve heals 25–34% of max HP. Focus and Resolve numbers now live in `D.FOCUS_RULES` / `D.RESOLVE_RULES`.
+- Data (`js/data.js`):
+  - New tables `DEATH_REAP`, `BURN_END`, `FOCUS_RULES`, `RESOLVE_RULES`, `CARD_UNLOCKS` + `cardAvailable` and `HIDDEN_UNIVERSES`.
+  - Element and enhancer descriptions updated.
+- One Punch Man: Heroes gain 6 × tier × level scale AP on Focus. Monstrosities gain tier × 0.5% of current HP. The foe-Focus HP gain scales with max HP and tier.
+- Pokémon: 55 cards the database export flags unavailable become playable and recruitable, including Charmander, Squirtle, Bulbasaur, Pikachu and the legendaries. All 55 already had PMD sprites. Trainers and teams keep the flag.
+- Crown Rift universes (Slayers, Madness, Awakening):
+  - Hidden from premades, recruits, region foes (Madness removed from region 6), trials, rift bosses (24 left), the trait list, the tooltips and the title-screen count.
+  - `vs_data.js` is untouched, so their fighters and gear still appear on Abyss floors 69–76.
+- Vs Guide:
+  - New Focus tab with formulas and worked numbers taken from the data tables.
+  - The Element tab lists Draconic.
+  - "Fear" links to the Fear enhancer, and the Overlord text names Fear and Fear Aura.
+  - Traits with `blitzKeepsFocus` get a "💢 Blitz compatible" badge, replacing Naruto's sentence.
+Verification:
+- New `tools/test_element_rules.js` covers:
+  - Shock builds, keeps on Electric and drops to 0 after a Fire move.
+  - Reap grows Death damage, stays under its cap and leaves ATK alone.
+  - Burn ticks 40/20/10 and then stops.
+  - Life moves HP to an ally.
+  - Drain sends an ally into Focus.
+- `test_ai.js`: the three old Drain cases were replaced with ally cases, and a Life case was added. All pass.
+- `test_move_trees.js`: the Drain-to-Focus scenario now uses an ally. It passes, and so do the other Node tests.
+- `simulate.js 1 20` runs; every region still wins 85–100%.
+- Browser:
+  - The guide harness found the Draconic card, the Focus tab, no Crown Rift traits, the Blitz-compatible badge, the Fear link and no Naruto sentence.
+  - The arcade style test, fainted followers and the battle playthrough pass.
+  - `test_cutscenes`, `test_move_tree_browser` and `test_mobile_text_overlay` fail the same way on the unchanged baseline.
+
 Latest request (2026-12-03, sharper 2D sprites): Slightly improve the quality of the 2D overworld sprites.
 Implementation:
 - `explore.js` capped the canvas at 2x DPR. iPhones are 3x, so the browser stretched every frame by 1.5x with nearest-neighbour, and art pixels came out 4 or 5 device pixels wide (soft, uneven sprites).

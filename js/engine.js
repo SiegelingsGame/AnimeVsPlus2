@@ -424,7 +424,7 @@
       immune: [], absorb: [], repel: [],
       shield: 0, barrier: 0, parry: 0, sneak: 0, critStrikes: 0, doubleStrikes: 0,
       // bleedHits / sleepHits: BLEED and SLEEP hits taken from anyone (the status lives on the target, so allies share it)
-      burn: 0, poison: 0, rest: 0, sleepDmg: 0, bleedHits: 0, sleepHits: 0, lightStored: 0, shock: 0, waterBuff: 0, apBuff: 0,
+      burn: 0, poison: 0, rest: 0, sleepDmg: 0, bleedHits: 0, sleepHits: 0, lightStored: 0, shock: 0, reap: 0, waterBuff: 0, apBuff: 0,
       counters: {}, blocking: 0, blockDisabled: false, lastTurnAction: null, frozen: false, stunned: false, recover: false,
       focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
@@ -688,7 +688,8 @@
       const b = Math.round(u.burn);
       dealRaw(B, null, u, b, '🔥 burn');
       log(B, `🔥 ${u.name} burns for ${fmt(b)}.`, 'dot');
-      u.burn = u.burn * 0.5 < 15 ? 0 : u.burn * 0.5;
+      // The burn halves every turn the target takes and only goes out once the next tick would be 5 or less.
+      u.burn = u.burn * 0.5 <= D.BURN_END ? 0 : u.burn * 0.5;
       if (u.dead) return true;
     }
     if (u.stunned) { u.stunned = false; log(B, `💫 ${u.name} is staggered and loses the turn!`); return true; }
@@ -735,18 +736,18 @@
     refreshSummon(u);
     if (u.mana) { u.apBuff += Math.round(u.mana * gearScale(u) * 0.2); }
     anim(B, { type: 'focus', actor: u.uid, blitz: u.usedBlitz });
-    const fortitude = Math.max(50, Math.round(u.hp * 0.1));
+    const FR = D.FOCUS_RULES, fortitude = Math.max(FR.fortitudeMin, Math.round(u.maxHp * FR.fortitudeShare));
     let healAmt = fortitude;
     if (u.healRate && u.healStore > 0) {
       healAmt += u.healStore; u.maxHp += Math.round(u.healStore);
       log(B, `❤️‍🩹 ${u.name}'s stored healing restores ${fmt(u.healStore)} and raises max HP.`, 'heal');
       u.healStore = 0;
     }
-    // Stat gain from focus scales with fortitude (10% of HP) but not with boss HP multipliers.
+    // Stat gain from focus scales with fortitude (a share of max HP) but not with boss HP multipliers.
     const statFort = fortitude / u.hpMult;
     const iq = titleHas(u, 'IQ') || titleHas(u, 'HIGH IQ') ? 1.5 : 1;
-    let atkG = Math.round((statFort * (u.tier / 20) + 0.05 * u.atk) * iq);
-    let defG = Math.round((statFort * (u.tier / 20) + 0.05 * u.def) * iq);
+    let atkG = Math.round((statFort * (u.tier / FR.tierDiv) + FR.statShare * u.atk) * iq);
+    let defG = Math.round((statFort * (u.tier / FR.tierDiv) + FR.statShare * u.def) * iq);
     if (titleHas(u, 'SYNTHESIS')) healAmt += u.stats.taken * 0.2;
     // Blitz-focus skips your own trait's focus effect unless the trait says it keeps it (data flag blitzKeepsFocus).
     const blitzMutesTrait = u.usedBlitz && !(trait(u) && trait(u).blitzKeepsFocus);
@@ -1015,8 +1016,9 @@
 
   function resolve(B, u) {
     const before = effectSnapshot(u), logStart = B.log.length;
-    const fort = Math.round(u.hp * rand(0.25, 0.34)) + Math.round(0.5 * D.RESOLVE_STAMINA * u.tier);
-    const atkG = Math.round(u.atk * 0.3), defL = Math.round(u.def * 0.3);
+    const RR = D.RESOLVE_RULES;
+    const fort = Math.round(u.maxHp * rand(RR.healMin, RR.healMax)) + Math.round(0.5 * D.RESOLVE_STAMINA * u.tier);
+    const atkG = Math.round(u.atk * RR.atkGain), defL = Math.round(u.def * RR.defLoss);
     u.stamina += D.RESOLVE_STAMINA;
     const h = heal(B, u, fort * (titleHas(u, 'SINGULARITY') ? 1.5 : 1));
     const unlocksSummon = u.summon && !summonUnlocked(u);
@@ -1048,8 +1050,15 @@
     u.stamina -= cost;
     let ap = m.ap + u.apBuff + u.shock;
     if (el === 'WATER') ap += u.waterBuff;
+    if (el === 'DEATH') ap += u.reap;
     if (el === 'TIME') ap += Math.min(300, B.turn * 4);
     ap = hook(B, 'attackAp', u, ap);
+    // Shock powers the move it rides on, then a non-Electric move discharges it: Electric fighters keep
+    // the charge only by staying Electric.
+    if (u.shock > 0 && el !== 'ELECTRIC') {
+      log(B, `🌩️ ${u.name}'s shock discharges into ${m.name} (+${fmt(u.shock)} AP) and drops to 0.`, 'eff');
+      u.shock = 0;
+    }
     if (sneak) log(B, `🥷 Sneak Attack! ${u.name}'s move ${cost === 0 ? 'is free and ' : ''}ignores protections [${u.sneak} left].`);
     let hits = 1;
     if (el !== 'DRACONIC' && u.doubleStrikes > 0) { hits = 2; u.doubleStrikes--; log(B, `👹 Double Strike! [${u.doubleStrikes} left]`); }
@@ -1305,7 +1314,10 @@
         if (t.dead) break;
         const cut = Math.round(dmg * (mage ? 0.3 : 0.2));
         t.maxHp = Math.max(1, t.maxHp - cut); t.hp = Math.min(t.hp, t.maxHp);
-        u.atk += Math.round(cut * 0.05);
+        // Reaping: damage dealt feeds your Death AP (like Water's tide), capped like Shock.
+        const reaped = Math.round(dmg * (mage ? D.DEATH_REAP.mageMult : D.DEATH_REAP.mult));
+        const capR = D.DEATH_REAP.capPerLevel * u.level + D.DEATH_REAP.capBase, gain = Math.max(0, Math.min(reaped, capR - u.reap));
+        if (gain > 0) { u.reap += gain; log(B, `☠️ ${u.name} reaps ${fmt(gain)} — Death moves +${fmt(u.reap)} AP.`, 'eff'); }
         if (t.hp <= t.baseMaxHp * 0.1 && !t.isBoss) { log(B, `☠️ ${u.name} EXECUTES ${t.name}!`, 'boss'); dealRaw(B, u, t, t.hp, 'execute'); }
         break;
       }
@@ -1391,11 +1403,18 @@
       case 'STAM': { const g = Math.min(ap, Math.max(0, 100 - t.stamina)); t.stamina += g; msg = `${t.name} +${g} ST`; break; }
       case 'HLT': { const h = heal(B, t, ap + 0.16 * (t.maxHp - t.hp)); msg = `${t.name} heals ${fmt(h)}`; break; }
       case 'LIFE': {
-        const s = Math.round(ap + 0.09 * t.hp);
-        const d = dealRaw(B, u, t, s, 'drain'); const h = heal(B, u, d);
-        msg = `steals ${fmt(d)} HP from ${t.name} (+${fmt(h)})`; break;
+        // Gives your own HP to an ally: only what they can take leaves you, and you keep at least 1 HP.
+        if (t === u) { msg = 'has no ally to give life to'; break; }
+        const give = Math.min(Math.round(ap + 0.09 * u.hp), u.hp - 1, t.maxHp - t.hp);
+        const h = heal(B, t, Math.max(0, give)); u.hp -= h; u.stats.taken += h; if (h) ev(B, u, h, 'drain');
+        msg = `gives ${fmt(h)} of their life to ${t.name}`; break;
       }
-      case 'DRAIN': { const s = Math.min(t.stamina, ap); t.stamina -= s; u.stamina = Math.min(100, u.stamina + s); msg = `steals ${s} ST from ${t.name}`; break; }
+      case 'DRAIN': {
+        // Takes an ally's stamina for yourself. Left under the Focus line, the ally Focuses on their next turn.
+        if (t === u) { msg = 'has no ally to drain'; break; }
+        const s = Math.min(t.stamina, ap); t.stamina -= s; u.stamina = Math.min(100, u.stamina + s);
+        msg = `takes ${s} ST from ${t.name}${t.stamina < D.FOCUS_THRESHOLD ? ` — ${t.name} will Focus next turn` : ''}`; break;
+      }
       case 'FLOG': { const s = Math.round(Math.min(t.atk, 3000) * ap / 100); t.atk = Math.max(25, t.atk - s); u.atk += s; msg = `steals ${s} ATK from ${t.name}`; break; }
       case 'WITHER': { const s = Math.round(Math.min(t.def, 3000) * ap / 100); t.def = Math.max(25, t.def - s); u.def += s; msg = `steals ${s} DEF from ${t.name}`; break; }
       case 'RAGE': { const s = Math.round(Math.min(u.def, 3000) * ap / 100); u.def = Math.max(25, u.def - s); u.apBuff += s; msg = `-${s} DEF, +${s} AP to all moves`; break; }
@@ -1449,7 +1468,7 @@
     const sneak = u.sneak > 0;
     const pierce = penetration(u, el, u.critStrikes > 0, sneak);
     if (t.barrier > 0 && !pierce.barrier) return 0;
-    let ap = m.ap + u.apBuff + u.shock + (el === 'WATER' ? u.waterBuff : 0) + (el === 'TIME' ? Math.min(300, B.turn * 4) : 0);
+    let ap = m.ap + u.apBuff + u.shock + (el === 'WATER' ? u.waterBuff : 0) + (el === 'DEATH' ? u.reap : 0) + (el === 'TIME' ? Math.min(300, B.turn * 4) : 0);
     const def = defOverride === undefined ? t.def : defOverride;
     let dmg = Math.max(D.MIN_DAMAGE, baseDamage(ap, u.atk, def));
     if (u.critStrikes > 0) dmg *= 2.5;
@@ -1532,15 +1551,12 @@
     const statPlan = (tgt, foe) => { const c = statChange(u, foe, type, ap); return c ? worth(tgt, statValue(B, u, foe, c.me, c.foe, c.hpCost)) : null; };
     switch (type) {
       case 'DRAIN': {
-        // Steal from a foe with more stamina, deny an incoming Ultimate, or drain up to 80 for your own.
-        const rich = maxBy(foes, f => f.stamina);
-        if (!rich || rich.stamina <= 0) return null;
-        const gain = Math.min(rich.stamina, ap);
-        // Stamina taken from them is a share of a Special they no longer throw.
-        const denied = gain / COST.special * estimateHit(B, rich, u, rich.moves.special ? 'special' : 'basic');
-        if (rich.moves.ultimate && rich.stamina >= A.ultStamina && rich.stamina - gain < A.ultStamina) return { uid: rich.uid, urgent: true }; // deny their Ultimate
-        if (hasUlt && after < A.ultStamina && after + gain >= A.ultStamina) return worth(rich, ultGain + denied);                           // reach yours
-        if (rich.stamina > u.stamina && gain >= ap) return worth(rich, gain / COST.special * bestHit + denied);                             // out-stamina them
+        // Take an ally's stamina: push a hurt ally into Focus (it heals them), or reach your own Ultimate.
+        const others = allies.filter(a => a !== u && a.stamina > 0);
+        const toFocus = others.filter(a => a.hp / a.maxHp < A.healAllyBelow && a.stamina - Math.min(a.stamina, ap) < D.FOCUS_THRESHOLD).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (toFocus) return toFocus.uid;
+        const rich = maxBy(others, a => a.stamina);
+        if (rich && hasUlt && after < A.ultStamina && after + Math.min(rich.stamina, ap) >= A.ultStamina) return worth(rich, ultGain);
         return null;
       }
       case 'STAM': {
@@ -1562,7 +1578,11 @@
         const low = allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
         return fullTurn || B.round <= A.earlyRounds || low.hp / low.maxHp < A.creationAllyBelow ? low.uid : null;
       }
-      case 'LIFE': return hpPct < 0.8 || ap + 0.09 * target.hp >= bestHit ? target.uid : null;
+      case 'LIFE': {
+        // Give life only from a healthier fighter to a clearly hurt ally.
+        const low = allies.filter(a => a !== u && a.hp < a.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        return low && low.hp / low.maxHp < A.healAllyBelow && hpPct > low.hp / low.maxHp + 0.25 ? low.uid : null;
+      }
       case 'WAVE': {
         const v = fullTurn ? ap : ap / (1 + 0.15 * (r - 1));
         if (fullTurn || v >= bestHit) return target.uid;   // full power on round 1 and every 10th round

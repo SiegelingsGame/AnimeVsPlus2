@@ -58,8 +58,10 @@ advance(summoner, 5);
 assert.equal(E.chooseStandardMove(summoner, 'ultimate', 'DRACONIC').element, 'DRACONIC');
 
 const starter = E.makeUnit(E.createCharacter({ name: 'Starter', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true }), 'party');
-const drainer = E.makeUnit({ name: 'Drainer', cls: 'TACTICIAN', element: 'DARK', level: 2 }, 'enemy', { moves: { enhancer: { slot: 'enhancer', type: 'DRAIN', ap: 10 } } });
-const battle = E.newBattle([starter], [drainer]);
+// Drain takes an ally's stamina, so the drainer fights on the starter's side.
+const drainer = E.makeUnit({ name: 'Drainer', cls: 'TACTICIAN', element: 'DARK', level: 2 }, 'party', { moves: { enhancer: { slot: 'enhancer', type: 'DRAIN', ap: 10 } } });
+const foeDummy = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', element: 'FIRE', level: 2 }, 'enemy', { moves: {} });
+const battle = E.newBattle([starter, drainer], [foeDummy]);
 const action = name => E.actionList(battle, starter).find(a => a.action === name);
 starter.stamina = 16;
 assert.equal(starter.universe, 'Unbound');

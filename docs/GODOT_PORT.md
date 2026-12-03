@@ -10,7 +10,7 @@ retires something the port has to handle.
 | Web module | What it does | Godot target | Port effort |
 |---|---|---|---|
 | `js/vs_data.js` (from `tools/build_vs_data.py`) | Cards, arms, titles, summons, universes, bosses, Abyss | JSON in `res://data/`. Add a JSON output to the build script | Trivial |
-| `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics | `res://data/*.json` or Resources | Trivial |
+| `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics; rule tables `FOCUS_RULES`, `RESOLVE_RULES`, `DEATH_REAP`, `BURN_END`; card availability (`CARD_UNLOCKS`, `cardAvailable`, `HIDDEN_UNIVERSES`) | `res://data/*.json` or Resources (port `cardAvailable` as a static function) | Trivial |
 | `js/engine.js` | Characters, leveling, battle engine, AI | `BattleEngine.gd`, a pure class with no nodes; Node-sim parity tests | Medium (mechanical) |
 | `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |
 | `js/world.js`, `js/adventure_maps.js` | Overworld/town/cave/interior generation from the emoji maps | Keep it as a generator script that writes TileMap/GridMap data, or bake to `.tscn` once and hand-edit in the editor | Medium |

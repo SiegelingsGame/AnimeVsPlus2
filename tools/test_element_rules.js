@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Element rule checks: Shock discharges on non-Electric moves, Death reaps AP, Burn halves until a tick would be <= 5.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+for (const file of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '..', 'js', file));
+const E = globalThis.AVEngine, D = globalThis.AVData;
+E.seed(7);
+
+const moves = (b, s) => ({
+  basic: { slot: 'basic', name: 'Bolt', element: b, ap: 120 },
+  special: { slot: 'special', name: 'Other', element: s, ap: 150 },
+  ultimate: { slot: 'ultimate', name: 'Ult', element: b, ap: 300 },
+});
+const dummy = () => { const f = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', element: 'PHYSICAL', level: 10 }, 'enemy', { hpMult: 50, moves: {} }); f.shield = 0; f.barrier = 0; f.parry = 0; return f; };
+
+// Shock: Electric builds it and keeps it; a non-Electric move spends it on that move, then it is 0.
+{
+  const u = E.makeUnit({ name: 'Volt', cls: 'FIGHTER', element: 'ELECTRIC', level: 10 }, 'party', { moves: moves('ELECTRIC', 'FIRE') });
+  const t = dummy(); const B = E.newBattle([u], [t]);
+  u.stamina = 100;
+  E.act(B, u, 'basic', t.uid);
+  const s1 = u.shock; assert.ok(s1 > 0, 'Electric hit builds shock');
+  u.stamina = 100; E.act(B, u, 'basic', t.uid);
+  assert.ok(u.shock >= s1, 'another Electric hit keeps the charge');
+  u.stamina = 100; E.act(B, u, 'special', t.uid);
+  assert.equal(u.shock, 0, 'a Fire move discharges shock to 0');
+  assert.ok(B.log.some(l => /shock discharges/.test(l.text)), 'discharge is logged');
+}
+
+// Death: damage reaped raises Death-move AP (capped), no longer raises ATK.
+{
+  const u = E.makeUnit({ name: 'Reaper', cls: 'FIGHTER', element: 'DEATH', level: 10 }, 'party', { moves: moves('DEATH', 'FIRE') });
+  const t = dummy(); const B = E.newBattle([u], [t]);
+  const atk0 = u.atk; u.stamina = 100;
+  E.act(B, u, 'basic', t.uid);
+  assert.ok(u.reap > 0, 'Death hit reaps AP');
+  assert.equal(u.atk, atk0, 'Death no longer raises ATK');
+  const cap = D.DEATH_REAP.capPerLevel * u.level + D.DEATH_REAP.capBase;
+  for (let i = 0; i < 40; i++) { u.stamina = 100; E.act(B, u, 'ultimate', t.uid); }
+  assert.ok(u.reap <= cap, 'reap stays under its cap');
+  const withReap = E.estimateHit(B, u, t, 'basic'); const r = u.reap; u.reap = 0;
+  assert.ok(withReap > E.estimateHit(B, u, t, 'basic'), 'reap raises Death-move damage'); u.reap = r;
+}
+
+// Burn: ticks each of the target's turns, halving, ending once the next tick would be <= 5.
+{
+  const u = E.makeUnit({ name: 'Pyro', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: moves('FIRE', 'FIRE') });
+  const t = dummy(); const B = E.newBattle([u], [t]);
+  t.burn = 40;
+  const ticks = [];
+  for (let i = 0; i < 6; i++) {
+    const hp = t.hp; t.stamina = 100; B.queue = [t.uid];
+    E.nextTurn(B);
+    ticks.push(hp - t.hp);
+  }
+  assert.deepEqual(ticks, [40, 20, 10, 0, 0, 0], 'burn ticks 40, 20, 10, then ends (next tick would be 5)');
+  assert.equal(t.burn, 0);
+}
+console.log('element rules: ok');
+
+// Ally enhancers: LIFE moves your HP to an ally; DRAIN takes an ally's ST and can send them into Focus.
+{
+  const mk = (n, enh) => E.makeUnit(E.createCharacter({ name: n, level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: enh }), 'party');
+  const giver = mk('Giver', 'LIFE'), pal = mk('Pal', 'ATK'), foe = E.makeUnit(E.createCharacter({ name: 'Foe', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const B = E.newBattle([giver, pal], [foe]);
+  pal.hp = 100; giver.stamina = 100; const before = giver.hp;
+  assert.equal(E.act(B, giver, 'enhancer', pal.uid).ok, true);
+  const gained = pal.hp - 100;
+  assert.ok(gained > 0, 'ally is healed');
+  assert.ok(giver.hp < before && before - giver.hp <= gained + 1, 'giver loses about what the ally gained');
+  const drainer = mk('Drainer', 'DRAIN'), pal2 = mk('Pal2', 'ATK'), foe2 = E.makeUnit(E.createCharacter({ name: 'Foe2', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const B2 = E.newBattle([drainer, pal2], [foe2]);
+  drainer.stamina = 40; pal2.stamina = 20;
+  assert.equal(E.act(B2, drainer, 'enhancer', pal2.uid).ok, true);
+  assert.ok(pal2.stamina < D.FOCUS_THRESHOLD, 'ally drained under the Focus line');
+  assert.ok(drainer.stamina > 40 - D.COST.enhancer, 'drainer gains the stamina');
+  const hp0 = pal2.hp; pal2.hp = Math.round(pal2.maxHp / 2); B2.queue = [pal2.uid]; E.nextTurn(B2);
+  assert.equal(pal2.stamina, D.FOCUS_RECOVERY, 'drained ally Focuses on their next turn'); void hp0;
+}
+console.log('ally enhancers: ok');
