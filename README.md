@@ -340,6 +340,14 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 
 ## Open world
 
+### Verdant Reach
+
+Interact with the Universe Portal east of Willowmere’s fountain and choose **Teleport** to visit Verdant Reach. Pokémon is the only open universe destination. The regional map labels Verdant Station, Aspenwood, Flintstep Ridge and Glasswater Bay and shows twelve wild Pokémon. Approach one and press Space, Enter or A to challenge it.
+
+Win a wild battle and select **Catch** on the victory screen. A caught Pokémon joins the active party if there’s room and otherwise goes into reserve in the Party menu. The Field Clinic heals and revives the party for free. Use the portal at the south end of Verdant Station to return to Willowmere.
+
+The original **275×330 tile** adventure grid remains at the center of a **495×550 tile** world. Four regions extend north, east, south, and west, and additional highland, coast, grove, marsh, and ruins areas fill the corners. All outer regions are divided into 55×55 tile areas with smaller biome pockets. Wildwood March has farms and groves; Azure Littoral has coastal settlements, marshes, and Azure Port; Cinder Crown has highlands, volcanic ground, ruins, and a volcano cave; Gravewind Reach has cryptlands, ruins, and a sunken crypt. Older empty sea cells in the center now grow into connected shorelines, bringing the central and outer water coverage closer together. Winding trails and bridges join every outer area to the original map. Players may travel anywhere from the start; wild creature levels rise by biome.
+
 The original **275×330 tile** adventure grid remains at the center of a **495×550 tile** world. Four regions extend north, east, south, and west, and additional highland, coast, grove, marsh, and ruins areas fill the corners. All outer regions are divided into 55×55 tile areas with smaller biome pockets. Wildwood March has farms and groves; Azure Littoral has coastal settlements, marshes, and Azure Port; Cinder Crown has highlands, volcanic ground, ruins, and a volcano cave; Gravewind Reach has cryptlands, ruins, and a sunken crypt. Older empty sea cells in the center now grow into connected shorelines, bringing the central and outer water coverage closer together. Winding trails and bridges join every outer area to the original map. Players may travel anywhere from the start; wild creature levels rise by biome.
 
 New games can begin in Willowmere or in the Meadow, Coast, Highlands, Volcanic Crown, or Cryptlands. Houses, shops, and ruined archives have enterable interiors. Shop furniture and rugs use Modern Interiors Free tiles; combat effects use Pixel Burst and Super Pixel Effects. See `assets/ATTRIBUTION.md` for asset licenses before distributing a build.

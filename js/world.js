@@ -1551,7 +1551,11 @@
     return map;
   }
 
+  let pokemonMap;
   function getMap(id) {
+    if (root.AVPokemonRegion && id === root.AVPokemonRegion.id) {
+      return pokemonMap ||= root.AVPokemonRegion.build({ K, makeMap, get, set, idx });
+    }
     if (id === 'world') return overworld();
     if (id.startsWith('town:')) return town(+id.split(':')[1]);
     if (id.startsWith('village:')) {

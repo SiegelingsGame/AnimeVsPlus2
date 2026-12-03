@@ -1,5 +1,7 @@
 # Sprite attribution
 
+`verdant-tilemap.png` is the packed **Tiny Town 1.1** tile sheet by [Kenney](https://kenney.nl/assets/tiny-town), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Verdant Reach uses selected terrain cells from this sheet in its 2D and 3D views.
+
 `sprites.png` is packed from **Pixel Art Atlas · 1.4M Synthetic Sprites** by Angais:
 https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m
 

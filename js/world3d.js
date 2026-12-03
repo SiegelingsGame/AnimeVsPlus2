@@ -222,7 +222,7 @@
       this.resize();
     }
     static supported() { return supported(); }
-    static handles(m) { return m && ['town', 'world', 'cave', 'interior'].includes(m.kind); }
+    static handles(m) { return m && ['town', 'world', 'cave', 'interior', 'sanctuary'].includes(m.kind); }
 
     resetFirstAim() { this.firstAim = null; }
     firstHeading() { return this.camPos ? this.firstYaw : HEADING[this.ex.p.dir]; }
@@ -491,8 +491,8 @@
       return group;
     }
 
-    terrainMaterial(m, biome, kind) {
-      const key = `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
+    terrainMaterial(m, biome, kind, art) {
+      const key = art ? `verdant:${art}` : `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
       if (!this.terrainMaterials.has(key)) {
         const floors = { wood: ['#926342', '#a37350', '#ad7d55', '#815638'], tatami: ['#bc9e68', '#b09561', '#c9ac75', '#a48655'] };
         let palette = L.grass;
@@ -501,7 +501,18 @@
         else if (kind === K.ROAD) palette = [...L.dirt, L.dirt[0]];
         else if ([K.PLAZA, K.CLIFF, K.WALL, K.BLDG].includes(kind)) palette = L.stone;
         else if (kind === K.GATE) palette = ['#9972ad', '#b18bc0', '#c5a2d4', '#77578d'];
-        this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: grassTex({ grass: palette }, hash(key)) }));
+        else if (m.kind === 'sanctuary' && kind === K.TALL) palette = ['#4f8a3f', '#36743e', '#79ac50', '#2e6236'];
+        const texture = grassTex({ grass: palette }, hash(key));
+        if (art) {
+          const draw = () => {
+            const g = texture.image.getContext('2d');
+            g.imageSmoothingEnabled = false;
+            if (root.AVRender.drawGroundArt(g, art, 0, 0, texture.image.width, texture.image.height)) texture.needsUpdate = true;
+          };
+          if (root.AVRender.verdantTiles.complete) draw();
+          else root.AVRender.verdantTiles.addEventListener('load', draw, { once: true });
+        }
+        this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: texture }));
       }
       return this.terrainMaterials.get(key);
     }
@@ -512,7 +523,7 @@
       const matrix = new THREE.Matrix4();
       for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
-        if (kind !== K.VOID) append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind), [x, y, this.terrainTop(m, x, y, kind)]);
+        if (kind !== K.VOID) append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, m.groundArt?.[W.idx(m, x, y)]), [x, y, this.terrainTop(m, x, y, kind)]);
       }
       for (const [material, tiles] of bins) {
         const mesh = new THREE.InstancedMesh(this.terrainBox, material, tiles.length);

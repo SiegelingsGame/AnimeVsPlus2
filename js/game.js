@@ -5,6 +5,7 @@
   const E = window.AVEngine;
   const R = window.AVRender;
   const WD = window.AVWorld;
+  const PK = window.AVPokemonRegion;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -295,7 +296,7 @@
 
   function newState(hero) {
     return {
-      v: 10, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 11, pokemonCaught: {}, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -392,16 +393,18 @@
       st.v = 10;
     }
     unlockChick(st);
+    st.pokemonCaught ||= {};
+    if (st.v < 11) st.v = 11;
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
-  const portalReady = () => (char(S.heroId)?.level || 0) >= P.PORTAL_LEVEL;
   const maxHpOf = c => E.charStats(c).maxHp;
   const hpOf = c => (c.hp == null ? maxHpOf(c) : Math.min(c.hp, maxHpOf(c)));
   const conscious = () => partyChars().filter(c => hpOf(c) > 0);
   // battle canvas height in pixels from the Graphics setting (AVData.GRAPHICS)
   const battleRenderHeight = () => { const G = D.GRAPHICS; return (G.presets[S && S.settings && S.settings.graphics] || G.presets.sharp).battleHeight; };
   const partyChars = () => S.party.map(char).filter(Boolean);
+  const isCaught = card => !!S.pokemonCaught[card];
   const cleared = rid => S.progress[rid] || 0;
   function regionUnlocked() { return true; }
 
@@ -2047,7 +2050,7 @@
   }
   function questMarkers(map) {
     const local = willowmereMarkers(map);
-    if (map.id === 'town:0' && portalReady()) return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
+    if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
     if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
@@ -2302,7 +2305,7 @@
     }).join('') || '<p>Talk to someone marked with ! in a town or village to accept a scouting quest.</p>'}</div>
     <div class="panel" style="margin-top:12px"><h2>Quest chains <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
       ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>${fieldNotes(quest.objectives, S.quests[id], quest.start)}`).join('')}</div>`;
-    t.querySelector('.panel')?.insertAdjacentHTML('beforeend', `<p><b>Universe Portal</b> · ${portalReady() ? 'East of Willowmere’s fountain. Earn traits in boss domains and Essence in tower battles.' : `Opens in Willowmere at level ${P.PORTAL_LEVEL}.`}</p>`);
+    t.querySelector('.panel')?.insertAdjacentHTML('beforeend', '<p><b>Universe Portal</b> · East of Willowmere’s fountain. Teleport to Verdant Reach to battle and catch Pokémon.</p>');
   }
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
@@ -2334,6 +2337,7 @@
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers, questNpcMark, onQuestNpc: questNpc,
+      isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length,
       onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -2408,7 +2412,7 @@
         preBattle({ type: 'stage', ri, si });
       },
       onShop: (type, ri, npc, exp) => openShop(type, ri, npc, exp),
-      isGone: uid => uid === P.PORTAL.uid ? !portalReady() : !!(S.ws.gone[uid] || S.ws.mined[uid]),
+      isGone: uid => !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => interactObject(o, exp, isNpc),
       onFish: exp => fish(exp),
@@ -2457,6 +2461,12 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'pokemon_heal':
+        partyChars().forEach(c => { c.hp = null; });
+        save(); exp.updateHud(); AU.sfx('item');
+        return exp.say(o.name, ['Your party is fully rested.']);
+      case 'pokemon_wild':
+        return preBattle({ type: 'pokemon', ri: 0, biome: exp.map.biomeAt(o.x, o.y), ...o.encounter });
       case 'coins': return done('', [`🪙 You found some coins! ${grantGold(R2(5, 20))}.`]);
       case 'purse': return done('', [`👛 A dropped coin purse! ${grantGold(R2(15, 50))}.`]);
       case 'sack': { const r = Math.random(); const extra = r < 0.25 ? ` Something hidden at the bottom... ${grantGold(R2(5, 40))}.` : ''; return done('', [`💰 A sack o' gold! ${grantGold(R2(40, 140))}.${extra}`]); }
@@ -2569,7 +2579,7 @@
     const close = () => { closeModal(); exp.updateHud(); };
     if (type === 'universeBoss') {
       const entry = P.byName.get(exp.map.universe);
-      if (!entry || !portalReady()) return;
+      if (!entry || (char(S.heroId)?.level || 0) < P.PORTAL_LEVEL) return;
       if (S.universeProgress.unlocked[entry.name]) return exp.say(entry.boss.name, [`You already earned the ${entry.name} trait. Return to the portal to travel to another universe.`]);
       return preBattle({ type: 'traitBoss', universe: entry.name, ri: 5, biome: entry.biome });
     }
@@ -2646,65 +2656,32 @@
     }
   }
 
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon').sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    if (!portalReady()) return exp.say('Universe Portal', [`The doorway opens at level ${P.PORTAL_LEVEL}.`]);
-    const hero = char(S.heroId), progress = S.universeProgress;
-    let selected = P.byName.get(progress.run?.universe || hero.universe) || P.byName.get('Naruto') || P.entries[0];
-    const enterTower = () => {
-      const floor = P.floorFor(progress.run);
-      if (!floor || hero.level < floor.mode.level || !conscious().length) return;
-      closeModal();
-      const spec = towerSpec(progress.run);
-      startBattle(spec, buildEncounter(spec));
-    };
-    const render = () => {
-      const { name, boss, towers } = selected;
-      const active = P.floorFor(progress.run);
-      const unlocked = progress.unlocked[name];
-      const balance = progress.essence[name] || 0;
-      modal(`<div class="portal-menu"><header class="guide-head"><h2>Universe Portal</h2><button class="btn ghost" id="x">Close</button></header>
-        ${active ? `<div class="portal-active"><div><b>${esc(active.universe.name)} ${active.mode.name}</b><small>Floor ${active.number} of ${active.total}</small></div>
-          <button class="btn primary" id="resume-tower" ${conscious().length ? '' : 'disabled'}>Resume</button><button class="btn ghost" id="end-tower">End run</button></div>` : ''}
-        <label class="portal-universe">Destination <select id="portal-universe" class="name-input">${P.entries.map(entry => `<option value="${entry.id}" ${entry === selected ? 'selected' : ''}>${esc(entry.name)}</option>`).join('')}</select></label>
-        <p class="portal-essence">💠 <b>${fmt(balance)}</b> ${esc(name)} Essence</p>
-        <article class="portal-option"><div><span class="portal-status">${unlocked ? 'Trait earned' : `Boss · Lv ${P.BOSS_LEVEL}`}</span>
-          <h3>${esc(boss.domain)}</h3><p>${esc(boss.name)} · ${esc(traitOf(name).name)}</p></div>
-          <button class="btn" id="enter-domain" ${unlocked || !conscious().length ? 'disabled' : ''}>Enter domain</button></article>
-        ${Object.entries(P.MODES).map(([kind, mode]) => `<article class="portal-option"><div><span class="portal-status">Lv ${mode.level}+ · ${towers[kind].length} floors</span>
-          <h3>${mode.name} Tower</h3><p>${kind === 'dungeon' ? 'High-level fights and larger Essence rewards.' : 'Fight successive battles to earn Essence.'}</p></div>
-          <button class="btn" data-start-tower="${kind}" ${active || !towers[kind].length || hero.level < mode.level || !conscious().length ? 'disabled' : ''}>Enter ${mode.name}</button></article>`).join('')}
-        <p class="muted small">After each tower win, your party fully heals. Gold, Essence, and drop chances rise each floor.</p>
-        <button class="btn ghost" id="manage-traits">Manage traits</button></div>`, m => {
-        m.classList.add('studio-guide-modal');
-        on('#x', 'click', closeModal, m);
-        on('#portal-universe', 'change', input => {
-          selected = P.byId.get(input.value);
-          render();
-          document.getElementById('portal-universe')?.focus();
-        }, m);
-        on('#enter-domain', 'click', () => {
-          if (progress.unlocked[selected.name] || !conscious().length) return;
-          closeModal();
-          exp.warpTo({ to: `domain:${selected.id}`, dir: 'up' });
-        }, m);
-        on('[data-start-tower]', 'click', button => {
-          const kind = button.dataset.startTower, mode = P.MODES[kind];
-          if (progress.run || !mode || hero.level < mode.level || !conscious().length || !selected.towers[kind].length) return;
-          progress.run = { universe: selected.name, kind, floor: 1 };
-          save();
-          enterTower();
-        }, m);
-        on('#resume-tower', 'click', enterTower, m);
-        on('#end-tower', 'click', () => {
-          if (!confirm('End this tower run? You keep rewards from cleared floors.')) return;
-          progress.run = null;
-          save();
-          render();
-        }, m);
-        on('#manage-traits', 'click', () => { closeModal(); UI.gear = 'universe'; hub('gear'); }, m);
-      });
-    };
-    render();
+    const returning = exp.map.id === PK.id;
+    const destination = returning ? WD.TOWNS[0].name : PK.name;
+    modal(`<section class="universe-portal portal-menu">
+      <h2 id="portal-title">Universe Portal</h2>
+      <div class="portal-destination">
+        ${pxIcon(returning ? 'lm_castle' : 'pk_Pikachu', 42)}
+        <div><b>${esc(destination)}</b><small>${returning ? 'Return to the main world' : 'Pokémon · Explore, battle and catch'}</small></div>
+        <button type="button" class="btn primary" id="portal-teleport">Teleport</button>
+      </div>
+      <details class="portal-locked">
+        <summary>Other universes · Locked</summary>
+        <ul>${blockedPortalUniverses.map(name => `<li>${esc(name)}</li>`).join('')}</ul>
+      </details>
+      <div class="portal-actions"><button type="button" class="btn ghost" id="close-portal">Close</button></div>
+    </section>`, m => {
+      m.classList.add('studio-guide-modal');
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.setAttribute('aria-labelledby', 'portal-title');
+      on('#close-portal', 'click', closeModal, m);
+      on('#portal-teleport', 'click', () => { closeModal(); exp.warpTo(returning ? { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } : PK.arrival); }, m);
+      m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } });
+      m.querySelector('#portal-teleport').focus();
+    });
   }
   const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, ri: 5, biome: P.byName.get(run.universe).biome });
 
@@ -3241,6 +3218,10 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'pokemon') {
+      const foe = E.makeEnemy({ card: spec.card }, spec.level, { gear: { title: null, arm: null, pet: null } });
+      return { title: `Wild ${foe.name}`, enemies: [foe], level: spec.level, flee: true };
+    }
     if (spec.type === 'traitBoss') {
       const entry = P.byName.get(spec.universe);
       const b = entry.boss, mechanics = b.tactics.filter(key => D.MECHANICS[key]);
@@ -3349,6 +3330,7 @@
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
     const bossInfo = mech && mech.length ? `<div class="panel" style="border-color:var(--accent);margin:10px 0">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<h2>${esc(enc.title)}</h2>
+      ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Challenge it again to earn XP.' : 'Win this battle to catch this Pokémon.'}</p>` : ''}
       <p class="muted">Enemy level ${enc.level} · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}</p>
       <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
@@ -4072,8 +4054,12 @@
       wiped = true;
       const lost = Math.round(S.gold * 0.2); S.gold -= lost;
       S.roster.forEach(c => { c.hp = null; });
-      const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
-      S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
+      if (spec.type === 'pokemon') {
+        S.world = { map: PK.id, x: PK.clinic.x, y: PK.clinic.y + 1, dir: 'up' };
+      } else {
+        const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
+        S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
+      }
       BT.lostGold = lost;
     }
     if (win) S.shopSeed++;
@@ -4186,7 +4172,7 @@
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
     const notes = [];
-    if (!win) notes.push(`You wake up at the ${esc(WD.TOWNS[S.lastInn].name)} Inn.`);
+    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'pokemon' ? PK.clinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
     if (floor) notes.push(`❤️ Party fully healed. ${progress.run ? `Floor ${progress.run.floor} is ready.` : `${floor.mode.name} Tower cleared!`}`);
     if (!win && spec.type === 'universeTower') notes.push('The tower run ended. You kept the rewards from earlier floors.');
     if (traitAward) notes.push(traitAward.equipped
@@ -4240,6 +4226,7 @@
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes,
+      catchable: win && spec.type === 'pokemon' && !isCaught(spec.card) ? enc.enemies[0] : null,
       continueLabel: nextTower ? 'Next floor' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : 'Open menu',
@@ -4297,6 +4284,22 @@
     return () => cancelAnimationFrame(frame);
   }
 
+  function catchPokemon(catchable) {
+    if (isCaught(catchable.card)) return null;
+    let fighter = S.roster.find(c => c.card === catchable.card);
+    const alreadyOwned = !!fighter;
+    if (!fighter) {
+      fighter = E.charFromCard(E.findCard(catchable.card), { level: catchable.level });
+      S.roster.push(fighter);
+      if (S.party.length < MAX_PARTY) S.party.push(fighter.id);
+    }
+    S.pokemonCaught[catchable.card] = fighter.id;
+    save();
+    AU.sfx('item');
+    const location = S.party.includes(fighter.id) ? 'active party' : 'reserves';
+    return alreadyOwned ? `${catchable.name} registered. Already in your ${location}.` : `${fighter.name} caught and added to your ${location}.`;
+  }
+
   function showBattleResults(report) {
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
@@ -4334,7 +4337,12 @@
           render(rewardIndex < report.levelRewards.length ? stage : 'Summary');
         };
         if (stage === 'Battle results') {
+          const foe = report.catchable;
           panel.innerHTML = `<header class="results-header"><h2 tabindex="-1">${report.win ? 'Victory' : 'Defeat'}</h2><p>${esc(report.title)}</p></header>
+            ${foe ? `<article class="result-report-item result-catch">${pxIcon(spriteForUnit(foe), 42)}
+              <div><b>${esc(foe.name)} · Lv ${foe.level}</b><small id="catch-status" aria-live="polite">${report.catchStatus || 'Ready to catch'}</small></div>
+              <button type="button" class="btn primary" id="catch-pokemon" ${report.catchStatus ? 'disabled' : ''}>${report.catchStatus ? 'Caught ✓' : `Catch ${esc(foe.name)}`}</button>
+            </article>` : ''}
             <div class="result-combat-stats">
               <div><small>Turns</small><strong>${fmt(report.turns)}</strong></div>
               <div><small>Enemies</small><strong>${fmt(report.enemies)}</strong></div>
@@ -4380,6 +4388,14 @@
           on('[data-summary-group]', 'click', button => { summaryGroup = button.dataset.summaryGroup; summaryIndex = 0; render(stage); }, panel);
           on('[data-summary-offset]', 'click', button => { summaryIndex += Number(button.dataset.summaryOffset); render(stage); }, panel);
         }
+        on('#catch-pokemon', 'click', button => {
+          const status = catchPokemon(report.catchable);
+          if (!status) return;
+          report.catchStatus = status;
+          panel.querySelector('#catch-status').textContent = status;
+          button.disabled = true;
+          button.textContent = 'Caught ✓';
+        }, panel);
         on('#result-next', 'click', () => reward ? nextReward() : render(stages[index + 1]), footer);
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
         on('#x', 'click', report.onContinue, footer);
@@ -4398,6 +4414,13 @@
     fighter: S ? partyChars()[0]?.name : null,
     universeProgress: S?.universeProgress || null,
     world: S?.world || null,
+    pokemonCaught: Object.keys(S?.pokemonCaught || {}),
+    catchAvailable: document.getElementById('catch-pokemon')?.disabled === false,
+    pokemonRegion: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === PK.id ? {
+      area: VIEW.areaName,
+      nearby: VIEW.npcs.filter(n => n.encounter && Math.hypot(n.x - VIEW.p.x, n.y - VIEW.p.y) <= 7)
+        .map(n => ({ name: n.name, x: n.x, y: n.y, level: n.encounter.level, caught: isCaught(n.name) })),
+    } : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
     tutorial: document.querySelector('.xtutorial')?.textContent || null,
