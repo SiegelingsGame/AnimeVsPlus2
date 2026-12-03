@@ -1,3 +1,25 @@
+Latest request (2026-12-03, follow-up): The arena shrank too much. Drop the turn-order strip and the deck header (name, ST, vs target), make the log a HUD toggle, put Blitz on the left flank, put Resolve and Summon in a row under Ultimate/Enhancer, and let the FAB portrait open the screen the left flank used to (the fighter scan).
+Implementation:
+- Removed the "Up next" strip, the log ticker and the deck header.
+- The header gains 📜 (log toggle: a paper panel over the arena) and ☰ (menu: Auto, Speed, Sound, Guide, Flee/Retreat, Close).
+- The target prompt ("Tap a glowing foe · Cancel") floats over the arena instead of taking deck space.
+- Deck: four move cards plus a Resolve / Summon row; deck height 178px (was 201px plus a 22px header).
+- Dock:
+  - left flank is Blitz
+  - centre FAB shows the acting fighter with a class badge and stamina ring, and taps open their scan
+  - right flank is Block with "Next: X"
+- Battle toasts move to the top of the arena in the paper style, so they no longer cover the dock.
+Verification:
+- At 390x844 the open arena runs from 138px to 465px (was 177px to about 410px).
+- The Playwright playthrough passes with no page errors:
+  - menu button, speed cycling and the chip, Escape and Close
+  - log toggle on and off
+  - FAB scan, Blitz flank present, Resolve inside the move grid
+  - target and Cancel via the floating prompt, Auto chip, Flee
+  - a 9-turn battle won by tapping, through to the results modal
+- `test_arcade_style_browser.cjs` passes. `node --check` passes.
+- Screenshots at 390x844 (3v3, 5v3, targeting, log, menu), 375x667 and 844x390.
+
 Latest request (2026-12-03): Give the battle screen the same intentional, game-like layout as the Siegelings TCG battle table and hub FAB dock, in the colourful paper-arcade style of the title and help pages, and make it hold up as the party grows past 3.
 Implementation:
 - New `css/battle-hud.css`, scoped to `.battle.full.ahud` so the older battle rules in `style.css` no longer apply to the new HUD:

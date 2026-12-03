@@ -3549,27 +3549,22 @@
       const sneak = a.cost === 0 && u.sneak > 0;
       return `<button class="ah-move slot-${a.action} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack' : a.cost === 0 ? 'free' : `${a.cost} stamina`}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-cost ${sneak ? 'sneak' : a.cost === 0 ? 'free' : ''}">${sneak ? '🥷 Sneak' : a.cost === 0 ? 'Free' : a.cost}</span><span class="ah-slot">${slot}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ah-ap">${m.element === 'DRACONIC' ? `Fixed ${ap}` : `AP ${ap}`}</span>${badges}</button>`;
     };
-    const pill = a => {
-      if (a.action === 'blitz') {
-        const T = traitOf(u.universe), muted = T && T.focus && !T.blitzKeepsFocus;
-        const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal, keep your turn. ${!T ? '' : muted ? `Your ${T.name.split(' · ')[0]} focus effect does not trigger.` : `Your ${u.universe} trait keeps its Focus effects.`}`;
-        const sub = a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : a.requiresFocus ? 'Focus first' : u.cls === 'ASSASSIN' ? 'Any ST' : `≤ ${D.BLITZ_MAX} ST`;
-        return `<button class="ah-pill blitz" data-act="blitz" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz</b><small>${sub}</small></button>`;
-      }
-      if (a.action === 'resolve') return `<button class="ah-pill resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="Once per battle after a Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? `+${D.RESOLVE_STAMINA} ST` : 'Focus first'}</small></button>`;
-      if (a.action === 'summon') {
-        const sm = a.summon;
-        const sub = a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${u.summonUses} left · free` : 'Focus to recharge';
-        return `<button class="ah-pill summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
-      }
-      return '';
+    // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
+    const tac = a => {
+      if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="Once per battle after a Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? `+${D.RESOLVE_STAMINA} ST` : 'Focus first'}</small></button>`;
+      const sm = a.summon;
+      const sub = a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${u.summonUses} left · free` : 'Focus to recharge';
+      return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
     };
     const moves = list.filter(a => D.SLOT_ORDER.includes(a.action));
-    const tactics = list.filter(a => ['blitz', 'resolve', 'summon'].includes(a.action));
-    const head = BT.pending
-      ? `<div class="ah-deck-head targeting" role="status"><span>🎯 Tap a glowing ${list.find(a => a.action === BT.pending)?.target === 'ally' ? 'ally' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button></div>`
-      : `<div class="ah-deck-head"><span><b>${esc(u.name)}</b> · ${fmt(u.stamina)} ST</span>${preview ? `<span class="ah-vs">vs <b>${esc(preview.name)}</b></span>` : ''}</div>`;
-    return `${head}<div class="ah-moves">${moves.map(card).join('')}</div>${tactics.length ? `<div class="ah-tactics">${tactics.map(pill).join('')}</div>` : ''}`;
+    const tactics = list.filter(a => ['resolve', 'summon'].includes(a.action));
+    return `<div class="ah-moves">${moves.map(card).join('')}${tactics.map(tac).join('')}</div>`;
+  }
+  /** Targeting prompt, floated over the arena so the deck keeps its size. */
+  function promptHtml(B) {
+    if (!BT.pending || !BT.waiting || B.over) return '';
+    const cu = E.byUid(B, B.current), entry = cu && E.actionList(B, cu).find(a => a.action === BT.pending);
+    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
   }
 
   function targetUids() {
@@ -3718,17 +3713,16 @@
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud">
         <div class="ah-top">
-          <div class="ah-title"><span class="ah-enc">${esc(BT.enc.title)}</span><span class="ah-chip round" id="roundtag"></span><button type="button" class="ah-chip auto" id="autochip" hidden title="Auto battle is on. Tap to take control.">🤖 Auto</button><button type="button" class="ah-chip speed" id="spdchip" hidden title="Battle speed"></button></div>
-          <div class="ah-queue" id="ah-queue" aria-label="Turn order"></div>
+          <div class="ah-title"><span class="ah-enc">${esc(BT.enc.title)}</span><span class="ah-chip round" id="roundtag"></span><button type="button" class="ah-chip auto" id="autochip" hidden title="Auto battle is on. Tap to take control.">🤖 Auto</button><button type="button" class="ah-chip speed" id="spdchip" hidden title="Battle speed"></button><button type="button" class="ah-chip icon" id="logbtn" aria-pressed="false" aria-label="Battle log" title="Battle log">📜</button><button type="button" class="ah-chip icon" id="menubtn" aria-label="Battle menu" title="Battle menu">☰</button></div>
+          <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer"><div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div></div>
+        <div class="ah-spacer"><div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
           <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
           <div class="inspect-content"></div>
         </aside>
         <div class="ah-bottom">
-          <button type="button" class="ah-ticker" id="ah-ticker" aria-label="Open battle log"></button>
           <div class="ah-party" id="side-party"></div>
           <div class="ah-stage"><div class="ah-deck" id="actions"></div><div class="ah-dock" id="ah-dock"></div></div>
         </div>
@@ -3741,9 +3735,9 @@
               <button type="button" class="ah-mbtn" id="spd"></button>
               <button type="button" class="ah-mbtn" id="snd"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
+              <button type="button" class="ah-mbtn danger" id="flee">${BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
+              <button type="button" class="ah-mbtn" data-menu-close>✕<b>Close</b><small>Back to battle</small></button>
             </div>
-            <div class="ah-log-head">Battle log</div>
-            <div class="log" id="log"></div>
           </div>
         </div>
       </div>
@@ -3776,18 +3770,23 @@
     on('#spd', 'click', cycleSpeed);
     on('#spdchip', 'click', cycleSpeed);
     on('#bguide', 'click', () => { setBattleMenu(false); openGuide('battle'); });
-    on('#ah-ticker', 'click', () => setBattleMenu(true));
+    on('#menubtn', 'click', () => setBattleMenu(!BT.menu));
     on('#ah-menu', 'click', (_, e) => { if (e.target.closest('[data-menu-close]')) setBattleMenu(false); });
-    // The dock re-renders every turn, so its buttons are delegated. Flank roles swap while the menu is open.
+    on('#logbtn', 'click', b => {
+      BT.logOpen = !BT.logOpen;
+      document.getElementById('ah-logpanel').hidden = !BT.logOpen;
+      b.setAttribute('aria-pressed', String(BT.logOpen)); b.classList.toggle('on', BT.logOpen);
+      battleInsets();
+    });
+    on('#flee', 'click', () => {
+      if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
+      clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
+    });
+    on('#ah-prompt', 'click', (_, e) => { if (e.target.closest('[data-cancel]')) { BT.pending = null; renderBattle(); } });
+    // The dock re-renders every turn, so its buttons are delegated. The FAB scans whoever it shows.
     on('#ah-dock', 'click', (_, e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.id === 'bfab' || b.id === 'bclose') return setBattleMenu(!BT.menu);
-      if (b.id === 'bscan') { const uid = b.dataset.uid; if (uid) inspectBattleUnit(BT.inspectUid === uid ? null : uid); return; }
-      if (b.id === 'flee') {
-        if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
-        clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
-        return;
-      }
+      if (b.id === 'bfab') { const uid = b.dataset.uid; if (uid) inspectBattleUnit(BT.inspectUid === uid ? null : uid); return; }
       if (b.dataset.act) chooseAction(b.dataset.act);
     });
     // Delegated clicks for the parts that re-render.
@@ -3818,7 +3817,6 @@
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
     document.getElementById('actions').addEventListener('click', e => {
-      if (e.target.closest('[data-cancel]')) { BT.pending = null; return renderBattle(); }
       const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act);
     });
   }
@@ -3861,24 +3859,21 @@
     for (const uid of B.queue) { const x = E.byUid(B, uid); if (x && !x.dead && uid !== B.current) return x; }
     return null;
   }
-  function queueHtml(B) {
-    const cur = E.byUid(B, B.current);
-    const seen = cur && !B.over ? [cur] : [];
-    for (const uid of B.queue) { const x = E.byUid(B, uid); if (x && !x.dead) seen.push(x); if (seen.length >= 8) break; }
-    if (!seen.length) return '';
-    return `<span class="ah-queue-label">Up next</span>${seen.map((x, i) => `<span class="ah-q ${x.side} ${i === 0 && x === cur ? 'now' : ''}" title="${esc(x.name)}">${pxIcon(spriteForUnit(x), 24, x.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</span>`).join('')}`;
-  }
-  /** Dock: fighter flank (scan) · current-actor FAB (opens the battle menu) · Block flank. */
+  /** Dock: Blitz flank · current-actor FAB ringed by stamina (tap to scan) · Block flank. */
   function dockHtml(B) {
     const cur = E.byUid(B, B.current), mine = cur && cur.side === 'party' && BT.waiting && !B.over;
     const face = cur || B.units.find(x => x.side === 'party');
     const st = face ? Math.max(0, Math.min(100, face.stamina)) : 0;
-    const fab = `<button type="button" class="ah-fab ${face ? face.side : ''}" id="bfab" aria-expanded="${BT.menu ? 'true' : 'false'}" aria-label="Battle menu" style="--st:${st}">${face ? pxIcon(spriteForUnit(face), 48, face.side === 'enemy' ? 'transform:scaleX(-1);' : '') : ''}<span class="ah-fab-st">${face ? fmt(face.stamina) : ''}<small>ST</small></span></button>`;
-    if (BT.menu) return `<button type="button" class="ah-flank l danger" id="flee"><b>${BT.enc.flee ? '🏃 Flee' : '🏳️ Retreat'}</b><small>${BT.enc.flee ? 'Leave this fight' : 'No rewards'}</small></button>${fab}<button type="button" class="ah-flank r" id="bclose"><b>Close</b><small>Back to battle</small></button>`;
-    const who = mine ? cur : (BT.inspectUid && E.byUid(B, BT.inspectUid)) || cur || face;
-    const T = who && traitOf(who.universe);
-    const sub = who ? [clsName(who.cls), who.subclass].filter(Boolean).join(' ✦ ') : '';
-    const left = who ? `<button type="button" class="ah-flank l ${who.side}" id="bscan" data-uid="${who.uid}" aria-label="Scan ${esc(who.name)}" title="${T ? esc(`${T.name}: ${traitDesc(who.universe)}`) : ''}"><span class="ah-flank-ico">${CLASSES[who.cls]?.emoji || '✦'}</span><span class="ah-flank-txt"><b>${esc(who.name)}</b><small>${esc(sub || 'Scan')}${T ? ` · ${esc(T.name.split(' · ')[0])}` : ''}</small></span></button>` : '<span class="ah-flank l"></span>';
+    const T = face && traitOf(face.universe);
+    const fab = `<button type="button" class="ah-fab ${face ? face.side : ''}" id="bfab" ${face ? `data-uid="${face.uid}"` : ''} aria-label="Scan ${face ? esc(face.name) : 'fighter'}" title="${face ? esc([face.name, clsName(face.cls), face.subclass, T && T.name].filter(Boolean).join(' · ')) : ''}" style="--st:${st}">${face ? pxIcon(spriteForUnit(face), 48, face.side === 'enemy' ? 'transform:scaleX(-1);' : '') : ''}${face && CLASSES[face.cls] ? `<span class="ah-fab-cls">${CLASSES[face.cls].emoji}</span>` : ''}<span class="ah-fab-st">${face ? fmt(face.stamina) : ''}<small>ST</small></span></button>`;
+    const blitz = mine && E.actionList(B, cur).find(a => a.action === 'blitz');
+    let left;
+    if (blitz) {
+      const Tc = traitOf(cur.universe), muted = Tc && Tc.focus && !Tc.blitzKeepsFocus;
+      const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal, keep your turn.${!Tc ? '' : muted ? ` Your ${Tc.name.split(' · ')[0]} focus effect does not trigger.` : ` Your ${cur.universe} trait keeps its Focus effects.`}`;
+      const sub = blitz.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : cur.cls === 'ASSASSIN' ? `Any ST · ${fmt(cur.stamina)}` : `≤ ${D.BLITZ_MAX} ST`;
+      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz</b><small>${sub}</small></button>`;
+    } else left = `<button type="button" class="ah-flank l blitz" disabled><b>💢 Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
     const nx = nextActor(B);
     const next = nx ? `Next: ${esc(nx.name)}` : 'New round';
     const block = mine && E.actionList(B, cur).find(a => a.action === 'block');
@@ -3893,7 +3888,6 @@
     const m = document.getElementById('ah-menu');
     if (m) m.hidden = !BT.menu;
     $app.querySelector('.battle')?.classList.toggle('menu-open', BT.menu);
-    document.getElementById('ah-dock').innerHTML = dockHtml(BT.B);
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && BT && BT.menu && !$modal.firstChild) setBattleMenu(false); });
 
@@ -3917,7 +3911,8 @@
     set('auto', `🤖<b>Auto</b><small>${auto ? 'On' : 'Off'}</small>`, auto);
     set('spd', `⏩<b>Speed</b><small>x${speed}</small>`, speed > 1);
     set('snd', `${AU.icon()}<b>Sound</b><small>${esc(AU.label())}</small>`);
-    document.getElementById('ah-queue').innerHTML = queueHtml(B);
+    const prompt = document.getElementById('ah-prompt'), ph = promptHtml(B);
+    prompt.innerHTML = ph; prompt.hidden = !ph;
     document.getElementById('ah-dock').innerHTML = dockHtml(B);
     const deck = document.getElementById('actions');
     deck.innerHTML = actionsHtml(B);
@@ -3936,9 +3931,6 @@
     se.style.setProperty('--n', foes.length > 3 ? foes.length : Math.min(3, foes.length)); se.classList.toggle('dense', foes.length > 3);
     renderBattleInspection();
     document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
-    const last = B.log.at(-1);
-    const ticker = document.getElementById('ah-ticker');
-    ticker.innerHTML = last ? `<span class="${last.cls}">${esc(last.text)}</span><i aria-hidden="true">LOG</i>` : '<span>Battle start!</span><i aria-hidden="true">LOG</i>';
     const fresh = B.log.slice(BT.statusLogSeen || 0);
     BT.statusLogSeen = B.log.length;
     const update = fresh.filter(l => ['eff', 'dot', 'prot', 'resolve'].includes(l.cls)).at(-1);
