@@ -501,7 +501,11 @@
       this.map = m;
       this.wildWarningMs = 0;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
-      this.objs = m.objs.filter(ob => !(ob.uid && this.o.isGone && this.o.isGone(ob.uid)));
+      this.objs = m.objs.filter(ob => {
+        const gate = ob.hideWhenGateOpen && this.gateAt(ob.x, ob.y);
+        if (gate && this.o.gateOpen(gate)) return false;
+        return !(ob.uid && this.o.isGone && this.o.isGone(ob.uid));
+      });
       this.portal = this.objs.find(o => o.act === 'universePortal');
       this.placeMarkers = this.objs.filter(o => o.act === 'village' || o.act === 'savePoint')
         .map(o => ({ x: o.x, y: o.y, kind: 'route', label: o.name }));

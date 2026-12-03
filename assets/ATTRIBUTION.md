@@ -85,3 +85,7 @@ The terrain sheet, gate, pipes, village plans and interiors are original to this
 ## Wall Maria & Marley
 
 The terrain sheet, Titan and ferry sprites, wall plan and city layout are original to this project. The supplied Attack on Titan references informed the stone wall, rubble breach, and roof colors.
+
+## Digital World
+
+The region layout, terrain, circuit trees, nodes, airlock, and Core sprite are original to this project. The Digimon characters use the game's existing franchise sprite atlas.

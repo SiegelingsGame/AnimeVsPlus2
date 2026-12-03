@@ -354,6 +354,12 @@ Choose **Teleport to Crystalfront** at the Universe Portal east of Willowmere’
 
 Defeat any three cave guardians to recover three seals and open the Enemy Nexus to the Siege Regent battle. Campkeepers restore your active party for free, and you can rematch guardians for XP and gold. You return to the Azure Nexus after defeat and keep the seals you’ve recovered. Use its portal to return to Willowmere.
 
+### Digital World
+
+Choose **Teleport to Digital World** at Willowmere’s Universe Portal. The Partner Guide in Boot Village offers Agumon or Gabumon, and the Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
+
+Defeat Keramon and Infermon to restore the two network relays and open the Core Airlock. Challenge Diaboromon at the Core Spire. Partner choice and victories persist on the current save. The portal in Boot Village returns to Willowmere.
+
 ### Wall Maria & Marley
 
 Choose **Teleport to Wall Maria & Marley** at Willowmere’s Universe Portal. From Garrison Square, take the east road through the breach in Wall Maria. Three Titans wait along the frontier routes. Approach one to challenge it, or go around it and continue toward Paradis Landing. Victories clear those encounter sites on the current save.

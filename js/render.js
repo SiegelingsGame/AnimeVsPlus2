@@ -21,7 +21,9 @@
   shinobiTiles.src = 'assets/shinobi-tiles.png';
   const mariaTiles = new Image();
   mariaTiles.src = 'assets/maria-tiles.png';
-  const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles, maria: mariaTiles };
+  const digitalTiles = new Image();
+  digitalTiles.src = 'assets/digital-tiles.png';
+  const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles, maria: mariaTiles, digital: digitalTiles };
   const groundArtSheet = set => groundArtSets[set] || verdantTiles;
   function drawGroundArt(g, tile, x, y, w, h, set) {
     const sheet = groundArtSheet(set);

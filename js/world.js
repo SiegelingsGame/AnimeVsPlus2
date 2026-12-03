@@ -94,6 +94,7 @@
   ];
 
   const THEMES = {
+    digitalHub: { wall: ['#9dbfc6', '#7399b0'], beam: '#3c566e', roof: ['#387987', '#2b6077', '#4f9ba5'], door: '#334362', window: '#a3fff0', trim: '#425a81' },
     mariaBrick: { wall: ['#dcbd90', '#ba9b74'], beam: '#795b46', roof: ['#ac604b', '#8d4639', '#c07557'], door: '#694d3b', window: '#f1c981', trim: '#5d4639' },
     marleyBrick: { wall: ['#a3a7a4', '#888f90'], beam: '#544c4c', roof: ['#53616a', '#414f5c', '#677780'], door: '#434a4c', window: '#f5cf92', trim: '#41434a' },
     leafRed:   { wall: ['#efd3a2', '#d6a872'], beam: '#925a44', roof: ['#cf613e', '#b64b34', '#e6844e'], door: '#6a493a', window: '#ffe3a4', trim: '#693b34' },
@@ -1560,7 +1561,16 @@
   const crystalfrontMaps = new Map();
   const shinobiMaps = new Map();
   let wallMariaMap = null;
+  const digitalMaps = new Map();
   function getMap(id) {
+    const digital = root.AVDigital;
+    if (digital && (id === digital.id || id === digital.caveId)) {
+      if (!digitalMaps.has(id)) {
+        const tools = { K, makeMap, get, set, key, idx };
+        digitalMaps.set(id, id === digital.id ? digital.overworld(tools) : digital.cave(tools));
+      }
+      return digitalMaps.get(id);
+    }
     const maria = root.AVWallMaria;
     if (maria && id === maria.id) return wallMariaMap ||= maria.build({ K, makeMap, get, set, key, idx });
     const shinobi = root.AVShinobi;

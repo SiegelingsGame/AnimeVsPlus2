@@ -527,3 +527,12 @@ Original prompt: Build an Attack on Titan map with a breach through Wall Maria, 
 
 - Tuck hairstyles under hoods and helmets while keeping the selected style in the fighter's look. Draw wraps over visible hair.
 - Play a flying arrow from the bow's release frame and hold the recovery pose before replay. Pair the crystal gem with its staff shaft in the LPC kit.
+
+### Digital World
+
+Original prompt: Add Digimon as a Digital World destination.
+
+- Added Boot Village, Packet Woods, Cache Cavern, Stackworks, and Core Spire. Boot Village offers free recovery, a partner choice between Agumon and Gabumon, and a portal to Willowmere.
+- Added an optional Tentomon battle and two relay battles. Defeating Keramon and Infermon opens the Core Airlock and leads to Diaboromon. The partner and cleared encounters persist across reload.
+- Built original terrain and environmental art and reused the existing Digimon card sprites.
+- Browser verification covered both partners, the locked airlock, the two relay victories, Diaboromon, saved partner and Core state, and return to Willowmere. Checked the 2D playthrough and centered 3D exterior and cave route. The paper-arcade UI check passed.
