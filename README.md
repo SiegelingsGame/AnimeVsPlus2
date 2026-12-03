@@ -20,7 +20,9 @@ Progress saves automatically in your browser (localStorage).
 
 The installable web app is named **AnimeVs Adventure**. Its female adventurer app icon artwork is in `assets/animevs-logo.png`, the wide title-screen logo is in `assets/animevs-title-logo.png`, and the earlier heroine artwork is preserved in `assets/animevs-heroine.png`. Browser and home-screen icon sizes are in `assets/animevs-icon-*.png`; the tab favicon is in `favicon.svg`, `favicon-32.png`, and `favicon.ico`. Install settings are in `manifest.webmanifest`.
 
-**Remote test site:** https://anime-vs-adventure.rocbambino.chatgpt.site (private to the site owner). The site is updated from `main` for testing; deployment is currently manual. GitHub Pages is unavailable while this repository is private on the current GitHub plan, so `.github/workflows/pages.yml` is disabled. Deploy `index.html`, `manifest.webmanifest`, `favicon.svg`, `favicon-32.png`, `favicon.ico`, `css/`, `js/`, `assets/` and `pixelforge/` (the game loads `pixelforge/core.js` to render cutscenes; `fxlab.html` is optional).
+**Play it:** https://siegelingsgame.github.io/AnimeVsPlus2/ — `.github/workflows/pages.yml` publishes `main` to GitHub Pages on every push (`index.html`, `manifest.webmanifest`, the favicons, `css/`, `js/`, `assets/` and `pixelforge/`).
+
+**Play as an app on phones:** the first time the game opens in a phone browser tab (not from the Home Screen), a one-time sheet explains how to add it to the Home Screen so it runs full screen: Share → Add to Home Screen on iPhone/iPad, the browser menu → Install app on Android (or a one-tap **Install app** button when the browser offers one). It never shows on desktop or when already launched from the Home Screen; **Settings → Play as an app** shows the steps again. Code: `js/install-guide.js` + `css/install-guide.css`, ported from Siegelings TCG.
 
 ## 3D exploration (HD-2D)
 
