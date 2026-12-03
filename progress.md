@@ -1,3 +1,80 @@
+Latest request (2026-12-03, move cards and enemy cards): Blitz shows its cost instead of "Any"; Sneak Attacks turn the whole move button black with a "SNEAK" tag on the left; AP is a big number with a custom icon instead of the word "AP"; remove the multiplier chips from move buttons; add a setting to hide enemy cards.
+Implementation:
+- Move cards: a 7px element-coloured tag on the left edge (mint stripes for the enhancer), the ST cost pill top right, and the AP as a 21px Bebas number beside an element-filled starburst SVG. Matchup and multiplier chips are gone; the matchup text stays in the card's title and aria-label.
+- A free Sneak Attack (`cost 0` and `u.sneak > 0`) gets the `sneak` class: black card, white name, yellow AP, and the tag widens to 17px with a vertical "SNEAK".
+- The Blitz flank shows a cost pill with the fighter's current ST (Blitz spends all of it), matching Block's pill.
+- New setting `foeCards` (default true): Settings → Enemy cards and a menu button in battle. When off, `.battle.foes-off` hides `.ah-foes`, and the camera insets shrink with the header.
+Verification:
+- `node --check js/game.js` passes.
+- Screenshots at 390x844, 375x667 and 844x390 show black Sneak cards, the tag, the AP burst and the Blitz pill. Card text fits the 60px and 57px card heights.
+- A harness toggled Enemy cards from the battle menu: `.ah-foes` is hidden, `.battle` has `foes-off`, and there are no page errors in portrait or landscape.
+- The playthrough passes (punch cards, menu, Cancel, a full battle to results, Auto, Flee), and so does `test_arcade_style_browser.cjs`.
+
+Latest request (2026-12-03, punch cards): Tuck the party cards behind the HUD so only their names show, like punch cards. They pop up and sway during that fighter's turn; tapping the name raises the card for 2 seconds, and tapping again opens the inspection as before.
+Implementation:
+- The party rail is now only as tall as a name tab (30px). Cards hang below it behind the stage, which is drawn above the rail.
+- A card rises (`.up`) on its fighter's turn, as an ally target, while scanned, or for 2 s after a tab tap (`BT.peek`). The acting card sways (`ah-wade`).
+- Each tab has a thin HP line, so party health stays visible while the cards are tucked.
+- Taps: tapping a tucked tab raises the card; tapping a raised card scans it. With a mouse, hovering raises the card, so one click scans.
+- `inspectBattleUnit` updates the raise and scan classes directly, so closing the scan lowers the card.
+- On landscape phones the rail sits on the arena column's bottom edge, so cards hang off-screen and rise into the arena.
+- `battleInsets` now measures the rail and stage separately.
+Verification:
+- At 390x844 the open arena runs from 138px to 543px (was 138px to 465px).
+- The playthrough passes with no page errors:
+  - a tab tap raises the card without scanning; a tap on the raised card scans it; Close ends the scan
+  - the card tucks again after 2 s, and the active card stays raised
+  - plus the earlier menu, log, Cancel, Auto, Flee and full-battle checks
+- `test_arcade_style_browser.cjs` passes.
+- Screenshots at 390x844 (3v3, peek, 5 party), 375x667, 844x390 and 1920x1080.
+
+Latest request (2026-12-03, follow-up): The arena shrank too much. Drop the turn-order strip and the deck header (name, ST, vs target), make the log a HUD toggle, put Blitz on the left flank, put Resolve and Summon in a row under Ultimate/Enhancer, and let the FAB portrait open the screen the left flank used to (the fighter scan).
+Implementation:
+- Removed the "Up next" strip, the log ticker and the deck header.
+- The header gains 📜 (log toggle: a paper panel over the arena) and ☰ (menu: Auto, Speed, Sound, Guide, Flee/Retreat, Close).
+- The target prompt ("Tap a glowing foe · Cancel") floats over the arena instead of taking deck space.
+- Deck: four move cards plus a Resolve / Summon row; deck height 178px (was 201px plus a 22px header).
+- Dock:
+  - left flank is Blitz
+  - centre FAB shows the acting fighter with a class badge and stamina ring, and taps open their scan
+  - right flank is Block with "Next: X"
+- Battle toasts move to the top of the arena in the paper style, so they no longer cover the dock.
+Verification:
+- At 390x844 the open arena runs from 138px to 465px (was 177px to about 410px).
+- The Playwright playthrough passes with no page errors:
+  - menu button, speed cycling and the chip, Escape and Close
+  - log toggle on and off
+  - FAB scan, Blitz flank present, Resolve inside the move grid
+  - target and Cancel via the floating prompt, Auto chip, Flee
+  - a 9-turn battle won by tapping, through to the results modal
+- `test_arcade_style_browser.cjs` passes. `node --check` passes.
+- Screenshots at 390x844 (3v3, 5v3, targeting, log, menu), 375x667 and 844x390.
+
+Latest request (2026-12-03): Give the battle screen the same intentional, game-like layout as the Siegelings TCG battle table and hub FAB dock, in the colourful paper-arcade style of the title and help pages, and make it hold up as the party grows past 3.
+Implementation:
+- New `css/battle-hud.css`, scoped to `.battle.full.ahud` so the older battle rules in `style.css` no longer apply to the new HUD:
+  - top: title and round chips, an "Up next" speed-order strip from `B.queue`, and foe plates
+  - bottom: a log ticker, the party rail, and a pink stage holding the move deck and the dock
+- Fighter plates (`unitHtml`):
+  - paper cards with an element stripe, class badge, level, element, HP/ST bars and status icons (the shared `AVStatus.list` plus Sneak and damage-check counters)
+  - 4–6 fighters a side become stacked tokens on one row on phones, so a bigger party never wraps or crushes; desktop keeps full plates
+- Move deck (`actionsHtml`): four slot cards with the cost on the label row, AP plus matchup chips on the bottom row, and Blitz/Resolve/Summon pills. Targeting turns the deck header into "Tap a glowing foe · Cancel". Off-turn, the deck keeps its height and shows who is acting, so the camera does not jump.
+- Dock (`dockHtml`), modelled on the Siegelings shield FAB:
+  - left flank: fighter class, subclass and trait; tapping it scans them
+  - centre button: whoever is acting, ringed by their stamina; opens the battle menu (Auto, Speed, Sound, Guide, full log)
+  - right flank: Block plus "Next: X"
+  - while the menu is open the flanks swap to Flee/Retreat and Close, as on the Battle Table
+- `battleInsets` now measures `.ah-top` / `.ah-bottom`. Landscape phones get a right-hand HUD column; desktop centres the console.
+- No engine changes.
+Verification:
+- `node --check js/game.js` passes. `node tools/simulate.js 1 20` runs. `tools/test_arcade_style_browser.cjs` passes.
+- A Playwright playthrough at 390x844 checks, all with no page errors:
+  - FAB menu open/close, flank swap, speed cycling and the chip, log, Escape, the ticker opening the log
+  - scan flank, target and Cancel, Auto chip on/off, Flee
+  - a 9-turn battle won by tapping cards and glowing foes, through to the results modal
+- Screenshots at 390x844 (1v1, 3v3, 5v3), 375x667 (3v3, 6v6), 844x390 landscape and 1920x1080 (4v4, 6v5).
+- `test_lpc_browser.cjs` (times out) and `test_attack_fx_browser.cjs` (`__attackFxTest` missing) fail the same way on the unchanged code, so they are pre-existing.
+
 Latest request (2026-11-29): Be intentional with colour choice, weapon choice and movement variation for the specialities, and the same for the subclasses.
 Implementation:
 - New `tools/lpc_designs.js` hand-authors every subclass (30) and speciality (90) design. Each one has:
