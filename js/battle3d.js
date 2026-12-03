@@ -463,8 +463,11 @@
     setInsets(ins) { this.insets = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, ins); this.applyView(); }
     resize() {
       const w = Math.max(50, this.box.clientWidth), h = Math.max(50, this.box.clientHeight);
-      // HD-2D: render ~400px tall and scale up with nearest-neighbour
-      this.renderer.setPixelRatio(clamp(400 / h, 0.3, 1));
+      // HD-2D: render a fixed number of pixels tall (Graphics setting: Sharp 720, Balanced 540, Retro 400)
+      // and scale up with nearest-neighbour. Sharp may use the screen's extra density on phones.
+      // Godot: SubViewport at this height with nearest stretch (viewport stretch mode).
+      const target = this.o.renderHeight || 400, maxRatio = Math.min(2, root.devicePixelRatio || 1);
+      this.renderer.setPixelRatio(clamp(target / h, 0.3, Math.max(1, maxRatio)));
       this.renderer.setSize(w, h, false);
       this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
       const dpr = Math.min(2, root.devicePixelRatio || 1);

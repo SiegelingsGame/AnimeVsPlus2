@@ -399,6 +399,8 @@
   const maxHpOf = c => E.charStats(c).maxHp;
   const hpOf = c => (c.hp == null ? maxHpOf(c) : Math.min(c.hp, maxHpOf(c)));
   const conscious = () => partyChars().filter(c => hpOf(c) > 0);
+  // battle canvas height in pixels from the Graphics setting (AVData.GRAPHICS)
+  const battleRenderHeight = () => { const G = D.GRAPHICS; return (G.presets[S && S.settings && S.settings.graphics] || G.presets.sharp).battleHeight; };
   const partyChars = () => S.party.map(char).filter(Boolean);
   const cleared = rid => S.progress[rid] || 0;
   function regionUnlocked() { return true; }
@@ -720,7 +722,7 @@
           <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
           <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
-          <section class="panel setting-card"><h2>Graphics</h2><p>3D world detail. Sharp renders more pixels with a light focus blur; Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
+          <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
@@ -2326,7 +2328,8 @@
       },
       viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
-      partyKeys: () => partyChars().map(spriteForChar),
+      // fainted fighters don't walk the overworld; if everyone is down, still show the leader
+      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return (up.length ? up : all.slice(0, 1)).map(spriteForChar); },
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers, questNpcMark, onQuestNpc: questNpc,
@@ -3538,10 +3541,24 @@
         <div class="uinfo"><div class="uname">${esc(u.name)} <span class="ulv">Lv ${u.level}</span></div><div class="row utags">${CLASSES[u.cls] ? `<span class="tag ucls" title="${esc(CLASSES[u.cls].desc)}"><span class="utag-icon" aria-hidden="true">${CLASSES[u.cls].emoji}</span> ${u.cls[0]}${u.cls.slice(1).toLowerCase()}</span>` : ''}${u.subclass ? `<span class="tag usub" title="Subclass · ${esc(u.subclass)}"><span class="utag-icon" aria-hidden="true">✦</span> ${esc(u.subclass)}</span>` : ''}${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
       <div class="bar ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>❤️ ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div>
       <div class="unit-stamina" aria-label="Stamina ${fmt(u.stamina)}"><div class="bar st" aria-hidden="true"><i style="width:${stPct}%"></i></div><span class="unit-stamina-value">ST ${fmt(u.stamina)}</span></div>
-      <div class="ustats"><span title="Attack">🗡️ ${fmt(u.atk)}</span><span title="Defense">🛡️ ${fmt(u.def)}</span><span title="Speed">🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
+      <div class="ustats"><span title="Attack">🗡️ ${fmt(u.atk)}</span><span title="Defense">🛡️ ${fmt(u.def)}</span><span title="Speed">🏃 ${u.spd}</span>${engagementStat(B, u)}${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
       ${statuses.length ? `<div class="unit-status" aria-label="Status effects: ${esc(statuses.map(s => s.label).join(', '))}">${compact}${more}</div>` : ''}
       ${b.length ? `<div class="badges">${b.map(x => `<span class="tag">${x}</span>`).join('')}</div>` : ''}
     </div>`;
+  }
+
+  /** The foe the move buttons preview against: hovered, then inspected, then the first standing foe. */
+  function previewFoe(B, u) {
+    const foes = E.foesOf(B, u);
+    return foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
+  }
+  /** Engagement multiplier (attacker ATK vs the previewed foe's DEF) shown on the acting fighter's card. */
+  function engagementStat(B, u) {
+    if (B.over || B.current !== u.uid || u.side !== 'party' || !BT.waiting) return '';
+    const foe = previewFoe(B, u), eg = foe && E.engagementInfo(u.atk, foe.def);
+    if (!eg) return '';
+    const tone = eg.mult >= 1.5 ? 'strong' : eg.mult < 1 ? 'resist' : 'engage';
+    return `<span class="ueng ${tone}" title="${esc(`${eg.name} engagement vs ${foe.name}: damage ×${eg.mult.toFixed(2)}`)}">${eg.emoji} ×${eg.mult.toFixed(2).replace(/0$/, '')}</span>`;
   }
 
   function actionsHtml(B) {
@@ -3550,24 +3567,22 @@
     if (!u) return '<div class="turnlabel">Battle starting…</div>';
     if (u.side === 'enemy' || !BT.waiting) return `<div class="turnlabel"><b>${esc(u.name)}</b> is acting…</div>`;
     const list = E.actionList(B, u);
-    const foes = E.foesOf(B, u);
-    const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
+    const preview = previewFoe(B, u);
     const btn = a => {
       if (['basic', 'special', 'ultimate', 'enhancer'].includes(a.action)) {
         if (a.locked) return `<button class="act" disabled><span class="ac">${a.cost}</span><span class="an">🔒 ${D.SLOT_LABEL[a.action]}</span><span class="ad">Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
         const m = a.move;
         if (a.action === 'enhancer') {
           const en = ENHANCERS[m.type];
-          return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP ${m.ap}</span></button>`;
+          return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP&nbsp;${m.ap}</span></button>`;
         }
         const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
         const matchup = E.moveMatchup(u, preview, m);
-        const eg = matchup.engagement;
-        const engNote = eg ? { text: `${eg.emoji} ×${eg.mult.toFixed(2).replace(/0$/, '')}`, tone: eg.mult >= 1.5 ? 'strong' : eg.mult < 1 ? 'resist' : 'engage', long: `${eg.name} engagement ×${eg.mult.toFixed(2)}` } : null;
-        const notes = [engNote, matchup.affinity, ...matchup.defenses].filter(Boolean);
+        // engagement (ATK vs DEF) is the same for every move, so it sits on the fighter's card (engagementStat), not each button
+        const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
         const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
         const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
-        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}">${a.cost === 0 && u.sneak > 0 ? '<span class="ac sneak" title="Free: Sneak Attack (ignores protections)">Sneak Attack</span>' : `<span class="ac">${a.cost === 0 ? 'FREE' : a.cost}</span>`}<span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
+        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}">${a.cost === 0 && u.sneak > 0 ? '<span class="ac sneak" title="Free: Sneak Attack (ignores protections)">Sneak Attack</span>' : `<span class="ac">${a.cost === 0 ? 'FREE' : a.cost}</span>`}<span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed&nbsp;${ap}&nbsp;AP` : `AP&nbsp;${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'focus') return `<button class="act" data-act="focus" ${a.enabled ? '' : 'disabled'}><span class="ac">FREE</span><span class="an">🌀 Focus</span><span class="ad">≤ ${D.UNBOUND.staminaThreshold} ST · recover stamina</span></button>`;
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;
@@ -3746,7 +3761,12 @@
         <div class="field ov">
           <div class="side foes" id="side-enemy"></div>
           <div class="hud-gap"></div>
+          <button type="button" class="battle-log-btn" id="log-btn" title="Battle log" aria-label="Open battle log" aria-expanded="false">📜</button>
           <div class="side mine" id="side-party"></div>
+          <section id="battle-log-sheet" class="battle-log-sheet" aria-label="Battle log" hidden>
+            <div class="row battle-log-head"><h3>📜 Battle log</h3><span class="spacer"></span><button type="button" class="btn small" id="close-log" aria-label="Close battle log">✕</button></div>
+            <div class="log" id="log"></div>
+          </section>
           <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
             <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
             <div class="inspect-content"></div>
@@ -3754,7 +3774,6 @@
         </div>
         <div class="console">
           <div id="actions"></div>
-          <div class="log" id="log"></div>
         </div>
       </div>
       </div>
@@ -3764,7 +3783,7 @@
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
+    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
     if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
     setView(scene);
@@ -3813,6 +3832,8 @@
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
+    on('#log-btn', 'click', () => toggleBattleLog());
+    on('#close-log', 'click', () => toggleBattleLog(false));
     document.getElementById('actions').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act); });
   }
 
@@ -3872,7 +3893,7 @@
     document.getElementById('side-party').innerHTML = B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('');
     document.getElementById('side-enemy').innerHTML = B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('');
     renderBattleInspection();
-    document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+    renderBattleLog();
     const fresh = B.log.slice(BT.statusLogSeen || 0);
     BT.statusLogSeen = B.log.length;
     const update = fresh.filter(l => ['eff', 'dot', 'prot', 'resolve'].includes(l.cls)).at(-1);
@@ -3886,6 +3907,20 @@
       BT.statusTimer = setTimeout(() => { if (BT === battle && ribbon.isConnected) ribbon.hidden = true; }, 3300);
     }
     battleInsets();
+  }
+  /** The battle log lives in a panel opened from the 📜 button above the party cards; it only renders while open. */
+  function renderBattleLog() {
+    const sheet = document.getElementById('battle-log-sheet');
+    if (!BT || !sheet || sheet.hidden) return;
+    document.getElementById('log').innerHTML = BT.B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+  }
+  function toggleBattleLog(open) {
+    const sheet = document.getElementById('battle-log-sheet'), btn = document.getElementById('log-btn');
+    if (!sheet) return;
+    sheet.hidden = !(open ?? sheet.hidden);
+    btn?.setAttribute('aria-expanded', String(!sheet.hidden));
+    btn?.classList.toggle('on', !sheet.hidden);
+    renderBattleLog();
   }
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {

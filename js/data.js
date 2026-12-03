@@ -733,9 +733,9 @@
   const GRAPHICS = {
     order: ['sharp', 'balanced', 'retro'],
     presets: {
-      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, dof: 0.35 },
-      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, dof: 0.7 },
-      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, dof: 1 },
+      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35 },
+      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7 },
+      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1 },
     },
     portraitFocus: 0.24, // half-height of the in-focus band on tall screens (screen fraction)
     landscapeFocus: 0.16,
