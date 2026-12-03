@@ -159,6 +159,17 @@
     const pet = VS() && name ? VS().pets.find(a => a.n === name) || null : null;
     return pet?.n === 'Chick' && chickMode !== 'attack' ? { ...pet, an: 'Healing Chirp', ty: 'HLT' } : pet;
   }
+  /** Summon a defeated card foe drops (null = none): a creature's own summon (AVData.CREATURE_SUMMONS.ownDropChance),
+   *  otherwise any available summon of its universe up to its card tier + dropTierSlack. Untiered summons always qualify. */
+  function summonDrop(universe, cardName) {
+    if (!VS()) return null;
+    const cfg = D.CREATURE_SUMMONS, card = cardName ? VS().cards.find(c => c.n === cardName) : null;
+    const own = card && VS().pets.find(p => p.c === card.n && p.av);
+    if (own && chance(cfg.ownDropChance)) return own;
+    const cap = card ? card.t + cfg.dropTierSlack : Infinity;
+    const pool = VS().pets.filter(p => p.u === universe && p.av && (!p.t || p.t <= cap));
+    return pool.length ? pick(pool) : null;
+  }
   /** The card's main element: its most used move element. */
   function cardElement(card) {
     const cnt = {}; for (const m of card.m) cnt[m[2]] = (cnt[m[2]] || 0) + 1 + (m === card.m[0] ? 0.5 : 0);
@@ -1715,7 +1726,7 @@
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, summonDrop, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

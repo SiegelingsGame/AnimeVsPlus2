@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Earned affinities + Blitz unlock. Run: node tools/test_affinity.js */
 const path = require('path');
-for (const f of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '../js', f));
+for (const f of ['data.js', 'vs_data.js', 'creature_summons.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '../js', f));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 let fails = 0;
 const ok = (cond, name) => { if (!cond) fails++; console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`); };

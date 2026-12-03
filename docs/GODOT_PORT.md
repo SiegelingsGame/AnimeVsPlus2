@@ -10,6 +10,7 @@ retires something the port has to handle.
 | Web module | What it does | Godot target | Port effort |
 |---|---|---|---|
 | `js/vs_data.js` (from `tools/build_vs_data.py`) | Cards, arms, titles, summons, universes, bosses, Abyss | JSON in `res://data/`. Add a JSON output to the build script | Trivial |
+| `js/creature_summons.js` (from `tools/build_creature_summons.js`) | Tiered Pokémon/Digimon summons built from the cards and `CREATURE_SUMMONS`; adds to `AVVS.pets` | Its `DATA` block is `res://data/creature_summons.json`: on load, append `pets` and apply `links` (tier/card) | Trivial |
 | `js/data.js` | Elements, enhancers, classes, regions, recruits, tactics | `res://data/*.json` or Resources | Trivial |
 | `js/engine.js` | Characters, leveling, battle engine, AI | `BattleEngine.gd`, a pure class with no nodes; Node-sim parity tests | Medium (mechanical) |
 | `js/traits.js` | Universe traits and title passives as hooks | `Traits.gd`: a hook table or one script per trait; hooks become signals | Medium |

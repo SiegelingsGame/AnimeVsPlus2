@@ -201,7 +201,7 @@
       MANA: `Each Focus adds AP to every move (${v} power).`,
     })[a.k] || `${a.k[0] + a.k.slice(1).toLowerCase()} move · ${a.e} · ${v} power. Equip to add up to +22% AP to your ${a.k.toLowerCase()} move, or teach it as a new move.`;
   }
-  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power` : '';
+  const petDesc = p => p ? `${p.an} · ${p.ty === 'HLT' ? 'heals an ally' : ['SHIELD', 'BARRIER', 'PARRY'].includes(p.ty) ? `grants ${p.ty.toLowerCase()}` : ENHANCERS[p.ty] ? `${p.ty} enhancer` : `${p.ty} damage`} · ${p.p} power${p.t ? ` · Tier ${p.t}` : ''}` : '';
   const talismanName = element => `${element[0]}${element.slice(1).toLowerCase()} Talisman`;
   const talismanDesc = element => `Your ${element.toLowerCase()} attacks bypass resistance, immunity, absorption, and reflection. Shields, barriers, and parries still follow the move’s own rules.`;
   const gearOf = c => c.gear || (c.gear = { ...STARTER_GEAR });
@@ -3216,9 +3216,10 @@
     return pool.length ? E.pick(pool) : null;
   }
   /** Random gear from a universe (titles, arms or summons that drop in the open world). */
-  function universeGear(u) {
+  function universeGear(u, cardName) {
     const kind = E.pick(['titles', 'arms', 'arms', 'pets']);
-    const src = kind === 'titles' ? VS.titles : kind === 'arms' ? VS.arms : VS.pets;
+    if (kind === 'pets') { const pet = E.summonDrop(u, cardName); return pet ? grantGear('pets', pet.n) : null; }
+    const src = kind === 'titles' ? VS.titles : VS.arms;
     const pool = src.filter(x => x.u === u && x.av);
     return pool.length ? grantGear(kind, E.pick(pool).n) : null;
   }
@@ -4121,7 +4122,7 @@
     const gearGot = [];
     let skinGot = null;
     if (win) {
-      for (const e of enc.enemies) if (e.card && e.universe && Math.random() < Math.min(0.95, (e.isBoss ? 0.5 : 0.08) + dropBonus)) { const g = universeGear(e.universe); if (g) gearGot.push(g); }
+      for (const e of enc.enemies) if (e.card && e.universe && Math.random() < Math.min(0.95, (e.isBoss ? 0.5 : 0.08) + dropBonus)) { const g = universeGear(e.universe, e.card); if (g) gearGot.push(g); }
       if (spec.type === 'abyss') {
         const fl = VS.abyss[spec.f];
         if (spec.f >= S.abyss) {

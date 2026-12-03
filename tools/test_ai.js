@@ -4,7 +4,7 @@
  * These are also the reference cases for the Godot AI port. */
 const path = require('path');
 const assert = require('node:assert/strict');
-for (const f of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '../js', f));
+for (const f of ['data.js', 'vs_data.js', 'creature_summons.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '../js', f));
 const D = globalThis.AVData, E = globalThis.AVEngine;
 
 function duel(me, foe, setup) {

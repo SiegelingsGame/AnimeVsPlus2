@@ -6,6 +6,7 @@
 const path = require('path');
 require(path.join(__dirname, '../js/data.js'));
 require(path.join(__dirname, '../js/vs_data.js'));
+require(path.join(__dirname, '../js/creature_summons.js'));
 require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/engine.js'));
 const D = globalThis.AVData, E = globalThis.AVEngine;
