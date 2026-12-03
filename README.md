@@ -31,7 +31,7 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Fountain:** a modelled basin with water and spray.
 - **Sprites:** characters, villagers and props are pixel-art cut-outs that cast real shadows.
 - **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on. First person adds a soft light near the camera to reveal nearby faces without losing the biome's mood.
-- **Graphics:** ⚙ Options → Graphics (or All settings) picks how sharp the 3D world is. **Sharp** (default) renders at 720px tall with a light focus blur. **Balanced** renders at 480px. **Retro** is the original chunky 330px look with strong tilt-shift blur, and it is the easiest on older phones.
+- **Graphics:** ⚙ Options → Graphics (or All settings) picks how sharp the 3D world and battles are. **Sharp** (default) renders at 720px tall (battles too) with a light focus blur on the map. **Balanced** renders the map at 480px and battles at 540px. **Retro** is the original chunky look (map 330px with strong tilt-shift blur, battles 400px), and it is the easiest on older phones.
 - **Party on the map:** the party walks in a line behind the leader. Fainted fighters drop out of the line (a fainted leader hands the lead to the next fighter standing) and rejoin as soon as they are revived.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
 - **Views:** use the view button or `V` to cycle through 2D, centered 3D and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, characters and upright scenery sprites turn toward the camera. Drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
@@ -143,7 +143,7 @@ Your class offers six starting elements that determine your Basic move. A create
 
 ## Battle stadium (3D)
 
-Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at about 400 px tall and scales up with nearest-neighbour, for an HD-2D look:
+Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at a fixed height set by the Graphics setting (Sharp 720 px, Balanced 540 px, Retro 400 px) and scales up with nearest-neighbour, for an HD-2D look:
 - **Battle locations:** continuous pixel-textured ground extends beyond the camera. Forest fights take place in clearings ringed by trees, rivers flow beside coastal and marsh fights, towns and walled castles rise on the horizon, and caves have enclosing rock formations. The 2D fallback uses matching location backdrops.
 - **Backdrop:** a sky dome, three mountain rings that fade into the fog, a sea of mist and drifting biome particles.
 - **Fighters and props:** the pixel-art sprites are billboards that turn to face their opponents.
