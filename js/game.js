@@ -2687,36 +2687,80 @@
     }
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon').sort((a, b) => a.localeCompare(b));
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon' && !P.byName.has(n)).sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
     const returning = exp.map.id === PK.id || exp.map.id === CF.id;
+    const hero = char(S.heroId), progress = S.universeProgress;
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
       { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Explore, battle and catch', warp: PK.arrival },
       { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
     ];
-    modal(`<section class="universe-portal portal-menu">
+    let selected = P.byName.get(progress.run?.universe || hero?.universe) || P.byName.get('Naruto') || P.entries[0];
+    const enterTower = () => {
+      const floor = P.floorFor(progress.run);
+      if (!floor || (hero?.level || 0) < floor.mode.level || !conscious().length) return;
+      closeModal();
+      const spec = towerSpec(progress.run);
+      startBattle(spec, buildEncounter(spec));
+    };
+    const render = () => {
+      const lvl = hero?.level || 0, alive = conscious().length > 0;
+      const active = P.floorFor(progress.run), unlocked = progress.unlocked[selected.name];
+      const trials = returning ? '' : `<h3 class="portal-subhead">Universe trials</h3>
+        ${active ? `<div class="portal-destination"><div><b>${esc(active.universe.name)} ${active.mode.name} · floor ${active.number} of ${active.total}</b><small>A run is in progress.</small></div>
+          <button type="button" class="btn primary" id="resume-tower" ${alive ? '' : 'disabled'}>Resume</button><button type="button" class="btn ghost" id="end-tower">End run</button></div>` : ''}
+        <label class="portal-universe">Universe <select id="portal-universe" class="name-input">${P.entries.map(entry => `<option value="${entry.id}" ${entry === selected ? 'selected' : ''}>${esc(entry.name)}</option>`).join('')}</select></label>
+        <p class="portal-essence">💠 <b>${fmt(progress.essence[selected.name] || 0)}</b> ${esc(selected.name)} Essence</p>
+        ${Object.entries(P.MODES).map(([kind, mode]) => `<div class="portal-destination"><div><b>${mode.name}</b><small>${kind === 'dungeon' ? 'High-level fights and larger Essence rewards' : 'Successive battles for Essence'} · Lv ${mode.level}+ · ${selected.towers[kind].length} floors</small></div>
+          <button type="button" class="btn primary" data-start-tower="${kind}" ${active || !selected.towers[kind].length || lvl < mode.level || !alive ? 'disabled' : ''}>Enter</button></div>`).join('')}
+        <div class="portal-destination"><div><b>Boss fight</b><small>${esc(selected.boss.domain)} · ${esc(selected.boss.name)}${unlocked ? ' · Trait earned' : ` · Lv ${P.BOSS_LEVEL}`}</small></div>
+          <button type="button" class="btn primary" id="enter-domain" aria-label="Teleport to ${esc(selected.boss.domain)}" ${unlocked || lvl < P.PORTAL_LEVEL || !alive ? 'disabled' : ''}>Teleport</button></div>`;
+      modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
       ${destinations.map(({ name, icon, detail }, i) => `<div class="portal-destination">
         ${pxIcon(icon, 42)}<div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
         <button type="button" class="btn primary" ${i === 0 ? 'id="portal-teleport"' : ''} data-portal="${i}" aria-label="Teleport to ${esc(name)}">Teleport</button>
       </div>`).join('')}
+      ${trials}
       <details class="portal-locked">
         <summary>Other universes · Locked</summary>
         <ul>${blockedPortalUniverses.map(name => `<li>${esc(name)}</li>`).join('')}</ul>
       </details>
       <div class="portal-actions"><button type="button" class="btn ghost" id="close-portal">Close</button></div>
     </section>`, m => {
-      m.classList.add('studio-guide-modal');
-      m.setAttribute('role', 'dialog');
-      m.setAttribute('aria-modal', 'true');
-      m.setAttribute('aria-labelledby', 'portal-title');
-      on('#close-portal', 'click', closeModal, m);
-      on('[data-portal]', 'click', button => { closeModal(); exp.warpTo(destinations[+button.dataset.portal].warp); }, m);
-      m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } });
-      m.querySelector('[data-portal]').focus();
-    });
+        m.classList.add('studio-guide-modal');
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.setAttribute('aria-labelledby', 'portal-title');
+        on('#close-portal', 'click', closeModal, m);
+        on('[data-portal]', 'click', button => { closeModal(); exp.warpTo(destinations[+button.dataset.portal].warp); }, m);
+        on('#portal-universe', 'change', input => { selected = P.byId.get(input.value) || selected; render(); document.getElementById('portal-universe')?.focus(); }, m);
+        on('[data-start-tower]', 'click', button => {
+          const kind = button.dataset.startTower, mode = P.MODES[kind];
+          if (progress.run || !mode || lvl < mode.level || !alive || !selected.towers[kind].length) return;
+          progress.run = { universe: selected.name, kind, floor: 1 };
+          save();
+          enterTower();
+        }, m);
+        on('#resume-tower', 'click', enterTower, m);
+        on('#end-tower', 'click', () => {
+          if (!confirm('End this tower run? You keep rewards from cleared floors.')) return;
+          progress.run = null;
+          save();
+          render();
+        }, m);
+        on('#enter-domain', 'click', () => {
+          if (progress.unlocked[selected.name] || !conscious().length) return;
+          closeModal();
+          exp.warpTo({ to: `domain:${selected.id}`, dir: 'up' });
+        }, m);
+        m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } });
+        m.querySelector('[data-portal]').focus();
+      });
+    };
+    render();
   }
   const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, ri: 5, biome: P.byName.get(run.universe).biome });
 

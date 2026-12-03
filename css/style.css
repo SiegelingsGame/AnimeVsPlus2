@@ -2623,3 +2623,5 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .portal-locked ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 24px; max-height: 180px; overflow-y: auto; padding: 0 8px 0 18px; font-size: 13px; }
 .portal-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
 .result-catch { margin: 4px 0 10px; }
+.portal-subhead { margin: 6px 0 0; color: var(--arc-yellow, #ffe1a3); font-size: 20px; }
+.universe-portal .portal-universe, .universe-portal .portal-essence { margin: 4px 0; }
