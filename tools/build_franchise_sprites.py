@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path('/tmp/franchise_sprite_cache')
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; AnimeVsSpriteBuilder/1.0)',
       'Accept': 'text/html,image/png,image/*;q=0.8,*/*;q=0.5'}
-UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds', 'Demon Slayer', 'Attack On Titan', 'Black Clover', 'Chainsawman')
+UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds', 'Demon Slayer', 'Attack On Titan', 'Black Clover', 'Chainsawman', 'My Hero Academia')
 # Earlier games win ties: chibi RPG sheets before huge fighting-game sheets.
 GAMES = {
     'Naruto': [59, 1085, 58, 55, 62, 56, 1889, 1083, 1084, 57, 64, 63, 61,
@@ -60,6 +60,7 @@ GAMES = {
     'Attack On Titan': [],
     'Black Clover': [],
     'Chainsawman': [],
+    'My Hero Academia': [],
 }
 SKIP_NAME = re.compile(
     r'\b(?:intro|soundtrack|backgrounds?|mugshots?|portraits?|effects?|items?|'
@@ -245,7 +246,7 @@ def get_bytes(url, timeout=40):
 
 def roster():
     raw = subprocess.check_output(
-        ['node', '-e', "require('./js/vs_data.js');console.log(JSON.stringify(globalThis.AVVS.cards.filter(c=>JSON.parse(process.argv[1]).includes(c.u)).map(c=>({n:c.n,u:c.u}))))", json.dumps(list(UNIVERSES))],
+        ['node', '-e', "require('./js/vs_data.js');console.log(JSON.stringify(globalThis.AVVS.cards.filter(c=>JSON.parse(process.argv[1]).includes(c.u)&&c.d!=='SKIN').map(c=>({n:c.n,u:c.u}))))", json.dumps(list(UNIVERSES))],
         cwd=ROOT, text=True)
     return json.loads(raw)
 
@@ -709,6 +710,16 @@ MUGEN_JUS = [
     {'name': 'Denji', 'u': 'Chainsawman', 'page': 'https://www.mediafire.com/file/u3t0z9biqo79w8g/Chainsaw+Man+JUS_SX+by+Stand+User+X.zip/file'},
     {'name': 'Reze', 'u': 'Chainsawman', 'page': 'https://www.mediafire.com/file/i3ydp2v5eym80xr/BombDevil.zip/file'},
     {'name': 'Makima', 'u': 'Chainsawman', 'page': 'https://drive.google.com/file/d/1RtnX8pbv0wqX10VeBJqK90I17hCpbf7b/view?usp=drive_link'},
+    # My Hero Academia: bmmugenforever.wixsite.com "My Hero Academia (Downloads)"
+    {'name': 'Bakugo', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/41grc4v7lwvoluu/JX_Bakugou.rar/file'},
+    {'name': 'Shoto Todoroki', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/7i7psekov66nfkv/file'},
+    {'name': 'Tokoyami', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/kccg9adh1zrpi59/file'},
+    {'name': 'All Might', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/s7vrq636q7rporp/file'},
+    {'name': 'Dabi', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/snfsf4rifh3g163/file'},
+    {'name': 'Deku', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/zf87o504tw836oy/file'},
+    {'name': 'Kaminari', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/6l3cdtxim3j99c6/Denki_Kaminari.rar/file'},
+    {'name': 'Iida', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/6mbiog9zpga2alu/Iida.zip/file'},
+    {'name': 'Ochaco Uraraka', 'u': 'My Hero Academia', 'page': 'https://www.mediafire.com/file/z6owkm535tsi9k7/Uraraka_Uravity_.rar/file'},
 ]
 ACTION_STAND, ACTION_WALK = 0, 20
 
