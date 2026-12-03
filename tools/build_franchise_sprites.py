@@ -21,7 +21,11 @@ import html
 import io
 import json
 import re
+import shutil
+import struct
 import subprocess
+import tempfile
+import zipfile
 import unicodedata
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -36,7 +40,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path('/tmp/franchise_sprite_cache')
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; AnimeVsSpriteBuilder/1.0)',
       'Accept': 'text/html,image/png,image/*;q=0.8,*/*;q=0.5'}
-UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds')
+UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds', 'Demon Slayer', 'Attack On Titan')
 # Earlier games win ties: chibi RPG sheets before huge fighting-game sheets.
 GAMES = {
     'Naruto': [59, 1085, 58, 55, 62, 56, 1889, 1083, 1084, 57, 64, 63, 61,
@@ -49,6 +53,8 @@ GAMES = {
                       2820, 2742, 2793, 3023, 2393, 20, 116, 19, 382, 381, 386, 387, 2576,
                       2418, 2493, 896, 2545, 2629, 203, 3510],
     '7ds': [],
+    'Demon Slayer': [],
+    'Attack On Titan': [],
 }
 SKIP_NAME = re.compile(
     r'\b(?:intro|soundtrack|backgrounds?|mugshots?|portraits?|effects?|items?|'
@@ -84,6 +90,7 @@ ALIASES = {
     'Starrk Coyote': 'Coyote Starrk', 'Ulquiorra Cifer': 'Ulquiorra Schiffer',
     'Starrk Coyote': 'Coyote Starrk', 'Ulquiorra Cifer': 'Ulquiorra',
     'Neliel Tu Odelschwanck': 'Nelliel', 'Soifon': 'Sui-Feng',
+    'Eren Jaeger': 'Eren Yeager', 'Captain Levi': 'Levi Ackerman',
 }
 # Sprite Database files whose only extractable art is a title letter, an orb or a prop.
 # Checked by eye on the contact sheet; those cards keep class art unless another sheet matches.
@@ -648,6 +655,192 @@ def load_illust(source, card):
     return actions, credit
 
 
+# Shimeji desktop-pet packs (shimejis.org CDN) for Attack on Titan characters. The ZIPs carry no
+# license for the character art, so credit the pack and treat these as fan art.
+AOT_SHIMEJI = {
+    'Eren Yeager': 'eren-yeager', 'Mikasa Ackerman': 'mikasa-ackerman', 'Levi Ackerman': 'levi-ackerman',
+    'Armin Arlert': 'armin-arlert', 'Annie Leonhart': 'annie-leonhart', 'Sasha Braus': 'sasha-braus',
+    'Ymir': 'ymir-attack-on-titan', 'Historia Reiss': 'historia-reiss', 'Hange Zoe': 'hange-zoe',
+    'Connie Springer': 'connie-springer', 'Jean Kirstein': 'jean-kirstein',
+}
+# MUGEN JUS characters whose archives download directly (no ad gate). Other Demon Slayer
+# characters on MugenDB and the MUGEN forums sit behind ad or account gates and are not used.
+MUGEN_JUS = [
+    {'name': 'Tanjiro Kamado', 'page': 'https://www.mediafire.com/file/amx9jqegehes5u0/TanjiroKamadoFF.rar/file'},
+]
+ACTION_STAND, ACTION_WALK = 0, 20
+
+
+def shrink16(image):
+    """Fit a frame into 16 px with a box filter and a hard alpha cut, so the edges stay crisp."""
+    image = image.convert('RGBA')
+    box = image.getbbox()
+    if not box:
+        return None
+    image = image.crop(box)
+    scale = min(16 / image.width, 16 / image.height)
+    small = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
+                         Image.Resampling.BOX)
+    pixels = np.array(small)
+    pixels[:, :, 3] = np.where(pixels[:, :, 3] >= 128, 255, 0)
+    return Image.fromarray(pixels)
+
+
+def shime_catalog():
+    return [{'kind': 'shime', 'name': name, 'slug': slug} for name, slug in AOT_SHIMEJI.items()]
+
+
+def load_shime(source, card):
+    url = f'https://cdn.shimejis.org/packs/{source["slug"]}/{source["slug"]}.zip'
+    archive = zipfile.ZipFile(io.BytesIO(get_bytes(url)))
+    character = json.loads(archive.read('character.json'))
+    sprites = character['sprites']
+    by_action = {action['name']: action for action in character['actions'] if action.get('type') in ('Stay', 'Move') and 'animations' in action}
+
+    def pose_frames(action_name, limit):
+        frames, seen = [], set()
+        for animation in by_action[action_name]['animations']:
+            for pose in animation['poses']:
+                key = pose['sprite']
+                if key in seen or len(frames) >= limit:
+                    continue
+                seen.add(key)
+                image = Image.open(io.BytesIO(archive.read(sprites[key]['url']))).convert('RGBA')
+                small = shrink16(image)
+                if small is not None:
+                    frames.append(small)
+        return frames
+
+    by_state = {'idle': {'R': pose_frames('立つ', FRAME_LIMIT['idle'])},
+                'walk': {'R': pose_frames('歩く', FRAME_LIMIT['walk'])}}
+    by_state = {state: facing for state, facing in by_state.items() if facing['R']}
+    actions = actions_from_directions(by_state)
+    credit = {'source': f'https://shimejis.org/shimeji/{source["slug"]}', 'sheet': url,
+              'character': source['name'], 'artist': 'Shimeji pack creator (named on shimejis.org)',
+              'note': f'Matched from roster card {card}. Shimeji desktop-pet pack; the ZIP states no license for the art. Credit shimejis.org if used.'}
+    return actions, credit
+
+
+def mugen_catalog():
+    return [{'kind': 'mugen', 'name': entry['name'], 'page': entry['page']} for entry in MUGEN_JUS]
+
+
+def read_sff2(path):
+    data = open(path, 'rb').read()
+    if data[:12] != b'ElecbyteSpr\x00' or data[15] != 2:
+        raise RuntimeError(f'{path.name} is not an SFF v2 file')
+    ofs_spr, num_spr = struct.unpack_from('<II', data, 36)
+    ofs_pal, num_pal = struct.unpack_from('<II', data, 44)
+    ldata = struct.unpack_from('<I', data, 52)[0]
+    nodes = [struct.unpack_from('<HHHHhhHBBIIHH', data, ofs_spr + i * 28) for i in range(num_spr)]
+    palettes = [struct.unpack_from('<HHHHII', data, ofs_pal + i * 16) for i in range(num_pal)]
+    index = {}
+    for i, node in enumerate(nodes):
+        index.setdefault((node[0], node[1]), i)
+    cache = {}
+
+    def pixels(i, depth=0):
+        if i in cache:
+            return cache[i]
+        group, number, width, height, _xo, _yo, link, fmt, _cd, offset, size, palidx, _fl = nodes[i]
+        if size == 0 and link and depth < 8:
+            cache[i] = pixels(link, depth + 1)
+            return cache[i]
+        if fmt not in (1, 2):
+            raise RuntimeError(f'SFF format {fmt} is not decoded')
+        chunk = data[ldata + offset: ldata + offset + size]
+        raw = chunk if fmt == 1 else rle8(chunk, width * height)
+        indices = np.frombuffer(bytes(raw[:width * height]).ljust(width * height, b'\x00'), dtype=np.uint8).reshape(height, width)
+        _g, _n, _c, _l, pal_off, pal_size = palettes[palidx if palidx < num_pal else 0]
+        colors = np.frombuffer(data[ldata + pal_off: ldata + pal_off + 1024], dtype=np.uint8).reshape(-1, 4)[:, :3]
+        rgba = np.zeros((height, width, 4), dtype=np.uint8)
+        rgba[:, :, :3] = colors[indices]
+        rgba[:, :, 3] = np.where(indices == 0, 0, 255)
+        cache[i] = Image.fromarray(rgba, 'RGBA')
+        return cache[i]
+
+    def frame(group, number):
+        i = index.get((group, number))
+        return None if i is None else pixels(i)
+
+    return frame
+
+
+def rle8(chunk, total):
+    out = bytearray()
+    i = 0
+    while i < len(chunk) and len(out) < total:
+        b = chunk[i]
+        i += 1
+        if (b & 0xC0) == 0x40:
+            run = b & 0x3F
+            out.extend([chunk[i] if i < len(chunk) else 0] * (run or 64))
+            i += 1
+        else:
+            out.append(b)
+    return bytes(out[:total])
+
+
+def air_frames(text, action):
+    frames, current = [], None
+    for line in text.splitlines():
+        head = re.match(r'\s*\[Begin Action (\d+)\]', line, re.I)
+        if head:
+            current = int(head.group(1))
+            continue
+        pose = re.match(r'^\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*$', line)
+        if pose and current == action:
+            frames.append((int(pose.group(1)), int(pose.group(2))))
+    return frames
+
+
+def unpack_rar(archive, target):
+    for tool in (['unrar-free', '-x', str(archive), str(target) + '/'], ['unrar', 'x', '-o+', str(archive), str(target) + '/']):
+        if shutil.which(tool[0]):
+            subprocess.run(tool, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    raise RuntimeError('install unrar-free or unrar to read MUGEN archives')
+
+
+def load_mugen(source, card):
+    page = get_text(source['page'])
+    link = re.search(r'aria-label="Download file" href="([^"]+)"', page)
+    if not link:
+        raise RuntimeError(f'no direct download on {source["page"]}')
+    archive_bytes = get_bytes(link.group(1))
+    with tempfile.TemporaryDirectory() as work:
+        archive = Path(work) / 'character.rar'
+        archive.write_bytes(archive_bytes)
+        target = Path(work) / 'extract'
+        target.mkdir()
+        unpack_rar(archive, target)
+        definition = next(target.rglob('*.def'))
+        def_text = definition.read_text(encoding='latin-1')
+        sprite_name = re.search(r'^\s*sprite\s*=\s*"?([^"\s;]+)', def_text, re.M).group(1)
+        anim_name = re.search(r'^\s*anim\s*=\s*"?([^"\s;]+)', def_text, re.M).group(1)
+        author = re.search(r'^\s*author\s*=\s*"([^"]*)"', def_text, re.M)
+        frame = read_sff2(next(definition.parent.rglob(sprite_name)))
+        air_text = next(definition.parent.rglob(anim_name)).read_text(encoding='latin-1')
+    by_state = {}
+    for state, action, limit in (('idle', ACTION_STAND, FRAME_LIMIT['idle']), ('walk', ACTION_WALK, FRAME_LIMIT['walk'])):
+        images, seen = [], set()
+        for group, number in air_frames(air_text, action):
+            if (group, number) in seen or len(images) >= limit:
+                continue
+            seen.add((group, number))
+            image = frame(group, number)
+            small = shrink16(image) if image is not None else None
+            if small is not None:
+                images.append(small)
+        if images:
+            by_state[state] = {'R': images}
+    actions = actions_from_directions(by_state)
+    credit = {'source': source['page'], 'character': source['name'],
+              'artist': author.group(1) if author else 'MUGEN JUS author (see the MUGEN Free For All page)',
+              'note': f'Matched from roster card {card}. MUGEN JUS character archive, fan use; the author credit is taken from the DEF file.'}
+    return actions, credit
+
+
 def load_wiki(spec, card):
     if spec.get('states'):
         by_state = {}
@@ -694,6 +887,9 @@ def candidates_for(card, pool):
             continue
         # 'King' the illustration is not Demon King, Fairy King Harlequin or King of Chaos.
         if source['kind'] == 'illust' and norm(source['name']) == 'king' and norm(card['n']) != 'king':
+            continue
+        # A human Shimeji is not a Titan form.
+        if source['kind'] == 'shime' and 'titan' in card['n'].lower():
             continue
         value = score_name(card['n'], source['name'])
         if alias and (norm(source['name']) == norm(alias) or score_name(alias, source['name']) >= 860):
@@ -800,6 +996,8 @@ def main():
     for name, folder in digimon.items():
         pools['Digimon'].insert(0, {'kind': 'digimon', 'name': name, 'folder': folder})
     pools['7ds'] = illust_catalog()
+    pools['Attack On Titan'] = shime_catalog()
+    pools['Demon Slayer'] = mugen_catalog()
     for name, spec in WIKI_SPRITES.items():
         pools['Digimon'].insert(0, {'kind': 'wiki', 'name': name, 'spec': spec})
     # Omnimon is on Sprite Database under that English name; the repo calls the line Omegamon and omits it.
@@ -836,6 +1034,10 @@ def main():
             return load_digimon(source['folder'], card_name)
         if source['kind'] == 'illust':
             return load_illust(source, card_name)
+        if source['kind'] == 'shime':
+            return load_shime(source, card_name)
+        if source['kind'] == 'mugen':
+            return load_mugen(source, card_name)
         if source['kind'] == 'wiki':
             return load_wiki(source['spec'], card_name)
         return load_sheet(source, card_name)

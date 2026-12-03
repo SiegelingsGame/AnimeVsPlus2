@@ -23,16 +23,18 @@ Pokémon and related characters belong to their respective rights holders.
 Rebuild these atlas rows with `python tools/build_pokemon_sprites.py`.
 The Pokémon builder crops the atlas to its own rows, so run `python3 tools/build_franchise_sprites.py` again afterwards.
 
-## Naruto, Bleach, One Piece, Digimon, Dragon Ball Z and Seven Deadly Sins card sprites
+## Naruto, Bleach, One Piece, Digimon, Dragon Ball Z, Seven Deadly Sins, Demon Slayer and Attack on Titan card sprites
 
-318 of the 485 fighters in those six universes have frames in the same atlas (`cd_` plus the card name). Naruto, Bleach, One Piece and Digimon have resized idle, walk, attack and hurt frames. The rest keep their class sprite. `franchise-credits.json` records each match.
+330 of the 564 fighters in those eight universes have frames in the same atlas (`cd_` plus the card name). Naruto, Bleach, One Piece and Digimon have resized idle, walk, attack and hurt frames. The rest keep their class sprite. `franchise-credits.json` records each match.
 
 - One Piece: 112 fighters from the [One Piece Sprites DB](https://one-piece-sprites-data-base.onrender.com/) (fan pixel art; credit the artist named in the credits file). 6 more come from Sprite Database.
 - Digimon: 22 from [dannyphang/digimon-up-sprites](https://github.com/dannyphang/digimon-up-sprites) and 4 (Cherubimon, Chrysalimon, Wendigomon, Ordinemon) from game sprites hosted on [Wikimon](https://wikimon.net/). Both Omnimon cards are from Sprite Database. The artwork belongs to Bandai Namco and is included for non-commercial fan use.
 - Naruto (52) and Bleach (41), plus the remaining One Piece and Digimon sheets, are standing frames from [Sprite Database](https://spritedatabase.net/). That site allows private or non-commercial use. Naruto Online sheets that would cover many later-war ninja are not included; the host blocks this builder.
 - Dragon Ball Z (49): standing frames from Sprite Database Super Butouden, Budokai-era and GBA/DS games. Super Saiyan forms and Goku Black use the base Goku frame. The Game Boy Legendary Super Warriors set is excluded because its frames are auras and rings. The artwork belongs to Akira Toriyama, Shueisha and Toei and is included for non-commercial fan use.
 - Seven Deadly Sins (30): one full-body illustration per character from [dokkanart/SDSGC](https://github.com/dokkanart/SDSGC) (game art from Netmarble's mobile game), reduced to 16 px with a box filter. Each is a single pose, so these cards have idle and walk only. Credit the SDSGC repository and Netmarble if used.
-- Not covered: Death Note (its Sprite Database game only holds dialogue CGs and portraits, so those cards keep class sprites) and League of Legends (the available sources are portrait icons or fan art that does not downscale to a readable 16 px sprite).
+- Attack on Titan (11): desktop-pet Shimeji packs from [shimejis.org](https://shimejis.org/) (Eren, Mikasa, Levi, Armin, Annie, Sasha, Ymir, Historia, Hange, Connie, Jean). The stand and walk poses are reduced to 16 px. The ZIPs name no license for the character art, so credit shimejis.org and the pack creators, and check before commercial use. Chibi heads read mostly by hair colour at 16 px.
+- Demon Slayer (1): the Tanjiro Kamado MUGEN JUS archive (author Fiction Fight, per its DEF file) from the [MUGEN Free For All](https://mugenfreeforall.com/topic/47866-demon-slayer/) topic. Other Demon Slayer characters sit behind ad or account gates on MugenDB and the forums and are not used.
+- Not covered: Death Note (its Sprite Database game only holds dialogue CGs and portraits, so those cards keep class sprites), Black Clover (no downloadable sprites) and League of Legends (the available sources are portrait icons or fan art that does not downscale to a readable 16 px sprite).
 
 Rebuild with `python3 tools/build_franchise_sprites.py`. It only replaces `cd_` / `fa_` rows.
 
