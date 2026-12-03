@@ -3761,7 +3761,12 @@
         <div class="field ov">
           <div class="side foes" id="side-enemy"></div>
           <div class="hud-gap"></div>
+          <button type="button" class="battle-log-btn" id="log-btn" title="Battle log" aria-label="Open battle log" aria-expanded="false">📜</button>
           <div class="side mine" id="side-party"></div>
+          <section id="battle-log-sheet" class="battle-log-sheet" aria-label="Battle log" hidden>
+            <div class="row battle-log-head"><h3>📜 Battle log</h3><span class="spacer"></span><button type="button" class="btn small" id="close-log" aria-label="Close battle log">✕</button></div>
+            <div class="log" id="log"></div>
+          </section>
           <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
             <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
             <div class="inspect-content"></div>
@@ -3827,6 +3832,8 @@
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
+    on('#log-btn', 'click', () => toggleBattleLog());
+    on('#close-log', 'click', () => toggleBattleLog(false));
     document.getElementById('actions').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act); });
   }
 
@@ -3886,7 +3893,7 @@
     document.getElementById('side-party').innerHTML = B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('');
     document.getElementById('side-enemy').innerHTML = B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('');
     renderBattleInspection();
-    // no battle log panel: the status ribbon and the arena's floating text report what happened (B.log stays for tests and the AI)
+    renderBattleLog();
     const fresh = B.log.slice(BT.statusLogSeen || 0);
     BT.statusLogSeen = B.log.length;
     const update = fresh.filter(l => ['eff', 'dot', 'prot', 'resolve'].includes(l.cls)).at(-1);
@@ -3900,6 +3907,20 @@
       BT.statusTimer = setTimeout(() => { if (BT === battle && ribbon.isConnected) ribbon.hidden = true; }, 3300);
     }
     battleInsets();
+  }
+  /** The battle log lives in a panel opened from the 📜 button above the party cards; it only renders while open. */
+  function renderBattleLog() {
+    const sheet = document.getElementById('battle-log-sheet');
+    if (!BT || !sheet || sheet.hidden) return;
+    document.getElementById('log').innerHTML = BT.B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+  }
+  function toggleBattleLog(open) {
+    const sheet = document.getElementById('battle-log-sheet'), btn = document.getElementById('log-btn');
+    if (!sheet) return;
+    sheet.hidden = !(open ?? sheet.hidden);
+    btn?.setAttribute('aria-expanded', String(!sheet.hidden));
+    btn?.classList.toggle('on', !sheet.hidden);
+    renderBattleLog();
   }
   /** Tell the arena which parts of the screen the HUD covers, so the camera frames the open space. */
   function battleInsets() {
