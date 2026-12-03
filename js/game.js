@@ -3541,10 +3541,24 @@
         <div class="uinfo"><div class="uname">${esc(u.name)} <span class="ulv">Lv ${u.level}</span></div><div class="row utags">${CLASSES[u.cls] ? `<span class="tag ucls" title="${esc(CLASSES[u.cls].desc)}"><span class="utag-icon" aria-hidden="true">${CLASSES[u.cls].emoji}</span> ${u.cls[0]}${u.cls.slice(1).toLowerCase()}</span>` : ''}${u.subclass ? `<span class="tag usub" title="Subclass · ${esc(u.subclass)}"><span class="utag-icon" aria-hidden="true">✦</span> ${esc(u.subclass)}</span>` : ''}${elTag(u.element)}${traitOf(u.universe) ? `<span class="tag uni" title="${esc(traitDesc(u.universe))}">✴️ ${esc(traitOf(u.universe).name.split(' · ')[0])}</span>` : ''}${u.focusCount ? `<span class="tag">🌀 ${u.focusCount}</span>` : ''}</div></div></div>
       <div class="bar ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>❤️ ${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div>
       <div class="unit-stamina" aria-label="Stamina ${fmt(u.stamina)}"><div class="bar st" aria-hidden="true"><i style="width:${stPct}%"></i></div><span class="unit-stamina-value">ST ${fmt(u.stamina)}</span></div>
-      <div class="ustats"><span title="Attack">🗡️ ${fmt(u.atk)}</span><span title="Defense">🛡️ ${fmt(u.def)}</span><span title="Speed">🏃 ${u.spd}</span>${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
+      <div class="ustats"><span title="Attack">🗡️ ${fmt(u.atk)}</span><span title="Defense">🛡️ ${fmt(u.def)}</span><span title="Speed">🏃 ${u.spd}</span>${engagementStat(B, u)}${u.isBoss ? '<span>👑 Boss</span>' : ''}</div>
       ${statuses.length ? `<div class="unit-status" aria-label="Status effects: ${esc(statuses.map(s => s.label).join(', '))}">${compact}${more}</div>` : ''}
       ${b.length ? `<div class="badges">${b.map(x => `<span class="tag">${x}</span>`).join('')}</div>` : ''}
     </div>`;
+  }
+
+  /** The foe the move buttons preview against: hovered, then inspected, then the first standing foe. */
+  function previewFoe(B, u) {
+    const foes = E.foesOf(B, u);
+    return foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
+  }
+  /** Engagement multiplier (attacker ATK vs the previewed foe's DEF) shown on the acting fighter's card. */
+  function engagementStat(B, u) {
+    if (B.over || B.current !== u.uid || u.side !== 'party' || !BT.waiting) return '';
+    const foe = previewFoe(B, u), eg = foe && E.engagementInfo(u.atk, foe.def);
+    if (!eg) return '';
+    const tone = eg.mult >= 1.5 ? 'strong' : eg.mult < 1 ? 'resist' : 'engage';
+    return `<span class="ueng ${tone}" title="${esc(`${eg.name} engagement vs ${foe.name}: damage ×${eg.mult.toFixed(2)}`)}">${eg.emoji} ×${eg.mult.toFixed(2).replace(/0$/, '')}</span>`;
   }
 
   function actionsHtml(B) {
@@ -3553,24 +3567,22 @@
     if (!u) return '<div class="turnlabel">Battle starting…</div>';
     if (u.side === 'enemy' || !BT.waiting) return `<div class="turnlabel"><b>${esc(u.name)}</b> is acting…</div>`;
     const list = E.actionList(B, u);
-    const foes = E.foesOf(B, u);
-    const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
+    const preview = previewFoe(B, u);
     const btn = a => {
       if (['basic', 'special', 'ultimate', 'enhancer'].includes(a.action)) {
         if (a.locked) return `<button class="act" disabled><span class="ac">${a.cost}</span><span class="an">🔒 ${D.SLOT_LABEL[a.action]}</span><span class="ad">Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
         const m = a.move;
         if (a.action === 'enhancer') {
           const en = ENHANCERS[m.type];
-          return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP ${m.ap}</span></button>`;
+          return `<button class="act ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ac">🦠${a.cost}</span><span class="an">${en.emoji} ${esc(m.name)}</span><span class="ad">${m.type} · AP&nbsp;${m.ap}</span></button>`;
         }
         const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
         const matchup = E.moveMatchup(u, preview, m);
-        const eg = matchup.engagement;
-        const engNote = eg ? { text: `${eg.emoji} ×${eg.mult.toFixed(2).replace(/0$/, '')}`, tone: eg.mult >= 1.5 ? 'strong' : eg.mult < 1 ? 'resist' : 'engage', long: `${eg.name} engagement ×${eg.mult.toFixed(2)}` } : null;
-        const notes = [engNote, matchup.affinity, ...matchup.defenses].filter(Boolean);
+        // engagement (ATK vs DEF) is the same for every move, so it sits on the fighter's card (engagementStat), not each button
+        const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
         const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
         const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
-        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}">${a.cost === 0 && u.sneak > 0 ? '<span class="ac sneak" title="Free: Sneak Attack (ignores protections)">Sneak Attack</span>' : `<span class="ac">${a.cost === 0 ? 'FREE' : a.cost}</span>`}<span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed ${ap} AP` : `AP ${ap}`}</span>${badges}</button>`;
+        return `<button class="act ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}">${a.cost === 0 && u.sneak > 0 ? '<span class="ac sneak" title="Free: Sneak Attack (ignores protections)">Sneak Attack</span>' : `<span class="ac">${a.cost === 0 ? 'FREE' : a.cost}</span>`}<span class="an">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ad">${D.SLOT_LABEL[a.action]} · ${m.element === 'DRACONIC' ? `Fixed&nbsp;${ap}&nbsp;AP` : `AP&nbsp;${ap}`}</span>${badges}</button>`;
       }
       if (a.action === 'focus') return `<button class="act" data-act="focus" ${a.enabled ? '' : 'disabled'}><span class="ac">FREE</span><span class="an">🌀 Focus</span><span class="ad">≤ ${D.UNBOUND.staminaThreshold} ST · recover stamina</span></button>`;
       if (a.action === 'block') return `<button class="act" data-act="block" ${a.enabled ? '' : 'disabled'}><span class="ac">${COST.block}</span><span class="an">🛡️ Block</span><span class="ad">DEF x${u.cls === 'TANK' ? 3 : 2} until next turn</span></button>`;

@@ -2543,3 +2543,16 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .battle.full .log { height: calc(96px + env(safe-area-inset-bottom)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
 @media (max-width: 760px) { .battle.full .log { height: calc(50px + env(safe-area-inset-bottom)); } }
 @media (orientation: landscape) and (max-height: 560px) { .battle.full .log { height: auto; } }
+/* Move names get up to two lines (the engagement multiplier moved to the fighter card) */
+.battle .act .an { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; }
+/* Engagement multiplier on the acting fighter's card: ATK vs the previewed foe's DEF */
+.battle .unit .ustats .ueng { padding: 0 5px; border-radius: 6px; font-weight: 900; background: #7a5a1e; color: #fff6d6; }
+.battle .unit .ustats .ueng.strong { background: #1b8b5b; color: #e6fff2; }
+.battle .unit .ustats .ueng.resist { background: #51516f; color: #e4e7ff; }
+/* The cost sits on the detail line, so the move name gets the button's full width */
+.battle .act { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top top" "an an" "ad ac" "m m"; column-gap: 4px; align-content: start; }
+.battle .act .ac { grid-area: ac; float: none; align-self: end; line-height: 1.2; }
+.battle .act .ac.sneak { grid-area: top; }
+.battle .act .an { grid-area: an; }
+.battle .act .ad { grid-area: ad; min-width: 0; white-space: normal; overflow: visible; line-height: 1.2; }
+.battle .act .act-matchups { grid-area: m; }
