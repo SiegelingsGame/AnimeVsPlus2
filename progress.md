@@ -498,4 +498,8 @@ Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a 
   - Fixed: pressing Play no longer lets the auto-advance tracker swap "on air" to the other deck when both hold the same song.
   - Gold Record now needs 10 other boombox skins and Diamond needs every other skin (`find: 'skins'`); Bronze and Silver still come from songs. Awards are re-checked whenever a skin is granted.
   - Verified in headless Chromium, with no page errors, alongside the scratch and Stop checks: load → same song with a pulsing Play; Play → new song ON AIR; with 10 skins, Gold is granted on load; the Diamond hint shows 11/17.
+- Boombox scratch on phones: the touch drag ended after one nudge.
+  - Cause: the disc's implicit touch capture bubbled a `lostpointercapture` to the deck, which the scratch treated as the end of the drag.
+  - Fix: the deck captures the finger on touch-down, and only its own capture loss ends the drag. Rotation now comes from the finger's sideways motion around the centre, with a minimum radius, so straight swipes across the middle stay smooth.
+  - New `tools/test_boombox_scratch_touch.cjs` drives real touch events (iPhone 13 emulation): the song follows rewind → forward → rewind → forward.
 

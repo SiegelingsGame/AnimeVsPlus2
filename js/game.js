@@ -684,20 +684,27 @@
           if (busy || box.dataset.view !== 'box') return;
           const r = disc.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
           const tf = getComputedStyle(disc).transform, mtx = tf && tf !== 'none' ? new DOMMatrix(tf) : null;
-          scr = { btn, cx, cy, a: Math.atan2(e.clientY - cy, e.clientX - cx), rot: mtx ? Math.atan2(mtx.b, mtx.a) : 0, x0: e.clientX, y0: e.clientY, t: performance.now(), vel: SPIN, id: e.pointerId, started: false, still: null };
+          scr = { btn, cx, cy, rmin: r.width * 0.3, px: e.clientX, py: e.clientY, a: Math.atan2(e.clientY - cy, e.clientX - cx), rot: mtx ? Math.atan2(mtx.b, mtx.a) : 0, x0: e.clientX, y0: e.clientY, t: performance.now(), vel: SPIN, id: e.pointerId, started: false, still: null };
+          // Touch gives the finger to the inner disc element; take it on the deck at once so the whole drag
+          // (and the finger wandering off the disc) keeps reporting here.
+          try { btn.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
         });
         btn.addEventListener('pointermove', e => {
           if (!scr || scr.btn !== btn || e.pointerId !== scr.id) return;
           if (!scr.started) {
             if (Math.hypot(e.clientX - scr.x0, e.clientY - scr.y0) < 6) return;
-            scr.started = true; try { btn.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
+            scr.started = true;
             wrap.classList.add('scratching'); AU.scratch.begin();
             // a finger held still stops the record
             scr.still = setInterval(() => { if (scr && performance.now() - scr.t > 90) { scr.vel = 0; AU.scratch.move(0); } }, 60);
           }
           e.preventDefault();
-          const a = Math.atan2(e.clientY - scr.cy, e.clientX - scr.cx);
-          let d = a - scr.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+          // turn = the finger's sideways motion around the centre (cross product), with a minimum radius so a swipe
+          // straight across the middle of the disc stays smooth instead of flipping the angle
+          const rx = e.clientX - scr.cx, ry = e.clientY - scr.cy, mx = e.clientX - scr.px, my = e.clientY - scr.py;
+          const d = (rx * my - ry * mx) / Math.max(rx * rx + ry * ry, scr.rmin * scr.rmin);
+          scr.px = e.clientX; scr.py = e.clientY;
+          const a = Math.atan2(ry, rx);
           const t = performance.now(), dt = Math.max(8, t - scr.t) / 1000;
           scr.a = a; scr.rot += d; scr.t = t; scr.vel = scr.vel * 0.45 + (d / dt) * 0.55;
           disc.style.transform = `rotate(${scr.rot}rad)`;
@@ -714,7 +721,10 @@
           }
           scr = null;
         };
-        btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('lostpointercapture', end);
+        btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+        // only the deck's own capture ending counts: the disc's implicit touch capture bubbles a lostpointercapture
+        // up here the moment the deck takes the finger, which used to end the scratch after one nudge
+        btn.addEventListener('lostpointercapture', e => { if (e.target === btn) end(e); });
       });
       on('[data-deck]', 'click', b => { if (suppressClick) { suppressClick = false; return; } openPick(b.dataset.deck); }, m);
       on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); shown = AU.jukeboxSong(); refresh(); }, m);
