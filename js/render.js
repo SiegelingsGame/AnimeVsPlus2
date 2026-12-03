@@ -19,7 +19,9 @@
   crystalfrontTiles.src = 'assets/crystalfront-dungeon.png';
   const shinobiTiles = new Image();
   shinobiTiles.src = 'assets/shinobi-tiles.png';
-  const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles };
+  const mariaTiles = new Image();
+  mariaTiles.src = 'assets/maria-tiles.png';
+  const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles, maria: mariaTiles };
   const groundArtSheet = set => groundArtSets[set] || verdantTiles;
   function drawGroundArt(g, tile, x, y, w, h, set) {
     const sheet = groundArtSheet(set);

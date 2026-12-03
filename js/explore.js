@@ -870,9 +870,9 @@
           for (const k of Object.keys(m.warps || {})) { const [x, y] = k.split(',').map(Number); mark(x, y, '#ffebaa', 2); }
         }
       }
-      for (const { x, y, kind, action } of mapMarkers) {
+      for (const { x, y, kind, action, mapSize } of mapMarkers) {
         if (!visible(x, y)) continue;
-        const size = mode === 'world' ? 5 : mode === 'region' ? 3 : 2;
+        const size = mapSize ?? (mode === 'world' ? 5 : mode === 'region' ? 3 : 2);
         const cx = x - view.x + 0.5, cy = y - view.y + 0.5;
         const color = MARKER_STYLES[kind][1];
         g.fillStyle = action ? '#33291c' : color; g.strokeStyle = action ? color : '#151628'; g.lineWidth = 1;
@@ -893,11 +893,16 @@
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
         this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
-        const legend = `${m.kind}:${mode}`;
+        const legend = `${m.id}:${mode}`;
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
           if (m.kind === 'journey') {
-            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span>♜ Village hall</span><span>✦ Sluice</span><span>◉ Portal</span>';
+            const labels = m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Portal'];
+            this.$('.xmap-key').replaceChildren(...labels.map(text => {
+              const span = document.createElement('span');
+              span.textContent = text;
+              return span;
+            }));
             return;
           }
           if (m.kind === 'expedition') {
@@ -1604,7 +1609,12 @@
       }
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
-      if (h > hb) { const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0)); g.drawImage(faceTex(biome, fh, v), sx, top + DP); }
+      if (h > hb) {
+        const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0));
+        if (!root.AVRender.drawGroundArt(g, m.wallFaces?.[W.idx(m, x, y)], sx, top + DP, T, fh, m.groundArtSet)) {
+          g.drawImage(faceTex(biome, fh, v), sx, top + DP);
+        }
+      }
       else if (hb === -0.5 && h === 0) { g.drawImage(faceTex(biome, 3, v), sx, sy + DP); }
       // edge shading against higher neighbours
       if (this.heightAt(x, y - 1) > h) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx, top, T, 3); }

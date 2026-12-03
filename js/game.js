@@ -8,6 +8,7 @@
   const PK = window.AVPokemonRegion;
   const CF = window.AVCrystalfront;
   const SH = window.AVShinobi;
+  const WM = window.AVWallMaria;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -2137,6 +2138,8 @@
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
   function questMarkers(map) {
+    if (map.id === WM.id) return WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)])
+      .map(({ x, y, name }) => ({ x, y, kind: 'boss', label: name, mapSize: 1.15 }));
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     const local = willowmereMarkers(map);
     if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
@@ -2551,6 +2554,12 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'maria_ferry': return exp.warpTo(o.destination);
+      case 'maria_titan': {
+        const entry = WM.titans.find(titan => titan.id === o.titan);
+        return preBattle({ type: 'wallMariaTitan', titan: entry.id, ri: 0, biome: entry.biome });
+      }
+      case 'field_rest':
       case 'shinobi_meal':
       case 'rift_rest':
         partyChars().forEach(c => { c.hp = null; });
@@ -2760,15 +2769,16 @@
     }
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon' && n !== 'Naruto').sort((a, b) => a.localeCompare(b));
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => !['Pokemon', 'Naruto', 'Attack On Titan'].includes(n)).sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    const returning = [PK.id, CF.id, SH.id].includes(exp.map.id);
+    const returning = [PK.id, CF.id, SH.id, WM.id].includes(exp.map.id);
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
       { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Forest routes, caves and the Copperleaf Gym', warp: PK.arrival },
       { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
       { name: SH.name, icon: 'lm_castle', detail: 'Naruto · Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival },
+      { name: WM.name, icon: 'lm_keep', detail: 'Attack on Titan · Wall breach, Titan territory and Marley', warp: { to: WM.id, ...WM.home } },
     ];
     modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
@@ -3331,6 +3341,11 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'wallMariaTitan') {
+      const entry = WM.titans.find(titan => titan.id === spec.titan);
+      const enemy = E.makeEnemy(entry, entry.level);
+      return { title: entry.name, enemies: [enemy], level: entry.level, flee: true };
+    }
     if (spec.type === 'crystalfront') {
       const camp = CF.camps.find(c => c.id === spec.camp);
       const { name, level, cls, element, hpMult } = camp ? { ...camp, name: camp.foe } : CF.boss;
@@ -4188,13 +4203,18 @@
         S.world = { map: PK.id, x: pokemonClinic.x, y: pokemonClinic.y + 1, dir: 'up' };
       } else if (spec.type === 'crystalfront') {
         S.world = { map: CF.id, ...CF.home };
+      } else if (spec.type === 'wallMariaTitan') {
+        S.world = { map: WM.id, x: WM.infirmary.x, y: WM.infirmary.y, dir: WM.infirmary.dir };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
         S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
       }
       BT.lostGold = lost;
     }
-    if (win) S.shopSeed++;
+    if (win) {
+      S.shopSeed++;
+      if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
+    }
     let rivalScroll = null;
     if (win && spec.type === 'rival') {
       S.ws.gone[spec.uid] = true;
@@ -4316,7 +4336,11 @@
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
     const notes = [];
-    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'crystalfront' ? 'Azure Nexus' : spec.type === 'pokemon' || spec.type === 'pokemonTrainer' ? pokemonClinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    const defeatSite = {
+      crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
+      wallMariaTitan: WM.infirmary.name,
+    }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
+    if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
     if (earnedGymBadge) notes.push(`You earned the ${PK.gym.badge}.`);
     if (win && spec.type === 'crystalfront') notes.push(spec.camp
       ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
@@ -4574,6 +4598,9 @@
     } : null,
     shinobiArea: VIEW instanceof window.AVExplore.Explorer &&
       (VIEW.map.id === SH.id || VIEW.map.id.startsWith(SH.id + ':')) ? VIEW.areaName || VIEW.map.name : null,
+    wallMaria: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === WM.id ? {
+      area: VIEW.areaName, titansRemaining: WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)]).map(entry => entry.name),
+    } : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
     tutorial: document.querySelector('.xtutorial')?.textContent || null,
