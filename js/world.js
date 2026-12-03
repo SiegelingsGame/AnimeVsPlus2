@@ -94,6 +94,10 @@
   ];
 
   const THEMES = {
+    mariaBrick: { wall: ['#dcbd90', '#ba9b74'], beam: '#795b46', roof: ['#ac604b', '#8d4639', '#c07557'], door: '#694d3b', window: '#f1c981', trim: '#5d4639' },
+    marleyBrick: { wall: ['#a3a7a4', '#888f90'], beam: '#544c4c', roof: ['#53616a', '#414f5c', '#677780'], door: '#434a4c', window: '#f5cf92', trim: '#41434a' },
+    leafRed:   { wall: ['#efd3a2', '#d6a872'], beam: '#925a44', roof: ['#cf613e', '#b64b34', '#e6844e'], door: '#6a493a', window: '#ffe3a4', trim: '#693b34' },
+    leafBlue:  { wall: ['#f1e0bd', '#d4c4a3'], beam: '#8b775b', roof: ['#5594ad', '#41738f', '#70b5bf'], door: '#5a483b', window: '#c4eef0', trim: '#435363' },
     timber:    { wall: ['#efe3c6', '#d9c9a3'], beam: '#6b4a2b', roof: ['#b5473a', '#963629', '#c95a49'], door: '#5a3a20', window: '#8fd3ff', trim: '#4a3220' },
     sandstone: { wall: ['#e8c48a', '#d4ab6c'], beam: '#a8743e', roof: ['#d9823f', '#b86a2f', '#e8954f'], door: '#6b3d1e', window: '#ffd27a', trim: '#8a5a2b' },
     log:       { wall: ['#8a5a36', '#734a2b'], beam: '#5a3a20', roof: ['#f2f8ff', '#d6e6f5', '#ffffff'], door: '#4a2f18', window: '#ffe39a', trim: '#3e2614' },
@@ -1554,7 +1558,18 @@
 
   const pokemonMaps = new Map();
   const crystalfrontMaps = new Map();
+  const shinobiMaps = new Map();
+  let wallMariaMap = null;
   function getMap(id) {
+    const maria = root.AVWallMaria;
+    if (maria && id === maria.id) return wallMariaMap ||= maria.build({ K, makeMap, get, set, key, idx });
+    const shinobi = root.AVShinobi;
+    if (shinobi && (id === shinobi.id || id.startsWith(shinobi.id + ':'))) {
+      if (shinobiMaps.has(id)) return shinobiMaps.get(id);
+      const tools = { K, makeMap, get, set, key, idx };
+      const map = id === shinobi.id ? shinobi.overworld(tools) : shinobi.interior(id.slice(shinobi.id.length + 1), tools);
+      if (map) { shinobiMaps.set(id, map); return map; }
+    }
     const rift = root.AVCrystalfront;
     if (rift && (id === rift.id || id.startsWith(rift.id + ':'))) {
       if (crystalfrontMaps.has(id)) return crystalfrontMaps.get(id);

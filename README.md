@@ -354,6 +354,18 @@ Choose **Teleport to Crystalfront** at the Universe Portal east of Willowmere’
 
 Defeat any three cave guardians to recover three seals and open the Enemy Nexus to the Siege Regent battle. Campkeepers restore your active party for free, and you can rematch guardians for XP and gold. You return to the Azure Nexus after defeat and keep the seals you’ve recovered. Use its portal to return to Willowmere.
 
+### Wall Maria & Marley
+
+Choose **Teleport to Wall Maria & Marley** at Willowmere’s Universe Portal. From Garrison Square, take the east road through the breach in Wall Maria. Three Titans wait along the frontier routes. Approach one to challenge it, or go around it and continue toward Paradis Landing. Victories clear those encounter sites on the current save.
+
+Use **Sail to Marley** at the pier to cross the strait. The Marley ferry sails back to Paradis, and portals at Garrison Square and Marley’s rail depot return to Willowmere. The medics in both cities restore the party for free. A loss to a Titan returns you to the Garrison Infirmary.
+
+### Shinobi Lands
+
+Choose **Teleport to Shinobi Lands** at the Universe Portal east of Willowmere’s fountain. You arrive inside Konoha's south gate. Visit the Hokage Hall or stop at Ichiraku Ramen to restore the party. From the gate, follow the road west across the river to Cedar Crossing. Take Canal Road north to Amegakure and its sluice, or follow Windcut Pass west to Sunagakure and the Kazekage Hall. Cedar Ridge is the longer route between Konoha and Amegakure.
+
+Open the **Region** map to see both routes and village landmarks. The portal near Konoha's gate returns you to Willowmere.
+
 ### Verdant Reach
 
 Interact with the Universe Portal east of Willowmere’s fountain and choose **Teleport to Verdant Reach**. Start in Alderport, take Bramblebank Trail through Glimmerwood Forest, and cross the river to Copperleaf City. The Region map shows the two side caves, the gym, and outdoor wild Pokémon.
