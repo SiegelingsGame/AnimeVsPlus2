@@ -569,7 +569,7 @@
               <div class="bb-keys"><button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button><button class="jb-key bb-skin-key" id="jb-skin" type="button" aria-label="Boombox skins">🎨</button></div></div>
             <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
           </div>
-          <p class="jb-note">Tap a disc to load a different song.</p>
+          <p class="jb-note">Tap a disc to load a song · drag it round to scratch.</p>
         </section>
         <section class="bb-view bb-pick" aria-label="Choose a song">
           <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC · <span class="bb-song-count"></span></small><b class="bb-pick-title"></b></div></div>
@@ -631,7 +631,7 @@
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
         lcdFile = np && np.file; lcdPlaying = !!(np && np.playing);
-        box.querySelector('#jb-stop').disabled = !live;
+        box.querySelector('#jb-stop').disabled = !(live || (np && np.playing));
       };
       const openPick = async d => {
         if (busy) return; busy = true; picking = d;
@@ -659,9 +659,53 @@
         if (w && load) { w.classList.add('loading'); AU.sfx('item'); }
         await wait(560); if (w) w.classList.remove('loading'); busy = false;
       };
-      on('[data-deck]', 'click', b => openPick(b.dataset.deck), m);
+      // DJ scratch: drag a disc round to scratch whatever is playing (clockwise = fast-forward, anticlockwise =
+      // rewind, hold still = stop the record). A plain tap still opens the song list.
+      // Godot: a TextureRect with _gui_input driving AudioStreamPlayer.pitch_scale / seek().
+      const SPIN = 2 * Math.PI / 1.8;  // rad/s of the CSS spin (one turn per 1.8 s) = normal play speed
+      let scr = null, suppressClick = false;
+      box.querySelectorAll('.bb-deck').forEach(btn => {
+        const disc = btn.querySelector('.bb-disc'), wrap = btn.closest('.bb-deck-wrap');
+        btn.addEventListener('pointerdown', e => {
+          if (busy || box.dataset.view !== 'box') return;
+          const r = disc.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const tf = getComputedStyle(disc).transform, mtx = tf && tf !== 'none' ? new DOMMatrix(tf) : null;
+          scr = { btn, cx, cy, a: Math.atan2(e.clientY - cy, e.clientX - cx), rot: mtx ? Math.atan2(mtx.b, mtx.a) : 0, x0: e.clientX, y0: e.clientY, t: performance.now(), vel: SPIN, id: e.pointerId, started: false, still: null };
+        });
+        btn.addEventListener('pointermove', e => {
+          if (!scr || scr.btn !== btn || e.pointerId !== scr.id) return;
+          if (!scr.started) {
+            if (Math.hypot(e.clientX - scr.x0, e.clientY - scr.y0) < 6) return;
+            scr.started = true; try { btn.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
+            wrap.classList.add('scratching'); AU.scratch.begin();
+            // a finger held still stops the record
+            scr.still = setInterval(() => { if (scr && performance.now() - scr.t > 90) { scr.vel = 0; AU.scratch.move(0); } }, 60);
+          }
+          e.preventDefault();
+          const a = Math.atan2(e.clientY - scr.cy, e.clientX - scr.cx);
+          let d = a - scr.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+          const t = performance.now(), dt = Math.max(8, t - scr.t) / 1000;
+          scr.a = a; scr.rot += d; scr.t = t; scr.vel = scr.vel * 0.45 + (d / dt) * 0.55;
+          disc.style.transform = `rotate(${scr.rot}rad)`;
+          AU.scratch.move(scr.vel / SPIN);
+        });
+        const end = e => {
+          if (!scr || scr.btn !== btn || (e.pointerId != null && e.pointerId !== scr.id)) return;
+          if (scr.started) {
+            suppressClick = true; clearInterval(scr.still); AU.scratch.end();
+            // carry on spinning from where the hand left the disc
+            const turn = ((scr.rot % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            disc.style.animationDelay = `${-(turn / (2 * Math.PI)) * 1.8}s`; disc.style.transform = '';
+            wrap.classList.remove('scratching');
+          }
+          scr = null;
+        };
+        btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('lostpointercapture', end);
+      });
+      on('[data-deck]', 'click', b => { if (suppressClick) { suppressClick = false; return; } openPick(b.dataset.deck); }, m);
       on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); refresh(); }, m);
-      on('#jb-stop', 'click', () => { AU.sfx('click'); AU.jukebox(null); refresh(); }, m);
+      // Stop silences whatever plays (a deck or the area's song) until Play or the next area
+      on('#jb-stop', 'click', () => { AU.sfx('click'); liveDeck = null; AU.stopAll(); setTimeout(refresh, 650); refresh(); }, m);
       on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
       on('#jb-skin', 'click', () => { AU.sfx('click'); openSkins(); }, m);
       on('.bb-skins [data-back]', 'click', () => { AU.sfx('blip'); box.dataset.view = 'box'; }, m);
