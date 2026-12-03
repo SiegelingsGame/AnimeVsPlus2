@@ -140,6 +140,7 @@
   // Card art takes precedence over generic class and enemy art when available.
   function pokemonSprite(c) {
     const key = 'pk_' + (c.card || c.name);
+    if (c.universe === 'Siegelings' && window.AVSiegelings) { const sg = window.AVSiegelings.spriteId(c.card || c.name); return sg && R.has('sg_' + sg) ? 'sg_' + sg : null; }
     return c.universe === 'Pokemon' && R.has(key) ? key : null;
   }
   // A Lv 5 specialty recolors the subclass look when its LPC set exists.
@@ -2959,7 +2960,11 @@
         gCard('🌀', 'Universe Portal', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s Lv ${P.MODES.dungeon.level}`, 'info'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
         gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('Unbound: equipped at once', 'up')], 'Beat a universe’s boss to unlock its trait. An Unbound fighter takes it on the spot.'),
         gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend that universe’s Essence to switch to another trait you have unlocked.'),
-      ].join('')) + gSec('✴️ All traits', Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(T.blitzKeepsFocus ? [gPill('💢 Blitz compatible', 'up')] : typeof T.focus === 'function' ? [gPill('💢 Blitz skips its Focus effect', 'down')] : [])], scanRich(T.desc))).join(''));
+      ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
+        gCard('🔗', 'Notch Link', 'each living ally · max ' + K.maxLinks, [gPill(`+${Math.round(K.linkDmg * 100)}% damage per Link`, 'up'), gPill(`−${Math.round(K.linkGuard * 100)}% damage taken per Link`, 'up')], 'Siegelings fight best together, like linked cards on the TCG board.'),
+        gCard('⛓️', 'Reaction Chain', 'switch elements', [gPill(`+${Math.round(K.reaction * 100)}% on a Reaction`, 'up'), gPill(`Shield every ${K.shieldEvery}rd Reaction`, 'up'), gPill('Resolve: Links → AP', 'info')], 'A hit is a Reaction when its element differs from your side’s last Siegeling hit, so mix elements across the party.'),
+        gCard('🧿', 'From the TCG', `${window.AVSiegelings.ids.length} fighters`, [gPill('Shadow → Dark', 'info'), gPill('Undead → Death', 'info'), gPill('Metal → Sword', 'info')], 'Every Siegeling has 3 moves. Other elements keep their names. Pick them in Select A Premade.'),
+      ].join('')))(D.SIEGELING) : '') + gSec('✴️ All traits', Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).sort(([a], [b]) => a.localeCompare(b)).map(([u, T]) => gCard('✴️', tipName(`trait:${u}`, u), esc(T.name), [...TRAIT_HOOK_PILLS.filter(([h]) => typeof T[h] === 'function').map(([, l]) => gPill(l, 'info')), ...(T.blitzKeepsFocus ? [gPill('💢 Blitz compatible', 'up')] : typeof T.focus === 'function' ? [gPill('💢 Blitz skips its Focus effect', 'down')] : [])], scanRich(T.desc))).join(''));
     } else if (sub === 'summon') {
       intro = `Summons unlock at level ${D.RESOLVE_UNLOCK}. Resolve activates your summon, and Focus restores its charges.`;
       const search = summonQuery.toLowerCase();
