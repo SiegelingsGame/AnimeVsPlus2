@@ -489,3 +489,8 @@ Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a 
 - Kept twelve wild species and the victory catch flow. Added two route trainers, two field clinics and Gym Leader Sable, who awards the Brassleaf Badge on the first win.
 - V14 moves saves from the previous Verdant Reach layout to Alderport and preserves all caught Pokémon. Trainer victories are serializable by trainer ID.
 - Verified reachability for each encounter, cave and gym door. Checked battle, catching, badge persistence, and the 2D and 3D gym renderers.
+- Boombox DJ scratch and a working Stop:
+  - Drag a disc round to scratch the playing song: clockwise fast-forwards with pitch, anticlockwise rewinds, holding stops the record, and release spins back up. A synthesized swoosh follows the hand, with a zip on each direction change. A tap still opens the song list.
+  - ■ Stop now silences area music as well as decks, until Play or a new area.
+  - Verified in headless Chromium: rewind 1.9 s → 0 s; fast-forward about 3 s in 0.75 s; a drag doesn't open the picker, a tap does; Stop with area music or a deck → STOPPED; Play B resumes. No page errors.
+
