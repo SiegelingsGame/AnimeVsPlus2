@@ -2543,3 +2543,80 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .battle.full .log { height: calc(96px + env(safe-area-inset-bottom)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
 @media (max-width: 760px) { .battle.full .log { height: calc(50px + env(safe-area-inset-bottom)); } }
 @media (orientation: landscape) and (max-height: 560px) { .battle.full .log { height: auto; } }
+/* Move names get up to two lines (the engagement multiplier moved to the fighter card) */
+.battle .act .an { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; }
+/* Engagement multiplier on the acting fighter's card: ATK vs the previewed foe's DEF */
+.battle .unit .ustats .ueng { padding: 0 5px; border-radius: 6px; font-weight: 900; background: #7a5a1e; color: #fff6d6; }
+.battle .unit .ustats .ueng.strong { background: #1b8b5b; color: #e6fff2; }
+.battle .unit .ustats .ueng.resist { background: #51516f; color: #e4e7ff; }
+/* The cost sits on the detail line, so the move name gets the button's full width */
+.battle .act { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top top" "an an" "ad ac" "m m"; column-gap: 4px; align-content: start; }
+.battle .act .ac { grid-area: ac; float: none; align-self: end; line-height: 1.2; }
+.battle .act .ac.sneak { grid-area: top; }
+.battle .act .an { grid-area: an; }
+.battle .act .ad { grid-area: ad; min-width: 0; white-space: normal; overflow: visible; line-height: 1.2; }
+.battle .act .act-matchups { grid-area: m; }
+
+/* ---------------- Battle layout v2: no log, moves pinned to the bottom ----------------
+   The top bar's dark backdrop reaches up under the status bar (no strip of arena showing between them), the move
+   panel sits on the bottom edge and pads itself clear of the home bar, and the arena gets the space the log used.
+   Godot: HUD CanvasLayer — top bar and move panel are anchored containers whose margins come from the safe area. */
+.battle.full .hud { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.battle.full .topbar { margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding-top: calc(env(safe-area-inset-top) + 6px); padding-left: calc(env(safe-area-inset-left) + 10px); padding-right: calc(env(safe-area-inset-right) + 10px);
+  background: linear-gradient(rgba(6,8,22,.94), rgba(6,8,22,.94) calc(env(safe-area-inset-top) + 4px), rgba(6,8,22,.35)); }
+.battle-status-ribbon { top: calc(env(safe-area-inset-top) + 56px); }
+.battle.full .console { grid-template-columns: minmax(0, 1fr); padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding-left: calc(env(safe-area-inset-left) + 8px); padding-right: calc(env(safe-area-inset-right) + 8px); }
+.battle.full .console > #actions { width: 100%; max-width: 980px; margin: 0 auto; }
+
+/* Phone held sideways: arena + cards on the left at full height; top-bar buttons and the moves stack on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle.full .hud { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 40%, 420px); grid-template-rows: auto minmax(0, 1fr); padding: 0; }
+  .battle.full .hud-main { display: contents; }
+  .battle.full .topbar { grid-column: 2; grid-row: 1; margin: 0; gap: 4px; padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 4px 8px; background: rgba(6,8,22,.9); border-left: 1px solid rgba(255,255,255,.08); }
+  .battle.full .topbar .brand { display: none; }
+  .battle.full .topbar .tag { margin-right: auto; }
+  .battle.full .topbar .btn { padding: 4px 8px; }
+  .battle.full .field.ov { grid-column: 1; grid-row: 1 / 3; padding: calc(env(safe-area-inset-top) + 6px) 6px calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px); }
+  .battle.full .field.ov .side { gap: 4px; }
+  .battle.full .field.ov .unit { flex: 0 1 190px; max-width: 190px; padding: 3px 6px 4px 8px; }
+  .battle.full .field.ov .unit .uhead .utags { display: none; }
+  .battle.full .field.ov .unit .unit-status { max-height: 18px; overflow: hidden; }
+  .battle.full .field.ov .unit:not(.active) .ustats { display: none; }
+  .battle.full .field.ov .unit.active .ustats { display: flex; gap: 6px; font-size: 10px; font-weight: 800; color: #dfe3ff; margin-top: 2px; white-space: nowrap; }
+  .battle.full .console { grid-column: 2; grid-row: 2; width: auto; margin: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 4px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) 8px; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); background: rgba(6,8,22,.9); }
+  .battle.full .console > #actions { max-width: none; }
+  .battle .turnlabel { font-size: 11px; white-space: normal; }
+  .battle .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .battle .act { min-height: 0; padding: 4px 6px; }
+  .battle .act .an { font-size: 12px; }
+  .battle .act .ad { font-size: 10px; }
+}
+
+/* Battle log: a small round 📜 button above the party cards opens it as a panel over the arena */
+.battle-log-btn { pointer-events: auto; align-self: flex-start; flex: none; width: 34px; height: 34px; margin: 0 0 5px 2px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 16px; line-height: 1; background: rgba(12,15,34,.82); border: 2px solid rgba(255,255,255,.28); box-shadow: 0 2px 8px #0008; cursor: pointer; }
+.battle-log-btn:hover, .battle-log-btn.on { border-color: var(--gold); }
+.battle-log-sheet { position: absolute; z-index: 6; pointer-events: auto; left: 8px; right: 8px; bottom: 8px; top: 18%; max-width: 520px; display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(8,10,26,.94); box-shadow: 0 10px 30px #000a; }
+.battle-log-sheet[hidden] { display: none; }
+.battle-log-head h3 { margin: 0; font-size: 16px; }
+.battle-log-head .btn { padding: 3px 8px; }
+.battle.full .battle-log-sheet .log { flex: 1; height: auto; min-height: 0; margin: 0; padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle-log-btn { width: 30px; height: 30px; font-size: 14px; margin-bottom: 4px; }
+  .battle-log-sheet { top: calc(env(safe-area-inset-top) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); left: calc(env(safe-area-inset-left) + 8px); }
+}
+
+
+.universe-portal .portal-destination, .result-catch { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.universe-portal .portal-destination { padding: 12px; margin: 12px 0; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper-2); color: var(--ink); }
+.portal-destination div, .result-catch div { flex: 1 1 140px; }
+.portal-destination b, .portal-destination small { display: block; }
+.portal-locked summary { cursor: pointer; }
+.portal-locked ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 24px; max-height: 180px; overflow-y: auto; padding: 0 8px 0 18px; font-size: 13px; }
+.portal-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.result-catch { margin: 4px 0 10px; }

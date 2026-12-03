@@ -13,6 +13,15 @@
   SHEET.src = 'assets/sprites.png';
   const onReady = f => (sheetReady ? f() : readyCbs.push(f));
 
+  const verdantTiles = new Image();
+  verdantTiles.src = 'assets/verdant-tilemap.png';
+  function drawGroundArt(g, tile, x, y, w, h) {
+    if (!tile || !verdantTiles.naturalWidth) return false;
+    const i = tile - 1;
+    g.drawImage(verdantTiles, i % 12 * 16, Math.floor(i / 12) * 16, 16, 16, x, y, w, h);
+    return true;
+  }
+
   const TW = 32, TH = 16, STEP = 5; // tile width/height and elevation step (internal px)
   const flipCache = new Map();
 
@@ -849,5 +858,5 @@
   function cameraHit(battle, target, maxHp) {
     return maxHp > 0 && battle.events.some(e => e.uid === target && e.kind === 'crit' && e.amount >= maxHp * 0.35);
   }
-  root.AVRender = { BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { verdantTiles, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);
