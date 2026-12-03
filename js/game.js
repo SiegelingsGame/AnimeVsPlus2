@@ -3769,7 +3769,6 @@
         </div>
         <div class="console">
           <div id="actions"></div>
-          <div class="log" id="log"></div>
         </div>
       </div>
       </div>
@@ -3887,7 +3886,7 @@
     document.getElementById('side-party').innerHTML = B.units.filter(u => u.side === 'party').map(u => unitHtml(B, u)).join('');
     document.getElementById('side-enemy').innerHTML = B.units.filter(u => u.side === 'enemy').map(u => unitHtml(B, u)).join('');
     renderBattleInspection();
-    document.getElementById('log').innerHTML = B.log.slice(-80).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('');
+    // no battle log panel: the status ribbon and the arena's floating text report what happened (B.log stays for tests and the AI)
     const fresh = B.log.slice(BT.statusLogSeen || 0);
     BT.statusLogSeen = B.log.length;
     const update = fresh.filter(l => ['eff', 'dot', 'prot', 'resolve'].includes(l.cls)).at(-1);

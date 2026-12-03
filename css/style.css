@@ -2556,3 +2556,42 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .battle .act .an { grid-area: an; }
 .battle .act .ad { grid-area: ad; min-width: 0; white-space: normal; overflow: visible; line-height: 1.2; }
 .battle .act .act-matchups { grid-area: m; }
+
+/* ---------------- Battle layout v2: no log, moves pinned to the bottom ----------------
+   The top bar's dark backdrop reaches up under the status bar (no strip of arena showing between them), the move
+   panel sits on the bottom edge and pads itself clear of the home bar, and the arena gets the space the log used.
+   Godot: HUD CanvasLayer — top bar and move panel are anchored containers whose margins come from the safe area. */
+.battle.full .hud { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.battle.full .topbar { margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding-top: calc(env(safe-area-inset-top) + 6px); padding-left: calc(env(safe-area-inset-left) + 10px); padding-right: calc(env(safe-area-inset-right) + 10px);
+  background: linear-gradient(rgba(6,8,22,.94), rgba(6,8,22,.94) calc(env(safe-area-inset-top) + 4px), rgba(6,8,22,.35)); }
+.battle-status-ribbon { top: calc(env(safe-area-inset-top) + 56px); }
+.battle.full .console { grid-template-columns: minmax(0, 1fr); padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding-left: calc(env(safe-area-inset-left) + 8px); padding-right: calc(env(safe-area-inset-right) + 8px); }
+.battle.full .console > #actions { width: 100%; max-width: 980px; margin: 0 auto; }
+
+/* Phone held sideways: arena + cards on the left at full height; top-bar buttons and the moves stack on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .battle.full .hud { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 40%, 420px); grid-template-rows: auto minmax(0, 1fr); padding: 0; }
+  .battle.full .hud-main { display: contents; }
+  .battle.full .topbar { grid-column: 2; grid-row: 1; margin: 0; gap: 4px; padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 8px) 4px 8px; background: rgba(6,8,22,.9); border-left: 1px solid rgba(255,255,255,.08); }
+  .battle.full .topbar .brand { display: none; }
+  .battle.full .topbar .tag { margin-right: auto; }
+  .battle.full .topbar .btn { padding: 4px 8px; }
+  .battle.full .field.ov { grid-column: 1; grid-row: 1 / 3; padding: calc(env(safe-area-inset-top) + 6px) 6px calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px); }
+  .battle.full .field.ov .side { gap: 4px; }
+  .battle.full .field.ov .unit { flex: 0 1 190px; max-width: 190px; padding: 3px 6px 4px 8px; }
+  .battle.full .field.ov .unit .uhead .utags { display: none; }
+  .battle.full .field.ov .unit .unit-status { max-height: 18px; overflow: hidden; }
+  .battle.full .field.ov .unit:not(.active) .ustats { display: none; }
+  .battle.full .field.ov .unit.active .ustats { display: flex; gap: 6px; font-size: 10px; font-weight: 800; color: #dfe3ff; margin-top: 2px; white-space: nowrap; }
+  .battle.full .console { grid-column: 2; grid-row: 2; width: auto; margin: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 4px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) 8px; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); background: rgba(6,8,22,.9); }
+  .battle.full .console > #actions { max-width: none; }
+  .battle .turnlabel { font-size: 11px; white-space: normal; }
+  .battle .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .battle .act { min-height: 0; padding: 4px 6px; }
+  .battle .act .an { font-size: 12px; }
+  .battle .act .ad { font-size: 10px; }
+}
