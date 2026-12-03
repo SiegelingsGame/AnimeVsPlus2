@@ -251,10 +251,17 @@
   const ownsSong = file => PROFILE.boombox.songs.includes(file);
   const songsOwned = () => D.MUSIC.songs.filter(x => ownsSong(x.file)).length;
   const songsNeeded = k => Math.ceil(k.collect * D.MUSIC.songs.length);
+  // Gold and Diamond Records are earned by owning other skins (find: 'skins', own = how many; 'all' = every other skin).
+  const otherSkinsOwned = k => PROFILE.boombox.skins.filter(id => id !== k.id && SKINS.some(x => x.id === id)).length;
+  const skinsNeeded = k => k.own === 'all' ? SKINS.length - 1 : k.own;
   function checkSongSkins(quiet) {
-    for (const k of SKINS.filter(x => x.find === 'songs' && !ownsSkin(x.id) && songsOwned() >= songsNeeded(x))) {
-      grantSkin(k.id);
-      if (!quiet) { AU.sfx('levelup'); toast(`🏆 <b>${esc(k.name)}</b> boombox skin unlocked! Pick it with 🎨.`); }
+    let again = true;
+    while (again) {
+      again = false;
+      for (const k of SKINS.filter(x => !ownsSkin(x.id) && ((x.find === 'songs' && songsOwned() >= songsNeeded(x)) || (x.find === 'skins' && otherSkinsOwned(x) >= skinsNeeded(x))))) {
+        PROFILE.boombox.skins.push(k.id); saveProfile(); again = true;  // a new skin can complete the next award
+        if (!quiet) { AU.sfx('levelup'); toast(`🏆 <b>${esc(k.name)}</b> boombox skin unlocked! Pick it with 🎨.`); }
+      }
     }
   }
   function collectSong(file) {
@@ -269,6 +276,7 @@
   function grantSkin(id) {
     if (ownsSkin(id)) return null;
     PROFILE.boombox.skins.push(id); saveProfile();
+    setTimeout(() => checkSongSkins(false), 1200);  // owning more skins can earn the Gold / Diamond Record
     return `🎨 a <b>${esc(skinOf(id).name)}</b> boombox skin`;
   }
   /** Roll for the next unowned skin found from `source` ('chest' | 'fish' | 'crystal' | 'brick' | 'rift'). */
@@ -537,7 +545,8 @@
   function playingDeck() {
     const f = AU.jukeboxSong && AU.jukeboxSong();
     if (!f) return null;
-    if (DECKS[liveDeck] === f) return liveDeck;
+    // the deck that was started stays on air even after a new disc is loaded into it (Play switches songs)
+    if (liveDeck) return liveDeck;
     return DECKS.A === f ? 'A' : DECKS.B === f ? 'B' : null;
   }
   function playDeck(d) { liveDeck = d; AU.jukebox(DECKS[d], [DECKS[d], DECKS[otherDeck(d)]]); }
@@ -552,7 +561,7 @@
   /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
   function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
-    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false;
+    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false, shown = null;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
@@ -569,7 +578,7 @@
               <div class="bb-keys"><button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button><button class="jb-key bb-skin-key" id="jb-skin" type="button" aria-label="Boombox skins">🎨</button></div></div>
             <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
           </div>
-          <p class="jb-note">Tap a disc to load a song · drag it round to scratch.</p>
+          <p class="jb-note">Tap a disc to load a song, then ▶ Play · drag a disc to scratch.</p>
         </section>
         <section class="bb-view bb-pick" aria-label="Choose a song">
           <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC · <span class="bb-song-count"></span></small><b class="bb-pick-title"></b></div></div>
@@ -593,7 +602,8 @@
         box.querySelector('.bb-skin-count').textContent = `${SKINS.filter(k => ownsSkin(k.id)).length} / ${SKINS.length} OWNED`;
         box.querySelector('.bb-skin-list').innerHTML = SKINS.map(k => {
           const own = ownsSkin(k.id), src = k.shop ? (k.shop.gold ? `${k.shop.gold}g · ` : `💎${k.shop.gems} · `) + D.MUSIC.skinSources[k.shop.at]
-            : k.find === 'songs' ? `${D.MUSIC.skinSources.songs.replace('{n}', songsNeeded(k))} · ${songsOwned()}/${songsNeeded(k)}` : D.MUSIC.skinSources[k.find] || '';
+            : k.find === 'songs' ? `${D.MUSIC.skinSources.songs.replace('{n}', songsNeeded(k))} · ${songsOwned()}/${songsNeeded(k)}`
+            : k.find === 'skins' ? `${k.own === 'all' ? 'Own every other skin' : D.MUSIC.skinSources.skins.replace('{n}', skinsNeeded(k))} · ${otherSkinsOwned(k)}/${skinsNeeded(k)}` : D.MUSIC.skinSources[k.find] || '';
           return `<button class="bb-skin${own ? '' : ' locked'}${k.id === cur ? ' on' : ''}" data-skin="${k.id}" type="button" ${own ? '' : 'aria-disabled="true"'} title="${esc(k.desc)}">${skinSwatch(k, 34)}
             <span class="bb-skin-txt"><b>${own ? '' : '🔒 '}${esc(k.name)}</b><small>${k.id === cur ? '✓ Equipped' : own ? 'Tap to use' : esc(src)}</small></span></button>`;
         }).join('');
@@ -609,7 +619,7 @@
       applySkin();
       // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
       const refresh = () => {
-        const live = playingDeck(), cur = live && songOf(DECKS[live]);
+        const live = playingDeck(), cur = live && songOf(AU.jukeboxSong());
         const np = AU.nowPlaying && AU.nowPlaying();
         // the boombox plays whatever you hear: the live deck spins, or for area music the deck loaded with that
         // song (deck A when neither holds it), at 33⅓ rpm
@@ -622,7 +632,10 @@
           w.querySelector('.bb-disc span').textContent = x ? x.code : d;
           w.querySelector('.bb-deck-info b').textContent = x ? x.title : 'Empty';
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
-          const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
+          // ON AIR only while this deck's own disc is what you hear; a freshly loaded disc waits for Play
+          const onAir = live === d && DECKS[d] === AU.jukeboxSong();
+          w.classList.toggle('queued', live === d && !onAir);
+          const p = w.querySelector('[data-play]'); p.textContent = onAir ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
         // the LCD names whatever song is really playing: a deck, or the area's own music
         const area = !live && np && songOf(np.file), song = cur || area;
@@ -652,7 +665,8 @@
       const backToBox = async load => {
         if (busy) return; busy = true;
         const d = picking; picking = null;
-        if (load) { DECKS[d] = load; saveDecks(); playDeck(d); }
+        // loading a disc never interrupts the music: press that deck's Play to hear it
+        if (load) { DECKS[d] = load; saveDecks(); }
         refresh();
         box.dataset.view = 'box';
         const w = box.querySelector(`[data-deck-wrap="${d}"]`);
@@ -703,7 +717,7 @@
         btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('lostpointercapture', end);
       });
       on('[data-deck]', 'click', b => { if (suppressClick) { suppressClick = false; return; } openPick(b.dataset.deck); }, m);
-      on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); refresh(); }, m);
+      on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); shown = AU.jukeboxSong(); refresh(); }, m);
       // Stop silences whatever plays (a deck or the area's song) until Play or the next area
       on('#jb-stop', 'click', () => { AU.sfx('click'); liveDeck = null; AU.stopAll(); setTimeout(refresh, 650); refresh(); }, m);
       on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
@@ -718,7 +732,7 @@
       on('#jb-close', 'click', () => { clearInterval(timer); opts.onClose(); }, m);
       refresh();
       // follow the decks when a song ends and the other one takes over; stop once the modal is gone
-      let shown = AU.jukeboxSong();
+      shown = AU.jukeboxSong();
       timer = setInterval(() => {
         if (!box.isConnected) { clearInterval(timer); return; }
         const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }

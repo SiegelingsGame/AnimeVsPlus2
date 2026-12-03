@@ -2626,3 +2626,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Boombox DJ scratch: the hand turns the disc (no CSS spin while held); no page scroll while dragging a disc. */
 .boombox .bb-deck { touch-action: none; }
 .boombox .bb-deck-wrap.scratching .bb-disc { animation: none !important; box-shadow: 0 0 18px color-mix(in srgb, var(--bb-trim, #3be8ff) 70%, transparent); }
+/* A deck that is on air but holds a newly loaded disc: its Play button pulses until pressed. */
+.boombox .bb-deck-wrap.queued .bb-play { animation: bbQueued 1.1s ease-in-out infinite; }
+@keyframes bbQueued { 50% { filter: brightness(1.25); box-shadow: 0 0 12px var(--bb-trim, #ff4fa7); } }
+@media (prefers-reduced-motion: reduce) { .boombox .bb-deck-wrap.queued .bb-play { animation: none; outline: 2px solid var(--bb-trim, #ff4fa7); } }

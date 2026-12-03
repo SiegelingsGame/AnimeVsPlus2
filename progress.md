@@ -493,4 +493,9 @@ Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a 
   - Drag a disc round to scratch the playing song: clockwise fast-forwards with pitch, anticlockwise rewinds, holding stops the record, and release spins back up. A synthesized swoosh follows the hand, with a zip on each direction change. A tap still opens the song list.
   - ■ Stop now silences area music as well as decks, until Play or a new area.
   - Verified in headless Chromium: rewind 1.9 s → 0 s; fast-forward about 3 s in 0.75 s; a drag doesn't open the picker, a tap does; Stop with area music or a deck → STOPPED; Play B resumes. No page errors.
+- Boombox decks and record awards:
+  - Picking a song only loads the disc, and the music keeps playing; the deck's ▶ Play (pulsing while a new disc waits) switches to it.
+  - Fixed: pressing Play no longer lets the auto-advance tracker swap "on air" to the other deck when both hold the same song.
+  - Gold Record now needs 10 other boombox skins and Diamond needs every other skin (`find: 'skins'`); Bronze and Silver still come from songs. Awards are re-checked whenever a skin is granted.
+  - Verified in headless Chromium, with no page errors, alongside the scratch and Stop checks: load → same song with a pulsing Play; Play → new song ON AIR; with 10 skins, Gold is granted on load; the Diamond hint shows 11/17.
 
