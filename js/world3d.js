@@ -222,7 +222,7 @@
       this.resize();
     }
     static supported() { return supported(); }
-    static handles(m) { return m && ['town', 'world', 'cave', 'interior', 'sanctuary'].includes(m.kind); }
+    static handles(m) { return m && ['town', 'world', 'cave', 'interior', 'sanctuary', 'expedition'].includes(m.kind); }
 
     resetFirstAim() { this.firstAim = null; }
     firstHeading() { return this.camPos ? this.firstYaw : HEADING[this.ex.p.dir]; }
@@ -492,7 +492,7 @@
     }
 
     terrainMaterial(m, biome, kind, art) {
-      const key = art ? `verdant:${art}` : `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
+      const key = art ? `${m.groundArtSet || 'verdant'}:${art}` : `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
       if (!this.terrainMaterials.has(key)) {
         const floors = { wood: ['#926342', '#a37350', '#ad7d55', '#815638'], tatami: ['#bc9e68', '#b09561', '#c9ac75', '#a48655'] };
         let palette = L.grass;
@@ -501,16 +501,17 @@
         else if (kind === K.ROAD) palette = [...L.dirt, L.dirt[0]];
         else if ([K.PLAZA, K.CLIFF, K.WALL, K.BLDG].includes(kind)) palette = L.stone;
         else if (kind === K.GATE) palette = ['#9972ad', '#b18bc0', '#c5a2d4', '#77578d'];
-        else if (m.kind === 'sanctuary' && kind === K.TALL) palette = ['#4f8a3f', '#36743e', '#79ac50', '#2e6236'];
+        else if (m.areaLabels && kind === K.TALL) palette = ['#4f8a3f', '#36743e', '#79ac50', '#2e6236'];
         const texture = grassTex({ grass: palette }, hash(key));
         if (art) {
           const draw = () => {
             const g = texture.image.getContext('2d');
             g.imageSmoothingEnabled = false;
-            if (root.AVRender.drawGroundArt(g, art, 0, 0, texture.image.width, texture.image.height)) texture.needsUpdate = true;
+            if (root.AVRender.drawGroundArt(g, art, 0, 0, texture.image.width, texture.image.height, m.groundArtSet)) texture.needsUpdate = true;
           };
-          if (root.AVRender.verdantTiles.complete) draw();
-          else root.AVRender.verdantTiles.addEventListener('load', draw, { once: true });
+          const sheet = root.AVRender.groundArtSheet(m.groundArtSet);
+          if (sheet.complete) draw();
+          else sheet.addEventListener('load', draw, { once: true });
         }
         this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: texture }));
       }
@@ -538,15 +539,20 @@
       const sprites = new Map();
       for (const o of indexed?.props || []) {
         let key = o.town != null ? 'sign_guild' : o.key;
+        if (m.kind === 'expedition' && key === 'cave_door') key = 'lm_cave';
         const dry = W.get(m, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(m, o.x + dx, o.y + dy) !== K.WATER);
         const art = m.kind === 'world' && dry && root.AVEgypt.isDesert(m.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(key, o.x, o.y) : null;
         if (art) key = `egypt_${art}`;
-        if (META.frames[key] || key.startsWith('egypt_') || key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
+        if (META.frames[key] || root.AVCustom?.has(key) || key.startsWith('egypt_') || key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
       }
       const props = new Map(), billboards = [];
       for (const [id, objects] of sprites) {
         const [key, flip, flat] = id.split('|');
-        if (!this.propMaterials.has(id)) this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map: key.startsWith('egypt_') ? root.AVEgypt.texture(THREE, key.slice(6)) : spriteTex(key, flip === 'true'), alphaTest: 0.5, side: THREE.DoubleSide }));
+        if (!this.propMaterials.has(id)) {
+          const map = key.startsWith('egypt_') ? root.AVEgypt.texture(THREE, key.slice(6)) : spriteTex(key, flip === 'true');
+          const glow = key === 'azure_nexus' || key === 'ember_nexus' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8 } : {};
+          this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, ...glow }));
+        }
         const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
         const facing = [];
         objects.forEach((o, i) => {

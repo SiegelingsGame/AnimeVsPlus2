@@ -497,7 +497,7 @@
     // ------------------------------------------------------------ maps
     load(id, x, y, dir, initial, dismissedTown = null) {
       const m = W.getMap(id);
-      if (m.kind === 'sanctuary') this.mapMode = 'region';
+      if (m.areaLabels) this.mapMode = 'region';
       this.map = m;
       this.wildWarningMs = 0;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
@@ -611,6 +611,7 @@
       const areaName = this.areaName || '';
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
       this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
+      if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
       this.$('.xmap-key').hidden = !this.mapExpanded;
       this.o.hud && this.o.hud(this.$('.xgold'), this.$('.xparty'));
     }
@@ -665,6 +666,7 @@
     }
     mapBase(m) {
       if (this.mapBases.has(m.id)) return this.mapBases.get(m.id);
+      if (m.mapSites) return this.expeditionMapBase(m);
       const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
       const g = c.getContext('2d');
       const col = { [K.VOID]: '#101525', [K.GROUND]: null, [K.TALL]: null, [K.FOREST]: null, [K.ROAD]: '#d8c08a', [K.WATER]: '#2f6fb8', [K.CLIFF]: '#5a4a3a', [K.BRIDGE]: '#a8744a', [K.GATE]: '#ff3d7f', [K.BLDG]: '#2a2d42', [K.PLAZA]: '#8e86c8', [K.FLOOR]: '#937c68', [K.WALL]: '#363243' };
@@ -681,10 +683,52 @@
       this.mapBases.set(m.id, c);
       return c;
     }
+    expeditionMapBase(m) {
+      const scale = 8, c = document.createElement('canvas');
+      c.width = m.w * scale; c.height = m.h * scale;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      const colors = { [K.GROUND]: '#8cc377', [K.TALL]: '#599461', [K.ROAD]: '#e9c99a',
+        [K.PLAZA]: '#c3cbe1', [K.WATER]: '#289cae', [K.BRIDGE]: '#ad784c', [K.CLIFF]: '#68748a' };
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+        const tile = W.get(m, x, y), px = x * scale, py = y * scale, variant = (x * 7 + y * 11) % 17;
+        g.fillStyle = colors[tile] || '#16233a';
+        g.fillRect(px, py, scale, scale);
+        if (tile === K.ROAD || tile === K.GROUND) {
+          root.AVRender.drawGroundArt(g, m.groundArt[W.idx(m, x, y)], px, py, scale, scale);
+        } else if (tile === K.WATER) {
+          g.fillStyle = '#47bfd0';
+          if (variant < 4) g.fillRect(px + 1, py + 3, 3, 1);
+          if (y && W.get(m, x, y - 1) !== K.WATER) g.fillRect(px, py, scale, 1);
+        } else if (tile === K.TALL) {
+          g.fillStyle = '#91b56b';
+          g.fillRect(px + (variant % 5), py + 3, 1, 3);
+          g.fillStyle = '#417951';
+          g.fillRect(px + (variant % 5) + 1, py + 2, 1, 2);
+        } else if (tile === K.PLAZA || tile === K.CLIFF || tile === K.BRIDGE) {
+          g.fillStyle = '#24364b30';
+          g.fillRect(px, py + scale - 2, scale, 2);
+          if (tile !== K.BRIDGE) g.fillRect(px + (variant < 9 ? 2 : 5), py, 1, scale - 2);
+        }
+      }
+      for (const o of m.objs) if (o.tree) {
+        const x = o.x * scale, y = o.y * scale;
+        g.fillStyle = '#315b48'; g.fillRect(x + 1, y + 3, 7, 5);
+        g.fillStyle = '#4f8b54'; g.fillRect(x + 2, y + 1, 5, 5);
+        g.fillStyle = '#81b76a'; g.fillRect(x + 3, y, 3, 4);
+      }
+      for (const b of m.buildings) {
+        const { x, y } = b, w = b.w * scale, h = b.d * scale;
+        g.fillStyle = '#263847'; g.fillRect(x * scale - 1, y * scale, w + 2, h + 2);
+        g.fillStyle = b.theme === 'marble' ? '#597cbd' : '#9f6657'; g.fillRect(x * scale, y * scale + 1, w, h - 1);
+        g.fillStyle = '#ffffff45'; g.fillRect(x * scale, y * scale + 2, w, 2);
+      }
+      if (root.AVRender.groundArtSheet().complete) this.mapBases.set(m.id, c);
+      return c;
+    }
     worldMapPosition() {
       if (this.map.kind === 'world') return this.p;
       if (this.map.worldPosition) return this.map.worldPosition;
-      if (this.lastWorldPosition && this.map.kind !== 'sanctuary') return this.lastWorldPosition;
+      if (this.lastWorldPosition && !this.map.areaLabels) return this.lastWorldPosition;
       const world = W.overworld(), parts = this.map.id.split(':');
       if (parts[0] === 'int' && parts.length >= 5) return { x: +parts[3], y: +parts[4] };
       if (parts[0] === 'cave' && world.caveDoors[parts[1]]) return world.caveDoors[parts[1]];
@@ -698,17 +742,18 @@
     }
     drawMinimap(markers) {
       const mode = this.mapExpanded ? this.mapMode : 'local';
-      const m = mode === 'local' || (mode === 'region' && this.map.kind === 'sanctuary') ? this.map : W.overworld();
-      const regionalSanctuary = mode === 'region' && m.kind === 'sanctuary';
+      const m = mode === 'local' || (mode === 'region' && this.map.areaLabels) ? this.map : W.overworld();
+      const overview = mode === 'region' && m.areaLabels;
       const anchor = m === this.map ? this.p : this.worldMapPosition();
       const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
-      const pixelScale = regionalSanctuary ? 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
+      const pixelScale = overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
       c.style.aspectRatio = `${view.w} / ${view.h}`;
       this.$('.xmap-image').style.setProperty('--map-ar', String(view.w / view.h));
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      g.drawImage(this.mapBase(m), view.x, view.y, view.w, view.h, 0, 0, c.width, c.height);
+      const base = this.mapBase(m), detail = base.width / m.w;
+      g.drawImage(base, view.x * detail, view.y * detail, view.w * detail, view.h * detail, 0, 0, c.width, c.height);
       g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
       const visible = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h;
       const cssScale = (c.clientWidth || 150) / view.w;
@@ -719,15 +764,16 @@
         const addLabel = (x, y, name) => {
           if (!name || !visible(x, y)) return;
           const label = document.createElement('span'); label.className = 'xmap-area-label'; label.textContent = name;
+          if (m.mapSites) label.classList.add('xmap-expedition-label');
           label.style.left = `${(x - view.x) / view.w * 100}%`; label.style.top = `${(y - view.y) / view.h * 100}%`;
           labels.appendChild(label);
         };
-        if (regionalSanctuary) for (const { x, y, name } of m.areaLabels) addLabel(x, y, name);
+        if (overview) for (const { x, y, name } of m.areaLabels) addLabel(x, y, name);
         else if (mode === 'region') for (let y = Math.floor(view.y / W.AREA_TILES) * W.AREA_TILES + 27; y < view.y + view.h; y += W.AREA_TILES)
           for (let x = Math.floor(view.x / W.AREA_TILES) * W.AREA_TILES + 27; x < view.x + view.w; x += W.AREA_TILES)
             if (visible(x, y)) addLabel(x, y - 10, m.areaAt(x, y));
       }
-      if (mode === 'region' && !regionalSanctuary) {
+      if (mode === 'region' && !overview) {
         g.strokeStyle = '#fff5'; g.lineWidth = 0.5;
         for (let x = Math.ceil(view.x / W.AREA_TILES) * W.AREA_TILES; x < view.x + view.w; x += W.AREA_TILES) { g.beginPath(); g.moveTo(x - view.x, 0); g.lineTo(x - view.x, view.h); g.stroke(); }
         for (let y = Math.ceil(view.y / W.AREA_TILES) * W.AREA_TILES; y < view.y + view.h; y += W.AREA_TILES) { g.beginPath(); g.moveTo(0, y - view.y); g.lineTo(view.w, y - view.y); g.stroke(); }
@@ -753,7 +799,7 @@
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && (mode === 'local' || kind === 'town' || kind === 'village' && mode === 'region')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (this.mapExpanded && !(overview && m.mapSites) && (mode === 'local' || kind === 'town' || kind === 'village' && mode === 'region')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -763,7 +809,9 @@
           addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
         };
         for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name);
-        if (m.kind === 'sanctuary') {
+        if (m.mapSites) {
+          for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
+        } else if (m.kind === 'sanctuary') {
           const { x, y, name } = root.AVPokemonRegion.clinic;
           addPoi(x, y, 'inn', 'sign_inn', name);
           const portal = root.AVPokemonRegion.portals.verdant;
@@ -802,7 +850,7 @@
           mark(n.x + 0.5, n.y + 0.5, '#151628', 1.65);
           mark(n.x + 0.5, n.y + 0.5, this.o.isCaught(n.encounter.card) ? '#77ffaf' : '#ffcb68', 1.1);
         }
-      } else if (mode !== 'local') {
+      } else if (mode !== 'local' && !overview) {
         for (const d of Object.values(m.caveDoors || {})) mark(d.x, d.y, '#d9b8ff', mode === 'world' ? 3 : 2);
         for (const p of m.passages || []) mark(p.x, p.y, '#ffebaa', mode === 'world' ? 3 : 2);
         m.pois.forEach((p, ri) => {
@@ -846,10 +894,14 @@
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
-        this.$('.xmap-caption').textContent = regionalSanctuary ? `${m.name} · Pokémon Region` : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
+        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : `${m.name} · ${this.o.expeditionStatus()}` : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
         const legend = `${m.kind}:${mode}`;
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
+          if (m.kind === 'expedition') {
+            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span>♜ Nexus</span><span>✦ Camp caves</span><span>◆ Siege target</span>';
+            return;
+          }
           if (m.kind === 'sanctuary') {
             this.$('.xmap-key').innerHTML = '<span>👑 You</span><span style="color:#ffcb68">● Wild Pokémon</span><span style="color:#77ffaf">● Caught</span><span>✚ Field Clinic</span><span>↥ Willowmere</span>';
             return;
@@ -1268,7 +1320,7 @@
           if (roll < chance) { this.stepsSince = 0; this.wildWarningMs = WILD_RED_MS; }
         }
       }
-      if (m.kind === 'sanctuary') {
+      if (m.areaLabels) {
         this.biome = m.biomeAt(this.p.x, this.p.y);
         const area = m.areaAt(this.p.x, this.p.y);
         if (area !== this.areaName) { this.areaName = area; this.updateHud(); this.banner(area, m.name); }
@@ -1531,7 +1583,7 @@
         if (x === 7 && y === m.h - 1) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
         return;
       }
-      const biome = m.kind === 'world' || m.kind === 'sanctuary' ? m.biomeAt(x, y) : this.biome;
+      const biome = m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
       const v = m.variant[W.idx(m, x, y)];
       if (t === K.WATER) {
         g.drawImage(groundTex(biome, K.WATER, v % 2, frame), sx, sy);
@@ -1545,8 +1597,9 @@
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
-      if (t === K.FLOOR) g.drawImage(floorTex('stone', v), sx, top);
-      else if (!root.AVRender.drawGroundArt(g, m.groundArt?.[W.idx(m, x, y)], sx, top, T, DP)) g.drawImage(groundTex(biome, kind, v), sx, top);
+      if (!root.AVRender.drawGroundArt(g, m.groundArt?.[W.idx(m, x, y)], sx, top, T, DP, m.groundArtSet)) {
+        g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
+      }
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) { const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0)); g.drawImage(faceTex(biome, fh, v), sx, top + DP); }
