@@ -539,7 +539,7 @@
       const sprites = new Map();
       for (const o of indexed?.props || []) {
         let key = o.town != null ? 'sign_guild' : o.key;
-        if (m.kind === 'expedition' && key === 'cave_door') key = 'lm_cave';
+        if (m.mapSites && key === 'cave_door') key = 'lm_cave';
         const dry = W.get(m, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(m, o.x + dx, o.y + dy) !== K.WATER);
         const art = m.kind === 'world' && dry && root.AVEgypt.isDesert(m.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(key, o.x, o.y) : null;
         if (art) key = `egypt_${art}`;

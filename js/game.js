@@ -302,7 +302,7 @@
 
   function newState(hero) {
     return {
-      v: 13, pokemonCaught: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 14, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -406,6 +406,14 @@
       if (st.world.map === CF.id) st.world = { map: CF.id, ...CF.home };
       st.v = 13;
     }
+    st.pokemonTrainers ||= {};
+    if (st.v < 14) {
+      if (st.world.map === PK.id) {
+        const { x, y, dir } = PK.arrival;
+        st.world = { map: PK.id, x, y, dir };
+      }
+      st.v = 14;
+    }
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -416,6 +424,7 @@
   const battleRenderHeight = () => { const G = D.GRAPHICS; return (G.presets[S && S.settings && S.settings.graphics] || G.presets.sharp).battleHeight; };
   const partyChars = () => S.party.map(char).filter(Boolean);
   const isCaught = card => !!S.pokemonCaught[card];
+  const pokemonBadge = () => S?.pokemonTrainers?.[PK.gym.id] ? PK.gym.badge : null;
   const riftSeals = () => CF.camps.filter(camp => S.crystalfront.seals[camp.id]).length;
   function riftStatus() {
     const count = riftSeals();
@@ -2356,7 +2365,7 @@
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers, questNpcMark, onQuestNpc: questNpc,
-      isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length,
+      isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
       onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
@@ -2498,6 +2507,8 @@
         return exp.say(o.name, ['Your party is fully rested.']);
       case 'pokemon_wild':
         return preBattle({ type: 'pokemon', ri: 0, biome: exp.map.biomeAt(o.x, o.y), ...o.encounter });
+      case 'pokemon_trainer':
+        return preBattle({ type: 'pokemonTrainer', trainer: o.trainer, ri: 0, biome: exp.map.biome });
       case 'coins': return done('', [`🪙 You found some coins! ${grantGold(R2(5, 20))}.`]);
       case 'purse': return done('', [`👛 A dropped coin purse! ${grantGold(R2(15, 50))}.`]);
       case 'sack': { const r = Math.random(); const extra = r < 0.25 ? ` Something hidden at the bottom... ${grantGold(R2(5, 40))}.` : ''; return done('', [`💰 A sack o' gold! ${grantGold(R2(40, 140))}.${extra}`]); }
@@ -2693,7 +2704,7 @@
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
-      { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Explore, battle and catch', warp: PK.arrival },
+      { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Forest routes, caves and the Copperleaf Gym', warp: PK.arrival },
       { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
     ];
     modal(`<section class="universe-portal portal-menu">
@@ -3268,6 +3279,13 @@
       const foe = E.makeEnemy({ card: spec.card }, spec.level, { gear: { title: null, arm: null, pet: null } });
       return { title: `Wild ${foe.name}`, enemies: [foe], level: spec.level, flee: true };
     }
+    if (spec.type === 'pokemonTrainer') {
+      const { name, cards, level } = PK.trainers[spec.trainer];
+      const gym = spec.trainer === PK.gym.id;
+      const title = gym ? `${PK.gym.name} · ${name}` : `Trainer Battle · ${name}`;
+      const enemies = cards.map(card => E.makeEnemy({ card }, level, { gear: { title: null, arm: null, pet: null } }));
+      return { title, enemies, level, boss: gym };
+    }
     if (spec.type === 'traitBoss') {
       const entry = P.byName.get(spec.universe);
       const b = entry.boss, mechanics = b.tactics.filter(key => D.MECHANICS[key]);
@@ -3377,6 +3395,7 @@
     const bossInfo = mech && mech.length ? `<div class="panel" style="border-color:var(--accent);margin:10px 0">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Challenge it again to earn XP.' : 'Win this battle to catch this Pokémon.'}</p>` : ''}
+      ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       <p class="muted">Enemy level ${enc.level} · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}</p>
       <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
@@ -4088,6 +4107,7 @@
     if (mastery.unlocked.length) AU.sfx('levelup', 900);
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
+    const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
     const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
     const progress = S.universeProgress;
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
@@ -4101,8 +4121,8 @@
       wiped = true;
       const lost = Math.round(S.gold * 0.2); S.gold -= lost;
       S.roster.forEach(c => { c.hp = null; });
-      if (spec.type === 'pokemon') {
-        S.world = { map: PK.id, x: PK.clinic.x, y: PK.clinic.y + 1, dir: 'up' };
+      if (spec.type === 'pokemon' || spec.type === 'pokemonTrainer') {
+        S.world = { map: PK.id, x: pokemonClinic.x, y: pokemonClinic.y + 1, dir: 'up' };
       } else if (spec.type === 'crystalfront') {
         S.world = { map: CF.id, ...CF.home };
       } else {
@@ -4190,6 +4210,8 @@
     }
 
     // Progress & recruits
+    const earnedGymBadge = win && spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id && !S.pokemonTrainers[PK.gym.id];
+    if (win && spec.type === 'pokemonTrainer') S.pokemonTrainers[spec.trainer] = true;
     const riftSealEarned = win && spec.type === 'crystalfront' && spec.camp && !S.crystalfront.seals[spec.camp];
     if (win && spec.type === 'crystalfront') {
       if (spec.camp) S.crystalfront.seals[spec.camp] = true;
@@ -4220,6 +4242,7 @@
     const money = amount => `${amount < 0 ? '−' : '+'}${fmt(Math.abs(amount))}`;
     const spoils = [
       { title: 'Gold', detail: money(goldChange), icon: '🪙' },
+      ...(earnedGymBadge ? [{ title: PK.gym.badge, detail: 'Copperleaf Gym cleared', icon: '🏅' }] : []),
       ...(gemsChange ? [{ title: 'Gems', detail: money(gemsChange), icon: '💎' }] : []),
       ...(floor ? [{ title: `${floor.universe.name} Essence`, detail: `+${fmt(floor.essence)}`, icon: '💠' }] : []),
       ...(traitAward ? [{ title: traitOf(traitAward.universe).name, detail: traitAward.equipped ? 'Universe trait equipped' : 'Universe trait unlocked', icon: '✴️' }] : []),
@@ -4230,7 +4253,8 @@
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
     const notes = [];
-    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'crystalfront' ? 'Azure Nexus' : spec.type === 'pokemon' ? PK.clinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'crystalfront' ? 'Azure Nexus' : spec.type === 'pokemon' || spec.type === 'pokemonTrainer' ? pokemonClinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    if (earnedGymBadge) notes.push(`You earned the ${PK.gym.badge}.`);
     if (win && spec.type === 'crystalfront') notes.push(spec.camp
       ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
       : 'The Siege Regent has fallen. Crystalfront is secure.');
@@ -4476,9 +4500,11 @@
     universeProgress: S?.universeProgress || null,
     world: S?.world || null,
     pokemonCaught: Object.keys(S?.pokemonCaught || {}),
+    pokemonTrainers: Object.keys(S?.pokemonTrainers || {}),
+    pokemonBadge: pokemonBadge(),
     crystalfront: S ? { seals: Object.keys(S.crystalfront.seals), won: S.crystalfront.won } : null,
     catchAvailable: document.getElementById('catch-pokemon')?.disabled === false,
-    pokemonRegion: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === PK.id ? {
+    pokemonRegion: VIEW instanceof window.AVExplore.Explorer && VIEW.map.pokemonRegion ? {
       area: VIEW.areaName,
       nearby: VIEW.npcs.filter(n => n.encounter && Math.hypot(n.x - VIEW.p.x, n.y - VIEW.p.y) <= 7)
         .map(n => ({ name: n.name, x: n.x, y: n.y, level: n.encounter.level, caught: isCaught(n.name) })),

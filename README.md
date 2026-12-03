@@ -349,9 +349,9 @@ Defeat any three cave guardians to recover three seals and open the Enemy Nexus 
 
 ### Verdant Reach
 
-Interact with the Universe Portal east of Willowmere’s fountain and choose **Teleport to Verdant Reach**. The regional map labels Verdant Station, Aspenwood, Flintstep Ridge and Glasswater Bay and shows twelve wild Pokémon. Approach one and press Space, Enter or A to challenge it.
+Interact with the Universe Portal east of Willowmere’s fountain and choose **Teleport to Verdant Reach**. Start in Alderport, take Bramblebank Trail through Glimmerwood Forest, and cross the river to Copperleaf City. The Region map shows the two side caves, the gym, and outdoor wild Pokémon.
 
-Win a wild battle and select **Catch** on the victory screen. A caught Pokémon joins the active party if there’s room and otherwise goes into reserve in the Party menu. The Field Clinic heals and revives the party for free. Use the portal at the south end of Verdant Station to return to Willowmere.
+Win a wild battle and select **Catch** on the victory screen. A caught Pokémon joins the active party if there’s room and otherwise goes into reserve in the Party menu. Both cities have free clinics. Challenge Scout Rowan and Hiker Lin along the route, then face Gym Leader Sable for the **Brassleaf Badge**. The Willowmere return portal is in southern Alderport.
 
 The original **275×330 tile** adventure grid remains at the center of a **495×550 tile** world. Four regions extend north, east, south, and west, and additional highland, coast, grove, marsh, and ruins areas fill the corners. All outer regions are divided into 55×55 tile areas with smaller biome pockets. Wildwood March has farms and groves; Azure Littoral has coastal settlements, marshes, and Azure Port; Cinder Crown has highlands, volcanic ground, ruins, and a volcano cave; Gravewind Reach has cryptlands, ruins, and a sunken crypt. Older empty sea cells in the center now grow into connected shorelines, bringing the central and outer water coverage closer together. Winding trails and bridges join every outer area to the original map. Players may travel anywhere from the start; wild creature levels rise by biome.
 
