@@ -69,7 +69,7 @@
     },
     'Naruto': {
       name: 'Substitution · Hashirama Cells · Chakra Control',
-      desc: 'At 0 ST, incoming hits are replaced by a log. Avoided damage is stored as Hashirama Cells, which heal on Resolve. Attacks made above 100 ST deal 60% more damage. Blitz does not switch off this trait\'s Focus effects.',
+      desc: 'At 0 ST, incoming hits are replaced by a log. Avoided damage is stored as Hashirama Cells, which heal on Resolve. Attacks made above 100 ST deal 60% more damage.',
       blitzKeepsFocus: true,
       substitute(B, u, H, damage) {
         if (u.stamina !== 0) return false;
@@ -132,9 +132,12 @@
     },
     'One Punch Man': {
       name: 'Heroes & Monsters',
-      desc: 'On Focus gain AP (Monstrosities gain double). When a foe focuses, gain HP and max HP.',
-      focus(B, u) { u.apBuff += Math.round((u.cls === 'MONSTROSITY' ? 10 : 5) * u.tier); },
-      oppFocus(B, u, H) { const g = Math.round((u.cls === 'MONSTROSITY' ? 25 : 50) * u.tier); u.maxHp += g; H.heal(B, u, g); },
+      desc: 'On Focus gain AP scaled by your tier: Heroes gain 6 × tier (grows with level); Monstrosities gain tier × 0.5% of their current HP, so a healthier monster grows faster. When a foe focuses, gain HP and max HP (5% of max HP + 10 per tier for Heroes, 2.5% + 5 per tier for Monstrosities).',
+      focus(B, u, H) {
+        const g = u.cls === 'MONSTROSITY' ? Math.round(u.tier * u.hp * 0.005) : Math.round(6 * u.tier * lvlScale(u));
+        u.apBuff += g; H.log(B, `${u.cls === 'MONSTROSITY' ? '👹 Monster' : '🦸 Hero'} power: ${u.name} +${g} AP.`, 'eff');
+      },
+      oppFocus(B, u, H) { const mon = u.cls === 'MONSTROSITY', g = Math.round(u.maxHp * (mon ? 0.025 : 0.05) + (mon ? 5 : 10) * u.tier); u.maxHp += g; H.heal(B, u, g); },
     },
     'Solo Leveling': {
       name: 'Ruler\'s Authority',
@@ -192,7 +195,7 @@
     },
     'Overlord': {
       name: 'Fear · Fear Aura',
-      desc: 'Focus grants stacking AP and drains foe AP. On Resolve, terrify foes: their DEF is crushed for a few turns.',
+      desc: 'Fear: each Focus grants stacking AP and drains foe AP, like a Fear enhancer on every foe. Fear Aura: on Resolve, terrify foes so their DEF is crushed for a few turns.',
       focus(B, u, H) { u.apBuff += 4 * u.tier * u.focusCount; for (const f of H.foesOf(B, u)) f.apBuff -= 5 * u.tier; },
       resolve(B, u, H) { for (const f of H.foesOf(B, u)) { const cut = Math.round(f.def * 0.7); f.def -= cut; f.tr.fearDef = { amt: cut, turns: u.tier }; } H.log(B, `💀 Fear spreads — enemy DEF collapses!`, 'boss'); },
     },

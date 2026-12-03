@@ -16,6 +16,12 @@
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
+  // Max HP drives Focus, Blitz and Resolve. Fortitude = share of max HP (at least `fortitudeMin`).
+  // Focus heals fortitude and adds fortitude × tier / tierDiv + statShare of current ATK/DEF (Blitz: same stats, no heal,
+  // plus (Speed + ST spent + tier) / 2). Resolve heals healMin–healMax of max HP + ½ × RESOLVE_STAMINA × tier.
+  const FOCUS_RULES = { fortitudeShare: 0.1, fortitudeMin: 50, tierDiv: 20, statShare: 0.05 };
+  // Resolve ATK gain = ATK × (atkBase + atkMissing × share of max HP missing before the heal): the more hurt, the harder it hits back.
+  const RESOLVE_RULES = { healMin: 0.25, healMax: 0.34, atkBase: 0.1, atkMissing: 0.5, defLoss: 0.3 };
 
   // Engagement is the core of damage: base damage = move AP × engagement multiplier.
   // The multiplier comes from the attacker's ATK ÷ the target's DEF, read off `curve`
@@ -48,14 +54,14 @@
   // weak = takes 1.6x from these, resist = takes 0.45x from these.
   const ELEMENTS = {
     PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 ST deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
-    FIRE:     { emoji: '🔥', color: '#ff5a36', desc: 'Burns for 50% of damage dealt at the start of the target\'s turns. Burn bypasses shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
+    FIRE:     { emoji: '🔥', color: '#ff5a36', desc: 'Burns for 50% of damage dealt at the start of each of the target\'s turns, halving each time until a tick would be 5 or less. Burn bypasses shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
     ICE:      { emoji: '❄️', color: '#8fd8ff', desc: 'Every 3rd ice strike freezes the target (they lose a turn) and lowers their ATK & DEF.', weak: ['FIRE', 'PHYSICAL'], resist: ['WATER', 'WIND'] },
     WATER:    { emoji: '💧', color: '#3d8bff', desc: 'Each strike raises all your Water AP. Every 3rd strike grants a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
     EARTH:    { emoji: '⛰️', color: '#a0783c', desc: 'Penetrates Parry. Grants a Shield worth 50% of damage and raises DEF.', weak: ['WATER', 'NATURE', 'ICE'], resist: ['ELECTRIC', 'POISON'] },
-    ELECTRIC: { emoji: '🌩️', color: '#ffd93d', desc: 'Adds 35% of damage to Shock. Shock amplifies the AP of all your moves.', weak: ['EARTH', 'GRAVITY'], resist: ['WIND', 'GUN'] },
+    ELECTRIC: { emoji: '🌩️', color: '#ffd93d', desc: 'Adds a share of damage to Shock. Shock amplifies the AP of your moves; using a non-Electric move discharges it to 0.', weak: ['EARTH', 'GRAVITY'], resist: ['WIND', 'GUN'] },
     WIND:     { emoji: '🌪️', color: '#9be8c8', desc: 'Never misses. On a miss-roll or crit, boosts all wind damage this battle.', weak: ['ICE', 'ELECTRIC'], resist: ['EARTH', 'NATURE'] },
     PSYCHIC:  { emoji: '🔮', color: '#c77dff', desc: 'Penetrates Barriers. Lowers target ATK & DEF. Every 3rd hit grants a Barrier.', weak: ['DARK', 'BLEED'], resist: ['PHYSICAL', 'PSYCHIC'] },
-    DEATH:    { emoji: '☠️', color: '#7a7a8c', desc: 'Cuts the target\'s max HP and gains ATK. Executes targets at or below 10% max HP.', weak: ['LIFE', 'LIGHT'], resist: ['POISON', 'DEATH'] },
+    DEATH:    { emoji: '☠️', color: '#7a7a8c', desc: 'Cuts the target\'s max HP. Damage reaped raises the AP of your Death moves. Executes targets at or below 10% max HP.', weak: ['LIFE', 'LIGHT'], resist: ['POISON', 'DEATH'] },
     LIFE:     { emoji: '❤️‍🔥', color: '#ff6fa5', desc: 'Steals max HP and heals for 40% of damage.', weak: ['DEATH', 'POISON'], resist: ['LIFE', 'NATURE'] },
     LIGHT:    { emoji: '🌕', color: '#fff2a8', desc: 'Raises ATK. 40% of damage is stored and detonates when the target Focuses.', weak: ['DARK', 'DEATH'], resist: ['LIGHT', 'LIFE'] },
     DARK:     { emoji: '🌑', color: '#5b4b8a', desc: 'Penetrates all protections and drains 15 ST from the target.', weak: ['LIGHT', 'ENERGY'], resist: ['DARK', 'PSYCHIC', 'DEATH'] },
@@ -73,6 +79,20 @@
     RECKLESS: { emoji: '♻️', color: '#ff9f1c', desc: 'Deals 2x damage (3x when resolved) but you take 40% as recoil and lose your next turn. Recoil cannot kill.', weak: ['SLEEP', 'GRAVITY'], resist: ['PHYSICAL'] },
     DRACONIC: { emoji: '🐲', color: '#ff3d7f', desc: 'Ultimate-only. Deals the combined base AP of your equipped Basic and Special as fixed damage, ignoring ATK, DEF and protections. Applies both moves\' element effects and shows both effects.', weak: ['ICE', 'DRACONIC'], resist: ['FIRE', 'WATER', 'ELECTRIC', 'EARTH'] },
   };
+  // The Crown Rift universes are not part of normal play: no premades, recruits, region foes, trials, rift bosses or
+  // guide entries. Their fighters and gear still turn up on a few Abyss floors as an Easter egg.
+  const HIDDEN_UNIVERSES = ['Crown Rift Slayers', 'Crown Rift Madness', 'Crown Rift Awakening'];
+  // Cards the database export marks unavailable (av: false) that the game offers anyway, by universe. Every Pokémon
+  // card (starters like Charmander, Squirtle and Bulbasaur, their evolutions and the raid legendaries) is playable
+  // and recruitable; the human trainers and teams keep the export's flag. BOSS and SKIN cards stay excluded everywhere.
+  const CARD_UNLOCKS = {
+    Pokemon: { except: ['Ash Ketchum', 'Blue', 'Brock', 'Dawn', 'May', 'Misty', 'Red', 'Stephen Stone', 'Team Aqua', 'Team Galactic', 'Team Magma', 'Team Rocket', 'Zinnia'] },
+  };
+  const cardAvailable = c => !!c && (c.av || (!!CARD_UNLOCKS[c.u] && !CARD_UNLOCKS[c.u].except.includes(c.n)));
+  // Death: share of damage dealt that becomes Death-move AP ("reap"), capped at capPerLevel * level + capBase.
+  const DEATH_REAP = { mult: 0.1, mageMult: 0.15, capPerLevel: 60, capBase: 100 };
+  // Burn halves at the start of each of the burning fighter's turns and ends once the next tick would be <= this.
+  const BURN_END = 5;
   const PLAYABLE_ELEMENTS = Object.keys(ELEMENTS).filter(e => e !== 'DRACONIC');
   const STARTER_ELEMENTS = {
     FIGHTER: ['PHYSICAL', 'RECKLESS', 'SWORD', 'ENERGY', 'RANGED', 'BLEED'],
@@ -252,8 +272,8 @@
     DEF:      { emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
     STAM:     { emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
     HLT:      { emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { emoji: '💗', target: 'enemy', desc: 'Steal HP: flat AP + 9% of target\'s current HP.', ap: l => 150 + 18 * l },
-    DRAIN:    { emoji: '🔋', target: 'enemy', desc: 'Steal flat AP stamina from the target.', ap: l => 25 + Math.floor(l / 2) },
+    LIFE:     { emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
+    DRAIN:    { emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally left under 10 ST Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
     FLOG:     { emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
     WITHER:   { emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
     RAGE:     { emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
@@ -866,7 +886,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,

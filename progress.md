@@ -1,3 +1,74 @@
+Latest request (2026-12-03, Resolve ATK): ATK gained on Resolve should scale with missing health.
+Implementation:
+- The Resolve ATK gain is ATK × (`atkBase` 0.10 + `atkMissing` 0.50 × share of max HP missing), measured before Resolve heals (`D.RESOLVE_RULES`; this replaces the flat 30%).
+- That gives +10% at full HP, about +35% at half and +55% at 10% HP.
+- The Vs Guide Focus tab and the README show the range.
+Verification:
+- `test_element_rules.js` "resolve scaling" checks the gain at full HP (+10%) and half HP (+35%), and that 10% HP gains more than half.
+- `test_ai.js`, `test_class_timing.js` and `simulate.js 1 20` pass; regions win 85–100%.
+- The guide harness and `test_arcade_style_browser.cjs` pass.
+
+Latest request (2026-12-03, rules + guide batch): Shock discharges on non-Electric moves; Death gains AP from damage reaped; Burn keeps ticking each turn until a tick would be 5 or less; Life gives your HP to an ally; Drain takes an ally's stamina (can force a Focus); One Punch Man scales with tier and HP; add the missing Pokémon (Charmander etc.); remove the Crown Rift universes (but keep them as an Abyss Easter egg); Vs Guide gets Draconic, a Focus/Blitz/Resolve page, a Fear link and a "Blitz compatible" badge; fortitude uses max HP.
+Implementation:
+- Engine (`js/engine.js`): (the discharging non-Electric move still gets the full Shock AP bonus on that hit — covered by `test_element_rules.js`)
+  - Shock powers the move it rides on, then a non-Electric move sets it to 0 (logged).
+  - Death no longer adds ATK. It adds `reap` (10% of damage, 15% for Mages) to Death-move AP, capped at 60 × level + 100.
+  - Burn ends only once the next tick would be <= 5 (was < 15).
+  - Life heals an ally by AP + 9% of your HP and you lose what they gain, keeping at least 1 HP.
+  - Drain takes up to AP stamina from an ally; one left under 10 ST Focuses on their next turn.
+  - AI: Life targets a clearly hurt ally from a healthier fighter. Drain pushes a hurt ally into Focus or reaches your own Ultimate.
+  - Fortitude is 10% of max HP (was current HP), and Resolve heals 25–34% of max HP. Focus and Resolve numbers now live in `D.FOCUS_RULES` / `D.RESOLVE_RULES`.
+- Data (`js/data.js`):
+  - New tables `DEATH_REAP`, `BURN_END`, `FOCUS_RULES`, `RESOLVE_RULES`, `CARD_UNLOCKS` + `cardAvailable` and `HIDDEN_UNIVERSES`.
+  - Element and enhancer descriptions updated.
+- One Punch Man: Heroes gain 6 × tier × level scale AP on Focus. Monstrosities gain tier × 0.5% of current HP. The foe-Focus HP gain scales with max HP and tier.
+- Pokémon: 55 cards the database export flags unavailable become playable and recruitable, including Charmander, Squirtle, Bulbasaur, Pikachu and the legendaries. All 55 already had PMD sprites. Trainers and teams keep the flag.
+- Crown Rift universes (Slayers, Madness, Awakening):
+  - Hidden from premades, recruits, region foes (Madness removed from region 6), trials, rift bosses (24 left), the trait list, the tooltips and the title-screen count.
+  - `vs_data.js` is untouched, so their fighters and gear still appear on Abyss floors 69–76.
+- Vs Guide:
+  - New Focus tab with formulas and worked numbers taken from the data tables.
+  - The Element tab lists Draconic.
+  - "Fear" links to the Fear enhancer, and the Overlord text names Fear and Fear Aura.
+  - Traits with `blitzKeepsFocus` get a "💢 Blitz compatible" badge, replacing Naruto's sentence.
+Verification:
+- New `tools/test_element_rules.js` covers:
+  - Shock builds, keeps on Electric and drops to 0 after a Fire move.
+  - Reap grows Death damage, stays under its cap and leaves ATK alone.
+  - Burn ticks 40/20/10 and then stops.
+  - Life moves HP to an ally.
+  - Drain sends an ally into Focus.
+- `test_ai.js`: the three old Drain cases were replaced with ally cases, and a Life case was added. All pass.
+- `test_move_trees.js`: the Drain-to-Focus scenario now uses an ally. It passes, and so do the other Node tests.
+- `simulate.js 1 20` runs; every region still wins 85–100%.
+- Browser:
+  - The guide harness found the Draconic card, the Focus tab, no Crown Rift traits, the Blitz-compatible badge, the Fear link and no Naruto sentence.
+  - The arcade style test, fainted followers and the battle playthrough pass.
+  - `test_cutscenes`, `test_move_tree_browser` and `test_mobile_text_overlay` fail the same way on the unchanged baseline.
+
+Latest request (2026-12-03, sharper 2D sprites): Slightly improve the quality of the 2D overworld sprites.
+Implementation:
+- `explore.js` capped the canvas at 2x DPR. iPhones are 3x, so the browser stretched every frame by 1.5x with nearest-neighbour, and art pixels came out 4 or 5 device pixels wide (soft, uneven sprites).
+- The cap is now 3x, so the backing store matches physical pixels and art pixels are a whole 4 device pixels. On a 390px-wide iPhone the view shows about 293 art pixels across (was 260), roughly 11% more map.
+- The 2D tilt-shift now follows the Graphics preset's `dof`, like the 3D post shader. On Sharp (0.35) the blur is 0.95px (was a fixed 1.6px) over narrower top/bottom bands. Retro keeps the old strength.
+Verification:
+- A headless 2D-map harness at 390x844 with deviceScaleFactor 3 reports the canvas going from 780x1688 (scale 3) to 1170x2532 (scale 4).
+- Measured on screenshots, horizontal pixel-run widths went from an even mix of 4 and 5 px to 4 px.
+- Sharp, Balanced and Retro all render with no page errors.
+- `test_fainted_followers_browser.cjs` passes.
+
+Latest request (2026-12-03, element label, clipped names, enemy cards default): Show the element next to the AP ("195 WATER"), fix the hard cut through the move button text, and hide enemy cards by default.
+Implementation:
+- `apNum(n, label)` adds the element key after the AP number on Basic/Special/Ultimate cards, in Bebas, tinted toward the element and mixed with ink so pale elements stay readable (lighter on black Sneak cards). The enhancer card already names its type in the slot line.
+- The move name clipped descenders (the "g" in "Charged" read as "q" on iPhone) because its box is `overflow:hidden` with `line-height:1.2`. The name now has 3px of bottom padding cancelled by a -3px margin, so card height is unchanged.
+- The enemy-cards setting is now `showFoeCards`, default false. The key is new so players whose saves stored `foeCards: true` from the previous build also start with enemy cards hidden. Foes are targeted by tapping their sprites in the scene.
+Verification:
+- `node --check js/game.js` passes.
+- Zoomed screenshots at 390x844 and 375x667, with names renamed to "Fourth Form: Striking Gyre" and "Charged Overhead Strike", show full descenders and "157 POISON" / "354 SWORD".
+- A new battle has no foe plates; the menu toggle shows them.
+- With plates hidden, choosing Basic and tapping a foe sprite in the 3D scene attacks (pending cleared, log grew).
+- The playthrough, run with plates shown, passes. So does `test_arcade_style_browser.cjs`.
+
 Latest request (2026-12-03, move cards and enemy cards): Blitz shows its cost instead of "Any"; Sneak Attacks turn the whole move button black with a "SNEAK" tag on the left; AP is a big number with a custom icon instead of the word "AP"; remove the multiplier chips from move buttons; add a setting to hide enemy cards.
 Implementation:
 - Move cards: a 7px element-coloured tag on the left edge (mint stripes for the enhancer), the ST cost pill top right, and the AP as a 21px Bebas number beside an element-filled starburst SVG. Matchup and multiplier chips are gone; the matchup text stays in the card's title and aria-label.

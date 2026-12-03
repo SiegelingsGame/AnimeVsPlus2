@@ -54,7 +54,7 @@
   }
 
   const entries = V.universes
-    .filter(meta => meta.n !== 'Unbound' && meta.n !== 'Crown Rift Awakening' && root.AVTraits.TRAITS[meta.n])
+    .filter(meta => meta.n !== 'Unbound' && !(root.AVData.HIDDEN_UNIVERSES || []).includes(meta.n) && root.AVTraits.TRAITS[meta.n])
     .map(universeEntry).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
   const byName = new Map(entries.map(entry => [entry.name, entry]));
   const byId = new Map(entries.map(entry => [entry.id, entry]));
