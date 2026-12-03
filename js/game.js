@@ -241,6 +241,24 @@
   const PROFILE_KEY = 'animevs_profile_v1';
   const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch (e) { /* storage unavailable */ } p = p || {}; p.enhMastery = Object.assign({ uses: {}, unlocked: {} }, p.enhMastery); return p; })();
   function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(PROFILE)); } catch (e) { /* storage unavailable */ } }
+  // Hidden fighters (the original game's Dungeon, Scenario, Destiny, Raid and Tales characters) join this list when you
+  // meet them in battle: D.cardKey values, kept in the profile so they stay selectable in every new adventure.
+  PROFILE.found = Array.isArray(PROFILE.found) ? PROFILE.found.filter(k => typeof k === 'string') : [];
+  const FOUND = new Set(PROFILE.found);
+  const cardPlayable = c => D.cardAvailable(c, FOUND);
+  /** Mark the database fighters among `foes` as found. Returns the cards that were new. */
+  function discoverFighters(foes) {
+    const fresh = [];
+    for (const foe of foes) {
+      const card = foe && foe.card ? VS.cards.find(c => c.n === foe.card && c.u === foe.universe) : null;
+      if (!card || !D.cardFindable(card) || DISABLED_UNIVERSES.has(card.u) || FOUND.has(D.cardKey(card))) continue;
+      FOUND.add(D.cardKey(card)); PROFILE.found.push(D.cardKey(card)); fresh.push(card);
+    }
+    if (fresh.length) saveProfile();
+    return fresh;
+  }
+  /** Fighters of a universe still hidden from the premade picker. */
+  const unfoundCount = u => VS.cards.filter(c => c.u === u && D.cardFindable(c) && !FOUND.has(D.cardKey(c))).length;
   // ---- Boombox skins (D.MUSIC.skins). Owned skins are profile-wide: they carry over between adventures.
   const SKINS = D.MUSIC.skins;
   const skinOf = id => SKINS.find(k => k.id === id) || SKINS[0];
@@ -949,7 +967,7 @@
     AU.music('create');
     setView(null);
     const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: D.STARTER_ELEMENTS.FIGHTER[0], enh: 'ATK', universe: 'Unbound', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
-    const presets = VS.cards.filter(c => D.cardAvailable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
+    const presets = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
     const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
     const presetUnis = [...new Set(presets.map(c => c.u))].sort();
     // LPC class loadouts (weapon variants) first, then the atlas sprites.
@@ -1400,7 +1418,7 @@
       const chooseUniverse = st.presetStage === 'universe';
       const shownUnis = presetUnis.filter(u => u.toLowerCase().includes(st.uq.trim().toLowerCase()));
       if (chooseUniverse) {
-        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
+        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}${unfoundCount(u) ? ` · ${unfoundCount(u)} to find` : ''}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
         on('#back', 'click', fighterStartScreen);
         on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; renderPremade(); });
         const uq = document.getElementById('universe-query');
@@ -1417,7 +1435,7 @@
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
         <header class="create-head"><button class="btn ghost" id="back">← Universes</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Fighter</h1><p class="premade-crumb">${esc(st.uf)} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(c.u)}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span></div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(c.u)}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
         <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
         <footer class="studio-footer studio-final"><button class="btn" id="tutorial" ${list.length ? '' : 'disabled'}>Play Tutorial</button><button class="btn primary" id="go" ${list.length ? '' : 'disabled'}>Enter The World →</button></footer>
       </main>`;
@@ -1451,7 +1469,7 @@
             ${st.mode === 'custom' ? `<input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}">` : ''}
           </div>
           <div class="create-main">
-            ${chooseUniverse ? `<section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section>` : st.mode === 'card' ? `
+            ${chooseUniverse ? `<section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}${unfoundCount(u) ? ` · ${unfoundCount(u)} to find` : ''}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section>` : st.mode === 'card' ? `
             <div class="panel cpick">
               ${mobilePremade ? '' : `<div class="setup-label">1 · Select a universe</div><div class="preset-universes scroll">${presetUnis.map(u => `<button class="chip ${st.uf === u ? 'sel' : ''}" data-preset-uni="${esc(u)}">${esc(u)}</button>`).join('')}</div>`}
               <div class="setup-label">${mobilePremade ? esc(st.uf) + ' fighters' : '2 · Select a fighter'}</div><div class="filters"><input id="q" class="name-input" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}"></div>
@@ -2810,7 +2828,7 @@
       const free = HIRE_NAMES.filter(n => !S.roster.some(c => c.name === n));
       goods = [
         { id: 'hire', name: 'Mercenary Contract', icon: 'i_contract', desc: 'Hire a wandering fighter from another universe to join your roster.', gold: Math.round(600 * mult), buy: () => {
-          const pool = VS.cards.filter(c => D.cardAvailable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u) && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
+          const pool = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u) && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
           const card = E.pick(pool);
           const ch = E.charFromCard(card, { level: Math.max(1, lvl - 1), gear: { title: null, arm: null, pet: null } });
           S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
@@ -3241,19 +3259,10 @@
   // ------------------------------------------------------------------
   //  Battle setup
   // ------------------------------------------------------------------
-  // Universes whose fighters roam each region, and the card tiers that appear there.
-  const REGION_UNIS = [
-    ['Naruto', 'Pokemon', 'One Piece', 'My Hero Academia', 'Black Clover', 'Demon Slayer'],
-    ['Dragon Ball Z', 'Fairy Tail', 'Fate', 'Bleach', 'League Of Legends', 'Attack On Titan'],
-    ['7ds', 'Souls', 'Digimon', 'Pokemon', 'Black Clover', 'Bleach'],
-    ['Persona', 'Solo Leveling', 'One Punch Man', 'Death Note', 'Overlord', 'Chainsawman'],
-    ['Jujutsu Kaisen', 'Soul Eater', 'God Of War', 'YuYu Hakusho', 'That Time I Got Reincarnated as a Slime', 'Full Metal Alchemist'],
-    ['Dragon Ball Z', 'Souls', 'Jujutsu Kaisen', 'Bleach'],
-  ];
-  const REGION_TIERS = [[1, 3], [2, 4], [3, 6], [4, 7], [5, 9], [6, 10]];
+  // Universes whose fighters roam each region, and the card tiers that appear there: D.REGION_FOES in js/data.js.
   const cardPool = {};
   function regionCard(ri) {
-    const pool = cardPool[ri] || (cardPool[ri] = VS.cards.filter(c => !DISABLED_UNIVERSES.has(c.u) && REGION_UNIS[ri].includes(c.u) && c.t >= REGION_TIERS[ri][0] && c.t <= REGION_TIERS[ri][1] && c.d !== 'BOSS' && c.d !== 'SKIN'));
+    const pool = cardPool[ri] || (cardPool[ri] = VS.cards.filter(c => !DISABLED_UNIVERSES.has(c.u) && c.d !== 'BOSS' && c.d !== 'SKIN' && D.cardRoamsRegion(c, ri)));
     return pool.length ? E.pick(pool) : null;
   }
   /** Random gear from a universe (titles, arms or summons that drop in the open world). */
@@ -3439,6 +3448,8 @@
     muteChip(false);
     const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
+    const found = discoverFighters(enc.enemies);
+    if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
     const B = E.newBattle(units, enc.enemies, { title: enc.title });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };

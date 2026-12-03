@@ -88,7 +88,37 @@
   const CARD_UNLOCKS = {
     Pokemon: { except: ['Ash Ketchum', 'Blue', 'Brock', 'Dawn', 'May', 'Misty', 'Red', 'Stephen Stone', 'Team Aqua', 'Team Galactic', 'Team Magma', 'Team Rocket', 'Zinnia'] },
   };
-  const cardAvailable = c => !!c && (c.av || (!!CARD_UNLOCKS[c.u] && !CARD_UNLOCKS[c.u].except.includes(c.n)));
+  const cardUnlockedByRule = c => !!CARD_UNLOCKS[c.u] && !CARD_UNLOCKS[c.u].except.includes(c.n);
+  // Fighters the export marks unavailable and no rule above unlocks are the original game's Dungeon, Scenario, Destiny,
+  // Raid and Tales characters. They start hidden in the premade picker; each one you meet in battle joins the player
+  // profile's found list (`found` below: a Set of cardKey values) and becomes playable and recruitable. BOSS and SKIN
+  // cards are never playable. Names repeat across universes ("King"), so the key includes the universe.
+  const cardKey = c => `${c.u}|${c.n}`;
+  // Which universes' fighters roam each region as foes, and the card tiers that appear there (index = region).
+  const REGION_FOES = {
+    unis: [
+      ['Naruto', 'Pokemon', 'One Piece', 'My Hero Academia', 'Black Clover', 'Demon Slayer'],
+      ['Dragon Ball Z', 'Fairy Tail', 'Fate', 'Bleach', 'League Of Legends', 'Attack On Titan'],
+      ['7ds', 'Souls', 'Digimon', 'Pokemon', 'Black Clover', 'Bleach'],
+      ['Persona', 'Solo Leveling', 'One Punch Man', 'Death Note', 'Overlord', 'Chainsawman'],
+      ['Jujutsu Kaisen', 'Soul Eater', 'God Of War', 'YuYu Hakusho', 'That Time I Got Reincarnated as a Slime', 'Full Metal Alchemist'],
+      ['Dragon Ball Z', 'Souls', 'Jujutsu Kaisen', 'Bleach'],
+    ],
+    tiers: [[1, 3], [2, 4], [3, 6], [4, 7], [5, 9], [6, 10]],
+  };
+  const tierFitsRegion = (c, ri) => c.t >= REGION_FOES.tiers[ri][0] && c.t <= REGION_FOES.tiers[ri][1];
+  /** A card roams a region when its universe is there and its tier fits. A hidden fighter whose tier fits none of its
+   *  universe's regions would never be met, so it roams the last region that lists its universe instead. Card tier
+   *  barely changes an enemy's strength (stats are scaled against the median of its own tier), so this is safe. */
+  const cardRoamsRegion = (c, ri) => {
+    if (!REGION_FOES.unis[ri].includes(c.u)) return false;
+    if (tierFitsRegion(c, ri)) return true;
+    if (!cardFindable(c)) return false;
+    const regions = REGION_FOES.unis.map((us, r) => us.includes(c.u) ? r : -1).filter(r => r >= 0);
+    return !regions.some(r => tierFitsRegion(c, r)) && ri === regions[regions.length - 1];
+  };
+  const cardFindable = c => !!c && !c.av && !cardUnlockedByRule(c) && c.d !== 'BOSS' && c.d !== 'SKIN';
+  const cardAvailable = (c, found) => !!c && (c.av || cardUnlockedByRule(c) || (!!found && cardFindable(c) && found.has(cardKey(c))));
   // Death: share of damage dealt that becomes Death-move AP ("reap"), capped at capPerLevel * level + capBase.
   const DEATH_REAP = { mult: 0.1, mageMult: 0.15, capPerLevel: 60, capBase: 100 };
   // Burn halves at the start of each of the burning fighter's turns and ends once the next tick would be <= this.
@@ -886,7 +916,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
