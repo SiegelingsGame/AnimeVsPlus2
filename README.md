@@ -341,9 +341,15 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 
 ## Open world
 
+### Crystalfront
+
+Choose **Teleport to Crystalfront** at the Universe Portal east of Willowmere’s fountain. You arrive at the Azure Nexus in the southwest, opposite the Enemy Nexus in the northeast. The Region map shows six jungle settlements, their caves and three crossings over a river that runs northwest to southeast.
+
+Defeat any three cave guardians to recover three seals and open the Enemy Nexus to the Siege Regent battle. Campkeepers restore your active party for free, and you can rematch guardians for XP and gold. You return to the Azure Nexus after defeat and keep the seals you’ve recovered. Use its portal to return to Willowmere.
+
 ### Verdant Reach
 
-Interact with the Universe Portal east of Willowmere’s fountain and choose **Teleport** to visit Verdant Reach. Pokémon is the only open universe destination. The regional map labels Verdant Station, Aspenwood, Flintstep Ridge and Glasswater Bay and shows twelve wild Pokémon. Approach one and press Space, Enter or A to challenge it.
+Interact with the Universe Portal east of Willowmere’s fountain and choose **Teleport to Verdant Reach**. The regional map labels Verdant Station, Aspenwood, Flintstep Ridge and Glasswater Bay and shows twelve wild Pokémon. Approach one and press Space, Enter or A to challenge it.
 
 Win a wild battle and select **Catch** on the victory screen. A caught Pokémon joins the active party if there’s room and otherwise goes into reserve in the Party menu. The Field Clinic heals and revives the party for free. Use the portal at the south end of Verdant Station to return to Willowmere.
 

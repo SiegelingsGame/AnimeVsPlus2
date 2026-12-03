@@ -15,10 +15,14 @@
 
   const verdantTiles = new Image();
   verdantTiles.src = 'assets/verdant-tilemap.png';
-  function drawGroundArt(g, tile, x, y, w, h) {
-    if (!tile || !verdantTiles.naturalWidth) return false;
+  const crystalfrontTiles = new Image();
+  crystalfrontTiles.src = 'assets/crystalfront-dungeon.png';
+  const groundArtSheet = set => set === 'crystalfront' ? crystalfrontTiles : verdantTiles;
+  function drawGroundArt(g, tile, x, y, w, h, set) {
+    const sheet = groundArtSheet(set);
+    if (!tile || !sheet.naturalWidth) return false;
     const i = tile - 1;
-    g.drawImage(verdantTiles, i % 12 * 16, Math.floor(i / 12) * 16, 16, 16, x, y, w, h);
+    g.drawImage(sheet, i % 12 * 16, Math.floor(i / 12) * 16, 16, 16, x, y, w, h);
     return true;
   }
 
@@ -858,5 +862,5 @@
   function cameraHit(battle, target, maxHp) {
     return maxHp > 0 && battle.events.some(e => e.uid === target && e.kind === 'crit' && e.amount >= maxHp * 0.35);
   }
-  root.AVRender = { verdantTiles, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { groundArtSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

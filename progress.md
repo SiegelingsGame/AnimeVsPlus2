@@ -473,3 +473,12 @@ The compact battle HUD wraps badges when the card is too narrow for one row. Upd
 Reproduced clipping with Death, Venomist and three foes. Verified the badge bounds and fighter inspection in Chromium and WebKit at 320 and 393 CSS pixels in portrait, 852 in landscape, and 1280 on desktop. The paper-arcade browser check passed.
 
 Follow-up (2026-12-02): Replaced the wrapping layout with one full-width badge row on compact battle cards. Element badges keep their full labels. The narrowest cards show subclasses in fighter inspection. Verified the single row, element labels and subclass inspection at phone and desktop sizes in Chromium and WebKit.
+
+### Crystalfront Nexus campaign
+
+- Added an original 69 × 51 pixel-art region with an Azure Nexus spawn, three river crossings, six named jungle settlements, a cave beneath each camp and a boss at the Enemy Nexus.
+- Open Crystalfront at Willowmere’s Universe Portal. Recover any three camp seals to break the Enemy Nexus ward. Campkeepers heal the party and guardians are available for rematches.
+- Tiny Dungeon contributes CC0 floor and stone tiles. The overworld reuses Tiny Town terrain and the Nexus sprites are original. Save version 12 adds a separate record for the camp seals and final victory.
+- Verified all six cave entrance and exit routes with a connectivity check. Played through portal travel, the ward before three seals, three cave victories, the final boss and a save reload. The paper-arcade UI check passed.
+
+Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a northwest-to-southeast diagonal with three bridges. The routes and camp placement are original. V13 relocates existing outdoor expedition saves to the new Azure Nexus while preserving their seals and victory. Verified bridge count, all camp routes, the final boss flow and migration from V12.

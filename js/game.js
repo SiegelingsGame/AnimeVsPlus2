@@ -6,6 +6,7 @@
   const R = window.AVRender;
   const WD = window.AVWorld;
   const PK = window.AVPokemonRegion;
+  const CF = window.AVCrystalfront;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -297,7 +298,7 @@
 
   function newState(hero) {
     return {
-      v: 11, pokemonCaught: {}, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 13, pokemonCaught: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -396,6 +397,11 @@
     unlockChick(st);
     st.pokemonCaught ||= {};
     if (st.v < 11) st.v = 11;
+    st.crystalfront ||= { seals: {}, won: false };
+    if (st.v < 13) {
+      if (st.world.map === CF.id) st.world = { map: CF.id, ...CF.home };
+      st.v = 13;
+    }
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -406,6 +412,13 @@
   const battleRenderHeight = () => { const G = D.GRAPHICS; return (G.presets[S && S.settings && S.settings.graphics] || G.presets.sharp).battleHeight; };
   const partyChars = () => S.party.map(char).filter(Boolean);
   const isCaught = card => !!S.pokemonCaught[card];
+  const riftSeals = () => CF.camps.filter(camp => S.crystalfront.seals[camp.id]).length;
+  function riftStatus() {
+    const count = riftSeals();
+    if (S.crystalfront.won) return 'Enemy Nexus secured';
+    if (count >= CF.sealsRequired) return `${count} seals · Nexus ward broken`;
+    return `${count} / ${CF.sealsRequired} seals`;
+  }
   const cleared = rid => S.progress[rid] || 0;
   function regionUnlocked() { return true; }
 
@@ -2050,6 +2063,7 @@
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
   function questMarkers(map) {
+    if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     const local = willowmereMarkers(map);
     if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
@@ -2306,7 +2320,7 @@
     }).join('') || '<p>Talk to someone marked with ! in a town or village to accept a scouting quest.</p>'}</div>
     <div class="panel" style="margin-top:12px"><h2>Quest chains <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
       ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>${fieldNotes(quest.objectives, S.quests[id], quest.start)}`).join('')}</div>`;
-    t.querySelector('.panel')?.insertAdjacentHTML('beforeend', '<p><b>Universe Portal</b> · East of Willowmere’s fountain. Teleport to Verdant Reach to battle and catch Pokémon.</p>');
+    t.querySelector('.panel')?.insertAdjacentHTML('beforeend', '<p><b>Universe Portal</b> · East of Willowmere’s fountain. Catch Pokémon in Verdant Reach or break the siege in Crystalfront.</p>');
   }
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
@@ -2339,6 +2353,7 @@
       regionOpen: ri => regionUnlocked(ri),
       questMarkers, questNpcMark, onQuestNpc: questNpc,
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length,
+      expeditionStatus: riftStatus,
       onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -2417,7 +2432,7 @@
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => interactObject(o, exp, isNpc),
       onFish: exp => fish(exp),
-      caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return w ? (WD.CAVES[w.to.slice(5)] || {}).name || 'Cave' : 'Cave'; },
+      caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     tutorialExplorer = ex;
     setView(ex);
@@ -2462,6 +2477,17 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'rift_rest':
+        partyChars().forEach(c => { c.hp = null; });
+        save(); exp.updateHud(); AU.sfx('item');
+        return exp.say(o.name, ['Your party is fully rested.']);
+      case 'rift_challenge': {
+        const siege = o.challenge === 'enemy';
+        const camp = CF.camps.find(c => c.id === o.challenge);
+        if (siege && S.crystalfront.won) return exp.say('Enemy Nexus', ['The Siege Regent has fallen. Crystalfront is secure.']);
+        if (siege && riftSeals() < CF.sealsRequired) return exp.say('Enemy Nexus', [`Recover ${CF.sealsRequired} different seals from the jungle caves to break the Nexus ward. You have ${riftSeals()}.`]);
+        return preBattle({ type: 'crystalfront', camp: camp?.id, ri: 0, biome: siege ? 'ruins' : 'cave' });
+      }
       case 'pokemon_heal':
         partyChars().forEach(c => { c.hp = null; });
         save(); exp.updateHud(); AU.sfx('item');
@@ -2659,15 +2685,19 @@
 
   const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon').sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    const returning = exp.map.id === PK.id;
-    const destination = returning ? WD.TOWNS[0].name : PK.name;
+    const returning = exp.map.id === PK.id || exp.map.id === CF.id;
+    const destinations = returning ? [
+      { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
+    ] : [
+      { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Explore, battle and catch', warp: PK.arrival },
+      { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
+    ];
     modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
-      <div class="portal-destination">
-        ${pxIcon(returning ? 'lm_castle' : 'pk_Pikachu', 42)}
-        <div><b>${esc(destination)}</b><small>${returning ? 'Return to the main world' : 'Pokémon · Explore, battle and catch'}</small></div>
-        <button type="button" class="btn primary" id="portal-teleport">Teleport</button>
-      </div>
+      ${destinations.map(({ name, icon, detail }, i) => `<div class="portal-destination">
+        ${pxIcon(icon, 42)}<div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
+        <button type="button" class="btn primary" ${i === 0 ? 'id="portal-teleport"' : ''} data-portal="${i}" aria-label="Teleport to ${esc(name)}">Teleport</button>
+      </div>`).join('')}
       <details class="portal-locked">
         <summary>Other universes · Locked</summary>
         <ul>${blockedPortalUniverses.map(name => `<li>${esc(name)}</li>`).join('')}</ul>
@@ -2679,9 +2709,9 @@
       m.setAttribute('aria-modal', 'true');
       m.setAttribute('aria-labelledby', 'portal-title');
       on('#close-portal', 'click', closeModal, m);
-      on('#portal-teleport', 'click', () => { closeModal(); exp.warpTo(returning ? { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } : PK.arrival); }, m);
+      on('[data-portal]', 'click', button => { closeModal(); exp.warpTo(destinations[+button.dataset.portal].warp); }, m);
       m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } });
-      m.querySelector('#portal-teleport').focus();
+      m.querySelector('[data-portal]').focus();
     });
   }
   const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, ri: 5, biome: P.byName.get(run.universe).biome });
@@ -3223,6 +3253,13 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'crystalfront') {
+      const camp = CF.camps.find(c => c.id === spec.camp);
+      const { name, level, cls, element, hpMult } = camp ? { ...camp, name: camp.foe } : CF.boss;
+      const mechanics = camp ? [] : ['STAGGER'];
+      const enemy = E.makeEnemy({ name, cls, element }, level, { hpMult, isBoss: !camp, mechanics });
+      return { title: camp ? `${camp.town} · ${name}` : `Enemy Nexus · ${name}`, enemies: [enemy], level, boss: !camp, mechanics, flee: true };
+    }
     if (spec.type === 'pokemon') {
       const foe = E.makeEnemy({ card: spec.card }, spec.level, { gear: { title: null, arm: null, pet: null } });
       return { title: `Wild ${foe.name}`, enemies: [foe], level: spec.level, flee: true };
@@ -3336,6 +3373,7 @@
     const bossInfo = mech && mech.length ? `<div class="panel" style="border-color:var(--accent);margin:10px 0">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Challenge it again to earn XP.' : 'Win this battle to catch this Pokémon.'}</p>` : ''}
+      ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       <p class="muted">Enemy level ${enc.level} · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}</p>
       <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
@@ -3724,7 +3762,7 @@
     const B = BT.B;
     const spec = BT.spec;
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
-    const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || S.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
+    const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || S.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
     $app.innerHTML = `<div class="battle full ahud">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud">
@@ -4061,6 +4099,8 @@
       S.roster.forEach(c => { c.hp = null; });
       if (spec.type === 'pokemon') {
         S.world = { map: PK.id, x: PK.clinic.x, y: PK.clinic.y + 1, dir: 'up' };
+      } else if (spec.type === 'crystalfront') {
+        S.world = { map: CF.id, ...CF.home };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
         S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
@@ -4146,6 +4186,15 @@
     }
 
     // Progress & recruits
+    const riftSealEarned = win && spec.type === 'crystalfront' && spec.camp && !S.crystalfront.seals[spec.camp];
+    if (win && spec.type === 'crystalfront') {
+      if (spec.camp) S.crystalfront.seals[spec.camp] = true;
+      else if (!S.crystalfront.won) {
+        S.crystalfront.won = true;
+        S.ws.gems += 120;
+        S.gold += 200;
+      }
+    }
     const questObjectiveDone = win && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
@@ -4177,7 +4226,10 @@
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
     const notes = [];
-    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'pokemon' ? PK.clinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'crystalfront' ? 'Azure Nexus' : spec.type === 'pokemon' ? PK.clinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    if (win && spec.type === 'crystalfront') notes.push(spec.camp
+      ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
+      : 'The Siege Regent has fallen. Crystalfront is secure.');
     if (floor) notes.push(`❤️ Party fully healed. ${progress.run ? `Floor ${progress.run.floor} is ready.` : `${floor.mode.name} Tower cleared!`}`);
     if (!win && spec.type === 'universeTower') notes.push('The tower run ended. You kept the rewards from earlier floors.');
     if (traitAward) notes.push(traitAward.equipped
@@ -4420,6 +4472,7 @@
     universeProgress: S?.universeProgress || null,
     world: S?.world || null,
     pokemonCaught: Object.keys(S?.pokemonCaught || {}),
+    crystalfront: S ? { seals: Object.keys(S.crystalfront.seals), won: S.crystalfront.won } : null,
     catchAvailable: document.getElementById('catch-pokemon')?.disabled === false,
     pokemonRegion: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === PK.id ? {
       area: VIEW.areaName,
