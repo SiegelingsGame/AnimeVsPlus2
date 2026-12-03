@@ -1,3 +1,15 @@
+Latest request (2026-12-03, element label, clipped names, enemy cards default): Show the element next to the AP ("195 WATER"), fix the hard cut through the move button text, and hide enemy cards by default.
+Implementation:
+- `apNum(n, label)` adds the element key after the AP number on Basic/Special/Ultimate cards, in Bebas, tinted toward the element and mixed with ink so pale elements stay readable (lighter on black Sneak cards). The enhancer card already names its type in the slot line.
+- The move name clipped descenders (the "g" in "Charged" read as "q" on iPhone) because its box is `overflow:hidden` with `line-height:1.2`. The name now has 3px of bottom padding cancelled by a -3px margin, so card height is unchanged.
+- The enemy-cards setting is now `showFoeCards`, default false. The key is new so players whose saves stored `foeCards: true` from the previous build also start with enemy cards hidden. Foes are targeted by tapping their sprites in the scene.
+Verification:
+- `node --check js/game.js` passes.
+- Zoomed screenshots at 390x844 and 375x667, with names renamed to "Fourth Form: Striking Gyre" and "Charged Overhead Strike", show full descenders and "157 POISON" / "354 SWORD".
+- A new battle has no foe plates; the menu toggle shows them.
+- With plates hidden, choosing Basic and tapping a foe sprite in the 3D scene attacks (pending cleared, log grew).
+- The playthrough, run with plates shown, passes. So does `test_arcade_style_browser.cjs`.
+
 Latest request (2026-12-03, move cards and enemy cards): Blitz shows its cost instead of "Any"; Sneak Attacks turn the whole move button black with a "SNEAK" tag on the left; AP is a big number with a custom icon instead of the word "AP"; remove the multiplier chips from move buttons; add a setting to hide enemy cards.
 Implementation:
 - Move cards: a 7px element-coloured tag on the left edge (mint stripes for the enhancer), the ST cost pill top right, and the AP as a 21px Bebas number beside an element-filled starburst SVG. Matchup and multiplier chips are gone; the matchup text stays in the card's title and aria-label.

@@ -314,3 +314,11 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 /* Enemy cards hidden (setting): foes are read and tapped in the arena itself. */
 .ahud.foes-off .ah-foes { display: none; }
 .ahud .ah-menu-grid > .ah-mbtn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Element word after the AP number ("195 WATER"): tinted toward the element but mixed with ink so pale elements (Light, Wind) stay readable on white cards. */
+.ahud .ah-ap .ah-el { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 3px; font: 15px/15px 'Bebas Neue', sans-serif; font-style: normal; letter-spacing: .06em; color: var(--ink); color: color-mix(in srgb, var(--elc, #2a0f4a) 62%, #2a0f4a); }
+.ahud .ah-move.sneak .ah-ap .ah-el { color: color-mix(in srgb, var(--elc, #fff) 55%, #fff); }
+@media (max-height: 720px) { .ahud .ah-ap .ah-el { font-size: 13px; line-height: 13px; } }
+/* The name box clips (ellipsis needs overflow:hidden), so give descenders (g, y, p) room below the line and take it back with a negative margin: the row keeps its height and nothing gets sliced on iOS fonts. */
+.ahud .ah-move .ah-name { padding-bottom: 3px; margin-bottom: -3px; }
+.ahud .ah-move .ah-ap { position: relative; z-index: 0; }
