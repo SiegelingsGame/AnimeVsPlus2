@@ -1018,7 +1018,8 @@
     const before = effectSnapshot(u), logStart = B.log.length;
     const RR = D.RESOLVE_RULES;
     const fort = Math.round(u.maxHp * rand(RR.healMin, RR.healMax)) + Math.round(0.5 * D.RESOLVE_STAMINA * u.tier);
-    const atkG = Math.round(u.atk * RR.atkGain), defL = Math.round(u.def * RR.defLoss);
+    const missing = Math.max(0, Math.min(1, 1 - u.hp / u.maxHp));  // measured before Resolve heals
+    const atkG = Math.round(u.atk * (RR.atkBase + RR.atkMissing * missing)), defL = Math.round(u.def * RR.defLoss);
     u.stamina += D.RESOLVE_STAMINA;
     const h = heal(B, u, fort * (titleHas(u, 'SINGULARITY') ? 1.5 : 1));
     const unlocksSummon = u.summon && !summonUnlocked(u);

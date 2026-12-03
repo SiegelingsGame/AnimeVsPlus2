@@ -18,7 +18,8 @@
   // Focus heals fortitude and adds fortitude × tier / tierDiv + statShare of current ATK/DEF (Blitz: same stats, no heal,
   // plus (Speed + ST spent + tier) / 2). Resolve heals healMin–healMax of max HP + ½ × RESOLVE_STAMINA × tier.
   const FOCUS_RULES = { fortitudeShare: 0.1, fortitudeMin: 50, tierDiv: 20, statShare: 0.05 };
-  const RESOLVE_RULES = { healMin: 0.25, healMax: 0.34, atkGain: 0.3, defLoss: 0.3 };
+  // Resolve ATK gain = ATK × (atkBase + atkMissing × share of max HP missing before the heal): the more hurt, the harder it hits back.
+  const RESOLVE_RULES = { healMin: 0.25, healMax: 0.34, atkBase: 0.1, atkMissing: 0.5, defLoss: 0.3 };
 
   // Engagement is the core of damage: base damage = move AP × engagement multiplier.
   // The multiplier comes from the attacker's ATK ÷ the target's DEF, read off `curve`

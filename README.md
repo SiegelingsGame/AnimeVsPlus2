@@ -261,7 +261,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 | 🛡️ Block | 20 ST | DEF ×2 until your next turn (Tank ×3) |
 | 💢 Blitz | all ST, only at ≤ 50 ST. Unlocks at **Lv 4**, and in battle after your first Focus (Assassins: from the start) | **Speed blitz**: enter Focus at once. No heal, but bonus ATK/DEF from the ST spent, your Speed and tier. It **ends your turn**, but unlike a normal Focus you **don't lose the next one** (you come back at 90 ST). Your universe trait's own Focus effect does not fire (Naruto's trait is immune) |
 | 🌀 Focus | automatic below 10 ST from Lv 1 (there is no Focus button) | Recover to 90 ST, heal your **fortitude** (10% of max HP, at least 50) and gain ATK/DEF of fortitude × tier ÷ 20 + 5% of each stat (`D.FOCUS_RULES`). Uses up the turn |
-| ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal 25–34% of max HP + ½ × 60 × tier, +30% ATK, −30% DEF (`D.RESOLVE_RULES`), +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
+| ⚡ Resolve | once, after you've focused. Unlocks at **Lv 4** | Heal 25–34% of max HP + ½ × 60 × tier, +10% ATK plus up to +50% more the more HP you are missing (measured before the heal), −30% DEF (`D.RESOLVE_RULES`), +60 ST (can go past 100), unlocks your summon. Some universe traits trigger on Resolve |
 
 - Every fighter has **100 stamina**.
 - **Max HP powers recovery:** Focus, Blitz and Resolve all scale with max HP (fortitude), not current HP, so raising max HP makes every recovery stronger. The Vs Guide's **Focus** tab shows the formulas with worked numbers.

@@ -92,3 +92,21 @@ console.log('element rules: ok');
   assert.equal(pal2.stamina, D.FOCUS_RECOVERY, 'drained ally Focuses on their next turn'); void hp0;
 }
 console.log('ally enhancers: ok');
+
+// Resolve ATK gain grows with missing HP (measured before the heal).
+{
+  const gain = hpShare => {
+    E.seed(5);
+    const u = E.makeUnit(E.createCharacter({ name: 'R', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'party');
+    const f = E.makeUnit(E.createCharacter({ name: 'F', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+    const B = E.newBattle([u], [f]);
+    u.focusCount = 1; u.hp = Math.max(1, Math.round(u.maxHp * hpShare)); const atk = u.atk;
+    assert.equal(E.act(B, u, 'resolve').ok, true);
+    return (u.atk - atk) / atk;
+  };
+  const full = gain(1), half = gain(0.5), low = gain(0.1), RR = D.RESOLVE_RULES;
+  assert.ok(Math.abs(full - RR.atkBase) < 0.01, `full HP gains the base (${full})`);
+  assert.ok(Math.abs(half - (RR.atkBase + RR.atkMissing / 2)) < 0.01, `half HP gains base + half (${half})`);
+  assert.ok(low > half && half > full, 'more missing HP, bigger ATK gain');
+}
+console.log('resolve scaling: ok');

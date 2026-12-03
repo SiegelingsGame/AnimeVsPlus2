@@ -1,3 +1,13 @@
+Latest request (2026-12-03, Resolve ATK): ATK gained on Resolve should scale with missing health.
+Implementation:
+- The Resolve ATK gain is ATK × (`atkBase` 0.10 + `atkMissing` 0.50 × share of max HP missing), measured before Resolve heals (`D.RESOLVE_RULES`; this replaces the flat 30%).
+- That gives +10% at full HP, about +35% at half and +55% at 10% HP.
+- The Vs Guide Focus tab and the README show the range.
+Verification:
+- `test_element_rules.js` "resolve scaling" checks the gain at full HP (+10%) and half HP (+35%), and that 10% HP gains more than half.
+- `test_ai.js`, `test_class_timing.js` and `simulate.js 1 20` pass; regions win 85–100%.
+- The guide harness and `test_arcade_style_browser.cjs` pass.
+
 Latest request (2026-12-03, rules + guide batch): Shock discharges on non-Electric moves; Death gains AP from damage reaped; Burn keeps ticking each turn until a tick would be 5 or less; Life gives your HP to an ally; Drain takes an ally's stamina (can force a Focus); One Punch Man scales with tier and HP; add the missing Pokémon (Charmander etc.); remove the Crown Rift universes (but keep them as an Abyss Easter egg); Vs Guide gets Draconic, a Focus/Blitz/Resolve page, a Fear link and a "Blitz compatible" badge; fortitude uses max HP.
 Implementation:
 - Engine (`js/engine.js`): (the discharging non-Electric move still gets the full Shock AP bonus on that hit — covered by `test_element_rules.js`)
