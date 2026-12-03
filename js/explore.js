@@ -1183,7 +1183,11 @@
     }
     /** Followers walk the leader's breadcrumb trail, spaced out behind. */
     placeFollowers() {
-      const p = this.p; if (!this.party.length) return;
+      const p = this.p;
+      // the walking party can shrink or grow (a fighter faints or is revived) without a map change
+      const n = Math.max(1, this.o.partyKeys().length);
+      while (this.party.length > n) this.party.pop();
+      while (this.party.length < n) this.party.push({ x: p.x, y: p.y, px: p.px, py: p.py, fx: p.px, fy: p.py });
       Object.assign(this.party[0], { px: p.px, py: p.py, x: p.x, y: p.y });
       let i = 1, need = 0.85, acc = 0, prev = { x: p.px, y: p.py };
       for (const pt of this.trail) {
