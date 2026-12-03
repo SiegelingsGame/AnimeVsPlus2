@@ -2326,7 +2326,8 @@
       },
       viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
-      partyKeys: () => partyChars().map(spriteForChar),
+      // fainted fighters don't walk the overworld; if everyone is down, still show the leader
+      partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return (up.length ? up : all.slice(0, 1)).map(spriteForChar); },
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers, questNpcMark, onQuestNpc: questNpc,
