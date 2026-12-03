@@ -740,7 +740,7 @@
   function settingsScreen(back = fighterStartScreen) {
     muteChip(true);
     setView(null);
-    const prefs = defaultSettings();
+    const prefs = defaultSettings(), IG = window.AVInstallGuide;
     const choices = (field, options, value) => options.map(([v, label]) => `<button class="btn ${value === v ? 'sel' : ''}" data-setting="${field}" data-value="${v}">${label}</button>`).join('');
     function render() {
       $app.innerHTML = `<div class="setup-shell settings-shell">
@@ -754,9 +754,11 @@
           <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
           <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
+          ${IG ? `<section class="panel setting-card install-setting"><h2>Play as an app</h2><p>${IG.isStandalone() ? 'You are playing from your Home Screen: full screen, no browser bars.' : 'Add the game to your Home Screen to play full screen, without the address bar covering the controls.'}</p><div class="seg"><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.canInstall() ? 'Install app' : 'Show install steps'}</button></div></section>` : ''}
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
+      on('#install-guide', 'click', () => IG.open());
       on('[data-setting]', 'click', b => {
         const field = b.dataset.setting;
         const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;
@@ -939,7 +941,7 @@
   }
 
   function previewEnhancer(scene, type, actor, target, now) {
-    const id = D.FX.enhancers[type];
+    const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
     scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
   }
@@ -1117,7 +1119,7 @@
       return hit;
     }
     function previewEnhancer(scene, type, actor, target, now) {
-      const id = D.FX.enhancers[type];
+      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
       if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
       scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }

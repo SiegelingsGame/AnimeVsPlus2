@@ -690,6 +690,10 @@
       FEAR: 'pf/enh-fear', WAVE: 'pf/enh-wave', BLAST: 'pf/enh-blast', CREATION: 'pf/enh-creation', DESTRUCTION: 'pf/enh-destruction',
       SOULCHAIN: 'pf/enh-soulchain', GAMBLE: 'pf/enh-gamble',
     },
+    // A class's own look for one of its class enhancers, played instead of the enhancer's shared effect above.
+    classEnhancers: {
+      MAGE: { STAM: 'pf/mana-restore' },   // Mana Surge
+    },
     // Each Lv 3 subclass's signature attack (PixelForge pf/sub-*), layered on its Special and Ultimate hits.
     subclasses: {
       'Brawler': 'pf/sub-brawler', 'Vanguard': 'pf/sub-vanguard', 'Duelist': 'pf/sub-duelist',

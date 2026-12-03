@@ -30,6 +30,7 @@ const R = {
   ENERGY: ['#04202a', '#0a5a70', '#18a8c8', '#3be8ff', '#c8fbff', '#ffffff'],
   RECKLESS: ['#3a1600', '#8a3a00', '#d86a08', '#ff9f1c', '#ffd890', '#fff6e0'],
   DRACONIC: ['#2a0414', '#7a0a3a', '#d01a5c', '#ff3d7f', '#ffa8c8', '#fff0f6'],
+  MANA: ['#08103a', '#16308f', '#2a62e6', '#3fa0ff', '#8fe6ff', '#f2fcff'],
   GOLD: 'gold', SMOKE: 'smoke', WHITE: 'white', HEAL: 'heal', ARCANE: 'arcane', BLOOD: 'blood', METAL: 'metal'
 };
 const OUT = [{ type: 'outline', color: '#120a1a' }];
@@ -189,7 +190,17 @@ S['pf/enh-blast'] = clip(64, 64, 16, 16, 418, [puff(R.SMOKE, { count: 12, radius
 S['pf/enh-creation'] = E(419, [pillar(R.LIGHT, { y: 62, width: 8, height: k([[0, 0], [0.2, 62], [0.8, 62], [1, 0]]) }), icon(R.GOLD, 'star', { count: 3, spacing: 14, stagger: 0.1, scale: 1, y: 40, rise: ft(0, -18), arc: 16 }), icon(R.HEAL, 'plus', { scale: 1, y: 50, rise: ft(0, -10), start: 0.3 })]);
 S['pf/enh-destruction'] = E(420, [{ type: 'vortex', x: 32, y: 40, radius: k([[0, 0], [0.25, 20], [0.85, 20], [1, 0]]), arms: 4, twist: 4, hole: 0.25, ramp: R.DARK }, icon(R.BLOOD, 'cross', { scale: 2, y: 40, rise: 0, start: 0.25, fade: 0.8 }), { type: 'particles', x: 32, y: 40, count: 20, spawn: 0.7, life: 0.4, speed: -50, drag: 0, areaX: 20, areaY: 20, size: 1, shape: 'streak', ramp: R.PSYCHIC }]);
 S['pf/enh-soulchain'] = clip(80, 48, 16, 12, 421, [icon(R.METAL, 'link', { x: 40, y: 24, count: 6, spacing: 11, stagger: 0.05, scale: 1, rise: 0, pop: 0.2, fade: 0.8, bob: 1 }), { type: 'beam', x0: 6, y0: 24, x1: 74, y1: 24, width: k([[0, 0], [0.3, 2], [0.8, 2], [1, 0]]), extend: ft(0, 1, 'outQuad', 0, 0.3), ramp: R.PSYCHIC, gain: 0.6, blend: 'behind' }, sparks(R.PSYCHIC, 40, 24, 12, 50, { start: 0.3 })]);
-S['pf/enh-gamble'] = E(422, [icon(R.WHITE, 'die', { x: 24, y: 38, scale: 2, rise: k([[0, 0], [0.3, -16], [0.6, 0], [1, 0]], 'outQuad') }), icon(R.WHITE, 'die', { x: 42, y: 40, scale: 2, rise: k([[0, 0], [0.4, -12], [0.7, 0], [1, 0]], 'outQuad'), start: 0.08 }), sparks(R.GOLD, 32, 40, 20, 70, { start: 0.6, spawn: 0.2 }), ring(R.GOLD, 32, 40, 2, 22, 1, { start: 0.6 })]);
+// Mana restore: three blue rings rise off a circle of light under the fighter, with mana gems and motes.
+// The Mage's own STAM enhancer (Mana Surge) plays this instead of pf/enh-stam (FX.classEnhancers in js/data.js).
+const riseRing = (start) => ({ type: 'ring', start, end: start + 0.55, x: 24, y: k([[0, 56], [1, 14]], 'outQuad'), radius: k([[0, 15], [1, 9]]), thickness: k([[0, 1.5], [0.7, 1.4], [1, 0.4]]), squash: 0.32, breakup: 0.15, bright: k([[0, 0.5], [0.15, 1.15], [0.7, 0.95], [1, 0.2]]), ramp: R.MANA });
+S['pf/mana-restore'] = clip(48, 64, 18, 12, 423, [
+  { type: 'ring', x: 24, y: 57, radius: k([[0, 4], [0.15, 16], [1, 16]], 'outBack'), thickness: 7, squash: 0.3, breakup: 0, bright: k([[0, 0], [0.15, 0.55], [0.8, 0.55], [1, 0]]), ramp: R.MANA },
+  { type: 'ring', x: 24, y: 57, radius: k([[0, 4], [0.15, 17], [1, 17]], 'outBack'), thickness: 1.6, squash: 0.3, breakup: 0, bright: k([[0, 0], [0.12, 1.3], [0.8, 1.1], [1, 0]]), ramp: R.MANA },
+  riseRing(0.05), riseRing(0.25), riseRing(0.45),
+  { type: 'particles', x: 24, y: 56, count: 22, spawn: 0.8, life: 0.4, angle: -90, spread: 16, speed: 70, drag: 0, areaX: 13, size: 1.1, sizeEnd: 0.5, shape: 'square', ramp: R.MANA },
+  icon(R.MANA, 'diamond', { x: 24, y: 48, scale: 1, count: 3, bob: 1, spacing: 16, stagger: 0.25, rise: ft(0, -30, 'outQuad'), arc: 0, fade: 0.65, start: 0.1 })
+]);
+S['pf/enh-gamble'] =E(422, [icon(R.WHITE, 'die', { x: 24, y: 38, scale: 2, rise: k([[0, 0], [0.3, -16], [0.6, 0], [1, 0]], 'outQuad') }), icon(R.WHITE, 'die', { x: 42, y: 40, scale: 2, rise: k([[0, 0], [0.4, -12], [0.7, 0], [1, 0]], 'outQuad'), start: 0.08 }), sparks(R.GOLD, 32, 40, 20, 70, { start: 0.6, spawn: 0.2 }), ring(R.GOLD, 32, 40, 2, 22, 1, { start: 0.6 })]);
 
 // ── Universe traits (played at the fighter on battle start and when the trait fires) ──
 const TR = (seed, layers, o) => clip(64, 96, 20, 14, seed, layers, Object.assign({ pivot: [32, 88], ground: true }, o));
