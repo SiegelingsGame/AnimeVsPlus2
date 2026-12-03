@@ -1,3 +1,15 @@
+Latest request (2026-12-03, move cards and enemy cards): Blitz shows its cost instead of "Any"; Sneak Attacks turn the whole move button black with a "SNEAK" tag on the left; AP is a big number with a custom icon instead of the word "AP"; remove the multiplier chips from move buttons; add a setting to hide enemy cards.
+Implementation:
+- Move cards: a 7px element-coloured tag on the left edge (mint stripes for the enhancer), the ST cost pill top right, and the AP as a 21px Bebas number beside an element-filled starburst SVG. Matchup and multiplier chips are gone; the matchup text stays in the card's title and aria-label.
+- A free Sneak Attack (`cost 0` and `u.sneak > 0`) gets the `sneak` class: black card, white name, yellow AP, and the tag widens to 17px with a vertical "SNEAK".
+- The Blitz flank shows a cost pill with the fighter's current ST (Blitz spends all of it), matching Block's pill.
+- New setting `foeCards` (default true): Settings → Enemy cards and a menu button in battle. When off, `.battle.foes-off` hides `.ah-foes`, and the camera insets shrink with the header.
+Verification:
+- `node --check js/game.js` passes.
+- Screenshots at 390x844, 375x667 and 844x390 show black Sneak cards, the tag, the AP burst and the Blitz pill. Card text fits the 60px and 57px card heights.
+- A harness toggled Enemy cards from the battle menu: `.ah-foes` is hidden, `.battle` has `foes-off`, and there are no page errors in portrait or landscape.
+- The playthrough passes (punch cards, menu, Cancel, a full battle to results, Auto, Flee), and so does `test_arcade_style_browser.cjs`.
+
 Latest request (2026-12-03, punch cards): Tuck the party cards behind the HUD so only their names show, like punch cards. They pop up and sway during that fighter's turn; tapping the name raises the card for 2 seconds, and tapping again opens the inspection as before.
 Implementation:
 - The party rail is now only as tall as a name tab (30px). Cards hang below it behind the stage, which is drawn above the rail.

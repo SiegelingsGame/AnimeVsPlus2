@@ -283,11 +283,11 @@
   function wipe() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
   function defaultSettings() {
     try {
-      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
+      const settings = { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, cutscenes: 'all', graphics: 'sharp', foeCards: true, ...JSON.parse(localStorage.getItem(DEFAULTS_KEY) || '{}') };
       if (settings.viewMode === 'offset') settings.viewMode = 'centered';
       return settings;
     }
-    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp' }; }
+    catch (e) { return { speed: 1, auto: false, dialogueBeeps: true, dialogueCamera: true, graphics: 'sharp', foeCards: true }; }
   }
   function saveDefaults(value) { try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
   // Effects intensity ('full' | 'reduced'): js/battle3d.js drops screen flashes, shake, flicker and vignettes when reduced.
@@ -717,6 +717,7 @@
         <header class="setup-header"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / OPTIONS</small><h1>Settings</h1><p>These choices become the defaults for new adventures and update your current save.</p></div></header>
         <div class="settings-grid">
           <section class="panel setting-card"><h2>Battle control</h2><p>Choose how your party takes its turns.</p><div class="seg">${choices('auto', [[false, 'Manual turns'], [true, 'Auto battle']], prefs.auto)}</div></section>
+          <section class="panel setting-card"><h2>Enemy cards</h2><p>Hide the enemy cards for a bigger arena: foes keep their health bars, stamina and effects in the scene, and you tap them there to target or scan.</p><div class="seg">${choices('foeCards', [[true, 'Show'], [false, 'Hide']], prefs.foeCards !== false)}</div></section>
           <section class="panel setting-card"><h2>Battle pace</h2><p>Control the speed of animations and turn timing.</p><div class="seg">${choices('speed', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}</div></section>
           <section class="panel setting-card"><h2>Sound</h2><p>Music and effects can be adjusted independently.</p><div class="seg">${choices('sound', [['all', 'Music + sound'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}</div></section>
           <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
@@ -3538,23 +3539,24 @@
     const list = E.actionList(B, u);
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
+    // Attack power reads as a big number beside a burst glyph; the word "AP" stays in the tooltip and aria label.
+    const apNum = n => `<span class="ah-ap"><svg class="ah-ap-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(n)}</b></span>`;
     const card = a => {
       const slot = D.SLOT_LABEL[a.action];
-      if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-ap">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
+      if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
       const m = a.move;
       if (a.action === 'enhancer') {
         const en = ENHANCERS[m.type];
-        return `<button class="ah-move enh ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)}"><span class="ah-cost">${a.cost}</span><span class="ah-slot">Enhancer</span><span class="ah-name">${en.emoji} ${esc(m.name)}</span><span class="ah-ap">${m.type} · AP ${m.ap}</span></button>`;
+        return `<button class="ah-move enh ${BT.pending === 'enhancer' ? 'pending' : ''}" data-act="enhancer" ${a.enabled ? '' : 'disabled'} title="${esc(en.desc)} Power ${m.ap}." aria-label="${esc(m.name)}, enhancer, ${m.type}, ${a.cost} stamina, power ${m.ap}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">Enhancer · ${esc(m.type)}</span><span class="ah-name">${en.emoji} ${esc(m.name)}</span>${apNum(m.ap)}</button>`;
       }
       const ap = m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0);
+      // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
-      const eg = matchup.engagement;
-      const engNote = eg ? { text: `${eg.emoji} ×${eg.mult.toFixed(2).replace(/0$/, '')}`, tone: eg.mult >= 1.5 ? 'strong' : eg.mult < 1 ? 'resist' : 'engage', long: `${eg.name} engagement ×${eg.mult.toFixed(2)}` } : null;
-      const notes = [engNote, matchup.affinity, ...matchup.defenses].filter(Boolean);
-      const badges = notes.length ? `<span class="act-matchups">${notes.slice(0, 2).map(n => `<span class="act-match ${n.tone}">${esc(n.text)}</span>`).join('')}${notes.length > 2 ? `<span class="act-match more">+${notes.length - 2}</span>` : ''}</span>` : '';
-      const details = `${ELEMENTS[m.element].desc}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
+      const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
+      const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${ap}.${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
+      // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0;
-      return `<button class="ah-move slot-${a.action} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack' : a.cost === 0 ? 'free' : `${a.cost} stamina`}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-cost ${sneak ? 'sneak' : a.cost === 0 ? 'free' : ''}">${sneak ? '🥷 Sneak' : a.cost === 0 ? 'Free' : a.cost}</span><span class="ah-slot">${slot}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span><span class="ah-ap">${m.element === 'DRACONIC' ? `Fixed ${ap}` : `AP ${ap}`}</span>${badges}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${ap}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
@@ -3747,6 +3749,7 @@
               <button type="button" class="ah-mbtn" id="auto"></button>
               <button type="button" class="ah-mbtn" id="spd"></button>
               <button type="button" class="ah-mbtn" id="snd"></button>
+              <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
               <button type="button" class="ah-mbtn danger" id="flee">${BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
               <button type="button" class="ah-mbtn" data-menu-close>✕<b>Close</b><small>Back to battle</small></button>
@@ -3783,6 +3786,7 @@
     on('#spd', 'click', cycleSpeed);
     on('#spdchip', 'click', cycleSpeed);
     on('#bguide', 'click', () => { setBattleMenu(false); openGuide('battle'); });
+    on('#foecards', 'click', () => { S.settings.foeCards = S.settings.foeCards === false; save(); renderBattle(); renderBattleReadouts(); });
     on('#menubtn', 'click', () => setBattleMenu(!BT.menu));
     on('#ah-menu', 'click', (_, e) => { if (e.target.closest('[data-menu-close]')) setBattleMenu(false); });
     on('#logbtn', 'click', b => {
@@ -3897,8 +3901,9 @@
     if (blitz) {
       const Tc = traitOf(cur.universe), muted = Tc && Tc.focus && !Tc.blitzKeepsFocus;
       const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal, keep your turn.${!Tc ? '' : muted ? ` Your ${Tc.name.split(' · ')[0]} focus effect does not trigger.` : ` Your ${cur.universe} trait keeps its Focus effects.`}`;
-      const sub = blitz.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : cur.cls === 'ASSASSIN' ? `Any ST · ${fmt(cur.stamina)}` : `≤ ${D.BLITZ_MAX} ST`;
-      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz</b><small>${sub}</small></button>`;
+      // Blitz spends all current stamina, so its cost pill is just that number; the sub line names the requirement.
+      const sub = blitz.requiresLevel ? `Unlocks Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : !blitz.enabled ? `Needs ≤ ${D.BLITZ_MAX} ST` : 'Focus now · keep turn';
+      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz <em>${fmt(cur.stamina)}</em></b><small>${sub}</small></button>`;
     } else left = `<button type="button" class="ah-flank l blitz" disabled><b>💢 Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
     const nx = nextActor(B);
     const next = nx ? `Next: ${esc(nx.name)}` : 'New round';
@@ -3937,6 +3942,9 @@
     set('auto', `🤖<b>Auto</b><small>${auto ? 'On' : 'Off'}</small>`, auto);
     set('spd', `⏩<b>Speed</b><small>x${speed}</small>`, speed > 1);
     set('snd', `${AU.icon()}<b>Sound</b><small>${esc(AU.label())}</small>`);
+    const foeCards = S.settings.foeCards !== false;
+    set('foecards', `👹<b>Enemy cards</b><small>${foeCards ? 'Shown' : 'Hidden'}</small>`, foeCards);
+    $app.querySelector('.battle')?.classList.toggle('foes-off', !foeCards);
     const prompt = document.getElementById('ah-prompt'), ph = promptHtml(B);
     prompt.innerHTML = ph; prompt.hidden = !ph;
     document.getElementById('ah-dock').innerHTML = dockHtml(B);

@@ -153,21 +153,31 @@
 .ahud .ah-tac:disabled b { opacity: .6; }
 @keyframes ah-ready { 50% { box-shadow: 0 4px 0 var(--ink), 0 0 0 4px #fff7; } }
 .ahud .ah-move { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; column-gap: 4px; min-width: 0; height: 60px; padding: 4px 7px 4px 14px; overflow: hidden; background: var(--paper); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); text-align: left; cursor: pointer; transition: transform .1s, box-shadow .1s, background-color .15s; }
-.ahud .ah-move::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--elc, #b9a8d6); border-right: 2px solid var(--ink); }
 .ahud .ah-move.slot-ultimate { background: linear-gradient(135deg, #fff 55%, #ffe3f2); }
-.ahud .ah-move.enh::before { background: repeating-linear-gradient(45deg, var(--arc-mint) 0 5px, #5fc993 5px 10px); }
-.ahud .ah-slot { grid-column: 1 / -1; min-height: 17px; padding-right: 40px; font-size: 9px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--arc-muted); line-height: 1.2; }
+.ahud .ah-slot { grid-column: 1 / -1; min-height: 15px; line-height: 15px; padding-right: 40px; font-size: 9px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--arc-muted); line-height: 1.2; }
 .ahud .slot-special .ah-slot { color: #7b3fe4; }
 .ahud .slot-ultimate .ah-slot { color: #e0337f; }
 .ahud .enh .ah-slot { color: #23935a; }
-.ahud .ah-name { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 900; line-height: 1.25; }
-.ahud .ah-ap { font-size: 10.5px; font-weight: 700; color: var(--arc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ahud .ah-tag { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--elc, #b9a8d6); border-right: 2px solid var(--ink); }
+.ahud .ah-move.enh .ah-tag { background: repeating-linear-gradient(45deg, var(--arc-mint) 0 5px, #5fc993 5px 10px); }
+/* Attack power: a big number beside a burst in the move's element colour (no "AP" label). */
+.ahud .ah-ap { grid-column: 1 / -1; display: flex; align-items: center; gap: 3px; min-width: 0; }
+.ahud .ah-ap-ico { flex: none; width: 15px; height: 15px; fill: var(--elc, #b9a8d6); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.ahud .enh .ah-ap-ico { fill: var(--arc-mint); }
+.ahud .ah-ap b { font: 21px/17px 'Bebas Neue', sans-serif; letter-spacing: .03em; color: var(--ink); }
+/* Free Sneak Attack: the whole card goes black and the element tag spells SNEAK. */
+.ahud .ah-move.sneak { padding-left: 24px; background: linear-gradient(135deg, #24133f, #0f0820 70%); color: #fff; }
+.ahud .ah-move.sneak .ah-tag { width: 17px; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg); border-right: 0; border-left: 2px solid var(--ink); color: var(--ink); font: 13px/1 'Bebas Neue', sans-serif; letter-spacing: .14em; }
+.ahud .ah-move.sneak .ah-slot { color: #b9a8e6; padding-right: 0; }
+.ahud .ah-move.sneak .ah-ap b { color: var(--arc-yellow); }
+.ahud .ah-move.sneak .ah-ap-ico { stroke: #fff; }
+.ahud .ah-move.sneak.pending { background: linear-gradient(135deg, #3a1d66, #1a0c38 70%); box-shadow: 0 6px 0 var(--ink), 0 0 0 3px var(--arc-yellow); }
+.ahud .ah-move.locked .ah-tag { background: #d8cdea; }
+.ahud .ah-sub { grid-column: 1 / -1; font-size: 10.5px; font-weight: 700; color: var(--arc-muted); }
+.ahud .ah-name { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 900; line-height: 1.2; }
 .ahud .ah-cost { position: absolute; top: 3px; right: 4px; min-width: 26px; padding: 0 6px; background: var(--ah-st); color: #fff; border: 2px solid var(--ink); border-radius: 999px; text-align: center; font-size: 12px; font-weight: 900; line-height: 16px; }
 .ahud .ah-cost.free { background: var(--arc-mint); color: var(--ink); }
 .ahud .ah-cost.sneak { background: var(--ink); color: var(--arc-yellow); font-size: 10px; }
-.ahud .ah-move .act-matchups { grid-column: 2; grid-row: 3; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; margin: 0; overflow: hidden; }
-.ahud .ah-move .ah-ap { grid-column: 1; grid-row: 3; }
-.ahud .ah-move .act-match { border: 1.5px solid var(--ink); border-radius: 5px; font-size: 9px; line-height: 12px; }
 .ahud .ah-move:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
 .ahud .ah-move:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .ahud .ah-move.pending { background: var(--arc-yellow); transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink), 0 0 0 3px #fff; }
@@ -197,9 +207,9 @@
 .ahud .ah-flank-txt { min-width: 0; }
 .ahud .ah-flank.go { background: var(--arc-yellow); }
 .ahud .ah-flank.go b { font: 21px/1 'Bebas Neue', sans-serif; letter-spacing: .05em; }
-.ahud .ah-flank.go em { margin-left: 3px; padding: 0 6px; background: var(--ah-st); color: #fff; border: 2px solid var(--ink); border-radius: 999px; font: 900 11px/14px Inter, sans-serif; font-style: normal; vertical-align: 2px; }
+.ahud .ah-flank.blitz em, .ahud .ah-flank.go em { margin-left: 3px; padding: 0 6px; background: var(--ah-st); color: #fff; border: 2px solid var(--ink); border-radius: 999px; font: 900 11px/14px Inter, sans-serif; font-style: normal; vertical-align: 2px; }
 .ahud .ah-flank.l.blitz { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
-.ahud .ah-flank.blitz b { font: 21px/1 'Bebas Neue', sans-serif; letter-spacing: .05em; }
+.ahud .ah-flank.blitz b { font: 21px/1 'Bebas Neue', sans-serif; letter-spacing: .05em; white-space: nowrap; }
 .ahud .ah-flank.blitz:not(:disabled) { background: #ffc7d3; }
 .ahud .ah-fab-cls { position: absolute; z-index: 2; top: -4px; right: -4px; display: grid; place-items: center; width: 24px; height: 24px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--arc-yellow); font-size: 12px; line-height: 1; }
 .ahud .ah-mbtn.danger { background: #ffd2da; }
@@ -245,9 +255,9 @@
   .battle.full.ahud { --ah-deck-h: 166px; --ah-dock-h: 70px; }
   .ahud .ah-tac { height: 38px; }
   .ahud .ah-move { height: 57px; padding-top: 2px; padding-bottom: 2px; }
-  .ahud .ah-move .ah-slot { min-height: 15px; font-size: 8px; }
-  .ahud .ah-move .ah-ap { font-size: 9.5px; }
-  .ahud .ah-move .ah-name { font-size: 13px; line-height: 1.1; margin-bottom: 2px; }
+  .ahud .ah-move .ah-slot { min-height: 13px; line-height: 13px; font-size: 8px; }
+  .ahud .ah-ap b { font-size: 18px; line-height: 15px; }
+  .ahud .ah-move .ah-name { font-size: 13px; line-height: 1.15; }
   .ahud .ah-fab { width: 68px; height: 68px; }
   .ahud .ah-dock { grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr); }
   .ahud .dense .bp-fx { display: none; }
@@ -301,3 +311,6 @@
 body:has(.battle.full.ahud) #toast-root { top: calc(env(safe-area-inset-top) + 140px); bottom: auto; }
 body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1840; border: 3px solid #2a0f4a; border-radius: 14px; box-shadow: 0 4px 0 #2a0f4a; font-weight: 800; }
 .ahud .battle-status-ribbon:has(~ .ah-prompt:not([hidden])) { top: 54px; }
+/* Enemy cards hidden (setting): foes are read and tapped in the arena itself. */
+.ahud.foes-off .ah-foes { display: none; }
+.ahud .ah-menu-grid > .ah-mbtn:last-child:nth-child(odd) { grid-column: 1 / -1; }
