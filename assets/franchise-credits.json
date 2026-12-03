@@ -104,7 +104,7 @@
   "Bellamy": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Bellamy",
-    "variant": "Jaya",
+    "variant": "Coat",
     "artist": "Hecbator",
     "note": "Matched from roster card Bellamy",
     "universe": "One Piece"
@@ -143,16 +143,16 @@
   "Blueno": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Blueno",
-    "variant": "CP0",
-    "artist": "Pes77swfc",
+    "variant": "Carnival",
+    "artist": "Terre-21",
     "note": "Matched from roster card Blueno",
     "universe": "One Piece"
   },
   "Boa Hancock": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Boa Hancock",
-    "variant": "Impel Down",
-    "artist": "Ganbarion",
+    "variant": "Marineford",
+    "artist": "Hecbator",
     "note": "Matched from roster card Boa Hancock",
     "universe": "One Piece"
   },
@@ -175,8 +175,8 @@
   "Bon Clay": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Bentham (Mr. 2 Bon Kure)",
-    "variant": "Arabasta",
-    "artist": "Hecbator",
+    "variant": "Impel Down",
+    "artist": "Ganbarion",
     "note": "Matched from roster card Bon Clay",
     "universe": "One Piece"
   },
@@ -207,8 +207,8 @@
   "Buggy": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Buggy",
-    "variant": "Orange Town",
-    "artist": "Hecbator",
+    "variant": "Marineford",
+    "artist": "Ganbarion",
     "note": "Matched from roster card Buggy",
     "universe": "One Piece"
   },
@@ -248,7 +248,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Carrot",
     "variant": "Zou",
-    "artist": "Hacker93",
+    "artist": "dimps0",
     "note": "Matched from roster card Carrot",
     "universe": "One Piece"
   },
@@ -256,14 +256,14 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Cavendish",
     "variant": "Dressrosa",
-    "artist": "MrKuroRyo",
+    "artist": "nav566",
     "note": "Matched from roster card Cavendish",
     "universe": "One Piece"
   },
   "Chaka": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Chaka",
-    "variant": "Arabasta",
+    "variant": "Zoan",
     "artist": "Hecbator",
     "note": "Matched from roster card Chaka",
     "universe": "One Piece"
@@ -318,7 +318,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Donquixote Rosinante",
     "variant": "Spider",
-    "artist": "Degue-1297",
+    "artist": "CBNaroath",
     "note": "Matched from roster card Corazon",
     "universe": "One Piece"
   },
@@ -349,8 +349,8 @@
   "Daz Bones": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Daz Bonez (Mr. 1)",
-    "variant": "Impel Down",
-    "artist": "Ganbarion",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
     "note": "Matched from roster card Daz Bones",
     "universe": "One Piece"
   },
@@ -372,8 +372,8 @@
   "Don Chinjao": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Don Chinjao",
-    "variant": "Dressrosa",
-    "artist": "dDeAdLy",
+    "variant": "Colosseum",
+    "artist": "Hacker93",
     "note": "Matched from roster card Don Chinjao",
     "universe": "One Piece"
   },
@@ -420,7 +420,7 @@
   "Emporio Ivankov": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Emporio Ivankov",
-    "variant": "Gender",
+    "variant": "Impel Down",
     "artist": "Ganbarion",
     "note": "Matched from roster card Emporio Ivankov",
     "universe": "One Piece"
@@ -428,7 +428,7 @@
   "Enel": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Enel",
-    "variant": "Amaru",
+    "variant": "Skypiea",
     "artist": "Ganbarion",
     "note": "Matched from roster card Enel",
     "universe": "One Piece"
@@ -442,10 +442,10 @@
     "universe": "One Piece"
   },
   "First Kenpachi Retsu Unohana": {
-    "source": "https://spritedatabase.net/file/13836",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/BDS4_RetsuUnohana.png",
+    "source": "https://spritedatabase.net/file/11850",
+    "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Unohana.PNG",
     "character": "Retsu Unohana",
-    "game": 1717,
+    "game": 1637,
     "note": "Matched from roster card First Kenpachi Retsu Unohana. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },
@@ -557,22 +557,6 @@
     "note": "Matched from roster card Gomamon",
     "universe": "Digimon"
   },
-  "Grand Fisher": {
-    "source": "https://spritedatabase.net/file/612",
-    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Granfisher.png",
-    "character": "Grandfisher",
-    "game": 3,
-    "note": "Matched from roster card Grand Fisher. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
-  },
-  "Grimmjow Jaegerjaquez": {
-    "source": "https://spritedatabase.net/file/10334",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Grimmjow.png",
-    "character": "Grimmjow Jaegerjaquez",
-    "game": 1717,
-    "note": "Matched from roster card Grimmjow Jaegerjaquez. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
-  },
   "Haku": {
     "source": "https://spritedatabase.net/file/12489",
     "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Haku.png",
@@ -604,14 +588,6 @@
     "game": 59,
     "note": "Matched from roster card Hinata Hyuga. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
-  },
-  "Hiyori Sarugaki": {
-    "source": "https://spritedatabase.net/file/10290",
-    "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Hiyori.png",
-    "character": "Hiyori Sarugaki",
-    "game": 1637,
-    "note": "Matched from roster card Hiyori Sarugaki. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
   },
   "Hody Jones": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -664,7 +640,7 @@
   "Igaram": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Igaram",
-    "variant": "Whiskey Peak",
+    "variant": "Arabasta",
     "artist": "Hecbator",
     "note": "Matched from roster card Igaram",
     "universe": "One Piece"
@@ -735,7 +711,7 @@
   "Jabra": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Jabra",
-    "variant": "Zoan",
+    "variant": "CP9",
     "artist": "hermoduro123",
     "note": "Matched from roster card Jabra",
     "universe": "One Piece"
@@ -839,8 +815,8 @@
   "Kalifa": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kalifa",
-    "variant": "Water 7",
-    "artist": "Gintonic.00",
+    "variant": "CP9",
+    "artist": "MeckRand",
     "note": "Matched from roster card Kalifa",
     "universe": "One Piece"
   },
@@ -886,8 +862,8 @@
   "Killer": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Killer",
-    "variant": "Timeskip",
-    "artist": "JUSTSMILElikeMEE",
+    "variant": "Sabaody",
+    "artist": "gianco996",
     "note": "Matched from roster card Killer",
     "universe": "One Piece"
   },
@@ -1006,7 +982,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kyros",
     "variant": "Toy",
-    "artist": "Mark975",
+    "artist": "retinascrew",
     "note": "Matched from roster card Kyros",
     "universe": "One Piece"
   },
@@ -1058,7 +1034,7 @@
   "Marco": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Marco",
-    "variant": "Marineford",
+    "variant": "Pirate",
     "artist": "Ganbarion",
     "note": "Matched from roster card Marco",
     "universe": "One Piece"
@@ -1104,16 +1080,16 @@
   "Miss Valentine": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Mikita (Miss Valentine)",
-    "variant": "Little Garden",
+    "variant": "Whiskey Peak",
     "artist": "Hecbator",
     "note": "Matched from roster card Miss Valentine",
     "universe": "One Piece"
   },
   "Momo Hinamori": {
-    "source": "https://spritedatabase.net/file/12844",
-    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_MomoHinamori.png",
+    "source": "https://spritedatabase.net/file/10462",
+    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/B4_Momo.png",
     "character": "Momo Hinamori",
-    "game": 3,
+    "game": 1717,
     "note": "Matched from roster card Momo Hinamori. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },
@@ -1128,7 +1104,7 @@
   "Monkey D. Garp": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Monkey D. Garp",
-    "variant": "Hat",
+    "variant": "Vice Admiral",
     "artist": "Peke",
     "note": "Matched from roster card Monkey D. Garp",
     "universe": "One Piece"
@@ -1181,14 +1157,6 @@
     "note": "Matched from roster card Neji Hyuga. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
-  "Neliel Tu Odelschwanck": {
-    "source": "https://spritedatabase.net/file/10271",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Neliel.png",
-    "character": "Nelliel Tu Odelschwanck",
-    "game": 1717,
-    "note": "Matched from roster card Neliel Tu Odelschwanck. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
-  },
   "Nico Robin": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Nico Robin",
@@ -1219,14 +1187,6 @@
     "artist": "Bandai Namco (Wikimon-hosted game sprite, non-commercial)",
     "note": "Digivice sprite of Ordinemon, via Wikimon.",
     "universe": "Digimon"
-  },
-  "Orihime Inoue": {
-    "source": "https://spritedatabase.net/file/10333",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/OrihimeInoue.png",
-    "character": "Orihime Inoue",
-    "game": 1717,
-    "note": "Matched from roster card Orihime Inoue. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
   },
   "Orochimaru": {
     "source": "https://spritedatabase.net/file/4490",
@@ -1293,7 +1253,7 @@
   "Pell": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Pell",
-    "variant": "Arabasta",
+    "variant": "Zoan",
     "artist": "Ganbarion",
     "note": "Matched from roster card Pell",
     "universe": "One Piece"
@@ -1326,7 +1286,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Rebecca",
     "variant": "Colosseum",
-    "artist": "Degue-1297",
+    "artist": "retinascrew",
     "note": "Matched from roster card Rebecca",
     "universe": "One Piece"
   },
@@ -1339,17 +1299,17 @@
     "universe": "Bleach"
   },
   "Retsu Unohana": {
-    "source": "https://spritedatabase.net/file/13836",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/BDS4_RetsuUnohana.png",
+    "source": "https://spritedatabase.net/file/11850",
+    "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Unohana.PNG",
     "character": "Retsu Unohana",
-    "game": 1717,
+    "game": 1637,
     "note": "Matched from roster card Retsu Unohana. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },
   "Rob Lucci": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Rob Lucci",
-    "variant": "CP9",
+    "variant": "Hybrid",
     "artist": "Ganbarion",
     "note": "Matched from roster card Rob Lucci",
     "universe": "One Piece"
@@ -1539,10 +1499,10 @@
     "universe": "Bleach"
   },
   "Shino Aburame": {
-    "source": "https://spritedatabase.net/file/1440",
-    "sheet": "https://spritedatabase.net/files/ds/59/Sprite/Shino.png",
+    "source": "https://spritedatabase.net/file/1314",
+    "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Shino.png",
     "character": "Shino",
-    "game": 59,
+    "game": 55,
     "note": "Matched from roster card Shino Aburame. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
@@ -1565,8 +1525,8 @@
   "Silvers Rayleigh": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Silvers Rayleigh",
-    "variant": "Sabaody",
-    "artist": "Ganbarion",
+    "variant": "Levely",
+    "artist": "Hecbator",
     "note": "Matched from roster card Silvers Rayleigh",
     "universe": "One Piece"
   },
@@ -1684,7 +1644,7 @@
   "Tony Tony Chopper": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Tony Tony Chopper",
-    "variant": "Drum",
+    "variant": "Timeskip",
     "artist": "Ganbarion",
     "note": "Matched from roster card Tony Tony Chopper",
     "universe": "One Piece"
@@ -1719,14 +1679,6 @@
     "game": 59,
     "note": "Matched from roster card Tsunade. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
-  },
-  "Ulquiorra Cifer": {
-    "source": "https://spritedatabase.net/file/10339",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Bleach4_Ulqu.png",
-    "character": "Ulquiorra Schiffer",
-    "game": 1717,
-    "note": "Matched from roster card Ulquiorra Cifer. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
   },
   "Ulti": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -1763,8 +1715,8 @@
   "Usopp": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Usopp",
-    "variant": "Thriller Bark",
-    "artist": "Hecbator",
+    "variant": "Sogeking",
+    "artist": "Ganbarion",
     "note": "Matched from roster card Usopp",
     "universe": "One Piece"
   },
@@ -1787,8 +1739,8 @@
   "Vinsmoke Ichiji": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Ichiji",
-    "variant": "Germa 66",
-    "artist": "YoungItachi271",
+    "variant": "Kid",
+    "artist": "Hacker93",
     "note": "Matched from roster card Vinsmoke Ichiji",
     "universe": "One Piece"
   },
@@ -1796,7 +1748,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Judge",
     "variant": "Germa 66",
-    "artist": "kawaibear7",
+    "artist": "YoungItachi271",
     "note": "Matched from roster card Vinsmoke Judge",
     "universe": "One Piece"
   },
@@ -1812,15 +1764,15 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Reiju",
     "variant": "Germa 66",
-    "artist": "dimps0",
+    "artist": "YoungItachi271",
     "note": "Matched from roster card Vinsmoke Reiju",
     "universe": "One Piece"
   },
   "Vinsmoke Sanji": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Sanji",
-    "variant": "Mr Prince",
-    "artist": "Hecbator",
+    "variant": "Timeskip",
+    "artist": "Ganbarion",
     "note": "Matched from roster card Vinsmoke Sanji",
     "universe": "One Piece"
   },
@@ -1828,14 +1780,14 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Yonji",
     "variant": "Germa 66",
-    "artist": "Hacker93",
+    "artist": "YoungItachi271",
     "note": "Matched from roster card Vinsmoke Yonji",
     "universe": "One Piece"
   },
   "Wapol": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Wapol",
-    "variant": "Slim",
+    "variant": "Drum",
     "artist": "Ganbarion",
     "note": "Matched from roster card Wapol",
     "universe": "One Piece"
@@ -1902,14 +1854,6 @@
     "note": "Matched from roster card Yasopp",
     "universe": "One Piece"
   },
-  "Yasutora Sado": {
-    "source": "https://spritedatabase.net/file/617",
-    "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Chad.png",
-    "character": "Yasutora Sado",
-    "game": 3,
-    "note": "Matched from roster card Yasutora Sado. Sprite Database allows private or non-commercial use.",
-    "universe": "Bleach"
-  },
   "Yoruichi Shihoin": {
     "source": "https://spritedatabase.net/file/10323",
     "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/Bleach4_Yoruichi.PNG",
@@ -1919,10 +1863,10 @@
     "universe": "Bleach"
   },
   "Yumichika Ayasegawa": {
-    "source": "https://spritedatabase.net/file/10292",
-    "sheet": "https://spritedatabase.net/files/ds/1717/Sprite/B4_Yumichika.png",
+    "source": "https://spritedatabase.net/file/9077",
+    "sheet": "https://spritedatabase.net/files/gba/923/Sprite/Yumichika.PNG",
     "character": "Yumichika Ayasegawa",
-    "game": 1717,
+    "game": 923,
     "note": "Matched from roster card Yumichika Ayasegawa. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },

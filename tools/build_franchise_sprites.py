@@ -80,6 +80,9 @@ ALIASES = {
     'Starrk Coyote': 'Coyote Starrk', 'Ulquiorra Cifer': 'Ulquiorra',
     'Neliel Tu Odelschwanck': 'Nelliel', 'Soifon': 'Sui-Feng',
 }
+# Sprite Database files whose only extractable art is a title letter, an orb or a prop.
+# Checked by eye on the contact sheet; those cards keep class art unless another sheet matches.
+BLOCKED_FILES = {'10334', '10290', '12844', '10271', '10333', '1440', '10339', '10292', '612', '11018'}
 VARIANT_HINT = {
     'Gear 5 Luffy': 'awaken', 'Snakeman Luffy': 'wano', 'Bounceman Luffy': 'whole cake',
     'Tankman Luffy': 'whole cake',
@@ -415,8 +418,24 @@ def frame_readable(frame):
     count = int(opaque.sum())
     if count < 20:
         return False
-    quantized = (data[opaque][:, :3] // 24) * 24
-    return len({tuple(color) for color in quantized}) >= 5
+    height, width = opaque.shape
+    # Portraits and banners are filled rectangles; a fighter leaves transparent gaps.
+    if count / (height * width) > 0.8:
+        return False
+    pixels = data[opaque][:, :3].astype(int)
+    quantized = (pixels // 24) * 24
+    if len({tuple(color) for color in quantized}) < 5:
+        return False
+    # Title letters and orbs are one saturated hue; fighters mix skin, cloth and neutrals.
+    top, bottom = pixels.max(axis=1), pixels.min(axis=1)
+    saturated = (top - bottom) > 60
+    if saturated.sum() > 0.5 * count:
+        red, green, blue = pixels[saturated].T
+        hue = np.arctan2(1.7320508 * (green - blue), 2 * red - green - blue)
+        bins = np.floor((hue + np.pi) / (np.pi / 6)).astype(int)
+        if np.bincount(bins, minlength=13).max() > 0.7 * saturated.sum():
+            return False
+    return True
 
 
 def sheet_frames(image):
@@ -627,6 +646,8 @@ def candidates_for(card, pool):
     ranked = []
     alias = ALIASES.get(card['n'])
     for index, source in enumerate(pool):
+        if source.get('file') in BLOCKED_FILES:
+            continue
         value = score_name(card['n'], source['name'])
         if alias and (norm(source['name']) == norm(alias) or score_name(alias, source['name']) >= 860):
             value = max(value, 940)
@@ -640,6 +661,8 @@ def candidates_for(card, pool):
                 queries.append(query)
         for query in queries:
             for source in search_sprite_database(query, card['u']):
+                if source.get('file') in BLOCKED_FILES:
+                    continue
                 value = score_name(card['n'], source['name'])
                 if alias:
                     value = max(value, score_name(alias, source['name']))
