@@ -10,7 +10,7 @@ const path = require('node:path');
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => { if (response.status() >= 400 && /\/assets\/pfx\//.test(response.url())) errors.push(`${response.status()} ${response.url()}`); });
-    await page.route('**/js/game.js', async route => {
+    await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__attackFxTest = () => {
         const hero = E.makeUnit(E.createCharacter({ name: 'Shooter', cls: 'RANGER', element: 'GUN', isHero: true, universe: 'Naruto' }), 'party');
@@ -24,6 +24,12 @@ const path = require('node:path');
           scene.consume();
           return { effects: scene.fx.slice(before).filter(f => f.kind === 'sheet').map(f => ({ id: f.id, mode: f.mode, from: f.from, to: f.to, t0: f.t0, dur: f.dur, width: f.M.fw })), motion: scene.motion.get(hero.uid)?.kind };
         };
+        window.__fxEnh = (cls, enh) => {
+          const before = scene.fx.length, cls0 = hero.cls; hero.cls = cls;
+          battle.anims.push({ type: 'enhancer', actor: hero.uid, target: hero.uid, side: 'party', enh, name: enh });
+          scene.consume(); hero.cls = cls0;
+          return scene.fx.slice(before).filter(f => f.kind === 'sheet').map(f => f.id);
+        };
         window.__fxStatus = () => { foe.burn = 10; foe.poison = 10; foe.rot = 10; return { foe: foe.uid, scene }; };
       }; titleScreen();
     })();`;
@@ -33,6 +39,11 @@ const path = require('node:path');
     });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => window.__attackFxTest());
+    // A class's own enhancer look (FX.classEnhancers) replaces the shared one only for that class.
+    const rangerStam = await page.evaluate(() => window.__fxEnh('RANGER', 'STAM'));
+    const mageStam = await page.evaluate(() => window.__fxEnh('MAGE', 'STAM'));
+    if (!rangerStam.includes('pf/enh-stam')) throw Error(`Ranger STAM lost its shared effect: ${rangerStam}`);
+    if (!mageStam.includes('pf/mana-restore') || mageStam.includes('pf/enh-stam')) throw Error(`Mage Mana Surge did not play mana restore: ${mageStam}`);
     for (const element of ['GUN', 'ELECTRIC', 'WIND', 'POISON', 'PHYSICAL']) {
       const result = await page.evaluate(element => window.__fxCase(element), element);
       const cast = result.effects.find(f => f.mode === 'cast');

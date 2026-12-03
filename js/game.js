@@ -930,7 +930,7 @@
   }
 
   function previewEnhancer(scene, type, actor, target, now) {
-    const id = D.FX.enhancers[type];
+    const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
     scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
   }
@@ -1108,7 +1108,7 @@
       return hit;
     }
     function previewEnhancer(scene, type, actor, target, now) {
-      const id = D.FX.enhancers[type];
+      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
       if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
       scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }
