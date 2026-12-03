@@ -46,6 +46,30 @@
     "note": "Matched from roster card Anbu Kakashi Hatake. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Android 16": {
+    "source": "https://spritedatabase.net/file/17000",
+    "sheet": "https://spritedatabase.net/files/gba/978/Sprite/Android16.PNG",
+    "character": "Android 16",
+    "game": 978,
+    "note": "Matched from roster card Android 16. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Android 17": {
+    "source": "https://spritedatabase.net/file/2913",
+    "sheet": "https://spritedatabase.net/files/gba/978/Sprite/17.png",
+    "character": "Android 17",
+    "game": 978,
+    "note": "Matched from roster card Android 17. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Android 18": {
+    "source": "https://spritedatabase.net/file/7717",
+    "sheet": "https://spritedatabase.net/files/snes/385/Sprite/SB3_Android18.png",
+    "character": "Android 18",
+    "game": 385,
+    "note": "Matched from roster card Android 18. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Aokiji": {
     "source": "https://spritedatabase.net/file/12457",
     "sheet": "https://spritedatabase.net/files/ds/2000/Sprite/Aokiji.png",
@@ -61,6 +85,14 @@
     "note": "Matched from roster card Armageddemon",
     "universe": "Digimon"
   },
+  "Arthur Pendragon": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_arthur_1404001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_arthur_1404001.png",
+    "character": "arthur",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Arthur Pendragon. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Asuma Sarutobi": {
     "source": "https://spritedatabase.net/file/1310",
     "sheet": "https://spritedatabase.net/files/ds/55/Sprite/Asuma.png",
@@ -72,10 +104,26 @@
   "Axe Hand Morgan": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Morgan",
-    "variant": "Marine",
+    "variant": "Captain",
     "artist": "Hecbator",
     "note": "Matched from roster card Axe Hand Morgan",
     "universe": "One Piece"
+  },
+  "Ban": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_ban_1064001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_ban_1064001.png",
+    "character": "ban",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Ban. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Bardock": {
+    "source": "https://spritedatabase.net/file/21471",
+    "sheet": "https://spritedatabase.net/files/3ds/2820/Sprite/Bardock.png",
+    "character": "Bardock",
+    "game": 2820,
+    "note": "Matched from roster card Bardock. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Bartholomew Kuma": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -100,6 +148,14 @@
     "artist": "Ganbarion",
     "note": "Matched from roster card Basil Hawkins",
     "universe": "One Piece"
+  },
+  "Beerus": {
+    "source": "https://spritedatabase.net/file/21532",
+    "sheet": "https://spritedatabase.net/files/3ds/2820/Sprite/Beerus.png",
+    "character": "Beerus",
+    "game": 2820,
+    "note": "Matched from roster card Beerus. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Bellamy": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -140,6 +196,14 @@
     "note": "Matched from roster card Black Maria",
     "universe": "One Piece"
   },
+  "Bloody Elizabeth": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_elizabeth_1034001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_elizabeth_1034001.png",
+    "character": "elizabeth",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Bloody Elizabeth. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Blueno": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Blueno",
@@ -151,8 +215,8 @@
   "Boa Hancock": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Boa Hancock",
-    "variant": "Marineford",
-    "artist": "Hecbator",
+    "variant": "Impel Down",
+    "artist": "Ganbarion",
     "note": "Matched from roster card Boa Hancock",
     "universe": "One Piece"
   },
@@ -175,18 +239,26 @@
   "Bon Clay": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Bentham (Mr. 2 Bon Kure)",
-    "variant": "Impel Down",
-    "artist": "Ganbarion",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
     "note": "Matched from roster card Bon Clay",
     "universe": "One Piece"
   },
   "Bounceman Luffy": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Monkey D. Luffy",
-    "variant": "Whole Cake Post",
+    "variant": "Whole Cake",
     "artist": "muhammadkhaerul63",
     "note": "Matched from roster card Bounceman Luffy",
     "universe": "One Piece"
+  },
+  "Broly": {
+    "source": "https://spritedatabase.net/file/21531",
+    "sheet": "https://spritedatabase.net/files/3ds/2820/Sprite/Broly.png",
+    "character": "Broly",
+    "game": 2820,
+    "note": "Matched from roster card Broly. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Brook": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -212,6 +284,14 @@
     "note": "Matched from roster card Buggy",
     "universe": "One Piece"
   },
+  "Burter": {
+    "source": "https://spritedatabase.net/file/2896",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Burter.png",
+    "character": "Burter",
+    "game": 977,
+    "note": "Matched from roster card Burter. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Byakuya Kuchiki": {
     "source": "https://spritedatabase.net/file/608",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Byakuya.png",
@@ -236,6 +316,14 @@
     "note": "Matched from roster card Capone Bege",
     "universe": "One Piece"
   },
+  "Captain Ginyu": {
+    "source": "https://spritedatabase.net/file/2899",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Ginyu.png",
+    "character": "Captain Ginyu",
+    "game": 977,
+    "note": "Matched from roster card Captain Ginyu. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Captain Yamato": {
     "source": "https://spritedatabase.net/file/1401",
     "sheet": "https://spritedatabase.net/files/ds/63/Sprite/Yamato.png",
@@ -247,7 +335,7 @@
   "Carrot": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Carrot",
-    "variant": "Zou",
+    "variant": "Sulong",
     "artist": "dimps0",
     "note": "Matched from roster card Carrot",
     "universe": "One Piece"
@@ -256,14 +344,14 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Cavendish",
     "variant": "Dressrosa",
-    "artist": "nav566",
+    "artist": "dDeAdLy",
     "note": "Matched from roster card Cavendish",
     "universe": "One Piece"
   },
   "Chaka": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Chaka",
-    "variant": "Zoan",
+    "variant": "Arabasta",
     "artist": "Hecbator",
     "note": "Matched from roster card Chaka",
     "universe": "One Piece"
@@ -318,7 +406,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Donquixote Rosinante",
     "variant": "Spider",
-    "artist": "CBNaroath",
+    "artist": "Degue-1297",
     "note": "Matched from roster card Corazon",
     "universe": "One Piece"
   },
@@ -338,6 +426,14 @@
     "note": "Matched from roster card DMS Kakashi Hatake. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Dabura": {
+    "source": "https://spritedatabase.net/file/17854",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/Dabura.PNG",
+    "character": "Dabura",
+    "game": 282,
+    "note": "Matched from roster card Dabura. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Daifuku": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Charlotte Daifuku",
@@ -345,6 +441,14 @@
     "artist": "kawaibear7",
     "note": "Matched from roster card Daifuku",
     "universe": "One Piece"
+  },
+  "Dancing Diane": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_diane_1044001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_diane_1044001.png",
+    "character": "diane",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Dancing Diane. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Daz Bones": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -362,12 +466,60 @@
     "note": "Matched from roster card Deidera. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Demon God Meliodas": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_meliodas_demon_1015001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_meliodas_demon_1015001.png",
+    "character": "meliodas demon",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Demon God Meliodas. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Demon Gowther": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_gowther_1114001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_gowther_1114001.png",
+    "character": "gowther",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Demon Gowther. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Demon King Meliodas": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_meliodas_demon_1015001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_meliodas_demon_1015001.png",
+    "character": "meliodas demon",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Demon King Meliodas. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Demon King Zeldris": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_zeldris_1595001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_zeldris_1595001.png",
+    "character": "zeldris",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Demon King Zeldris. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Derieri": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_derieri_1575001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_derieri_1575001.png",
+    "character": "derieri",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Derieri. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Diaboromon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/diablomon",
     "character": "diablomon",
     "artist": "Bandai Namco (fan rip, non-commercial)",
     "note": "Matched from roster card Diaboromon",
     "universe": "Digimon"
+  },
+  "Diane": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_diane_1044001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_diane_1044001.png",
+    "character": "diane",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Diane. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Don Chinjao": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -393,6 +545,14 @@
     "note": "Matched from roster card Donquixote Doflamingo",
     "universe": "One Piece"
   },
+  "Dr. Gero": {
+    "source": "https://spritedatabase.net/file/30203",
+    "sheet": "https://spritedatabase.net/files/ps1/2576/Sprite/DBZL_Gero.png",
+    "character": "Dr. Gero",
+    "game": 2576,
+    "note": "Matched from roster card Dr. Gero. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Dracule Mihawk": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Dracule Mihawk",
@@ -400,6 +560,14 @@
     "artist": "Peke",
     "note": "Matched from roster card Dracule Mihawk",
     "universe": "One Piece"
+  },
+  "Drole": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_drole_1545001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_drole_1545001.png",
+    "character": "drole",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Drole. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "EMS Sasuke": {
     "source": "https://spritedatabase.net/file/2538",
@@ -417,10 +585,18 @@
     "note": "Matched from roster card Edward Newgate",
     "universe": "One Piece"
   },
+  "Elizabeth": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_elizabeth_1034001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_elizabeth_1034001.png",
+    "character": "elizabeth",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Elizabeth. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Emporio Ivankov": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Emporio Ivankov",
-    "variant": "Impel Down",
+    "variant": "Gender",
     "artist": "Ganbarion",
     "note": "Matched from roster card Emporio Ivankov",
     "universe": "One Piece"
@@ -428,10 +604,26 @@
   "Enel": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Enel",
-    "variant": "Skypiea",
+    "variant": "Amaru",
     "artist": "Ganbarion",
     "note": "Matched from roster card Enel",
     "universe": "One Piece"
+  },
+  "Escanor": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_escanor_1475001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_escanor_1475001.png",
+    "character": "escanor",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Escanor. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Estarossa": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_estarossa_1585001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_estarossa_1585001.png",
+    "character": "estarossa",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Estarossa. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Eustass Kid": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -457,6 +649,14 @@
     "note": "Matched from roster card Franky",
     "universe": "One Piece"
   },
+  "Frieza": {
+    "source": "https://spritedatabase.net/file/4436",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/FriezaSat.png",
+    "character": "Frieza",
+    "game": 282,
+    "note": "Matched from roster card Frieza. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Fullbringer Ichigo": {
     "source": "https://spritedatabase.net/file/604",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Ichigo-BleachDS2.png",
@@ -479,6 +679,14 @@
     "artist": "Bandai Namco (fan rip, non-commercial)",
     "note": "Matched from roster card Gabumon",
     "universe": "Digimon"
+  },
+  "Galand": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_galand_1505001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_galand_1505001.png",
+    "character": "galand",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Galand. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Gan Fall": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -534,6 +742,22 @@
     "note": "Matched from roster card Genma Shiranui. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Gerheade": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_gerheade_3000year_1825001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_gerheade_3000year_1825001.png",
+    "character": "gerheade 3000year",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Gerheade. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Gilthunder": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_gil_thunder_1144001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_gil_thunder_1144001.png",
+    "character": "gil thunder",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Gilthunder. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Gin Ichimaru": {
     "source": "https://spritedatabase.net/file/11825",
     "sheet": "https://spritedatabase.net/files/ds/1637/Sprite/B3_Gin.PNG",
@@ -541,6 +765,46 @@
     "game": 1637,
     "note": "Matched from roster card Gin Ichimaru. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
+  },
+  "Gloxinia": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_gloxinia_1535001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_gloxinia_1535001.png",
+    "character": "gloxinia",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Gloxinia. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Gogeta": {
+    "source": "https://spritedatabase.net/file/18014",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/Gogeta.PNG",
+    "character": "Gogeta",
+    "game": 282,
+    "note": "Matched from roster card Gogeta. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Gohan": {
+    "source": "https://spritedatabase.net/file/2894",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Gohan.gif",
+    "character": "Gohan",
+    "game": 977,
+    "note": "Matched from roster card Gohan. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Goku": {
+    "source": "https://spritedatabase.net/file/2893",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Goku.gif",
+    "character": "Goku",
+    "game": 977,
+    "note": "Matched from roster card Goku. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Goku Black": {
+    "source": "https://spritedatabase.net/file/2893",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Goku.gif",
+    "character": "Goku",
+    "game": 977,
+    "note": "Matched from roster card Goku Black. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Gol D. Roger": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -550,12 +814,44 @@
     "note": "Matched from roster card Gol D. Roger",
     "universe": "One Piece"
   },
+  "Golden Frieza": {
+    "source": "https://spritedatabase.net/file/4436",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/FriezaSat.png",
+    "character": "Frieza",
+    "game": 282,
+    "note": "Matched from roster card Golden Frieza. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Gomamon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/gomamon",
     "character": "gomamon",
     "artist": "Bandai Namco (fan rip, non-commercial)",
     "note": "Matched from roster card Gomamon",
     "universe": "Digimon"
+  },
+  "Goten": {
+    "source": "https://spritedatabase.net/file/18195",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/Goten.png",
+    "character": "Goten",
+    "game": 282,
+    "note": "Matched from roster card Goten. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Gotenks": {
+    "source": "https://spritedatabase.net/file/2872",
+    "sheet": "https://spritedatabase.net/files/gba/976/Sprite/Gotenks.gif",
+    "character": "Gotenks",
+    "game": 976,
+    "note": "Matched from roster card Gotenks. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Gowther": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_gowther_1114001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_gowther_1114001.png",
+    "character": "gowther",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Gowther. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Haku": {
     "source": "https://spritedatabase.net/file/12489",
@@ -580,6 +876,22 @@
     "artist": "Peke",
     "note": "Matched from roster card Helmeppo",
     "universe": "One Piece"
+  },
+  "Hendrickson": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_hendrickson_1354001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_hendrickson_1354001.png",
+    "character": "hendrickson",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Hendrickson. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Hercule": {
+    "source": "https://spritedatabase.net/file/2875",
+    "sheet": "https://spritedatabase.net/files/gba/976/Sprite/Hercule.gif",
+    "character": "Hercule",
+    "game": 976,
+    "note": "Matched from roster card Hercule. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Hinata Hyuga": {
     "source": "https://spritedatabase.net/file/4477",
@@ -621,6 +933,14 @@
     "note": "Matched from roster card Hollow Ichigo. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
   },
+  "Howzer": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_howzer_1164001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_howzer_1164001.png",
+    "character": "howzer",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Howzer. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Hybrid Sajin Komamura": {
     "source": "https://spritedatabase.net/file/14449",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Komamura.png",
@@ -652,6 +972,14 @@
     "game": 3,
     "note": "Matched from roster card Ikkaku Madarame. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
+  },
+  "Imperfect Cell": {
+    "source": "https://spritedatabase.net/file/22178",
+    "sheet": "https://spritedatabase.net/files/arcade/2641/Sprite/Cell.png",
+    "character": "Cell",
+    "game": 2641,
+    "note": "Matched from roster card Imperfect Cell. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Imprisioned Aizen": {
     "source": "https://spritedatabase.net/file/10267",
@@ -687,7 +1015,7 @@
   "Issho Fujitora": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Issho",
-    "variant": "Dressrosa",
+    "variant": "Admiral",
     "artist": "Hecbator",
     "note": "Matched from roster card Issho Fujitora",
     "universe": "One Piece"
@@ -711,8 +1039,8 @@
   "Jabra": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Jabra",
-    "variant": "CP9",
-    "artist": "hermoduro123",
+    "variant": "CP0",
+    "artist": "Pes77swfc",
     "note": "Matched from roster card Jabra",
     "universe": "One Piece"
   },
@@ -723,6 +1051,30 @@
     "artist": "Hecbator",
     "note": "Matched from roster card Jack",
     "universe": "One Piece"
+  },
+  "Janemba": {
+    "source": "https://spritedatabase.net/file/2886",
+    "sheet": "https://spritedatabase.net/files/gba/976/Sprite/Janemba2.png",
+    "character": "Janemba (second form)",
+    "game": 976,
+    "note": "Matched from roster card Janemba. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Jeice": {
+    "source": "https://spritedatabase.net/file/2897",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Jeice.png",
+    "character": "Jeice",
+    "game": 977,
+    "note": "Matched from roster card Jeice. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Jericho": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_jericho_1184001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_jericho_1184001.png",
+    "character": "jericho",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Jericho. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Jewelry Bonney": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -735,7 +1087,7 @@
   "Jinbe": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Jinbe",
-    "variant": "Marineford",
+    "variant": "Kid",
     "artist": "Ganbarion",
     "note": "Matched from roster card Jinbe",
     "universe": "One Piece"
@@ -807,7 +1159,7 @@
   "Kaku": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kaku",
-    "variant": "Zoan",
+    "variant": "CP9",
     "artist": "Ganbarion",
     "note": "Matched from roster card Kaku",
     "universe": "One Piece"
@@ -815,8 +1167,8 @@
   "Kalifa": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kalifa",
-    "variant": "CP9",
-    "artist": "MeckRand",
+    "variant": "Carnival",
+    "artist": "dimps0",
     "note": "Matched from roster card Kalifa",
     "universe": "One Piece"
   },
@@ -850,6 +1202,30 @@
     "game": 59,
     "note": "Matched from roster card Kiba Inuzuka. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
+  },
+  "Kid Buu": {
+    "source": "https://spritedatabase.net/file/21533",
+    "sheet": "https://spritedatabase.net/files/3ds/2820/Sprite/Kid_Buu.png",
+    "character": "Kid Buu",
+    "game": 2820,
+    "note": "Matched from roster card Kid Buu. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Kid Gohan": {
+    "source": "https://spritedatabase.net/file/2894",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Gohan.gif",
+    "character": "Gohan",
+    "game": 977,
+    "note": "Matched from roster card Kid Gohan. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Kid Trunks": {
+    "source": "https://spritedatabase.net/file/18334",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/KidTrunks.png",
+    "character": "Kid Trunks",
+    "game": 282,
+    "note": "Matched from roster card Kid Trunks. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Kidomaru": {
     "source": "https://spritedatabase.net/file/1317",
@@ -939,11 +1315,19 @@
     "note": "Matched from roster card Kozuki Oden",
     "universe": "One Piece"
   },
+  "Krillin": {
+    "source": "https://spritedatabase.net/file/12205",
+    "sheet": "https://spritedatabase.net/files/ds/1660/Sprite/Krillin.PNG",
+    "character": "Krillin",
+    "game": 1660,
+    "note": "Matched from roster card Krillin. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Kumadori": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kumadori",
     "variant": "CP9",
-    "artist": "Unknown",
+    "artist": "dDeAdLy",
     "note": "Matched from roster card Kumadori",
     "universe": "One Piece"
   },
@@ -981,10 +1365,18 @@
   "Kyros": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Kyros",
-    "variant": "Toy",
-    "artist": "retinascrew",
+    "variant": "Dressrosa",
+    "artist": "MrKuroRyo",
     "note": "Matched from roster card Kyros",
     "universe": "One Piece"
+  },
+  "Lady Merlin": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_merlin_1134001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_merlin_1134001.png",
+    "character": "merlin",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Lady Merlin. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Lillymon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/lillymon",
@@ -1000,6 +1392,14 @@
     "artist": "gianco996",
     "note": "Matched from roster card Little Oars Jr.",
     "universe": "One Piece"
+  },
+  "Ludociel": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_goddess_ludociel_1815001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_goddess_ludociel_1815001.png",
+    "character": "goddess ludociel",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Ludociel. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Luffy": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -1031,13 +1431,53 @@
     "note": "Matched from roster card Magnadramon",
     "universe": "Digimon"
   },
+  "Majin Buu": {
+    "source": "https://spritedatabase.net/file/17030",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/MajinBuu.PNG",
+    "character": "Majin Buu",
+    "game": 282,
+    "note": "Matched from roster card Majin Buu. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Majin Vegeta": {
+    "source": "https://spritedatabase.net/file/29824",
+    "sheet": "https://spritedatabase.net/files/ps1/2393/Sprite/UB22_MajinVegeta.png",
+    "character": "Vegeta (Majin)",
+    "game": 2393,
+    "note": "Matched from roster card Majin Vegeta. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Malascula": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_melascula_1515001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_melascula_1515001.png",
+    "character": "melascula",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Malascula. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
   "Marco": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Marco",
-    "variant": "Pirate",
+    "variant": "Marineford",
     "artist": "Ganbarion",
     "note": "Matched from roster card Marco",
     "universe": "One Piece"
+  },
+  "Master Roshi": {
+    "source": "https://spritedatabase.net/file/17782",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/Roshi.PNG",
+    "character": "Master Roshi",
+    "game": 282,
+    "note": "Matched from roster card Master Roshi. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Matrona": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_matrona_1415001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_matrona_1415001.png",
+    "character": "matrona",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Matrona. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Mayuri Kurotsuchi": {
     "source": "https://spritedatabase.net/file/12845",
@@ -1053,6 +1493,22 @@
     "artist": "Bandai Namco (fan rip, non-commercial)",
     "note": "Matched from roster card Megakabuterimon",
     "universe": "Digimon"
+  },
+  "Meliodas": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_meliodas_1004001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_meliodas_1004001.png",
+    "character": "meliodas",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Meliodas. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
+  },
+  "Merlin": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_merlin_1134001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_merlin_1134001.png",
+    "character": "merlin",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Merlin. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Metal Greymon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/metalgreymon",
@@ -1080,7 +1536,7 @@
   "Miss Valentine": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Mikita (Miss Valentine)",
-    "variant": "Whiskey Peak",
+    "variant": "Little Garden",
     "artist": "Hecbator",
     "note": "Matched from roster card Miss Valentine",
     "universe": "One Piece"
@@ -1104,7 +1560,7 @@
   "Monkey D. Garp": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Monkey D. Garp",
-    "variant": "Vice Admiral",
+    "variant": "Hat",
     "artist": "Peke",
     "note": "Matched from roster card Monkey D. Garp",
     "universe": "One Piece"
@@ -1116,6 +1572,14 @@
     "artist": "Peke",
     "note": "Matched from roster card Monkey D. Luffy",
     "universe": "One Piece"
+  },
+  "Monspeet": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_monspeet_1525001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_monspeet_1525001.png",
+    "character": "monspeet",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Monspeet. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Mr. 3": {
     "source": "https://spritedatabase.net/file/12103",
@@ -1140,6 +1604,14 @@
     "artist": "Peke",
     "note": "Matched from roster card Nami",
     "universe": "One Piece"
+  },
+  "Nappa": {
+    "source": "https://spritedatabase.net/file/14437",
+    "sheet": "https://spritedatabase.net/files/ds/1660/Sprite/Nappa.png",
+    "character": "Nappa",
+    "game": 1660,
+    "note": "Matched from roster card Nappa. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Naruto Uzumaki": {
     "source": "https://spritedatabase.net/file/2537",
@@ -1246,17 +1718,33 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Pauly",
     "variant": "Water 7",
-    "artist": "Gintonic.00",
+    "artist": "gianco996",
     "note": "Matched from roster card Paulie",
     "universe": "One Piece"
   },
   "Pell": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Pell",
-    "variant": "Zoan",
+    "variant": "Arabasta",
     "artist": "Ganbarion",
     "note": "Matched from roster card Pell",
     "universe": "One Piece"
+  },
+  "Perfect Cell": {
+    "source": "https://spritedatabase.net/file/21535",
+    "sheet": "https://spritedatabase.net/files/3ds/2820/Sprite/Cell.png",
+    "character": "Cell (Perfect)",
+    "game": 2820,
+    "note": "Matched from roster card Perfect Cell. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Piccolo": {
+    "source": "https://spritedatabase.net/file/2912",
+    "sheet": "https://spritedatabase.net/files/gba/978/Sprite/Piccolo.gif",
+    "character": "Piccolo",
+    "game": 978,
+    "note": "Matched from roster card Piccolo. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Portgas D. Ace": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -1274,6 +1762,14 @@
     "note": "Matched from roster card Queen",
     "universe": "One Piece"
   },
+  "Raditz": {
+    "source": "https://spritedatabase.net/file/14248",
+    "sheet": "https://spritedatabase.net/files/ds/1660/Sprite/Raditz.png",
+    "character": "Raditz",
+    "game": 1660,
+    "note": "Matched from roster card Raditz. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Rangiku Matsumoto": {
     "source": "https://spritedatabase.net/file/14451",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/BDS_Rangiku.png",
@@ -1286,9 +1782,17 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Rebecca",
     "variant": "Colosseum",
-    "artist": "retinascrew",
+    "artist": "Degue-1297",
     "note": "Matched from roster card Rebecca",
     "universe": "One Piece"
+  },
+  "Recoome": {
+    "source": "https://spritedatabase.net/file/2898",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Recoome.png",
+    "character": "Recoome",
+    "game": 977,
+    "note": "Matched from roster card Recoome. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Renji Abarai": {
     "source": "https://spritedatabase.net/file/14450",
@@ -1309,7 +1813,7 @@
   "Rob Lucci": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Rob Lucci",
-    "variant": "Hybrid",
+    "variant": "CP9",
     "artist": "Ganbarion",
     "note": "Matched from roster card Rob Lucci",
     "universe": "One Piece"
@@ -1377,6 +1881,46 @@
     "artist": "Hecbator",
     "note": "Matched from roster card Ryokugyu",
     "universe": "One Piece"
+  },
+  "SSG Goku": {
+    "source": "https://spritedatabase.net/file/2893",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Goku.gif",
+    "character": "Goku",
+    "game": 977,
+    "note": "Matched from roster card SSG Goku. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "SSG Vegeta": {
+    "source": "https://spritedatabase.net/file/19518",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/LoG_Vegeta.png",
+    "character": "Vegeta",
+    "game": 977,
+    "note": "Matched from roster card SSG Vegeta. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "SSJ2 Goku": {
+    "source": "https://spritedatabase.net/file/2893",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Goku.gif",
+    "character": "Goku",
+    "game": 977,
+    "note": "Matched from roster card SSJ2 Goku. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "SSJ4 Goku": {
+    "source": "https://spritedatabase.net/file/2893",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Goku.gif",
+    "character": "Goku",
+    "game": 977,
+    "note": "Matched from roster card SSJ4 Goku. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "SSJ4 Vegeta": {
+    "source": "https://spritedatabase.net/file/19518",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/LoG_Vegeta.png",
+    "character": "Vegeta",
+    "game": 977,
+    "note": "Matched from roster card SSJ4 Vegeta. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Sabo": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -1602,10 +2146,18 @@
     "note": "Matched from roster card Suigetsu Hozuki. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
   },
+  "Supreme Kai": {
+    "source": "https://spritedatabase.net/file/18015",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/SupremeKai.PNG",
+    "character": "Supreme Kai",
+    "game": 282,
+    "note": "Matched from roster card Supreme Kai. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Tankman Luffy": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Monkey D. Luffy",
-    "variant": "Whole Cake Post",
+    "variant": "Whole Cake",
     "artist": "muhammadkhaerul63",
     "note": "Matched from roster card Tankman Luffy",
     "universe": "One Piece"
@@ -1617,6 +2169,22 @@
     "game": 55,
     "note": "Matched from roster card Tayuya. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
+  },
+  "Teen Gohan": {
+    "source": "https://spritedatabase.net/file/17839",
+    "sheet": "https://spritedatabase.net/files/ds/20/Sprite/GohanT.png",
+    "character": "Gohan (teen)",
+    "game": 20,
+    "note": "Matched from roster card Teen Gohan. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Teen Trunks": {
+    "source": "https://spritedatabase.net/file/2882",
+    "sheet": "https://spritedatabase.net/files/gba/976/Sprite/Trunks.gif",
+    "character": "Trunks",
+    "game": 976,
+    "note": "Matched from roster card Teen Trunks. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Temari": {
     "source": "https://spritedatabase.net/file/4488",
@@ -1641,11 +2209,19 @@
     "note": "Matched from roster card Tentomon",
     "universe": "Digimon"
   },
+  "Tien": {
+    "source": "https://spritedatabase.net/file/14245",
+    "sheet": "https://spritedatabase.net/files/ds/1660/Sprite/Tien.png",
+    "character": "Tien",
+    "game": 1660,
+    "note": "Matched from roster card Tien. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Tony Tony Chopper": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Tony Tony Chopper",
-    "variant": "Timeskip",
-    "artist": "Ganbarion",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
     "note": "Matched from roster card Tony Tony Chopper",
     "universe": "One Piece"
   },
@@ -1688,6 +2264,22 @@
     "note": "Matched from roster card Ulti",
     "universe": "One Piece"
   },
+  "Ultra Ego Vegeta": {
+    "source": "https://spritedatabase.net/file/19518",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/LoG_Vegeta.png",
+    "character": "Vegeta",
+    "game": 977,
+    "note": "Matched from roster card Ultra Ego Vegeta. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Ultra Instinct Goku": {
+    "source": "https://spritedatabase.net/file/2893",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/Goku.gif",
+    "character": "Goku",
+    "game": 977,
+    "note": "Matched from roster card Ultra Instinct Goku. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Unleashed Kenpachi Zaraki": {
     "source": "https://spritedatabase.net/file/609",
     "sheet": "https://spritedatabase.net/files/ds/3/Sprite/Bleach2-Kenpachi.png",
@@ -1699,7 +2291,7 @@
   "Urouge": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Urouge",
-    "variant": "Sabaody",
+    "variant": "Muscle",
     "artist": "Ganbarion",
     "note": "Matched from roster card Urouge",
     "universe": "One Piece"
@@ -1715,8 +2307,8 @@
   "Usopp": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Usopp",
-    "variant": "Sogeking",
-    "artist": "Ganbarion",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
     "note": "Matched from roster card Usopp",
     "universe": "One Piece"
   },
@@ -1727,6 +2319,22 @@
     "game": 3,
     "note": "Matched from roster card Vasto Lordes Ichigo. Sprite Database allows private or non-commercial use.",
     "universe": "Bleach"
+  },
+  "Vegeta": {
+    "source": "https://spritedatabase.net/file/19518",
+    "sheet": "https://spritedatabase.net/files/gba/977/Sprite/LoG_Vegeta.png",
+    "character": "Vegeta",
+    "game": 977,
+    "note": "Matched from roster card Vegeta. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Vegito": {
+    "source": "https://spritedatabase.net/file/2871",
+    "sheet": "https://spritedatabase.net/files/gba/976/Sprite/Vegito.gif",
+    "character": "Vegito",
+    "game": 976,
+    "note": "Matched from roster card Vegito. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
   },
   "Vergo": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
@@ -1739,7 +2347,7 @@
   "Vinsmoke Ichiji": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Ichiji",
-    "variant": "Kid",
+    "variant": "Germa 66",
     "artist": "Hacker93",
     "note": "Matched from roster card Vinsmoke Ichiji",
     "universe": "One Piece"
@@ -1748,7 +2356,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Judge",
     "variant": "Germa 66",
-    "artist": "YoungItachi271",
+    "artist": "kawaibear7",
     "note": "Matched from roster card Vinsmoke Judge",
     "universe": "One Piece"
   },
@@ -1756,7 +2364,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Niji",
     "variant": "Germa 66",
-    "artist": "YoungItachi271",
+    "artist": "Hacker93",
     "note": "Matched from roster card Vinsmoke Niji",
     "universe": "One Piece"
   },
@@ -1764,15 +2372,15 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Reiju",
     "variant": "Germa 66",
-    "artist": "YoungItachi271",
+    "artist": "dimps0",
     "note": "Matched from roster card Vinsmoke Reiju",
     "universe": "One Piece"
   },
   "Vinsmoke Sanji": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Sanji",
-    "variant": "Timeskip",
-    "artist": "Ganbarion",
+    "variant": "Arabasta",
+    "artist": "Hecbator",
     "note": "Matched from roster card Vinsmoke Sanji",
     "universe": "One Piece"
   },
@@ -1780,7 +2388,7 @@
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Vinsmoke Yonji",
     "variant": "Germa 66",
-    "artist": "YoungItachi271",
+    "artist": "Hacker93",
     "note": "Matched from roster card Vinsmoke Yonji",
     "universe": "One Piece"
   },
@@ -1846,6 +2454,14 @@
     "note": "Matched from roster card Yamato",
     "universe": "One Piece"
   },
+  "Yamcha": {
+    "source": "https://spritedatabase.net/file/18256",
+    "sheet": "https://spritedatabase.net/files/snes/381/Sprite/Yamcha.png",
+    "character": "Yamcha",
+    "game": 381,
+    "note": "Matched from roster card Yamcha. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
   "Yasopp": {
     "source": "https://one-piece-sprites-data-base.onrender.com/",
     "character": "Yasopp",
@@ -1877,6 +2493,22 @@
     "game": 59,
     "note": "Matched from roster card Zabuza. Sprite Database allows private or non-commercial use.",
     "universe": "Naruto"
+  },
+  "Zarbon": {
+    "source": "https://spritedatabase.net/file/16981",
+    "sheet": "https://spritedatabase.net/files/saturn/282/Sprite/ZarbonspritesheetShinB-1.png",
+    "character": "Zarbon",
+    "game": 282,
+    "note": "Matched from roster card Zarbon. Sprite Database allows private or non-commercial use.",
+    "universe": "Dragon Ball Z"
+  },
+  "Zeldris": {
+    "source": "https://github.com/dokkanart/SDSGC/blob/master/Characters/hero_illust_zeldris_1595001.png",
+    "sheet": "https://raw.githubusercontent.com/dokkanart/SDSGC/master/Characters/hero_illust_zeldris_1595001.png",
+    "character": "zeldris",
+    "artist": "Netmarble (game art ripped in dokkanart/SDSGC)",
+    "note": "Matched from roster card Zeldris. Full illustration reduced to 16 px; credit the SDSGC repository if used.",
+    "universe": "7ds"
   },
   "Zudomon": {
     "source": "https://github.com/dannyphang/digimon-up-sprites/tree/main/baked/zudomon",

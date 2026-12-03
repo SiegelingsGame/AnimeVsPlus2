@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path('/tmp/franchise_sprite_cache')
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; AnimeVsSpriteBuilder/1.0)',
       'Accept': 'text/html,image/png,image/*;q=0.8,*/*;q=0.5'}
-UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon')
+UNIVERSES = ('Naruto', 'Bleach', 'One Piece', 'Digimon', 'Dragon Ball Z', '7ds')
 # Earlier games win ties: chibi RPG sheets before huge fighting-game sheets.
 GAMES = {
     'Naruto': [59, 1085, 58, 55, 62, 56, 1889, 1083, 1084, 57, 64, 63, 61,
@@ -44,6 +44,11 @@ GAMES = {
     'Bleach': [3, 1717, 1637, 893, 892, 4, 2690, 2700, 923, 2678],
     'One Piece': [2000, 2232, 66, 905, 317, 3563],
     'Digimon': [957, 958, 1854, 1800, 873, 2085],
+    # Super Butouden and the GBA/DS chibi games first; full-size Budokai sheets last.
+    'Dragon Ball Z': [383, 384, 385, 979, 2731, 977, 978, 976, 1660, 2408, 2641, 282,
+                      2820, 2742, 2793, 3023, 2393, 20, 116, 19, 382, 381, 386, 387, 2576,
+                      2418, 2493, 896, 2545, 2629, 203, 3510],
+    '7ds': [],
 }
 SKIP_NAME = re.compile(
     r'\b(?:intro|soundtrack|backgrounds?|mugshots?|portraits?|effects?|items?|'
@@ -82,7 +87,10 @@ ALIASES = {
 }
 # Sprite Database files whose only extractable art is a title letter, an orb or a prop.
 # Checked by eye on the contact sheet; those cards keep class art unless another sheet matches.
-BLOCKED_FILES = {'10334', '10290', '12844', '10271', '10333', '1440', '10339', '10292', '612', '11018'}
+BLOCKED_FILES = {'10334', '10290', '12844', '10271', '10333', '1440', '10339', '10292', '612', '11018',
+                 '17511', '2885', '17863'}
+# Game Boy Legendary Super Warriors frames are rings and auras, not fighters; Cooler and Janemba in other games are effects.
+BLOCKED_GAMES = {666}
 VARIANT_HINT = {
     'Gear 5 Luffy': 'awaken', 'Snakeman Luffy': 'wano', 'Bounceman Luffy': 'whole cake',
     'Tankman Luffy': 'whole cake',
@@ -170,6 +178,10 @@ def score_name(card, source):
                 return 860 + 8 * len(shared) - abs(len(source_norm) - len(card_norm))
     given = significant(card)
     source_sig = set(significant(source))
+    # "Android 13" must not take the "Android 17" sprite: a number on the card has to appear in the source.
+    numbers = {tok for tok in token_list(card) if tok.isdigit()}
+    if numbers and not numbers <= set(token_list(source)):
+        return 0
     if given and given[0] in source_sig and len(given[0]) >= 4:
         if len(given) >= 2 and len(source_sig) >= 2 and len(set(given) & source_sig) < 2:
             pass
@@ -221,7 +233,7 @@ def get_bytes(url, timeout=40):
 
 def roster():
     raw = subprocess.check_output(
-        ['node', '-e', "require('./js/vs_data.js');console.log(JSON.stringify(globalThis.AVVS.cards.filter(c=>['Naruto','Bleach','One Piece','Digimon'].includes(c.u)).map(c=>({n:c.n,u:c.u}))))"],
+        ['node', '-e', "require('./js/vs_data.js');console.log(JSON.stringify(globalThis.AVVS.cards.filter(c=>JSON.parse(process.argv[1]).includes(c.u)).map(c=>({n:c.n,u:c.u}))))", json.dumps(list(UNIVERSES))],
         cwd=ROOT, text=True)
     return json.loads(raw)
 
@@ -281,7 +293,7 @@ def one_piece_catalog():
         r'https://res\.cloudinary\.com/mqfnrwba/image/upload/(?:v\d+/)?'
         r'(?:Home/)?[Cc]haracters/([^/]+)/([^/]+)/([^/]+)/([A-Za-z]+)_([A-Z])_img_(\d+)\.png')
     groups = defaultdict(lambda: defaultdict(dict))
-    for url in set(re.findall(r'https://res\.cloudinary\.com/mqfnrwba/image/upload/[^"\']+', page)):
+    for url in sorted(set(re.findall(r'https://res\.cloudinary\.com/mqfnrwba/image/upload/[^"\']+', page))):
         match = pattern.search(url)
         if not match:
             continue
@@ -604,6 +616,38 @@ def frames_from_url(url):
     return frames
 
 
+def illust_catalog():
+    """Full-body illustrations from the SDSGC asset directory, keyed by character name."""
+    listing = json.loads(get_text('https://api.github.com/repos/dokkanart/SDSGC/contents/Characters'))
+    catalog = []
+    for item in listing:
+        match = re.match(r'hero_illust_(.+)_\d{6,}\.png$', item['name'])
+        if not match:
+            continue
+        catalog.append({'kind': 'illust', 'name': match.group(1).replace('_', ' '),
+                        'url': item['download_url'], 'file': item['name']})
+    return catalog
+
+
+def load_illust(source, card):
+    """One pose per character. Scaled to 16 px with a box filter and a hard alpha cut, so edges stay crisp."""
+    image = open_image(source['url'])
+    box = image.getbbox()
+    if not box:
+        raise RuntimeError(f'empty illustration {source["file"]}')
+    image = image.crop(box)
+    scale = 16 / image.height
+    small = image.resize((max(1, round(image.width * scale)), 16), Image.Resampling.BOX)
+    pixels = np.array(small)
+    pixels[:, :, 3] = np.where(pixels[:, :, 3] >= 128, 255, 0)
+    actions = actions_from_frames([Image.fromarray(pixels)], mirrored=True)
+    credit = {'source': f'https://github.com/dokkanart/SDSGC/blob/master/Characters/{source["file"]}',
+              'sheet': source['url'], 'character': source['name'],
+              'artist': 'Netmarble (game art ripped in dokkanart/SDSGC)',
+              'note': f'Matched from roster card {card}. Full illustration reduced to 16 px; credit the SDSGC repository if used.'}
+    return actions, credit
+
+
 def load_wiki(spec, card):
     if spec.get('states'):
         by_state = {}
@@ -646,14 +690,17 @@ def candidates_for(card, pool):
     ranked = []
     alias = ALIASES.get(card['n'])
     for index, source in enumerate(pool):
-        if source.get('file') in BLOCKED_FILES:
+        if source.get('file') in BLOCKED_FILES or source.get('game') in BLOCKED_GAMES:
+            continue
+        # 'King' the illustration is not Demon King, Fairy King Harlequin or King of Chaos.
+        if source['kind'] == 'illust' and norm(source['name']) == 'king' and norm(card['n']) != 'king':
             continue
         value = score_name(card['n'], source['name'])
         if alias and (norm(source['name']) == norm(alias) or score_name(alias, source['name']) >= 860):
             value = max(value, 940)
         if value >= 740:
             ranked.append((value, -index, source))
-    if not ranked and card['u'] in ('Naruto', 'Bleach', 'Digimon', 'One Piece'):
+    if not ranked and card['u'] in UNIVERSES:
         queries = []
         for query in (card['n'], alias or '', significant(card['n'])[-1] if significant(card['n']) else ''):
             query = (query or '').strip()
@@ -661,7 +708,7 @@ def candidates_for(card, pool):
                 queries.append(query)
         for query in queries:
             for source in search_sprite_database(query, card['u']):
-                if source.get('file') in BLOCKED_FILES:
+                if source.get('file') in BLOCKED_FILES or source.get('game') in BLOCKED_GAMES:
                     continue
                 value = score_name(card['n'], source['name'])
                 if alias:
@@ -752,6 +799,7 @@ def main():
         pools['One Piece'].insert(0, {'kind': 'op', 'name': name})
     for name, folder in digimon.items():
         pools['Digimon'].insert(0, {'kind': 'digimon', 'name': name, 'folder': folder})
+    pools['7ds'] = illust_catalog()
     for name, spec in WIKI_SPRITES.items():
         pools['Digimon'].insert(0, {'kind': 'wiki', 'name': name, 'spec': spec})
     # Omnimon is on Sprite Database under that English name; the repo calls the line Omegamon and omits it.
@@ -786,6 +834,8 @@ def main():
             raise RuntimeError(last)
         if source['kind'] == 'digimon':
             return load_digimon(source['folder'], card_name)
+        if source['kind'] == 'illust':
+            return load_illust(source, card_name)
         if source['kind'] == 'wiki':
             return load_wiki(source['spec'], card_name)
         return load_sheet(source, card_name)
