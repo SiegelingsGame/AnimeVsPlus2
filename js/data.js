@@ -11,6 +11,8 @@
   const FOCUS_THRESHOLD = 10;   // focus when stamina drops below this
   const FOCUS_RECOVERY = 90;    // stamina after focusing
   const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
+  // Siegelings universe trait (js/traits.js): Notch Link counts living allies, Reactions reward switching elements.
+  const SIEGELING = { maxLinks: 3, linkDmg: 0.08, linkGuard: 0.05, reaction: 0.25, shieldEvery: 3, shieldPct: 0.04, resolveAp: 10 };
   const BLITZ_MAX = 50;         // can only blitz at or below this stamina
   const RESOLVE_STAMINA = 60;
   const RESOLVE_UNLOCK = 4;     // Resolve and Blitz both unlock at this level (and only after a Focus in battle)
@@ -864,7 +866,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    MUSIC, GRAPHICS, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,

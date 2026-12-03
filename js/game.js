@@ -139,6 +139,7 @@
   // Card art takes precedence over generic class and enemy art when available.
   function pokemonSprite(c) {
     const key = 'pk_' + (c.card || c.name);
+    if (c.universe === 'Siegelings' && window.AVSiegelings) { const sg = window.AVSiegelings.spriteId(c.card || c.name); return sg && R.has('sg_' + sg) ? 'sg_' + sg : null; }
     return c.universe === 'Pokemon' && R.has(key) ? key : null;
   }
   // A Lv 5 specialty recolors the subclass look when its LPC set exists.

@@ -11,6 +11,7 @@
   'use strict';
   const lvlScale = u => 1 + u.level / 12; // keeps flat numbers meaningful as fighters level up
 
+  const last = (B, u) => (B.chain && B.chain[u.side]) || null;
   const TRAITS = {
     'Unbound': {
       name: 'Unbound',
@@ -37,6 +38,26 @@
         if (B.round > 8 && !u.tr.mega) { u.tr.mega = 1; const g = 100 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🧬 ${u.name} Mega Evolves! +${g} HP`, 'resolve'); }
         if (B.round > 15 && !u.tr.giga) { u.tr.giga = 1; const g = 200 * u.tier; u.maxHp += g; H.heal(B, u, g); H.log(B, `🌋 ${u.name} Gigantamaxes! +${g} HP`, 'resolve'); }
       },
+    },
+    'Siegelings': {
+      name: 'Notch Link · Reaction Chain',
+      desc: `Each living ally is a Link (up to ${root.AVData.SIEGELING.maxLinks}): +${Math.round(root.AVData.SIEGELING.linkDmg * 100)}% damage dealt and -${Math.round(root.AVData.SIEGELING.linkGuard * 100)}% damage taken per Link. Hitting with a different element than your side's last Siegeling hit is a Reaction (mix elements across the party): +${Math.round(root.AVData.SIEGELING.reaction * 100)}% damage, and every ${root.AVData.SIEGELING.shieldEvery}rd Reaction grants a Shield. Resolve turns your Links into AP.`,
+      turnStart(B, u, H) { u.tr.links = Math.min(root.AVData.SIEGELING.maxLinks, H.alliesOf(B, u).filter(a => a !== u).length); },
+      dmgOut(B, u, H, x) {
+        const K = root.AVData.SIEGELING;
+        return x.dmg * (1 + (u.tr.links || 0) * K.linkDmg) * (last(B, u) && last(B, u) !== x.el ? 1 + K.reaction : 1);
+      },
+      dmgIn(B, u, H, x) { return x.dmg * (1 - (u.tr.links || 0) * root.AVData.SIEGELING.linkGuard); },
+      afterHit(B, u, H, x) {
+        const K = root.AVData.SIEGELING;
+        if (x.dealt > 0 && last(B, u) && last(B, u) !== x.el) {
+          u.tr.reactions = (u.tr.reactions || 0) + 1;
+          H.log(B, `🔗 Reaction! ${last(B, u)} → ${x.el} chains for +${Math.round(K.reaction * 100)}%.`, 'eff');
+          if (u.tr.reactions % K.shieldEvery === 0) { const g = Math.round(u.maxHp * K.shieldPct); u.shield += g; H.log(B, `🛡️ The chain forms a ${H.fmt(g)} Shield.`, 'prot'); }
+        }
+        (B.chain = B.chain || {})[u.side] = x.el; // plain battle state: the last element a Siegeling hit with, per side
+      },
+      resolve(B, u, H) { const g = Math.round((u.tr.links || 0) * root.AVData.SIEGELING.resolveAp * u.tier * lvlScale(u)); u.apBuff += g; H.log(B, `🔗 Notch Surge! ${u.name} converts ${u.tr.links || 0} Links into +${g} AP.`, 'resolve'); },
     },
     'Digimon': {
       name: 'Digivolve · Mega Digivolution',
