@@ -17,7 +17,10 @@
   verdantTiles.src = 'assets/verdant-tilemap.png';
   const crystalfrontTiles = new Image();
   crystalfrontTiles.src = 'assets/crystalfront-dungeon.png';
-  const groundArtSheet = set => set === 'crystalfront' ? crystalfrontTiles : verdantTiles;
+  const shinobiTiles = new Image();
+  shinobiTiles.src = 'assets/shinobi-tiles.png';
+  const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles };
+  const groundArtSheet = set => groundArtSets[set] || verdantTiles;
   function drawGroundArt(g, tile, x, y, w, h, set) {
     const sheet = groundArtSheet(set);
     if (!tile || !sheet.naturalWidth) return false;

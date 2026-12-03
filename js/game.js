@@ -7,6 +7,7 @@
   const WD = window.AVWorld;
   const PK = window.AVPokemonRegion;
   const CF = window.AVCrystalfront;
+  const SH = window.AVShinobi;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -2550,10 +2551,11 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'shinobi_meal':
       case 'rift_rest':
         partyChars().forEach(c => { c.hp = null; });
         save(); exp.updateHud(); AU.sfx('item');
-        return exp.say(o.name, ['Your party is fully rested.']);
+        return exp.say(o.name, [o.act === 'shinobi_meal' ? 'A hot bowl for everyone. Your party is fully rested.' : 'Your party is fully rested.']);
       case 'rift_challenge': {
         const siege = o.challenge === 'enemy';
         const camp = CF.camps.find(c => c.id === o.challenge);
@@ -2758,14 +2760,15 @@
     }
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon').sort((a, b) => a.localeCompare(b));
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon' && n !== 'Naruto').sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    const returning = exp.map.id === PK.id || exp.map.id === CF.id;
+    const returning = [PK.id, CF.id, SH.id].includes(exp.map.id);
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
       { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Forest routes, caves and the Copperleaf Gym', warp: PK.arrival },
       { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
+      { name: SH.name, icon: 'lm_castle', detail: 'Naruto · Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival },
     ];
     modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
@@ -4569,6 +4572,8 @@
       nearby: VIEW.npcs.filter(n => n.encounter && Math.hypot(n.x - VIEW.p.x, n.y - VIEW.p.y) <= 7)
         .map(n => ({ name: n.name, x: n.x, y: n.y, level: n.encounter.level, caught: isCaught(n.name) })),
     } : null,
+    shinobiArea: VIEW instanceof window.AVExplore.Explorer &&
+      (VIEW.map.id === SH.id || VIEW.map.id.startsWith(SH.id + ':')) ? VIEW.areaName || VIEW.map.name : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
     tutorial: document.querySelector('.xtutorial')?.textContent || null,

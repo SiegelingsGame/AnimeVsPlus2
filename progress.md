@@ -499,3 +499,13 @@ Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a 
   - Gold Record now needs 10 other boombox skins and Diamond needs every other skin (`find: 'skins'`); Bronze and Silver still come from songs. Awards are re-checked whenever a skin is granted.
   - Verified in headless Chromium, with no page errors, alongside the scratch and Stop checks: load → same song with a pulsing Play; Play → new song ON AIR; with 10 skins, Gold is granted on load; the Diamond hint shows 11/17.
 
+
+### Shinobi Lands
+
+Original prompt: Use the linked Konoha village background to design a Naruto map with Konoha and neighboring Rain and Sand villages.
+
+- Added a 65 × 51 region available from Willowmere's Universe Portal. Canal Road and Cedar Ridge link Konoha to Amegakure, and Windcut Pass leads to Sunagakure.
+- Created a terrain sheet, gate and pipe sprites, plus four enterable sites. Ichiraku Ramen restores the party, and the portal by the Leaf Gate returns to Willowmere.
+- Save V14 already records the map ID and tile position. The new area uses the existing exploration and dialogue systems.
+- The 2D browser route check covered portal travel, all three villages, Cedar Ridge, the four interiors, healing, save reload and the return to Willowmere. The paper-arcade UI check passed.
+- Repeated the route in the centered 3D view and inspected village and sluice captures. The higher centered camera cleared the gate on arrival.

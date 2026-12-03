@@ -611,6 +611,7 @@
       const areaName = this.areaName || '';
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
       this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
+      if (m.kind === 'journey') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name}</span>`;
       if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
       if (m.kind === 'sanctuary' && this.o.pokemonBadge?.()) this.$('.xloc span').append(` · ${this.o.pokemonBadge()}`);
       this.$('.xmap-key').hidden = !this.mapExpanded;
@@ -694,8 +695,9 @@
         const tile = W.get(m, x, y), px = x * scale, py = y * scale, variant = (x * 7 + y * 11) % 17;
         g.fillStyle = colors[tile] || '#16233a';
         g.fillRect(px, py, scale, scale);
-        if (tile === K.ROAD || tile === K.GROUND) {
-          root.AVRender.drawGroundArt(g, m.groundArt[W.idx(m, x, y)], px, py, scale, scale);
+        if ((m.groundArtSet || tile === K.ROAD || tile === K.GROUND) &&
+            root.AVRender.drawGroundArt(g, m.groundArt?.[W.idx(m, x, y)], px, py, scale, scale, m.groundArtSet)) {
+          continue;
         } else if (tile === K.WATER) {
           g.fillStyle = '#47bfd0';
           if (variant < 4) g.fillRect(px + 1, py + 3, 3, 1);
@@ -720,10 +722,10 @@
       for (const b of m.buildings) {
         const { x, y } = b, w = b.w * scale, h = b.d * scale;
         g.fillStyle = '#263847'; g.fillRect(x * scale - 1, y * scale, w + 2, h + 2);
-        g.fillStyle = b.theme === 'marble' ? '#597cbd' : '#9f6657'; g.fillRect(x * scale, y * scale + 1, w, h - 1);
+        g.fillStyle = m.kind === 'journey' ? W.THEMES[b.theme].roof[0] : b.theme === 'marble' ? '#597cbd' : '#9f6657'; g.fillRect(x * scale, y * scale + 1, w, h - 1);
         g.fillStyle = '#ffffff45'; g.fillRect(x * scale, y * scale + 2, w, 2);
       }
-      if (root.AVRender.groundArtSheet().complete) this.mapBases.set(m.id, c);
+      if (root.AVRender.groundArtSheet(m.groundArtSet).complete) this.mapBases.set(m.id, c);
       return c;
     }
     worldMapPosition() {
@@ -890,10 +892,14 @@
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
-        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : `${m.name} · ${this.o.expeditionStatus()}` : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
+        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
         const legend = `${m.kind}:${mode}`;
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
+          if (m.kind === 'journey') {
+            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span>♜ Village hall</span><span>✦ Sluice</span><span>◉ Portal</span>';
+            return;
+          }
           if (m.kind === 'expedition') {
             this.$('.xmap-key').innerHTML = '<span>👑 You</span><span>♜ Nexus</span><span>✦ Camp caves</span><span>◆ Siege target</span>';
             return;
@@ -1566,7 +1572,7 @@
       const m = this.map; const t = this.tile(x, y);
       const sx = this.sx(x), sy = this.sy(y);
       if (t === K.VOID) { g.fillStyle = '#101525'; g.fillRect(sx, sy, T, DP); return; }
-      if (m.kind === 'interior') {
+      if (m.kind === 'interior' && t !== K.WATER) {
         if (t === K.FLOOR) g.drawImage(floorTex(m.floorStyle, m.variant[W.idx(m, x, y)]), sx, sy);
         else this.drawInteriorWall(g, x, y, sx, sy);
         const floor = m.club?.floor;
