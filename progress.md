@@ -1,3 +1,28 @@
+Latest request (2026-12-03): Give the battle screen the same intentional, game-like layout as the Siegelings TCG battle table and hub FAB dock, in the colourful paper-arcade style of the title and help pages, and make it hold up as the party grows past 3.
+Implementation:
+- New `css/battle-hud.css`, scoped to `.battle.full.ahud` so the older battle rules in `style.css` no longer apply to the new HUD:
+  - top: title and round chips, an "Up next" speed-order strip from `B.queue`, and foe plates
+  - bottom: a log ticker, the party rail, and a pink stage holding the move deck and the dock
+- Fighter plates (`unitHtml`):
+  - paper cards with an element stripe, class badge, level, element, HP/ST bars and status icons (the shared `AVStatus.list` plus Sneak and damage-check counters)
+  - 4–6 fighters a side become stacked tokens on one row on phones, so a bigger party never wraps or crushes; desktop keeps full plates
+- Move deck (`actionsHtml`): four slot cards with the cost on the label row, AP plus matchup chips on the bottom row, and Blitz/Resolve/Summon pills. Targeting turns the deck header into "Tap a glowing foe · Cancel". Off-turn, the deck keeps its height and shows who is acting, so the camera does not jump.
+- Dock (`dockHtml`), modelled on the Siegelings shield FAB:
+  - left flank: fighter class, subclass and trait; tapping it scans them
+  - centre button: whoever is acting, ringed by their stamina; opens the battle menu (Auto, Speed, Sound, Guide, full log)
+  - right flank: Block plus "Next: X"
+  - while the menu is open the flanks swap to Flee/Retreat and Close, as on the Battle Table
+- `battleInsets` now measures `.ah-top` / `.ah-bottom`. Landscape phones get a right-hand HUD column; desktop centres the console.
+- No engine changes.
+Verification:
+- `node --check js/game.js` passes. `node tools/simulate.js 1 20` runs. `tools/test_arcade_style_browser.cjs` passes.
+- A Playwright playthrough at 390x844 checks, all with no page errors:
+  - FAB menu open/close, flank swap, speed cycling and the chip, log, Escape, the ticker opening the log
+  - scan flank, target and Cancel, Auto chip on/off, Flee
+  - a 9-turn battle won by tapping cards and glowing foes, through to the results modal
+- Screenshots at 390x844 (1v1, 3v3, 5v3), 375x667 (3v3, 6v6), 844x390 landscape and 1920x1080 (4v4, 6v5).
+- `test_lpc_browser.cjs` (times out) and `test_attack_fx_browser.cjs` (`__attackFxTest` missing) fail the same way on the unchanged code, so they are pre-existing.
+
 Latest request (2026-11-29): Be intentional with colour choice, weapon choice and movement variation for the specialities, and the same for the subclasses.
 Implementation:
 - New `tools/lpc_designs.js` hand-authors every subclass (30) and speciality (90) design. Each one has:
