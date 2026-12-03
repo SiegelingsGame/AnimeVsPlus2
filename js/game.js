@@ -7,6 +7,8 @@
   const WD = window.AVWorld;
   const PK = window.AVPokemonRegion;
   const CF = window.AVCrystalfront;
+  const SH = window.AVShinobi;
+  const WM = window.AVWallMaria;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -269,10 +271,17 @@
   const ownsSong = file => PROFILE.boombox.songs.includes(file);
   const songsOwned = () => D.MUSIC.songs.filter(x => ownsSong(x.file)).length;
   const songsNeeded = k => Math.ceil(k.collect * D.MUSIC.songs.length);
+  // Gold and Diamond Records are earned by owning other skins (find: 'skins', own = how many; 'all' = every other skin).
+  const otherSkinsOwned = k => PROFILE.boombox.skins.filter(id => id !== k.id && SKINS.some(x => x.id === id)).length;
+  const skinsNeeded = k => k.own === 'all' ? SKINS.length - 1 : k.own;
   function checkSongSkins(quiet) {
-    for (const k of SKINS.filter(x => x.find === 'songs' && !ownsSkin(x.id) && songsOwned() >= songsNeeded(x))) {
-      grantSkin(k.id);
-      if (!quiet) { AU.sfx('levelup'); toast(`🏆 <b>${esc(k.name)}</b> boombox skin unlocked! Pick it with 🎨.`); }
+    let again = true;
+    while (again) {
+      again = false;
+      for (const k of SKINS.filter(x => !ownsSkin(x.id) && ((x.find === 'songs' && songsOwned() >= songsNeeded(x)) || (x.find === 'skins' && otherSkinsOwned(x) >= skinsNeeded(x))))) {
+        PROFILE.boombox.skins.push(k.id); saveProfile(); again = true;  // a new skin can complete the next award
+        if (!quiet) { AU.sfx('levelup'); toast(`🏆 <b>${esc(k.name)}</b> boombox skin unlocked! Pick it with 🎨.`); }
+      }
     }
   }
   function collectSong(file) {
@@ -287,6 +296,7 @@
   function grantSkin(id) {
     if (ownsSkin(id)) return null;
     PROFILE.boombox.skins.push(id); saveProfile();
+    setTimeout(() => checkSongSkins(false), 1200);  // owning more skins can earn the Gold / Diamond Record
     return `🎨 a <b>${esc(skinOf(id).name)}</b> boombox skin`;
   }
   /** Roll for the next unowned skin found from `source` ('chest' | 'fish' | 'crystal' | 'brick' | 'rift'). */
@@ -555,7 +565,8 @@
   function playingDeck() {
     const f = AU.jukeboxSong && AU.jukeboxSong();
     if (!f) return null;
-    if (DECKS[liveDeck] === f) return liveDeck;
+    // the deck that was started stays on air even after a new disc is loaded into it (Play switches songs)
+    if (liveDeck) return liveDeck;
     return DECKS.A === f ? 'A' : DECKS.B === f ? 'B' : null;
   }
   function playDeck(d) { liveDeck = d; AU.jukebox(DECKS[d], [DECKS[d], DECKS[otherDeck(d)]]); }
@@ -570,7 +581,7 @@
   /** Build the boombox inside `host`. With opts.onClose it gets a Close button (pop-up use). */
   function mountBoombox(host, opts = {}) {
     const songs = D.MUSIC.songs;
-    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false;
+    let timer = null, busy = false, picking = null, lcdFile = null, lcdPlaying = false, shown = null;
     const spk = side => `<div class="bb-spk bb-spk-${side}" aria-hidden="true"><i class="bb-cone"></i><i class="bb-cone bb-cone-sm"></i></div>`;
     const deck = d => `<div class="bb-deck-wrap" data-deck-wrap="${d}">
         <button class="bb-deck" data-deck="${d}" type="button" aria-label="Deck ${d}: change song"><span class="bb-deck-tag">${d}</span>${discHtml(d)}</button>
@@ -587,7 +598,7 @@
               <div class="bb-keys"><button class="jb-key bb-stop" id="jb-stop" type="button" aria-label="Stop">■</button><button class="jb-key bb-skin-key" id="jb-skin" type="button" aria-label="Boombox skins">🎨</button></div></div>
             <div class="bb-face">${spk('l')}${deck('A')}${deck('B')}${spk('r')}</div>
           </div>
-          <p class="jb-note">Tap a disc to load a different song.</p>
+          <p class="jb-note">Tap a disc to load a song, then ▶ Play · drag a disc to scratch.</p>
         </section>
         <section class="bb-view bb-pick" aria-label="Choose a song">
           <div class="bb-pick-head"><button class="jb-key bb-back" id="jb-back" data-back type="button" aria-label="Back to the boombox">‹</button><span class="bb-pick-disc"></span><div><small>LOAD DISC · <span class="bb-song-count"></span></small><b class="bb-pick-title"></b></div></div>
@@ -611,7 +622,8 @@
         box.querySelector('.bb-skin-count').textContent = `${SKINS.filter(k => ownsSkin(k.id)).length} / ${SKINS.length} OWNED`;
         box.querySelector('.bb-skin-list').innerHTML = SKINS.map(k => {
           const own = ownsSkin(k.id), src = k.shop ? (k.shop.gold ? `${k.shop.gold}g · ` : `💎${k.shop.gems} · `) + D.MUSIC.skinSources[k.shop.at]
-            : k.find === 'songs' ? `${D.MUSIC.skinSources.songs.replace('{n}', songsNeeded(k))} · ${songsOwned()}/${songsNeeded(k)}` : D.MUSIC.skinSources[k.find] || '';
+            : k.find === 'songs' ? `${D.MUSIC.skinSources.songs.replace('{n}', songsNeeded(k))} · ${songsOwned()}/${songsNeeded(k)}`
+            : k.find === 'skins' ? `${k.own === 'all' ? 'Own every other skin' : D.MUSIC.skinSources.skins.replace('{n}', skinsNeeded(k))} · ${otherSkinsOwned(k)}/${skinsNeeded(k)}` : D.MUSIC.skinSources[k.find] || '';
           return `<button class="bb-skin${own ? '' : ' locked'}${k.id === cur ? ' on' : ''}" data-skin="${k.id}" type="button" ${own ? '' : 'aria-disabled="true"'} title="${esc(k.desc)}">${skinSwatch(k, 34)}
             <span class="bb-skin-txt"><b>${own ? '' : '🔒 '}${esc(k.name)}</b><small>${k.id === cur ? '✓ Equipped' : own ? 'Tap to use' : esc(src)}</small></span></button>`;
         }).join('');
@@ -627,7 +639,7 @@
       applySkin();
       // Update the boombox in place (never rebuilt, so the spinning discs and view transitions run smoothly).
       const refresh = () => {
-        const live = playingDeck(), cur = live && songOf(DECKS[live]);
+        const live = playingDeck(), cur = live && songOf(AU.jukeboxSong());
         const np = AU.nowPlaying && AU.nowPlaying();
         // the boombox plays whatever you hear: the live deck spins, or for area music the deck loaded with that
         // song (deck A when neither holds it), at 33⅓ rpm
@@ -640,7 +652,10 @@
           w.querySelector('.bb-disc span').textContent = x ? x.code : d;
           w.querySelector('.bb-deck-info b').textContent = x ? x.title : 'Empty';
           w.querySelector('.bb-deck-info small').textContent = x ? x.where : '';
-          const p = w.querySelector('[data-play]'); p.textContent = live === d ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
+          // ON AIR only while this deck's own disc is what you hear; a freshly loaded disc waits for Play
+          const onAir = live === d && DECKS[d] === AU.jukeboxSong();
+          w.classList.toggle('queued', live === d && !onAir);
+          const p = w.querySelector('[data-play]'); p.textContent = onAir ? 'ON AIR' : `▶ PLAY`; p.setAttribute('aria-label', `Play deck ${d}`);
         }
         // the LCD names whatever song is really playing: a deck, or the area's own music
         const area = !live && np && songOf(np.file), song = cur || area;
@@ -649,7 +664,7 @@
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
         lcdFile = np && np.file; lcdPlaying = !!(np && np.playing);
-        box.querySelector('#jb-stop').disabled = !live;
+        box.querySelector('#jb-stop').disabled = !(live || (np && np.playing));
       };
       const openPick = async d => {
         if (busy) return; busy = true; picking = d;
@@ -670,16 +685,61 @@
       const backToBox = async load => {
         if (busy) return; busy = true;
         const d = picking; picking = null;
-        if (load) { DECKS[d] = load; saveDecks(); playDeck(d); }
+        // loading a disc never interrupts the music: press that deck's Play to hear it
+        if (load) { DECKS[d] = load; saveDecks(); }
         refresh();
         box.dataset.view = 'box';
         const w = box.querySelector(`[data-deck-wrap="${d}"]`);
         if (w && load) { w.classList.add('loading'); AU.sfx('item'); }
         await wait(560); if (w) w.classList.remove('loading'); busy = false;
       };
-      on('[data-deck]', 'click', b => openPick(b.dataset.deck), m);
-      on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); refresh(); }, m);
-      on('#jb-stop', 'click', () => { AU.sfx('click'); AU.jukebox(null); refresh(); }, m);
+      // DJ scratch: drag a disc round to scratch whatever is playing (clockwise = fast-forward, anticlockwise =
+      // rewind, hold still = stop the record). A plain tap still opens the song list.
+      // Godot: a TextureRect with _gui_input driving AudioStreamPlayer.pitch_scale / seek().
+      const SPIN = 2 * Math.PI / 1.8;  // rad/s of the CSS spin (one turn per 1.8 s) = normal play speed
+      let scr = null, suppressClick = false;
+      box.querySelectorAll('.bb-deck').forEach(btn => {
+        const disc = btn.querySelector('.bb-disc'), wrap = btn.closest('.bb-deck-wrap');
+        btn.addEventListener('pointerdown', e => {
+          if (busy || box.dataset.view !== 'box') return;
+          const r = disc.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const tf = getComputedStyle(disc).transform, mtx = tf && tf !== 'none' ? new DOMMatrix(tf) : null;
+          scr = { btn, cx, cy, a: Math.atan2(e.clientY - cy, e.clientX - cx), rot: mtx ? Math.atan2(mtx.b, mtx.a) : 0, x0: e.clientX, y0: e.clientY, t: performance.now(), vel: SPIN, id: e.pointerId, started: false, still: null };
+        });
+        btn.addEventListener('pointermove', e => {
+          if (!scr || scr.btn !== btn || e.pointerId !== scr.id) return;
+          if (!scr.started) {
+            if (Math.hypot(e.clientX - scr.x0, e.clientY - scr.y0) < 6) return;
+            scr.started = true; try { btn.setPointerCapture(e.pointerId); } catch (err) { /* capture is best-effort */ }
+            wrap.classList.add('scratching'); AU.scratch.begin();
+            // a finger held still stops the record
+            scr.still = setInterval(() => { if (scr && performance.now() - scr.t > 90) { scr.vel = 0; AU.scratch.move(0); } }, 60);
+          }
+          e.preventDefault();
+          const a = Math.atan2(e.clientY - scr.cy, e.clientX - scr.cx);
+          let d = a - scr.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+          const t = performance.now(), dt = Math.max(8, t - scr.t) / 1000;
+          scr.a = a; scr.rot += d; scr.t = t; scr.vel = scr.vel * 0.45 + (d / dt) * 0.55;
+          disc.style.transform = `rotate(${scr.rot}rad)`;
+          AU.scratch.move(scr.vel / SPIN);
+        });
+        const end = e => {
+          if (!scr || scr.btn !== btn || (e.pointerId != null && e.pointerId !== scr.id)) return;
+          if (scr.started) {
+            suppressClick = true; clearInterval(scr.still); AU.scratch.end();
+            // carry on spinning from where the hand left the disc
+            const turn = ((scr.rot % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            disc.style.animationDelay = `${-(turn / (2 * Math.PI)) * 1.8}s`; disc.style.transform = '';
+            wrap.classList.remove('scratching');
+          }
+          scr = null;
+        };
+        btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('lostpointercapture', end);
+      });
+      on('[data-deck]', 'click', b => { if (suppressClick) { suppressClick = false; return; } openPick(b.dataset.deck); }, m);
+      on('[data-play]', 'click', b => { AU.sfx('click'); playDeck(b.dataset.play); shown = AU.jukeboxSong(); refresh(); }, m);
+      // Stop silences whatever plays (a deck or the area's song) until Play or the next area
+      on('#jb-stop', 'click', () => { AU.sfx('click'); liveDeck = null; AU.stopAll(); setTimeout(refresh, 650); refresh(); }, m);
       on('#jb-back', 'click', () => { AU.sfx('blip'); backToBox(null); }, m);
       on('#jb-skin', 'click', () => { AU.sfx('click'); openSkins(); }, m);
       on('.bb-skins [data-back]', 'click', () => { AU.sfx('blip'); box.dataset.view = 'box'; }, m);
@@ -692,7 +752,7 @@
       on('#jb-close', 'click', () => { clearInterval(timer); opts.onClose(); }, m);
       refresh();
       // follow the decks when a song ends and the other one takes over; stop once the modal is gone
-      let shown = AU.jukeboxSong();
+      shown = AU.jukeboxSong();
       timer = setInterval(() => {
         if (!box.isConnected) { clearInterval(timer); return; }
         const f = AU.jukeboxSong(); if (f !== shown) { shown = f; if (f) liveDeck = DECKS[otherDeck(liveDeck)] === f ? otherDeck(liveDeck) : liveDeck; refresh(); }
@@ -758,7 +818,7 @@
   function settingsScreen(back = fighterStartScreen) {
     muteChip(true);
     setView(null);
-    const prefs = defaultSettings();
+    const prefs = defaultSettings(), IG = window.AVInstallGuide;
     const choices = (field, options, value) => options.map(([v, label]) => `<button class="btn ${value === v ? 'sel' : ''}" data-setting="${field}" data-value="${v}">${label}</button>`).join('');
     function render() {
       $app.innerHTML = `<div class="setup-shell settings-shell">
@@ -772,9 +832,11 @@
           <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
           <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
+          ${IG ? `<section class="panel setting-card install-setting"><h2>Play as an app</h2><p>${IG.isStandalone() ? 'You are playing from your Home Screen: full screen, no browser bars.' : 'Add the game to your Home Screen to play full screen, without the address bar covering the controls.'}</p><div class="seg"><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.canInstall() ? 'Install app' : 'Show install steps'}</button></div></section>` : ''}
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
+      on('#install-guide', 'click', () => IG.open());
       on('[data-setting]', 'click', b => {
         const field = b.dataset.setting;
         const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;
@@ -957,7 +1019,7 @@
   }
 
   function previewEnhancer(scene, type, actor, target, now) {
-    const id = D.FX.enhancers[type];
+    const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
     scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
   }
@@ -1135,7 +1197,7 @@
       return hit;
     }
     function previewEnhancer(scene, type, actor, target, now) {
-      const id = D.FX.enhancers[type];
+      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
       if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
       scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }
@@ -2094,6 +2156,8 @@
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
   function questMarkers(map) {
+    if (map.id === WM.id) return WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)])
+      .map(({ x, y, name }) => ({ x, y, kind: 'boss', label: name, mapSize: 1.15 }));
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     const local = willowmereMarkers(map);
     if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
@@ -2508,10 +2572,17 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'maria_ferry': return exp.warpTo(o.destination);
+      case 'maria_titan': {
+        const entry = WM.titans.find(titan => titan.id === o.titan);
+        return preBattle({ type: 'wallMariaTitan', titan: entry.id, ri: 0, biome: entry.biome });
+      }
+      case 'field_rest':
+      case 'shinobi_meal':
       case 'rift_rest':
         partyChars().forEach(c => { c.hp = null; });
         save(); exp.updateHud(); AU.sfx('item');
-        return exp.say(o.name, ['Your party is fully rested.']);
+        return exp.say(o.name, [o.act === 'shinobi_meal' ? 'A hot bowl for everyone. Your party is fully rested.' : 'Your party is fully rested.']);
       case 'rift_challenge': {
         const siege = o.challenge === 'enemy';
         const camp = CF.camps.find(c => c.id === o.challenge);
@@ -2716,14 +2787,16 @@
     }
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => n !== 'Pokemon').sort((a, b) => a.localeCompare(b));
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => !['Pokemon', 'Naruto', 'Attack On Titan'].includes(n)).sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    const returning = exp.map.id === PK.id || exp.map.id === CF.id;
+    const returning = [PK.id, CF.id, SH.id, WM.id].includes(exp.map.id);
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
       { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Forest routes, caves and the Copperleaf Gym', warp: PK.arrival },
       { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
+      { name: SH.name, icon: 'lm_castle', detail: 'Naruto · Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival },
+      { name: WM.name, icon: 'lm_keep', detail: 'Attack on Titan · Wall breach, Titan territory and Marley', warp: { to: WM.id, ...WM.home } },
     ];
     modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
@@ -3277,6 +3350,11 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'wallMariaTitan') {
+      const entry = WM.titans.find(titan => titan.id === spec.titan);
+      const enemy = E.makeEnemy(entry, entry.level);
+      return { title: entry.name, enemies: [enemy], level: entry.level, flee: true };
+    }
     if (spec.type === 'crystalfront') {
       const camp = CF.camps.find(c => c.id === spec.camp);
       const { name, level, cls, element, hpMult } = camp ? { ...camp, name: camp.foe } : CF.boss;
@@ -4136,13 +4214,18 @@
         S.world = { map: PK.id, x: pokemonClinic.x, y: pokemonClinic.y + 1, dir: 'up' };
       } else if (spec.type === 'crystalfront') {
         S.world = { map: CF.id, ...CF.home };
+      } else if (spec.type === 'wallMariaTitan') {
+        S.world = { map: WM.id, x: WM.infirmary.x, y: WM.infirmary.y, dir: WM.infirmary.dir };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
         S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
       }
       BT.lostGold = lost;
     }
-    if (win) S.shopSeed++;
+    if (win) {
+      S.shopSeed++;
+      if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
+    }
     let rivalScroll = null;
     if (win && spec.type === 'rival') {
       S.ws.gone[spec.uid] = true;
@@ -4264,7 +4347,11 @@
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
     const notes = [];
-    if (!win) notes.push(`You wake up at the ${esc(spec.type === 'crystalfront' ? 'Azure Nexus' : spec.type === 'pokemon' || spec.type === 'pokemonTrainer' ? pokemonClinic.name : WD.TOWNS[S.lastInn].name + ' Inn')}.`);
+    const defeatSite = {
+      crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
+      wallMariaTitan: WM.infirmary.name,
+    }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
+    if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
     if (earnedGymBadge) notes.push(`You earned the ${PK.gym.badge}.`);
     if (win && spec.type === 'crystalfront') notes.push(spec.camp
       ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
@@ -4519,6 +4606,11 @@
       area: VIEW.areaName,
       nearby: VIEW.npcs.filter(n => n.encounter && Math.hypot(n.x - VIEW.p.x, n.y - VIEW.p.y) <= 7)
         .map(n => ({ name: n.name, x: n.x, y: n.y, level: n.encounter.level, caught: isCaught(n.name) })),
+    } : null,
+    shinobiArea: VIEW instanceof window.AVExplore.Explorer &&
+      (VIEW.map.id === SH.id || VIEW.map.id.startsWith(SH.id + ':')) ? VIEW.areaName || VIEW.map.name : null,
+    wallMaria: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === WM.id ? {
+      area: VIEW.areaName, titansRemaining: WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)]).map(entry => entry.name),
     } : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,

@@ -699,7 +699,7 @@
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
-          const enhId = FXT() && FXT().enhancers && FXT().enhancers[a.enh];
+          const enhId = this.enhFx(a.enh, this.units.get(a.actor) && this.units.get(a.actor).u.cls);
           const enhAt = a.target || a.actor, statusLike = enhId && enhId.startsWith('status/');
           if (!(enhId && this.fxSheet(enhId, statusLike ? { mode: 'status', at: enhAt, t0: now + 160, y: 0.75, size: 1.2 } : { at: enhAt, from: a.actor, t0: now + 160 }))
             && !this.fxSheet(this.evFx(self ? 'buff' : 'debuff'), { at: enhAt, t0: now + 160 })) this.addFx({ kind: 'rise', key: self ? 'fx_buff' : 'fx_dizzy', at: a.target || a.actor, t0: now + 220, dur: 800, size: 1 });
@@ -780,11 +780,13 @@
       const ids = new Set([...Object.values(T.events), ...Object.values(T.status)]);
       for (const x of this.units.values()) for (const m of Object.values(x.u.moves || {})) {
         const e = T.elements[m.element]; if (e) for (const k of ['hit', 'special', 'ult', 'proj', 'cast', 'castUlt', 'after']) if (e[k]) ids.add(e[k]);
-        if (m.type && T.enhancers && T.enhancers[m.type]) ids.add(T.enhancers[m.type]);
+        if (m.type) { const id = this.enhFx(m.type, x.u.cls); if (id) ids.add(id); }
       }
       for (const x of this.units.values()) { const t = this.traitFx(x.u), sg = this.subFx(x.u); if (t) ids.add(t); if (sg) ids.add(sg); }
       for (const id of ids) if (D[id]) fxImage(id);
     }
+    /** The effect for an enhancer: the class's own look (FX.classEnhancers) if it has one, else the shared one. */
+    enhFx(type, cls) { const T = FXT(); if (!T) return null; const c = T.classEnhancers && cls && T.classEnhancers[cls]; return (c && c[type]) || (T.enhancers && T.enhancers[type]) || null; }
     elFx(el) { const T = FXT(); return T && FXD() ? T.elements[el] || null : null; }
     subFx(u) { const T = FXT(), D = FXD(), id = T && D && T.subclasses && u && u.subclass && T.subclasses[u.subclass]; return id && D[id] ? id : null; }
     traitFx(u) { const T = FXT(), D = FXD(), id = T && D && T.traits && u && T.traits[u.universe]; return id && D[id] ? id : null; }

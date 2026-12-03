@@ -489,3 +489,32 @@ Follow-up. Moved the Azure Nexus to the southwest and reshaped the river into a 
 - Kept twelve wild species and the victory catch flow. Added two route trainers, two field clinics and Gym Leader Sable, who awards the Brassleaf Badge on the first win.
 - V14 moves saves from the previous Verdant Reach layout to Alderport and preserves all caught Pokémon. Trainer victories are serializable by trainer ID.
 - Verified reachability for each encounter, cave and gym door. Checked battle, catching, badge persistence, and the 2D and 3D gym renderers.
+- Boombox DJ scratch and a working Stop:
+  - Drag a disc round to scratch the playing song: clockwise fast-forwards with pitch, anticlockwise rewinds, holding stops the record, and release spins back up. A synthesized swoosh follows the hand, with a zip on each direction change. A tap still opens the song list.
+  - ■ Stop now silences area music as well as decks, until Play or a new area.
+  - Verified in headless Chromium: rewind 1.9 s → 0 s; fast-forward about 3 s in 0.75 s; a drag doesn't open the picker, a tap does; Stop with area music or a deck → STOPPED; Play B resumes. No page errors.
+- Boombox decks and record awards:
+  - Picking a song only loads the disc, and the music keeps playing; the deck's ▶ Play (pulsing while a new disc waits) switches to it.
+  - Fixed: pressing Play no longer lets the auto-advance tracker swap "on air" to the other deck when both hold the same song.
+  - Gold Record now needs 10 other boombox skins and Diamond needs every other skin (`find: 'skins'`); Bronze and Silver still come from songs. Awards are re-checked whenever a skin is granted.
+  - Verified in headless Chromium, with no page errors, alongside the scratch and Stop checks: load → same song with a pulsing Play; Play → new song ON AIR; with 10 skins, Gold is granted on load; the Diamond hint shows 11/17.
+
+
+### Shinobi Lands
+
+Original prompt: Use the linked Konoha village background to design a Naruto map with Konoha and neighboring Rain and Sand villages.
+
+- Added a 65 × 51 region available from Willowmere's Universe Portal. Canal Road and Cedar Ridge link Konoha to Amegakure, and Windcut Pass leads to Sunagakure.
+- Created a terrain sheet, gate and pipe sprites, plus four enterable sites. Ichiraku Ramen restores the party, and the portal by the Leaf Gate returns to Willowmere.
+- Save V14 already records the map ID and tile position. The new area uses the existing exploration and dialogue systems.
+- The 2D browser route check covered portal travel, all three villages, Cedar Ridge, the four interiors, healing, save reload and the return to Willowmere. The paper-arcade UI check passed.
+- Repeated the route in the centered 3D view and inspected village and sluice captures. The higher centered camera cleared the gate on arrival.
+
+### Wall Maria & Marley
+
+Original prompt: Build an Attack on Titan map with a breach through Wall Maria, Titans outside, and a distant city called Marley.
+
+- Added an 88 × 49 portal region with Garrison Square, a passable rubble breach, Titan territory, Paradis Landing, a ferry crossing, and Marley’s harbor and rail depot.
+- Created original terrain, masonry, Titan and ferry art using the supplied references for the wall and roof palette. The Titans use existing combat and defeated-object save state. Two medics restore the party, and Titan defeats send the party to the Garrison Infirmary.
+- The 2D browser test confirmed the breach is the only route on foot, the strait needs a ferry, Titan victory persists across reload, both ferries work, and the Marley portal returns to Willowmere. The paper-arcade UI check passed.
+- The centered 3D browser run completed the route and verified both ferry directions. The defeat test verified recovery at the Garrison Infirmary and that the Titan remains available.

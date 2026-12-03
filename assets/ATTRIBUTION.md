@@ -78,3 +78,10 @@ The crowns and tiaras are drawn by the build script itself, because the LPC ones
 Animals and monsters without an LPC body (town animals, wildlife, slimes, golems, wraiths, the dragons) are drawn in code
 (`js/creatures_hd.js`) and are original to this project.
 
+## Shinobi Lands
+
+The terrain sheet, gate, pipes, village plans and interiors are original to this project. The [Konoha Village background archived by The Spriters Resource](https://www.spriters-resource.com/game_boy_advance/narutorpg/asset/14388/) served as a visual reference for Konoha's palette and streetscape.
+
+## Wall Maria & Marley
+
+The terrain sheet, Titan and ferry sprites, wall plan and city layout are original to this project. The supplied Attack on Titan references informed the stone wall, rubble breach, and roof colors.

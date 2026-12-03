@@ -286,7 +286,7 @@
   function stopTrack() { A.token = (A.token || 0) + 1; fadeCurrent(() => {}); }
   /** Play the slot's song, or its synth track when the slot has no files. Always fades out first. */
   function startTrack(id) {
-    if (!musicOn()) return;
+    if (!musicOn() || A.held) return;  // the boombox's Stop holds the silence until Play
     if (A.pick) return startPick();
     const slot = slotOf(id), files = slot && slot.files && slot.files.length ? slot.files : null;
     const synthId = (slot && slot.synth) || id;
@@ -313,6 +313,7 @@
   }
   /** Play a song file (then the rest of `list`); null hands music back to the area/screen track. */
   function jukebox(file, list) {
+    if (file) A.held = false;
     A.pick = file || null; A.pickList = file && list ? list.slice() : null;
     if (A.pick && !musicOn()) { A.prefs.mode = 'all'; savePrefs(); }
     unlock(); applyPrefs();
@@ -332,13 +333,74 @@
   function jukeboxSong() { return A.pick ? (A.file && A.file.id === PICK ? A.file.files[A.file.i] : A.pick) : null; }
 
   /** Request a music track ('town', 'field', 'cave', 'battle', 'boss', …). Plays once audio is unlocked. */
-  function music(id) { A.resume = null; A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
+  function music(id) { if (id !== A.want) A.held = false; A.resume = null; A.want = id; if (A.ctx) { unlock(); startTrack(id); } }
   /** Pause-menu music: on switches to the 'pause' slot, off returns to the track that was playing. */
   function menuMusic(on) {
     if (on) { if (A.resume || A.want === 'pause') return; const back = A.want; music('pause'); A.resume = back; }
     else if (A.resume) { const back = A.resume; music(back); }
   }
   function stopMusic() { A.want = null; stopTrack(); }
+  /** The boombox's Stop: silence everything (deck or area song) until play() or a deck starts again. */
+  function stopAll() { A.held = true; A.pick = null; A.pickList = null; stopTrack(); }
+  /** Release a stop: the area/screen track comes back. */
+  function play() { A.held = false; if (A.want) startTrack(A.want); }
+
+  // ------------------------------------------------------------------ DJ scratch (boombox discs)
+  // rate = how fast the record turns relative to normal (1 = play, 0 = held still, < 0 = backwards).
+  // Forward speeds the song up with vinyl pitch (preservesPitch off); backwards seeks the song back as the hand
+  // pulls. A noise "swoosh" voice follows the hand speed and direction so it rasps rwvvvw, plus a zip on each
+  // direction change. Godot: AudioStreamPlayer.pitch_scale + seek() and a filtered-noise AudioStreamGenerator.
+  const S = { on: false, rate: 1, last: 0, dir: 1, voice: null, el: null, wasPaused: false };
+  function scratchVoice() {
+    const ctx = A.ctx; if (!ctx || A.prefs.mode === 'off') return null;
+    const src = ctx.createBufferSource(); src.buffer = A.noise; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.value = 900;
+    const g = ctx.createGain(); g.gain.value = 0.0001;
+    src.connect(f); f.connect(g); g.connect(A.sfxBus); src.start();
+    return { src, f, g };
+  }
+  function scratchBegin() {
+    unlock();
+    const f = A.file;
+    S.on = true; S.rate = 1; S.dir = 1; S.last = performance.now();
+    S.el = f && f.el ? f.el : null;
+    if (S.el) { S.wasPaused = S.el.paused; try { S.el.preservesPitch = false; S.el.mozPreservesPitch = false; S.el.webkitPreservesPitch = false; } catch (e) { /* older browsers */ } }
+    S.voice = scratchVoice();
+  }
+  function scratchMove(rate) {
+    if (!S.on) return;
+    const t = performance.now(), dt = Math.min(0.1, (t - S.last) / 1000); S.last = t;
+    const el = S.el, ctx = A.ctx;
+    rate = Math.max(-6, Math.min(6, rate));
+    const dir = rate < -0.05 ? -1 : rate > 0.05 ? 1 : 0;
+    if (dir && dir !== S.dir) { if (A.ctx && A.prefs.mode !== 'off') SFX[dir < 0 ? 'scratchBack' : 'scratchFwd'](now() + 0.002); S.dir = dir; }
+    if (el) {
+      if (dir > 0) { el.playbackRate = Math.max(0.3, Math.min(4, rate)); if (el.paused) el.play().catch(() => {}); }
+      else { if (!el.paused) el.pause(); if (dir < 0 && isFinite(el.currentTime)) el.currentTime = Math.max(0, el.currentTime + rate * dt); }
+    }
+    if (S.voice && ctx) {
+      // the swoosh is loudest when the hand moves fast or against the music, and its pitch follows the speed
+      const k = Math.min(1, Math.abs(rate - 1) / 3 + (dir < 0 ? 0.35 : 0)), tt = ctx.currentTime;
+      S.voice.g.gain.setTargetAtTime(dir ? 0.02 + 0.3 * k : 0.0001, tt, 0.02);
+      S.voice.f.frequency.setTargetAtTime(dir < 0 ? 520 + Math.abs(rate) * 700 : 700 + Math.abs(rate) * 1100, tt, 0.03);
+    }
+    S.rate = rate;
+  }
+  function scratchEnd() {
+    if (!S.on) return;
+    S.on = false;
+    const el = S.el, v = S.voice, ctx = A.ctx;
+    if (v && ctx) { v.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); setTimeout(() => { try { v.src.stop(); v.src.disconnect(); } catch (e) { /* already stopped */ } }, 300); }
+    S.voice = null;
+    if (el) {
+      // the record spins back up to speed instead of snapping
+      if (!S.wasPaused && musicOn()) el.play().catch(() => {});
+      const from = Math.max(0.3, Math.min(4, S.rate > 0 ? S.rate : 0.4)), t0 = performance.now();
+      el.playbackRate = from;
+      const tm = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 280); el.playbackRate = from + (1 - from) * k; if (k >= 1) { clearInterval(tm); try { el.preservesPitch = true; } catch (e) { /* ignore */ } } }, 30);
+    }
+    S.el = null;
+  }
 
   // ------------------------------------------------------------------ sound effects
   const now = () => A.ctx.currentTime;
@@ -388,6 +450,9 @@
     // jingles
     victory: t => { const m = [67, 67, 67, 72, 0, 71, 72, 76]; const d = [0.1, 0.1, 0.1, 0.35, 0.1, 0.15, 0.15, 0.6]; let x = t; m.forEach((n, i) => { if (n) { tone(A.sfxBus, 'square', mtof(n), x, d[i] * 0.95, 0.09); tone(A.sfxBus, 'triangle', mtof(n - 12), x, d[i] * 0.95, 0.15); } x += d[i]; }); },
     defeat: t => [64, 63, 62, 61].forEach((n, i) => tone(A.sfxBus, 'triangle', mtof(n - 12), t + i * 0.32, i === 3 ? 0.9 : 0.3, 0.2, { vib: i === 3 })),
+    // DJ scratch transients: back = the record dragged against the music (falling rasp), fwd = pushed ahead
+    scratchBack: t => { noise(A.sfxBus, t, 0.16, 0.26, { type: 'bandpass', freq: 2600, sweep: 380, q: 2.4 }); tone(A.sfxBus, 'sawtooth', 520, t, 0.14, 0.05, { slide: 140 }); },
+    scratchFwd: t => { noise(A.sfxBus, t, 0.14, 0.24, { type: 'bandpass', freq: 420, sweep: 3000, q: 2.4 }); tone(A.sfxBus, 'sawtooth', 160, t, 0.12, 0.05, { slide: 620 }); },
     levelup: t => [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(A.sfxBus, 'square', mtof(n), t + i * 0.055, 0.12, 0.06)),
   };
   /** Play a named sound effect, optionally after `delayMs`. */
@@ -414,5 +479,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, onSong: fn => { A.onSong = fn; }, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, stopAll, play, scratch: { begin: scratchBegin, move: scratchMove, end: scratchEnd, get active() { return S.on; } }, onSong: fn => { A.onSong = fn; }, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);
