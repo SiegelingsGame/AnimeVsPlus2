@@ -19,9 +19,9 @@
     hokage: { name: 'Hokage Hall', x: 47, y: 27, theme: 'leafRed', floor: 'tatami', keeper: 'Mission Clerk', sprite: 'npc_scholar',
       lines: ['The west road splits at Cedar Crossing. Take the canal road north to the Hidden Rain or follow the old riverbed west to the Hidden Sand.'] },
     ramen: { name: 'Ichiraku Ramen', x: 42, y: 37, theme: 'leafBlue', floor: 'wood', keeper: 'Ramen Cook', sprite: 'npc_innkeeper' },
-    sluice: { name: 'Rain Sluice', x: 24, y: 10, theme: 'concrete', floor: 'stone', keeper: 'Sluice Keeper', sprite: 'npc_miner',
+    sluice: { name: 'Rain Sluice', x: 24, y: 10, theme: 'rainTower', floor: 'stone', keeper: 'Sluice Keeper', sprite: 'npc_miner',
       lines: ['The high canal spills here during a storm. The walkways above keep the lower market dry.'] },
-    kazekage: { name: 'Kazekage Hall', x: 14, y: 35, theme: 'sandstone', floor: 'stone', keeper: 'Sand Steward', sprite: 'npc_captain',
+    kazekage: { name: 'Kazekage Hall', x: 14, y: 35, theme: 'sandAdobe', floor: 'stone', keeper: 'Sand Steward', sprite: 'npc_captain',
       lines: ['The sandstone ridges shelter the village from the wind. Follow the lamps east to find the canyon pass back to Cedar Crossing.'] },
   };
   const roomId = suffix => `${id}:${suffix}`;
@@ -127,17 +127,17 @@
     house(54, 35, 4, 3, 'leafBlue', 'Flower Shop');
     house(51, 35, 2, 2, 'leafRed', 'Leaf Residence');
 
-    house(13, 8, 5, 3, 'concrete', 'Canal Watch', null, 31);
-    house(5, 8, 3, 3, 'neon', 'Rain Tower', null, 37);
+    house(13, 8, 5, 3, 'rainTower', 'Canal Watch', null, 31);
+    house(5, 8, 3, 3, 'rainNeon', 'Rain Tower', null, 37);
     house(23, 8, 3, 3, places.sluice.theme, places.sluice.name, 'sluice', 26);
-    house(13, 18, 3, 3, 'concrete', 'Rain Market', null, 24);
-    house(17, 18, 3, 3, 'neon', 'Pump House', null, 29);
+    house(13, 18, 3, 3, 'rainTower', 'Rain Market', null, 24);
+    house(17, 18, 3, 3, 'rainNeon', 'Pump House', null, 29);
 
     house(11, 32, 7, 4, places.kazekage.theme, places.kazekage.name, 'kazekage', 28);
-    house(7, 36, 4, 3, 'sandstone', 'Pottery Court');
-    house(18, 36, 4, 3, 'sandstone', 'Puppet Workshop');
-    house(8, 42, 4, 3, 'sandstone', 'Caravan Post');
-    house(17, 42, 4, 3, 'sandstone', 'Sand Residence');
+    house(7, 36, 4, 3, 'sandAdobe', 'Pottery Court');
+    house(18, 36, 4, 3, 'sandAdobe', 'Puppet Workshop');
+    house(8, 42, 4, 3, 'sandAdobe', 'Caravan Post');
+    house(17, 42, 4, 3, 'sandAdobe', 'Sand Residence');
 
     prop(m, 48, 44, 'shinobi_leaf_gate', 5, { block: false });
     prop(m, portal.x, portal.y, 'lm_portal', 1.7, { name: 'Willowmere Portal', light: '#c5a4ff', act: 'universePortal' });
@@ -179,6 +179,18 @@
         prop(m, x, y, hash % 2 ? 'map_ember_a' : 'map_ember_c', 1.25, { block: false });
       }
     }
+    // Dressing: Konoha's stalls, lanterns and training posts; Amegakure's drums and signal lamps; Suna's pots and awnings.
+    const RP = root.AVRegionProps;
+    RP.dress(m, W, [[44, 36, 'leaf_stall', 1.5], [53, 30, 'leaf_dummy', 1.2], [55, 30, 'leaf_dummy', 1.2], [57, 30, 'leaf_dummy', 1.2],
+      [43, 28, 'leaf_lantern', 1.2, { light: '#ffc46a' }], [51, 28, 'leaf_lantern', 1.2, { light: '#ffc46a' }],
+      [46, 35, 'leaf_banner', 1.4], [50, 35, 'leaf_banner', 1.4], [46, 42, 'leaf_banner', 1.4], [50, 42, 'leaf_banner', 1.4]]);
+    RP.scatter(m, W, { pick: (x, y, h) => {
+      const d = area(x, y);
+      if (d === districts.leaf) return [['leaf_planter', 1.1], ['leaf_lantern', 1.2, { light: '#ffc46a' }], ['leaf_banner', 1.35]][h % 3];
+      if (d === districts.rain) return h % 2 ? ['rain_drum', 1.1] : ['rain_signal', 1.2, { light: '#4ad9e2' }];
+      if (d === districts.sand) return [['sand_pots', 1.1], ['sand_awning', 1.45], ['sand_cactus', 1.2]][h % 3];
+      return null;
+    } });
     return m;
   }
 

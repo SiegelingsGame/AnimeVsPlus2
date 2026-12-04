@@ -1545,7 +1545,7 @@
       const y0 = Math.max(0, Math.floor(this.cam.y / DP) - 1), y1 = Math.min(m.h - 1, Math.ceil((this.cam.y + VH) / DP) + 4);
       const frame = Math.floor(this.t / 450) % 3;
       const warningAura = this.battleWarningAura();
-      this.lights = [];
+      this.lights = []; this.glowTiles = [];
       if (m.club) m.club.lights.forEach(({ x, y }, i) => this.lights.push({
         x: this.sx(x) + T / 2, y: this.sy(y) + DP / 2, r: 35, c: this.clubColor(i + 1), a: (this.clubPulse ?? 0.5) * 0.85,
       }));
@@ -1573,6 +1573,7 @@
       if (pa) { const px = Math.round(pa.x * T - this.cam.x + 8), ph = this.heightAt(Math.round(pa.x), Math.round(pa.y)), pb = Math.round((pa.y + 1) * DP - this.cam.y - 1 - ph * E), artKey = root.AVSpriteAnim.frame(pa.key, pa.moving ? 'walk' : 'idle', this.t, pa.dir); if (!drawLpc(g, pa.key, px, pb, pa.dir, pa.moving, this.t, 1, 0.32)) spr(g, artKey, px, pb - (pa.moving ? Math.floor(this.t / 110) % 2 : 0), 1, { flip: pa.dir === 'left' && artKey === pa.key, alpha: 0.32 }); }
       this.drawParticles(g);
       this.drawLighting(g);
+      this.drawGroundGlow(g);
       this.present();
       this.drawMinimap(markers);
       this.drawMapMarkers(markers);
@@ -1609,9 +1610,10 @@
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
-      if (!root.AVRender.drawGroundArt(g, m.groundArt?.[W.idx(m, x, y)], sx, top, T, DP, m.groundArtSet)) {
+      const art = m.groundArt?.[W.idx(m, x, y)];
+      if (!root.AVRender.drawGroundArt(g, art, sx, top, T, DP, m.groundArtSet)) {
         g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
-      }
+      } else if (art && root.AVRender.groundGlowSheet(m.groundArtSet)) this.glowTiles.push({ art, sx, top });
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) {
@@ -1727,7 +1729,11 @@
       spr(g, o.key, x, base, o.scale, { skew, alpha, flip: o.flipX });
       if (o.act && !o.search && o.act !== 'rival' && Math.floor((this.t + o.x * 97) / 900) % 4 === 0) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x + 3, base - 12 * o.scale, 1, 1); g.fillRect(x + 2, base - 12 * o.scale + 1, 3, 1); }
       if (o.act === 'rival') { const near = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 6; this.labels.push({ x, y: base - 16 * o.scale - 4 - Math.abs(Math.sin(this.t / 250)) * 2, text: '!', color: '#ff5a5a', size: 6, bubble: true, near: true }); if (near) this.labels.push({ x, y: base + 7, text: `Rival · ${o.rival.enemy}`, color: '#ffb1b1', size: 4.5, near: true }); }
-      if (o.light) this.lights.push({ x, y: base - 10 * o.scale, r: 22 + 10 * o.scale, c: o.light, a: 0.55 });
+      if (o.light) {
+        this.lights.push({ x, y: base - 10 * o.scale, r: 22 + 10 * o.scale, c: o.light, a: 0.55 });
+        // the pool the light throws on the ground around the post (foreshortened: the map is seen from above at an angle)
+        if (this.darkFor(this.biome) > 0.1) this.lights.push({ x, y: base, r: 30 + 14 * o.scale, c: o.light, a: 1, pool: true });
+      }
     }
     drawTownMarker(g, o, x, base) {
       const T2 = W.TOWNS[o.town];
@@ -1774,8 +1780,140 @@
       }
       if (a.player && this.map.kind !== 'interior' && this.darkFor(this.biome) > 0.2) this.lights.push({ x, y: base - 8, r: this.map.kind === 'cave' ? 64 : 40, c: '#ffe9c4', a: 0.3 });
     }
+    /** Journey-region architecture, built from the theme's `form` (wall surface, roof shape, extras).
+     *  Key light comes from the upper left like the region ground sheets: lit faces get the light ramp step,
+     *  the right and lower edges the dark one. */
+    drawStyledBuilding(g, b, th) {
+      const form = th.form, has = k => form.extras?.includes(k), rr = mulberry(b.x * 7919 + b.y * 131 + 7);
+      const sx = this.sx(b.x), w = b.w * T, front = this.sy(b.y + b.d), H = b.wallH;
+      const roofTop = this.sy(b.y) - H - 6, roofBot = front - H + 2, top = front - H;
+      const night = this.darkFor(this.biome) > 0.1;
+      const px = (c, x, y, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
+      // contact + cast shadow (down-right, away from the key)
+      px('rgba(0,0,0,.28)', sx + 3, front, w, 4); px('rgba(0,0,0,.28)', sx + w, top + 4, 4, H);
+      // ---- wall surface
+      px(th.wall[0], sx, top, w, H);
+      if (form.wall === 'brick') {
+        for (let yy = top, r = 0; yy < front; yy += 3, r++) {
+          px('rgba(0,0,0,.16)', sx, yy + 2, w, 1);
+          for (let xx = (r % 2) * 4; xx < w; xx += 8) { px('rgba(0,0,0,.16)', sx + xx, yy, 1, 2); if (rr() < 0.18) px(th.wall[1], sx + xx + 1, yy, 6, 2); }
+        }
+      } else if (form.wall === 'concrete') {
+        for (let xx = 0; xx < w; xx += 16) px('rgba(0,0,0,.18)', sx + xx, top, 1, H);
+        px('rgba(0,0,0,.12)', sx, top + Math.round(H / 2), w, 1);
+        for (let k = 0; k < Math.max(2, b.w); k++) { const x = sx + 2 + Math.floor(rr() * (w - 4)); px('rgba(20,26,36,.22)', x, top + 2, 2, 4 + Math.floor(rr() * (H - 8))); }
+      } else if (form.wall === 'adobe') {
+        for (let k = 0; k < b.w * 3; k++) px(th.wall[1], sx + Math.floor(rr() * (w - 2)), top + Math.floor(rr() * (H - 3)), 2, 2);
+        px('rgba(255,240,210,.35)', sx, top, w, 1);
+      } else if (form.wall === 'glass') {
+        px(th.beam, sx, top, w, H);
+        for (let yy = top + 2; yy < front - 3; yy += 5) for (let xx = sx + 2; xx < sx + w - 2; xx += 6) {
+          px(th.wall[(xx + yy) % 3 ? 0 : 1], xx, yy, 5, 4); px('rgba(160,240,255,.18)', xx, yy, 2, 1);
+        }
+        px(th.trim, sx, top, w, 1); px(th.trim, sx, front - 3, w, 1);
+        this.lights.push({ x: sx + w / 2, y: top + H / 2, r: 18 + b.w * 3, c: th.trim, a: 0.3 });
+      } else if (form.wall === 'log') {
+        for (let yy = top; yy < front; yy += 4) { px(th.wall[1], sx, yy + 3, w, 1); px('rgba(255,230,190,.16)', sx, yy, w, 1); px(th.beam, sx - 1, yy, 2, 3); px(th.beam, sx + w - 1, yy, 2, 3); }
+      } else if (form.wall === 'stone') {
+        for (let yy = top, r = 0; yy < front; yy += 5, r++) {
+          px('rgba(0,0,0,.14)', sx, yy + 4, w, 1);
+          for (let xx = (r % 2) * 5; xx < w; xx += 10) px('rgba(0,0,0,.14)', sx + xx, yy, 1, 4);
+        }
+      } else { // plaster: corner posts, a sill band and a lime-washed top edge
+        px(th.beam, sx, top, 2, H); px(th.beam, sx + w - 2, top, 2, H); px(th.beam, sx, top, w, 2);
+        px(th.wall[1], sx + 2, front - 5, w - 4, 3);
+      }
+      px('rgba(0,0,0,.3)', sx, front - 2, w, 2);
+      px('rgba(0,0,0,.14)', sx + w - 3, top, 3, H); // shaded right edge
+      // ---- windows (form-shaped)
+      const doorX = this.sx(b.door.x), hasDoor = !b.noDoor || b.type === 'owhouse';
+      if (form.wall !== 'glass') for (let xx = sx + 5; xx + 9 < sx + w; xx += 16) {
+        if (hasDoor && Math.abs(xx + 4 - (doorX + 8)) < 14) continue;
+        const wy = top + Math.max(5, Math.round(H * 0.3)), lit = night || form.wall === 'concrete';
+        if (form.wall === 'adobe') {  // deep round-topped openings
+          px(th.trim, xx + 1, wy, 6, 8); px(th.trim, xx + 2, wy - 1, 4, 1); px(lit ? th.window : '#3a2414', xx + 2, wy + 1, 4, 6);
+        } else if (form.wall === 'plaster' && form.roof === 'eaves') {  // shoji lattice
+          px(th.trim, xx - 1, wy - 1, 10, 10); px(th.window, xx, wy, 8, 8);
+          for (let k = 2; k < 8; k += 3) px(th.trim, xx + k, wy, 1, 8);
+          px(th.trim, xx, wy + 4, 8, 1);
+        } else {
+          px(th.trim, xx - 1, wy - 1, 10, 10); px(th.window, xx, wy, 8, 8);
+          px('rgba(255,255,255,.45)', xx + 1, wy + 1, 2, 3); px(th.trim, xx + 3, wy, 1, 8); px(th.trim, xx, wy + 4, 8, 1);
+        }
+        if (has('flowerbox')) { px(th.beam, xx - 1, wy + 9, 10, 2); for (let k = 0; k < 8; k += 2) px(k % 4 ? '#ff7fa0' : '#ffd25a', xx + k, wy + 8, 2, 1); px('#4f8a3f', xx, wy + 8, 8, 1); }
+        if (lit) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: night ? 0.55 : 0.2 });
+      }
+      // ---- door, awning
+      if (hasDoor) {
+        px(th.trim, doorX + 2, front - Math.min(18, H), 12, Math.min(18, H));
+        px(th.door, doorX + 3, front - 17, 10, 17); px('rgba(255,255,255,.15)', doorX + 7, front - 17, 1, 17); px('#ffcf4a', doorX + 10, front - 9, 1, 2);
+      }
+      if (has('awning')) {  // striped cloth over the door, lit on its upper face
+        const ax = (hasDoor ? doorX : sx + w / 2 - 8) - 2;
+        for (let k = 0; k < 20; k += 4) { px(k % 8 ? '#f1e2c4' : '#c8553d', ax + k, front - 21, 4, 4); }
+        px('rgba(0,0,0,.25)', ax, front - 17, 20, 1);
+      }
+      // ---- roof
+      const eaves = form.roof === 'eaves', flat = form.roof === 'flat' || form.roof === 'dome';
+      const over = eaves ? 7 : 4, rx = sx - over, rw = w + over * 2;
+      const ridge = flat ? roofTop : Math.round(roofTop + (roofBot - roofTop) * 0.42);
+      for (let yy = roofTop; yy < roofBot; yy++) {
+        const band = Math.floor((yy - roofTop) / 3);
+        px(th.roof[band % 2], rx, yy, rw, 1);
+        if (!flat && yy < ridge) px('rgba(0,0,0,.24)', rx, yy, rw, 1);
+        if (!flat && yy >= ridge) px(`rgba(255,255,255,${(0.12 * (1 - (yy - ridge) / (roofBot - ridge))).toFixed(3)})`, rx, yy, rw, 1);
+      }
+      if (!flat) {
+        g.fillStyle = 'rgba(0,0,0,.18)';
+        for (let yy = roofTop, r = 0; yy < roofBot; yy += 3, r++) for (let xx = (r % 2) * 4; xx < rw; xx += 8) g.fillRect(rx + xx, yy, 1, 3);
+        px(th.roof[2], rx, ridge - 1, rw, 2); px('rgba(255,255,255,.35)', rx, ridge - 1, rw, 1);
+        if (eaves) {  // heavy ridge with end caps and upturned eave tips
+          px(th.trim, rx + 2, ridge - 2, rw - 4, 3); px(th.roof[2], rx + 2, ridge - 2, rw - 4, 1);
+          px(th.trim, rx, ridge - 4, 3, 4); px(th.trim, rx + rw - 3, ridge - 4, 3, 4);
+          for (const ex of [rx - 2, rx + rw]) { px(th.roof[1], ex, roofBot - 5, 2, 3); px(th.roof[2], ex, roofBot - 6, 2, 1); }
+        } else { px(th.beam, rx, roofTop, 2, roofBot - roofTop); px(th.beam, rx + rw - 2, roofTop, 2, roofBot - roofTop); }
+      } else {  // flat: parapet with a lit inner lip, roof membrane patches
+        px(th.trim, rx, roofTop, rw, 3); px(th.trim, rx, roofTop, 3, roofBot - roofTop); px(th.trim, rx + rw - 3, roofTop, 3, roofBot - roofTop);
+        px('rgba(255,255,255,.18)', rx + 3, roofTop + 3, rw - 6, 1); px('rgba(0,0,0,.2)', rx + 3, roofTop + 3, 1, roofBot - roofTop - 3);
+        for (let k = 0; k < b.w; k++) px(th.roof[2], rx + 5 + Math.floor(rr() * (rw - 14)), roofTop + 5 + Math.floor(rr() * Math.max(1, roofBot - roofTop - 10)), 5, 3);
+      }
+      px('rgba(0,0,0,.35)', rx, roofBot - 2, rw, 2); px(th.beam, rx, roofBot - 1, rw, 1);
+      if (form.roof === 'dome') {  // a lit dome: light ramp on the upper left, shade on the lower right
+        const r = Math.max(5, Math.min(14, Math.floor(w * 0.28))), cx = sx + w / 2, cy = Math.round((roofTop + roofBot) / 2) + 2;
+        for (let dy = -r; dy <= 0; dy++) {
+          const half = Math.round(Math.sqrt(r * r - dy * dy));
+          for (let dx = -half; dx < half; dx++) { const l = (-dx - dy * 1.2) / r; px(l > 0.6 ? th.roof[2] : l > -0.2 ? th.roof[0] : th.roof[1], cx + dx, cy + dy); }
+        }
+        px(th.trim, cx - r, cy, r * 2, 2); px(th.beam, cx - 1, cy - r - 3, 2, 3);
+      }
+      // ---- extras
+      const ch = (x, hgt, col) => { px(col, x, roofTop - hgt + 2, 5, hgt); px('rgba(255,255,255,.2)', x, roofTop - hgt + 2, 1, hgt); px('rgba(0,0,0,.35)', x - 1, roofTop - hgt + 1, 7, 2); };
+      if (has('chimney')) { ch(sx + w - 14, 9, th.beam); if (Math.random() < 0.04) this.particles.push({ x: sx + w - 12, y: roofTop - 8, vx: 0.004, vy: -0.012, c: 'rgba(220,220,220,.5)', size: 2, life: 2500, age: 0 }); }
+      if (has('stack')) { ch(sx + w - 12, 20, '#5c4a44'); px('#8a3c30', sx + w - 12, roofTop - 14, 5, 2); if (Math.random() < 0.08) this.particles.push({ x: sx + w - 10, y: roofTop - 20, vx: 0.006, vy: -0.016, c: 'rgba(120,120,128,.55)', size: 3, life: 3200, age: 0 }); }
+      if (has('tank')) { const tx = rx + 6; px('#6b7280', tx, roofTop - 6, 9, 9); px('#8a919c', tx, roofTop - 7, 9, 2); px('rgba(255,255,255,.25)', tx + 1, roofTop - 6, 2, 8); px('#3d434d', tx + 1, roofTop + 3, 1, 3); px('#3d434d', tx + 7, roofTop + 3, 1, 3); }
+      if (has('pipes')) for (const x of [sx + 3, sx + w - 6]) { px('#59707a', x, top - 2, 2, H); px('#8fb0b5', x, top - 2, 1, H); px('#3f5058', x - 1, front - 4, 4, 2); }
+      if (has('antenna')) { const ax = rx + rw - 10; px('#2b2f3a', ax, roofTop - 12, 1, 13); px('#2b2f3a', ax - 2, roofTop - 8, 5, 1); const on = Math.floor(this.t / 500) % 2; px(on ? '#ff4f6a' : '#6a1d2a', ax - 1, roofTop - 14, 3, 2); if (on) this.lights.push({ x: ax, y: roofTop - 13, r: 9, c: '#ff4f6a', a: 0.6 }); }
+      if (has('neon')) { px(th.trim, sx, top, w, 1); px(th.trim, sx, front - 3, w, 1); px(th.trim, rx, roofBot - 2, rw, 1); this.lights.push({ x: sx + w / 2, y: top, r: 30, c: th.trim, a: 0.4 }); }
+      if (has('crystal')) {  // a glowing shard set on the ridge
+        const cx = sx + Math.round(w / 2), cy = (flat ? roofTop : ridge) - 1;
+        px('#2c7f9a', cx - 2, cy - 8, 5, 9); px('#7ef0ff', cx - 1, cy - 9, 3, 9); px('#e6ffff', cx - 1, cy - 8, 1, 5);
+        this.lights.push({ x: cx, y: cy - 5, r: 22, c: '#7ef0ff', a: 0.55 });
+      }
+      if (has('emblem')) { const ex = sx + Math.round(w / 2), ey = roofBot - 5; px(th.trim, ex - 4, ey - 4, 8, 8); px('#f3e2b6', ex - 3, ey - 3, 6, 6); px(th.roof[1], ex - 1, ey - 2, 2, 4); px(th.roof[1], ex - 2, ey - 1, 4, 2); }
+      if (has('lanterns')) for (const lx of [sx + 4, sx + w - 8]) {
+        px('#2b1d16', lx + 1, roofBot - 1, 1, 2); px('#d6402f', lx - 1, roofBot + 1, 5, 6); px('#ff8a5c', lx, roofBot + 2, 2, 4); px('#2b1d16', lx - 1, roofBot + 7, 5, 1);
+        this.lights.push({ x: lx + 1, y: roofBot + 4, r: 14, c: '#ff8a5c', a: night ? 0.75 : 0.25 });
+      }
+      if (b.sign || has('sign')) {
+        const key = b.sign || 'sign_inn';
+        px(th.beam, doorX + 15, top + 2, 9, 1); px('rgba(0,0,0,.4)', doorX + 15, top + 3, 10, 11); spr(g, key, doorX + 20, top + 15, 0.7);
+      }
+      const near = Math.abs(b.door.x - this.p.x) + Math.abs(b.door.y + 1 - this.p.y) < 5;
+      if (b.type !== 'owhouse' && b.type !== 'ruin' && b.type !== 'tower') this.labels.push({ x: sx + w / 2, y: roofTop - 3, text: b.name, color: '#fff', size: 5.5, near: near || b.type !== 'house', faint: !near });
+    }
     drawBuilding(g, b) {
       const th = W.THEMES[b.theme];
+      if (th.form) return this.drawStyledBuilding(g, b, th);
       const sx = this.sx(b.x), w = b.w * T;
       const front = this.sy(b.y + b.d), H = b.wallH;
       const roofTop = this.sy(b.y) - H - 6, roofBot = front - H + 2;
@@ -1854,6 +1992,15 @@
         if (p.glow) this.lights.push({ x: p.x, y: p.y, r: 6, c: p.c, a: 0.4 * a });
       }
     }
+    /** Emissive ground px (circuit lines, data streams, crystal shards) shine through the night overlay.
+     *  Godot: the TileSet's emission texture on an additive CanvasItem layer above CanvasModulate. */
+    drawGroundGlow(g) {
+      if (!this.glowTiles.length) return;
+      const set = this.map.groundArtSet, pulse = 0.55 + 0.25 * Math.sin(this.t / 700);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse * Math.min(1, 0.12 + this.darkFor(this.biome) * 1.2);
+      for (const { art, sx, top } of this.glowTiles) root.AVRender.drawGroundArt(g, art, sx, top, T, DP, set, true);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
     drawLighting(g) {
       const m = this.map;
       const dark = m.kind === 'interior' ? 0.3 : this.darkFor(this.biome);
@@ -1867,9 +2014,13 @@
         L.fillRect(0, 0, this.VW, this.VH);
         L.globalCompositeOperation = 'destination-out';
         for (const l of this.lights) {
-          const gr = L.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
-          gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-          L.fillStyle = gr; L.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+          // Godot: PointLight2D with a squashed texture for ground pools
+          if (l.pool) { L.save(); L.translate(l.x, l.y); L.scale(1, 0.55); }
+          const ox = l.pool ? 0 : l.x, oy = l.pool ? 0 : l.y;
+          const gr = L.createRadialGradient(ox, oy, 0, ox, oy, l.r);
+          gr.addColorStop(0, `rgba(0,0,0,${l.pool ? 0.85 : 1})`); gr.addColorStop(l.pool ? 0.55 : 1, l.pool ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,0)'); if (l.pool) gr.addColorStop(1, 'rgba(0,0,0,0)');
+          L.fillStyle = gr; L.fillRect(ox - l.r, oy - l.r, l.r * 2, l.r * 2);
+          if (l.pool) L.restore();
         }
         g.drawImage(this.lightC, 0, 0);
       }
@@ -1877,9 +2028,12 @@
       g.globalCompositeOperation = 'lighter';
       for (const l of this.lights) {
         const r = l.r * 0.8;
-        const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, r);
+        if (l.pool) { g.save(); g.translate(l.x, l.y); g.scale(1, 0.55); }
+        const ox = l.pool ? 0 : l.x, oy = l.pool ? 0 : l.y;
+        const gr = g.createRadialGradient(ox, oy, 0, ox, oy, r);
         gr.addColorStop(0, hexA(l.c, 0.35 * l.a)); gr.addColorStop(1, hexA(l.c, 0));
-        g.fillStyle = gr; g.fillRect(l.x - r, l.y - r, r * 2, r * 2);
+        g.fillStyle = gr; g.fillRect(ox - r, oy - r, r * 2, r * 2);
+        if (l.pool) g.restore();
       }
       g.globalCompositeOperation = 'source-over';
     }

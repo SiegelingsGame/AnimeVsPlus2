@@ -134,9 +134,9 @@
     building(37, 33, 3, 3, 'Burnt Farm', 'gothic', 13, 'ruin');
 
     building(77, 19, 5, 5, 'Marley Customs House', 'marleyBrick', 34);
-    building(72, 19, 3, 4, 'Signal Tower', 'concrete', 41);
+    building(72, 19, 3, 4, 'Signal Tower', 'marleyWorks', 41);
     building(82, 26, 3, 3, 'Harbor Offices', 'marleyBrick', 25);
-    building(73, 31, 5, 4, 'Marley Warehouse', 'concrete', 26);
+    building(73, 31, 5, 4, 'Marley Warehouse', 'marleyWorks', 26);
     building(82, 33, 3, 4, 'Rail Depot', 'marleyBrick', 24);
 
     npc(14, 25, 'Scout Liaison', 'npc_captain', { lines: [
@@ -181,6 +181,13 @@
         prop(x, y, hash % 3 ? 'map_outskirts_a' : 'map_outskirts_e', 1.45 + v * 0.27, { tree: true, sway: true });
       }
     }
+    // Dressing: market stalls, wells and hay carts inside the wall; crates and gas lamps on Marley's docks.
+    root.AVRegionProps.scatter(m, W, { pick: (x, y, h) => {
+      const d = district(x, y);
+      if (d === districts.marley) return h % 2 ? ['marley_crates', 1.2] : ['marley_gaslamp', 1.2, { light: '#ffd27a' }];
+      if (d === districts.wall || d === districts.breach) return [['maria_stall', 1.45], ['maria_well', 1.3], ['maria_hay', 1.3]][h % 3];
+      return null;
+    } });
     return m;
   }
 
