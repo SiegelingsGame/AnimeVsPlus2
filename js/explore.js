@@ -615,7 +615,7 @@
       const areaName = this.areaName || '';
       const frontier = m.kind === 'world' ? W.BIOME_DIFFICULTY[m.biomeAt(this.p.x, this.p.y)] : null;
       this.$('.xloc').innerHTML = m.kind === 'sanctuary' ? `<b>${areaName}</b><span>${m.name} · ${this.o.caughtCount()} Pokémon caught</span>` : m.kind === 'world' ? `<b>${R.emoji} ${areaName || R.name}</b><span>${frontier?.name || R.name} · Lv ${frontier?.minLevel || R.minLevel}+</span>` : m.kind === 'cave' ? `<b>⛏️ ${m.name}</b><span>Underground · Lv ${Math.max(R.minLevel, W.BIOME_DIFFICULTY[m.biome]?.minLevel || 0) + (m.levelBoost || 0)}+</span>` : `<b>${m.name}</b><span>${m.kind === 'town' ? 'Town · safe' : 'Indoors'}</span>`;
-      if (m.kind === 'journey') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name}</span>`;
+      if (m.kind === 'journey') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.journeyTitle || m.name}</span>`;
       if (m.kind === 'expedition') this.$('.xloc').innerHTML = `<b>${areaName}</b><span>${m.name} · ${this.o.expeditionStatus()}</span>`;
       if (m.kind === 'sanctuary' && this.o.pokemonBadge?.()) this.$('.xloc span').append(` · ${this.o.pokemonBadge()}`);
       this.$('.xmap-key').hidden = !this.mapExpanded;

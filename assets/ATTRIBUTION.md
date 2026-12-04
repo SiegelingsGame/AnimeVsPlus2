@@ -89,3 +89,7 @@ The terrain sheet, Titan and ferry sprites, wall plan and city layout are origin
 ## Digital World
 
 The region layout, terrain, circuit trees, nodes, airlock, and Core sprite are original to this project. The Digimon characters use the game's existing franchise sprite atlas.
+
+## Demon Slayer, Seven Deadly Sins and Dragon Ball Z campaigns
+
+The map layouts, terrain atlas, train, neon signs and capsule ship icons are original to this project. The campaigns also reuse scenery and character sprites from the existing game atlas.

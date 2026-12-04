@@ -10,6 +10,7 @@
   const SH = window.AVShinobi;
   const WM = window.AVWallMaria;
   const DW = window.AVDigital;
+  const AJ = window.AVAnimeJourneys;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -2183,7 +2184,14 @@
     const region = D.REGIONS[ri];
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
+  const journeyFight = (mapId, key) => AJ.scenes.get(mapId).fights.find(entry => entry.key === key);
+  const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
+
   function questMarkers(map) {
+    const journey = AJ.scenes.get(map.id);
+    if (journey) return (journey.fights || []).filter(f => !journeyCleared(map.id, f.key)).map(f => ({
+      x: f.x, y: f.y, kind: f.boss ? 'boss' : 'side', label: AJ.fightLabel(f), mapSize: 1,
+    }));
     if (map.id === DW.caveId) {
       const { x, y, card } = DW.fights.cache;
       return digitalClear('cache') ? [] : [{ x, y, kind: 'side', label: card, mapSize: 1 }];
@@ -2609,6 +2617,19 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'anime_journey':
+        if (o.requires && !journeyCleared(exp.map.id, o.requires)) {
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(exp.map.id, o.requires))} to open this route.`]);
+        }
+        return exp.warpTo(o.target);
+      case 'anime_journey_battle': {
+        const mapId = exp.map.id;
+        const f = journeyFight(mapId, o.fight);
+        if (f.requires && !journeyCleared(mapId, f.requires)) {
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(mapId, f.requires))} before this challenge.`]);
+        }
+        return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome });
+      }
       case 'digital_partner': return chooseDigitalPartner(o, exp);
       case 'digital_battle': {
         const fight = DW.fights[o.fight];
@@ -2861,9 +2882,11 @@
     });
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => !['Pokemon', 'Naruto', 'Attack On Titan', 'Digimon'].includes(n)).sort((a, b) => a.localeCompare(b));
+  const playablePortalUniverses = new Set(['Pokemon', 'Naruto', 'Attack On Titan', 'Digimon', ...AJ.campaigns.map(c => c.universe)]);
+  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))]
+    .filter(n => !playablePortalUniverses.has(n)).sort((a, b) => a.localeCompare(b));
   function universePortal(exp) {
-    const returning = [PK.id, CF.id, SH.id, WM.id, DW.id].includes(exp.map.id);
+    const returning = [PK.id, CF.id, SH.id, WM.id, DW.id].includes(exp.map.id) || AJ.scenes.has(exp.map.id);
     const destinations = returning ? [
       { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
     ] : [
@@ -2872,6 +2895,7 @@
       { name: SH.name, icon: 'lm_castle', detail: 'Naruto · Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival },
       { name: WM.name, icon: 'lm_keep', detail: 'Attack on Titan · Wall breach, Titan territory and Marley', warp: { to: WM.id, ...WM.home } },
       { name: DW.name, icon: 'cd_Agumon', detail: 'Digimon · Choose a partner and restore the network', warp: { to: DW.id, ...DW.home } },
+      ...AJ.campaigns.map(c => ({ name: c.name, icon: c.icon, detail: c.detail, warp: AJ.warp(c.start) })),
     ];
     modal(`<section class="universe-portal portal-menu">
       <h2 id="portal-title">Universe Portal</h2>
@@ -3425,6 +3449,14 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'animeJourney') {
+      const f = journeyFight(spec.mapId, spec.fight);
+      const enemy = E.makeEnemy(f, f.level, {
+        isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55,
+        gear: { title: null, arm: null, pet: null },
+      });
+      return { title: AJ.fightLabel(f), enemies: [enemy], level: f.level, boss: !!f.boss, flee: true };
+    }
     if (spec.type === 'digital') {
       const f = DW.fights[spec.fight];
       const enemy = E.makeEnemy({ card: f.card }, f.level, {
@@ -4279,6 +4311,7 @@
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
     const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
+    const journey = spec.type === 'animeJourney' ? AJ.scenes.get(spec.mapId) : null;
     const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
     const progress = S.universeProgress;
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
@@ -4300,6 +4333,9 @@
         S.world = { map: WM.id, x: WM.infirmary.x, y: WM.infirmary.y, dir: WM.infirmary.dir };
       } else if (spec.type === 'digital') {
         S.world = { map: DW.id, x: DW.clinic.x, y: DW.clinic.y, dir: DW.clinic.dir };
+      } else if (journey) {
+        const { to: map, ...spawn } = AJ.warp(journey.campaign.start);
+        S.world = { map, ...spawn };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
         S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
@@ -4310,6 +4346,7 @@
       S.shopSeed++;
       if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
       if (spec.type === 'digital') S.ws.gone[DW.fightUid(spec.fight)] = true;
+      if (journey && !journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
     }
     let rivalScroll = null;
     if (win && spec.type === 'rival') {
@@ -4435,12 +4472,17 @@
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
+      animeJourney: journey && AJ.scenes.get(AJ.id(journey.campaign.start)).name,
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
     if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
     if (win && spec.type === 'digital') {
       const f = DW.fights[spec.fight];
       if (f.relay) notes.push(digitalAccess() ? 'Both relays restored. The Core Airlock is open.' : `${f.name} restored. One relay remains.`);
       if (f.boss) notes.push('Diaboromon defeated. The Digital World Core is stable.');
+    }
+    if (win && journey) {
+      const f = journeyFight(spec.mapId, spec.fight);
+      if (f.victory) notes.push(f.victory);
     }
     if (earnedGymBadge) notes.push(`You earned the ${PK.gym.badge}.`);
     if (win && spec.type === 'crystalfront') notes.push(spec.camp

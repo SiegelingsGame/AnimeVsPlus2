@@ -536,3 +536,13 @@ Original prompt: Add Digimon as a Digital World destination.
 - Added an optional Tentomon battle and two relay battles. Defeating Keramon and Infermon opens the Core Airlock and leads to Diaboromon. The partner and cleared encounters persist across reload.
 - Built original terrain and environmental art and reused the existing Digimon card sprites.
 - Browser verification covered both partners, the locked airlock, the two relay victories, Diaboromon, saved partner and Core state, and return to Willowmere. Checked the 2D playthrough and centered 3D exterior and cave route. The paper-arcade UI check passed.
+
+### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
+
+Original prompt: Build Shibuya, a train and Infinity Castle for Demon Slayer, Britannia, Hell and battlefields for Seven Deadly Sins, and Earth, Namek, King Kai and Po House for Dragon Ball Z.
+
+- Created original maps for Shibuya, the Mugen Train and Infinity Castle. The train encounter opens access to the castle, where shifting stairs lead to Akaza.
+- Created Liones in Britannia, a battlefield, and Hell. Defeating the Demon Vanguard opens the Demon Realm gate.
+- Created Earth’s Mount Paozu and house, Namek and King Kai’s Planet. The Namek path leads through Captain Ginyu to Frieza. Goku’s training is repeatable.
+- Added three Universe Portal entries, return routes, recovery attendants, and encounter persistence. These campaigns reuse regular battle and save state.
+- The 2D browser playthrough visited all ten locations, won the gated battles, returned from each campaign and reloaded the saved victories. Centered 3D checks covered Shibuya and the train, Earth, Paozu House, Namek and King Kai’s Planet. The paper-arcade UI check passed.

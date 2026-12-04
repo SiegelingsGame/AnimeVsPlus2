@@ -354,6 +354,16 @@ Choose **Teleport to Crystalfront** at the Universe Portal east of Willowmere’
 
 Defeat any three cave guardians to recover three seals and open the Enemy Nexus to the Siege Regent battle. Campkeepers restore your active party for free, and you can rematch guardians for XP and gold. You return to the Azure Nexus after defeat and keep the seals you’ve recovered. Use its portal to return to Willowmere.
 
+### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
+
+Open Willowmere’s Universe Portal and choose the campaign.
+
+- **Demon Slayer.** Follow the Shibuya Station platform onto the Mugen Train. Defeat Enmu in the engine car, then take the shifting stairs through Infinity Castle to face Akaza.
+- **Seven Deadly Sins.** Cross the bridge out of Liones to Britannia’s battlefields. Defeat the Demon Vanguard to open the gate to Hell, then challenge the Demon Gate Sentinel.
+- **Dragon Ball Z.** Visit Paozu House on Earth, use the Snake Way transfer to train with Goku on King Kai’s Planet, or fly from Capsule Landing to Namek. Defeat Captain Ginyu before challenging Frieza.
+
+Each campaign has return connections and a Willowmere portal at its starting map. Encounter victories persist on the current save. Training with Goku is repeatable.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. The Partner Guide in Boot Village offers Agumon or Gabumon, and the Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.

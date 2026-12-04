@@ -1,0 +1,231 @@
+/* Portal campaign maps. Rectangles are inclusive grid coordinates. */
+(function (root) {
+  'use strict';
+  const id = key => `journey:anime:${key}`;
+  const campaigns = [
+    { start: 'shibuya', name: 'Demon Slayer', universe: 'Demon Slayer', icon: 'cd_Tanjiro Kamado', detail: 'Shibuya · Mugen Train · Infinity Castle' },
+    { start: 'britannia', name: 'Seven Deadly Sins', universe: 'Seven Deadly Sins', icon: 'lm_keep', detail: 'Britannia · Battlefields · Hell' },
+    { start: 'earth', name: 'Dragon Ball Z', universe: 'Dragon Ball Z', icon: 'cd_Goku', detail: 'Earth · Paozu House · Namek · King Kai’s Planet' },
+  ];
+  const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5' };
+  const areas = {
+    shibuya: {
+      name: 'Shibuya', size: [37, 30], spawn: [13, 24], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 3, 3, 33, 26], ['ROAD', 16, 2, 20, 28], ['ROAD', 3, 15, 33, 19],
+        ['ROAD', 22, 9, 31, 11], ['BRIDGE', 30, 4, 31, 24]],
+      houses: [[5, 5, 8, 6, 'Station Annex', 'concrete', 34], [23, 5, 5, 4, 'Shibuya Station', 'neon', 30],
+        [5, 20, 5, 4, 'Clinic', 'concrete', 24], [23, 21, 5, 4, 'Market Arcade', 'neon', 28],
+        [23, 12, 5, 3, 'Rail Offices', 'concrete', 25]],
+      portal: [11, 25], medic: [11, 23], guide: [16, 23, 'Rail Scout', 'cd_Tanjiro Kamado',
+        'Head northeast to Shibuya Station. Board the Mugen Train from the platform.'],
+      scenery: [['t_lamp', 14, 16], ['t_lamp', 22, 16], ['t_lamp', 14, 20], ['t_lamp', 29, 11],
+        ['anime_neon', 16, 21], ['anime_neon', 21, 20], ['anime_neon', 25, 9], ['anime_neon', 10, 12],
+        ['t_bench', 28, 10], ['t_bench', 28, 23], ['f_crate', 29, 6]],
+      links: [[28, 11, 'Board the Mugen Train', 'train', 'anime_train', 'lm_tower']],
+      labels: [[25, 4, 'Shibuya Station'], [17, 18, 'Station Crossing']],
+    },
+    train: {
+      name: 'Mugen Train', size: [15, 35], spawn: [7, 31], look: 'wood', biome: 'outskirts', base: 'VOID',
+      floor: [['FLOOR', 3, 3, 11, 32], ['ROAD', 6, 4, 8, 32],
+        ['WALL', 3, 3, 3, 32], ['WALL', 11, 3, 11, 32], ['WALL', 4, 3, 10, 3],
+        ['WALL', 4, 12, 5, 12], ['WALL', 9, 12, 10, 12], ['WALL', 4, 23, 5, 23], ['WALL', 9, 23, 10, 23]],
+      scenery: [
+        ...[8, 10, 15, 17, 20, 26, 28].flatMap(y => [['f_chair', 5, y], ['f_chair', 9, y]]),
+        ['t_lamp', 4, 6], ['t_lamp', 10, 13], ['t_lamp', 4, 24], ['t_lamp', 10, 30], ['f_crate', 5, 5]],
+      guide: [5, 30, 'Train Guard', 'cd_Kyojuro Rengoku', 'Enmu is in the engine car. Clear the train before heading to the castle.'],
+      links: [[7, 32, 'Return to Shibuya', 'shibuya', 'lm_portal', 'lm_portal', null, [27, 11]],
+        [7, 4, 'Enter Infinity Castle', 'infinity', 'lm_portal', 'lm_portal', 'enmu']],
+      fights: [{ key: 'enmu', x: 7, y: 8, card: 'Enmu', level: 3, victory: 'The way to Infinity Castle is open.' }],
+      labels: [[7, 6, 'Engine'], [7, 16, 'Passenger Cars'], [7, 29, 'Rear Car']],
+    },
+    infinity: {
+      name: 'Infinity Castle', size: [37, 33], spawn: [8, 26], look: 'wood', biome: 'rift', base: 'VOID',
+      floor: [['FLOOR', 4, 21, 13, 28], ['FLOOR', 15, 13, 23, 19], ['FLOOR', 25, 5, 33, 12],
+        ['ROAD', 7, 23, 11, 27], ['ROAD', 17, 15, 21, 18], ['ROAD', 27, 7, 31, 11],
+        ['WALL', 4, 21, 7, 21], ['WALL', 11, 21, 13, 21], ['WALL', 15, 13, 17, 13], ['WALL', 25, 5, 28, 5]],
+      scenery: [['anime_screen', 5, 22], ['anime_screen', 12, 22], ['anime_screen', 16, 14],
+        ['anime_screen', 20, 14], ['anime_screen', 26, 6], ['anime_screen', 32, 6],
+        ['o_pillar', 5, 23], ['o_pillar', 12, 25], ['t_lamp', 5, 26], ['t_lamp', 12, 23],
+        ['t_lamp', 16, 18], ['t_lamp', 22, 16], ['o_pillar', 26, 9], ['o_pillar', 32, 9], ['t_lamp', 27, 6], ['t_lamp', 31, 6]],
+      links: [[8, 28, 'Return to the train', 'train', 'lm_portal', 'lm_portal', null, [7, 6]]],
+      jumps: [[11, 22, 18, 17], [18, 18, 11, 23], [22, 14, 29, 10], [29, 11, 22, 15]],
+      fights: [{ key: 'akaza', x: 30, y: 7, card: 'Akaza', level: 6, boss: true }],
+      labels: [[8, 20, 'Arrival Hall'], [19, 12, 'Turning Hall'], [29, 4, 'Upper Chamber']],
+    },
+    britannia: {
+      name: 'Britannia', size: [37, 30], spawn: [10, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 5, 5, 19, 23], ['WATER', 22, 2, 25, 27], ['BRIDGE', 22, 16, 25, 18],
+        ['ROAD', 10, 14, 21, 18], ['ROAD', 26, 16, 33, 18], ['ROAD', 9, 15, 12, 25], ['CLIFF', 28, 6, 33, 11]],
+      houses: [[7, 6, 8, 5, 'Liones Keep', 'marble', 34], [5, 17, 3, 4, 'Liones Infirmary', 'timber', 22],
+        [15, 19, 4, 4, 'Boar Hat Outpost', 'timber', 21]],
+      portal: [8, 24], medic: [8, 22], guide: [13, 21, 'Liones Captain', 'npc_captain',
+        'Cross the east bridge to the battlefields. The Demon Realm gate is guarded beyond the trenches.'],
+      scenery: [['map_outskirts_a', 20, 10], ['map_outskirts_a', 19, 24], ['map_outskirts_a', 27, 13],
+        ['map_outskirts_a', 28, 22], ['map_outskirts_e', 31, 23], ['sign_guild', 7, 12], ['t_lamp', 14, 14], ['lm_well', 16, 16]],
+      links: [[33, 17, 'March to the Battlefields', 'battlefield', 'lm_obelisk', 'lm_tower']],
+      labels: [[11, 4, 'Liones Keep'], [12, 17, 'Liones Square'], [29, 14, 'East Road']],
+    },
+    battlefield: {
+      name: 'Britannia Battlefields', size: [39, 29], spawn: [6, 22], look: 'field', biome: 'ruins', base: 'GROUND',
+      floor: [['PLAZA', 4, 19, 10, 25], ['ROAD', 5, 20, 17, 22], ['ROAD', 15, 12, 17, 22],
+        ['ROAD', 17, 12, 33, 14], ['ROAD', 30, 7, 33, 14], ['CLIFF', 6, 8, 12, 14],
+        ['CLIFF', 19, 6, 27, 10], ['CLIFF', 21, 17, 29, 20], ['CLIFF', 29, 21, 35, 25]],
+      houses: [[6, 14, 4, 3, 'Broken Watchpost', 'gothic', 18], [25, 15, 4, 2, 'Shattered Barracks', 'gothic', 16]],
+      scenery: [['lm_campfire', 8, 24], ['f_crate', 9, 22], ['o_rubble', 12, 21], ['o_rubble', 18, 17],
+        ['o_rubble', 19, 14], ['o_pillar', 29, 10], ['o_pillar', 34, 10], ['t_torch', 30, 8], ['t_torch', 34, 8]],
+      links: [[5, 23, 'Return to Britannia', 'britannia', 'lm_portal', 'lm_portal', null, [32, 17]],
+        [32, 7, 'Cross into Hell', 'hell', 'lm_portal', 'lm_portal', 'vanguard']],
+      fights: [{ key: 'vanguard', x: 25, y: 13, name: 'Demon Vanguard', cls: 'FIGHTER', element: 'DARK', level: 3,
+        sprite: 'en_Grave Knight', victory: 'The gate to Hell is open.' }],
+      labels: [[8, 18, 'Field Camp'], [20, 15, 'Broken Line'], [32, 5, 'Demon Gate']],
+    },
+    hell: {
+      name: 'Hell · Demon Realm', size: [35, 29], spawn: [8, 22], look: 'hell', biome: 'volcanic', base: 'WATER',
+      floor: [['GROUND', 4, 18, 11, 25], ['GROUND', 13, 12, 22, 19], ['PLAZA', 23, 5, 30, 14],
+        ['BRIDGE', 10, 20, 17, 22], ['BRIDGE', 16, 17, 18, 20], ['BRIDGE', 21, 13, 25, 15],
+        ['CLIFF', 4, 18, 5, 24], ['CLIFF', 15, 12, 20, 13], ['CLIFF', 26, 5, 30, 6]],
+      scenery: [['t_torch', 7, 19], ['o_crystal', 9, 24], ['o_crystal', 16, 15], ['t_torch', 20, 17],
+        ['o_pillar', 24, 9], ['o_pillar', 29, 9], ['t_torch', 26, 8], ['t_torch', 29, 13]],
+      links: [[7, 24, 'Return to the Battlefields', 'battlefield', 'lm_portal', 'lm_portal', null, [32, 9]]],
+      fights: [{ key: 'sentinel', x: 27, y: 9, name: 'Demon Gate Sentinel', cls: 'MONSTROSITY', element: 'FIRE', level: 6, boss: true, sprite: 'en_Grave Knight' }],
+      labels: [[8, 17, 'Ember Landing'], [17, 11, 'Scorched Crossing'], [27, 4, 'Demon Court']],
+    },
+    earth: {
+      name: 'Earth · Mount Paozu', size: [39, 30], spawn: [16, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['WATER', 3, 17, 9, 26], ['WATER', 8, 22, 12, 25],
+        ['CLIFF', 4, 4, 11, 8], ['CLIFF', 22, 5, 26, 12], ['CLIFF', 6, 9, 9, 13], ['CLIFF', 30, 16, 35, 21],
+        ['PLAZA', 12, 11, 19, 17], ['PLAZA', 28, 6, 35, 14], ['ROAD', 15, 14, 17, 24], ['ROAD', 17, 15, 30, 17],
+        ['ROAD', 27, 10, 29, 16], ['ROAD', 18, 22, 27, 24]],
+      houses: [[12, 9, 6, 5, 'Paozu House', 'timber', 24], [30, 7, 5, 4, 'Capsule Landing', 'marble', 26]],
+      portal: [14, 24], medic: [13, 15], guide: [17, 22, 'Paozu Guide', 'cd_Goku',
+        'The house is just up the trail. The Capsule ship flies to Namek. Take the east trail to the Snake Way transfer.'],
+      scenery: [['map_outskirts_a', 11, 8], ['map_outskirts_a', 11, 18], ['map_outskirts_a', 18, 8],
+        ['map_outskirts_e', 21, 10], ['map_outskirts_e', 31, 25], ['map_outskirts_a', 25, 25],
+        ['t_lamp', 29, 13], ['t_lamp', 30, 11], ['o_boulder', 20, 20], ['t_lamp', 25, 22]],
+      links: [[15, 14, 'Enter Paozu House', 'paozu', 'lm_house', 'lm_house'],
+        [32, 13, 'Fly to Namek', 'namek', 'anime_capsule', 'lm_tower'],
+        [27, 23, 'Travel to King Kai’s Planet', 'kingkai', 'lm_portal', 'lm_portal']],
+      labels: [[15, 8, 'Paozu House'], [32, 5, 'Capsule Landing'], [26, 26, 'Snake Way Transfer']],
+    },
+    paozu: {
+      name: 'Paozu House', size: [17, 15], spawn: [8, 11], look: 'wood', biome: 'outskirts', base: 'VOID',
+      floor: [['FLOOR', 3, 3, 13, 12], ['WALL', 3, 3, 13, 3], ['WALL', 3, 3, 3, 12], ['WALL', 13, 3, 13, 12]],
+      scenery: [['f_table', 6, 7], ['f_chair', 5, 7], ['f_chair', 7, 7], ['f_barrel', 11, 5], ['f_lamp', 5, 5]],
+      medic: [10, 8],
+      links: [[8, 12, 'Return to Mount Paozu', 'earth', 'lm_portal', 'lm_portal', null, [15, 15]]],
+      labels: [[8, 5, 'Paozu House']],
+    },
+    namek: {
+      name: 'Namek', size: [39, 31], spawn: [7, 24], look: 'alien', biome: 'coast', base: 'WATER',
+      floor: [['GROUND', 3, 18, 15, 27], ['GROUND', 9, 7, 19, 19], ['GROUND', 21, 14, 31, 24],
+        ['PLAZA', 27, 5, 35, 13], ['ROAD', 7, 21, 14, 24], ['BRIDGE', 17, 15, 23, 17],
+        ['BRIDGE', 29, 12, 31, 16], ['CLIFF', 9, 7, 16, 8], ['CLIFF', 22, 19, 26, 21], ['CLIFF', 32, 6, 35, 7]],
+      houses: [[11, 10, 4, 3, 'Namek Village', 'namekDome', 20]],
+      scenery: [['digital_tree', 6, 20], ['digital_tree', 12, 15], ['digital_tree', 16, 9], ['digital_tree', 24, 15],
+        ['digital_tree', 26, 22], ['digital_tree', 29, 20], ['o_crystal', 17, 12], ['o_crystal', 32, 12], ['t_lamp', 9, 20]],
+      guide: [9, 23, 'Namek Watch', 'cd_Piccolo', 'Ginyu is across the first bridge. Clear his patrol before challenging Frieza.'],
+      links: [[6, 25, 'Fly back to Earth', 'earth', 'anime_capsule', 'lm_tower', null, [31, 13]]],
+      fights: [{ key: 'ginyu', x: 24, y: 17, card: 'Captain Ginyu', level: 4, victory: 'Frieza’s landing is open to a challenge.' },
+        { key: 'frieza', x: 31, y: 9, card: 'Frieza', level: 7, boss: true, requires: 'ginyu' }],
+      labels: [[8, 18, 'Landing Shore'], [14, 9, 'Namek Village'], [31, 4, 'Frieza’s Landing']],
+    },
+    kingkai: {
+      name: 'King Kai’s Planet', size: [28, 23], spawn: [12, 16], look: 'sky', biome: 'rift', base: 'VOID',
+      floor: [['GROUND', 8, 4, 18, 19], ['GROUND', 5, 8, 21, 16], ['GROUND', 7, 6, 19, 18],
+        ['ROAD', 12, 10, 14, 17], ['PLAZA', 15, 9, 18, 14]],
+      houses: [[8, 8, 4, 3, 'King Kai’s House', 'namekDome', 20]],
+      scenery: [['map_outskirts_a', 7, 12], ['map_outskirts_a', 18, 7], ['map_outskirts_a', 18, 16],
+        ['map_outskirts_a', 10, 18], ['o_boulder', 8, 15], ['t_lamp', 15, 14]],
+      guide: [11, 12, 'King Kai', 'npc_scholar', 'Train with Goku on the east side. The Snake Way transfer returns to Mount Paozu.'],
+      medic: [10, 13],
+      links: [[13, 18, 'Return to Earth', 'earth', 'lm_portal', 'lm_portal', null, [26, 23]]],
+      fights: [{ key: 'spar', x: 17, y: 11, card: 'Goku', title: 'Training with Goku', level: 4, repeat: true }],
+      labels: [[13, 5, 'King Kai’s Planet'], [17, 8, 'Training Ring'], [13, 19, 'Snake Way']],
+    },
+  };
+
+  const grouped = [
+    ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'],
+  ];
+  const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
+  const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60 };
+  const uid = (mapId, key) => `${mapId}:${key}`;
+  const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
+  const fightLabel = f => f.title || f.card || f.name;
+
+  function build(mapId, W) {
+    const a = scenes.get(mapId);
+    if (!a) return null;
+    const { K, makeMap, set, idx, key } = W;
+    const [width, height] = a.size, [x, y] = a.spawn;
+    const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.key !== 'paozu' });
+    Object.assign(m, { region: 0, journeyTitle: a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
+      groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
+      areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
+      journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
+      music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic' }[a.biome] || 'forest',
+    });
+    const prop = (x, y, key, config = {}) => m.objs.push({ x, y, key, scale: 1.25, block: true, ...config });
+    const npc = (x, y, name, key, config) => m.npcs.push({ x, y, name, key, id: uid(mapId, `${x},${y}`), wander: 0, ...config });
+    const site = (x, y, name, icon, kind) => m.mapSites.push({ x, y, name, icon, kind });
+    m.tiles.fill(K[a.base]);
+    if (a.base === 'GROUND') {
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        if (x < 2 || y < 2 || x >= width - 2 || y >= height - 2) set(m, x, y, K.CLIFF);
+      }
+    }
+    for (const [tile, x1, y1, x2, y2] of a.floor) {
+      for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) set(m, x, y, K[tile]);
+    }
+    for (const [x, y, w, d, name, theme, wallH] of a.houses || []) {
+      m.buildings.push({ x, y, w, d, name, theme, wallH, type: 'owhouse', noDoor: true, door: { x: x + Math.floor(w / 2), y: y + d - 1 } });
+    }
+    if (a.guide) {
+      const [x, y, name, sprite, line] = a.guide;
+      npc(x, y, name, sprite, { lines: [line] });
+    }
+    if (a.medic) {
+      const [x, y] = a.medic;
+      npc(x, y, 'Recovery Attendant', 'npc_doctor', { act: 'field_rest' });
+      site(x, y, 'Recovery', 'sign_inn', 'inn');
+    }
+    if (a.portal) {
+      const [x, y] = a.portal;
+      prop(x, y, 'lm_portal', { name: 'Willowmere Portal', act: 'universePortal', light: '#c5a4ff', scale: 1.6 });
+      site(x, y, 'Willowmere Portal', 'lm_portal', 'tower');
+    }
+    for (const [sprite, x, y] of a.scenery || []) {
+      const isTree = sprite.startsWith('map_outskirts_') || sprite === 'digital_tree';
+      const isLight = sprite === 'anime_neon' || sprite === 't_lamp' || sprite === 't_torch' || sprite === 'lm_campfire';
+      prop(x, y, sprite, { tree: isTree, sway: isTree, scale: isTree ? 1.75 : 1.25,
+        ...(isLight ? { light: sprite === 'anime_neon' ? '#f391d4' : lights[a.look] } : {}) });
+    }
+    for (const [x, y, name, target, sprite, icon, requires, destination] of a.links || []) {
+      prop(x, y, sprite, { name, act: 'anime_journey', requires, target: warp(target, destination), light: lights[a.look],
+        scale: sprite.startsWith('anime_') ? 2.3 : 1.4 });
+      site(x, y, name, icon, 'tower');
+      m.routes.push({ x, y, name });
+    }
+    for (const [x, y, tx, ty] of a.jumps || []) {
+      prop(x, y, 'anime_stair', { block: false, light: '#ffb477' });
+      m.warps[key(x, y)] = { to: mapId, x: tx, y: ty, dir: 'up' };
+      site(x, y, 'Shifting Stair', 'lm_tower', 'tower');
+    }
+    for (const f of a.fights || []) prop(f.x, f.y, f.card ? `cd_${f.card}` : f.sprite, {
+      name: fightLabel(f), uid: f.repeat ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
+    });
+
+    const tiles = { [K.GROUND]: 1, [K.ROAD]: 3, [K.PLAZA]: 5, [K.FLOOR]: 5, [K.CLIFF]: 7, [K.WALL]: 7, [K.WATER]: 9, [K.BRIDGE]: 11 };
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = idx(m, x, y), tile = m.tiles[i];
+      if (tiles[tile]) m.groundArt[i] = artRows[a.look] + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
+      if (a.key === 'shibuya') {
+        if (x >= 16 && x <= 20 && (y === 14 || y === 20)) m.groundArt[i] = 73;
+        if (y >= 15 && y <= 19 && (x === 15 || x === 21)) m.groundArt[i] = 74;
+      }
+    }
+    return m;
+  }
+
+  root.AVAnimeJourneys = { id, campaigns, scenes, build, warp, uid, fightLabel };
+})(typeof window !== 'undefined' ? window : globalThis);
