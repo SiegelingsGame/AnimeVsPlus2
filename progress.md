@@ -522,3 +522,8 @@ Original prompt: Build an Attack on Titan map with a breach through Wall Maria, 
 - Created original terrain, masonry, Titan and ferry art using the supplied references for the wall and roof palette. The Titans use existing combat and defeated-object save state. Two medics restore the party, and Titan defeats send the party to the Garrison Infirmary.
 - The 2D browser test confirmed the breach is the only route on foot, the strait needs a ferry, Titan victory persists across reload, both ferries work, and the Marley portal returns to Willowmere. The paper-arcade UI check passed.
 - The centered 3D browser run completed the route and verified both ferry directions. The defeat test verified recovery at the Garrison Infirmary and that the Titan remains available.
+
+### Sprite builder headwear and weapons
+
+- Tuck hairstyles under hoods and helmets while keeping the selected style in the fighter's look. Draw wraps over visible hair.
+- Play a flying arrow from the bow's release frame and hold the recovery pose before replay. Pair the crystal gem with its staff shaft in the LPC kit.

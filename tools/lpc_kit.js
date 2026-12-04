@@ -70,7 +70,7 @@ module.exports = {
       { id: 'mace', label: 'Mace & round shield', items: ['weapon_blunt_mace', 'shield_round'] },
       { id: 'club', label: 'Club', items: ['weapon_blunt_club'] },
       { id: 'staff', label: 'Gnarled staff', items: ['weapon_magic_gnarled'] },
-      { id: 'crystal', label: 'Crystal staff', items: ['weapon_magic_crystal'] },
+      { id: 'crystal', label: 'Crystal staff', assetId: 'crystal-staff', items: ['weapon_magic_loop', 'weapon_magic_crystal'] },
       { id: 'wand', label: 'Wand', items: ['weapon_magic_wand'] },
       { id: 'bow', label: 'Bow', items: ['weapon_ranged_bow_normal', 'weapon_ranged_bow_arrow'] },
       { id: 'crossbow', label: 'Crossbow', items: ['weapon_ranged_crossbow'] },

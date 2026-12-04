@@ -47,6 +47,7 @@ async function expect(page, screen, sel, rules) {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     // a hook to open the battle results directly (same as tools/test_level_result_browser.cjs)
     await page.route('**/js/game.js*', async route => {

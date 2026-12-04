@@ -11,6 +11,7 @@
   'use strict';
   const KIT = root.AVLpcKit;
   const PARTS = ['base', 'head', 'hair', 'headwear', 'torso', 'cape', 'legs', 'feet', 'weapon'];
+  const COVERING_HEADWEAR = new Set(['hood', 'greathelm', 'barbuta']);
   const FPS = { idle: 2, move: 12, attack: 12, cast: 10, ko: 8 };
   const images = new Map();
   const loadImage = src => {
@@ -47,11 +48,19 @@
   }
   function layersOf(look) {
     const out = [], byPart = KIT.layers[look.body];
+    const headwear = byPart.headwear[look.headwear] || [];
+    const headwearZ = Math.min(...headwear.map(rec => rec.z));
     for (const p of PARTS) {
+      // Fully covered hair can extend past the headwear's silhouette even when drawn beneath it.
+      // Godot: skip the hair layers for the same hood and helmet options.
+      if (p === 'hair' && COVERING_HEADWEAR.has(look.headwear)) continue;
       const opt = p === 'base' ? 'body' : look[p];
-      for (const rec of (byPart[p] && byPart[p][opt]) || []) out.push({ part: p, rec });
+      for (const rec of (byPart[p] && byPart[p][opt]) || []) {
+        const z = p === 'hair' ? Math.min(rec.z, headwearZ) : rec.z;
+        out.push({ part: p, rec, z });
+      }
     }
-    return out.sort((a, b) => a.rec.z - b.rec.z);
+    return out.sort((a, b) => a.z - b.z);
   }
   /** Stack one sheet group ('common' or an attack motion) into a canvas of size w x h. */
   async function stack(layers, group, w, h, look) {

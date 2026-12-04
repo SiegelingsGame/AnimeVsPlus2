@@ -992,6 +992,7 @@
     </main>`;
     const tabEl = document.getElementById('sb-tab'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
+    const bowArrow = window.AVAttackStyle?.projectile('arrow');
     function renderTab() {
       tabEl.innerHTML = tabHtml();
       document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
@@ -1008,15 +1009,26 @@
         if (id === ui.busy) { ui.cur = r; ui.t0 = performance.now(); document.getElementById('sb-busy').hidden = true; }
       }, 60);
     }
-    // Godot: an AnimatedSprite2D playing the composed SpriteFrames.
+    // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
     function frameLoop() {
       if (!document.getElementById('sb-canvas')) return;
       g.clearRect(0, 0, cv.width, cv.height);
       g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, 184, 46, 9, 0, 0, Math.PI * 2); g.fill();
       if (ui.cur) {
         const clip = ui.cur.record.clips[ui.anim], c = clip.right, S = 2.6, t = (performance.now() - ui.t0) / 1000;
-        const n = c.n, i = clip.loop ? Math.floor(t * clip.fps) % n : Math.min(n - 1, Math.floor((t % (n / clip.fps + 0.6)) * clip.fps));
-        g.drawImage(ui.cur.canvas, i * c.f, c.y, c.f, c.f, Math.round(cv.width / 2 - c.f * S / 2), Math.round(186 - c.feet * S), c.f * S, c.f * S);
+        // The final bow frame nocks the next arrow. Hold the empty-bow recovery before replaying the shot.
+        const bowShot = ui.anim === 'attack' && ui.cur.record.weapon === 'bow';
+        const n = bowShot ? c.n - 1 : c.n;
+        const elapsed = t % (n / clip.fps + (clip.loop ? 0 : 0.6));
+        const i = Math.min(n - 1, Math.floor(elapsed * clip.fps));
+        const x = Math.round(cv.width / 2 - c.f * S / 2), y = Math.round(186 - c.feet * S);
+        g.drawImage(ui.cur.canvas, i * c.f, c.y, c.f, c.f, x, y, c.f * S, c.f * S);
+        if (bowShot && bowArrow) {
+          // The first empty-arrow frame is 9. Launch from the last nocked arrow's position.
+          const flight = elapsed - 9 / clip.fps;
+          const arrowX = x + 23 * S + flight * 640;
+          if (flight >= 0 && arrowX < cv.width) g.drawImage(bowArrow, Math.round(arrowX), Math.round(y + 15 * S), 32 * S, 32 * S);
+        }
       }
       requestAnimationFrame(frameLoop);
     }

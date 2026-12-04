@@ -39,7 +39,7 @@ const defs = {};
   for (const f of fs.readdirSync(d)) {
     const p = path.join(d, f);
     if (fs.statSync(p).isDirectory()) walk(p);
-    else if (f.endsWith('.json') && !f.startsWith('meta_')) defs[f.replace(/\.json$/, '')] = { file: path.relative(path.join(LPC, 'sheet_definitions'), p), json: JSON.parse(fs.readFileSync(p, 'utf8')) };
+    else if (f.endsWith('.json') && !f.startsWith('meta_')) defs[f.replace(/\.json$/, '')] = { file: path.relative(path.join(LPC, 'sheet_definitions'), p).split(path.sep).join('/'), json: JSON.parse(fs.readFileSync(p, 'utf8')) };
   }
 })(path.join(LPC, 'sheet_definitions'));
 function palettes(material) {
@@ -99,7 +99,7 @@ for (const body of KIT.bodies.map(b => b.id)) {
       const layers = Object.keys(def.json).filter(x => /^layer_\d+$/.test(x)).map(x => def.json[x]).filter(l => l[body]);
       if (!layers.length) problems.push(`${part}/${opt.id}: ${base} has no ${body} art`);
       for (const l of layers) {
-        const entry = { body, part, option: opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, std: {}, custom: {}, channels: channelsFor(def, part) };
+        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, std: {}, custom: {}, channels: channelsFor(def, part) };
         const variant = def.json.variants ? def.json.variants[0] : null;
         if (l.custom_animation) {
           // weapon art drawn only for one oversize motion
@@ -179,7 +179,7 @@ const layout = { attack: {} };
 const catalog = {};
 let bytes = 0, files = 0;
 for (const L of layerPlan) {
-  const name = `${L.body}-${L.part}-${L.option}-${L.k}`, rec = { z: L.z, channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
+  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
   // common + walk groups (weapons only for their own walk motion)
   for (const [group, clips] of Object.entries(GROUPS)) {
     if (L.part === 'weapon' && group.startsWith('walk_') && group !== 'walk_' + weaponWalk[L.option]) continue;
