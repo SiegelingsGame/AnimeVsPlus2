@@ -338,7 +338,7 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 
 - **Card presets:** character creation starts from any available card. Your fighter takes the card's class, universe, affinities, speed and stat profile, and its signature moves unlock as you level (Basic, Enhancer at Lv 2, Special at Lv 3, Ultimate at Lv 5). Or build a **custom fighter** who starts with Unbound.
 - **Arms are the move pool:** every Basic/Special/Ultimate arm in the database is a learnable move. Level-ups draw from arms of your element (favoring your universe). The **Arcana** and **Dojo** sell random named arms from that pool — prices scale with AP and slot, so strong Ultimates cost the most. The enhancer is the 4th move.
-- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters start Unbound, then earn a universe trait by defeating a level 10 boss via Willowmere’s level 6 portal. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
+- **Universe traits** (`js/traits.js`) are always on in battle. Card fighters inherit their universe; custom fighters start Unbound, then earn a universe trait by defeating a level 10 boss in a domain accessible from Willowmere at level 6. All 27 original traits are in, for example My Hero Academia stores AP and releases it on Resolve, Naruto substitutes incoming hits at 0 stamina, Dragon Ball Z gets a Final Stand, Jujutsu Kaisen expands a Domain, and God of War can Resolve twice. The Codex lists them all.
 - **Gear:** each fighter wears a **title** (a passive each turn or a rule such as Elemental Buff, Pierce or Sharpshooter), an **arm** (Shield/Barrier/Parry/Siphon/Ultimax/Mana at battle start; attack arms boost a slot or can be taught as moves) and a **summon** (a free action for damage, protection, or an enhancer). Resolve grants one summon charge, and Focus restores it while resolved. Summoners start with two charges and refill both on Focus. Everyone starts with Starter / Stock / Chick.
 - **Siegelings universe** (`js/siegelings.js`, data from Siegelings TCG via `python3 tools/build_siegelings.py <SiegelingTCG checkout>`): 17 Sieglings with animated sprites are premade fighters, each with 3 moves in translated elements (Shadow→Dark, Undead→Death, Metal→Sword). Their trait, **Notch Link · Reaction Chain**, gives +8% damage / −5% damage taken per living ally (max 3 Links), +25% for a Reaction (switching element from your side's last Siegeling hit) and a Shield every 3rd Reaction; Resolve turns Links into AP. Tuning is `AVData.SIEGELING`. `node tools/test_siegelings.js` checks it. The Vs Guide › Trait tab has a Siegelings section built from the same data.
 - **Enemies:** about half of the open-world encounters are database cards from the region's universes, wearing their own traits. They can drop gear from their universe.
@@ -347,6 +347,10 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 - **Crown Rifts** (Guild Hall, after Abyss floor 10): the 24 universe bosses with their card, tactics, title, arm and summon. Winning grants their gear plus their universe's legendary gear.
 
 ## Open world
+
+### Universe Portal
+
+The Universe Portal east of Willowmere’s fountain lets you select a universe and see its available actions. **Teleport** opens that universe’s exploration map where available. **Tales** and **Boss Fight** unlock at level 6, and **Dungeon** unlocks at level 50. The boss domain leads to the fight that awards that universe’s trait. The portal also shows your Essence and lets you resume or end a saved tower run.
 
 ### Crystalfront
 
@@ -483,7 +487,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Move slots unlock by level.** Start with Basic at Lv 1, choose an Enhancer at Lv 2, choose a Special and subclass at Lv 3, and choose an Ultimate specialty at Lv 5. The victory report shows results, animated party XP, any level rewards, and a summary.
 - **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and buy named arms at the **Dojo** (own-element discount). After the slot unlocks, you also gain a new move every other level.
 - Resolve and summons unlock at Lv 4. Chick joins as a healer and can be retrained to attack at the Dojo.
-- At Lv 6, Willowmere’s portal opens. Defeat a universe’s Lv 10 boss to unlock its trait. Once a fighter reaches Lv 20, they can spend that universe’s Essence to equip additional unlocked traits. Tales and Lv 50 Dungeons award increasing rewards per floor and heal the party between wins.
+- At Lv 6, Willowmere’s portal opens the universe boss domains and Tales. Defeat a universe’s Lv 10 boss to unlock its trait. Once a fighter reaches Lv 20, they can spend that universe’s Essence to equip additional unlocked traits. Tales and Lv 50 Dungeons award increasing rewards per floor and heal the party between wins.
 - Arcana sells elemental talismans. Equip one to bypass the matching element’s defensive affinities.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.

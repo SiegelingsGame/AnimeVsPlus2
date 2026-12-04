@@ -4,7 +4,7 @@
   const id = key => `journey:anime:${key}`;
   const campaigns = [
     { start: 'shibuya', name: 'Demon Slayer', universe: 'Demon Slayer', icon: 'cd_Tanjiro Kamado', detail: 'Shibuya · Mugen Train · Infinity Castle' },
-    { start: 'britannia', name: 'Seven Deadly Sins', universe: 'Seven Deadly Sins', icon: 'lm_keep', detail: 'Britannia · Battlefields · Hell' },
+    { start: 'britannia', name: 'Seven Deadly Sins', universe: '7ds', icon: 'lm_keep', detail: 'Britannia · Battlefields · Hell' },
     { start: 'earth', name: 'Dragon Ball Z', universe: 'Dragon Ball Z', icon: 'cd_Goku', detail: 'Earth · Paozu House · Namek · King Kai’s Planet' },
     { start: 'hueco', name: 'Hueco Mundo', universe: 'Bleach', icon: 'cd_Ichigo Kurosaki', detail: 'Bleach · White Sands · Forest of Menos · Las Noches' },
   ];

@@ -555,3 +555,12 @@ Original prompt: Make a Bleach world with Hueco Mundo.
 - Added four encounters. The Menos Guardian unlocks Las Noches, and the Arrancar Sentry unlocks Aizen. Defeated encounters and access survive a reload.
 - Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
 - Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.
+
+### Universe Portal selection
+
+Original prompt: Bring back the universe selector and show Teleport, Tales, Dungeon and the boss fight from the selected universe’s screen.
+
+- Restored the selector with explored worlds and trials-only universes. The selected universe shows the map teleport, tower floors and level requirements, boss domain, trait status and Essence.
+- Reconnected the existing boss domain, tower start, resume and end, and trait management. Exploration teleports and return portals still use their original warp destinations.
+- Mapped the Seven Deadly Sins world to the existing 7ds trials and boss. The selector uses the full universe name.
+- Verified at 390 × 844 and on desktop. Tested selection, level locks, a world round trip, entering a boss domain, starting Tale and Dungeon runs, resuming and ending a run, reloading saved progress, and opening trait management. The paper-arcade UI check passed.
