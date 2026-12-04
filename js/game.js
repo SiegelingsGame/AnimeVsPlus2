@@ -9,6 +9,8 @@
   const CF = window.AVCrystalfront;
   const SH = window.AVShinobi;
   const WM = window.AVWallMaria;
+  const DW = window.AVDigital;
+  const AJ = window.AVAnimeJourneys;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -2166,7 +2168,12 @@
   // ------------------------------------------------------------------
   //  Open world
   // ------------------------------------------------------------------
+  const digitalClear = key => !!S.ws.gone[DW.fightUid(key)];
+  const digitalRelays = () => DW.relayIds.filter(digitalClear).length;
+  const digitalAccess = () => digitalRelays() === DW.relayIds.length;
+
   function gateOpen(g) {
+    if (g.lock === DW.gateLock) return digitalAccess();
     if (g.type === 'door') return !!S.ws.keys[g.lock];
     return true;
   }
@@ -2177,7 +2184,21 @@
     const region = D.REGIONS[ri];
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
+  const journeyFight = (mapId, key) => AJ.scenes.get(mapId).fights.find(entry => entry.key === key);
+  const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
+
   function questMarkers(map) {
+    const journey = AJ.scenes.get(map.id);
+    if (journey) return (journey.fights || []).filter(f => !journeyCleared(map.id, f.key)).map(f => ({
+      x: f.x, y: f.y, kind: f.boss ? 'boss' : 'side', label: AJ.fightLabel(f), mapSize: 1,
+    }));
+    if (map.id === DW.caveId) {
+      const { x, y, card } = DW.fights.cache;
+      return digitalClear('cache') ? [] : [{ x, y, kind: 'side', label: card, mapSize: 1 }];
+    }
+    if (map.id === DW.id) return Object.entries(DW.fights)
+      .filter(([key]) => key !== 'cache' && !digitalClear(key))
+      .map(([, { x, y, card, boss }]) => ({ x, y, kind: boss ? 'boss' : 'side', label: card, mapSize: 1 }));
     if (map.id === WM.id) return WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)])
       .map(({ x, y, name }) => ({ x, y, kind: 'boss', label: name, mapSize: 1.15 }));
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
@@ -2476,7 +2497,9 @@
       discovered: id => !!S.ws.discovered?.[id],
       discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
       gateOpen,
-      gateText: g => g.type === 'door' ? `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.` : 'The pass is open.',
+      gateText: g => g.lock === DW.gateLock
+        ? `Restore both network relays to open the Core Airlock. ${digitalRelays()} of ${DW.relayIds.length} restored.`
+        : g.type === 'door' ? `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.` : 'The pass is open.',
       onMove: st => {
         S.world = st; save();
         if (tutorialExplorer && lesson?.phase === 'move' && Math.hypot(st.x - lesson.x, st.y - lesson.y) >= 2) {
@@ -2594,6 +2617,28 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'anime_journey':
+        if (o.guard && !journeyCleared(o.guard.mapId, o.guard.key)) {
+          const guard = journeyFight(o.guard.mapId, o.guard.key);
+          const location = AJ.scenes.get(o.guard.mapId).name;
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(guard)} in ${location} to open this route.`]);
+        }
+        return exp.warpTo(o.target);
+      case 'anime_journey_battle': {
+        const mapId = exp.map.id;
+        const f = journeyFight(mapId, o.fight);
+        if (f.requires && !journeyCleared(mapId, f.requires)) {
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(mapId, f.requires))} before this challenge.`]);
+        }
+        return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome === 'hueco' ? 'ruins' : exp.map.biome });
+      }
+      case 'digital_partner': return chooseDigitalPartner(o, exp);
+      case 'digital_battle': {
+        const fight = DW.fights[o.fight];
+        if (fight.boss && digitalClear(o.fight)) return exp.say(fight.name, ['Diaboromon is gone. The Core is stable.']);
+        if (fight.boss && !digitalAccess()) return exp.say(fight.name, ['Restore both network relays to reach Diaboromon.']);
+        return preBattle({ type: 'digital', fight: o.fight, ri: 0, biome: fight.biome });
+      }
       case 'maria_ferry': return exp.warpTo(o.destination);
       case 'maria_titan': {
         const entry = WM.titans.find(titan => titan.id === o.titan);
@@ -2809,37 +2854,157 @@
     }
   }
 
-  const blockedPortalUniverses = [...new Set(VS.universes.map(u => u.n))].filter(n => !['Pokemon', 'Naruto', 'Attack On Titan'].includes(n)).sort((a, b) => a.localeCompare(b));
-  function universePortal(exp) {
-    const returning = [PK.id, CF.id, SH.id, WM.id].includes(exp.map.id);
-    const destinations = returning ? [
-      { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world', warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } },
-    ] : [
-      { name: PK.name, icon: 'pk_Pikachu', detail: 'Pokémon · Forest routes, caves and the Copperleaf Gym', warp: PK.arrival },
-      { name: CF.name, icon: 'o_crystal', detail: 'Nexus campaign · Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } },
-      { name: SH.name, icon: 'lm_castle', detail: 'Naruto · Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival },
-      { name: WM.name, icon: 'lm_keep', detail: 'Attack on Titan · Wall breach, Titan territory and Marley', warp: { to: WM.id, ...WM.home } },
-    ];
-    modal(`<section class="universe-portal portal-menu">
-      <h2 id="portal-title">Universe Portal</h2>
-      ${destinations.map(({ name, icon, detail }, i) => `<div class="portal-destination">
-        ${pxIcon(icon, 42)}<div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
-        <button type="button" class="btn primary" ${i === 0 ? 'id="portal-teleport"' : ''} data-portal="${i}" aria-label="Teleport to ${esc(name)}">Teleport</button>
-      </div>`).join('')}
-      <details class="portal-locked">
-        <summary>Other universes · Locked</summary>
-        <ul>${blockedPortalUniverses.map(name => `<li>${esc(name)}</li>`).join('')}</ul>
-      </details>
-      <div class="portal-actions"><button type="button" class="btn ghost" id="close-portal">Close</button></div>
-    </section>`, m => {
+  function chooseDigitalPartner(guide, exp) {
+    const current = S.ws.keys[DW.partnerKey];
+    if (current) return exp.say(guide.name, [`${current} is your registered partner.`]);
+    modal(`<h2>Choose a partner Digimon</h2>
+      <div class="movelist">${DW.partners.map(card => `<div class="mv">${pxIcon('cd_' + card, 36)}
+        <b>${esc(card)}</b><span class="spacer"></span><button type="button" class="btn primary" data-digital-partner="${esc(card)}">Choose ${esc(card)}</button></div>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="close-partner">Close</button></div>`, m => {
       m.classList.add('studio-guide-modal');
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-label', 'Choose a partner Digimon');
+      on('#close-partner', 'click', closeModal, m);
+      on('[data-digital-partner]', 'click', b => {
+        if (S.ws.keys[DW.partnerKey]) return;
+        const card = b.dataset.digitalPartner;
+        let ally = S.roster.find(fighter => fighter.card === card);
+        if (!ally) {
+          ally = E.charFromCard(E.findCard(card), { level: 2 });
+          S.roster.push(ally);
+          if (S.party.length < MAX_PARTY) S.party.push(ally.id);
+        }
+        S.ws.keys[DW.partnerKey] = card;
+        save();
+        closeModal();
+        AU.sfx('item');
+        exp.updateHud();
+        exp.say(guide.name, [`${card} is now your partner. Find them in your ${S.party.includes(ally.id) ? 'active party' : 'reserves'}.`]);
+      }, m);
+    });
+  }
+
+  const portalWorlds = new Map([
+    ['Pokemon', { name: PK.name, icon: 'pk_Pikachu', detail: 'Forest routes, caves and the Copperleaf Gym', warp: PK.arrival }],
+    ['League Of Legends', { name: CF.name, icon: 'o_crystal', detail: 'Raid camp caves and break the siege', warp: { to: CF.id, ...CF.home } }],
+    ['Naruto', { name: SH.name, icon: 'lm_castle', detail: 'Konoha, Hidden Rain and Hidden Sand', warp: SH.arrival }],
+    ['Attack On Titan', { name: WM.name, icon: 'lm_keep', detail: 'Wall Maria, Titan territory and Marley', warp: { to: WM.id, ...WM.home } }],
+    ['Digimon', { name: DW.name, icon: 'cd_Agumon', detail: 'Choose a partner and restore the network', warp: { to: DW.id, ...DW.home } }],
+    ...AJ.campaigns.map(c => [c.universe, { name: c.universe === 'Bleach' ? c.name : AJ.scenes.get(AJ.id(c.start)).name, icon: c.icon, detail: c.detail.replace(/^Bleach · /, ''), warp: AJ.warp(c.start) }]),
+  ]);
+  const portalNames = { Pokemon: 'Pokémon', 'League Of Legends': 'League of Legends', 'Attack On Titan': 'Attack on Titan', '7ds': 'Seven Deadly Sins' };
+  const portalName = universe => portalNames[universe] || universe;
+  const portalTrials = P.entries.filter(entry => !portalWorlds.has(entry.name)).map(entry => entry.name);
+  let lastPortalUniverse = null;
+
+  function universePortal(exp) {
+    const returning = [PK.id, CF.id, SH.id, WM.id, DW.id].includes(exp.map.id) || AJ.scenes.has(exp.map.id);
+    const hero = char(S.heroId), progress = S.universeProgress;
+    const known = name => portalWorlds.has(name) || P.byName.has(name);
+    let selected = [progress.run?.universe, lastPortalUniverse, hero?.universe].find(known) || 'Pokemon';
+    const level = hero?.level || 0;
+
+    function teleport(warp) {
+      closeModal();
+      exp.warpTo(warp);
+    }
+
+    function enterTower() {
+      const floor = P.floorFor(progress.run);
+      if (!floor || level < floor.mode.level || !conscious().length) return;
+      closeModal();
+      const spec = towerSpec(progress.run);
+      startBattle(spec, buildEncounter(spec));
+    }
+
+    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}</option>`;
+    const action = (title, detail, button, attrs, icon = '', primary = false) => `
+      <article class="portal-action">
+        ${icon}<div><h3>${esc(title)}</h3><p>${esc(detail)}</p></div>
+        <button type="button" class="btn ${primary ? 'primary' : 'ghost'}" ${attrs}>${esc(button)}</button>
+      </article>`;
+    const teleportAction = destination => destination
+      ? action(destination.name, destination.detail, 'Teleport', `id="portal-teleport" aria-label="Teleport to ${esc(destination.name)}"`, pxIcon(destination.icon, 34), true)
+      : action('Explore the world', 'A travel destination is unavailable for this universe.', 'Teleport', 'disabled');
+    const returnDestination = { name: WD.TOWNS[0].name, icon: 'lm_castle', detail: 'Return to the main world',
+      warp: { to: 'town:0', x: P.PORTAL.returnX, y: P.PORTAL.returnY, dir: 'up' } };
+
+    function renderActions(panel) {
+      if (returning) {
+        panel.innerHTML = teleportAction(returnDestination);
+        on('#portal-teleport', 'click', () => teleport(returnDestination.warp), panel);
+        return;
+      }
+      const entry = P.byName.get(selected), destination = portalWorlds.get(selected);
+      const active = P.floorFor(progress.run);
+      const living = conscious().length > 0;
+      const unlocked = !!progress.unlocked[selected];
+      const trialStatus = (eligible, fallback) => eligible && !living ? 'Restore your party to enter.' : fallback;
+      const rows = [teleportAction(destination)];
+      for (const [kind, mode] of Object.entries(P.MODES)) {
+        const count = entry?.towers[kind].length || 0;
+        const eligible = count > 0 && level >= mode.level;
+        const title = kind === 'tale' ? 'Tales' : 'Dungeon';
+        const detail = count ? `Lv ${mode.level}+ · ${count} floors${active ? ' · Run in progress' : ''}` : 'Unavailable for this universe.';
+        rows.push(action(title, trialStatus(eligible && !active, detail), 'Enter ' + title,
+          `data-start-tower="${kind}" ${!eligible || !living || active ? 'disabled' : ''}`));
+      }
+      const boss = entry?.boss, canFight = boss && level >= P.PORTAL_LEVEL && !unlocked;
+      const bossDetail = boss ? `${boss.name} · ${boss.domain} · ${unlocked ? 'Trait earned' : `Boss Lv ${P.BOSS_LEVEL}, opens at Lv ${P.PORTAL_LEVEL}`}` : 'Unavailable for this universe.';
+      rows.push(action('Boss Fight', trialStatus(canFight, bossDetail), 'Enter Domain', `id="enter-domain" ${!canFight || !living ? 'disabled' : ''}`));
+      panel.innerHTML = `
+        ${active ? `<div class="portal-run"><div><b>${esc(portalName(active.universe.name))} ${esc(active.mode.name)}</b>
+          <small>Floor ${active.number} of ${active.total}${living ? '' : ' · Restore your party to resume'}</small></div>
+          <button type="button" class="btn primary" id="resume-tower" ${living && level >= active.mode.level ? '' : 'disabled'}>Resume</button>
+          <button type="button" class="btn ghost" id="end-tower">End Run</button></div>` : ''}
+        ${rows.join('')}
+        ${entry ? `<footer class="portal-footer"><span><b>${fmt(progress.essence[selected] || 0)}</b> ${esc(portalName(selected))} Essence</span>
+          <button type="button" class="btn ghost" id="manage-traits">Manage Traits</button></footer>` : ''}`;
+      if (destination) on('#portal-teleport', 'click', () => teleport(destination.warp), panel);
+      on('#enter-domain', 'click', () => {
+        if (canFight && conscious().length) teleport({ to: `domain:${entry.id}`, dir: 'up' });
+      }, panel);
+      on('[data-start-tower]', 'click', button => {
+        const kind = button.dataset.startTower, mode = P.MODES[kind];
+        if (progress.run || !mode || !entry?.towers[kind]?.length || level < mode.level || !conscious().length) return;
+        progress.run = { universe: selected, kind, floor: 1 };
+        save();
+        enterTower();
+      }, panel);
+      on('#resume-tower', 'click', enterTower, panel);
+      on('#end-tower', 'click', () => {
+        if (!confirm('End this tower run? You keep rewards from cleared floors.')) return;
+        progress.run = null;
+        save();
+        renderActions(panel);
+        panel.closest('.universe-portal-modal').querySelector('#portal-universe').focus();
+      }, panel);
+      on('#manage-traits', 'click', () => { closeModal(); UI.gear = 'universe'; hub('gear'); }, panel);
+    }
+
+    modal(`<section class="universe-portal">
+      <header class="portal-header"><h2 id="portal-title">Universe Portal</h2>
+        <button type="button" class="btn ghost" id="close-portal">Close</button></header>
+      ${returning ? '' : `<div class="portal-universe"><label for="portal-universe">Universe</label>
+        <select id="portal-universe">
+          <optgroup label="Explorable worlds">${[...portalWorlds.keys()].map(option).join('')}</optgroup>
+          <optgroup label="Universe trials">${portalTrials.map(option).join('')}</optgroup>
+        </select></div>`}
+      <div class="portal-details"></div>
+    </section>`, m => {
+      m.classList.add('universe-portal-modal');
       m.setAttribute('role', 'dialog');
       m.setAttribute('aria-modal', 'true');
       m.setAttribute('aria-labelledby', 'portal-title');
+      const details = m.querySelector('.portal-details');
+      renderActions(details);
       on('#close-portal', 'click', closeModal, m);
-      on('[data-portal]', 'click', button => { closeModal(); exp.warpTo(destinations[+button.dataset.portal].warp); }, m);
+      on('#portal-universe', 'change', select => {
+        selected = lastPortalUniverse = select.value;
+        renderActions(details);
+      }, m);
       m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } });
-      m.querySelector('[data-portal]').focus();
+      m.querySelector(returning ? '#portal-teleport' : '#portal-universe')?.focus();
     });
   }
   const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, ri: 5, biome: P.byName.get(run.universe).biome });
@@ -3372,6 +3537,21 @@
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
   function buildEncounter(spec) {
+    if (spec.type === 'animeJourney') {
+      const f = journeyFight(spec.mapId, spec.fight);
+      const enemy = E.makeEnemy(f, f.level, {
+        isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55,
+        gear: { title: null, arm: null, pet: null },
+      });
+      return { title: AJ.fightLabel(f), enemies: [enemy], level: f.level, boss: !!f.boss, flee: true };
+    }
+    if (spec.type === 'digital') {
+      const f = DW.fights[spec.fight];
+      const enemy = E.makeEnemy({ card: f.card }, f.level, {
+        isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55, gear: { title: null, arm: null, pet: null },
+      });
+      return { title: `${f.name} · ${f.card}`, enemies: [enemy], level: f.level, boss: !!f.boss, flee: true };
+    }
     if (spec.type === 'wallMariaTitan') {
       const entry = WM.titans.find(titan => titan.id === spec.titan);
       const enemy = E.makeEnemy(entry, entry.level);
@@ -4219,6 +4399,7 @@
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
     const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
+    const journey = spec.type === 'animeJourney' ? AJ.scenes.get(spec.mapId) : null;
     const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
     const progress = S.universeProgress;
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
@@ -4238,6 +4419,11 @@
         S.world = { map: CF.id, ...CF.home };
       } else if (spec.type === 'wallMariaTitan') {
         S.world = { map: WM.id, x: WM.infirmary.x, y: WM.infirmary.y, dir: WM.infirmary.dir };
+      } else if (spec.type === 'digital') {
+        S.world = { map: DW.id, x: DW.clinic.x, y: DW.clinic.y, dir: DW.clinic.dir };
+      } else if (journey) {
+        const { to: map, ...spawn } = AJ.warp(journey.campaign.start);
+        S.world = { map, ...spawn };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
         S.world = { map: `town:${S.lastInn}`, x: inn.door.x, y: inn.door.y + 1, dir: 'down' };
@@ -4247,6 +4433,8 @@
     if (win) {
       S.shopSeed++;
       if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
+      if (spec.type === 'digital') S.ws.gone[DW.fightUid(spec.fight)] = true;
+      if (journey && !journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
     }
     let rivalScroll = null;
     if (win && spec.type === 'rival') {
@@ -4371,9 +4559,19 @@
     const notes = [];
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
-      wallMariaTitan: WM.infirmary.name,
+      wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
+      animeJourney: journey && AJ.scenes.get(AJ.id(journey.campaign.start)).name,
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
     if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
+    if (win && spec.type === 'digital') {
+      const f = DW.fights[spec.fight];
+      if (f.relay) notes.push(digitalAccess() ? 'Both relays restored. The Core Airlock is open.' : `${f.name} restored. One relay remains.`);
+      if (f.boss) notes.push('Diaboromon defeated. The Digital World Core is stable.');
+    }
+    if (win && journey) {
+      const f = journeyFight(spec.mapId, spec.fight);
+      if (f.victory) notes.push(f.victory);
+    }
     if (earnedGymBadge) notes.push(`You earned the ${PK.gym.badge}.`);
     if (win && spec.type === 'crystalfront') notes.push(spec.camp
       ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
@@ -4633,6 +4831,10 @@
       (VIEW.map.id === SH.id || VIEW.map.id.startsWith(SH.id + ':')) ? VIEW.areaName || VIEW.map.name : null,
     wallMaria: VIEW instanceof window.AVExplore.Explorer && VIEW.map.id === WM.id ? {
       area: VIEW.areaName, titansRemaining: WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)]).map(entry => entry.name),
+    } : null,
+    digitalWorld: VIEW instanceof window.AVExplore.Explorer && [DW.id, DW.caveId].includes(VIEW.map.id) ? {
+      area: VIEW.areaName || VIEW.map.name, partner: S.ws.keys[DW.partnerKey] || null,
+      relays: digitalRelays(), coreStable: digitalClear('core'),
     } : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,

@@ -527,3 +527,40 @@ Original prompt: Build an Attack on Titan map with a breach through Wall Maria, 
 
 - Tuck hairstyles under hoods and helmets while keeping the selected style in the fighter's look. Draw wraps over visible hair.
 - Play a flying arrow from the bow's release frame and hold the recovery pose before replay. Pair the crystal gem with its staff shaft in the LPC kit.
+
+### Digital World
+
+Original prompt: Add Digimon as a Digital World destination.
+
+- Added Boot Village, Packet Woods, Cache Cavern, Stackworks, and Core Spire. Boot Village offers free recovery, a partner choice between Agumon and Gabumon, and a portal to Willowmere.
+- Added an optional Tentomon battle and two relay battles. Defeating Keramon and Infermon opens the Core Airlock and leads to Diaboromon. The partner and cleared encounters persist across reload.
+- Built original terrain and environmental art and reused the existing Digimon card sprites.
+- Browser verification covered both partners, the locked airlock, the two relay victories, Diaboromon, saved partner and Core state, and return to Willowmere. Checked the 2D playthrough and centered 3D exterior and cave route. The paper-arcade UI check passed.
+
+### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
+
+Original prompt: Build Shibuya, a train and Infinity Castle for Demon Slayer, Britannia, Hell and battlefields for Seven Deadly Sins, and Earth, Namek, King Kai and Po House for Dragon Ball Z.
+
+- Created original maps for Shibuya, the Mugen Train and Infinity Castle. The train encounter opens access to the castle, where shifting stairs lead to Akaza.
+- Created Liones in Britannia, a battlefield, and Hell. Defeating the Demon Vanguard opens the Demon Realm gate.
+- Created Earth’s Mount Paozu and house, Namek and King Kai’s Planet. The Namek path leads through Captain Ginyu to Frieza. Goku’s training is repeatable.
+- Added three Universe Portal entries, return routes, recovery attendants, and encounter persistence. These campaigns reuse regular battle and save state.
+- The 2D browser playthrough visited all ten locations, won the gated battles, returned from each campaign and reloaded the saved victories. Centered 3D checks covered Shibuya and the train, Earth, Paozu House, Namek and King Kai’s Planet. The paper-arcade UI check passed.
+
+### Bleach · Hueco Mundo
+
+Original prompt: Make a Bleach world with Hueco Mundo.
+
+- Added the White Sands and Desert Refuge, the underground Forest of Menos, and Las Noches as a new Universe Portal destination.
+- Added four encounters. The Menos Guardian unlocks Las Noches, and the Arrancar Sentry unlocks Aizen. Defeated encounters and access survive a reload.
+- Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
+- Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.
+
+### Universe Portal selection
+
+Original prompt: Bring back the universe selector and show Teleport, Tales, Dungeon and the boss fight from the selected universe’s screen.
+
+- Restored the selector with explored worlds and trials-only universes. The selected universe shows the map teleport, tower floors and level requirements, boss domain, trait status and Essence.
+- Reconnected the existing boss domain, tower start, resume and end, and trait management. Exploration teleports and return portals still use their original warp destinations.
+- Mapped the Seven Deadly Sins world to the existing 7ds trials and boss. The selector uses the full universe name.
+- Verified at 390 × 844 and on desktop. Tested selection, level locks, a world round trip, entering a boss domain, starting Tale and Dungeon runs, resuming and ending a run, reloading saved progress, and opening trait management. The paper-arcade UI check passed.

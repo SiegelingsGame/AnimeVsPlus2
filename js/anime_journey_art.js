@@ -1,0 +1,120 @@
+/* Original train and capsule travel markers for the portal campaigns. */
+(function (root) {
+  'use strict';
+  const rect = (g, color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  root.AVCustom.registerSpecies('anime_train', {
+    size: 24, frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#303447', 3, 14, 19, 6);
+      rect(g, '#3d5968', 4, 9, 13, 8);
+      rect(g, '#728788', 5, 7, 11, 4);
+      rect(g, '#a0e3ef', 6, 11, 4, 3);
+      rect(g, '#a0e3ef', 12, 11, 3, 3);
+      rect(g, '#9d443e', 4, 16, 17, 2);
+      rect(g, '#315663', 17, 12, 3, 4);
+      rect(g, '#e9c476', 20, 14, 2, 2);
+      rect(g, '#22283b', 6, 20, 4, 3);
+      rect(g, '#22283b', 15, 20, 4, 3);
+    },
+  });
+  root.AVCustom.registerSpecies('anime_capsule', {
+    size: 24, frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#536476', 4, 13, 16, 7);
+      rect(g, '#dadecb', 5, 9, 14, 8);
+      rect(g, '#eaeada', 8, 6, 8, 4);
+      rect(g, '#6c9cb8', 7, 10, 10, 4);
+      rect(g, '#a8def0', 9, 10, 5, 2);
+      rect(g, '#d89455', 4, 17, 16, 2);
+      rect(g, '#303c50', 5, 20, 4, 3);
+      rect(g, '#303c50', 15, 20, 4, 3);
+    },
+  });
+  root.AVCustom.registerSpecies('anime_neon', {
+    frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#35435d', 6, 7, 4, 8);
+      rect(g, '#6e5b84', 3, 2, 10, 7);
+      rect(g, '#ea86c5', 2, 2, 12, 1);
+      rect(g, '#49c3cf', 4, 4, 8, 3);
+      rect(g, '#d6ffff', 5, 5, 3, 1);
+    },
+  });
+  root.AVCustom.registerSpecies('anime_stair', {
+    frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      for (let step = 0; step < 4; step++) {
+        rect(g, '#b88160', 3 + step, 13 - 3 * step, 10 - step, 2);
+        rect(g, '#6a453c', 3 + step, 15 - 3 * step, 10 - step, 1);
+      }
+    },
+  });
+  root.AVCustom.registerSpecies('anime_screen', {
+    frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#5b3e37', 1, 1, 14, 14);
+      rect(g, '#e8bc8f', 2, 2, 12, 11);
+      for (const x of [5, 10]) rect(g, '#935a46', x, 2, 1, 11);
+      for (const y of [5, 9]) rect(g, '#935a46', 2, y, 12, 1);
+      rect(g, '#6f4141', 2, 12, 12, 2);
+    },
+  });
+  const huecoArt = {
+    hueco_tree(g) {
+      rect(g, '#69768c', 6, 11, 5, 12);
+      rect(g, '#b0bed0', 7, 9, 2, 13);
+      rect(g, '#c8d6dd', 8, 5, 3, 9);
+      rect(g, '#dbe7e8', 9, 2, 2, 8);
+      rect(g, '#b0bed0', 3, 10, 6, 2);
+      rect(g, '#c8d6dd', 2, 7, 2, 5);
+      rect(g, '#a6b8c9', 9, 13, 7, 2);
+      rect(g, '#dae5e7', 15, 9, 2, 6);
+      rect(g, '#8c9cb2', 5, 21, 8, 2);
+    },
+    hueco_lantern(g) {
+      rect(g, '#566780', 6, 19, 12, 4);
+      rect(g, '#95a3b9', 10, 10, 4, 11);
+      rect(g, '#546087', 7, 5, 10, 7);
+      rect(g, '#7bd4ec', 9, 6, 6, 5);
+      rect(g, '#d6fcff', 11, 7, 2, 4);
+      rect(g, '#c5d2e5', 6, 4, 12, 2);
+    },
+    hueco_moon(g) {
+      rect(g, '#637088', 5, 20, 14, 3);
+      rect(g, '#bdc7db', 7, 17, 10, 4);
+      rect(g, '#b5cee8', 8, 4, 4, 13);
+      rect(g, '#e9f5fc', 9, 5, 3, 10);
+      rect(g, '#e9f5fc', 10, 3, 5, 3);
+      rect(g, '#d6e8f8', 11, 14, 6, 4);
+      rect(g, '#e9f5fc', 16, 12, 3, 4);
+    },
+    hueco_arch(g) {
+      rect(g, '#6e7993', 2, 8, 4, 14);
+      rect(g, '#d1ddef', 3, 9, 2, 12);
+      rect(g, '#6e7993', 18, 8, 4, 14);
+      rect(g, '#d1ddef', 19, 9, 2, 12);
+      rect(g, '#7e8faa', 3, 6, 18, 3);
+      rect(g, '#eef3fa', 5, 4, 14, 3);
+      rect(g, '#ccd8ee', 8, 2, 8, 3);
+      rect(g, '#a4c2e2', 6, 9, 12, 1);
+    },
+    hueco_hollow(g) {
+      rect(g, '#17172c', 5, 10, 14, 10);
+      rect(g, '#292d47', 4, 12, 6, 8);
+      rect(g, '#292d47', 14, 12, 6, 8);
+      rect(g, '#747e9d', 4, 19, 4, 4);
+      rect(g, '#747e9d', 16, 19, 4, 4);
+      rect(g, '#a6b2c9', 7, 4, 10, 10);
+      rect(g, '#eaf1ec', 8, 5, 8, 6);
+      rect(g, '#d7e4e4', 9, 11, 6, 3);
+      rect(g, '#2f354f', 8, 7, 3, 2);
+      rect(g, '#2f354f', 13, 7, 3, 2);
+      rect(g, '#8293ad', 11, 10, 2, 2);
+      rect(g, '#d8e7e8', 6, 3, 3, 4);
+      rect(g, '#d8e7e8', 15, 3, 3, 4);
+    },
+  };
+  for (const [key, draw] of Object.entries(huecoArt)) {
+    root.AVCustom.registerSpecies(key, { size: 24, frames: { idle: 1 }, sideOnly: true, draw });
+  }
+})(window);
