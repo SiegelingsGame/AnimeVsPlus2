@@ -122,7 +122,7 @@
     prop(m, gate.x, gate.y, 'digital_barrier', 3.15, { block: false, hideWhenGateOpen: true });
     house(7, 28, 4, 3, clinic.name, 'digitalHub', 22);
     house(14, 29, 4, 3, 'Partner Station', 'digitalHub', 27);
-    house(31, 27, 3, 3, 'Data Press', 'concrete', 32);
+    house(31, 27, 3, 3, 'Data Press', 'digitalPress', 32);
     house(36, 27, 3, 3, 'Stackworks Relay', 'digitalHub', 31);
     prop(m, caveEntry.x, caveEntry.y, 'cave_door', 1, { block: false, name: 'Cache Cavern' });
     m.warps[key(caveEntry.x, caveEntry.y)] = { to: caveId, dir: 'up' };
@@ -147,6 +147,12 @@
         1.35 + (hash % 5) * 0.1, { tree: true, sway: true });
     }
     texture(m, W, (x, y) => district(x, y).row);
+    // Dressing: holo terminals and relay pylons around the hubs; data cubes hover in the Core.
+    root.AVRegionProps.scatter(m, W, { density: 55, pick: (x, y, h) => {
+      const d = district(x, y);
+      if (d.biome === 'rift') return ['dw_cube', 1.2, { light: '#ea5cbd' }];
+      return h % 2 ? ['dw_terminal', 1.25, { light: '#4ad9e2' }] : ['dw_pylon', 1.3, { light: '#4ad9e2' }];
+    } });
     return m;
   }
 

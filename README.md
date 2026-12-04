@@ -35,7 +35,8 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Mood:** a golden-hour sun with long shadows, plus a post pass for tilt-shift depth of field, glow, warm grading and a vignette. Each biome has its own palette and lighting: golden hour, frosty afternoon, neon night and so on. First person adds a soft light near the camera to reveal nearby faces without losing the biome's mood.
 - **Graphics:** ⚙ Options → Graphics (or All settings) picks how sharp the 3D world and battles are. **Sharp** (default) renders at 720px tall (battles too) with a light focus blur on the map. **Balanced** renders the map at 480px and battles at 540px. **Retro** is the original chunky look (map 330px with strong tilt-shift blur, battles 400px), and it is the easiest on older phones. The 2D map always draws at the screen's real pixel density (3× on iPhones) with whole-number pixel scaling, so sprites stay crisp and evenly sized; its top/bottom focus blur follows the same setting (lightest on Sharp).
 - **Party on the map:** the party walks in a line behind the leader. Fainted fighters drop out of the line (a fainted leader hands the lead to the next fighter standing) and rejoin as soon as they are revived.
-- **Clear view:** buildings and trees between the camera and the player turn see-through or cut away.
+- **Clear view:** buildings and trees between the camera and the player turn see-through or cut away. On the overworld and in the journey regions, trees and large landmark sprites shrink out of the way the same way.
+- **Night lamps (2D):** in dark towns and regions, every lamp throws a pool of light on the ground around its post.
 - **Views:** use the view button or `V` to cycle through 2D, centered 3D and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, characters and upright scenery sprites turn toward the camera. Drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
 - **Hidden routes:** Explore in first person to reveal the survey hatch near the far Willowmere scouting waypoint. Inspect its latch to unlock the ladder and mark it on the overworld map.
 - **Underground travel:** interact with ladders to descend into the survey cache, Willowmere Inn Cellar or Crystal Caverns. Each route has a return ladder.
@@ -351,6 +352,20 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 ### Universe Portal
 
 The Universe Portal east of Willowmere’s fountain lets you select a universe and see its available actions. **Teleport** opens that universe’s exploration map where available. **Tales** and **Boss Fight** unlock at level 6, and **Dungeon** unlocks at level 50. The boss domain leads to the fight that awards that universe’s trait. The portal also shows your Essence and lets you resume or end a saved tower run.
+
+### How the journey regions look
+
+Each journey region has its own ground, architecture and street furniture:
+
+| Region | Ground | Buildings | Props |
+|---|---|---|---|
+| Shinobi Lands | Konoha's tufted grass and packed-earth streets; Amegakure's wet slabs and puddles; Sunagakure's sandstone | Konoha: plaster walls, shoji windows, upturned eaves, red lanterns, the Hokage Hall's emblem. Amegakure: concrete towers with pipes, tanks and neon. Suna: adobe with domes and awnings | noodle stall, training posts, stone lanterns, banners; water drums and signal lamps; clay pots, market awnings, cacti |
+| Wall Maria & Marley | meadow, cobbled lanes, mossy frontier flagstones; Marley's grey setts and harbour rails | brick houses with chimneys and flower boxes; Marley's flat-roofed brick and concrete works with smokestacks | market stalls, wells, hay carts; crates and gas lamps |
+| Digital World | lit panel grids in four colourways (Boot Village, Packet Woods, Stackworks, Core Spire); a data sea and a hard-light bridge | glass hubs with glowing grids and antennas; the Data Press with a stack | holo terminals, relay pylons, hovering data cubes |
+| Crystalfront | deep jungle grass with crystal shards; crystal-veined plazas | log lodges and pale stone halls, each with a glowing crystal on the ridge | crystal clusters, field tents |
+| Verdant Reach | meadow grass with flowers; pale stone town squares | white plaster cottages with red, blue or green roofs; red-roofed clinics; the gym's eaves and emblem | flower beds, berry bushes, route signs |
+
+Circuit lines, data streams and crystal shards glow, and glow brighter at night (2D and 3D). The ground sheets are built by `python3 tools/build_region_tiles.py` (add `--preview` for a labelled sheet in `shots/region-tiles-preview.png`).
 
 ### Crystalfront
 

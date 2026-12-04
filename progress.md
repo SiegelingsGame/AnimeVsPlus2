@@ -1,3 +1,14 @@
+Latest request (2026-12-04, journey region art): Fix and improve the quality of the new regions with intention (Shinobi Lands, Wall Maria & Marley, Digital World, Crystalfront, Verdant Reach); fix the overworld 3D view where a tree fills the camera at Willowmere's gate; let 2D night lamps light the ground.
+Implementation:
+- Ground: `tools/build_region_tiles.py` (new) rebuilds the region sheets the pixelcore way: a height field and material per 16×16 cell, one key light from the upper left computed from the normals, snapped to 5-step ramps, lone px folded into clusters, periodic so cells tile. Same cell layout, so the region builders keep their indices. New `reach` and `rift` sheets re-make Kenney Tiny Town's flat grass (also inside the road edges) and plazas for Verdant Reach and Crystalfront. `-glow` sheets mark emissive px; `explore.js` draws them additively (stronger at night) and `world3d.js` uses them as the ground's emissive map.
+- Buildings: new region-only themes in `AVWorld.THEMES` carry `form` (wall surface, roof shape, extras). `drawStyledBuilding` (2D) and `addStyledBuilding` (3D) build them: Konoha eaves, Amegakure concrete towers, Suna adobe domes, Maria brick, Marley works, Digital glass hubs, Crystalfront crystal lodges, Verdant Reach cottages and clinics. Original-town themes are unchanged.
+- Props: `js/region_props.js` (new) draws 23 lit props and places them with `dress` (anchors) and `scatter` (beside buildings, off walkways, spaced; non-blocking).
+- 3D cutaway: billboard trees and large non-interactive landmarks between the camera and the party shrink away (`cutSceneryTrees`), which fixes the Willowmere gate view.
+- 2D lamps add a foreshortened ground pool in dark maps.
+Verification:
+- Before/after screenshots of all five regions (2D and centered 3D), the overworld at Willowmere's gate and Neon Harbor at night (headless Chromium, 1280×720).
+- `simulate.js 1 20`, `test_fainted_followers_browser.cjs` and `test_arcade_style_browser.cjs` pass. `test_lpc_browser.cjs` times out at the same step with and without this change (pre-existing).
+
 Latest request (2026-12-03, Resolve ATK): ATK gained on Resolve should scale with missing health.
 Implementation:
 - The Resolve ATK gain is ATK × (`atkBase` 0.10 + `atkMissing` 0.50 × share of max HP missing), measured before Resolve heals (`D.RESOLVE_RULES`; this replaces the flat 30%).

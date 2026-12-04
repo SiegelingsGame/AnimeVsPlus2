@@ -99,15 +99,15 @@
       m.buildings.push({ x, y, w, d, name, theme, sign, type: 'house', noDoor: !inside, door, wallH: 22 });
       if (inside) m.warps[key(door.x, door.y)] = { to: inside, dir: 'up' };
     }
-    building(5, 32, 6, 3, clinic.name, 'marble', 'sign_inn');
-    building(15, 34, 5, 3, 'Harbor Office', 'timber');
-    building(4, 39, 4, 3, 'Alderport House', 'timber');
+    building(5, 32, 6, 3, clinic.name, 'reachClinic', 'sign_inn');
+    building(15, 34, 5, 3, 'Harbor Office', 'reachBlue');
+    building(4, 39, 4, 3, 'Alderport House', 'reachRed');
     building(16, 39, 5, 3, 'Alderport Lodge', 'log');
-    building(55, 8, 7, 4, gym.name, 'marble', 'fx_SWORD', submapId(gym.id));
-    building(48, 9, 5, 3, 'Copperleaf Library', 'timber');
-    building(58, 14, 5, 3, cityClinic.name, 'marble', 'sign_inn');
-    building(49, 14, 4, 3, 'Bellkeeper House', 'concrete');
-    building(60, 19, 4, 3, 'Overlook Lodge', 'timber');
+    building(55, 8, 7, 4, gym.name, 'reachGym', 'fx_SWORD', submapId(gym.id));
+    building(48, 9, 5, 3, 'Copperleaf Library', 'reachGreen');
+    building(58, 14, 5, 3, cityClinic.name, 'reachClinic', 'sign_inn');
+    building(49, 14, 4, 3, 'Bellkeeper House', 'reachRed');
+    building(60, 19, 4, 3, 'Overlook Lodge', 'reachGreen');
 
     const trees = [[7, 5], [9, 9], [6, 13], [5, 17], [8, 21], [10, 23], [17, 19], [19, 13], [25, 8],
       [27, 14], [26, 20], [29, 24], [4, 31], [21, 33], [22, 40], [24, 34], [28, 30], [37, 7], [43, 13],
@@ -149,7 +149,8 @@
       ...caves.map(c => ({ ...c, kind: 'cave', icon: 'lm_cave' })),
     ];
 
-    m.groundArt = new Uint8Array(m.w * m.h);
+    // Kenney Tiny Town cells with the grass and plazas re-made in tools/build_region_tiles.py
+    m.groundArt = new Uint8Array(m.w * m.h); m.groundArtSet = 'reach';
     const softEdge = (x, y) => [K.GROUND, K.TALL, K.FOREST].includes(get(m, x, y));
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
       const i = idx(m, x, y), tile = get(m, x, y), variant = (x * 7 + y * 11 + x * y * 3) % 23;
@@ -161,6 +162,8 @@
         m.groundArt[i] = row * 12 + col + 1;
       }
     }
+    // Dressing: flower beds, berry bushes and route signs around Alderport and Copperleaf.
+    root.AVRegionProps.scatter(m, W, { pick: (x, y, h) => [['reach_flowerbed', 1.2], ['reach_berry', 1.2], ['reach_sign', 1.1]][h % 3] });
     return m;
   }
 

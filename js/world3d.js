@@ -133,6 +133,7 @@
       const r = rng(opts.seed);
       if (!emissive) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = r() < 0.8 ? theme.wall[0] : theme.wall[1]; g.fillRect(x, y, 1, 1); } }
       else { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); }
+      if (theme.form) return paintFormWall(g, theme, w, h, wTiles, hUnits, opts, emissive, r);
       if (!emissive) {
         g.fillStyle = theme.beam;
         g.fillRect(0, 0, w, 2); g.fillRect(0, h - 3, w, 3); g.fillRect(0, Math.round(h * 0.48), w, 2);
@@ -156,6 +157,57 @@
       }
     };
     return { map: canvasTex(w, h, g => paint(g, false)), emissive: canvasTex(w, h, g => paint(g, true)) };
+  }
+
+  /** Wall faces for the journey-region themes (theme.form.wall): brick, concrete, adobe, glass, log, stone, plaster.
+   *  Same surfaces as explore.js drawStyledBuilding, at the 3D texel size. */
+  function paintFormWall(g, theme, w, h, wTiles, hUnits, opts, emissive, r) {
+    const form = theme.form, px = (c, x, y, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
+    if (!emissive) {
+      if (form.wall === 'brick') for (let y = 0, row = 0; y < h; y += 4, row++) {
+        px('rgba(0,0,0,.18)', 0, y + 3, w, 1);
+        for (let x = (row % 2) * 5; x < w; x += 10) { px('rgba(0,0,0,.18)', x, y, 1, 3); if (r() < 0.2) px(theme.wall[1], x + 1, y, 8, 3); }
+      } else if (form.wall === 'concrete') {
+        for (let x = 0; x < w; x += PX) px('rgba(0,0,0,.2)', x, 0, 1, h);
+        px('rgba(0,0,0,.12)', 0, Math.round(h / 2), w, 1);
+        for (let k = 0; k < wTiles * 2; k++) px('rgba(20,26,36,.22)', r() * (w - 2), 2, 2, 4 + r() * (h * 0.6));
+      } else if (form.wall === 'adobe') {
+        for (let k = 0; k < wTiles * 10; k++) px(theme.wall[1], r() * (w - 2), r() * (h - 2), 2, 2);
+        px('rgba(255,240,210,.35)', 0, 0, w, 2);
+      } else if (form.wall === 'glass') {
+        px(theme.beam, 0, 0, w, h);
+        for (let y = 2; y < h - 3; y += 6) for (let x = 2; x < w - 2; x += 7) { px(theme.wall[(x + y) % 3 ? 0 : 1], x, y, 6, 5); px('rgba(160,240,255,.2)', x, y, 2, 1); }
+      } else if (form.wall === 'log') {
+        for (let y = 0; y < h; y += 5) { px(theme.wall[1], 0, y + 4, w, 1); px('rgba(255,230,190,.16)', 0, y, w, 1); }
+      } else if (form.wall === 'stone') {
+        for (let y = 0, row = 0; y < h; y += 6, row++) { px('rgba(0,0,0,.15)', 0, y + 5, w, 1); for (let x = (row % 2) * 6; x < w; x += 12) px('rgba(0,0,0,.15)', x, y, 1, 5); }
+      } else { px(theme.beam, 0, 0, 2, h); px(theme.beam, w - 2, 0, 2, h); px(theme.beam, 0, 0, w, 2); px(theme.wall[1], 0, h - 6, w, 3); }
+      px('rgba(0,0,0,.3)', 0, h - 3, w, 3);
+    }
+    if (form.wall === 'glass') {  // the grid itself glows
+      for (let y = 0; y < h; y += 6) px(emissive ? theme.trim : theme.trim, 0, y, w, 1);
+      if (!emissive) return;
+    }
+    const rows = hUnits > 2.4 ? [0.18, 0.6] : [0.42];
+    for (const ry of rows) for (let tx = 0.5; tx < wTiles - 0.4; tx += 2) {
+      const cx = Math.round((tx + 0.5) * PX);
+      if (opts.door != null && Math.abs(cx - (opts.door + 0.5) * PX) < PX) continue;
+      if (form.wall === 'glass') continue;
+      const wx = cx - 5, wy = Math.round(ry * h), ww = 10, wh = 9, glow = emissive ? opts.glow : theme.window;
+      if (form.wall === 'adobe') { px(emissive ? '#000' : theme.trim, wx + 1, wy - 1, 8, wh + 2); px(glow, wx + 2, wy, 6, wh); continue; }
+      if (!emissive) px(theme.trim, wx - 1, wy - 1, ww + 2, wh + 2);
+      px(glow, wx, wy, ww, wh);
+      const bar = emissive ? '#000' : theme.trim;
+      if (form.wall === 'plaster' && form.roof === 'eaves') for (let k = 2; k < ww; k += 3) px(bar, wx + k, wy, 1, wh);
+      else px(bar, wx + ww / 2 - 0.5, wy, 1, wh);
+      px(bar, wx, wy + Math.floor(wh / 2), ww, 1);
+      if (!emissive && form.extras?.includes('flowerbox')) { px(theme.beam, wx - 1, wy + wh + 1, ww + 2, 2); for (let k = 0; k < ww; k += 2) px(k % 4 ? '#ff7fa0' : '#ffd25a', wx + k, wy + wh, 2, 1); }
+    }
+    if (opts.door != null) {
+      const dx = Math.round(opts.door * PX + 2), dw = PX - 4, dh = Math.min(h - 4, 22);
+      if (!emissive) { px(theme.trim, dx - 1, h - dh - 1, dw + 2, dh + 1); px(theme.door, dx, h - dh, dw, dh); px('#e8c060', dx + dw - 3, h - dh / 2, 2, 2); }
+      else px('#3a2410', dx, h - 3, dw, 3);
+    }
   }
 
   // ------------------------------------------------------------------ geometry helpers
@@ -516,7 +568,15 @@
           if (sheet.complete) draw();
           else sheet.addEventListener('load', draw, { once: true });
         }
-        this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: texture }));
+        const glowSheet = art && root.AVRender.groundGlowSheet(m.groundArtSet);
+        let glow = {};
+        if (glowSheet) {  // circuit lines, data streams and crystal shards glow in 3D too
+          const emissive = canvasTex(16, 16, () => {});
+          const paint = () => { const g = emissive.image.getContext('2d'); g.imageSmoothingEnabled = false; if (root.AVRender.drawGroundArt(g, art, 0, 0, 16, 16, m.groundArtSet, true)) emissive.needsUpdate = true; };
+          if (glowSheet.complete) paint(); else glowSheet.addEventListener('load', paint, { once: true });
+          glow = { emissive: col('#ffffff'), emissiveMap: emissive, emissiveIntensity: 0.18 + L.night * 0.8 };
+        }
+        this.terrainMaterials.set(key, new THREE.MeshLambertMaterial({ map: texture, ...glow }));
       }
       return this.terrainMaterials.get(key);
     }
@@ -563,7 +623,7 @@
           const width = key === 'egypt_pillar' ? size * 35 / 83 : key === 'egypt_pyramid' ? size * 138 / 130 : size;
           matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, o.y + 0.58);
           mesh.setMatrixAt(i, matrix);
-          if (flat !== 'true') facing.push({ x: o.x + 0.5, y: top, z: o.y + 0.58, width, size });
+          if (flat !== 'true') facing.push({ x: o.x + 0.5, y: top, z: o.y + 0.58, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), cut: 1, i });
           if (o.act || o.uid) props.set(o, { mesh, i });
         });
         if (facing.length) billboards.push({ mesh, facing, lastX: NaN, lastZ: NaN, turned: false });
@@ -622,12 +682,34 @@
         if (first && Math.abs(camera.x - batch.lastX) < 0.025 && Math.abs(camera.z - batch.lastZ) < 0.025) continue;
         batch.facing.forEach((p, i) => {
           matrix.makeRotationY(first ? Math.atan2(camera.x - p.x, camera.z - p.z) : 0);
-          matrix.scale(V3(p.width, p.size, p.size));
+          matrix.scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut));
           matrix.setPosition(p.x, p.y, p.z);
           batch.mesh.setMatrixAt(i, matrix);
         });
         batch.mesh.instanceMatrix.needsUpdate = true;
         batch.turned = first; batch.lastX = camera.x; batch.lastZ = camera.z;
+      }
+    }
+
+    /** Upright billboards (trees, and large landmarks that are not interactive) shrink out of the line between the camera and the party,
+     *  like the town's 3D trees in cutTrees. Godot: the same fade on the scenery MultiMesh instances. */
+    cutSceneryTrees(target, offset, first) {
+      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4();
+      for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
+        let dirty = false;
+        for (const p of batch.facing) {
+          if (!p.tree) continue;
+          const gap = p.z - target.z, along = gap / (offset.z || 1);
+          const across = Math.abs(p.x - target.x - offset.x * along);
+          const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.45 * p.size, 1.4 * p.size));
+          const want = first ? 1 : 1 - 0.92 * cut;
+          if (Math.abs(p.cut - want) < 0.002) continue;
+          p.cut += (want - p.cut) * 0.24;
+          matrix.makeRotationY(first ? Math.atan2(this.camPos.x - p.x, this.camPos.z - p.z) : 0);
+          matrix.scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut)).setPosition(p.x, p.y, p.z);
+          batch.mesh.setMatrixAt(p.i, matrix); dirty = true;
+        }
+        if (dirty) batch.mesh.instanceMatrix.needsUpdate = true;
       }
     }
 
@@ -670,6 +752,7 @@
       }
     }
     addBuilding(b, theme, L, rnd) {
+      if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
       const S = this.scene;
       const wallH = b.wallH ? b.wallH / 10 : 2.4;
       const w = b.w, d = b.d - 0.55; // the front wall sits mid-way across the door row, leaving a doorstep
@@ -707,6 +790,77 @@
         parts.push(sg);
       }
       this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top: wallH + rise });
+    }
+    /** Journey-region buildings from theme.form: the wall texture's surface, then the roof shape
+     *  (pitched, eaves, flat with a parapet, or a dome) and extras (chimney, stack, tank, antenna, crystal, lanterns). */
+    addStyledBuilding(b, theme, L, rnd) {
+      const S = this.scene, form = theme.form, has = k => form.extras?.includes(k);
+      const wallH = b.wallH ? b.wallH / 10 : 2.4, w = b.w, d = b.d - 0.55, cx = b.x + w / 2, cz = b.y + d / 2;
+      const seed = hash(b.theme + b.x + ',' + b.y), glow = L.night > 0.5 ? '#ffd27a' : '#ffcf7a', em = L.night > 0.5 ? 1.0 : 0.55;
+      const front = wallTex(theme, w, wallH, { seed, door: b.noDoor ? null : b.door.x - b.x, glow });
+      const side = wallTex(theme, d, wallH, { seed: seed + 1, glow }), back = wallTex(theme, w, wallH, { seed: seed + 2, glow });
+      const mat = t => new THREE.MeshLambertMaterial({ map: t.map, emissiveMap: t.emissive, emissive: col('#ffffff'), emissiveIntensity: form.wall === 'glass' ? 0.9 : em, transparent: true });
+      const lambert = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: col(c), transparent: true, ...extra });
+      const plain = lambert(theme.wall[1]);
+      const parts = [];
+      const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
+      const box = (bw, bh, bd, c, x, y, z, extra) => add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), lambert(c, extra)), x, y, z);
+      add(new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), [mat(side), mat(side), plain, plain, mat(front), mat(back)]), cx, wallH / 2, cz);
+      box(w + 0.12, 0.28, d + 0.12, form.wall === 'adobe' ? theme.wall[1] : L.mortar, cx, 0.14, cz);
+      let top = wallH;
+      if (form.roof === 'flat' || form.roof === 'dome') {
+        box(w + 0.1, 0.16, d + 0.1, theme.roof[0], cx, wallH + 0.08, cz);
+        const lip = 0.22;  // parapet
+        box(w + 0.2, lip, 0.12, theme.trim, cx, wallH + 0.16 + lip / 2, cz + d / 2 + 0.04);
+        box(w + 0.2, lip, 0.12, theme.trim, cx, wallH + 0.16 + lip / 2, cz - d / 2 - 0.04);
+        box(0.12, lip, d + 0.2, theme.trim, cx - w / 2 - 0.04, wallH + 0.16 + lip / 2, cz);
+        box(0.12, lip, d + 0.2, theme.trim, cx + w / 2 + 0.04, wallH + 0.16 + lip / 2, cz);
+        top = wallH + 0.4;
+        if (form.roof === 'dome') {
+          const r = Math.min(w, d) * 0.36;
+          add(new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), lambert(theme.roof[2])), cx, wallH + 0.16, cz);
+          box(0.08, 0.35, 0.08, theme.beam, cx, wallH + 0.16 + r + 0.15, cz);
+          top = wallH + r + 0.5;
+        }
+      } else {
+        const eaves = form.roof === 'eaves', rise = Math.min(1.9, d * 0.42 + 0.4), over = eaves ? 0.62 : 0.35;
+        const rg = roofGeo(w, d, rise, over);
+        const rt = shingle(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed);
+        add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: rt, side: THREE.DoubleSide, transparent: true })), cx, wallH, cz);
+        const gable = add(new THREE.Mesh(gableGeo(w, d, rise), lambert(theme.wall[0], { side: THREE.DoubleSide })), cx, wallH, cz);
+        gable.castShadow = true;
+        if (eaves) {  // ridge beam with end caps, and upturned tips at the four eave corners
+          box(w + over * 2 + 0.1, 0.16, 0.2, theme.trim, cx, wallH + rise + 0.04, cz);
+          for (const sx of [-1, 1]) {
+            box(0.22, 0.34, 0.22, theme.trim, cx + sx * (w / 2 + over), wallH + rise + 0.12, cz);
+            for (const sz of [-1, 1]) box(0.2, 0.22, 0.2, theme.roof[1], cx + sx * (w / 2 + over), wallH + 0.08, cz + sz * (d / 2 + over));
+          }
+        }
+        top = wallH + rise;
+        if (has('crystal')) {
+          const shard = add(new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshLambertMaterial({ color: col('#7ef0ff'), emissive: col('#3fc6e0'), emissiveIntensity: 0.9 + L.night })), cx, wallH + rise + 0.42, cz);
+          shard.scale.set(0.7, 1.5, 0.7);
+          const pl = new THREE.PointLight(col('#7ef0ff'), 0.6 + L.night, 5, 1.8); pl.position.set(cx, wallH + rise + 0.6, cz); S.add(pl); parts.push(pl);
+        }
+      }
+      if (has('crystal') && (form.roof === 'flat' || form.roof === 'dome')) box(0.25, 0.7, 0.25, '#7ef0ff', cx, top + 0.3, cz, { emissive: col('#3fc6e0'), emissiveIntensity: 1 });
+      if (has('chimney')) box(0.42, 1.1, 0.42, theme.beam, cx + w * 0.28, top - 0.2, cz - d * 0.15);
+      if (has('stack')) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 2.6, 10), lambert('#5c4a44')), cx + w * 0.3, top + 1.1, cz - d * 0.2); box(0.46, 0.14, 0.46, '#8a3c30', cx + w * 0.3, top + 2.1, cz - d * 0.2); }
+      if (has('tank')) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 12), lambert('#6b7280')), cx - w * 0.25, top + 0.45, cz); }
+      if (has('antenna')) {
+        box(0.05, 1.3, 0.05, '#2b2f3a', cx + w * 0.32, top + 0.65, cz + d * 0.2);
+        box(0.12, 0.12, 0.12, '#ff4f6a', cx + w * 0.32, top + 1.32, cz + d * 0.2, { emissive: col('#ff4f6a'), emissiveIntensity: 1 });
+      }
+      if (has('pipes')) for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, wallH, 6), lambert('#6f8c95')), cx + sx * (w / 2 - 0.25), wallH / 2, cz + d / 2 + 0.06);
+      if (has('neon')) for (const y of [0.1, wallH - 0.05]) box(w + 0.04, 0.05, 0.05, theme.trim, cx, y, cz + d / 2 + 0.03, { emissive: col(theme.trim), emissiveIntensity: 1.2 });
+      if (has('awning') && !b.noDoor) box(1.3, 0.06, 0.6, '#c8553d', b.door.x + 0.5, Math.min(wallH - 0.3, 1.9), cz + d / 2 + 0.3);
+      if (has('lanterns')) for (const sx of [-1, 1]) {
+        const lx = cx + sx * (w / 2 - 0.35), lz = cz + d / 2 + 0.35;
+        box(0.22, 0.3, 0.22, '#d6402f', lx, wallH - 0.15, lz, { emissive: col('#ff6a3c'), emissiveIntensity: 0.5 + L.night });
+      }
+      if (has('emblem')) add(new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), lambert('#f3e2b6', { side: THREE.DoubleSide })), cx, wallH - 0.32, cz + d / 2 + 0.02);
+      if (b.sign && !b.noDoor) parts.push(this.addCutout(b.sign, b.door.x + 1.15, cz + d / 2 + 0.06, 0.75, false, null, wallH * 0.55));
+      this.buildings.push({ b, parts, x0: b.x, x1: b.x + w, z0: b.y, z1: b.y + d, top });
     }
     addLamp(x, z, color) {
       const S = this.scene, L = this.L;
@@ -1088,6 +1242,7 @@
       // Use the camera's actual line to the leader for occlusion in both angles.
       const sight = this.camPos.clone().sub(tgt), distance = sight.length();
       this.cutTrees(tgt, sight, first);
+      if (this.adventure) this.cutSceneryTrees(tgt, sight, first);  // before `sight` is normalised below
       const ray = new THREE.Ray(tgt, sight.normalize());
       if (this.adventure) this.cutTerrain(ray, distance, first);
       const box = new THREE.Box3(), hit = V3(0, 0, 0);
@@ -1095,7 +1250,7 @@
         box.min.set(bd.x0 - 0.3, 0, bd.z0 - 0.3); box.max.set(bd.x1 + 0.3, bd.top, bd.z1 + 0.3);
         const hides = !first && (box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance));
         const op = hides ? 0.08 : 1;
-        for (const p of bd.parts) for (const mat of [].concat(p.material)) {
+        for (const p of bd.parts) for (const mat of [].concat(p.material || [])) {
           mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
         }
       }

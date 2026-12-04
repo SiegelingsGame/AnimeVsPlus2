@@ -35,7 +35,7 @@
   function overworld(W) {
     const { K, makeMap, key, get } = W;
     const m = makeMap(id, 69, 51, { name, kind: 'expedition', biome: 'meadow' });
-    Object.assign(m, { region: 0, spawn: home, music: 'field', groundArt: new Uint8Array(m.w * m.h), routes: [], caveDoors: {} });
+    Object.assign(m, { region: 0, spawn: home, music: 'field', groundArt: new Uint8Array(m.w * m.h), groundArtSet: 'rift', routes: [], caveDoors: {} });
     const { paint, prop, npc, building, art } = builders(m, W);
     const factions = [{ name: 'Azure Nexus', ...azure }, { name: 'Enemy Nexus', x: boss.x, y: boss.y }];
     const districts = [...factions, ...camps.map(camp => ({ ...camp, name: camp.town }))];
@@ -96,7 +96,7 @@
     for (const camp of camps) {
       const { x, y, town, tint } = camp;
       paint(x - 3, y - 2, x + 4, y + 2, K.PLAZA);
-      building(x - 3, y - 3, 3, 2, `${town} Lodge`, camp.level < 4 ? 'timber' : 'marble');
+      building(x - 3, y - 3, 3, 2, `${town} Lodge`, camp.level < 4 ? 'riftLodge' : 'riftHall');
       npc(x - 2, y + 1, `${camp.foe} Campkeeper`, 'npc_guard', { act: 'rift_rest' });
       const entry = caveEntrance(camp);
       prop(entry.x, entry.y, 'cave_door', 1, { name: `${town} Cave`, block: false, light: tint });
@@ -105,8 +105,8 @@
       m.caveDoors[camp.id] = entry;
       m.mapSites.push({ ...entry, kind: 'cave', icon: 'lm_cave', name: `${town} Cave` });
     }
-    building(4, 36, 4, 3, 'Azure Infirmary', 'marble');
-    building(11, 42, 3, 3, 'Supply Hall', 'timber');
+    building(4, 36, 4, 3, 'Azure Infirmary', 'riftHall');
+    building(11, 42, 3, 3, 'Supply Hall', 'riftLodge');
     prop(azure.x, azure.y, 'azure_nexus', 2.65, { light: '#79e9ff' });
     prop(boss.x, boss.y, 'ember_nexus', 2.65, { light: '#ff775e', act: 'rift_challenge', challenge: 'enemy' });
     for (const [x, y, color] of [[6, 42, '#89dcff'], [12, 39, '#89dcff'], [55, 11, '#ff7869'], [65, 12, '#ff7869'],
@@ -135,6 +135,8 @@
         art(x, y, row * 12 + column + 1);
       }
     }
+    // Dressing: crystal clusters and field tents around the lodges and the Azure Nexus.
+    root.AVRegionProps.scatter(m, W, { density: 50, pick: (x, y, h) => h % 3 ? ['rift_crystals', 1.25, { light: '#7ef0ff' }] : ['rift_tent', 1.4] });
     return m;
   }
 

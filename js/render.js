@@ -17,19 +17,24 @@
   verdantTiles.src = 'assets/verdant-tilemap.png';
   const crystalfrontTiles = new Image();
   crystalfrontTiles.src = 'assets/crystalfront-dungeon.png';
-  const shinobiTiles = new Image();
-  shinobiTiles.src = 'assets/shinobi-tiles.png';
-  const mariaTiles = new Image();
-  mariaTiles.src = 'assets/maria-tiles.png';
-  const digitalTiles = new Image();
-  digitalTiles.src = 'assets/digital-tiles.png';
-  const campaignTiles = new Image();
-  campaignTiles.src = 'assets/campaign-tiles.png?v=hueco1';
+  // Region sheets are built by tools/build_region_tiles.py (computed light, snapped to ramps); the *-glow sheets
+  // hold only their emissive px, used by the 3D view as an emissive map. Godot: TileSet + emission texture.
+  const sheetImage = src => { const image = new Image(); image.src = src; return image; };
+  const shinobiTiles = sheetImage('assets/shinobi-tiles.png?v=lit1');
+  const mariaTiles = sheetImage('assets/maria-tiles.png?v=lit1');
+  const digitalTiles = sheetImage('assets/digital-tiles.png?v=lit1');
+  const reachTiles = sheetImage('assets/reach-tiles.png?v=lit1');
+  const riftTiles = sheetImage('assets/rift-tiles.png?v=lit1');
+  const campaignTiles = sheetImage('assets/campaign-tiles.png?v=hueco1');
   const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles, maria: mariaTiles,
-    digital: digitalTiles, campaigns: campaignTiles };
+    digital: digitalTiles, campaigns: campaignTiles, reach: reachTiles, rift: riftTiles };
+  const glowSheets = { digital: sheetImage('assets/digital-tiles-glow.png?v=lit1'), rift: sheetImage('assets/rift-tiles-glow.png?v=lit1') };
+  /** The emissive sheet of a ground set, or null when the set has none. */
+  const groundGlowSheet = set => glowSheets[set] || null;
   const groundArtSheet = set => groundArtSets[set] || verdantTiles;
-  function drawGroundArt(g, tile, x, y, w, h, set) {
-    const sheet = groundArtSheet(set);
+  function drawGroundArt(g, tile, x, y, w, h, set, glow = false) {
+    const sheet = glow ? groundGlowSheet(set) : groundArtSheet(set);
+    if (!sheet) return false;
     if (!tile || !sheet.naturalWidth) return false;
     const i = tile - 1;
     g.drawImage(sheet, i % 12 * 16, Math.floor(i / 12) * 16, 16, 16, x, y, w, h);
@@ -872,5 +877,5 @@
   function cameraHit(battle, target, maxHp) {
     return maxHp > 0 && battle.events.some(e => e.uid === target && e.kind === 'crit' && e.amount >= maxHp * 0.35);
   }
-  root.AVRender = { groundArtSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

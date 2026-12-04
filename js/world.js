@@ -108,6 +108,25 @@
     gothic:    { wall: ['#4a4458', '#3d3849'], beam: '#26222f', roof: ['#5a2d6b', '#47215a', '#6b3a7d'], door: '#1d1a24', window: '#ffb347', trim: '#1a1720' },
     concrete:  { wall: ['#9aa0b4', '#8a90a6'], beam: '#5a5f74', roof: ['#6a6f84', '#5f6479', '#7a7f94'], door: '#2a2d3a', window: '#9fd0ff', trim: '#4a4f64' },
     marble:    { wall: ['#eef0ff', '#dcdff5'], beam: '#b8a2f5', roof: ['#4a5fc9', '#3a4db0', '#6a7fe0'], door: '#3a2f6b', window: '#ffe9a8', trim: '#c9b6ff' },
+    // Journey-region architecture. `form` picks the wall surface, roof shape and extras that the 2D and 3D renderers
+    // build from (explore.js drawStyledBuilding, world3d.js addStyledBuilding); themes without it keep the classic house.
+    rainTower:   { wall: ['#7e8796', '#6d7584'], beam: '#3d4450', roof: ['#4c5361', '#434a57', '#59606e'], door: '#1f242d', window: '#9fe4ff', trim: '#353b47', form: { wall: 'concrete', roof: 'flat', extras: ['pipes', 'tank'] } },
+    rainNeon:    { wall: ['#4a5165', '#3f4558'], beam: '#262a37', roof: ['#343a4b', '#2d3242', '#3d4356'], door: '#15182a', window: '#7af4ff', trim: '#ff4f9a', form: { wall: 'concrete', roof: 'flat', extras: ['pipes', 'neon', 'antenna'] } },
+    sandAdobe:   { wall: ['#e2b67c', '#cf9f66'], beam: '#9b6a3c', roof: ['#d9a868', '#c79558', '#ecc185'], door: '#5f3a1f', window: '#ffcf7a', trim: '#a8743e', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
+    leafRed:     { wall: ['#efd9b0', '#dcc195'], beam: '#7d4a34', roof: ['#c5553a', '#a8432f', '#df7348'], door: '#5d3a2c', window: '#ffe1a0', trim: '#5c3326', form: { wall: 'plaster', roof: 'eaves', extras: ['emblem', 'lanterns'] } },
+    leafBlue:    { wall: ['#f2e5c7', '#dccfae'], beam: '#6f5a43', roof: ['#4f8ca6', '#3e7189', '#6aaebd'], door: '#4f3e30', window: '#cdeef0', trim: '#3f4b58', form: { wall: 'plaster', roof: 'eaves', extras: ['lanterns'] } },
+    mariaBrick:  { wall: ['#c98f68', '#b27a56'], beam: '#6c4c39', roof: ['#9b5443', '#7f4135', '#b46a52'], door: '#5c3f2f', window: '#f1c981', trim: '#55392b', form: { wall: 'brick', roof: 'pitched', extras: ['chimney', 'flowerbox'] } },
+    marleyBrick: { wall: ['#8e9293', '#7b8082'], beam: '#474146', roof: ['#4b5860', '#404c55', '#5d6a72'], door: '#3a3f42', window: '#f5cf92', trim: '#3a3c42', form: { wall: 'brick', roof: 'flat', extras: ['stack'] } },
+    marleyWorks: { wall: ['#7d7f84', '#6d6f74'], beam: '#3f4247', roof: ['#565b62', '#4c5157', '#62676e'], door: '#2c2f34', window: '#f0c27d', trim: '#34373c', form: { wall: 'concrete', roof: 'flat', extras: ['stack', 'pipes'] } },
+    digitalHub:  { wall: ['#1d3a4c', '#18303f'], beam: '#0f2230', roof: ['#21495a', '#1b3d4c', '#2a5869'], door: '#0b1a26', window: '#7ff6ff', trim: '#4ae3f0', form: { wall: 'glass', roof: 'flat', extras: ['antenna', 'neon'] } },
+    digitalPress:{ wall: ['#4a4f5c', '#3f4450'], beam: '#262a33', roof: ['#383d48', '#31353f', '#424754'], door: '#1a1d24', window: '#ffb45a', trim: '#ff9a3c', form: { wall: 'concrete', roof: 'flat', extras: ['stack', 'neon'] } },
+    reachClinic: { wall: ['#f6f2ea', '#e4ded2'], beam: '#c24a3c', roof: ['#d9503f', '#bb3f31', '#ec6d58'], door: '#5b3a2f', window: '#bfe9ff', trim: '#a8392d', form: { wall: 'plaster', roof: 'pitched', extras: ['flowerbox', 'sign'] } },
+    reachRed:    { wall: ['#f3ead8', '#e1d6c0'], beam: '#8a5a3c', roof: ['#c45a45', '#a84837', '#d9745b'], door: '#5c3c29', window: '#bfe5ff', trim: '#7b4b33', form: { wall: 'plaster', roof: 'pitched', extras: ['chimney', 'flowerbox'] } },
+    reachBlue:   { wall: ['#eef0ea', '#dadfd6'], beam: '#516b80', roof: ['#4f7fae', '#3f6a95', '#6b9ac4'], door: '#3c4b5a', window: '#fff1b8', trim: '#3f5568', form: { wall: 'plaster', roof: 'pitched', extras: ['flowerbox'] } },
+    reachGreen:  { wall: ['#f1ecdc', '#ddd6c2'], beam: '#5f6e45', roof: ['#5f9152', '#4c7a42', '#7aad66'], door: '#46512f', window: '#d8f3ff', trim: '#4d5a36', form: { wall: 'plaster', roof: 'pitched', extras: ['chimney', 'flowerbox'] } },
+    reachGym:    { wall: ['#e4e1da', '#cfcbc2'], beam: '#6b5a48', roof: ['#b9822f', '#9c6b25', '#d39d42'], door: '#3f3125', window: '#fff0c2', trim: '#7a5a2e', form: { wall: 'stone', roof: 'eaves', extras: ['emblem', 'sign'] } },
+    riftLodge:   { wall: ['#7d5639', '#6a482f'], beam: '#4a321f', roof: ['#2f6a6a', '#255858', '#3e8282'], door: '#3a2616', window: '#9ff3ff', trim: '#2c1d12', form: { wall: 'log', roof: 'pitched', extras: ['crystal', 'chimney'] } },
+    riftHall:    { wall: ['#dfe6f2', '#c9d2e2'], beam: '#6f84a8', roof: ['#3a5f9c', '#2f4f86', '#5179ba'], door: '#2a3558', window: '#a8f6ff', trim: '#5a6f96', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] } },
   };
 
   // ==========================================================================
