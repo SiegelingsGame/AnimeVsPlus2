@@ -526,6 +526,8 @@
     root.addEventListener('keydown', kd);
   }
 
+  // Card art fanned on the "Select A Premade" path (atlas keys of three premade fighters).
+  const PREMADE_FAN = ['cd_Naruto Uzumaki', 'cd_Goku', 'cd_Monkey D. Luffy'];
   function fighterStartScreen() {
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
@@ -535,7 +537,7 @@
         <header class="fighter-start-head"><button class="btn ghost" id="back">← Title</button><div><small>ANIME VS+ / NEW ADVENTURE</small><h1>Create your fighter</h1><p>Choose how your adventure begins.</p></div></header>
         <div class="fighter-start-grid">
           <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a class, starter element and sprite. Begin with the Unbound trait.</small></span><span class="path-arrow">↗</span></button>
-          <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art">${pxIcon('pk_Abra', 112)}</span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
+          <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art path-trio"><span class="trio">${PREMADE_FAN.filter(k => R.has(k)).map(k => pxIcon(k, 96)).join('')}</span></span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
           <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
           <div class="fighter-boombox" id="bb-inline"></div>
         </div>
