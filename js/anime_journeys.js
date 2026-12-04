@@ -6,8 +6,9 @@
     { start: 'shibuya', name: 'Demon Slayer', universe: 'Demon Slayer', icon: 'cd_Tanjiro Kamado', detail: 'Shibuya · Mugen Train · Infinity Castle' },
     { start: 'britannia', name: 'Seven Deadly Sins', universe: 'Seven Deadly Sins', icon: 'lm_keep', detail: 'Britannia · Battlefields · Hell' },
     { start: 'earth', name: 'Dragon Ball Z', universe: 'Dragon Ball Z', icon: 'cd_Goku', detail: 'Earth · Paozu House · Namek · King Kai’s Planet' },
+    { start: 'hueco', name: 'Hueco Mundo', universe: 'Bleach', icon: 'cd_Ichigo Kurosaki', detail: 'Bleach · White Sands · Forest of Menos · Las Noches' },
   ];
-  const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5' };
+  const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5', dunes: '#aedaff', menos: '#83ddeb', palace: '#cee0ff' };
   const areas = {
     shibuya: {
       name: 'Shibuya', size: [37, 30], spawn: [13, 24], look: 'city', biome: 'storm', base: 'GROUND',
@@ -108,7 +109,7 @@
       labels: [[15, 8, 'Paozu House'], [32, 5, 'Capsule Landing'], [26, 26, 'Snake Way Transfer']],
     },
     paozu: {
-      name: 'Paozu House', size: [17, 15], spawn: [8, 11], look: 'wood', biome: 'outskirts', base: 'VOID',
+      name: 'Paozu House', size: [17, 15], spawn: [8, 11], look: 'wood', biome: 'outskirts', base: 'VOID', outdoor: false,
       floor: [['FLOOR', 3, 3, 13, 12], ['WALL', 3, 3, 13, 3], ['WALL', 3, 3, 3, 12], ['WALL', 13, 3, 13, 12]],
       scenery: [['f_table', 6, 7], ['f_chair', 5, 7], ['f_chair', 7, 7], ['f_barrel', 11, 5], ['f_lamp', 5, 5]],
       medic: [10, 8],
@@ -142,13 +143,73 @@
       fights: [{ key: 'spar', x: 17, y: 11, card: 'Goku', title: 'Training with Goku', level: 4, repeat: true }],
       labels: [[13, 5, 'King Kai’s Planet'], [17, 8, 'Training Ring'], [13, 19, 'Snake Way']],
     },
+    hueco: {
+      name: 'Hueco Mundo · White Sands', size: [59, 38], spawn: [10, 29], look: 'dunes', biome: 'hueco', base: 'GROUND',
+      floor: [['PLAZA', 6, 25, 17, 33], ['ROAD', 10, 28, 31, 30], ['ROAD', 28, 21, 31, 29],
+        ['ROAD', 29, 20, 47, 22], ['ROAD', 45, 13, 48, 22], ['PLAZA', 42, 9, 50, 16],
+        ['ROAD', 17, 15, 19, 29], ['ROAD', 12, 14, 18, 16],
+        ['CLIFF', 4, 5, 12, 8], ['CLIFF', 4, 9, 7, 14], ['CLIFF', 18, 5, 23, 10],
+        ['CLIFF', 24, 9, 31, 13], ['CLIFF', 29, 14, 36, 16], ['CLIFF', 39, 5, 51, 7],
+        ['CLIFF', 50, 15, 54, 23], ['CLIFF', 37, 27, 45, 31], ['CLIFF', 29, 33, 36, 35]],
+      houses: [[6, 25, 5, 3, 'Desert Refuge', 'huecoStone', 21], [40, 8, 5, 6, 'Las Noches West Tower', 'huecoStone', 42],
+        [48, 8, 5, 6, 'Las Noches East Tower', 'huecoStone', 42], [44, 8, 5, 3, 'Las Noches Battlement', 'huecoStone', 34]],
+      portal: [7, 31], medic: [9, 28], guide: [13, 29, 'Desert Scout', 'cd_Rukia Kuchiki',
+        'Follow the pale trail north into the Forest of Menos. Defeat its guardian to open Las Noches. The palace lies northeast beyond the dunes.'],
+      scenery: [
+        ...[[8, 17], [9, 13], [13, 12], [16, 11], [21, 15], [22, 24], [24, 26], [24, 32], [27, 17],
+          [34, 23], [38, 17], [41, 24], [52, 26], [48, 27], [14, 34]].map(([x,y]) => ['hueco_tree', x, y]),
+        ['hueco_lantern', 10, 31], ['hueco_lantern', 16, 27], ['hueco_lantern', 14, 16],
+        ['hueco_lantern', 44, 15], ['hueco_lantern', 48, 15], ['hueco_moon', 46, 11],
+        ['o_rubble', 24, 23], ['o_rubble', 37, 19], ['o_rubble', 42, 26],
+      ],
+      links: [
+        [12, 15, 'Descend to the Forest of Menos', 'menos', 'lm_cave', 'lm_cave'],
+        [46, 13, 'Enter Las Noches', 'lasnoches', 'hueco_arch', 'lm_keep', { area: 'menos', key: 'guardian' }],
+      ],
+      fights: [{ key: 'dune', x: 30, y: 25, name: 'Dune Hollow', cls: 'MONSTROSITY', element: 'DARK', level: 2, sprite: 'hueco_hollow' }],
+      labels: [[11, 24, 'Desert Refuge'], [13, 11, 'Forest of Menos'], [31, 18, 'White Sands'], [46, 4, 'Las Noches']],
+    },
+    menos: {
+      name: 'Forest of Menos', size: [35, 29], spawn: [7, 24], look: 'menos', biome: 'cave', base: 'CLIFF', outdoor: false,
+      floor: [['FLOOR', 4, 20, 11, 26], ['FLOOR', 8, 12, 10, 22], ['FLOOR', 8, 10, 18, 15],
+        ['FLOOR', 16, 6, 18, 11], ['FLOOR', 15, 4, 28, 10], ['FLOOR', 21, 12, 30, 19],
+        ['FLOOR', 24, 9, 27, 14], ['PLAZA', 22, 5, 27, 8], ['WATER', 21, 15, 24, 18], ['WATER', 13, 11, 15, 13]],
+      scenery: [
+        ...[[5, 21], [10, 24], [9, 16], [11, 11], [17, 12], [16, 7], [20, 5], [26, 11], [28, 14], [29, 18]].map(([x,y]) => ['hueco_tree', x, y]),
+        ['hueco_lantern', 6, 23], ['hueco_lantern', 12, 14], ['hueco_lantern', 16, 8], ['hueco_lantern', 24, 6], ['hueco_lantern', 27, 8],
+        ['o_crystal', 20, 6], ['o_crystal', 28, 6], ['o_crystal', 27, 17],
+      ],
+      links: [[6, 25, 'Climb back to the White Sands', 'hueco', 'lm_cave', 'lm_cave', null, [13, 15]]],
+      fights: [{ key: 'guardian', x: 24, y: 7, name: 'Menos Guardian', cls: 'TANK', element: 'DARK', level: 4,
+        sprite: 'hueco_hollow', victory: 'The guardian’s seal has opened Las Noches.' }],
+      labels: [[7, 19, 'Descent'], [13, 9, 'Quartz Roots'], [24, 3, 'Menos Guardian']],
+    },
+    lasnoches: {
+      name: 'Las Noches', size: [37, 31], spawn: [18, 25], look: 'palace', biome: 'hueco', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 11, 21, 25, 27], ['FLOOR', 16, 12, 20, 24], ['FLOOR', 7, 12, 29, 18],
+        ['FLOOR', 9, 5, 27, 11], ['PLAZA', 15, 6, 21, 10], ['FLOOR', 15, 9, 21, 14],
+        ['CLIFF', 7, 12, 9, 14], ['CLIFF', 27, 12, 29, 14], ['CLIFF', 11, 20, 15, 21],
+        ['CLIFF', 21, 20, 25, 21], ['CLIFF', 9, 5, 12, 8], ['CLIFF', 24, 5, 27, 8]],
+      scenery: [
+        ...[[12, 24], [24, 24], [16, 19], [20, 19], [12, 13], [24, 13], [10, 16], [26, 16],
+          [13, 7], [23, 7]].map(([x,y]) => ['o_pillar', x, y]),
+        ...[[14, 22], [22, 22], [13, 16], [23, 16], [15, 7], [21, 7]].map(([x,y]) => ['hueco_lantern', x, y]),
+        ['hueco_moon', 18, 5],
+      ],
+      links: [[18, 27, 'Return to the White Sands', 'hueco', 'hueco_arch', 'lm_keep', null, [46, 14]]],
+      fights: [
+        { key: 'sentry', x: 18, y: 15, name: 'Arrancar Sentry', cls: 'SWORDSMAN', element: 'PHYSICAL', level: 5, sprite: 'en_Grave Knight' },
+        { key: 'aizen', x: 18, y: 8, card: 'Sosuke Aizen', level: 7, requires: 'sentry', boss: true, victory: 'Aizen defeated. Las Noches is clear.' },
+      ],
+      labels: [[18, 22, 'Entrance Court'], [19, 12, 'Pillar Hall'], [18, 3, 'Throne Chamber']],
+    },
   };
 
   const grouped = [
-    ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'],
+    ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
   ];
   const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
-  const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60 };
+  const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108 };
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
   const fightLabel = f => f.title || f.card || f.name;
@@ -158,12 +219,12 @@
     if (!a) return null;
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;
-    const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.key !== 'paozu' });
+    const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });
     Object.assign(m, { region: 0, journeyTitle: a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
       groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
       journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
-      music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic' }[a.biome] || 'forest',
+      music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
     });
     const prop = (x, y, key, config = {}) => m.objs.push({ x, y, key, scale: 1.25, block: true, ...config });
     const npc = (x, y, name, key, config) => m.npcs.push({ x, y, name, key, id: uid(mapId, `${x},${y}`), wander: 0, ...config });
@@ -195,14 +256,15 @@
       site(x, y, 'Willowmere Portal', 'lm_portal', 'tower');
     }
     for (const [sprite, x, y] of a.scenery || []) {
-      const isTree = sprite.startsWith('map_outskirts_') || sprite === 'digital_tree';
-      const isLight = sprite === 'anime_neon' || sprite === 't_lamp' || sprite === 't_torch' || sprite === 'lm_campfire';
-      prop(x, y, sprite, { tree: isTree, sway: isTree, scale: isTree ? 1.75 : 1.25,
+      const isTree = sprite.startsWith('map_outskirts_') || sprite === 'digital_tree' || sprite === 'hueco_tree';
+      const isLight = sprite === 'anime_neon' || sprite === 'hueco_lantern' || sprite === 'hueco_moon' || sprite === 't_lamp' || sprite === 't_torch' || sprite === 'lm_campfire';
+      prop(x, y, sprite, { tree: isTree, sway: isTree, scale: isTree ? 1.75 : sprite === 'hueco_moon' ? 2.25 : 1.25,
         ...(isLight ? { light: sprite === 'anime_neon' ? '#f391d4' : lights[a.look] } : {}) });
     }
     for (const [x, y, name, target, sprite, icon, requires, destination] of a.links || []) {
-      prop(x, y, sprite, { name, act: 'anime_journey', requires, target: warp(target, destination), light: lights[a.look],
-        scale: sprite.startsWith('anime_') ? 2.3 : 1.4 });
+      const guard = typeof requires === 'string' ? { mapId, key: requires } : requires && { mapId: id(requires.area), key: requires.key };
+      prop(x, y, sprite, { name, act: 'anime_journey', guard, target: warp(target, destination), light: lights[a.look],
+        scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' ? 2.3 : 1.4 });
       site(x, y, name, icon, 'tower');
       m.routes.push({ x, y, name });
     }

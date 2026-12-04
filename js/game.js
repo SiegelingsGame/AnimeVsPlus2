@@ -2618,8 +2618,10 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'anime_journey':
-        if (o.requires && !journeyCleared(exp.map.id, o.requires)) {
-          return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(exp.map.id, o.requires))} to open this route.`]);
+        if (o.guard && !journeyCleared(o.guard.mapId, o.guard.key)) {
+          const guard = journeyFight(o.guard.mapId, o.guard.key);
+          const location = AJ.scenes.get(o.guard.mapId).name;
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(guard)} in ${location} to open this route.`]);
         }
         return exp.warpTo(o.target);
       case 'anime_journey_battle': {
@@ -2628,7 +2630,7 @@
         if (f.requires && !journeyCleared(mapId, f.requires)) {
           return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(mapId, f.requires))} before this challenge.`]);
         }
-        return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome });
+        return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome === 'hueco' ? 'ruins' : exp.map.biome });
       }
       case 'digital_partner': return chooseDigitalPartner(o, exp);
       case 'digital_battle': {

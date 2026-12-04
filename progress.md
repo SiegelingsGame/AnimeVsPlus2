@@ -546,3 +546,12 @@ Original prompt: Build Shibuya, a train and Infinity Castle for Demon Slayer, Br
 - Created Earth’s Mount Paozu and house, Namek and King Kai’s Planet. The Namek path leads through Captain Ginyu to Frieza. Goku’s training is repeatable.
 - Added three Universe Portal entries, return routes, recovery attendants, and encounter persistence. These campaigns reuse regular battle and save state.
 - The 2D browser playthrough visited all ten locations, won the gated battles, returned from each campaign and reloaded the saved victories. Centered 3D checks covered Shibuya and the train, Earth, Paozu House, Namek and King Kai’s Planet. The paper-arcade UI check passed.
+
+### Bleach · Hueco Mundo
+
+Original prompt: Make a Bleach world with Hueco Mundo.
+
+- Added the White Sands and Desert Refuge, the underground Forest of Menos, and Las Noches as a new Universe Portal destination.
+- Added four encounters. The Menos Guardian unlocks Las Noches, and the Arrancar Sentry unlocks Aizen. Defeated encounters and access survive a reload.
+- Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
+- Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.

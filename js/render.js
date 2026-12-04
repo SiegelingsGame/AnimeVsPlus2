@@ -24,7 +24,7 @@
   const digitalTiles = new Image();
   digitalTiles.src = 'assets/digital-tiles.png';
   const campaignTiles = new Image();
-  campaignTiles.src = 'assets/campaign-tiles.png';
+  campaignTiles.src = 'assets/campaign-tiles.png?v=hueco1';
   const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles, maria: mariaTiles,
     digital: digitalTiles, campaigns: campaignTiles };
   const groundArtSheet = set => groundArtSets[set] || verdantTiles;

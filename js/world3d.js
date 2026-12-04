@@ -52,6 +52,9 @@
   LOOK.crypt = { ...LOOK.abyss, grass: ['#4b4b59', '#40414e', '#5a5865', '#373943'], sky: '#52405c', fog: '#4b3b52', night: 0.75 };
   LOOK.ruins = { ...LOOK.cave, grass: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: '#a8a293', fog: '#979184', night: 0.42 };
 
+  LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
+    hemiS: '#bdceff', hemiG: '#41496d', hemiI: 0.6, grade: [0.94, 0.99, 1.09], night: 0.53 };
+
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };

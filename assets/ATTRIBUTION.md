@@ -90,6 +90,6 @@ The terrain sheet, Titan and ferry sprites, wall plan and city layout are origin
 
 The region layout, terrain, circuit trees, nodes, airlock, and Core sprite are original to this project. The Digimon characters use the game's existing franchise sprite atlas.
 
-## Demon Slayer, Seven Deadly Sins and Dragon Ball Z campaigns
+## Demon Slayer, Seven Deadly Sins, Dragon Ball Z and Bleach campaigns
 
-The map layouts, terrain atlas, train, neon signs and capsule ship icons are original to this project. The campaigns also reuse scenery and character sprites from the existing game atlas.
+The map layouts, terrain atlas, train, neon signs, capsule ship, and Hueco Mundo landmarks are original to this project. The campaigns also reuse scenery and character sprites from the existing game atlas.

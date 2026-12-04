@@ -94,6 +94,7 @@
   ];
 
   const THEMES = {
+    huecoStone: { wall: ['#e4e3e8', '#c1c9d8'], beam: '#7f8da6', roof: ['#d6ddec', '#b5c3db', '#ecedf7'], door: '#344664', window: '#b6e7fc', trim: '#6d7d9b' },
     namekDome: { wall: ['#e0dfba', '#abbba6'], beam: '#739c94', roof: ['#93b7a9', '#658898', '#a9cbb6'], door: '#435c68', window: '#ddfff0', trim: '#597a7c' },
     digitalHub: { wall: ['#9dbfc6', '#7399b0'], beam: '#3c566e', roof: ['#387987', '#2b6077', '#4f9ba5'], door: '#334362', window: '#a3fff0', trim: '#425a81' },
     mariaBrick: { wall: ['#dcbd90', '#ba9b74'], beam: '#795b46', roof: ['#ac604b', '#8d4639', '#c07557'], door: '#694d3b', window: '#f1c981', trim: '#5d4639' },

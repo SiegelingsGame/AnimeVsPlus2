@@ -354,6 +354,12 @@ Choose **Teleport to Crystalfront** at the Universe Portal east of Willowmere’
 
 Defeat any three cave guardians to recover three seals and open the Enemy Nexus to the Siege Regent battle. Campkeepers restore your active party for free, and you can rematch guardians for XP and gold. You return to the Azure Nexus after defeat and keep the seals you’ve recovered. Use its portal to return to Willowmere.
 
+### Hueco Mundo
+
+Choose **Teleport to Hueco Mundo** at Willowmere’s Universe Portal. Start at Desert Refuge in the White Sands. Take the north trail into the Forest of Menos and defeat its guardian to unlock Las Noches across the dunes. Inside the palace, defeat the Arrancar Sentry before challenging Aizen. Victories persist on the current save.
+
+The recovery attendant and the portal home are both at Desert Refuge.
+
 ### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
 
 Open Willowmere’s Universe Portal and choose the campaign.
