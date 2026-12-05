@@ -575,3 +575,14 @@ Original prompt: Bring back the universe selector and show Teleport, Tales, Dung
 - Reconnected the existing boss domain, tower start, resume and end, and trait management. Exploration teleports and return portals still use their original warp destinations.
 - Mapped the Seven Deadly Sins world to the existing 7ds trials and boss. The selector uses the full universe name.
 - Verified at 390 × 844 and on desktop. Tested selection, level locks, a world round trip, entering a boss domain, starting Tale and Dungeon runs, resuming and ending a run, reloading saved progress, and opening trait management. The paper-arcade UI check passed.
+
+### Quest dialogue compatibility
+
+- The original quest dialogue is still on `main`. Boot Village’s Partner Guide now uses the same dialogue replies for partner selection and keeps the existing partner save key.
+- Talking to the NPC you face takes priority over an investigation underfoot. Interacting while facing away still lets you investigate the site.
+- Browser checks covered Willowmere and village quest conversations, the overlapping investigation, and selecting, declining, and revisiting the Partner Guide at mobile width.
+
+### Battle entry sticker
+
+- Restyled the battle entry as an offset paper sticker with a diagonal halftone stripe and an impact animation. Boss fights swap the accent colors, and reduced-motion mode holds the sticker still.
+- Verified standard and boss titles on desktop, portrait, landscape, and a 320-pixel reduced-motion viewport. The sticker clears and the battle controls become available. The paper-arcade UI check passed.

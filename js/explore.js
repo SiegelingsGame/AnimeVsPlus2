@@ -1096,7 +1096,6 @@
         this.warpTo(l.warp); return;
       }
       if (this.o.onQuestSite?.(x, y, this)) return;
-      if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
       let n = this.npcAt(x, y);
       // talk across shop counters
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
@@ -1108,6 +1107,7 @@
         this.say(n.name, n.lines.slice());
         return;
       }
+      if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
       const g = this.gateAt(x, y);
       if (g && !this.o.gateOpen(g)) { this.say(g.type === 'door' ? 'Locked Door' : 'Sealed Pass', [this.o.gateText(g)]); return; }
       const act = this.objs.find(o => o.x === x && o.y === y && o.act);
@@ -1148,10 +1148,17 @@
     }
     showReplies(choices) {
       const replies = this.$('.xreplies');
-      for (const { label, detail, next } of choices) {
+      for (const { label, detail, icon, next } of choices) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = label;
+        if (icon) {
+          const art = document.createElement('span');
+          art.className = 'xreply-icon';
+          art.setAttribute('aria-hidden', 'true');
+          art.style.cssText = root.AVRender.spriteCss(icon, 32);
+          button.prepend(art);
+        }
         if (detail) {
           const note = document.createElement('small');
           note.textContent = detail;
@@ -1583,8 +1590,12 @@
       const m = this.map; const t = this.tile(x, y);
       const sx = this.sx(x), sy = this.sy(y);
       if (t === K.VOID) { g.fillStyle = '#101525'; g.fillRect(sx, sy, T, DP); return; }
+      if (m.roomStyle === 'cellar' && t === K.FLOOR) {
+        g.drawImage(floorTex(m.floorStyle, (x + y * 3) % 4), sx, sy);
+        return;
+      }
       if (m.kind === 'interior' && t !== K.WATER) {
-        if (t === K.FLOOR) g.drawImage(floorTex(m.floorStyle, m.variant[W.idx(m, x, y)]), sx, sy);
+        if (t === K.FLOOR) g.drawImage(floorTex(m.floorStyle, m.variant[W.idx(m, x, y)] || (x * 3 + y) % 4), sx, sy);
         else this.drawInteriorWall(g, x, y, sx, sy);
         const floor = m.club?.floor;
         if (floor && x >= floor.x && x < floor.x + floor.w && y >= floor.y && y < floor.y + floor.h) {
@@ -1593,7 +1604,7 @@
           g.fillRect(sx + 1, sy + 1, T - 2, DP - 2);
           g.fillStyle = 'rgba(255,255,255,.24)'; g.fillRect(sx + 2, sy + 2, T - 4, 1);
         }
-        if (x === 7 && y === m.h - 1) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
+        if (t === K.FLOOR && y === m.h - 1 && m.warps[W.key(x, y)]) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
         return;
       }
       const biome = m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
@@ -1659,17 +1670,31 @@
       return (PAL[b] || PAL.outskirts).dark;
     }
     drawInteriorWall(g, x, y, sx, sy) {
-      const m = this.map; const th = root.AVWorld.THEMES[m.theme];
-      if (y <= 1 && x > 0 && x < m.w - 1) {
-        // back wall face spans rows 0-1
-        g.fillStyle = th.wall[(x + y) % 2]; g.fillRect(sx, sy, T, DP);
-        g.fillStyle = 'rgba(0,0,0,.12)'; for (let yy = 3; yy < DP; yy += 4) g.fillRect(sx, sy + yy, T, 1);
-        if (y === 0) { g.fillStyle = th.beam; g.fillRect(sx, sy, T, 3); }
-        if (y === 1) { g.fillStyle = th.trim; g.fillRect(sx, sy + DP - 3, T, 3); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx, sy + DP, T, 3); }
-        if (x % 4 === 0) { g.fillStyle = th.beam; g.fillRect(sx, sy, 2, DP); }
+      const m = this.map, theme = W.THEMES[m.theme] || W.THEMES.timber;
+      const open = (dx, dy) => {
+        const tile = W.get(m, x + dx, y + dy);
+        return tile === K.FLOOR || tile === K.WATER;
+      };
+      const face = open(0, 1);
+      const crown = !face && (W.get(m, x, y + 1) === K.WALL && y < m.spawn.y &&
+        [K.FLOOR, K.WATER].includes(W.get(m, x, y + 2)));
+      g.fillStyle = face || crown ? theme.wall[(x + y) % 2] : '#16121c';
+      g.fillRect(sx, sy, T, DP);
+      if (face || crown) {
+        g.fillStyle = theme.beam;
+        if (crown) g.fillRect(sx, sy, T, 3);
+        if (x % 4 === 0) g.fillRect(sx, sy, 2, DP);
+        g.fillStyle = 'rgba(0,0,0,.12)';
+        for (let yy = 3; yy < DP; yy += 4) g.fillRect(sx, sy + yy, T, 1);
+        if (face) {
+          g.fillStyle = theme.trim; g.fillRect(sx, sy + DP - 3, T, 3);
+          g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx, sy + DP, T, 3);
+        }
       } else {
-        g.fillStyle = '#16121c'; g.fillRect(sx, sy, T, DP);
-        g.fillStyle = th.beam; if (y === m.h - 1) g.fillRect(sx, sy, T, 2); else g.fillRect(x === 0 ? sx + T - 2 : sx, sy, 2, DP);
+        g.fillStyle = theme.beam;
+        if (open(0, -1)) g.fillRect(sx, sy, T, 2);
+        if (open(-1, 0)) g.fillRect(sx, sy, 2, DP);
+        if (open(1, 0)) g.fillRect(sx + T - 2, sy, 2, DP);
       }
     }
     drawGate(g, x, y, sx, top) {
@@ -1688,6 +1713,12 @@
       for (let i = 3; i < 10; i += 2) g.fillRect(x + 5, y + i, 6, 1);
     }
     drawObj(g, o) {
+      if (this.map.kind === 'interior' && o.key.startsWith('modern_rug_')) {
+        const rug = root.AVRender.interiorRug(this.map), tile = Number(o.key.at(-1));
+        const w = rug.width / 3, h = rug.height / 2;
+        g.drawImage(rug, tile % 3 * w, Math.floor(tile / 3) * h, w, h, this.sx(o.x), this.sy(o.y), T, DP);
+        return;
+      }
       if (modernTiles.has(o.key)) {
         const im = modernTiles.get(o.key);
         if (im?.complete && im.naturalWidth) {

@@ -26,7 +26,7 @@
       labels: [[25, 4, 'Shibuya Station'], [17, 18, 'Station Crossing']],
     },
     train: {
-      name: 'Mugen Train', size: [15, 35], spawn: [7, 31], look: 'wood', biome: 'outskirts', base: 'VOID',
+      name: 'Mugen Train', roomFloor: 'wood', size: [15, 35], spawn: [7, 31], look: 'wood', biome: 'outskirts', base: 'VOID',
       floor: [['FLOOR', 3, 3, 11, 32], ['ROAD', 6, 4, 8, 32],
         ['WALL', 3, 3, 3, 32], ['WALL', 11, 3, 11, 32], ['WALL', 4, 3, 10, 3],
         ['WALL', 4, 12, 5, 12], ['WALL', 9, 12, 10, 12], ['WALL', 4, 23, 5, 23], ['WALL', 9, 23, 10, 23]],
@@ -40,7 +40,7 @@
       labels: [[7, 6, 'Engine'], [7, 16, 'Passenger Cars'], [7, 29, 'Rear Car']],
     },
     infinity: {
-      name: 'Infinity Castle', size: [37, 33], spawn: [8, 26], look: 'wood', biome: 'rift', base: 'VOID',
+      name: 'Infinity Castle', roomFloor: 'wood', size: [37, 33], spawn: [8, 26], look: 'wood', biome: 'rift', base: 'VOID',
       floor: [['FLOOR', 4, 21, 13, 28], ['FLOOR', 15, 13, 23, 19], ['FLOOR', 25, 5, 33, 12],
         ['ROAD', 7, 23, 11, 27], ['ROAD', 17, 15, 21, 18], ['ROAD', 27, 7, 31, 11],
         ['WALL', 4, 21, 7, 21], ['WALL', 11, 21, 13, 21], ['WALL', 15, 13, 17, 13], ['WALL', 25, 5, 28, 5]],
@@ -109,7 +109,7 @@
       labels: [[15, 8, 'Paozu House'], [32, 5, 'Capsule Landing'], [26, 26, 'Snake Way Transfer']],
     },
     paozu: {
-      name: 'Paozu House', size: [17, 15], spawn: [8, 11], look: 'wood', biome: 'outskirts', base: 'VOID', outdoor: false,
+      name: 'Paozu House', roomFloor: 'wood', size: [17, 15], spawn: [8, 11], look: 'wood', biome: 'outskirts', base: 'VOID', outdoor: false,
       floor: [['FLOOR', 3, 3, 13, 12], ['WALL', 3, 3, 13, 3], ['WALL', 3, 3, 3, 12], ['WALL', 13, 3, 13, 12]],
       scenery: [['f_table', 6, 7], ['f_chair', 5, 7], ['f_chair', 7, 7], ['f_barrel', 11, 5], ['f_lamp', 5, 5]],
       medic: [10, 8],
@@ -185,7 +185,7 @@
       labels: [[7, 19, 'Descent'], [13, 9, 'Quartz Roots'], [24, 3, 'Menos Guardian']],
     },
     lasnoches: {
-      name: 'Las Noches', size: [37, 31], spawn: [18, 25], look: 'palace', biome: 'hueco', base: 'VOID', outdoor: false,
+      name: 'Las Noches', roomFloor: 'stone', size: [37, 31], spawn: [18, 25], look: 'palace', biome: 'hueco', base: 'VOID', outdoor: false,
       floor: [['FLOOR', 11, 21, 25, 27], ['FLOOR', 16, 12, 20, 24], ['FLOOR', 7, 12, 29, 18],
         ['FLOOR', 9, 5, 27, 11], ['PLAZA', 15, 6, 21, 10], ['FLOOR', 15, 9, 21, 14],
         ['CLIFF', 7, 12, 9, 14], ['CLIFF', 27, 12, 29, 14], ['CLIFF', 11, 20, 15, 21],
@@ -226,6 +226,7 @@
       journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
       music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
     });
+    if (a.roomFloor) { m.roomStyle = 'journey'; m.floorStyle = a.roomFloor; }
     const prop = (x, y, key, config = {}) => m.objs.push({ x, y, key, scale: 1.25, block: true, ...config });
     const npc = (x, y, name, key, config) => m.npcs.push({ x, y, name, key, id: uid(mapId, `${x},${y}`), wander: 0, ...config });
     const site = (x, y, name, icon, kind) => m.mapSites.push({ x, y, name, icon, kind });

@@ -877,5 +877,34 @@
   function cameraHit(battle, target, maxHp) {
     return maxHp > 0 && battle.events.some(e => e.uid === target && e.kind === 'crit' && e.amount >= maxHp * 0.35);
   }
-  root.AVRender = { groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  const rugTextures = new Map();
+  function interiorRug(m) {
+    const style = m.floorStyle === 'tatami' || m.shop === 'healer' ? 'teal' : (m.floorStyle || 'wood');
+    if (rugTextures.has(style)) return rugTextures.get(style);
+    const [field, border, stitch] = {
+      teal: ['#2d4d50', '#588380', '#d1aa73'],
+      stone: ['#343951', '#565579', '#cfab7b'],
+      wood: ['#562e38', '#8a4a46', '#cba06b'],
+    }[style];
+    const canvas = document.createElement('canvas');
+    const w = canvas.width = 120, h = canvas.height = 80, g = canvas.getContext('2d');
+    g.fillStyle = field; g.fillRect(0, 0, w, h);
+    g.strokeStyle = stitch;
+    for (const inset of [3, 10]) g.strokeRect(inset + 0.5, inset + 0.5, w - 2 * inset - 1, h - 2 * inset - 1);
+    g.fillStyle = border;
+    g.fillRect(5, 5, w - 10, 4); g.fillRect(5, h - 9, w - 10, 4);
+    g.fillRect(5, 9, 4, h - 18); g.fillRect(w - 9, 9, 4, h - 18);
+    for (const x of [28, 60, 92]) {
+      for (const [r, color] of [[14, border], [10, stitch], [7, field], [3, border]]) {
+        g.fillStyle = color;
+        g.beginPath(); g.moveTo(x, 40 - r); g.lineTo(x + r * 1.16, 40);
+        g.lineTo(x, 40 + r); g.lineTo(x - r * 1.16, 40); g.fill();
+      }
+    }
+    g.fillStyle = 'rgba(17,11,24,.12)';
+    for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
+    rugTextures.set(style, canvas);
+    return canvas;
+  }
+  root.AVRender = { interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

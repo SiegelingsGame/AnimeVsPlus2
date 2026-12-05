@@ -128,7 +128,13 @@
     m.warps[key(caveEntry.x, caveEntry.y)] = { to: caveId, dir: 'up' };
     prop(m, 7, 35, 'lm_portal', 1.6, { name: 'Willowmere Portal', act: 'universePortal', light: '#c5a4ff' });
     npc(m, 9, 31, 'Boot Medic', 'cd_Gatomon', { act: 'field_rest' });
-    npc(m, 14, 32, 'Partner Guide', 'cd_Patamon', { act: 'digital_partner' });
+    npc(m, 14, 32, 'Partner Guide', 'cd_Patamon', {
+      act: 'digital_partner',
+      lines: [
+        'The routes beyond Boot Village have been rough since the relays went down.',
+        'Agumon and Gabumon both offered to go with you. Who would you like me to introduce?',
+      ],
+    });
     npc(m, 11, 33, 'Boot Village Scout', 'cd_Palmon', { lines: [
       'The Partner Guide can introduce you to Agumon or Gabumon. The clinic can restore your party.',
       'Defeat Keramon in Cache Cavern and Infermon at Stackworks to open the Core Airlock.',
