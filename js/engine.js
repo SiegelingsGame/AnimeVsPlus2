@@ -572,6 +572,7 @@
 
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
+    const startSnap = statSnap(B);
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
     for (const e of enemyUnits) {
       if (e.mechanics.includes('INTIMIDATION')) {
@@ -593,11 +594,28 @@
       }
       hook(B, 'battleStart', u);
     }
+    statEvents(B, startSnap);
     return B;
   }
 
   function log(B, text, cls = '') { B.log.push({ text, cls, turn: B.turn }); }
   function ev(B, unit, amount, kind) { B.events.push({ uid: unit.uid, amount: Math.round(amount), kind }); }
+  // Stat changes (FLOG stealing ATK, Block doubling DEF, FEAR, traits, boss mechanics...) are reported as 'stat'
+  // events by diffing every unit's stats around an engine step, so each effect needn't report its own change.
+  // amount is signed: +ATK on the thief, -ATK on the victim. Godot: same event, a stat_changed signal.
+  const POP_STATS = ['atk', 'def', 'spd', 'apBuff'];
+  function statSnap(B) { return B.units.map(u => [u, POP_STATS.map(k => u[k] || 0)]); }
+  function statEvents(B, snap) {
+    for (const [u, before] of snap) {
+      if (u.dead) continue;
+      POP_STATS.forEach((k, i) => {
+        const d = Math.round((u[k] || 0) - before[i]);
+        if (d) B.events.push({ uid: u.uid, amount: d, kind: 'stat', stat: k === 'apBuff' ? 'ap' : k });
+      });
+    }
+  }
+  /** Run one engine step and report the stat changes it made. */
+  function withStatEvents(B, fn) { const snap = statSnap(B); const r = fn(); statEvents(B, snap); return r; }
   function anim(B, a) { B.anims.push(a); }
   function alive(B, side) { return B.units.filter(u => !u.dead && (!side || u.side === side)); }
   function foesOf(B, u) { return alive(B, u.side === 'party' ? 'enemy' : 'party'); }
@@ -619,7 +637,8 @@
 
   /** Pops next living actor and processes start-of-turn effects.
    *  Returns {unit, skipped} — when skipped the turn is already over. */
-  function nextTurn(B) {
+  function nextTurn(B) { return withStatEvents(B, () => nextTurnInner(B)); }
+  function nextTurnInner(B) {
     if (B.over) return null;
     let u = null;
     while (!u) {
@@ -916,7 +935,8 @@
   }
 
   /** Perform an action. Returns {ok, msg}. On ok the turn is over. */
-  function act(B, u, action, targetUid) {
+  function act(B, u, action, targetUid) { return withStatEvents(B, () => actInner(B, u, action, targetUid)); }
+  function actInner(B, u, action, targetUid) {
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return { ok: false, msg: entry?.unlockLevel ? `Unlocks at level ${entry.unlockLevel}.` : 'That move is not available.' };
