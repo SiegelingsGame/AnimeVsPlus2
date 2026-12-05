@@ -10,7 +10,7 @@
   let sheetReady = false;
   const readyCbs = [];
   SHEET.onload = () => { sheetReady = true; readyCbs.splice(0).forEach(f => f()); };
-  SHEET.src = 'assets/sprites.png';
+  SHEET.src = window.AVSprites.url;
   const onReady = f => (sheetReady ? f() : readyCbs.push(f));
 
   const verdantTiles = new Image();
@@ -883,7 +883,7 @@
     key = atlasKey(key);
     const f = frame(key); if (!f) return '';
     const sc = size / 16;
-    return `background-image:url(assets/sprites.png);background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
+    return `background-image:url(${META.url});background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
 
   function cameraHit(battle, target, maxHp) {

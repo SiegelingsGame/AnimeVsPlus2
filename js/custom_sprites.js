@@ -22,7 +22,7 @@
   // The atlas, for re-dressing NPCs (monsters need nothing).
   const SHEET = new Image();
   SHEET.onload = () => { ready = true; for (const key of [...canvases.keys()]) if (key.includes('~')) paintVariant(key); waiters.splice(0).forEach(f => { try { f(); } catch (e) { /* ignore */ } }); };
-  SHEET.src = 'assets/sprites.png';
+  SHEET.src = window.AVSprites.url;
 
   // ── helpers ──────────────────────────────────────────────────────────────
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }

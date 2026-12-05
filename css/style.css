@@ -382,7 +382,7 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 .xmap-area-labels { position: absolute; inset: 2px; overflow: hidden; pointer-events: none; }
 .xmap-pois { position: absolute; inset: 2px; pointer-events: none; }
 .xmap-poi { position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #f9e9bc; border-radius: 6px; background: #25243de8; box-shadow: 0 1px 4px #000c; transform: translate(-50%, -50%); }
-.xmap-poi i { display: block; width: 16px; height: 16px; background-image: url('../assets/sprites.png'); background-repeat: no-repeat; image-rendering: pixelated; }
+.xmap-poi i { display: block; width: 16px; height: 16px; background-image: var(--sprite-sheet, url('../assets/sprites.png')); background-repeat: no-repeat; image-rendering: pixelated; }
 .xmap-poi-shop, .xmap-poi-inn { border-color: #ffd05d; background-color: #573825ee; }
 .xmap-poi-cave, .xmap-poi-ruin, .xmap-poi-tower { border-color: #c7a5ff; background-color: #342348ee; }
 .xmap-poi-exit, .xmap-poi-ladder { border-color: #90efb1; background-color: #24442fee; }

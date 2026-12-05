@@ -59,7 +59,7 @@
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = 'assets/sprites.png';
+  SHEET.src = window.AVSprites.url;
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
