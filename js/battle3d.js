@@ -751,6 +751,7 @@
       for (const e of B.events.splice(0)) {
         if (!this.U(e.uid)) continue;
         const n = stack.get(e.uid) || 0; stack.set(e.uid, n + 1);
+        if (e.kind === 'stat') { const sp = R.statPop(e); this.pops.push({ uid: e.uid, text: sp.text, color: sp.color, big: false, small: true, n, t0: impactAt + n * 110, dur: 1400 }); continue; }
         const heal = e.kind === 'heal';
         // Poison / Rot stacks (no direct damage): show what was added to the stack, in the element's colour
         const stackKind = e.kind === 'poison' || e.kind === 'rot';
@@ -1819,7 +1820,7 @@
         const [sx, sy] = toScreen(x.g.position.clone().add(V3(0, x.size * 0.75, 0)));
         const pop = k < 0.15 ? 0.6 + k / 0.15 * 0.55 : 1;
         g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-        g.font = `900 ${Math.round((p.big ? 26 : 19) * pop * d)}px Inter, system-ui, sans-serif`;
+        g.font = `900 ${Math.round((p.big ? 26 : p.small ? 16 : 19) * pop * d)}px Inter, system-ui, sans-serif`;
         const y = sy - (k * 34 + p.n * 18) * d, xx = sx + (p.n % 2 ? 18 : -14) * d;
         g.lineWidth = 4 * d; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(p.text, xx, y);
         g.fillStyle = p.color; g.fillText(p.text, xx, y);

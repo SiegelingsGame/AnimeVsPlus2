@@ -283,6 +283,13 @@
   const SND = { basic: 'swing', special: 'swing', ultimate: 'swing', block: 'block', blitz: 'blitz', resolve: 'resolve', focus: 'focus', summon: 'summon' };
   const sfx = (n, d) => root.AVAudio && root.AVAudio.sfx(n, d);
   const ATTACK_NAME_MS = 1000;
+  // Floating stat-change numbers ('stat' events): ▲ gains in the stat's colour, ▼ losses in a curse purple.
+  const STAT_POP = { atk: { label: 'ATK', up: '#ff9f43' }, def: { label: 'DEF', up: '#5ab8ff' }, spd: { label: 'SPD', up: '#7affe0' }, ap: { label: 'AP', up: '#ffd36b' } };
+  function statPop(e) {
+    const S = STAT_POP[e.stat] || { label: String(e.stat).toUpperCase(), up: '#ffffff' };
+    const up = e.amount > 0;
+    return { text: `${up ? '▲' : '▼'} ${Math.abs(e.amount).toLocaleString('en-US')} ${S.label}`, color: up ? S.up : '#c08cff' };
+  }
   function attackNameHold(a) {
     return a.name && (['basic', 'special', 'ultimate'].includes(a.type) || (a.type === 'summon' && a.side === 'enemy')) ? ATTACK_NAME_MS : 0;
   }
@@ -557,6 +564,11 @@
       for (const e of B.events.splice(0)) {
         const p = this.pos.get(e.uid); if (!p) continue;
         const n = stack.get(e.uid) || 0; stack.set(e.uid, n + 1);
+        if (e.kind === 'stat') {
+          const sp = statPop(e), su = this.B.units.find(x => x.uid === e.uid);
+          this.pops.push({ x: p.x + (n % 2 ? 8 : -6), y: p.y - 16 * this.scaleOf(su) - 4 - n * 7, text: sp.text, color: sp.color, size: 7, t0: impactAt + n * 90, dur: 1300 });
+          continue;
+        }
         const heal = e.kind === 'heal';
         // Poison / Rot stacks (no direct damage): show what was added to the stack, in the element's colour
         const stackKind = e.kind === 'poison' || e.kind === 'rot';
@@ -906,5 +918,5 @@
     rugTextures.set(style, canvas);
     return canvas;
   }
-  root.AVRender = { interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);
