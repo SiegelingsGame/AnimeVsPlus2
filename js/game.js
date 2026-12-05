@@ -3844,6 +3844,11 @@
     if (u.dmgCheck && u.dmgCheck.turns > 0) list.unshift({ icon: '⏱️', n: u.dmgCheck.turns, tone: 'debuff', label: `Damage check: ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}` });
     return list;
   }
+  /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
+  function unitStatChips(u, cls) {
+    const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]];
+    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
+  }
   function unitHtml(B, u) {
     const hpPct = Math.max(0, 100 * u.hp / u.maxHp);
     const stPct = Math.max(0, Math.min(100, u.stamina));
@@ -3860,7 +3865,7 @@
     }
     const fx = plateEffects(u), shown = fx.slice(0, 4);
     const cls = CLASSES[u.cls];
-    const label = `${targetable ? 'Target' : 'Inspect'} ${u.name}, level ${u.level}${cls ? ` ${clsName(u.cls)}` : ''}, ${fmt(Math.max(0, u.hp))} of ${fmt(u.maxHp)} HP, ${fmt(u.stamina)} stamina${fx.length ? `, ${fx.map(f => f.label).join(', ')}` : ''}`;
+    const label = `${targetable ? 'Target' : 'Inspect'} ${u.name}, level ${u.level}${cls ? ` ${clsName(u.cls)}` : ''}, ${fmt(Math.max(0, u.hp))} of ${fmt(u.maxHp)} HP, ${fmt(u.stamina)} stamina, ATK ${fmt(u.atk)}, DEF ${fmt(u.def)}, SPD ${fmt(u.spd)}, focused ${fmt(u.focusCount || 0)} times${fx.length ? `, ${fx.map(f => f.label).join(', ')}` : ''}`;
     // Party cards stay tucked behind the stage with only the name tab showing; they rise on their turn,
     // as ally targets, while scanned, or for 2 s after a tap on the tab (BT.peek).
     const peek = BT.peek && BT.peek.uid === u.uid && performance.now() < BT.peek.until;
@@ -3872,6 +3877,7 @@
         ${u.side === 'party' ? `<i class="bp-tabhp ${hpPct < 30 ? 'low' : ''}" style="width:${hpPct}%" aria-hidden="true"></i>` : ''}<div class="bp-name"><b>${esc(u.name)}</b><span class="bp-lv">${u.level}</span><span class="bp-el" title="${esc(u.element)}">${ELEMENTS[u.element]?.emoji || ''}</span></div>
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
+        ${u.side === 'party' ? unitStatChips(u, 'bp-stats') : ''}
         ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}" title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
@@ -4259,7 +4265,11 @@
     const right = mine
       ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn."><b>🛡️ Block <em>${COST.block}</em></b><small>${next}</small></button>`
       : `<button type="button" class="ah-flank r" disabled><b>${B.over ? 'Done' : 'Wait'}</b><small>${next}</small></button>`;
-    return left + fab + right;
+    // Info strip under the FAB: a party fighter's live ATK / DEF / SPD and Focus count.
+    // Always one of your fighters: the one acting, else the next one up in the queue, else the first still standing.
+    const ally = cur && cur.side === 'party' ? cur : B.queue.map(uid => E.byUid(B, uid)).find(x => x && x.side === 'party' && !x.dead) || B.units.find(x => x.side === 'party' && !x.dead);
+    const info = ally ? unitStatChips(ally, `ah-statline${ally === cur ? '' : ' waiting'}`).replace('<div ', `<div data-uid="${ally.uid}" `) : '<div class="ah-statline" aria-hidden="true"></div>';
+    return left + fab + right + info;
   }
   function setBattleMenu(open) {
     if (!BT) return;
