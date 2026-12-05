@@ -1206,6 +1206,7 @@
       name: survey ? 'Woodlands Survey Cache' : 'Willowmere Inn Cellar', kind: 'cave', biome: 'cave', outdoor: false,
     });
     m.region = 0; m.levelBoost = 0; m.biomeAt = () => 'cave';
+    if (!survey) { m.roomStyle = 'cellar'; m.floorStyle = 'stone'; }
     m.tiles.fill(K.CLIFF);
     m.height.fill(2);
     for (const [left, top, width, depth] of [[1, 6, 5, 5], [4, 8, 6, 2], [8, 2, 3, 8], [9, 1, 7, 5], [12, 5, 4, 5]]) {
@@ -1504,12 +1505,19 @@
       m.name = `${v.name} · ${b.name}`;
       m.warps[key(7, 11)] = { to: parent.id, x: b.door.x, y: b.door.y + 1, dir: 'down' };
     }
+    const hasWovenRug = !['club', 'soutfitter', 'ruin'].includes(kindRaw);
     for (const [k, x, y, block = 1, wall = 0] of def.furniture) {
+      if (k === 'f_rug' && hasWovenRug) continue;
       if (k.startsWith('npc_')) { m.npcs.push({ id: `${id}pet`, x, y, home: { x, y }, key: k, name: '', lines: [k === 'npc_cat' ? 'The cat ignores you magnificently.' : 'Woof! *tail wag*'], wander: 2, animal: true }); continue; }
       m.objs.push({ x, y, key: k, scale: 1, block: !!block && !wall, wall: !!wall, light: LIGHT_KEYS[k], flat: k === 'f_rug' });
     }
-    if (kindRaw !== 'club') for (let ry = 0; ry < 2; ry++) for (let rx = 0; rx < 3; rx++)
-      m.objs.push({ x: 4 + rx, y: 7 + ry, key: `modern_rug_${ry * 3 + rx}`, scale: 1, block: false, flat: true });
+    // Give each room a runner or rug where its layout has an open floor.
+    const rugs = { inn: [6, 7], guild: [6, 7], dojo: [6, 6], arcana: [6, 7], house0: [9, 7], house1: [4, 6], shealer: [5, 7] };
+    const [rugX, rugY] = rugs[kindRaw] || [6, 7];
+    if (hasWovenRug) {
+      for (let ry = 0; ry < 2; ry++) for (let rx = 0; rx < 3; rx++)
+        m.objs.push({ x: rugX + rx, y: rugY + ry, key: 'modern_rug_' + (ry * 3 + rx), scale: 1, block: false, flat: true });
+    }
     if (def.shop && def.shop !== 'dojo') {
       for (const [asset, x, y, wall] of [['shelf', 2, 2, true], ['shelf', 11, 2, true], ['cabinet', 11, 4, true], ['wares', 2, 4, false], ['counter', 9, 5, false]])
         m.objs.push({ x, y, key: `modern_shop_${asset}`, scale: 1.25, block: false, wall });

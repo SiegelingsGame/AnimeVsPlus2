@@ -21,6 +21,7 @@
   const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const PX = 16; // texture pixels per tile
   const CHUNK = 16;
+  const isRoom = m => m.kind === 'interior' || !!m.roomStyle;
   const HEADING = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
   const CARDINAL = ['up', 'right', 'down', 'left'];
   const FLAT_PITCH = Math.PI * 0.3;
@@ -121,6 +122,44 @@
       for (let i = 0; i < 26; i++) { const x = Math.floor(r() * w), y = Math.floor(r() * h); g.fillStyle = L.grass[2]; g.fillRect(x, y, 1, 2); g.fillStyle = L.grass[3]; g.fillRect(x + 1, y + 1, 1, 1); }
     });
   }
+  // A seamless four-tile swatch. The masonry and boards run across the grid.
+  function roomSurface(style, seed) {
+    const palettes = {
+      masonry: ['#444852', '#777a80', '#84878d', '#716e73', '#77757a'],
+      stone: ['#414854', '#808795', '#9297a0', '#797e8d', '#868b96'],
+      wood: ['#3f2623', '#97664a', '#a47452', '#86583f', '#ad7b55'],
+      tatami: ['#584d37', '#ab9357', '#b39c62', '#c1ab72', '#ac955b'],
+      plaster: ['#564034', '#ba9d7e', '#c8aa86', '#b39a7c', '#bba38b'],
+    };
+    const palette = palettes[style], random = rng(seed);
+    const tex = canvasTex(128, 128, (g, w, h) => {
+      const row = { wood: 8, tatami: 16, plaster: 64 }[style] || 16;
+      const joint = { wood: 64, tatami: 32, plaster: 64 }[style] || 32;
+      g.fillStyle = palette[0]; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += row) {
+        const stagger = style === 'wood' ? (y % 32) * 2 : y / row % 2 * joint / 2;
+        for (let x = -joint; x < w; x += joint) {
+          const left = x + stagger;
+          g.fillStyle = pick(random, palette.slice(1));
+          g.fillRect(left + 1, y + 1, joint - 1, row - 1);
+          g.fillStyle = 'rgba(255,244,213,.18)'; g.fillRect(left + 1, y + 1, joint - 1, 1);
+          g.fillStyle = 'rgba(12,7,16,.17)'; g.fillRect(left + 1, y + row - 1, joint - 1, 1);
+        }
+      }
+      for (let i = 0; i < 2500; i++) {
+        const x = Math.floor(random() * w), y = Math.floor(random() * h);
+        if (y % row < 2) continue;
+        g.fillStyle = random() < 0.45 ? 'rgba(238,216,178,.13)' : 'rgba(29,23,41,.12)';
+        g.fillRect(x, y, style === 'wood' ? 2 + Math.floor(random() * 10) : 2 + Math.floor(random() * 2), 1);
+      }
+    });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = 2;
+    return tex;
+  }
+
   const shingle = (theme, wpx, hpx, seed) => canvasTex(wpx, hpx, (g, w, h) => {
     const r = rng(seed);
     for (let y = 0; y < h; y += 4) for (let x = -(y / 4 % 2) * 4; x < w; x += 8) { g.fillStyle = pick(r, theme.roof); g.fillRect(x, y, 8, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 3, 8, 1); g.fillRect(x + 7, y, 1, 4); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y, 7, 1); }
@@ -326,7 +365,7 @@
       this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
       const bw = Math.round(w * pr), bh = Math.round(h * pr);
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
-      this.post.uniforms.dof.value = q.dof;
+      this.post.uniforms.dof.value = q.dof * (isRoom(this.ex.map) ? 0.3 : 1);
       this.post.uniforms.focus.value = G ? (w / h < 0.8 ? G.portraitFocus : G.landscapeFocus) : 0.16;
       this.camera.aspect = w / h;
       // narrow (portrait) screens: wider lens so the street still reads
@@ -343,6 +382,7 @@
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
       this.build(m); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
+      this.resize();
     }
 
     // ------------------------------------------------------------ scene
@@ -353,6 +393,8 @@
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
       this.warningRings = [];
+      this.roomFlames = [];
+      this.roomProps = null;
       S.background = col(L.sky); S.fog = new THREE.Fog(col(L.fog), 26, 60);
       this.post.uniforms.grade.value.set(...L.grade); this.post.uniforms.night.value = L.night;
       // lights: low warm sun from the back-left → long shadows toward the camera
@@ -466,7 +508,9 @@
       };
       for (const o of this.ex.objs) index(o, 'props');
       for (const b of m.buildings) index(b, 'buildings');
-      if (m.kind === 'cave' || m.kind === 'interior') {
+      if (isRoom(m)) {
+        this.buildRoom(m);
+      } else if (m.kind === 'cave') {
         this.explorationLight = new THREE.PointLight(0xffcc89, m.kind === 'cave' ? 1.8 : 0.65, 12, 1.5);
         this.scene.add(this.explorationLight);
         if (m.kind === 'cave' && !m.outdoor) for (const o of m.objs) {
@@ -475,17 +519,14 @@
           light.position.set(o.x + 0.5, 1.4, o.y + 0.5);
           this.scene.add(light);
         }
-        if (m.kind === 'interior') {
-          this.scene.background.set('#17101e'); this.scene.fog.color.copy(this.scene.background);
-          this.sun.intensity = 0.55; this.hemi.intensity = 0.7;
-        }
       }
       if (m.club) this.buildClub(m.club);
     }
 
     buildClub({ floor, lights }) {
       const tiles = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.92, 0.024, 0.92), new THREE.MeshBasicMaterial(), floor.w * floor.h,
+        new THREE.BoxGeometry(0.92, 0.024, 0.92),
+        new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), floor.w * floor.h,
       );
       const matrix = new THREE.Matrix4();
       let i = 0;
@@ -521,8 +562,13 @@
     }
 
     terrainTop(m, x, y, kind = W.get(m, x, y)) {
+      if (kind === K.CLIFF && m.roomStyle === 'cellar') return 1.85;
       if (kind === K.CLIFF) return 0.72 + 0.85 * (m.height[W.idx(m, x, y)] || 2);
-      if (kind === K.WALL) return y < 2 ? 3 : 2.25;
+      if (kind === K.WALL) {
+        if (!isRoom(m)) return y < 2 ? 3 : 2.25;
+        const face = W.get(m, x, y + 1);
+        return face === K.FLOOR || face === K.ROAD || face === K.WATER ? 2.65 : 1.85;
+      }
       if (kind === K.WATER) return -0.14;
       return 0;
     }
@@ -546,6 +592,232 @@
       return group;
     }
 
+    buildRoom(m) {
+      const cellar = m.roomStyle === 'cellar';
+      const journey = m.roomStyle === 'journey';
+      const stone = m.floorStyle === 'stone';
+      const timber = !stone;
+      const scene = this.scene;
+      // Godot: use a WorldEnvironment and local OmniLight3D fixtures.
+      if (m.kind === 'interior') scene.background.set(m.club ? '#171023' : '#201922');
+      if (cellar) scene.background.set('#111520');
+      scene.fog.color.copy(scene.background);
+      if (m.kind === 'interior' || cellar) {
+        this.sun.color.set(m.club ? '#b6adf3' : stone ? '#cadaff' : '#fff0d9');
+        this.sun.intensity = m.club ? 0.3 : cellar ? 0.57 : 0.68;
+        this.sunOff.set(5, 12, 7);
+        this.hemi.color.set(stone ? '#a8b8e0' : '#f3d5bb');
+        this.hemi.groundColor.set(stone ? '#474456' : '#776179');
+        this.hemi.intensity = cellar ? 0.42 : 0.54;
+        this.post.uniforms.grade.value.set(1.01, 0.99, 1.04);
+        this.post.uniforms.night.value = m.club ? 0.7 : 0.35;
+      }
+
+      const material = (color, texture) => new THREE.MeshLambertMaterial({ color, map: texture });
+      const wood = material('#976248', roomSurface('wood', 28));
+      const dark = material('#4a2c28');
+      const edge = material('#a17b55');
+      const metal = material('#494451');
+      const masonry = material('#a3a5b0', roomSurface('masonry', 29));
+      const linen = material('#e6ccb0');
+      const quilt = material(m.shop === 'healer' ? '#699485' : '#526d86');
+      const clay = ['#9a663c', '#587e6d', '#9d5b53', '#7f7295', '#cb9a58'].map(color => material(color));
+      const inner = material('#251b21');
+      const flameMat = new THREE.MeshBasicMaterial({ color: '#ffba62' });
+      const coreMat = new THREE.MeshBasicMaterial({ color: '#fff1b2' });
+      const materials = [wood, dark, edge, metal, masonry, linen, quilt, ...clay, inner, flameMat, coreMat];
+      this.roomProps = new Set();
+      const group = new THREE.Group();
+      scene.add(group);
+      const put = (geometry, mat, x, y, z) => {
+        const mesh = new THREE.Mesh(geometry, mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        group.add(mesh);
+        return mesh;
+      };
+      const batches = new Map();
+      const addInstance = (type, mat, x, y, z, w, h, d) => {
+        if (!batches.has(type)) batches.set(type, new Map());
+        const draws = batches.get(type);
+        if (!draws.has(mat)) draws.set(mat, []);
+        draws.get(mat).push([x, y, z, w, h, d]);
+      };
+      const box = (mat, x, y, z, w, h, d) => addInstance('box', mat, x, y, z, w, h, d);
+      const round = (mat, x, y, z, a, b, h, segments = 10) =>
+        addInstance((a / b).toFixed(2) + ':' + segments, mat, x, y, z, b, h, b);
+      const random = rng(hash(m.id));
+      const barrel = (x, z) => {
+        round(wood, x, 0.2, z, 0.31, 0.25, 0.38);
+        round(wood, x, 0.55, z, 0.26, 0.31, 0.32);
+        round(dark, x, 0.72, z, 0.245, 0.245, 0.035);
+        round(metal, x, 0.21, z, 0.315, 0.307, 0.064);
+        round(metal, x, 0.54, z, 0.29, 0.30, 0.063);
+      };
+      const flame = (x, y, z, tint, strength) => {
+        const light = strength ? new THREE.PointLight(tint, strength, 6, 1.65) : null;
+        if (light) { light.position.set(x, y + 0.14, z); scene.add(light); }
+        const glow = put(new THREE.OctahedronGeometry(0.1), flameMat, x, y, z);
+        glow.castShadow = false; glow.scale.set(0.9, 1.55, 0.9);
+        const core = put(new THREE.OctahedronGeometry(0.065), coreMat, x, y - 0.042, z + 0.028);
+        core.castShadow = false;
+        this.roomFlames.push({ light, glow, strength, phase: random() * 6.3, y });
+      };
+
+      if (cellar) {
+        for (const z of [1.22, 1.82]) box(dark, 13.98, 0.052, z, 3.78, 0.10, 0.12);
+        for (const z of [1.22, 1.82]) box(wood, 14.0, 0.11, z, 3.82, 0.04, 0.145);
+      } else if (m.kind === 'interior') {
+        const plinth = timber ? dark : masonry;
+        for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
+          if (W.get(m, x, y) !== K.WALL) continue;
+          const below = W.get(m, x, y + 1);
+          if (below !== K.FLOOR && below !== K.WATER) continue;
+          const z = y + 1;
+          box(plinth, x + 0.5, 0.13, z + 0.025, 1, 0.26, 0.12);
+          box(plinth, x + 0.5, 2.48, z + 0.01, 1, 0.18, 0.18);
+          if (x % 4 === 1 || W.get(m, x - 1, y + 1) === K.WALL) {
+            box(plinth, x + 0.1, 1.27, z + 0.04, 0.16, 2.54, 0.18);
+          }
+        }
+      }
+      for (const o of this.ex.objs) {
+        const { key } = o, x = o.x + 0.5, z = o.wall ? o.y + 1.29 : o.y + 0.53;
+        // Interactive props stay in the normal sprite picking and removal path.
+        if (o.act || o.uid) {
+          if (o.light) {
+            const light = new THREE.PointLight(o.light, journey ? 0.3 : 0.6, 4, 1.65);
+            light.position.set(x, 1.2, z); scene.add(light);
+          }
+          continue;
+        }
+        if (key === 'f_barrel') {
+          barrel(x, z);
+        } else if (key === 'f_crate') {
+          box(wood, x, 0.29, z, 0.64, 0.58, 0.64);
+          for (const offset of [-0.23, 0.23]) {
+            box(edge, x + offset, 0.305, z, 0.08, 0.61, 0.66);
+            box(edge, x, 0.305, z + offset, 0.66, 0.61, 0.08);
+          }
+        } else if (key === 'f_bed') {
+          box(dark, x, 0.21, z, 0.78, 0.42, 1.14);
+          box(linen, x, 0.46, z, 0.68, 0.19, 0.99);
+          box(wood, x, 0.53, z - 0.55, 0.78, 0.72, 0.12);
+          box(linen, x, 0.6, z - 0.29, 0.47, 0.13, 0.25);
+          box(quilt, x, 0.56, z + 0.16, 0.71, 0.09, 0.64);
+          box(edge, x, 0.611, z - 0.12, 0.70, 0.015, 0.055);
+        } else if (o.counter || key === 'f_counter' || key === 'f_barcounter') {
+          box(dark, x, 0.39, z, 0.99, 0.78, 0.69);
+          box(wood, x, 0.78, z, 1, 0.13, 0.86);
+          box(edge, x, 0.63, z + 0.355, 0.99, 0.04, 0.045);
+          if (o.x % 3 === 1) {
+            const pot = pick(random, clay);
+            round(pot, x + 0.22, 0.95, z - 0.08, 0.1, 0.13, 0.22);
+          }
+        } else if (key === 'f_table' || key === 'f_stool' || key === 'f_chair') {
+          const table = key === 'f_table', size = table ? 0.92 : 0.47, height = table ? 0.72 : 0.43;
+          for (const dx of [-0.36, 0.36]) for (const dz of [-0.36, 0.36]) {
+            box(dark, x + dx * size, height / 2, z + dz * size, 0.085, height, 0.085);
+          }
+          box(wood, x, height, z, size, 0.11, size * 0.87);
+          if (key === 'f_chair') box(wood, x, 0.65, z - 0.18, 0.46, 0.34, 0.08);
+          if (table) {
+            box(linen, x, height + 0.06, z + 0.07, 0.34, 0.025, 0.46);
+            round(clay[0], x - 0.22, height + 0.12, z - 0.1, 0.10, 0.07, 0.15);
+          }
+        } else if (key === 'f_potionshelf' || key === 'f_bookshelf' || key === 'f_wardrobe') {
+          const height = key === 'f_wardrobe' ? 1.85 : 1.7;
+          box(dark, x, height / 2, z - 0.20, 0.91, height, 0.14);
+          for (const side of [-1, 1]) box(wood, x + side * 0.42, height / 2, z - 0.04, 0.09, height, 0.42);
+          for (const y of [0.14, 0.62, 1.09, height]) box(wood, x, y, z - 0.04, 0.93, 0.08, 0.45);
+          if (key === 'f_wardrobe') {
+            for (const side of [-1, 1]) {
+              box(wood, x + side * 0.2, 0.89, z + 0.16, 0.38, 1.5, 0.07);
+              round(edge, x + side * 0.08, 0.89, z + 0.21, 0.035, 0.035, 0.08);
+            }
+          } else for (const y of [0.69, 1.16]) for (let i = 0; i < 5; i++) {
+            const dx = (i - 2) * 0.135, mat = pick(random, clay), h = 0.14 + random() * 0.19;
+            if (key === 'f_bookshelf') box(mat, x + dx, y + h / 2, z + 0.015, 0.10, h, 0.18);
+            else round(mat, x + dx, y + h / 2, z + 0.015, 0.05, 0.06, h, 7);
+          }
+        } else if (key === 'f_fireplace' || key === 'f_forge') {
+          for (const side of [-1, 1]) box(masonry, x + side * 0.44, 0.58, z, 0.22, 1.16, 0.59);
+          box(inner, x, 0.55, z - 0.20, 0.76, 1.05, 0.12);
+          box(masonry, x, 1.22, z, 1.13, 0.22, 0.69);
+          box(masonry, x, 1.76, z - 0.15, 0.68, 0.88, 0.36);
+          box(edge, x, 0.105, z + 0.15, 1.12, 0.21, 0.84);
+          for (const dx of [-0.2, 0, 0.19]) flame(x + dx, 0.35, z + 0.14, o.light, dx === 0 ? 1.3 : 0);
+        } else if (key === 't_torch' || key === 'f_lamp' || key === 'f_candle' || key === 't_lamp') {
+          const height = key === 't_torch' ? 1.46 : (key === 'f_lamp' || key === 't_lamp') ? 1.19 : 0.55;
+          round(metal, x, 0.052, z, 0.11, 0.14, 0.10);
+          round(key === 'f_candle' ? linen : dark, x, height / 2, z, 0.035, 0.049, height);
+          round(edge, x, height, z, 0.11, 0.052, 0.09);
+          flame(x, height + 0.13, z, o.light || '#ffc46a', key === 'f_candle' ? 0.32 : cellar ? 0.98 : 0.8);
+        } else if (key === 'o_pillar') {
+          box(masonry, x, 0.1, z, 0.86, 0.2, 0.86);
+          box(masonry, x, 1.17, z, 0.54, 2.1, 0.54);
+          box(masonry, x, 2.26, z, 0.75, 0.19, 0.75);
+        } else if (key === 'modern_rug_0') {
+          const texture = nearest(new THREE.CanvasTexture(root.AVRender.interiorRug(m)));
+          const geometry = new THREE.PlaneGeometry(2.94, 1.94);
+          geometry.rotateX(-Math.PI / 2);
+          const rug = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
+            map: texture, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3,
+          }));
+          rug.receiveShadow = true;
+          rug.position.set(o.x + 1.5, 0.018, o.y + 1);
+          scene.add(rug);
+        } else if (key.startsWith('modern_shop_') || key.startsWith('modern_rug_')) {
+          // The complete rug, counter and stocked shelves are already modeled.
+        } else {
+          if (o.light) {
+            const light = new THREE.PointLight(o.light, journey ? 0.32 : 0.85, 6, 1.65);
+            light.position.set(x, 1.2, z); scene.add(light);
+          }
+          continue;
+        }
+        this.roomProps.add(o);
+      }
+      const matrix = new THREE.Matrix4();
+      for (const [type, draws] of batches) for (const [mat, instances] of draws) {
+        const [ratio, segments] = type.split(':').map(Number);
+        const geometry = type === 'box' ? new THREE.BoxGeometry(1, 1, 1) : new THREE.CylinderGeometry(ratio, 1, 1, segments);
+        const mesh = new THREE.InstancedMesh(geometry, mat, instances.length);
+        instances.forEach(([x, y, z, w, h, d], i) => mesh.setMatrixAt(i, matrix.makeScale(w, h, d).setPosition(x, y, z)));
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+      this.roomMaterials = materials;
+      const dust = [];
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+        if (W.get(m, x, y) === K.FLOOR && random() < 0.26) dust.push(x + random(), 0.35 + random() * 2.7, y + random());
+      }
+      const dustGeometry = new THREE.BufferGeometry();
+      dustGeometry.setAttribute('position', new THREE.Float32BufferAttribute(dust, 3));
+      this.motes = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
+        color: cellar ? '#dbcbaf' : '#f4d4ad', size: 0.035, transparent: true, opacity: 0.55, depthWrite: false
+      }));
+      scene.add(this.motes);
+    }
+
+    roomFloor(tiles, m) {
+      const positions = [], uv = [], indices = [];
+      for (const [x, y] of tiles) {
+        const i = positions.length / 3;
+        positions.push(x, 0, y, x, 0, y + 1, x + 1, 0, y + 1, x + 1, 0, y);
+        uv.push(x / 4, -y / 4, x / 4, -(y + 1) / 4, (x + 1) / 4, -(y + 1) / 4, (x + 1) / 4, -y / 4);
+        indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(indices); geo.computeVertexNormals();
+      const floor = new THREE.Mesh(geo, this.terrainMaterial(m, this.lightBiome, K.FLOOR));
+      floor.receiveShadow = true;
+      floor.userData.roomFloor = true;
+      return floor;
+    }
+
     terrainMaterial(m, biome, kind, art) {
       const key = art ? `${m.groundArtSet || 'verdant'}:${art}` : `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
       if (!this.terrainMaterials.has(key)) {
@@ -557,7 +829,11 @@
         else if ([K.PLAZA, K.CLIFF, K.WALL, K.BLDG].includes(kind)) palette = L.stone;
         else if (kind === K.GATE) palette = ['#9972ad', '#b18bc0', '#c5a2d4', '#77578d'];
         else if (m.areaLabels && kind === K.TALL) palette = ['#4f8a3f', '#36743e', '#79ac50', '#2e6236'];
-        const texture = grassTex({ grass: palette }, hash(key));
+        const roomSurfaceStyle = !art && isRoom(m) && (kind === K.FLOOR ? (m.floorStyle || 'wood')
+          : kind === K.WALL || (m.roomStyle === 'cellar' && kind === K.CLIFF)
+            ? m.floorStyle === 'stone' ? 'masonry' : 'plaster' : null);
+        const texture = roomSurfaceStyle ? roomSurface(roomSurfaceStyle, hash(key)) : grassTex({ grass: palette }, hash(key));
+        if (roomSurfaceStyle && kind !== K.FLOOR) texture.repeat.set(0.5, 1);
         if (art) {
           const draw = () => {
             const g = texture.image.getContext('2d');
@@ -584,10 +860,22 @@
     buildChunk(m, cx, cy, indexed) {
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
-      const matrix = new THREE.Matrix4();
+      const matrix = new THREE.Matrix4(), roomTiles = [];
       for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
-        if (kind !== K.VOID) append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, m.groundArt?.[W.idx(m, x, y)]), [x, y, this.terrainTop(m, x, y, kind)]);
+        const art = m.groundArt?.[W.idx(m, x, y)];
+        if (isRoom(m) && kind === K.FLOOR && !art) {
+          roomTiles.push([x, y]);
+        } else if (m.roomStyle === 'cellar' && kind === K.CLIFF &&
+          ![[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => W.get(m, x + dx, y + dy) === K.FLOOR)) {
+          continue;
+        } else if (kind !== K.VOID) {
+          append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, art), [x, y, this.terrainTop(m, x, y, kind)]);
+        }
+      }
+      if (roomTiles.length) {
+        const floor = this.roomFloor(roomTiles, m);
+        terrain.push(floor); group.add(floor);
       }
       for (const [material, tiles] of bins) {
         const mesh = new THREE.InstancedMesh(this.terrainBox, material, tiles.length);
@@ -601,6 +889,7 @@
       }
       const sprites = new Map();
       for (const o of indexed?.props || []) {
+        if (this.roomProps?.has(o)) continue;
         let key = o.town != null ? 'sign_guild' : o.key;
         if (m.mapSites && key === 'cave_door') key = 'lm_cave';
         const dry = W.get(m, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(m, o.x + dx, o.y + dy) !== K.WATER);
@@ -619,11 +908,14 @@
         const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
         const facing = [];
         objects.forEach((o, i) => {
-          const size = key === 'egypt_pyramid' ? 1.85 : key === 'egypt_pillar' ? 1.65 : key === 'egypt_vase' ? 0.9 : o.scale || 1, top = this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          const size = key === 'egypt_pyramid' ? 1.85 : key === 'egypt_pillar' ? 1.65 : key === 'egypt_vase' ? 0.9 : o.scale || 1;
+          const hanging = isRoom(m) && o.wall;
+          const top = hanging ? 1 : this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          const z = hanging ? o.y + 1.13 : o.y + 0.58;
           const width = key === 'egypt_pillar' ? size * 35 / 83 : key === 'egypt_pyramid' ? size * 138 / 130 : size;
-          matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, o.y + 0.58);
+          matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, z);
           mesh.setMatrixAt(i, matrix);
-          if (flat !== 'true') facing.push({ x: o.x + 0.5, y: top, z: o.y + 0.58, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), cut: 1, i });
+          if (flat !== 'true' && !hanging) facing.push({ x: o.x + 0.5, y: top, z, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), cut: 1, i });
           if (o.act || o.uid) props.set(o, { mesh, i });
         });
         if (facing.length) billboards.push({ mesh, facing, lastX: NaN, lastZ: NaN, turned: false });
@@ -728,14 +1020,25 @@
           if (ray.intersectBox(box, hit) && hit.distanceTo(ray.origin) < distance) walls.add(wall);
         }
       }
-      const restore = new Set();
-      for (const wall of new Set([...this.cutWalls, ...walls])) {
-        const { mesh, i, x, y, top } = wall, goal = walls.has(wall) ? 0.28 : top;
-        wall.visibleTop = first || Math.abs(goal - wall.visibleTop) < 0.015 ? goal : wall.visibleTop + (goal - wall.visibleTop) * 0.32;
+      const restore = new Set(), foreground = new Set();
+      if (!first && this.ex.map.kind === 'interior') {
+        const y = this.ex.map.h - 1;
+        for (let x = 0; x < this.ex.map.w; x++) {
+          const wall = this.chunks.get(W.key(Math.floor(x / CHUNK), Math.floor(y / CHUNK)))?.walls.get(W.key(x, y));
+          if (wall) foreground.add(wall);
+        }
+      }
+      for (const wall of new Set([...this.cutWalls, ...walls, ...foreground])) {
+        const { mesh, i, x, y, top } = wall;
+        const frontWall = !first && foreground.has(wall);
+        const goal = walls.has(wall) ? 0.28 : frontWall ? 0.68 : top;
+        const current = wall.visibleTop;
+        wall.visibleTop = first || Math.abs(goal - current) < 0.015 ? goal : current + (goal - current) * 0.32;
+        if (wall.visibleTop !== top) restore.add(wall);
+        if (current === wall.visibleTop) continue;
         const h = wall.visibleTop + 0.34;
         matrix.makeScale(1, h, 1).setPosition(x + 0.5, wall.visibleTop - h / 2, y + 0.5);
         mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true;
-        if (wall.visibleTop !== top) restore.add(wall);
       }
       this.cutWalls = restore;
     }
@@ -1090,7 +1393,8 @@
       return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
     }
     viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
-      const fov = this.viewFov(mode), indoors = this.ex.map.kind === 'interior', portrait = this.camera.aspect < 0.8;
+      const indoors = isRoom(this.ex.map), portrait = this.camera.aspect < 0.8;
+      const fov = this.viewFov(mode) + (indoors && mode !== 'first' && mode !== '2d' ? 6 : 0);
       if (mode === '2d') {
         const { x, z } = this.ex.flatCameraFrame(), look = V3(x, 0, z);
         return { pos: look.clone().add(V3(0, 20 * Math.sin(FLAT_PITCH), 20 * Math.cos(FLAT_PITCH))), look, fov };
@@ -1106,12 +1410,12 @@
         return { pos: target.clone().add(off), look: target.clone().add(V3(0, 0.15, 0)), fov: portrait ? 37 : 30 };
       }
       // Godot: use a higher Camera3D orbit to keep streets visible behind village gates.
-      if (mode === 'centered' && this.ex.map.kind === 'journey') {
+      if (mode === 'centered' && this.ex.map.kind === 'journey' && !indoors) {
         return { pos: target.clone().add(V3(0, 8, portrait ? 10 : 9)), look: target, fov };
       }
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
-        : (indoors ? V3(0, 3.2, 8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
+        : (indoors ? V3(0, 8.4, portrait ? 7.3 : 7.8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
       return { pos: target.clone().add(off), look: target, fov };
     }
     beginViewMove(from, to) {
@@ -1255,6 +1559,12 @@
         }
       }
       // motes, fountain spray, lamp flicker
+      for (const { light, glow, strength, phase, y } of this.roomFlames) {
+        const flicker = Math.sin(t / 98 + phase) * 0.07 + Math.sin(t / 37 + phase) * 0.035;
+        glow.scale.y = 1.55 + flicker * 5;
+        glow.position.y = y + flicker * 0.18;
+        if (light) light.intensity = strength * (1 + flicker);
+      }
       if (this.motes) {
         const mp = this.motes.geometry.attributes.position;
         for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
@@ -1271,6 +1581,12 @@
       parent.traverse(o => {
         if (o.userData.shared) { o.dispose?.(); return; }
         o.geometry?.dispose();
+        if (o.userData.roomFloor || this.roomMaterials?.includes(o.material)) {
+          o.dispose?.();
+          return;
+        }
+
+
         for (const material of [].concat(o.material || [], o.customDepthMaterial || [])) {
           if (material.map && !material.map.isSharedSprite) material.map.dispose();
           if (material.emissiveMap && !material.emissiveMap.isSharedSprite) material.emissiveMap.dispose();
@@ -1281,6 +1597,10 @@
     dispose() {
       if (!this.scene) return;
       this.disposeObjects(this.scene);
+      for (const material of this.roomMaterials || []) { material.map?.dispose(); material.dispose(); }
+      this.roomMaterials = null;
+
+
       for (const material of this.terrainMaterials?.values() || []) { material.map.dispose(); material.dispose(); }
       for (const material of this.propMaterials?.values() || []) material.dispose();
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.floorProp?.dispose();
