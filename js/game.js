@@ -4093,7 +4093,7 @@
         </aside>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
-          <div class="ah-stage"><div class="ah-deck" id="actions"></div><div class="ah-dock" id="ah-dock"></div></div>
+          <div class="ah-stage"><div class="ah-cam" id="ah-cam" aria-hidden="true"><canvas></canvas><span class="ah-cam-tag"></span></div><div class="ah-deck" id="actions"></div><div class="ah-dock" id="ah-dock"></div></div>
         </div>
         <div class="ah-menu" id="ah-menu" hidden>
           <div class="ah-scrim" data-menu-close></div>
@@ -4120,6 +4120,9 @@
     if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
     if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
+    // Landscape: a live wide shot of the acting fighter above the move deck (3D arena only; CSS shows it sideways).
+    const cam = document.getElementById('ah-cam');
+    if (cam && scene.setPortraitShot) { scene.setPortraitShot(cam.querySelector('canvas'), cam.querySelector('.ah-cam-tag')); cam.classList.add('live'); }
     setView(scene);
     const toggleAuto = () => {
       S.settings.auto = !S.settings.auto; save();
