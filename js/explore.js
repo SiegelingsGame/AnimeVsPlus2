@@ -13,7 +13,7 @@
   // ---------------------------------------------------------------- sprites
   const SHEET = new Image(); let ready = false; const waiters = [];
   SHEET.onload = () => { ready = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = 'assets/sprites.png';
+  SHEET.src = window.AVSprites.url;
   const flipC = new Map();
   const modernTiles = new Map();
   for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `assets/expansion/rug_${i}.png`; modernTiles.set(`modern_rug_${i}`, im); }

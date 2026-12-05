@@ -151,6 +151,12 @@
 .ahud .ah-stage { position: relative; z-index: 2; padding: 8px 8px 0; background: linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-top: 3px solid var(--ink); pointer-events: auto; }
 .ahud .ah-stage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px); pointer-events: none; }
 .ahud .ah-deck { position: relative; display: flex; flex-direction: column; height: var(--ah-deck-h); }
+.ahud .ah-cam { display: none; position: relative; flex: 1 1 auto; min-height: 0; margin-bottom: 8px; overflow: hidden; background: #2a1840; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
+.ahud .ah-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.ahud .ah-cam::after { content: ''; position: absolute; inset: 0; border-radius: 11px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), inset 0 -30px 30px -18px rgba(42,15,74,.55); pointer-events: none; }
+.ahud .ah-cam-tag { position: absolute; z-index: 1; left: 8px; bottom: 7px; max-width: calc(100% - 16px); padding: 1px 10px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--arc-yellow); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 var(--ink); transform: skewX(-8deg); font: 17px/1.15 'Bebas Neue', sans-serif; letter-spacing: .05em; }
+.ahud .ah-cam-tag:empty { display: none; }
+.ahud .ah-cam:has(canvas[data-side="enemy"]) .ah-cam-tag { background: #ffc2df; }
 
 .ahud .ah-cancel { flex: none; padding: 2px 10px; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font-size: 11px; font-weight: 900; cursor: pointer; }
 
@@ -286,7 +292,7 @@
 /* Phone held sideways: the arena keeps the left, the HUD column takes the right. */
 @media (orientation: landscape) and (max-height: 560px) {
   .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 66px; }
-  .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) min(46%, 430px); grid-template-rows: auto minmax(0, 1fr); }
+  .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 42%, 400px); grid-template-rows: auto minmax(0, 1fr); }
   .ahud .ah-top { grid-column: 1; grid-row: 1; }
   .ahud .ah-spacer { grid-column: 1; grid-row: 2; }
   /* The bottom block dissolves into the grid: the stage takes the right column and the party rail sits on
@@ -295,9 +301,17 @@
   .ahud .ah-party { grid-column: 1; grid-row: 2; align-self: end; margin: 0 0 env(safe-area-inset-bottom); padding: 0 8px; }
   .ahud .ah-stage { grid-column: 2; grid-row: 1 / -1; }
   .ahud .ah-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-left: 3px solid var(--ink); border-top-left-radius: 16px; }
-  .ahud .ah-deck { flex: 1 1 auto; min-height: 0; height: auto; }
+  /* Compact move cards sit at the bottom of the column, just above the dock; the space above them shows a
+     live wide shot of the acting fighter (.ah-cam, drawn by Battle3D.renderPortraitShot). */
+  .ahud .ah-cam.live { display: block; }
+  .ahud .ah-deck { flex: none; min-height: 0; height: auto; }
   .ahud .ah-move { height: 57px; padding-top: 2px; padding-bottom: 2px; }
   .ahud .ah-move .ah-slot { min-height: 15px; }
+  .ahud .ah-tac { height: 34px; }
+  .ahud .ah-moves { gap: 6px; }
+  /* The raised party card already shows the actor's ATK / DEF / SPD / Focus, so the strip under the dock goes. */
+  .ahud .ah-statline { display: none; }
+  .ahud .ah-dock { grid-template-rows: var(--ah-dock-h); }
   .ahud .ah-fab { width: 64px; height: 64px; }
   .ahud .ah-dock { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
   /* narrow flanks: smaller titles so the cost pill is never clipped */
@@ -306,6 +320,14 @@
   .ahud .ah-foes { justify-content: start; }
   .ahud .ah-menu-card { left: auto; right: 10px; translate: none; }
   .ahud .battle-inspect { top: 18%; bottom: auto; right: auto; width: min(300px, 50%); max-height: 78%; }
+}
+/* Small phones sideways (iPhone SE / 8): tighter dock flanks so the cost pills fit next to Blitz and Block. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
+  .ahud .ah-flank.go b, .ahud .ah-flank.blitz b { font-size: 16px; }
+  .ahud .ah-flank.l { padding-left: 7px; padding-right: 20px; }
+  .ahud .ah-flank.r { padding-right: 7px; padding-left: 22px; }
+  .ahud .ah-flank.blitz em, .ahud .ah-flank.go em { padding: 0 4px; font-size: 10px; }
+  .ahud .ah-flank-ico { display: none; }
 }
 /* Desktop: the bottom HUD becomes a centered console; foes stay centered above the arena. */
 @media (min-width: 900px) and (min-height: 600px) {

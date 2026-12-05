@@ -47,7 +47,7 @@
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = 'assets/sprites.png';
+  SHEET.src = window.AVSprites.url;
   const texCache = new Map();
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; return t; }
   /** Billboard texture for a sprite key. mode: '' | 'f' (flipped) | 'w' (white flash) | 'fw'. */
@@ -1524,8 +1524,49 @@
         return alive;
       });
       for (const f of this.fx) this.updateFx(f, now);
+      this.renderPortraitShot(now);
+      if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
       this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
+    }
+    /** Live "wide shot" of the acting fighter for a HUD panel (landscape battle column).
+     *  The canvas is a 2D canvas owned by the HUD; pass null to stop. */
+    setPortraitShot(canvas, label) {
+      this.shot2d = canvas ? { canvas, g: canvas.getContext('2d'), label, uid: null, cam: new THREE.PerspectiveCamera(34, 1, 0.1, 400), pos: null, look: null } : null;
+    }
+    // The shot is drawn by the arena's own renderer into a corner of its drawing buffer, copied into the HUD
+    // canvas, then the main frame renders over that corner. One WebGL context, a small extra fill cost.
+    // Godot: a SubViewport with its own Camera3D sharing the battle World3D, shown in a TextureRect.
+    renderPortraitShot(now) {
+      const P = this.shot2d; if (!P) return;
+      const cw = P.canvas.clientWidth, ch = P.canvas.clientHeight;
+      if (cw < 40 || ch < 40 || !P.canvas.isConnected) return;
+      const uid = this.B.current, x = uid && this.U(uid);
+      if (!x || !x.g.visible) return;
+      if (P.uid !== uid) {
+        P.uid = uid;
+        if (P.label) P.label.textContent = x.u.name;
+        P.canvas.dataset.side = x.u.side;
+      }
+      // Fit the shot inside the main buffer at the arena's own pixel ratio, so it shares the HD-2D pixel size.
+      const pr = this.renderer.getPixelRatio(), el = this.renderer.domElement;
+      const w = Math.min(cw, this.W), h = Math.min(ch, this.H);
+      const pw = Math.max(1, Math.floor(w * pr)), ph = Math.max(1, Math.floor(h * pr));
+      if (P.canvas.width !== pw || P.canvas.height !== ph) { P.canvas.width = pw; P.canvas.height = ph; P.g.imageSmoothingEnabled = false; }
+      // Wide shot: in front of the fighter (the main camera's side), a little above, framing them with ground and
+      // sky around; it eases after the fighter so lunges and dodges stay in frame without jitter.
+      const size = x.size || 1, base = x.spr ? x.spr.getWorldPosition(V3(0, 0, 0)) : x.g.position;
+      const look = V3(base.x, base.y + size * 0.55, base.z);
+      const pos = V3(base.x + (x.u.side === 'party' ? 0.5 : -0.5) * size, base.y + size * 0.95, base.z + 2 + size * 2.1);
+      if (!P.pos || P.snapUid !== uid) { P.pos = pos; P.look = look; P.snapUid = uid; }
+      else { P.pos.lerp(pos, 0.12); P.look.lerp(look, 0.18); }
+      const cam = P.cam; cam.aspect = w / h; cam.position.copy(P.pos); cam.updateProjectionMatrix(); cam.lookAt(P.look);
+      if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 3) / 3, 0.06, 1); }
+      const R3 = this.renderer;
+      R3.setViewport(0, 0, w, h); R3.setScissor(0, 0, w, h); R3.setScissorTest(true);
+      R3.render(this.scene, cam);
+      R3.setScissorTest(false); R3.setViewport(0, 0, this.W, this.H);
+      P.g.drawImage(el, 0, el.height - ph, pw, ph, 0, 0, pw, ph);
     }
     updateUnit(x, now, t) {
       const u = x.u, m = this.motion.get(u.uid);
