@@ -286,7 +286,7 @@
 /* Phone held sideways: the arena keeps the left, the HUD column takes the right. */
 @media (orientation: landscape) and (max-height: 560px) {
   .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 66px; }
-  .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) min(46%, 430px); grid-template-rows: auto minmax(0, 1fr); }
+  .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 42%, 400px); grid-template-rows: auto minmax(0, 1fr); }
   .ahud .ah-top { grid-column: 1; grid-row: 1; }
   .ahud .ah-spacer { grid-column: 1; grid-row: 2; }
   /* The bottom block dissolves into the grid: the stage takes the right column and the party rail sits on
@@ -295,9 +295,18 @@
   .ahud .ah-party { grid-column: 1; grid-row: 2; align-self: end; margin: 0 0 env(safe-area-inset-bottom); padding: 0 8px; }
   .ahud .ah-stage { grid-column: 2; grid-row: 1 / -1; }
   .ahud .ah-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-left: 3px solid var(--ink); border-top-left-radius: 16px; }
-  .ahud .ah-deck { flex: 1 1 auto; min-height: 0; height: auto; }
-  .ahud .ah-move { height: 57px; padding-top: 2px; padding-bottom: 2px; }
+  /* The deck fills the column: move cards grow into the height between the header and the dock (no empty
+     band), and Resolve / Summon keep a short row underneath. */
+  .ahud .ah-deck { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; }
+  .ahud .ah-moves { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(2, minmax(57px, 1fr)); grid-auto-rows: minmax(38px, 46px); padding-bottom: 6px; }
+  .ahud .ah-move { height: auto; min-height: 57px; max-height: 120px; align-content: center; padding-top: 4px; padding-bottom: 4px; }
   .ahud .ah-move .ah-slot { min-height: 15px; }
+  .ahud .ah-move .ah-name { font-size: 14.5px; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ahud .ah-ap b { font-size: 24px; line-height: 20px; }
+  .ahud .ah-tac { height: auto; }
+  /* The raised party card already shows the actor's ATK / DEF / SPD / Focus, so the strip under the dock goes. */
+  .ahud .ah-statline { display: none; }
+  .ahud .ah-dock { grid-template-rows: var(--ah-dock-h); }
   .ahud .ah-fab { width: 64px; height: 64px; }
   .ahud .ah-dock { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
   /* narrow flanks: smaller titles so the cost pill is never clipped */
@@ -306,6 +315,14 @@
   .ahud .ah-foes { justify-content: start; }
   .ahud .ah-menu-card { left: auto; right: 10px; translate: none; }
   .ahud .battle-inspect { top: 18%; bottom: auto; right: auto; width: min(300px, 50%); max-height: 78%; }
+}
+/* Small phones sideways (iPhone SE / 8): tighter dock flanks so the cost pills fit next to Blitz and Block. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
+  .ahud .ah-flank.go b, .ahud .ah-flank.blitz b { font-size: 16px; }
+  .ahud .ah-flank.l { padding-left: 7px; padding-right: 20px; }
+  .ahud .ah-flank.r { padding-right: 7px; padding-left: 22px; }
+  .ahud .ah-flank.blitz em, .ahud .ah-flank.go em { padding: 0 4px; font-size: 10px; }
+  .ahud .ah-flank-ico { display: none; }
 }
 /* Desktop: the bottom HUD becomes a centered console; foes stay centered above the arena. */
 @media (min-width: 900px) and (min-height: 600px) {
