@@ -391,7 +391,7 @@ Each campaign has return connections and a Willowmere portal at its starting map
 
 ### Digital World
 
-Choose **Teleport to Digital World** at Willowmere’s Universe Portal. The Partner Guide in Boot Village offers Agumon or Gabumon, and the Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
+Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
 
 Defeat Keramon and Infermon to restore the two network relays and open the Core Airlock. Challenge Diaboromon at the Core Spire. Partner choice and victories persist on the current save. The portal in Boot Village returns to Willowmere.
 

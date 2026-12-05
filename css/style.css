@@ -479,6 +479,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .xreplies button:hover { background: #ffe6a7; }
 .xreplies button:focus-visible { outline: 2px solid #ffe194; outline-offset: 1px; background: #ffe6a7; }
 .xreplies small { display: block; color: #544361; font-size: 12px; font-weight: 600; }
+.xreply-icon { float: left; margin-right: 8px; }
 #app:has(.xdialog:not([hidden])) ~ #toast-root { pointer-events: none; }
 @media (pointer: coarse), (max-width: 760px) {
   #app:has(.xdialog:not([hidden])) ~ #toast-root { top: 96px; bottom: auto; width: max-content; max-width: min(420px, calc(100vw - 32px)); }

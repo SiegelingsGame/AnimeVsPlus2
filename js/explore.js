@@ -1096,7 +1096,6 @@
         this.warpTo(l.warp); return;
       }
       if (this.o.onQuestSite?.(x, y, this)) return;
-      if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
       let n = this.npcAt(x, y);
       // talk across shop counters
       if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(x + dx, y + dy);
@@ -1108,6 +1107,7 @@
         this.say(n.name, n.lines.slice());
         return;
       }
+      if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
       const g = this.gateAt(x, y);
       if (g && !this.o.gateOpen(g)) { this.say(g.type === 'door' ? 'Locked Door' : 'Sealed Pass', [this.o.gateText(g)]); return; }
       const act = this.objs.find(o => o.x === x && o.y === y && o.act);
@@ -1148,10 +1148,17 @@
     }
     showReplies(choices) {
       const replies = this.$('.xreplies');
-      for (const { label, detail, next } of choices) {
+      for (const { label, detail, icon, next } of choices) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = label;
+        if (icon) {
+          const art = document.createElement('span');
+          art.className = 'xreply-icon';
+          art.setAttribute('aria-hidden', 'true');
+          art.style.cssText = root.AVRender.spriteCss(icon, 32);
+          button.prepend(art);
+        }
         if (detail) {
           const note = document.createElement('small');
           note.textContent = detail;

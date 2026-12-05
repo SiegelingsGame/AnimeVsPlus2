@@ -2859,17 +2859,10 @@
   function chooseDigitalPartner(guide, exp) {
     const current = S.ws.keys[DW.partnerKey];
     if (current) return exp.say(guide.name, [`${current} is your registered partner.`]);
-    modal(`<h2>Choose a partner Digimon</h2>
-      <div class="movelist">${DW.partners.map(card => `<div class="mv">${pxIcon('cd_' + card, 36)}
-        <b>${esc(card)}</b><span class="spacer"></span><button type="button" class="btn primary" data-digital-partner="${esc(card)}">Choose ${esc(card)}</button></div>`).join('')}</div>
-      <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="close-partner">Close</button></div>`, m => {
-      m.classList.add('studio-guide-modal');
-      m.setAttribute('role', 'dialog');
-      m.setAttribute('aria-label', 'Choose a partner Digimon');
-      on('#close-partner', 'click', closeModal, m);
-      on('[data-digital-partner]', 'click', b => {
+    const replies = DW.partners.map(card => ({
+      label: `Choose ${card}`, icon: 'cd_' + card,
+      next: () => {
         if (S.ws.keys[DW.partnerKey]) return;
-        const card = b.dataset.digitalPartner;
         let ally = S.roster.find(fighter => fighter.card === card);
         if (!ally) {
           ally = E.charFromCard(E.findCard(card), { level: 2 });
@@ -2878,12 +2871,12 @@
         }
         S.ws.keys[DW.partnerKey] = card;
         save();
-        closeModal();
         AU.sfx('item');
         exp.updateHud();
         exp.say(guide.name, [`${card} is now your partner. Find them in your ${S.party.includes(ally.id) ? 'active party' : 'reserves'}.`]);
-      }, m);
-    });
+      },
+    }));
+    exp.choose(guide.name, guide.lines, [...replies, { label: 'I’ll decide later' }]);
   }
 
   const portalWorlds = new Map([
@@ -4840,6 +4833,7 @@
     } : null,
     mapView: VIEW instanceof window.AVExplore.Explorer ? { mode: VIEW.mapExpanded ? VIEW.mapMode : 'local', expanded: VIEW.mapExpanded } : null,
     dialogue: VIEW instanceof window.AVExplore.Explorer ? VIEW.dialog?.lines[VIEW.dialog.i] || null : null,
+    dialogueReplies: [...document.querySelectorAll('.xreplies:not([hidden]) button')].map(button => button.textContent),
     tutorial: document.querySelector('.xtutorial')?.textContent || null,
     battleResultPage: document.querySelector('[data-result-page]')?.dataset.resultPage || null,
     levelChoice: document.querySelector('.level-choice[data-choice-options]') ? { title: document.querySelector('.level-choice-head h3')?.textContent, options: JSON.parse(document.querySelector('.level-choice[data-choice-options]').dataset.choiceOptions), selected: document.querySelector('.level-choice [data-choice].sel, .level-choice-selected')?.dataset.choice || null } : null,
