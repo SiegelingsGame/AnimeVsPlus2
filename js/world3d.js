@@ -511,11 +511,13 @@
       if (isRoom(m)) {
         this.buildRoom(m);
       } else if (m.kind === 'cave') {
-        this.explorationLight = new THREE.PointLight(0xffcc89, m.kind === 'cave' ? 1.8 : 0.65, 12, 1.5);
+        // The dungeon atlas already has bright lighting baked into its floor ramps.
+        const litFloor = m.groundArtSet === 'crystalfront';
+        this.explorationLight = new THREE.PointLight(0xffcc89, litFloor ? 0.55 : 1.8, 12, 1.5);
         this.scene.add(this.explorationLight);
-        if (m.kind === 'cave' && !m.outdoor) for (const o of m.objs) {
+        if (!m.outdoor) for (const o of m.objs) {
           if (!o.light) continue;
-          const light = new THREE.PointLight(o.light, 2.4, 7, 1.4);
+          const light = new THREE.PointLight(o.light, litFloor ? 0.75 : 2.4, 7, 1.4);
           light.position.set(o.x + 0.5, 1.4, o.y + 0.5);
           this.scene.add(light);
         }
