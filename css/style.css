@@ -863,33 +863,57 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .battle.full .console { pointer-events: auto; position: relative; background: linear-gradient(rgba(6,8,22,.55), rgba(6,8,22,.92) 40%); border-top: 1px solid rgba(255,255,255,.08); }
 .battle.full .log { background: rgba(10,12,28,.6); height: 96px; }
 .battle-entry {
-  --entry-accent: var(--accent2);
-  --entry-glow: #14394a;
+  --entry-accent: var(--arc-yellow);
+  --entry-backing: var(--arc-pink);
+  --entry-x: clamp(4px, 3vw, 40px);
   --entry-time: 1100ms;
   position: absolute; inset: 0; z-index: 4; display: grid; place-items: center;
-  isolation: isolate; overflow: hidden; text-align: center;
+  isolation: isolate; overflow: hidden; text-align: center; background: #21123275;
   animation: battle-entry-fade var(--entry-time) linear both;
 }
-.battle-entry.boss-entry { --entry-accent: var(--gold); --entry-glow: #48263d; }
-.battle-entry::before, .battle-entry::after {
-  content: ''; position: absolute; inset: -2px; z-index: -1;
-  background: repeating-linear-gradient(145deg, #fff0 0 38px, #ffffff08 39px 40px), radial-gradient(ellipse at 50% 65%, var(--entry-glow), #090b18 72%);
-  animation-duration: var(--entry-time); animation-fill-mode: both;
-  animation-timing-function: cubic-bezier(.55,.04,.26,1);
+.battle-entry.boss-entry { --entry-accent: var(--arc-pink); --entry-backing: var(--arc-yellow); }
+.battle-entry::before {
+  content: ''; position: absolute; z-index: -1; width: 130%; height: clamp(72px, 27vmin, 200px);
+  border-block: 4px solid var(--ink);
+  background:
+    radial-gradient(circle, #2a0f4a55 0 1.2px, transparent 1.7px) 0 0 / 9px 9px,
+    linear-gradient(90deg, var(--entry-backing), var(--entry-accent) 44% 66%, var(--entry-backing));
+  transform: rotate(-13deg);
+  animation: battle-entry-stripe var(--entry-time) cubic-bezier(.2,.75,.25,1) both;
 }
-.battle-entry::before { clip-path: polygon(0 0, 100% 0, 100% 29%, 0 72%); animation-name: battle-entry-upper; }
-.battle-entry::after { clip-path: polygon(0 71%, 100% 28%, 100% 100%, 0 100%); animation-name: battle-entry-lower; }
-.battle-entry-copy { max-width: min(90vw, 800px); padding: 14px 22px; border-block: 1px solid var(--entry-accent); background: #0b101de8; box-shadow: 0 8px 36px #0009; animation: battle-entry-copy var(--entry-time) both; }
-.battle-entry-kicker { color: var(--entry-accent); font-size: clamp(13px, 2vw, 18px); letter-spacing: .21em; font-weight: 800; text-transform: uppercase; }
-.battle-entry h2 { margin: 4px 0 0; font-size: clamp(27px, 6vw, 68px); line-height: 1.05; overflow-wrap: anywhere; }
-@keyframes battle-entry-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes battle-entry-upper { 0%, 52% { transform: translate(0, 0); } 100% { transform: translate(-12%, -90%); } }
-@keyframes battle-entry-lower { 0%, 52% { transform: translate(0, 0); } 100% { transform: translate(12%, 90%); } }
-@keyframes battle-entry-copy { 0% { transform: translateY(8px) scale(.97); opacity: 0; } 14%, 65% { transform: none; opacity: 1; } 94%, 100% { transform: translateY(-6px); opacity: 0; } }
+.battle-entry-copy {
+  position: relative; max-width: min(78vw, 760px); padding: clamp(16px, 3vmin, 27px) clamp(20px, 5vw, 58px);
+  border: 3px solid var(--ink); border-radius: 15px; background: linear-gradient(155deg, var(--paper), var(--paper-2));
+  color: var(--ink); box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--ink), 8px 9px 0 6px var(--entry-backing), 12px 14px 0 5px var(--ink);
+  transform: translate(var(--entry-x), -7px) rotate(-8deg);
+  animation: battle-entry-stamp var(--entry-time) both;
+}
+.battle-entry-kicker {
+  position: absolute; left: 12px; top: 0; transform: translateY(-67%) rotate(-3deg);
+  padding: 3px 10px 1px; border: 2px solid var(--ink); border-radius: 7px; box-shadow: 0 3px 0 var(--ink);
+  background: var(--entry-accent); font: 400 clamp(16px, 2.6vmin, 23px)/1.05 'Bebas Neue', sans-serif;
+  letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
+}
+.battle-entry h2 {
+  margin: 0; color: var(--ink); font: 400 clamp(32px, min(8vw, 18vh), 82px)/.98 'Bebas Neue', sans-serif;
+  letter-spacing: .015em; text-shadow: 2px 3px 0 var(--entry-accent); overflow-wrap: anywhere;
+}
+@keyframes battle-entry-fade { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes battle-entry-stripe {
+  0% { transform: rotate(-13deg) scaleX(.28); opacity: 0; }
+  16%, 83% { transform: rotate(-13deg) scaleX(1); opacity: 1; }
+  100% { transform: translateX(15%) rotate(-13deg); opacity: 0; }
+}
+@keyframes battle-entry-stamp {
+  0% { transform: translate(-28vw, -16vh) rotate(-18deg) scale(1.24); opacity: 0; }
+  17% { transform: translate(calc(var(--entry-x) + 7px), 2px) rotate(-5deg) scale(.96); opacity: 1; }
+  28%, 84% { transform: translate(var(--entry-x), -7px) rotate(-8deg); opacity: 1; }
+  100% { transform: translate(calc(var(--entry-x) + 16px), 5px) rotate(-6deg); opacity: 0; }
+}
 @keyframes battle-entry-static { from, to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .battle-entry { animation: battle-entry-static 240ms linear both; }
-  .battle-entry::before, .battle-entry::after, .battle-entry-copy { animation: none; }
+  .battle-entry { animation: battle-entry-static 850ms linear both; }
+  .battle-entry::before, .battle-entry-copy { animation: none; }
 }
 @media (max-width: 760px) {
   .battle.full .field.ov { padding: 4px 4px; }
