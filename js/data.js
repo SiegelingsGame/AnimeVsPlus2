@@ -378,7 +378,7 @@
 
   // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
   // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
-  const ENCOUNTERS = { grace: 6, tall: 0.075, ground: 0.0375, road: 0.0135, caveGrace: 10, caveChance: 0.05 };
+  const ENCOUNTERS = { grace: 6, tall: 0.05625, ground: 0.028125, road: 0.010125, caveGrace: 10, caveChance: 0.05 };
 
   const AI = {
     ultStamina: 80,          // stamina an Ultimate costs; DRAIN/STAM are used to reach it
