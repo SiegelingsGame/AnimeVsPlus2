@@ -707,12 +707,15 @@
           impactAt = Math.max(impactAt, now + 260);
           sfx(self ? 'enhance' : 'debuff');
         } else if (a.type === 'summon') {
+          // the summon steps onto the field beside its caller (and stays there); its attack fires from it
+          const pet = this.summonPet(a.actor, now);
           this.fxSheet(this.evFx('summon'), { at: a.actor, t0: now });
           this.addFx({ kind: 'ring', at: a.actor, t0: now, dur: 700, color: '#c48bff' });
           this.addFx({ kind: 'rise', key: 'fx_star', at: a.actor, t0: now, dur: 700, size: 1.2 });
           if (T && a.side === 'enemy') {
             const hit = windup + 480; impactAt = Math.max(impactAt, hit);
-            this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
+            this.addFx({ kind: 'proj', key: `fx_${a.element || 'ENERGY'}`, from: a.actor, origin: pet ? () => this.petChest(pet) : null, to: a.target, t0: windup + 160, dur: 320, size: 1.2 });
+            if (pet) pet.act = windup + 80;
             this.addFx({ kind: 'burst', key: `fx_${a.element || 'ENERGY'}`, at: a.target, t0: hit, dur: 420, size: 1.6 });
             this.motion.set(a.target, { kind: 'hit', t0: hit, dur: 260 });
             this.busyUntil = Math.max(this.busyUntil, hit + 700);
@@ -1380,6 +1383,8 @@
         case 'SUMMONER': {
           // a familiar appears beside the summoner and fires the element itself
           if (W.melee || st.prop || st.projectile) break;
+          const standing = this.units.get(actor) && this.units.get(actor).pet;
+          if (standing) { standing.act = W.hit - 220; W.origin = () => this.petChest(standing); break; }
           const key = META.frames['en_Moss Sprite'] ? 'en_Moss Sprite' : 'fx_star';
           const d = T.home.clone().sub(A.home).setY(0).normalize(), side = V3(-d.z, 0, d.x);
           const pos = now => A.home.clone().add(side.clone().multiplyScalar(0.8)).add(d.clone().multiplyScalar(-0.3)).add(V3(0, A.size * 1.35 + 0.08 * Math.sin(now / 160), 0));
@@ -1500,7 +1505,7 @@
       cam.fov = p.fov * (this.fovBoost || 1); cam.updateProjectionMatrix();
       cam.lookAt(p.look);
       // fighters
-      for (const x of this.units.values()) this.updateUnit(x, now, t);
+      for (const x of this.units.values()) { this.updateUnit(x, now, t); this.updatePet(x, now); }
       // decorations between the camera and the action fade out
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
       // floating rocks + particles
@@ -1527,6 +1532,49 @@
       if (this.decos) for (const s of this.decos) { const dd = s.position.distanceTo(cam.position); s.material.opacity = clamp((dd - 4) / 4, 0.08, 1); }
       this.renderer.render(this.scene, cam);
       this.drawOverlay(now);
+    }
+    /** A fighter's summon, standing beside them from its first call to the end of the battle.
+     *  Driven by the engine's `summon` anim only. Godot: a Sprite3D child of the fighter, shown on the first summon signal. */
+    summonPet(uid, t0) {
+      const x = this.U(uid); if (!x) return null;
+      if (!x.pet) {
+        const D = root.AVData, L = D && D.SUMMON_LOOKS;
+        const key = (this.o.summonSpriteFor && this.o.summonSpriteFor(x.u)) || (L && L.fallback) || 'fx_star';
+        const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex(key), alphaTest: 0.5, transparent: true }));
+        spr.center.set(0.5, 0);
+        const sh = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
+        sh.position.y = 0.02;
+        this.scene.add(sh, spr);
+        // a step behind the fighter (away from the foes) and to the outside of the line
+        const foes = [...this.units.values()].filter(o => o.u.side !== x.u.side);
+        const centre = foes.reduce((acc, o) => acc.add(o.home), V3(0, 0, 0)).multiplyScalar(1 / Math.max(1, foes.length));
+        const d = centre.clone().sub(x.home).setY(0).normalize(), side = V3(-d.z, 0, d.x);
+        const out = x.home.z > 0.1 ? 1 : x.home.z < -0.1 ? -1 : 1;
+        const size = x.size * ((L && L.scale) || 0.62);
+        const at = x.home.clone().add(side.multiplyScalar(out * x.size * 0.5)).add(d.clone().multiplyScalar(-x.size * 0.45));
+        x.pet = { spr, sh, key, size, at, face: centre, t0, act: 0 };
+      }
+      return x.pet;
+    }
+    petChest(P) { return P.spr.position.clone().add(V3(0, P.size * 0.55, 0)); }
+    updatePet(x, now) {
+      const P = x.pet; if (!P) return;
+      const pop = clamp((now - P.t0) / 380, 0, 1);
+      if (pop <= 0) { P.spr.visible = P.sh.visible = false; return; }
+      // leaves when its fighter is KO'd and follows their fade; bobs while idle and hops forward when it attacks
+      const alpha = x.spr.visible && !R.shownVitals(this, x.u, now).dead ? x.spr.material.opacity : 0, a = now - P.act, hop = a > 0 && a < 420 ? Math.sin(Math.PI * a / 420) : 0;
+      const toward = P.face.clone().sub(P.at).setY(0).normalize();
+      P.spr.position.copy(P.at).addScaledVector(toward, hop * 0.5).add(V3(0, (REDUCED() ? 0 : 0.06 * Math.sin(now / 280)) + hop * 0.35, 0));
+      const grow = pop < 1 ? 1 + 0.25 * Math.sin(Math.PI * pop) : 1, s = P.size * pop * grow;
+      // face the foes the way fighters do: a direction frame when the sprite has one, else a mirrored copy
+      const faceLeft = P.face.clone().project(this.camera).x < P.spr.position.clone().project(this.camera).x;
+      const SA = root.AVSpriteAnim, attacking = hop > 0;
+      const fk = SA ? SA.frame(P.key, attacking ? 'attack' : 'idle', attacking ? a : now, faceLeft ? 'left' : 'right', attacking) : P.key;
+      const mode = faceLeft && fk === P.key ? 'f' : '';
+      if (fk !== P.frameKey || mode !== P.mode) { P.spr.material.map = spriteTex(fk, mode); P.spr.material.needsUpdate = true; P.frameKey = fk; P.mode = mode; }
+      P.spr.scale.set(s, s, 1);
+      P.spr.material.opacity = alpha; P.spr.visible = alpha > 0.02;
+      P.sh.position.set(P.spr.position.x, 0.02, P.spr.position.z); P.sh.scale.setScalar(P.size / 1.75 * pop); P.sh.visible = P.spr.visible;
     }
     updateUnit(x, now, t) {
       const u = x.u, m = this.motion.get(u.uid);
@@ -1733,7 +1781,7 @@
         m.scale.set(f.size, f.size, 1);
         m.material.opacity = W.returns ? 1 : 1 - Math.max(0, k - 0.9) * 10;
       } else if (f.kind === 'proj') {
-        const a = this.chest(f.from), b = this.chest(f.to);
+        const a = f.origin ? f.origin() : this.chest(f.from), b = this.chest(f.to);
         m.position.copy(a.lerp(b, k)).add(V3(0, Math.sin(Math.PI * k) * 1.2, 0));
         const shot = f.key === 'fx_RANGED' || f.key === 'fx_GUN';
         if (shot) { const sa = this.chest(f.from).project(this.camera), sb = this.chest(f.to).project(this.camera); m.material.rotation = Math.atan2(sb.y - sa.y, sb.x - sa.x); }

@@ -920,11 +920,46 @@
     ],
   };
 
+  // Battlefield look of a summon once it has been called (presentation data; the battle renderers read it).
+  // 1. The summon's own sprite: its name (minus a trailing qualifier) under one of the atlas prefixes.
+  // 2. Otherwise a stand-in monster by keyword in its name, then by its element / protection type.
+  const SUMMON_LOOKS = {
+    prefixes: ['cd_', 'pk_', 'sg_', 'en_'],
+    strip: ' (Bud|Shadow|Pack|Disciples|Summon|Forme|\\+\\d+)$',
+    keywords: [
+      ['Dragon|Drake|Wyrm|Wyvern', 'en_Wyrmling'],
+      ['Tails|Hound|Dog|Akamaru|Fox|Cat|Carla|Boota', 'en_Cinder Hound'],
+      ['Wolf', 'en_Frost Wolf'],
+      ['Titan|Giant|Gorilla|Brute|Ape', 'en_Yeti Brute'],
+      ['Golem', 'en_Magma Golem'],
+      ['Angel|Seraph|Grail|Holy|Elemental of Light', 'en_Seraph Sentinel'],
+      ['Skeleton|Bone|Undead|Knight', 'en_Grave Knight'],
+      ['Ghost|Shade|Spirit|Wraith|Death|Soul|Devil|Demon', 'en_Shade Stalker'],
+      ['Witch|Queen|Mage|Sorcer', 'en_Glacier Witch'],
+      ['Mech|Robot|Cannon|Machine', 'en_Riot Mech'],
+      ['Bird|Harpy|Hawk|Crow|Raven|Phoenix|Eagle', 'en_Harpy'],
+      ['Snake|Serpent|Viper|Aoda|Manda', 'en_Sand Viper'],
+      ['Boar|Pig', 'en_Thornback Boar'],
+      ['Toad|Frog|Slime|Sprite|Fairy|Insect', 'en_Moss Sprite'],
+    ],
+    byType: {
+      FIRE: 'en_Cinder Hound', ICE: 'en_Frost Wolf', WATER: 'en_Glacier Witch', WIND: 'en_Harpy', ELECTRIC: 'en_Volt Runner',
+      EARTH: 'en_Thornback Boar', GRAVITY: 'en_Star Eater', ENERGY: 'en_Star Eater', PHYSICAL: 'en_Yeti Brute', RECKLESS: 'en_Yeti Brute',
+      DEATH: 'en_Grave Knight', ROT: 'en_Grave Knight', WITHER: 'en_Grave Knight', SWORD: 'en_Grave Knight', DARK: 'en_Shade Stalker', BLEED: 'en_Shade Stalker',
+      LIFE: 'en_Moss Sprite', NATURE: 'en_Moss Sprite', POISON: 'en_Plague Doctor', PSYCHIC: 'en_Psi Agent', TIME: 'en_Chrono Wraith',
+      LIGHT: 'en_Seraph Sentinel', BARRIER: 'en_Seraph Sentinel', SHIELD: 'en_Seraph Sentinel', PARRY: 'en_Seraph Sentinel',
+      GUN: 'en_Syndicate Gunner', RANGED: 'en_Bandit Archer', BLAST: 'en_Riot Mech', DESTRUCTION: 'en_Magma Golem',
+    },
+    fallback: 'en_Moss Sprite',
+    // size beside its summoner, as a share of the summoner's size
+    scale: 0.62,
+  };
+
   const NAMES = {
     MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX,
+    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);
