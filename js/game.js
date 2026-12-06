@@ -3719,6 +3719,16 @@
     then();
   }
 
+  /** Atlas key for a fighter's summon on the battlefield (table: D.SUMMON_LOOKS). */
+  function summonSpriteFor(u) {
+    const s = u && u.summon, L = D.SUMMON_LOOKS;
+    if (!s) return null;
+    const names = [s.name, s.name.replace(new RegExp(L.strip, 'i'), '')];
+    for (const pre of L.prefixes) for (const n of names) if (R.has(pre + n)) return pre + n;
+    const kw = L.keywords.find(([re]) => new RegExp(re, 'i').test(s.name));
+    const key = (kw && kw[1]) || L.byType[s.type] || L.fallback;
+    return R.has(key) ? key : L.fallback;
+  }
   function startBattle(spec, enc) {
     muteChip(false);
     const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
@@ -4138,7 +4148,7 @@
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
+    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
     if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
     setView(scene);
