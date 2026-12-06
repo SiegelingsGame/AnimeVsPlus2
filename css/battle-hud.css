@@ -73,7 +73,7 @@
 .ahud .bp-stats .spd, .ahud .ah-statline .spd { background: #dbfbe9; }
 .ahud .bp-stats .focus, .ahud .ah-statline .focus { background: #efe2ff; }
 .ahud .bp-stats .def.boost, .ahud .ah-statline .def.boost { background: var(--arc-yellow); box-shadow: inset 0 0 0 1.5px #fff; }
-@container bp (width < 150px) { .ahud .bp-stats i { display: none; } }
+@container bp (width < 150px) { .ahud .bp-stats i { display: none; } .ahud .bp-stats { gap: 2px; } .ahud .bp-stats span { padding: 0 1px; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #2a0f4a55; font-size: 9px; letter-spacing: -.02em; } }
 .ahud .bp-fx { grid-area: fx; display: flex; gap: 2px; margin-top: 4px; min-width: 0; overflow: hidden; }
 .ahud .bp-fx span { flex: none; display: inline-flex; align-items: center; gap: 1px; padding: 0 3px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; font-size: 10px; line-height: 14px; }
 .ahud .bp-fx span.buff { background: #d4f8e4; }
@@ -133,6 +133,18 @@
 .ahud .bp.up .bp-tabhp { opacity: 0; }
 @media (hover: hover) and (pointer: fine) { .ahud .ah-party .bp:not(.dead):hover { transform: translateY(calc(var(--ah-tab) - 100% - 2px)); } }
 
+/* ---------- turn tracker (phone sideways only) ----------
+   Who acts now (big, ringed), the rest of the round, then a forecast of the next round by speed. */
+.ahud .ah-turns { display: none; align-items: center; gap: 4px; min-width: 0; overflow: hidden; padding-top: 5px !important; padding-bottom: 4px; pointer-events: none; }
+.ahud .ah-turn { flex: none; position: relative; display: grid; place-items: center; width: 28px; height: 28px; overflow: hidden; border: 2.5px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff8d0, var(--arc-yellow) 75%); box-shadow: 0 2px 0 var(--ink); }
+.ahud .ah-turn.enemy { background: radial-gradient(circle at 50% 35%, #ffe6f2, var(--arc-pink) 80%); }
+.ahud .ah-turn .pxi { margin-top: 4px; }
+.ahud .ah-turn.now { width: 34px; height: 34px; border-width: 3px; box-shadow: 0 3px 0 var(--ink), 0 0 0 3px #fff; }
+.ahud .ah-turn.now .pxi { transform: scale(1.25); }
+.ahud .ah-turn.soon { opacity: .6; filter: saturate(.6); }
+.ahud .ah-turns-label { flex: none; padding: 0 5px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--arc-yellow); font: 14px/16px 'Bebas Neue', sans-serif; letter-spacing: .06em; }
+.ahud .ah-turns-label.next { margin-left: 4px; background: #fff; color: var(--ink); }
+
 /* ---------- open arena + ribbon ---------- */
 .ahud .ah-spacer { position: relative; flex: 1 1 auto; min-height: 0; pointer-events: none; }
 .ahud .ah-prompt { position: absolute; z-index: 1; left: 50%; top: 8px; translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 3px 4px 3px 14px; background: var(--arc-yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); font-size: 13px; font-weight: 900; white-space: nowrap; pointer-events: auto; }
@@ -151,12 +163,6 @@
 .ahud .ah-stage { position: relative; z-index: 2; padding: 8px 8px 0; background: linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-top: 3px solid var(--ink); pointer-events: auto; }
 .ahud .ah-stage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px); pointer-events: none; }
 .ahud .ah-deck { position: relative; display: flex; flex-direction: column; height: var(--ah-deck-h); }
-.ahud .ah-cam { display: none; position: relative; flex: 1 1 auto; min-height: 0; margin-bottom: 8px; overflow: hidden; background: #2a1840; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
-.ahud .ah-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.ahud .ah-cam::after { content: ''; position: absolute; inset: 0; border-radius: 11px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), inset 0 -30px 30px -18px rgba(42,15,74,.55); pointer-events: none; }
-.ahud .ah-cam-tag { position: absolute; z-index: 1; left: 8px; bottom: 7px; max-width: calc(100% - 16px); padding: 1px 10px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--arc-yellow); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 var(--ink); transform: skewX(-8deg); font: 17px/1.15 'Bebas Neue', sans-serif; letter-spacing: .05em; }
-.ahud .ah-cam-tag:empty { display: none; }
-.ahud .ah-cam:has(canvas[data-side="enemy"]) .ah-cam-tag { background: #ffc2df; }
 
 .ahud .ah-cancel { flex: none; padding: 2px 10px; background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font-size: 11px; font-weight: 900; cursor: pointer; }
 
@@ -291,29 +297,61 @@
 }
 /* Phone held sideways: the arena keeps the left, the HUD column takes the right. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 66px; }
-  .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 42%, 400px); grid-template-rows: auto minmax(0, 1fr); }
+  .battle.full.ahud { --ah-deck-h: auto; --ah-dock-h: 60px; }
+  /* Two columns: the arena on the left, and a full-height pink column on the right that runs through the right
+     and bottom safe areas. Top to bottom it holds the turn tracker, the party cards, the move deck and the dock.
+     The column's background is the grid's ::before so its three parts share one panel. */
+  .battle.full.ahud .hud { display: grid; grid-template-columns: minmax(0, 1fr) calc(clamp(300px, 42%, 400px) + env(safe-area-inset-right)); grid-template-rows: auto auto minmax(0, 1fr); padding-right: 0; }
+  .battle.full.ahud .hud::before { content: ''; grid-column: 2; grid-row: 1 / -1; margin-top: calc(-4px - env(safe-area-inset-top)); background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px), linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-left: 3px solid var(--ink); border-top-left-radius: 16px; pointer-events: auto; }
   .ahud .ah-top { grid-column: 1; grid-row: 1; }
-  .ahud .ah-spacer { grid-column: 1; grid-row: 2; }
-  /* The bottom block dissolves into the grid: the stage takes the right column and the party rail sits on
-     the arena column's bottom edge, so tucked cards hang off-screen and rise into the arena. */
+  .ahud .ah-spacer { grid-column: 1; grid-row: 2 / -1; }
   .ahud .ah-bottom { display: contents; }
-  .ahud .ah-party { grid-column: 1; grid-row: 2; align-self: end; margin: 0 0 env(safe-area-inset-bottom); padding: 0 8px; }
-  .ahud .ah-stage { grid-column: 2; grid-row: 1 / -1; }
-  .ahud .ah-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border-left: 3px solid var(--ink); border-top-left-radius: 16px; }
-  /* Compact move cards sit at the bottom of the column, just above the dock; the space above them shows a
-     live wide shot of the acting fighter (.ah-cam, drawn by Battle3D.renderPortraitShot). */
-  .ahud .ah-cam.live { display: block; }
+  .ahud .ah-turns { display: flex; grid-column: 2; grid-row: 1; padding: 6px calc(env(safe-area-inset-right) + 8px) 0 10px; }
+  /* Party cards: always shown, side by side at the top of the column (no punch-card tuck). */
+  .ahud .ah-party { grid-column: 2; grid-row: 2; height: auto; margin: 10px 0 0; padding: 0 calc(env(safe-area-inset-right) + 8px) 0 10px; justify-content: stretch; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; }
+  .ahud .ah-party .bp, .ahud .ah-party .bp.up, .ahud .ah-party .bp:not(.dead):hover { transform: none; animation: none; }
+  .ahud .ah-party .bp.active.up { box-shadow: 0 4px 0 var(--ink); }
+  /* compact card: face beside name, HP and ST; stats underneath */
+  .ahud .ah-party .bp, .ahud .ah-party.dense .bp { grid-template-columns: 30px minmax(0, 1fr); grid-template-areas: "face name" "face hp" "face st" "stats stats" "fx fx"; column-gap: 5px; padding: 5px 6px 4px; }
+  .ahud .ah-party .bp-face, .ahud .ah-party.dense .bp-face { width: 30px; height: 30px; margin: 0; justify-self: auto; }
+  .ahud .ah-party .bp-face .pxi { transform: scale(.9); }
+  .ahud .ah-party .bp-hp { height: 13px; margin-top: 2px; }
+  .ahud .ah-party .bp-st { height: 8px; }
+  .ahud .ah-party .bp-stats { margin-top: 3px; }
+  .ahud .ah-party .bp-fx { margin-top: 3px; }
+  /* Three or more fighters: cards are narrow, so the face goes (the turn tracker shows faces) and the name gets the row. */
+  .ahud .ah-party:is([data-n="3"], .dense) .bp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "hp" "st" "stats" "fx"; }
+  .ahud .ah-party:is([data-n="3"], .dense) .bp-face { display: none; }
+  .ahud .ah-party.dense .bp-lv { display: inline; }
+  /* ...and status badges ride on the card's top edge (TURN tag on the left) instead of adding a row. */
+  .ahud .ah-party:is([data-n="3"], .dense) .bp-fx { grid-area: auto; position: absolute; top: -9px; right: 3px; margin: 0; max-width: 62%; justify-content: flex-end; }
+  .ahud .ah-party:is([data-n="3"], .dense) .bp-fx span:nth-child(n+3):not(.more) { display: none; }
+  .ahud .ah-party:is([data-n="3"], .dense) .bp-turn { top: -12px; left: 6px; translate: none; }
+  .ahud .ah-party .bp-tabhp { display: none; }
+  .ahud .ah-party .bp-turn { top: -10px; font-size: 12px; line-height: 14px; }
+  .ahud .ah-stage { grid-column: 2; grid-row: 3; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 4px calc(env(safe-area-inset-right) + 8px) 0 10px; background: none; border: 0; }
+  .ahud .ah-stage::before { display: none; }
   .ahud .ah-deck { flex: none; min-height: 0; height: auto; }
-  .ahud .ah-move { height: 57px; padding-top: 2px; padding-bottom: 2px; }
-  .ahud .ah-move .ah-slot { min-height: 15px; }
-  .ahud .ah-tac { height: 34px; }
+  .ahud .ah-move { height: 48px; padding-top: 1px; padding-bottom: 1px; }
+  /* Short cards: the slot label goes (the grid position and colour tag already say Basic / Special / Ultimate /
+     Enhancer; the label stays in the tooltip), leaving the name and the AP row. */
+  .ahud .ah-move { align-content: center; row-gap: 2px; }
+  .ahud .ah-move .ah-slot { display: none; }
+  .ahud .ah-move .ah-cost { top: auto; bottom: 4px; }
+  .ahud .ah-move .ah-el { display: none; }
+  /* Card height follows the room left in the column (40-48 px), so taller party cards never push into the deck. */
+  .ahud .ah-stage { container-type: size; --tac-h: 30px; }
+  .ahud .ah-move { height: clamp(40px, calc((100cqh - var(--ah-dock-h) - var(--tac-h) - 36px) / 2), 48px); }
+  .ahud .ah-tac { height: var(--tac-h); }
+  .ahud .ah-tac { grid-auto-flow: column; align-items: center; justify-content: center; column-gap: 8px; }
   .ahud .ah-moves { gap: 6px; }
   /* The raised party card already shows the actor's ATK / DEF / SPD / Focus, so the strip under the dock goes. */
   .ahud .ah-statline { display: none; }
+  .ahud .ah-dock { padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 8px)); }
   .ahud .ah-dock { grid-template-rows: var(--ah-dock-h); }
-  .ahud .ah-fab { width: 64px; height: 64px; }
-  .ahud .ah-dock { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
+  .ahud .ah-fab { width: 58px; height: 58px; }
+  .ahud .ah-dock { grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); }
+  .ahud .ah-flank { height: 46px; }
   /* narrow flanks: smaller titles so the cost pill is never clipped */
   .ahud .ah-flank.go b, .ahud .ah-flank.blitz b { font-size: 18px; }
   .ahud .ah-flank.go { padding-right: 8px; }
@@ -323,6 +361,9 @@
 }
 /* Small phones sideways (iPhone SE / 8): tighter dock flanks so the cost pills fit next to Blitz and Block. */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
+  .ahud .ah-stage { --tac-h: 28px; }
+  .ahud .ah-turn { width: 26px; height: 26px; }
+  .ahud .ah-turn.now { width: 32px; height: 32px; }
   .ahud .ah-flank.go b, .ahud .ah-flank.blitz b { font-size: 16px; }
   .ahud .ah-flank.l { padding-left: 7px; padding-right: 20px; }
   .ahud .ah-flank.r { padding-right: 7px; padding-left: 22px; }

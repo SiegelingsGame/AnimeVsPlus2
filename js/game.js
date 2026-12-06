@@ -3849,6 +3849,26 @@
     const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]];
     return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
+  /** Phone held sideways: party cards sit in the right-hand column, always shown (matches the CSS media query). */
+  const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+  const sidewaysBattle = () => SIDEWAYS.matches;
+  SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) renderBattleReadouts(); });
+  /** Turn tracker: who acts now, the rest of this round's queue, then next round by speed (the engine adds a
+   *  small random roll to speed when it builds a round, so that part is a forecast). Reads B.queue only. */
+  function turnsHtml(B) {
+    const live = uid => { const x = E.byUid(B, uid); return x && !x.dead ? x : null; };
+    const cur = B.over ? null : live(B.current);
+    const rest = B.queue.map(live).filter(x => x && x !== cur);
+    const nextRound = B.units.filter(x => !x.dead).sort((a, b) => b.spd - a.spd);
+    const tok = (x, cls = '') => `<span class="ah-turn ${x.side} ${cls}" role="listitem" title="${esc(x.name)} · SPD ${fmt(x.spd)}">${pxIcon(spriteForUnit(x), 26, x.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</span>`;
+    const max = 9;
+    let html = `<span class="ah-turns-label">R${B.round}</span>`;
+    if (cur) html += tok(cur, 'now');
+    html += rest.slice(0, max).map(x => tok(x)).join('');
+    const room = max - rest.length;
+    if (room > 0 && !B.over) html += `<span class="ah-turns-label next">R${B.round + 1}</span>` + nextRound.slice(0, room).map(x => tok(x, 'soon')).join('');
+    return html;
+  }
   function unitHtml(B, u) {
     const hpPct = Math.max(0, 100 * u.hp / u.maxHp);
     const stPct = Math.max(0, Math.min(100, u.stamina));
@@ -3869,7 +3889,7 @@
     // Party cards stay tucked behind the stage with only the name tab showing; they rise on their turn,
     // as ally targets, while scanned, or for 2 s after a tap on the tab (BT.peek).
     const peek = BT.peek && BT.peek.uid === u.uid && performance.now() < BT.peek.until;
-    const up = u.side === 'party' && !u.dead && (active || targetable || peek || BT.inspectUid === u.uid);
+    const up = u.side === 'party' && !u.dead && (active || targetable || peek || BT.inspectUid === u.uid || sidewaysBattle());
     return `<div class="bp ${u.side} ${active ? 'active' : ''} ${u.dead ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${u.isBoss ? 'boss' : ''} ${BT.inspectUid === u.uid ? 'scanned' : ''} ${up ? 'up' : ''}" data-uid="${u.uid}" data-cls="${esc(u.cls || '')}" role="button" tabindex="0" aria-label="${esc(label)}" style="${elc(u.element)}">
       ${aff}${active ? `<span class="bp-turn">${u.side === 'party' ? 'Turn' : 'Acting'}</span>` : ''}${u.isBoss ? '<span class="bp-crown" aria-hidden="true">👑</span>' : ''}
       <div class="bp-face">${pxIcon(spriteForUnit(u), 32, u.side === 'enemy' ? 'transform:scaleX(-1);' : '')}${cls ? `<span class="bp-cls" title="${esc(clsName(u.cls))}: ${esc(cls.desc)}">${cls.emoji}</span>` : ''}</div>
@@ -4093,7 +4113,8 @@
         </aside>
         <div class="ah-bottom">
           <div class="ah-party" id="side-party"></div>
-          <div class="ah-stage"><div class="ah-cam" id="ah-cam" aria-hidden="true"><canvas></canvas><span class="ah-cam-tag"></span></div><div class="ah-deck" id="actions"></div><div class="ah-dock" id="ah-dock"></div></div>
+          <div class="ah-turns" id="ah-turns" role="list" aria-label="Turn order"></div>
+          <div class="ah-stage"><div class="ah-deck" id="actions"></div><div class="ah-dock" id="ah-dock"></div></div>
         </div>
         <div class="ah-menu" id="ah-menu" hidden>
           <div class="ah-scrim" data-menu-close></div>
@@ -4120,9 +4141,6 @@
     if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
     if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
-    // Landscape: a live wide shot of the acting fighter above the move deck (3D arena only; CSS shows it sideways).
-    const cam = document.getElementById('ah-cam');
-    if (cam && scene.setPortraitShot) { scene.setPortraitShot(cam.querySelector('canvas'), cam.querySelector('.ah-cam-tag')); cam.classList.add('live'); }
     setView(scene);
     const toggleAuto = () => {
       S.settings.auto = !S.settings.auto; save();
@@ -4295,6 +4313,7 @@
     }
     BT.scene.setTargets(targetUids());
     document.getElementById('roundtag').textContent = `R${B.round} · T${B.turn}`;
+    const turns = document.getElementById('ah-turns'); if (turns) turns.innerHTML = turnsHtml(B);
     const auto = !!S.settings.auto, speed = S.settings.speed || 1;
     document.getElementById('autochip').hidden = !auto;
     const chip = document.getElementById('spdchip');
@@ -4321,7 +4340,7 @@
     const sp = document.getElementById('side-party'), se = document.getElementById('side-enemy');
     // Up to 3 fighters a side get full plates; more turn into stacked tokens so each side stays on one row.
     sp.innerHTML = party.map(u => unitHtml(B, u)).join('');
-    sp.style.setProperty('--n', party.length); sp.classList.toggle('dense', party.length > 3);
+    sp.style.setProperty('--n', party.length); sp.classList.toggle('dense', party.length > 3); sp.dataset.n = party.length;
     se.innerHTML = foes.map(u => unitHtml(B, u)).join('');
     se.style.setProperty('--n', foes.length > 3 ? foes.length : Math.min(3, foes.length)); se.classList.toggle('dense', foes.length > 3);
     renderBattleInspection();
@@ -4353,7 +4372,7 @@
     const b = box.getBoundingClientRect(), t = top.getBoundingClientRect(), c = stage.getBoundingClientRect(), r = rail.getBoundingClientRect();
     const beside = c.left > b.left + b.width * 0.35; // stage column on the right (phone held sideways)
     const ir = inspect && !inspect.hidden ? inspect.getBoundingClientRect() : null;
-    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: Math.max(0, b.bottom - (beside ? r.top : Math.min(r.top, c.top))), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
+    BT.scene.setInsets({ top: Math.max(0, t.bottom - b.top), bottom: beside ? 0 : Math.max(0, b.bottom - Math.min(r.top, c.top)), right: beside ? b.right - c.left : 0, left: ir && ir.width < b.width * 0.65 ? Math.max(0, ir.right - b.left + 8) : 0 });
   }
 
 
