@@ -77,23 +77,171 @@
         add(name, length, ['idle', 'walk', 'move'].includes(name));
       }
     }
-    return (time, flip) => {
+    const frame = (time, flip, pose) => {
       const t = total && !REDUCED() ? time % total : 0;
       const index = clips.findIndex(clip => t < clip.end);
-      const clip = clips[index], elapsed = t - (clips[index - 1]?.end || 0);
-      const name = clip?.name || 'idle';
+      const clip = clips[index], elapsed = pose ? pose.time : t - (clips[index - 1]?.end || 0);
+      const fallback = pose?.clip === 'cast' ? 'attack' : 'idle';
+      const authored = lpcClips || atlasClips || {};
+      const requested = atlasClips && !lpcClips && pose?.clip === 'move' ? 'walk' : pose?.clip;
+      const name = pose ? (authored[requested] ? requested : authored[fallback] ? fallback : 'idle') : clip?.name || 'idle';
       if (atlasClips && !lpcClips) {
-        const art = root.AVSpriteAnim.frame(key, name, elapsed, flip ? 'left' : 'right', !clip?.loop);
+        const art = root.AVSpriteAnim.frame(key, name, elapsed, flip ? 'left' : 'right', pose ? name !== 'idle' && name !== 'walk' : !clip?.loop);
         return { key: art, opt: { flip: art === key && flip } };
       }
-      return { key, opt: { clip: name, time: elapsed, progress: clip ? Math.min(1, elapsed / clip.length) : 0, flip } };
+      return { key, opt: { clip: name, time: elapsed, progress: pose ? pose.progress : clip ? Math.min(1, elapsed / clip.length) : 0, flip } };
     };
+    return { frame, duration: total };
+  }
+
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const ease = x => { const k = clamp(x); return k * k * (3 - 2 * k); };
+  const INTRO_MS = 720;
+  // Resolve the same weapon styles and authored effects used in battle, without a battle state or timers.
+  function equippedPreviews(opts) {
+    const D = root.AVData, fx = D?.FX;
+    if (!fx) return [];
+    return (opts.moves || []).map(move => {
+      const enhancer = move.slot === 'enhancer';
+      const style = enhancer ? { clip: 'cast' } : root.AVAttackStyle?.of(opts.key, move.element, move.slot, opts.cls, opts.fightStyle) || { clip: 'attack', melee: true };
+      const target = !enhancer || D.ENHANCERS[move.type]?.target === 'enemy';
+      const assets = [];
+      const add = (id, at, t, span, size = 1) => {
+        const asset = root.AVFX?.[id];
+        if (asset) assets.push({ id, asset, at, t, span: span || asset.n / asset.fps * 1000, size });
+      };
+      const ready = 320, release = ready + 580 * (style.release ?? 0.56);
+      const weapon = style.projectile;
+      const hit = style.melee ? release : release + 300;
+      if (enhancer) {
+        add(fx.classEnhancers?.[opts.cls]?.[move.type] || fx.enhancers[move.type] || fx.events[target ? 'debuff' : 'buff'], target ? 'target' : 'actor', 490);
+      } else {
+        const element = fx.elements[move.element] || {};
+        add(move.slot === 'ultimate' && element.castUlt || element.cast, 'actor', release - 95);
+        if (!style.melee && !weapon) add(element.proj, 'travel', release, hit - release, 0.72);
+        add(move.slot === 'ultimate' && element.ult || move.slot === 'special' && element.special || element.hit, 'target', hit - 75);
+        add(element.after, 'target', hit + 260, undefined, 0.72);
+        if (move.element === 'DRACONIC') {
+          for (const [i, src] of (opts.moves || []).filter(m => ['basic', 'special'].includes(m.slot) && m.element !== 'DRACONIC').entries()) {
+            add(fx.elements[src.element]?.hit, 'target', hit + 60 + i * 130, undefined, 0.74);
+          }
+        }
+      }
+      return { move, target, style, assets, ready, release, hit,
+        duration: Math.max(hit + 620, ...assets.map(a => a.t + a.span + 100)) };
+    });
+  }
+
+  // Godot: an AnimatedSprite3D per active cue, with the authored pivot and the same target path.
+  function moveEffects(scene, plan, tag, genericMs) {
+    const textures = new Map();
+    const makeSprite = () => {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+      sprite.visible = false; sprite.renderOrder = 3; scene.add(sprite);
+      return sprite;
+    };
+    const texture = (key, make) => {
+      if (!textures.has(key)) {
+        const t = make();
+        t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding;
+        textures.set(key, t);
+      }
+      return textures.get(key);
+    };
+    const moves = plan.map(p => ({ ...p, assets: p.assets.map(a => ({ ...a,
+      tex: texture(a.id, () => new THREE.TextureLoader().load(a.asset.img)) })) }));
+    const pool = Array.from({ length: Math.max(0, ...moves.map(x => x.assets.length)) }, makeSprite);
+    const shot = makeSprite(), prop = makeSprite();
+    const art = kind => root.AVAttackStyle?.projectile(kind);
+    const weaponTexture = kind => { const canvas = art(kind); return canvas ? texture('weapon:' + kind, () => new THREE.CanvasTexture(canvas)) : null; };
+    const setMap = (sprite, tex) => {
+      if (sprite.material.map !== tex) { sprite.material.map = tex; sprite.material.needsUpdate = true; }
+    };
+    const drawAt = (sprite, from, to, height, progress) => {
+      sprite.position.copy(from).lerp(to, progress); sprite.position.y += height;
+    };
+    const v = new THREE.Vector3();
+    let last = null;
+    const showMoves = moves.reduce((sum, m) => sum + m.duration, 0);
+    const length = INTRO_MS + showMoves + Math.max(1200, genericMs);
+    const cycle = time => {
+      if (REDUCED()) return { move: null, genericTime: 0 };
+      if (!moves.length) return { move: null, genericTime: time };
+      const afterIntro = time % length - INTRO_MS;
+      if (afterIntro >= showMoves) return { move: null, genericTime: afterIntro - showMoves };
+      if (afterIntro < 0) return { move: null, genericTime: 0 };
+      let t = afterIntro;
+      for (const info of moves) {
+        if (t < info.duration) return { move: { info, t }, genericTime: 0 };
+        t -= info.duration;
+      }
+    };
+    function draw(state, actor, target) {
+      pool.forEach(s => { s.visible = false; }); shot.visible = prop.visible = false;
+      const info = state?.info;
+      if (info !== last) {
+        last = info;
+        if (tag) {
+          tag.textContent = info ? `${root.AVData.SLOT_LABEL[info.move.slot]} · ${info.move.name}` : 'Training room';
+          tag.title = info?.move.name || '';
+          if (info) tag.dataset.move = info.move.slot; else delete tag.dataset.move;
+        }
+      }
+      if (!info) return;
+      const t = state.t;
+      info.assets.forEach(({ asset: m, t: start, span, tex, size, at }, i) => {
+        if (t < start || t >= start + span || !tex.image?.naturalWidth) return;
+        const sprite = pool[i], elapsed = t - start, rows = Math.ceil(m.n / m.cols);
+        const f = Math.min(m.n - 1, Math.floor(elapsed * m.fps / 1000));
+        const frame = m.loop ? Math.floor(elapsed * m.fps / 1000) % m.n : f;
+        // Each pool sprite has its own atlas UVs, even when two cues share a sheet.
+        const mapKey = `slot:${i}:${tex.image.src}`;
+        const map = texture(mapKey, () => tex.clone());
+        if (!map.userData.ready) { map.image = tex.image; map.needsUpdate = true; map.userData.ready = true; }
+        map.repeat.set(1 / m.cols, 1 / rows);
+        map.offset.set(frame % m.cols / m.cols, 1 - (Math.floor(frame / m.cols) + 1) / rows);
+        setMap(sprite, map);
+        sprite.center.set(m.px / m.fw, 1 - m.py / m.fh);
+        sprite.scale.set(m.fw * 0.034 * size, m.fh * 0.034 * size, 1);
+        if (at === 'travel') drawAt(sprite, actor, target, 0.98, clamp(elapsed / span));
+        else {
+          const ground = m.ground || root.AVData.FX.ground.includes(info.assets[i].id);
+          sprite.position.copy(at === 'actor' ? actor : target);
+          sprite.position.y += ground ? 0.035 : 1.02;
+        }
+        sprite.visible = true;
+      });
+      const weapon = info.style.projectile;
+      if (weapon && t >= info.release && t < info.hit && info.hit > info.release) {
+        const tex = weaponTexture(weapon.kind);
+        if (tex) {
+          const k = clamp((t - info.release) / (info.hit - info.release));
+          setMap(shot, tex);
+          drawAt(shot, actor, target, 0.98 + Math.sin(k * Math.PI) * (weapon.arc || 0) * 0.35, k);
+          shot.material.rotation = (weapon.spin || 0) * k;
+          shot.scale.setScalar(0.72 * weapon.size); shot.visible = true;
+        }
+      }
+      if (info.style.prop && t > info.ready && t < info.hit) {
+        const tex = weaponTexture(info.style.prop);
+        if (tex) {
+          setMap(prop, tex); prop.scale.set(0.62, 0.62, 1);
+          v.copy(target).sub(actor).normalize().multiplyScalar(0.55).add(actor);
+          prop.position.copy(v).setY(actor.y + 0.96); prop.visible = true;
+        }
+      }
+    }
+    return { cycle, draw, destroy: () => {
+      [...pool, shot, prop].forEach(s => { s.material.map = null; });
+      textures.forEach(t => t.dispose());
+    } };
   }
 
   /**
    * Mount the room into `box` (an element with a size). opts:
    *   key        sprite key of the fighter
    *   draw(ctx, key, x, y, scale, opt)  draws the sprite bottom-centred at (x, y) (AVRender.drawSprite)
+   *   moves      available equipped slots (read-only records from the Party screen)
    *   accent     CSS colour for the floor pad (the fighter's element)
    * Returns { destroy } or null when WebGL is unavailable.
    */
@@ -160,12 +308,21 @@
     spr.center.set(0.5, (SPR - FEET) / SPR); spr.scale.set(tall * SPR / (16 * SCALE), tall * SPR / (16 * SCALE), 1);
     scene.add(spr);
     const preview = fighterPreview(opts.key);
+    const fx = moveEffects(scene, equippedPreviews(opts), box.querySelector('.tr-tag'), preview.duration);
+    const dummy = new THREE.Group();
+    const dummyWood = new THREE.MeshLambertMaterial({ color: 0xffe5fa });
+    const dummyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.25, 7), dummyWood);
+    dummyMesh.position.y = 0.62;
+    const dummyEdges = edges(dummyMesh.geometry, WIRE.violet); dummyEdges.position.copy(dummyMesh.position);
+    const bullseye = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 6), new THREE.MeshLambertMaterial({ color: WIRE.pink }));
+    bullseye.position.y = 1.16; dummy.add(dummyMesh, dummyEdges, bullseye); scene.add(dummy); dummy.visible = false;
+    const across = new THREE.Vector3();
     let lastDraw = -Infinity, lastFlip = null;
-    const drawFighter = (now, flip) => {
+    const drawFighter = (now, flip, pose, genericTime) => {
       if (now - lastDraw < 32 && flip === lastFlip) return;
       lastDraw = now; lastFlip = flip;
       sg.clearRect(0, 0, SPR, SPR);
-      const art = preview(now, flip);
+      const art = preview.frame(genericTime, flip, pose);
       try { opts.draw(sg, art.key, SPR / 2, FEET, SCALE, art.opt); } catch (e) { /* sprite not ready yet */ }
       stex.needsUpdate = true;
     };
@@ -189,8 +346,29 @@
       const wide = camera.aspect > 2.6, r = camera.aspect < 1 ? 5.6 : wide ? 4.05 : 4.4;
       camera.position.set(Math.sin(a) * r, wide ? 1.35 : 1.75, Math.cos(a) * r);
       camera.lookAt(0, wide ? 1.10 : 1.05, 0);
-      // the fighter faces the camera's side of the room (left/right clips), so the orbit reads as walking around them
-      drawFighter(t, Math.sin(a) < 0);
+      const { move, genericTime } = fx.cycle(t);
+      let pose = null;
+      across.set(Math.cos(a), 0, -Math.sin(a));
+      dummy.visible = !!move?.info.target;
+      if (move) {
+        const { info, t: elapsed } = move;
+        const staging = ease(elapsed / 185) * ease((info.duration - elapsed) / 185);
+        const approach = info.style.melee ? ease(elapsed / info.ready) * ease((info.hit + 560 - elapsed) / 390) : 0;
+        spr.position.copy(across).multiplyScalar(info.target ? -0.74 * staging + 1.15 * approach : 0);
+        shadow.position.copy(spr.position).setY(0.015);
+        dummy.position.copy(across).multiplyScalar(1.36 * staging);
+        dummy.scale.setScalar(staging);
+        const impact = elapsed - info.hit;
+        dummy.rotation.z = impact > 0 && impact < 300 ? -0.19 * Math.sin(impact / 300 * Math.PI) : 0;
+        const acting = elapsed >= info.ready && elapsed < info.hit + 260;
+        const playTime = Math.max(0, elapsed - info.ready);
+        pose = { clip: acting ? info.style.clip : approach > 0.04 ? 'move' : 'idle',
+          time: playTime, progress: clamp(playTime / 570) };
+      } else {
+        spr.position.set(0, 0, 0); shadow.position.set(0, 0.015, 0);
+      }
+      drawFighter(t, move?.info.target ? false : Math.sin(a) < 0, pose, genericTime);
+      fx.draw(move, spr.position, dummy.position);
       ico.rotation.set(t / 2300, t / 1700, 0); oct.rotation.set(0, t / 1500, t / 2600);
       scan.position.y = 0.1 + (0.5 + 0.5 * Math.sin(t / 900)) * 2.1;
       scan.material.opacity = 0.25 + 0.4 * (0.5 + 0.5 * Math.cos(t / 900));
@@ -202,6 +380,7 @@
     function destroy() {
       if (!alive) return;
       alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect();
+      fx.destroy();
       scene.traverse(o => {
         if (o.geometry) o.geometry.dispose();
         const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); });

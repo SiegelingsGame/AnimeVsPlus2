@@ -3099,6 +3099,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .train-room .tr-canvas { display: block; width: 100%; height: 100%; }
 .train-room .tr-tag { position: absolute; left: 10px; top: 8px; z-index: 1; padding: 1px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink);
   font: 400 16px/1.2 'Bebas Neue', Impact, sans-serif; letter-spacing: .06em; transform: skewX(-8deg); box-shadow: 0 2px 0 var(--ink); }
+.train-room .tr-tag[data-move] { top: 5px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 /* Compact cards in the Party list so the three active fighters fit one phone screen. */
 .party-list { gap: 9px; }
 .party-list .pcard { padding: 8px; gap: 6px 9px; grid-template-columns: 80px minmax(0, 1fr); box-shadow: 0 5px 0 var(--ink); }

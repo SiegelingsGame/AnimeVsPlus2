@@ -1,3 +1,11 @@
+Latest request (2026-12-07, Training Room loadout): Also cycle the fighter’s equipped attacks and enhancer.
+Implementation:
+- Party previews the currently equipped Basic, Special, Ultimate, and Enhancer, skipping locked or empty slots. Preview cues reuse weapon poses and existing battle effect sheets, with a training dummy for offensive moves.
+- The named previews return to the original sprite loop; reduced motion remains idle. No combat or save changes.
+Verification:
+- Playwright verifies four distinct effects, including the Mage’s Mana Surge effect, the changed Basic after a loadout swap, and locked-slot filtering. The generic cycle and compact-phone fallback are also covered.
+Notes for next change: The room only plays visual cues. It does not construct a battle or spend resources.
+
 Latest request (2026-12-07, Training Room animations): Cycle through the selected fighter’s animations while their Party menu detail is open.
 Implementation:
 - The room plays the sprite’s authored LPC or atlas clips in order and returns to idle. One-shots run through their last frame before the next clip.
