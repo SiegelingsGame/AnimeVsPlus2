@@ -155,8 +155,11 @@
   }
   function findArm(name) { return VS() && name ? VS().arms.find(a => a.n === name) || null : null; }
   function findTitle(name) { return VS() && name ? VS().titles.find(a => a.n === name) || null : null; }
+  // Summons built from cards (win spin) live beside VS.pets: plain records, saved in S.cardSummons and re-registered on load.
+  const extraPets = {};
+  function registerPets(list) { for (const pet of list || []) if (pet && pet.n && !extraPets[pet.n]) extraPets[pet.n] = pet; }
   function findPet(name, chickMode) {
-    const pet = VS() && name ? VS().pets.find(a => a.n === name) || null : null;
+    const pet = VS() && name ? VS().pets.find(a => a.n === name) || extraPets[name] || null : null;
     return pet?.n === 'Chick' && chickMode !== 'attack' ? { ...pet, an: 'Healing Chirp', ty: 'HLT' } : pet;
   }
   /** The card's main element: its most used move element. */
@@ -696,6 +699,37 @@
   const titleHas = (u, ab) => (u.title ? u.title.a.find(x => x[0] === ab) : null);
 
   /** Stat multipliers for a foe `gap` levels above (+) or below (-) the party, from D.LEVEL_GAP. */
+  /** Level for a portal-zone foe: never below its authored level, rising with the party's top fighter (D.ZONE_SCALE). */
+  function zoneLevel(base, top, boss) {
+    const Z = D.ZONE_SCALE;
+    return Math.max(base, Math.min(Z.cap, Math.round(top + Z.offset + (boss ? Z.bossOffset : 0))));
+  }
+  /** The summon a card grants: its own VS.pets entry ("<card>" or "<card> Bud"), else one built from the card's
+   *  strongest damaging move, with power from D.WIN_SPIN. Returns a plain pet record. */
+  function cardSummon(cardName, level) {
+    const card = findCard(cardName); if (!card) return null;
+    const own = findPet(card.n + ' Bud') || findPet(card.n);
+    if (own) return own;
+    const W = D.WIN_SPIN;
+    const moves = card.m.filter(m => D.ELEMENTS[m[2]] && !D.STACK_ELEMENTS[m[2]]);
+    const move = moves.sort((a, b) => b[1] - a[1])[0] || card.m[0];
+    const ty = D.ELEMENTS[move[2]] ? move[2] : cardElement(card);
+    return { n: card.n + ' Bud', u: card.u, an: move[0], p: Math.min(W.summonMax, Math.round(W.summonBase + W.summonPerLevel * (level || 1))),
+      ty, d: 'TALES', av: true, fromCard: card.n };
+  }
+  /** Win spin: roll the reel for a defeated zone card. owned = already a fighter (rerolls 'fighter' to 'summon'),
+   *  hasSummon = summon already owned (rerolls 'summon' to 'fighter', or 'none' if both are owned). */
+  function rollWinSpin({ boss, owned, hasSummon } = {}) {
+    const W = D.WIN_SPIN;
+    const weights = W.outcomes.map(o => o.weight + (boss ? W.bossBonus[o.key] || 0 : 0));
+    let r = random() * weights.reduce((a, b) => a + b, 0), i = 0;
+    while (i < weights.length - 1 && r >= weights[i]) r -= weights[i++];
+    let key = W.outcomes[i].key;
+    if (key === 'fighter' && owned) key = hasSummon ? 'none' : 'summon';
+    else if (key === 'summon' && hasSummon) key = owned ? 'none' : 'fighter';
+    return { index: W.outcomes.findIndex(o => o.key === key), key };
+  }
+
   function levelGapMult(gap) {
     const G = D.LEVEL_GAP, g = clamp(gap, -G.maxGap, G.maxGap), out = {};
     for (const k of ['hp', 'atk', 'def', 'ap']) {
@@ -1057,6 +1091,24 @@
   }
 
   /** Read-only move preview, using the same protection rules as strike(). */
+  /** Battle intel: each side remembers how a foe's affinities answered its elements (immune / absorb / repel / resist /
+   *  weak), so the AI stops feeding a repel and leans on known weaknesses. Plain data on B.intel[side][uid][element].
+   *  // Godot: Dictionary on the battle state; the log line maps to an "intel_learned" signal. */
+  const BLOCKING = ['immune', 'absorb', 'repel'];
+  function learnAffinity(B, u, t, el, affinity) {
+    if (!affinity || affinity === 'pierce' || !u || !t || u.side === t.side) return;
+    if (affinity === 'weak' && !t.weak.includes(el)) return; // Exposed isn't an element weakness
+    const side = (B.intel ||= {})[u.side] ||= {};
+    const known = side[t.uid] ||= {};
+    if (known[el] === affinity) return;
+    known[el] = affinity;
+    if (BLOCKING.includes(affinity)) {
+      log(B, `🧠 ${u.side === 'party' ? 'Your team' : 'The enemy'} learns ${t.name} ${affinity === 'immune' ? 'is immune to' : affinity + 's'} ${el}.`, 'eff');
+      ev(B, t, 0, 'learn');
+    }
+  }
+  function knownAffinity(B, side, t, el) { return ((B.intel && B.intel[side] || {})[t.uid] || {})[el] || null; }
+
   function attackAffinity(u, t, element, reflected = false) {
     const blocked = t.immune.includes(element) ? 'immune'
       : t.absorb.includes(element) ? 'absorb' : !reflected && t.repel.includes(element) ? 'repel' : null;
@@ -1350,21 +1402,24 @@
     // --- affinities ---
     let tag = '';
     const affinity = attackAffinity(u, t, el, o.reflected);
-    if (affinity === 'immune') { if (t.grow) t.grow.blocked[el] = (t.grow.blocked[el] || 0) + dmg; log(B, `🚫 ${t.name} is immune to ${el}!`, 'miss'); ev(B, t, 0, 'immune'); return; }
+    if (affinity === 'immune') { if (t.grow) t.grow.blocked[el] = (t.grow.blocked[el] || 0) + dmg; log(B, `🚫 ${t.name} is immune to ${el}!`, 'miss'); ev(B, t, 0, 'immune'); learnAffinity(B, u, t, el, affinity); return; }
     if (affinity === 'absorb') {
       const h = heal(B, t, dmg);
       log(B, `🌀 ${t.name} absorbs ${u.name}'s ${ELEMENTS[el].emoji} ${m.name} and heals ${fmt(h)}!`, 'heal');
+      learnAffinity(B, u, t, el, affinity);
       return;
     }
     if (affinity === 'repel') {
       log(B, `↩️ ${t.name} repels ${u.name}'s ${m.name}!`, 'prot');
       ev(B, t, 0, 'repel');
+      learnAffinity(B, u, t, el, affinity);
       strike(B, t, u, m, ap, { ...o, reflected: true, slot: o.slot, staminaBefore: t.stamina, summon: true });
       return;
     }
     if (affinity === 'weak') { dmg = Math.round(dmg * 1.6); tag = ` (${t.weak.includes(el) ? el.toLowerCase() : 'exposed'} weakness!)`; }
     if (affinity === 'resist') { dmg = Math.round(dmg * 0.45); tag = ` (${el.toLowerCase()} resisted)`; ev(B, t, 0, 'resist'); if (t.grow) t.grow.resisted[el] = (t.grow.resisted[el] || 0) + dmg; }
     if (affinity === 'pierce') tag = ' (Talisman pierce!)';
+    learnAffinity(B, u, t, el, affinity);
 
     // --- protections ---
     if (substituted(B, t, dmg)) return;
@@ -1781,12 +1836,25 @@
     const choose = (action, target, why) => ({ action, target: target ? target.uid || target : undefined, why });
     const hpPct = u.hp / u.maxHp;
     const attacks = ['basic', 'special', 'ultimate'].filter(can);
+    // What this side knows: a block (immune / absorb / repel) only counts once it has been seen (B.intel), so the AI
+    // learns from a repelled or absorbed hit and then turns to other moves or other targets. Weaknesses are shown on
+    // the cards, so they are always worth chasing.
+    const elOf = sl => (u.moves[sl] || {}).element;
+    const blockedOn = (f, sl) => !!u.moves[sl] && BLOCKING.includes(knownAffinity(B, u.side, f, elOf(sl)));
+    const weakOn = (f, sl) => !!u.moves[sl] && (f.weak.includes(elOf(sl)) || knownAffinity(B, u.side, f, elOf(sl)) === 'weak');
+    const hit = (f, sl) => {
+      if (!u.moves[sl] || blockedOn(f, sl)) return 0;
+      const est = estimateHit(B, u, f, sl);
+      if (est > 0 || !BLOCKING.includes(attackAffinity(u, f, elOf(sl)))) return est;
+      return estimateHit(B, u, { ...f, immune: [], absorb: [], repel: [] }, sl); // not learned yet: expects a normal hit
+    };
     const score = f => {
       let s = random() * A.targetJitter;
-      const best = attacks.length ? Math.max(...attacks.map(sl => estimateHit(B, u, f, sl))) : 0;
+      const best = attacks.length ? Math.max(...attacks.map(sl => hit(f, sl))) : 0;
       if (best >= f.hp) s += 100;                       // can be finished this turn
-      if (best === 0 && attacks.length) s -= 60;        // immune / absorbs / barrier
-      if (f.weak.includes((u.moves.basic || {}).element)) s += 40;
+      if (best === 0 && attacks.length) s -= 60;        // known immune / absorbs / repels, or barrier
+      if (attacks.some(sl => weakOn(f, sl))) s += A.weakTarget;
+      if (attacks.length && attacks.every(sl => blockedOn(f, sl))) s -= A.blockedTarget;
       s += (1 - f.hp / f.maxHp) * 40;
       if (f.barrier) s -= 25;
       if (f.blocking) s -= 20;
@@ -1830,7 +1898,7 @@
     const attackSafe = selfHarm < u.hp;
     // 5. Finish a foe with the cheapest attack that kills.
     if (attackSafe) for (const sl of attacks) {
-      const kill = foes.find(f => estimateHit(B, u, f, sl) >= f.hp);
+      const kill = foes.find(f => hit(f, sl) >= f.hp);
       if (kill) return choose(sl, kill, 'finish');
     }
     // 6. Burst windows: free Sneak Attacks, stored Crit/Double Strikes, exposed foes (Checkmate), a damage check.
@@ -1842,12 +1910,28 @@
     //    Into a barrier: hold it only for a last barrier that a Basic can pop while keeping 80 stamina; against a stack of
     //    barriers, firing anyway spends the stamina and brings the next Focus sooner.
     const holdUlt = barred('ultimate') && target.barrier <= A.holdUltBarriers && u.stamina - attackCost(u, 'basic') >= A.ultStamina;
+    // aim(slots): the first listed slot the target hasn't shown it blocks, preferring one it is weak to; else the foe
+    // that takes the most from a slot it doesn't block. null when every foe is known to block every listed slot.
+    const aim = slots => {
+      const open = slots.filter(sl => !blockedOn(target, sl));
+      const weak = open.find(sl => weakOn(target, sl));
+      if (weak || open.length) return { slot: weak || open[0], target, why: weak ? 'weakness' : null };
+      let best = null;
+      for (const f of foes) for (const sl of slots) {
+        const d = hit(f, sl);
+        if (d > 0 && (!best || d > best.d)) best = { slot: sl, target: f, d };
+      }
+      return best && { slot: best.slot, target: best.target, why: 'learned' };
+    };
     if (attackSafe && can('ultimate') && (u.stamina >= A.ultStamina || u.sneak > 0) && !holdUlt) {
-      if (!target.blocking || burst) return choose('ultimate', target, 'ultimate');
-      const open = foes.find(f => !f.blocking && estimateHit(B, u, f, 'ultimate') > 0);
-      if (open) return choose('ultimate', open, 'ultimate');
+      if ((!target.blocking || burst) && !blockedOn(target, 'ultimate')) return choose('ultimate', target, weakOn(target, 'ultimate') ? 'ultimate:weak' : 'ultimate');
+      const open = foes.find(f => !f.blocking && hit(f, 'ultimate') > 0);
+      if (open) return choose('ultimate', open, blockedOn(target, 'ultimate') ? 'ultimate:learned' : 'ultimate');
     }
-    if (attackSafe && burst && can('special') && !barred('special')) return choose('special', target, 'burst');
+    if (attackSafe && burst && can('special') && !barred('special')) {
+      const shot = aim(['special', 'basic'].filter(can));
+      if (shot) return choose(shot.slot, shot.target, 'burst');
+    }
     // Pop a barrier with a Special when you can: stamina spent brings the next Focus (and its stat gains) sooner.
     if (attackSafe && target.barrier > 0 && (barred('special') || barred('ultimate'))) {
       const popper = !holdUlt && can('special') ? 'special' : can('basic') ? 'basic' : null;
@@ -1897,8 +1981,10 @@
 
     // 10. Attacks: Special unless saving for the Ultimate; then Basic; Blitz when out of stamina.
     const saving = u.moves.ultimate && u.stamina >= A.ultStamina;
-    if (can('special') && !saving && !barred('special')) return choose('special', target, 'special');
-    if (can('basic')) return choose('basic', target, 'basic');
+    const slots = [can('special') && !saving && !barred('special') && 'special', can('basic') && 'basic'].filter(Boolean);
+    const shot = aim(slots);
+    if (shot) return choose(shot.slot, shot.target, shot.why ? shot.slot + ':' + shot.why : shot.slot);
+    if (slots.length && can('block') && u.lastTurnAction !== 'block') return choose('block', null, 'learned:noOpening');
     if (can('blitz')) return choose('blitz', null, 'blitz');
     return choose('block', null, 'fallback');
   }
@@ -1909,7 +1995,7 @@
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
+    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

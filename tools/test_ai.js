@@ -121,11 +121,20 @@ check('Swordsman resolves at once (Crit Strikes)', { cls: 'SWORDSMAN' }, {}, (B,
   u.focusCount = 1; u.hp = u.maxHp * 0.5; u.stamina = 15; t.hp = 99999;
 }, { action: 'resolve' });
 check('does not attack when poison would kill it', {}, {}, (B, u, t) => { u.poison = 5000; u.hp = 400; t.hp = 99999; t.stamina = 20; }, { action: 'block', why: 'poisoned' });
-check('avoids a foe that is immune to its element', {}, {}, (B, u, t) => {
+// Blocks (immune / absorb / repel) are learned in battle (B.intel), then avoided.
+const immuneSetup = learned => (B, u, t) => {
   const t2 = E.makeUnit(E.createCharacter({ name: 'Foe2', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
   t2.uid = 'foe2'; t2.immune = []; t.immune = ['FIRE', 'PHYSICAL']; t.hp = 99999; t2.hp = 99999; t2.stamina = 20; t.stamina = 20; B.units.push(t2);
   u.stamina = 40;
-}, { target: 'foe2' });
+  if (learned) B.intel = { [u.side]: { [t.uid]: { FIRE: 'immune', PHYSICAL: 'immune' } } };
+};
+check('avoids a foe it has learned is immune to its element', {}, {}, immuneSetup(true), { target: 'foe2' });
+check('learns a repel from a real hit', {}, {}, (B, u, t) => {
+  t.repel = [u.moves.basic.element]; t.hp = 99999;
+  E.act(B, u, 'basic', t.uid);
+  if (E.knownAffinity(B, u.side, t, u.moves.basic.element) !== 'repel') throw Error('repel not learned');
+  u.stamina = 40;
+}, {});
 
 // --- Boss tactics ---
 check('boss blocks the last turn of its Damage Check when the party is one hit from passing', {}, {}, (B, u, t) => {

@@ -48,6 +48,23 @@
     maxGap: 30,         // gap is capped here
     minMult: 0.55,      // weakest a far-below foe can get
   };
+  // Portal zones (Pokémon, Digital World, Wall Maria, Crystalfront, Anime Journeys) and universe domain bosses
+  // scale to the party's highest fighter: a foe is never below its authored level, and rises to
+  // top + offset (+ bossOffset for bosses), capped at cap. See AVEngine.zoneLevel.
+  const ZONE_SCALE = { offset: -1, bossOffset: 2, cap: 100 };
+  // Win spin: beating a card that doubles as a summon in its own zone (wild Pokémon, Digital World Digimon) spins a reel.
+  // weights pick the outcome with the seeded RNG; a card you already own as a fighter rerolls 'fighter' to 'summon'.
+  // Summons for cards without one in VS.pets are built from the card: power = summonBase + summonPerLevel × foe level.
+  const WIN_SPIN = {
+    zones: ['pokemon', 'digital'],
+    outcomes: [
+      { key: 'none', label: 'No capture', icon: '💨', weight: 45 },
+      { key: 'fighter', label: 'Joins as fighter', icon: '⚔️', weight: 25 },
+      { key: 'summon', label: 'Joins as summon', icon: '✨', weight: 30 },
+    ],
+    bossBonus: { fighter: 15, summon: 10 },   // extra weight when the foe was a zone boss
+    summonBase: 40, summonPerLevel: 1.5, summonMax: 300,
+  };
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
@@ -555,6 +572,8 @@
     gambleHp: 0.3,           // GAMBLE when your HP share is below this and the foe is healthier
     earlyRounds: 2,          // CREATION is also used in the first rounds
     targetJitter: 10,        // random tie-break when ranking targets
+    weakTarget: 40,          // target bonus when one of your attacks hits a weakness
+    blockedTarget: 40,       // target penalty when the foe is known to block all your attacks (B.intel)
     bloodlustHeal: 0.35,     // Bloodlust heals the boss for this share of its damage, so blocking it is worth more
   };
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
@@ -1116,7 +1135,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP,
+    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
