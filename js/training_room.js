@@ -1,0 +1,177 @@
+/* ANIME VS+ — Party "training room" (presentation only).
+ * A fighter's sprite stands in a digital wireframe room while the camera slowly orbits it. Everything in the room is
+ * white; only the floor tile creases and the wireframe edges carry colour (cyan, pink and violet arcade accents, with
+ * the fighter's element on the floor pad).
+ * Godot: a SubViewportContainer + SubViewport holding a small 3D scene: unshaded/white StandardMaterial3D surfaces,
+ * wireframe edges as an ImmediateMesh / line MeshInstance3D, a Sprite3D billboard fed by the fighter's SpriteFrames,
+ * and a Camera3D orbit (Tween or _process rotation). The floor creases are a tiled texture or a grid shader.
+ */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE;
+  const WIRE = { cyan: 0x3be8ff, pink: 0xff4fa7, violet: 0xa45cff };
+  const ROOM = { w: 12, h: 5.5, d: 12 };
+  const REDUCED = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function supported() {
+    if (!THREE) return false;
+    try { const c = document.createElement('canvas'); return !!(root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
+    catch (e) { return false; }
+  }
+
+  /** White tiles with coloured creases: thin violet seams, every 4th seam cyan. */
+  function floorTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i <= 8; i++) {
+      const p = i * 32, major = i % 4 === 0;
+      g.fillStyle = major ? '#3be8ff' : '#cbbcf5';
+      const w = major ? 3 : 2;
+      g.fillRect(p - w / 2, 0, w, 256); g.fillRect(0, p - w / 2, 256, w);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ROOM.w / 4, ROOM.d / 4);
+    t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  /** Grid of lines on a wall plane (a,b span the wall; n is the normal offset), as one LineSegments. */
+  function wallGrid(width, height, step, color, opacity) {
+    const pts = [];
+    for (let x = -width / 2; x <= width / 2 + 1e-6; x += step) pts.push(x, 0, 0, x, height, 0);
+    for (let y = 0; y <= height + 1e-6; y += step) pts.push(-width / 2, y, 0, width / 2, y, 0);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+  }
+  const edges = (geo, color, opacity = 1) => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
+  function ring(radius, color, opacity, seg = 64) {
+    const pts = [];
+    for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pts.push(Math.cos(a) * radius, 0, Math.sin(a) * radius); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+  }
+
+  /**
+   * Mount the room into `box` (an element with a size). opts:
+   *   key        sprite key of the fighter
+   *   draw(ctx, key, x, y, scale, opt)  draws the sprite bottom-centred at (x, y) (AVRender.drawSprite)
+   *   accent     CSS colour for the floor pad (the fighter's element)
+   * Returns { destroy } or null when WebGL is unavailable.
+   */
+  function mount(box, opts) {
+    if (!supported() || !box) return null;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(2, root.devicePixelRatio || 1));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.domElement.className = 'tr-canvas';
+    box.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
+    scene.fog = new THREE.Fog(0xffffff, 10, 22);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xe6e0f4, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.35); sun.position.set(3, 7, 4); scene.add(sun);
+
+    // ---- the room: white surfaces, coloured creases and wireframe
+    const white = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), new THREE.MeshLambertMaterial({ map: floorTexture() }));
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, ROOM.h, ROOM.d), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.BackSide }));
+    shell.position.y = ROOM.h / 2; scene.add(shell);
+    const shellEdges = edges(shell.geometry, WIRE.cyan); shellEdges.position.copy(shell.position); scene.add(shellEdges);
+    // faint violet grid on all four walls and the ceiling
+    for (let i = 0; i < 4; i++) {
+      const gw = wallGrid(ROOM.w, ROOM.h, 1, WIRE.violet, 0.28), a = i * Math.PI / 2;
+      gw.rotation.y = a; gw.position.set(Math.sin(a) * -(ROOM.d / 2 - 0.01), 0, Math.cos(a) * -(ROOM.d / 2 - 0.01));
+      scene.add(gw);
+    }
+    const ceil = wallGrid(ROOM.w, ROOM.d, 1, WIRE.violet, 0.2); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ROOM.h - 0.01, -ROOM.d / 2); scene.add(ceil);
+    // white pillars with pink edges, and two training blocks
+    const disposables = [];
+    const pillarGeo = new THREE.BoxGeometry(0.6, ROOM.h, 0.6);
+    for (const [x, z] of [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]]) {
+      const p = new THREE.Mesh(pillarGeo, white); p.position.set(x, ROOM.h / 2, z); scene.add(p);
+      const e = edges(pillarGeo, WIRE.pink); e.position.copy(p.position); scene.add(e);
+    }
+    for (const [x, z, s] of [[-2.8, -1.6, 0.9], [2.9, 1.2, 0.7]]) {
+      const geo = new THREE.BoxGeometry(s, s, s); disposables.push(geo);
+      const b = new THREE.Mesh(geo, white); b.position.set(x, s / 2, z); scene.add(b);
+      const e = edges(geo, WIRE.cyan); e.position.copy(b.position); scene.add(e);
+    }
+    // floating wireframe shapes
+    const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: WIRE.violet, wireframe: true }));
+    ico.position.set(-2.6, 3.4, -3); scene.add(ico);
+    const oct = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: WIRE.pink, wireframe: true }));
+    oct.position.set(2.8, 3, -2.4); scene.add(oct);
+
+    // ---- the fighter: a billboard drawn from the game's own sprite renderer
+    const accent = new THREE.Color(opts.accent || '#3be8ff');
+    const padOuter = ring(1.05, accent, 0.9), padInner = ring(0.7, WIRE.pink, 0.75), scan = ring(0.85, WIRE.cyan, 0.6);
+    padOuter.position.y = padInner.position.y = 0.02; scene.add(padOuter, padInner, scan);
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x2a0f4a, transparent: true, opacity: 0.16, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.015; scene.add(shadow);
+    const SPR = 128, SCALE = 6;                        // 16px sprite × 6 = 96px tall inside a 128px canvas
+    const sc = document.createElement('canvas'); sc.width = sc.height = SPR;
+    const sg = sc.getContext('2d'); sg.imageSmoothingEnabled = false;
+    const stex = new THREE.CanvasTexture(sc); stex.magFilter = stex.minFilter = THREE.NearestFilter; stex.generateMipmaps = false; stex.encoding = THREE.sRGBEncoding;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: stex, alphaTest: 0.5, transparent: true }));
+    const tall = 2.1;                                   // world height of the character
+    spr.center.set(0.5, 4 / SPR); spr.scale.set(tall * SPR / (16 * SCALE), tall * SPR / (16 * SCALE), 1);
+    scene.add(spr);
+    let lastDraw = -1, lastFlip = null;
+    const drawFighter = (now, flip) => {
+      if (now - lastDraw < 80 && flip === lastFlip) return;  // ~12 fps is plenty for idle clips
+      lastDraw = now; lastFlip = flip;
+      sg.clearRect(0, 0, SPR, SPR);
+      try { opts.draw(sg, opts.key, SPR / 2, SPR - 4, SCALE, { clip: 'idle', time: now, flip }); } catch (e) { /* sprite not ready yet */ }
+      stex.needsUpdate = true;
+    };
+
+    // ---- sizing, orbit and loop
+    let raf = 0, alive = true;
+    const resize = () => {
+      const w = Math.max(40, box.clientWidth), h = Math.max(40, box.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    };
+    const ro = root.ResizeObserver ? new ResizeObserver(resize) : null;
+    if (ro) ro.observe(box); resize();
+    const t0 = performance.now();
+    const frame = now => {
+      if (!alive) return;
+      raf = requestAnimationFrame(frame);
+      if (!box.isConnected) return destroy();
+      const t = now - t0, a = t * (REDUCED() ? 0.00008 : 0.00028);
+      // wide viewports sit closer; tall narrow ones pull back so the fighter stays framed
+      // very wide strips (small phones) come in close and lower so the fighter still fills the height
+      const wide = camera.aspect > 2.6, r = camera.aspect < 1 ? 5.6 : wide ? 3.4 : 4.4;
+      camera.position.set(Math.sin(a) * r, wide ? 1.35 : 1.75, Math.cos(a) * r);
+      camera.lookAt(0, wide ? 1.0 : 1.05, 0);
+      // the fighter faces the camera's side of the room (left/right clips), so the orbit reads as walking around them
+      drawFighter(t, Math.sin(a) < 0);
+      ico.rotation.set(t / 2300, t / 1700, 0); oct.rotation.set(0, t / 1500, t / 2600);
+      scan.position.y = 0.1 + (0.5 + 0.5 * Math.sin(t / 900)) * 2.1;
+      scan.material.opacity = 0.25 + 0.4 * (0.5 + 0.5 * Math.cos(t / 900));
+      padOuter.material.opacity = 0.65 + 0.3 * Math.sin(t / 420);
+      renderer.render(scene, camera);
+    };
+    raf = requestAnimationFrame(frame);
+
+    function destroy() {
+      if (!alive) return;
+      alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect();
+      scene.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); });
+      });
+      disposables.forEach(g => g.dispose());
+      renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
+      renderer.domElement.remove();
+    }
+    return { destroy };
+  }
+
+  root.AVTrainingRoom = { supported, mount };
+})(typeof window !== 'undefined' ? window : globalThis);

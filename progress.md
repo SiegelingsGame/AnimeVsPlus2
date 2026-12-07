@@ -1,3 +1,26 @@
+Latest request (2026-12-07, Party tab + training room): The Party tab should open on the Bag › Party-style card list with the three active teammates first. Selecting one opens the fighter page, and the space under its card holds a viewport with the sprite in a rotating white wireframe "training room".
+Implementation:
+- `partyList` (game.js): every fighter as a `partyCard(c, true)`, active first, then bench (Active/Bench tag, dimmed bench). It's a paged `[data-fit]` list with compact list-card CSS.
+- Tapping a card sets `UI.partyView = 'detail'`. ◀ in the actions row returns to the list, and the dock's Party tab resets it to the list.
+- `js/training_room.js` (new, three.js, presentation only):
+  - a white box room;
+  - floor-tile creases in violet and cyan;
+  - cyan room edges, pink-edged pillars, cyan-edged blocks, and floating violet/pink wireframe shapes;
+  - an element-coloured pad ring and a rising scan ring;
+  - the fighter as a billboard drawn each ~80ms with `AVRender.drawSprite` (new export of render.js `sprite`), with left/right flipped by orbit side.
+- `mountTrainingRoom` measures the space under the card after layout and mounts the room only if it's at least `D.UI_LAYOUT.trainRoomMin` (88px). Teardown goes through `setView`.
+- Fix in `fitPagedList`: free space now comes from the children's boxes. `scrollHeight` can't go below the page height, so short lists never grew. Arms and other paged lists now use all the space.
+Verification:
+- Playwright on iPhone 13, iPhone SE and Pixel 7:
+  - list: 3 / 2 / 4 cards, active first, no scroll;
+  - room: 95px strip / none / 243px;
+  - back returns to the list and tears down the room.
+- Node tests and `simulate.js 1 20` pass. `test_arcade_style_browser.cjs` and `test_move_arms_browser.cjs` pass.
+- `test_attack_fx`, `test_cutscenes` and `test_level_result` browser tests fail identically on main (pre-existing).
+Notes for next change:
+- The room's size depends on the card's height. Bigger character cards leave less room, and below 88px it isn't shown.
+- WebGL contexts are limited per page. The room disposes its renderer on every hub redraw, so keep it behind `setView`.
+
 Latest request (2026-12-07, arms + deploy tooling): Show arm AP as an icon and add Moves / Protections filter buttons on Gear › Arms. Remove Essence learning: arms become learned after enough uses. Create a merge-and-deploy skill (/gamedeploy). Share memory and instructions with Codex and Cursor/Grok.
 Implementation:
 - Arms UI (`js/game.js`, `css/style.css`):

@@ -38,7 +38,7 @@ Last updated: 2026-12-07 (PR #70).
   - The current version is **v20**. The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
-- **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
+- **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
 - **Paper-arcade look:** paper cards, thick ink outlines, hard ink shadows, yellow/pink/mint skewed pills, Bebas headings. No dark navy panels. Run `test_arcade_style_browser.cjs` after UI work.
 - **Transient UI state** lives in `UI.*` (e.g. `UI.armView`, `UI.armPick`, `UI.armKind`) and is not saved. Saved state lives in `S.*`.
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
@@ -59,12 +59,20 @@ Last updated: 2026-12-07 (PR #70).
   - Tales scale to the party's top level (up to 100).
   - Dungeons open after the Tale and scale above the party (up to 500).
 - **Win spin** (`D.WIN_SPIN`): no capture, fighter or summon.
+- **Party tab** (`partyList` / `partyTab` in game.js):
+  - The list view shows the active fighters first. `UI.partyView = 'detail'` opens the fighter page, and tapping the dock's Party tab resets it to the list.
+  - The detail page mounts `js/training_room.js` (three.js) in the space left under the card, via `mountTrainingRoom`. That needs at least `D.UI_LAYOUT.trainRoomMin` px, so there's no room on iPhone SE.
+  - The room is torn down through `setView({destroy})`.
 
 ## Known pre-existing issues
+- These browser tests fail on main as of 2026-12-07 (checked against a main worktree):
+  - `test_attack_fx_browser.cjs`: "GUN: projectile did not launch after cast";
+  - `test_cutscenes_browser.cjs`: waitForFunction timeout;
+  - `test_level_result_browser.cjs`: click timeout.
+- `index.html` loads `js/sprite_atlas.js` and `js/sprite_look.js`, which don't exist (404 on every load; nothing uses them). They're harmless. Remove them or add the files if they become needed.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
 - `tools/test_lpc_browser.cjs` times out at the same step on main (not caused by recent work).
-- On iPhone SE the Arms list shows 3 rows with some spare space below. A 4th might fit; not yet tuned.
 - After PR #67 (learned affinities) battles got harder in the sim: Director Null 47→35% win, Aurelion 100→90%. This was left unchanged on purpose.
 
 ## How the owner likes to work

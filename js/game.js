@@ -1822,7 +1822,7 @@
           ${tabs.map(([k, l]) => { const [icon, name] = tabParts(l); return `<button class="hub-tab ${S.tab === k ? 'sel' : ''}" role="tab" aria-selected="${S.tab === k}" data-tab="${k}"><i aria-hidden="true">${icon}</i><span>${name}</span>${k === 'gear' && S.moveArms.length ? `<em>${S.moveArms.length}</em>` : ''}</button>`; }).join('')}
         </nav>
       </div>`;
-    on('[data-tab]', 'click', b => hub(b.dataset.tab));
+    on('[data-tab]', 'click', b => { if (b.dataset.tab === 'party') UI.partyView = 'list'; hub(b.dataset.tab); });
     on('#back, [data-back]', 'click', () => { S.inDojo = false; enterWorld(true); });
     on('#menu', 'click', confirmQuit);
     const t = document.getElementById('tab');
@@ -1867,7 +1867,11 @@
     const key = list.dataset.fit, per = Number(list.dataset.per), total = Number(list.dataset.total);
     const rows = [...list.children], gap = parseFloat(getComputedStyle(list).rowGap) || 0;
     const rowH = (rows.at(-1).getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top + gap) / rows.length;
-    const free = t.clientHeight - (t.scrollHeight - list.offsetHeight) + gap;
+    // Real content height from the children's boxes: scrollHeight never drops below the page height, which made a
+    // short list measure its own height as the free space and never grow into the room below it.
+    const tr = t.getBoundingClientRect(), padB = parseFloat(getComputedStyle(t).paddingBottom) || 0;
+    const contentH = Math.max(...[...t.children].map(ch => ch.getBoundingClientRect().bottom)) - tr.top + t.scrollTop + padB;
+    const free = t.clientHeight - (contentH - list.offsetHeight) + gap;
     let fit = Math.max(1, Math.floor(free / rowH));
     if (fit >= total) fit = total;
     const prev = FIT[key];
@@ -2010,13 +2014,24 @@
   }
 
   // ---------------- Party ----------------
+  /** Party tab, list view: every fighter as a battle-style card, the active three first, then the bench.
+   *  Tapping a card opens the detail view (UI.partyView = 'detail'). */
+  function partyList(t) {
+    const order = [...S.party.map(char).filter(Boolean), ...S.roster.filter(x => !S.party.includes(x.id))];
+    const fitKey = 'party-list';
+    const pg = paged('party-list', order, 3, fitKey);
+    t.innerHTML = `<div class="pcards party-list" data-fit="${fitKey}" data-per="${pg.per}" data-total="${order.length}">${pg.items.map(c => partyCard(c, true)).join('')}</div>${pg.html}`;
+    on('[data-open-char]', 'click', b => { S.editChar = b.dataset.openChar; UI.partyView = 'detail'; hub('party'); }, t);
+  }
   function partyTab(t) {
+    if (UI.partyView !== 'detail') return partyList(t);
     const c = char(S.editChar) || S.roster[0];
     S.editChar = c.id;
     const inParty = S.party.includes(c.id);
     t.innerHTML = `
       ${rosterChips(c)}
       ${charCard(c, `<div class="row card-actions">
+        <button class="btn party-back" data-sub="partyView|list" title="Back to the party list" aria-label="Back to the party list">◀</button>
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
@@ -2035,6 +2050,9 @@
     }, t);
     on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
     on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
+    t.insertAdjacentHTML('beforeend', `<div class="train-room" style="height:0"><span class="tr-tag">Training room</span></div>`);
+    // Mount after hub() has moved the controls into the thumb bar and fitCharView has sized the card.
+    requestAnimationFrame(() => requestAnimationFrame(() => mountTrainingRoom(t, c)));
     // Sprite modes live in a small picker so the Party controls stay two rows tall.
     on('#sprite-pick', 'click', () => modal(`<h2>🎨 Sprite · ${esc(c.name)}</h2><div class="sprite-modes">${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sp-close">Close</button></div>`, m => {
@@ -2050,6 +2068,20 @@
     const designSprite = () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
       onBack: () => hub('party'),
       onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } });
+  }
+  /** The spare space between the character card and the thumb bar becomes a 3D training-room viewport with the
+   *  fighter's sprite (js/training_room.js). Too little room (small phones) or no WebGL: no viewport. */
+  function mountTrainingRoom(t, c) {
+    const el = t.querySelector(':scope > .train-room');
+    if (!el || !el.isConnected || S.tab !== 'party') return;
+    // From the viewport's top to the page's inner bottom edge (scrollHeight can't go below the page height).
+    const pad = parseFloat(getComputedStyle(t).paddingBottom) || 0;
+    const free = Math.floor(t.getBoundingClientRect().bottom - pad - el.getBoundingClientRect().top - 6);   // 6px: ink drop shadow
+    if (free < D.UI_LAYOUT.trainRoomMin || !window.AVTrainingRoom?.supported()) return el.remove();
+    el.style.height = `${free}px`;
+    const room = window.AVTrainingRoom.mount(el, { key: spriteForChar(c), draw: R.drawSprite, accent: (ELEMENTS[c.element] || {}).color });
+    if (!room) return el.remove();
+    setView({ destroy: room.destroy });
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
   function styleModal(c) {
@@ -2648,7 +2680,7 @@
     ['repel', '↩️', 'Repels', 'bounces the hit back'], ['absorb', '🌀', 'Absorbs', 'heals from the hit']];
   /** Bag › Party: a battle-style card per active fighter with a sprite preview, stats and affinities in detail.
    *  Godot: a PanelContainer scene per fighter (same data as the battle party card). */
-  function partyCard(c) {
+  function partyCard(c, pick = false) {
     const st = E.charStats(c), hp = hpOf(c), a = battleAffinity(c), A = D.AFFINITY, g = gearOf(c);
     const elName = e => `${ELEMENTS[e].emoji} ${e[0]}${e.slice(1).toLowerCase()}`;
     const rows = AFF_DETAIL.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, ico, label, what]) => `<div class="pc-aff-row aff-${k}">
@@ -2658,10 +2690,12 @@
           return `<span class="pc-el" style="${elc(e)}" title="${esc(label)} ${e}: ${what}">${elName(e)}${prog ? `<i class="pc-prog" title="${fmt(prog[0])} / ${fmt(prog[1])} ${prog[2]}"><em style="width:${Math.min(100, 100 * prog[0] / prog[1])}%"></em></i>` : ''}</span>`;
         }).join('')}</span></div>`).join('');
     const arm = ownedArm(g.arm);
-    return `<article class="pcard${hp <= 0 ? ' ko' : ''}" style="${elc(c.element)}">
+    const active = S.party.includes(c.id);
+    // pick: Party tab list, where the card is a button into the fighter's detail view and shows Active / Bench
+    return `<article class="pcard${hp <= 0 ? ' ko' : ''}${pick ? ` pick${active ? '' : ' bench'}` : ''}" style="${elc(c.element)}"${pick ? ` data-open-char="${c.id}" role="button" tabindex="0" aria-label="Open ${esc(c.name)}"` : ''}>
       <div class="pc-art">${pxIcon(spriteForChar(c), 76)}<span class="pc-lv">Lv ${c.level}</span>${c.isHero ? '<span class="pc-you">⭐</span>' : ''}</div>
       <div class="pc-main">
-        <div class="pc-name"><b>${esc(c.name)}</b><span class="pc-tier" title="Class tier">T${E.classTier(c)}</span></div>
+        <div class="pc-name"><b>${esc(c.name)}</b><span class="pc-tier" title="Class tier">T${E.classTier(c)}</span>${pick ? `<span class="pc-state ${active ? 'on' : ''}">${active ? 'Active' : 'Bench'}</span>` : ''}</div>
         <div class="pc-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
         <div class="pc-hp"><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><span>${fmt(hp)} / ${fmt(st.maxHp)}</span></div>
         <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
