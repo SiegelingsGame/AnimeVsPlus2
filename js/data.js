@@ -74,14 +74,17 @@
     maxLevel: 10, apPerLevel: 0.05, xpPerUse: 4,
     xpBase: { basic: 8, special: 12, ultimate: 18, enhancer: 12 },
     xpApDiv: { attack: 40, enhancer: 12 }, xpPerLevel: 3,
+    // Uses in battle before the wearer learns the arm for good (no Essence cost).
+    learnUses: { basic: 12, special: 10, ultimate: 6, enhancer: 8 },
+    // learnBase/learnApDiv/learnPerLevel set an arm's Essence value; dismantling returns dismantleShare of it.
     learnBase: { basic: 100, special: 160, ultimate: 240, enhancer: 140 },
     learnApDiv: { attack: 8, enhancer: 2 }, learnPerLevel: 15,
     dismantleShare: 0.25, gearEssenceBase: 25, gearEssenceCap: 75, gearPowerDiv: 20,
   };
   // Three currencies. Gold buys goods. Gems pay trainers: the General trainer sells levels (+1 level for
   // base + perLevel × current level gems, up to maxLevel) and the Specialist raises class tier (tierGems[t] to reach
-  // tier t; tier t also needs level 1 + tierLevelStep × (t − 1)). Essence teaches Move Arms
-  // and crafts talismans. Battles, dismantled arms, and distilled unused moves provide Essence.
+  // tier t; tier t also needs level 1 + tierLevelStep × (t − 1)). Essence crafts talismans
+  // and attunes traits (Move Arms are learned by using them). Battles, dismantled arms, and distilled unused moves provide Essence.
   const ECONOMY = {
     maxLevel: 999, maxTier: 10,
     levelGems: { base: 8, perLevel: 1.2 },
@@ -683,7 +686,7 @@
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },

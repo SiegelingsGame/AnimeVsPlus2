@@ -64,13 +64,13 @@ const hook = `
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 19);
+    assert.equal(saved.v, 20);
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);
     const legacy = saved.moveArms.find(m => m.name === 'Legacy Ember');
     const catalogId = saved.roster[0].gear.arm;
     assert(saved.moveArms.some(m => m.id === catalogId));
-    const armEntry = page.locator('.gear-entry').filter({ hasText: legacy.name });
+    const armEntry = page.locator('.arm-row').filter({ hasText: legacy.name });
     await armEntry.getByRole('button', { name: 'Equip', exact: true }).click();
     await page.evaluate(() => testArms.battle());
     const action = page.locator('[data-act="basic"]').filter({ hasText: legacy.name });
@@ -83,26 +83,41 @@ const hook = `
     if (process.env.ARM_SCREENSHOTS) await armEntry.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, 'gear.png') });
     await page.locator(`[data-dismantle-arm="${catalogId}"]`).click();
     assert((await read()).essence > 500);
+    // No Essence learning: the arm is learned automatically after MOVE_ARMS.learnUses uses.
+    assert.equal(await page.locator('[data-learn-arm]').count(), 0);
     const beforeLearn = (await read()).essence;
-    const learn = page.locator(`[data-learn-arm="${legacy.id}"]`);
-    const price = Number((await learn.getAttribute('title')).match(/\d+/)[0]);
-    await learn.click();
+    const usesToLearn = await page.evaluate(() => AVData.MOVE_ARMS.learnUses.basic);
+    assert.equal((await read()).moveArms.find(m => m.id === legacy.id).armUses, 1);
+    await page.evaluate(({ key, id, n }) => {
+      const state = JSON.parse(localStorage.getItem(key));
+      state.moveArms.find(m => m.id === id).armUses = n - 1;
+      localStorage.setItem(key, JSON.stringify(state));
+    }, { key, id: legacy.id, n: usesToLearn });
+    await openGear();
+    await page.evaluate(() => testArms.battle());
+    await action.waitFor();
+    await action.click();
+    assert.equal((await read()).moveArms.find(m => m.id === legacy.id).learned, true);
+    await openGear();
     saved = await read();
-    assert.equal(saved.essence, beforeLearn - price);
+    assert.equal(saved.essence, beforeLearn);
     assert.equal(saved.roster[0].gear.arm, null);
     assert.equal(saved.moveArms.some(m => m.id === legacy.id), false);
-    assert.equal(saved.roster[0].moves.find(m => m.id === legacy.id).armXp, 4);
+    assert.equal(saved.roster[0].moves.find(m => m.id === legacy.id).armXp, 8);
+    assert.equal(saved.roster[0].equipped.basic, legacy.id);
+    await page.locator('[data-tab="moves"]').click();
+    await page.locator('[data-sub="moves|learned"]').click();
     if (process.env.ARM_SCREENSHOTS) {
       await page.locator(`[data-rearm="${legacy.id}"]`).scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, 'learned.png') });
     }
-    await page.locator(`[data-equip="${legacy.id}"]`).click();
-    assert.equal((await read()).roster[0].equipped.basic, legacy.id);
     await page.locator(`[data-rearm="${legacy.id}"]`).click();
     saved = await read();
     assert.equal(saved.roster[0].moves.some(m => m.id === legacy.id), false);
     assert.notEqual(saved.roster[0].equipped.basic, legacy.id);
-    assert.equal(saved.moveArms.find(m => m.id === legacy.id).armXp, 4);
+    assert.equal(saved.moveArms.find(m => m.id === legacy.id).armXp, 8);
+    assert.equal(saved.moveArms.find(m => m.id === legacy.id).armUses, 0);
+    assert.equal(saved.moveArms.find(m => m.id === legacy.id).learned, false);
     await page.evaluate(() => testArms.awardDrop());
     await page.locator('[data-result-page="Battle results"]').waitFor();
     await page.locator('#result-next').click();
@@ -115,14 +130,15 @@ const hook = `
     await page.evaluate(({ key, id }) => {
       const state = JSON.parse(localStorage.getItem(key));
       const arm = state.moveArms.find(m => m.id === id);
-      Object.assign(arm, { slot: 'ultimate', armLevel: 10, armXp: 0 });
-      state.essence = 1000;
+      Object.assign(arm, { slot: 'ultimate', armLevel: 10, armXp: 0, learned: true });
       localStorage.setItem(key, JSON.stringify(state));
     }, { key, id: legacy.id });
     await openGear();
-    await page.locator(`[data-learn-arm="${legacy.id}"]`).click();
+    await page.locator('[data-tab="moves"]').click();
+    await page.locator('[data-sub="moves|learned"]').click();
+    await page.locator('[data-sub="moves-slot|ultimate"]').click();
     const mastered = page.locator(`[data-equip="${legacy.id}"]`);
-    assert.equal(await mastered.count(), 4);
+    assert.equal(await mastered.count(), 3); // already equipped as its Ultimate on learning; the other three slots are offered
     await mastered.and(page.locator('[data-move-slot="basic"]')).click();
     await openGear();
     assert.equal((await read()).roster[0].equipped.basic, legacy.id);
@@ -170,7 +186,7 @@ const hook = `
     assert.deepEqual(combat, { canEquipEarly: false, level: 10, xp: 0, ap: 442, cost: 80,
       autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'ally' });
     assert.deepEqual(errors, []);
-    console.log('Move Arm migration, battle XP, dismantling, learning, ReArm and enemy drops passed.');
+    console.log('Move Arm migration, battle XP, dismantling, learning by use, ReArm and enemy drops passed.');
   } finally {
     await browser.close();
   }

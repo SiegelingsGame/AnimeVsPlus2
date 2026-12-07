@@ -290,6 +290,22 @@
       if (gearOf(c)[slot] === id) gearOf(c)[slot] = null;
     }
   }
+  // A Move Arm used MOVE_ARMS.learnUses times in battle is flagged learned by the engine; here it leaves Gear and
+  // joins its wearer's moves, equipped in its slot. Returns [{ name, move }] for the battle results.
+  function settleLearnedArms(st = S) {
+    const learned = [];
+    for (const m of st.moveArms.filter(arm => arm.learned)) {
+      const c = st.roster.find(x => gearOf(x).arm === m.id) || st.roster.find(x => x.id === st.heroId) || st.roster[0];
+      if (!c) continue;
+      st.moveArms = st.moveArms.filter(arm => arm !== m);
+      for (const x of st.roster) if (gearOf(x).arm === m.id) gearOf(x).arm = null;
+      c.moves.push(m);
+      if (E.canEquipMove(c, m, m.slot)) c.equipped[m.slot] = m.id;
+      E.ensureUnlockedMoves(c);
+      learned.push({ name: c.name, move: m });
+    }
+    return learned;
+  }
   function grantGear(kind, name) {
     if (!name) return null;
     const rec = kind === 'titles' ? E.findTitle(name) : kind === 'arms' ? E.findArm(name) : E.findPet(name);
@@ -561,6 +577,7 @@
     E.registerPets(st.cardSummons);
     st.affinityLog = st.affinityLog && typeof st.affinityLog === 'object' && !Array.isArray(st.affinityLog) ? st.affinityLog : {};
     if (st.v < 20) st.v = 20;
+    settleLearnedArms(st);
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
     return st;
@@ -2062,7 +2079,7 @@
     const g = gearOf(c);
     const kinds = {
       titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
-      arms: ['arm', '🦾 Arms', 'Equip a Move Arm and use it in battle to level it up. Spend Essence to learn it, or 🔨 dismantle it for Essence.', ownedArm, armDesc],
+      arms: ['arm', '🦾 Arms', 'Equip a Move Arm and use it in battle: it levels up, and after enough uses (📘) your fighter learns it for good. 🔨 Dismantle spare arms for Essence.', ownedArm, armDesc],
       pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
       talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
@@ -2136,7 +2153,6 @@
           const r = find(n), m = r.move, eq = g[slot] === n;
           const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
           const locked = m && !E.slotUnlocked(c, m.slot);
-          const cost = m && E.armLearnCost(m);
           const detail = m ? (m.armLevel === E.MAX_ARM_LEVEL ? 'Mastered' : `${m.armXp}/${E.armXpToNext(m)} XP`) : '';
           const equip = eq
             ? (slot === 'talisman' ? '<button class="btn small ghost" id="remove-talisman">Unequip</button>'
@@ -2146,7 +2162,7 @@
             // Compact arm row on its element backdrop (same flair as move rows); dismantle is an icon button.
             const key = m ? m.element || m.type : r.e || r.k;
             const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
-            const armSub = m ? [`Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
+            const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
             // AP (moves) or Power (protections) as a starburst / shield badge on the name line.
             const badge = m
               ? `<span class="arm-ap" title="Attack Power ${fmt(m.ap || 0)}" aria-label="AP ${fmt(m.ap || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(m.ap || 0)}</b></span>`
@@ -2163,7 +2179,6 @@
                 <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
                 ${user ? `<div class="arm-sub arm-worn">Worn by ${esc(user.name)}</div>` : ''}</div>
               <span class="arm-acts">${equip}
-                ${m ? `<button class="btn small ghost" data-learn-arm="${esc(n)}" ${S.essence < cost ? 'disabled' : ''} title="Learn for ${cost} Essence" aria-label="Learn for ${cost} Essence"><span class="arm-learn-word">Learn </span>✨${cost}</button>` : ''}
                 <button class="btn small ghost arm-dismantle" data-dismantle-arm="${esc(n)}" title="Dismantle for ${essence} Essence" aria-label="Dismantle ${esc(r.n)} for ${essence} Essence">🔨</button>
               </span></div>`;
           }
@@ -2171,7 +2186,6 @@
             ${r.u ? `<span class="muted small">${esc(r.u)}</span>` : ''}<div class="small muted">${esc(desc(r))}${m ? ` · ${detail}` : ''}</div>
             ${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
             <span class="mv-actions">${equip}
-              ${m ? `<button class="btn small ghost" data-learn-arm="${esc(n)}" ${S.essence < cost ? 'disabled' : ''} title="Learn for ${cost} Essence">Learn ✨${cost}</button>` : ''}
               ${slot === 'arm' ? `<button class="btn small ghost" data-dismantle-arm="${esc(n)}">Dismantle ✨+${m ? E.armEssence(m) : E.gearArmEssence(r)}</button>` : ''}
             </span></div>`;
         }).join('') || `<div class="muted small">${ids.length ? 'No arms match this filter.' : 'Nothing here yet. Win battles and explore to find gear.'}</div>`}</div>${pg.html}${tools}</div>`;
@@ -2193,17 +2207,6 @@
       hub('gear');
     }, t);
     on('[data-unequip-arm]', 'click', () => { g.arm = null; hub('gear'); }, t);
-    on('[data-learn-arm]', 'click', b => {
-      const m = S.moveArms.find(m => m.id === b.dataset.learnArm);
-      if (!m || S.essence < E.armLearnCost(m)) return;
-      S.essence -= E.armLearnCost(m);
-      S.moveArms = S.moveArms.filter(arm => arm !== m);
-      clearGear('arm', m.id);
-      c.moves.push(m);
-      toast(`${esc(c.name)} learned <b>${esc(m.name)}</b> at Lv ${m.armLevel}.`);
-      UI.moves = 'learned'; UI['moves-slot'] = m.slot;
-      hub('moves');
-    }, t);
     on('#arm-sort', 'click', armFilterModal, t.parentElement);
     on('[data-arm-kind]', 'click', b => {
       if (UI.armKind === b.dataset.armKind) return;
@@ -2368,7 +2371,7 @@
       const slot = slots.cur;
       const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(90, 110));
       body = `<div class="panel">${slots.html}
-        <p class="muted small">Equip learned moves for free. ReArm to resume training a Move Arm. At Lv 10 it fits any unlocked slot and keeps its stamina cost.</p>
+        <p class="muted small">Equip learned moves for free. Move Arms are learned by using them. ReArm one to keep training it. At Lv 10 it fits any unlocked slot and keeps its stamina cost.</p>
         <div class="movelist">${pg.items.map(m => {
           const equipped = D.SLOT_ORDER.find(s => c.equipped[s] === m.id);
           const mastered = m.armLevel === E.MAX_ARM_LEVEL;
@@ -2407,7 +2410,8 @@
     }, t);
     on('[data-rearm]', 'click', b => {
       const m = c.moves.find(x => x.id === b.dataset.rearm && x.armLevel);
-      if (!m || !confirm(`ReArm ${m.name}? It returns to Gear at Lv ${m.armLevel}. Learning it again costs ${E.armLearnCost(m)} Essence.`)) return;
+      if (!m || !confirm(`ReArm ${m.name}? It returns to Gear at Lv ${m.armLevel} to keep training, and is learned again after ${E.armUsesToLearn(m)} uses.`)) return;
+      m.learned = false; m.armUses = 0;
       c.moves = c.moves.filter(move => move !== m);
       unequipMove(m);
       E.ensureUnlockedMoves(c);
@@ -3077,7 +3081,7 @@
             sub: 'Wallet', title: 'Currency',
             html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
               <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won from rivals, bosses and the Abyss Tower. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
-              <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win, or made by dismantling arms (Gear) or distilling eligible learned moves. Spent to learn Move Arms, and to craft talismans in Arcana.</small></div></div>
+              <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win, or made by dismantling arms (Gear) or distilling eligible learned moves. Spent to craft talismans in Arcana.</small></div></div>
               ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
               <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
             actions: [{ id: 'bag', label: '🎒 Open bag', primary: true }],
@@ -3414,7 +3418,7 @@
     }
     if (type === 'arcana') {
       let talismanElement = D.PLAYABLE_ELEMENTS[0];
-      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move Arms for sale. Equip, learn, or dismantle them in Gear → Arms. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+      const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move Arms for sale. Equip them in Gear → Arms and use them to learn them, or dismantle them. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
         <section class="arcana-talismans"><h3>🔶 Elemental Talismans</h3><p class="muted">${esc(talismanDesc(talismanElement))}</p>
           <div class="row"><label for="talisman-element">Element</label><select class="name-input" id="talisman-element">${D.PLAYABLE_ELEMENTS.map(element => `<option value="${element}" ${element === talismanElement ? 'selected' : ''}>${ELEMENTS[element].emoji} ${element}</option>`).join('')}</select>
           <button class="btn primary" id="buy-talisman" ${S.gear.talismans.includes(talismanElement) || S.essence < D.ECONOMY.talismanEssence ? 'disabled' : ''}>${S.gear.talismans.includes(talismanElement) ? 'Owned' : `Craft ✨${D.ECONOMY.talismanEssence}`}</button></div></section>
@@ -5106,6 +5110,7 @@
       for (const e of E.recordAffinity(c, u)) affinity.push({ ...e, name: c.name });
     }
     if (mastery.unlocked.length) AU.sfx('levelup', 900);
+    const armsLearned = settleLearnedArms();
     const { B, spec, enc } = BT;
     const win = B.winner === 'party';
     const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
@@ -5299,6 +5304,7 @@
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
     for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}.</b> The class can choose it at level 2 and train it at the Dojo.`);
     if (questObjectiveDone) notes.push(`Quest objective complete · Report to ${esc(WQ.givers[WQ.quests[spec.id].giver].name)} in Willowmere.`);
+    for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. It is now in Moves › Learned.`);
     for (const e of affinity) {
       const el = `${ELEMENTS[e.el].emoji} ${e.el}`;
       if (e.kind === 'weak') notes.push(`⚠️ ${esc(e.name)} is now weak to ${el} after a critical hit. A Dojo can train it away, or into a resistance.`);
