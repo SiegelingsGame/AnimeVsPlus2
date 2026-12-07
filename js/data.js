@@ -47,7 +47,8 @@
   // Three currencies. Gold buys goods. Gems pay trainers: the General trainer sells levels (+1 level for
   // base + perLevel × current level gems, up to maxLevel) and the Specialist raises class tier (tierGems[t] to reach
   // tier t; tier t also needs level 1 + tierLevelStep × (t − 1)). Essence teaches moves from scrolls and arms
-  // (slot cost + teachPerLevel × the move's level) and crafts talismans. Battles drop essence.
+  // (slot cost + teachPerLevel × the move's level) and crafts talismans. Battles drop essence, and scrolls or
+  // learned moves can be distilled back into distillShare of their teach cost.
   const ECONOMY = {
     maxLevel: 999, maxTier: 10,
     levelGems: { base: 8, perLevel: 1.2 },
@@ -56,6 +57,7 @@
     teachEssence: { basic: 10, special: 20, ultimate: 40, enhancer: 15 }, teachPerLevel: 0.5,
     talismanEssence: 60,
     battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
+    distillShare: 0.5,   // distilling a scroll or a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
   };
   const TRAIN_UNLOCK = 5;
@@ -515,7 +517,7 @@
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can distill scrolls or unused moves into it.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'first rock gives one', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Outfitter', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Outfitter', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },

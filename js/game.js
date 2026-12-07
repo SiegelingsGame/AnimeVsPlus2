@@ -2011,15 +2011,15 @@
     } else if (sub.cur === 'learned') {
       const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
       const slot = slots.cur, unlocked = E.slotUnlocked(c, slot);
-      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(50, 110));
+      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(74, 110));
       body = `<div class="panel">${slots.html}
-        <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose an Enhancer at Lv ${D.SLOT_UNLOCK.enhancer}, a Special at Lv ${D.SLOT_UNLOCK.special}, and an Ultimate specialty at Lv ${D.SLOT_UNLOCK.ultimate}. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels.`}</p>
-        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
+        <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose an Enhancer at Lv ${D.SLOT_UNLOCK.enhancer}, a Special at Lv ${D.SLOT_UNLOCK.special}, and an Ultimate specialty at Lv ${D.SLOT_UNLOCK.ultimate}. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels. Distill moves you don't use into ✨ Essence.`}</p>
+        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, `<span class="mv-actions">${c.equipped[slot] === m.id ? '<span class="tag">Equipped</span>' : `${unlocked && c.level >= D.TRAIN_UNLOCK ? `<button class="btn small" data-equip="${m.id}">Equip</button>` : ''}${m.signature ? '<span class="tag" title="Signature moves cannot be distilled">Signature</span>' : `<button class="btn small ghost" data-distill-move="${m.id}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}`}</span>`)).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
     } else {
-      const pg = paged('scrolls', S.scrolls, fitRows(52, 80));
+      const pg = paged('scrolls', S.scrolls, fitRows(76, 80));
       body = `<div class="panel"><h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. ${esc(c.name)} can learn one from Lv ${D.TRAIN_UNLOCK} by spending ✨ Essence (you have ${fmt(S.essence)}). Any element works once its slot is unlocked.</p>
-        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) && S.essence >= E.teachCost(m) ? '' : 'disabled'} title="Spend Essence to learn this move">Learn ✨${E.teachCost(m)}</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
+        <p class="muted small">Scrolls drop from defeated enemies. ${esc(c.name)} can learn one from Lv ${D.TRAIN_UNLOCK} by spending ✨ Essence (you have ${fmt(S.essence)}). Distill scrolls you don't need into Essence. Any element works once its slot is unlocked.</p>
+        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, `<span class="mv-actions"><button class="btn small" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) && S.essence >= E.teachCost(m) ? '' : 'disabled'} title="Spend Essence to learn this move">Learn ✨${E.teachCost(m)}</button><button class="btn small ghost" data-distill="${i}" title="Turn this scroll into Essence">Distill ✨+${E.distillValue(m)}</button><button class="btn small ghost" data-sell="${i}">Sell 🪙${scrollValue(m)}</button></span>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${choice || sub.html + body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
@@ -2045,6 +2045,21 @@
       hub('moves');
     }, t);
     on('[data-sell]', 'click', b => { const m = S.scrolls.splice(+b.dataset.sell, 1)[0]; S.gold += scrollValue(m); hub('moves'); }, t);
+    on('[data-distill]', 'click', b => {
+      const m = S.scrolls.splice(+b.dataset.distill, 1)[0];
+      if (!m) return;
+      const gain = E.distillValue(m); S.essence += gain; AU.sfx('coin'); save();
+      toast(`📜 ${esc(m.name)} distilled into <b>✨ ${fmt(gain)} Essence</b>.`);
+      hub('moves');
+    }, t);
+    on('[data-distill-move]', 'click', b => {
+      const m = c.moves.find(x => x.id === b.dataset.distillMove);
+      if (!m || E.distillBlock(c, m.id)) return;
+      if (!confirm(`Forget ${m.name} and turn it into ✨ ${E.distillValue(m)} Essence?`)) return;
+      const gain = E.distillMove(c, m.id); S.essence += gain; AU.sfx('coin'); save();
+      toast(`${esc(c.name)} distilled <b>${esc(m.name)}</b> into <b>✨ ${fmt(gain)} Essence</b>.`);
+      hub('moves');
+    }, t);
   }
   const scrollValue = m => Math.max(10, Math.round(E.moveShopPrice(m) * 0.35));
 
@@ -2229,7 +2244,7 @@
       body = `<div class="panel"><div class="movelist">
         ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
         <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent on Dojo training and at the secret Wizard and Black Market.</div></div></div>
-        <div class="mv"><span class="jb-ico">✨</span> <div><b>Essence</b> <span class="muted small">×${fmt(S.essence)}</span><div class="small muted">Dropped by won battles. Spent to learn moves and craft talismans.</div></div></div>
+        <div class="mv"><span class="jb-ico">✨</span> <div><b>Essence</b> <span class="muted small">×${fmt(S.essence)}</span><div class="small muted">Dropped by won battles or distilled from moves. Spent to learn moves and craft talismans.</div></div></div>
         <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
@@ -2650,7 +2665,7 @@
             sub: 'Wallet', title: 'Currency',
             html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
               <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won from rivals, bosses and the Abyss Tower. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
-              <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win. Spent to learn moves from scrolls and arms, and to craft talismans in Arcana.</small></div></div>
+              <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win, or made by distilling scrolls and unused moves (Moves tab). Spent to learn moves from scrolls and arms, and to craft talismans in Arcana.</small></div></div>
               ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
               <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
             actions: [{ id: 'bag', label: '🎒 Open bag', primary: true }],

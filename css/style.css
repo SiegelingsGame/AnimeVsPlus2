@@ -2807,3 +2807,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes xdanger-pulse { 50% { box-shadow: 0 0 2px var(--orb); filter: brightness(.82); } }
 @keyframes xdanger-flash { from { filter: brightness(1.25); } to { filter: brightness(.55); } }
 @media (prefers-reduced-motion: reduce) { .xdanger i { animation: none !important; } }
+
+/* Move rows with actions (Learn / Distill / Sell / Equip): the buttons sit on their own line under the move name. */
+.mv:has(> .mv-actions) { flex-wrap: wrap; }
+.mv > .mv-actions { order: 9; flex-basis: 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.hub-shell .mv > .mv-actions .btn { padding: 4px 10px; }

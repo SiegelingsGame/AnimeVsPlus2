@@ -363,6 +363,23 @@
     const X = D.ECONOMY;
     return Math.round((X.teachEssence[m.slot] || X.teachEssence.basic) + X.teachPerLevel * (m.learnedAt || 1));
   }
+  /** Essence returned by distilling a scroll or a learned move. */
+  function distillValue(m) { return Math.max(1, Math.round(teachCost(m) * D.ECONOMY.distillShare)); }
+  /** Why a learned move can't be distilled ('equipped' | 'signature' | 'missing'), or null when it can. */
+  function distillBlock(ch, id) {
+    const m = ch.moves.find(x => x.id === id);
+    if (!m) return 'missing';
+    if (Object.values(ch.equipped).includes(id)) return 'equipped';
+    if (m.signature) return 'signature';
+    return null;
+  }
+  /** Remove a learned move for Essence. Returns the Essence gained (the caller adds it to its wallet), or 0. */
+  function distillMove(ch, id) {
+    if (distillBlock(ch, id)) return 0;
+    const m = ch.moves.find(x => x.id === id);
+    ch.moves = ch.moves.filter(x => x.id !== id);
+    return distillValue(m);
+  }
   /** Essence dropped by a won battle. */
   function battleEssence(ri, boss, rival) {
     const B = D.ECONOMY.battleEssence;
@@ -1790,7 +1807,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, battleEssence, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
