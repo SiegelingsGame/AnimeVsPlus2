@@ -30,4 +30,6 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 - Preflight caught `test_move_trees.js` failing; it was flaky on main too (14/300 runs). Seeded it (0/200 failures), and the preflight now reruns failures to flag flaky tests.
 
+- Deploy: the "Deploy to GitHub Pages" workflow failed with a temporary GitHub error, but "pages build and deployment" published the site. Live tags were confirmed (`game.js?v=arms7`). `verify_live.sh` now judges by the live site.
+
 **Next time:** tune `learnUses` after play. Fit a 4th Arms row on SE. Consider a new Essence sink.
