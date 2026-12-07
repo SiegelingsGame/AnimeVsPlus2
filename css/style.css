@@ -2910,3 +2910,23 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Universe trait panel heading gets the same treatment. */
 #universe-traits h3 { display: inline-block; padding: 2px 12px; border-radius: 10px; background: linear-gradient(120deg, #efe2ff, #ffd6f3); border: 3px solid var(--ink, #2a0f4a); box-shadow: 0 3px 0 var(--ink, #2a0f4a); text-shadow: none; }
 .pcard .pc-aff-row { background: none; border: 0; padding: 0; }
+/* Character view fits one page: one row of stats, tighter rows (game.js fitCharView shrinks anything left over). */
+.hub-shell .ccard .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.hub-shell .ccard .stats div { padding: 3px 6px; font-size: 10px; font-weight: 800; color: #7a5a96; }
+.hub-shell .ccard .stats b { font-size: 13px; color: #2a1840; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-shell .ccard .stats b .small { display: none; }
+.hub-shell .ccard .xpbar { margin-top: 5px; }
+.hub-shell .ccard .movelist { margin-top: 6px; gap: 4px; }
+.hub-shell .ccard .mv { padding: 4px 8px; }
+.hub-shell .ccard .head .row { margin-top: 2px !important; }
+.hub-shell .ccard .head .tag { font-size: 11px; padding: 1px 7px; }
+.hub-shell .ccard .affline, .hub-shell .ccard .gearrow { margin-top: 5px; }
+.hub-shell .ccard .path-badges { margin-top: 7px; }
+.hub-shell .ccard .pbadge { padding: 4px 9px; }
+.hub-shell .ccard .pbadge b { font-size: 17px; }
+/* Short phones (iPhone SE): affinities and gear have full pages (Bag › Party, Gear), so the character card drops those rows. */
+@media (max-height: 700px) {
+  .hub-shell .ccard .affline, .hub-shell .ccard .gearrow { display: none; }
+  .hub-shell .ccard .head .avatar .pxi { width: 34px !important; height: 34px !important; }
+}
+.hub-controls .card-actions .btn { white-space: nowrap; }

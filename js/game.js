@@ -1708,6 +1708,22 @@
       t.after(bar);
     }
     if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
+    fitCharView(t);
+  }
+  /** The character view (Party, Moves › Equipped) never scrolls: if the card is taller than the page, shrink it to fit.
+   *  Godot: a container with stretch-shrink / scale-to-fit on the card scene. */
+  function fitCharView(t) {
+    const card = t.querySelector(':scope > .ccard');
+    if (!card) return;
+    card.style.zoom = '';
+    const fit = () => {
+      if (!card.isConnected) return;
+      card.style.zoom = '';
+      const free = t.clientHeight - (t.scrollHeight - card.offsetHeight);
+      if (card.offsetHeight > free && free > 0) card.style.zoom = String(Math.max(0.6, Math.floor(free / card.offsetHeight * 100) / 100));
+    };
+    fit();
+    requestAnimationFrame(fit);   // again once fonts and sprites have settled
   }
 
   function charCard(c, extra = '') {
@@ -1784,13 +1800,12 @@
     S.editChar = c.id;
     const inParty = S.party.includes(c.id);
     t.innerHTML = `
-      <p class="muted small hub-help">Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.</p>
       ${rosterChips(c)}
-      ${charCard(c, `<div class="sprite-modes"><span class="muted small">Sprite</span>${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
-        <div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
+      ${charCard(c, `<div class="row card-actions">
+        <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
-        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`)}`;
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`)}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
@@ -1805,14 +1820,21 @@
     }, t);
     on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
     on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
-    on('[data-smode]', 'click', b => {
+    // Sprite modes live in a small picker so the Party controls stay two rows tall.
+    on('#sprite-pick', 'click', () => modal(`<h2>🎨 Sprite · ${esc(c.name)}</h2><div class="sprite-modes">${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sp-close">Close</button></div>`, m => {
+      on('#sp-close', 'click', closeModal, m);
+      on('[data-smode]', 'click', b => { closeModal(); setMode(b); }, m);
+      on('#design-sprite', 'click', () => { closeModal(); designSprite(); }, m);
+    }), t);
+    const setMode = b => {
       c.spriteMode = b.dataset.smode === 'auto' ? undefined : b.dataset.smode; save();
       const p = c.spriteMode === 'custom' && ensureCustomSprite(c, true);
       if (p) p.then(() => S && S.tab === 'party' && hub('party')); else hub('party');
-    }, t);
-    on('#design-sprite', 'click', () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
+    };
+    const designSprite = () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
       onBack: () => hub('party'),
-      onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } }), t);
+      onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } });
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
   function styleModal(c) {

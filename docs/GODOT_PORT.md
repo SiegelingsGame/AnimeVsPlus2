@@ -99,3 +99,4 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - World HUD danger orb (`Explorer.dangerLevel()` / `updateDangerOrb()` in `explore.js`, CSS pulse in `style.css`): Godot: a TextureRect whose modulate follows the level (safe/near/danger) with an AnimationPlayer for the pulse and flash.
 - Hub roster switcher (`rosterChips()` / `rosterPicker()` in `game.js`): name chips up to 3 fighters, then ◀ current ▶ plus a fighter grid popup. Godot: an HBoxContainer with two arrow Buttons and a PopupPanel GridContainer.
 - Bag › Party cards (`partyCard()` / `battleAffinity()` in `game.js`): battle-style fighter cards with affinity detail. Godot: a PanelContainer scene per fighter reading the same character data.
+- Character view fit (`fitCharView()` in `game.js`, CSS `zoom` on `.ccard`): shrinks the card when the page is too short. Godot: scale the card scene to its container (AspectRatioContainer / stretch shrink).
