@@ -5,6 +5,8 @@ Dataset: https://huggingface.co/datasets/Angais/pixel-art-atlas-1.4m
   1. Download pixel-art-16x16-1.4m.zip from the dataset and extract it to a folder.
   2. python3 tools/build_assets.py <extracted-folder>            -> writes assets/sprites.png + assets/sprites.json
      python3 tools/build_assets.py <extracted-folder> --sheet K  -> contact sheet of 24 candidates for keys matching K
+     python3 tools/build_assets.py <extracted-folder> --append   -> add manifest keys missing from the current atlas
+       (keeps every existing frame, including the Pokemon and franchise sheets added by other build scripts)
 Requires numpy and pillow.
 """
 import json, os, sys
@@ -53,6 +55,8 @@ def main():
                 d.text((x + 1, y), str(c), fill=(255, 255, 0, 255))
         out = os.path.join(os.getcwd(), f'sheet_{pat or "all"}.png')
         sheet.save(out); print(out); return
+    if '--append' in sys.argv:
+        return append(manifest, tokens, palette, index)
     keys = list(manifest)
     cols = 16
     rows = (len(keys) + cols - 1) // cols
@@ -77,6 +81,36 @@ def main():
     with open(os.path.join(ROOT, 'assets', 'sprites.js'), 'w', encoding='utf-8') as f:
         f.write('window.AVSprites = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
     print(f'{len(frames)} sprites packed; missing: {missing}')
+
+def write_meta(meta):
+    with open(os.path.join(ROOT, 'assets', 'sprites.json'), 'w', encoding='utf-8') as f:
+        json.dump(meta, f, separators=(',', ':'))
+    with open(os.path.join(ROOT, 'assets', 'sprites.js'), 'w', encoding='utf-8') as f:
+        f.write('window.AVSprites = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
+
+def append(manifest, tokens, palette, index):
+    """Pack manifest keys that the atlas does not have yet into new rows at the bottom of assets/sprites.png."""
+    with open(os.path.join(ROOT, 'assets', 'sprites.json'), encoding='utf-8') as f:
+        meta = json.load(f)
+    frames = meta['frames']
+    todo = [k for k in manifest if k not in frames]
+    old = Image.open(os.path.join(ROOT, 'assets', 'sprites.png')).convert('RGBA')
+    cols = old.width // CELL
+    rows = (len(todo) + cols - 1) // cols
+    atlas = Image.new('RGBA', (old.width, old.height + rows * CELL), (0, 0, 0, 0))
+    atlas.alpha_composite(old, (0, 0))
+    missing = []
+    for n, k in enumerate(todo):
+        subj, pick = manifest[k]
+        ids = index.get(subj, [])
+        if not ids:
+            missing.append(k); continue
+        x, y = (n % cols) * CELL, old.height + (n // cols) * CELL
+        atlas.alpha_composite(rgba(tokens, palette, ids[min(pick, len(ids) - 1)]), (x, y))
+        frames[k] = [x, y]
+    atlas.save(os.path.join(ROOT, 'assets', 'sprites.png'), optimize=True)
+    write_meta(meta)
+    print(f'{len(todo) - len(missing)} sprites appended; missing: {missing}')
 
 if __name__ == '__main__':
     main()

@@ -2930,3 +2930,12 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .hub-shell .ccard .head .avatar .pxi { width: 34px !important; height: 34px !important; }
 }
 .hub-controls .card-actions .btn { white-space: nowrap; }
+
+/* ---------- Bag › Tools grid (field tools from AVData.TOOLS) ---------- */
+.toolgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tooltile { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--paper, #fff8e7); color: var(--ink, #1b1530); border: 3px solid var(--ink, #1b1530); border-radius: 10px; box-shadow: 0 3px 0 var(--ink, #1b1530); min-width: 0; }
+.tooltile b { display: block; font-size: 13px; line-height: 1.15; }
+.tooltile small { display: block; font-size: 11px; opacity: .75; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tooltile > div { min-width: 0; }
+.tooltile.off { opacity: .45; filter: grayscale(.7); }
+.hub-controls .subnav.three:not(.mini):not(.roster-chips):not(.gear-back) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
