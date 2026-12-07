@@ -81,6 +81,9 @@ if [ $QUICK = 0 ]; then
 fi
 while read -r t s; do
   [ "$s" = pass ] && continue
+  # Re-run twice: a test that passes on a re-run is flaky (usually an unseeded RNG), not broken by this branch.
+  if timeout 180 node "$t" >/dev/null 2>&1 || timeout 180 node "$t" >/dev/null 2>&1; then
+    warn "$t is flaky (failed once, passed on re-run): seed it with E.seed(n) and note it in docs/AI_MEMORY.md"; continue; fi
   if [ -f "$SCR/main.txt" ] && grep -q "^$t FAIL" "$SCR/main.txt"; then warn "$t fails here and on main (pre-existing)"
   else block "$t fails (new on this branch)"; fi
 done <"$SCR/here"

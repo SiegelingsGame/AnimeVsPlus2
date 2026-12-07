@@ -28,4 +28,6 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
   - players with lots of Essence and nothing to spend it on (talismans and traits only);
   - the spare space on iPhone SE (3 arm rows per page).
 
+- Preflight caught `test_move_trees.js` failing; it was flaky on main too (14/300 runs). Seeded it (0/200 failures), and the preflight now reruns failures to flag flaky tests.
+
 **Next time:** tune `learnUses` after play. Fit a 4th Arms row on SE. Consider a new Essence sink.

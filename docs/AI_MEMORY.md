@@ -61,6 +61,7 @@ Last updated: 2026-12-07 (PR #70).
 - **Win spin** (`D.WIN_SPIN`): no capture, fighter or summon.
 
 ## Known pre-existing issues
+- Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
 - `tools/test_lpc_browser.cjs` times out at the same step on main (not caused by recent work).
 - On iPhone SE the Arms list shows 3 rows with some spare space below. A 4th might fit; not yet tuned.
 - After PR #67 (learned affinities) battles got harder in the sim: Director Null 47→35% win, Aurelion 100→90%. This was left unchanged on purpose.
