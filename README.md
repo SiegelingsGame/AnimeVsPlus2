@@ -478,6 +478,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
       - The **location plate** (top left) shows what the place holds: buildings and what each one sells, people, region progress and the nearest town.
       - The **party chips** show each fighter's HP, XP and stats.
       - The **wallet** shows gold, gems and supplies, plus what each currency is for.
+      - The **danger orb** next to the wallet shows how close a fight is: 🟢 green when nothing is near, 🟡 yellow when a wild encounter could start within a few steps (or a story fight or rival is close, or you are past a cave's safe steps), and 🔴 flashing red when a battle is about to start. It uses the same prediction as the warning ring under your feet and hides in towns and other maps without battles.
     - Tap the **minimap** to open a full-screen map. It labels towns and buildings by name; tap a badge to read its name. Quitting always asks first; the game autosaves.
   - **Menu screens:**
     - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.

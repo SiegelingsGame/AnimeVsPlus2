@@ -2795,3 +2795,15 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .tier-pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 8px; }
 .tier-pips i { height: 9px; border-radius: 99px; background: #e4d9f3; border: 2px solid var(--ink, #2a0f4a); }
 .tier-pips i.on { background: var(--arc-pink, #ff4fa7); }
+
+/* World HUD danger orb (js/explore.js updateDangerOrb): green safe → yellow close → red flashing when a fight is about to start. */
+.xdanger { position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #2a0f4a; box-shadow: 0 3px 0 #2a0f4a; background: #1a1030; --orb: #4be38a; --orb-hi: #c8ffd9; }
+.xdanger[hidden] { display: none; }
+.xdanger i { position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--orb-hi), var(--orb) 55%, color-mix(in srgb, var(--orb) 60%, #000)); box-shadow: 0 0 10px var(--orb); animation: xdanger-pulse 2.4s ease-in-out infinite; }
+.xdanger[data-level="near"] { --orb: #ffcc33; --orb-hi: #fff4b8; }
+.xdanger[data-level="near"] i { animation-duration: 1s; }
+.xdanger[data-level="danger"] { --orb: #ff3b3b; --orb-hi: #ffd0d0; }
+.xdanger[data-level="danger"] i { animation: xdanger-flash .32s steps(2, jump-none) infinite alternate; box-shadow: 0 0 16px 4px var(--orb); }
+@keyframes xdanger-pulse { 50% { box-shadow: 0 0 2px var(--orb); filter: brightness(.82); } }
+@keyframes xdanger-flash { from { filter: brightness(1.25); } to { filter: brightness(.55); } }
+@media (prefers-reduced-motion: reduce) { .xdanger i { animation: none !important; } }
