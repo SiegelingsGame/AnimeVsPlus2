@@ -175,6 +175,31 @@
     amphora:   { name: 'Ancient Amphora', icon: 'i_amphora', value: 150, kind: 'find', weight: 5, desc: 'An unbroken jar, still sealed.' },
   };
 
+  // ---------- Growth points: one per level gained, spent on a growth track ----------
+  // A point is worth `levels` extra levels of growth in its track only, so investing every point in one track makes it
+  // grow (1 + levels) times as fast as standard. Effects use the same curves as levelling (baseStats, moveAP,
+  // enhancer AP), so they stay in proportion from level 2 to 999. Godot: Resource table.
+  const GROWTH = {
+    tracks: {
+      atk:  { name: 'Power', icon: '⚔️', levels: 0.3, desc: 'ATK grows faster.' },
+      def:  { name: 'Guard', icon: '🛡️', levels: 0.3, hpLevels: 0.2, desc: 'DEF and max HP grow faster.' },
+      spd:  { name: 'Speed', icon: '💨', spdPerPoint: 0.5, maxPoints: 40, desc: 'SPD: act earlier, win more d20 clashes, stronger Blitz. Caps at 40 points (+20 SPD).' },
+      tech: { name: 'Technique', icon: '💥', levels: 0.3, desc: 'Basic, Special and Ultimate attack AP grow faster.' },
+      enh:  { name: 'Spirit', icon: '✨', levels: 0.6, desc: 'Enhancer AP (buffs, heals, debuffs) grows faster.' },
+    },
+    order: ['atk', 'def', 'spd', 'tech', 'enh'],
+    // Auto plans spend new points on level up by these weights (a capped track is skipped). 'manual' banks them.
+    plans: {
+      balanced: { name: 'Balanced', weights: { atk: 2, def: 2, spd: 1, tech: 2, enh: 1 } },
+      offense:  { name: 'Offense', weights: { atk: 3, tech: 3, spd: 1 } },
+      defense:  { name: 'Defense', weights: { def: 4, atk: 1, enh: 1 } },
+      speed:    { name: 'Speed', weights: { spd: 3, atk: 2, tech: 1 } },
+      support:  { name: 'Support', weights: { enh: 4, def: 2 } },
+      manual:   { name: 'Manual', weights: {} },
+    },
+    defaultPlan: 'balanced',
+    respecGems: { base: 20, perPoint: 1 },   // Dojo respec price: base + points spent
+  };
   const TRAIN_UNLOCK = 5;
   const SLOT_ORDER = ['basic', 'special', 'ultimate', 'enhancer'];
   const SLOT_LABEL = { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' };
@@ -1092,7 +1117,7 @@
 
   const NAMES = {
     MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
   };
