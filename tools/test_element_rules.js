@@ -60,6 +60,7 @@ const dummy = () => { const f = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', elem
 {
   const u = E.makeUnit({ name: 'Pyro', cls: 'FIGHTER', element: 'FIRE', level: 10 }, 'party', { moves: moves('FIRE', 'FIRE') });
   const t = dummy(); const B = E.newBattle([u], [t]);
+  t.moves = moves('PHYSICAL', 'PHYSICAL'); // Keep Focus healing from masking the burn ticks.
   t.burn = 40;
   const ticks = [];
   for (let i = 0; i < 6; i++) {

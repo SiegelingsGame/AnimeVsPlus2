@@ -8,7 +8,7 @@
   // ---------- Stamina costs (the 80/30/10 system) ----------
   const COST = { basic: 10, special: 30, ultimate: 80, enhancer: 20, block: 20 };
   const MAX_STAMINA = 100;
-  const FOCUS_THRESHOLD = 10;   // focus when stamina drops below this
+  const FOCUS_THRESHOLD = 10;   // standard Basic cost used in guides and AI heuristics
   const FOCUS_RECOVERY = 90;    // stamina after focusing
   const UNBOUND = { staminaThreshold: 15, traitLevel: 6 };
   // Siegelings universe trait (js/traits.js): Notch Link counts living allies, Reactions reward switching elements.
@@ -70,11 +70,18 @@
   // Level at which each move slot unlocks.
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
+  const MOVE_ARMS = {
+    maxLevel: 10, apPerLevel: 0.05, xpPerUse: 4,
+    xpBase: { basic: 8, special: 12, ultimate: 18, enhancer: 12 },
+    xpApDiv: { attack: 40, enhancer: 12 }, xpPerLevel: 3,
+    learnBase: { basic: 100, special: 160, ultimate: 240, enhancer: 140 },
+    learnApDiv: { attack: 8, enhancer: 2 }, learnPerLevel: 15,
+    dismantleShare: 0.25, gearEssenceBase: 25, gearEssenceCap: 75, gearPowerDiv: 20,
+  };
   // Three currencies. Gold buys goods. Gems pay trainers: the General trainer sells levels (+1 level for
   // base + perLevel × current level gems, up to maxLevel) and the Specialist raises class tier (tierGems[t] to reach
-  // tier t; tier t also needs level 1 + tierLevelStep × (t − 1)). Essence teaches moves from scrolls and arms
-  // (slot cost + teachPerLevel × the move's level) and crafts talismans. Battles drop essence, and scrolls or
-  // learned moves can be distilled back into distillShare of their teach cost.
+  // tier t; tier t also needs level 1 + tierLevelStep × (t − 1)). Essence teaches Move Arms
+  // and crafts talismans. Battles, dismantled arms, and distilled unused moves provide Essence.
   const ECONOMY = {
     maxLevel: 999, maxTier: 10,
     levelGems: { base: 8, perLevel: 1.2 },
@@ -83,7 +90,7 @@
     teachEssence: { basic: 10, special: 20, ultimate: 40, enhancer: 15 }, teachPerLevel: 0.5,
     talismanEssence: 60,
     battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
-    distillShare: 0.5,   // distilling a scroll or a learned move returns this share of its teach cost as Essence
+    distillShare: 0.5,   // distilling a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
   };
   // ---------- Field work: wildlife, tools, digging ----------
@@ -476,7 +483,7 @@
     STAM:     { emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
     HLT:      { emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
     LIFE:     { emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally left under 10 ST Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
+    DRAIN:    { emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
     FLOG:     { emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
     WITHER:   { emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
     RAGE:     { emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
@@ -517,7 +524,7 @@
   };
   // Enhancers available from level-ups / dojo (GAMBLE and SOULCHAIN are rare drops).
   // Starting enhancer choices per class (character creation and the Dojo). Other enhancers are learned in the
-  // world (level-ups, scrolls, quests, stories); using one ENHANCER_MASTERY times with a class unlocks it for that
+  // world (level-ups, Move Arms, quests, stories); using one ENHANCER_MASTERY times with a class unlocks it for that
   // class forever (profile-wide, see recordEnhancerUses in js/engine.js).
   const CLASS_ENHANCERS = {
     FIGHTER: ['ATK', 'RAGE'], MAGE: ['STAM', 'WAVE'], RANGER: ['BLAST', 'CONFUSE'], TANK: ['GROWTH', 'DEF'],
@@ -666,21 +673,21 @@
     ],
     towns: [
       { icon: '🏠', name: 'Houses', desc: 'Walk in and talk to residents for tips.', pills: [['tips', 'info']] },
-      { icon: '🧙', name: 'Secret merchants', tag: 'Hermit Wizard · Black Market', desc: 'Hidden in far corners and deep caves. They mostly take gems.', pills: [['XP tomes', 'up'], ['Arcane Ultimate scrolls', 'up'], ['SOULCHAIN · GAMBLE', 'info'], ['mercenaries', 'info'], ['🎰 slot machine'], ['💎 gems', 'down']] },
+      { icon: '🧙', name: 'Secret merchants', tag: 'Hermit Wizard · Black Market', desc: 'Hidden in far corners and deep caves. They mostly take gems.', pills: [['XP tomes', 'up'], ['Arcane Ultimate Move Arms', 'up'], ['SOULCHAIN · GAMBLE', 'info'], ['mercenaries', 'info'], ['🎰 slot machine'], ['💎 gems', 'down']] },
     ],
     quests: [
       { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss and opens the next pass.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
       { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, visit both blue waypoints, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
       { icon: '📜', name: 'Town jobs', tag: 'Willowmere: 20 quests', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
-      { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['📜 scroll', 'up']] },
+      { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['🦾 Move Arm', 'up']] },
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can distill scrolls or unused moves into it.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
-      { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['📜 move scrolls', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
+      { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['🦾 Move Arms', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
       { icon: '🏯', name: 'Tool unlocks', desc: 'Outfitters sell tools as your strongest fighter levels up, each costing more than the last: Fishing Rod (Lv 1, 120g), Pickaxe (Lv 3, 200g), Bug Net (Lv 5, 300g), Axe (Lv 8, 450g), Shovel (Lv 12, 650g), Cage Traps (Lv 15, 80g each, more in later regions) and Hammer (Lv 20, 900g).', pills: [['🔒 level-locked', 'info']] },
       { icon: '🪏', name: 'Shovel', tag: 'Lv 12 · 650g', desc: 'Dig up dirt mounds, bones and skeletons for fossils and relics. Sell them at Outfitters. Mounds refill when you rest at an inn.', pills: [['🦴 fossils', 'up'], ['🏺 relics', 'up'], ['regrow at inn', 'info']] },
       { icon: '🪓', name: 'Axe', tag: 'Lv 8 · 450g', desc: 'Chop trees for firewood. Stumps grow back when you rest at an inn. Craft cage traps from wood in the Bag.', pills: [['🪵 wood', 'up'], ['🪤 craft traps', 'info']] },
@@ -700,7 +707,7 @@
     ],
     grow: [
       { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage at the Guild Hall', 'info']] },
-      { icon: '📜', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['scrolls', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
+      { icon: '🦾', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['Move Arms', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
       { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can pick it at level 2 forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
       { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s portal opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['portal Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
       { icon: '🩹', name: 'Earned affinities', desc: 'A critical hit from an element you have no affinity with may leave you weak to it. The Dojo can train it away.', pills: [['crit → maybe weak', 'down'], ['Dojo fixes it', 'up']] },
@@ -1136,7 +1143,7 @@
 
   const NAMES = {
     MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
   };

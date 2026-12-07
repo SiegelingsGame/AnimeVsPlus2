@@ -586,3 +586,9 @@ Original prompt: Bring back the universe selector and show Teleport, Tales, Dung
 
 - Restyled the battle entry as an offset paper sticker with a diagonal halftone stripe and an impact animation. Boss fights swap the accent colors, and reduced-motion mode holds the sticker still.
 - Verified standard and boss titles on desktop, portrait, landscape, and a 320-pixel reduced-motion viewport. The sticker clears and the battle controls become available. The paper-arcade UI check passed.
+
+### Learned trait switching
+
+- Created fighters can equip Unbound and learned boss traits in Gear without spending Essence. The first boss trait still equips immediately. Additional boss traits cost 40 matching Essence to learn from level 20.
+- Save v19 records learned trait names per created fighter and preserves the boss trait equipped in an older save.
+- Verified Unbound and Solo Leveling on mobile, including Focus behavior, zero-Essence swaps, save reload, and the one-time cost for an additional trait. The battle simulation, paper-arcade browser suite, and Move Arms browser suite passed.
