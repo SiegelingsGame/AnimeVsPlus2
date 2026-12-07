@@ -6,7 +6,7 @@ Implementation:
 - CSS: bench button badge, bench grid actions, and roster-grid focus/hover keep paper cards (pink focus ring).
 Verification:
 - Playwright on iPhone 13 (zoom 0.8) and iPhone SE (zoom 0.6) with 6 fighters: list shows the 3 active, no pager, no scroll; Bench swap and detail-page Add swap both keep the slot; 0 page errors.
-- Node tests, `simulate.js 1 20` and `test_arcade_style_browser.cjs` (see PR).
+- Node tests, `simulate.js 1 20` and `test_arcade_style_browser.cjs` pass (PR #72).
 Notes for next change: the Party list is no longer a `[data-fit]` paged list; it relies on `fitCharView` zoom, so very tall cards just get smaller.
 
 Latest request (2026-12-07, Party tab + training room): The Party tab should open on the Bag › Party-style card list with the three active teammates first. Selecting one opens the fighter page, and the space under its card holds a viewport with the sprite in a rotating white wireframe "training room".

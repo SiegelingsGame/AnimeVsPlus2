@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-07 · PR #72 · Party shows the active three; bench popup swaps
+**Shipped:**
+- The Party tab shows only the three active fighters, never paged; short phones shrink the cards to fit.
+- A 🪑 Bench button (with a count) opens a popup of benched fighters; ⇄ Swap in asks who goes to the bench and swaps them in that slot.
+- The fighter page's Add button uses the same swap popup instead of a "party full" toast.
+**Compatibility:** save v20 unchanged (no migration). Cache tags: game `party2`, style `party3`. No data or tuning tables touched; no balance change.
+**Checks:** node tests, `simulate.js 1 20`, `test_arcade_style_browser.cjs` pass. Playwright iPhone 13 / SE: no pager, no scroll, swaps keep the slot, 0 errors. Pre-existing browser failures (attack_fx, cutscenes, level_result) not rerun.
+**Reflect:**
+- Dropping paging for zoom-to-fit was simpler and stops the list from jumping as the page count changes.
+- Risk: iPhone SE zooms the cards to 0.6, so text is small; watch for readability complaints.
+**Next time:** a compact card variant for short phones instead of zooming; drag-to-reorder the active three.
+
 ## 2026-12-07 · PR #71 · Party list, training room, paging fix
 **Shipped:**
 - The Party tab opens on a list of fighter cards, with the three active teammates first and the bench after (dimmed). Tap a card for the fighter page; ◀ returns to the list.

@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-07 (PR #71).
+Last updated: 2026-12-07 (PR #72).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -82,7 +82,7 @@ Last updated: 2026-12-07 (PR #71).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-07 (open PR): Party list shows only the active three; bench popup with swap-in.
+- 2026-12-07 PR #72 (merged via /gamedeploy): Party list shows only the active three (no paging), 🪑 Bench popup with same-slot swap-in.
 - 2026-12-07 PR #71 (merged via /gamedeploy): Party tab card list (active first), fighter page with a 3D training room, `fitPagedList` free-space fix, `verify_live.sh` judges by the live site.
 - 2026-12-07 PR #70 (merged via /gamedeploy): Arms Moves/Protections switch, AP badges, learn-by-use Move Arms, `/gamedeploy` skill, cross-AI instruction files.
 - 2026-12-06 PR #69: Arms page without scrolling, inline Loadout, sort/filter and multi-dismantle.
