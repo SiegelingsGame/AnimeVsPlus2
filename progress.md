@@ -1,3 +1,14 @@
+Latest request (2026-12-07, Party list + bench swap): The Party list kept gaining and losing pages; it should only show the three active fighters. Any bench fighter can be added from a popup that asks which active fighter to replace, then swaps them.
+Implementation:
+- `partyList` (game.js) renders only `partyChars()` (no `paged`), plus a 🪑 Bench button with a count, moved into the thumb bar. `fitCharView` now also zooms `.party-list` so three cards fit short phones.
+- `benchModal()` lists bench fighters (⇄ Swap in / ＋ Add, View). `addToParty(id)` adds when there's room, otherwise opens a "⇄ Swap in X" modal; picking an active fighter sets `S.party[i] = id` (same slot).
+- The fighter page's Add button uses `addToParty` instead of a "party full" toast.
+- CSS: bench button badge, bench grid actions, and roster-grid focus/hover keep paper cards (pink focus ring).
+Verification:
+- Playwright on iPhone 13 (zoom 0.8) and iPhone SE (zoom 0.6) with 6 fighters: list shows the 3 active, no pager, no scroll; Bench swap and detail-page Add swap both keep the slot; 0 page errors.
+- Node tests, `simulate.js 1 20` and `test_arcade_style_browser.cjs` (see PR).
+Notes for next change: the Party list is no longer a `[data-fit]` paged list; it relies on `fitCharView` zoom, so very tall cards just get smaller.
+
 Latest request (2026-12-07, Party tab + training room): The Party tab should open on the Bag › Party-style card list with the three active teammates first. Selecting one opens the fighter page, and the space under its card holds a viewport with the sprite in a rotating white wireframe "training room".
 Implementation:
 - `partyList` (game.js): every fighter as a `partyCard(c, true)`, active first, then bench (Active/Bench tag, dimmed bench). It's a paged `[data-fit]` list with compact list-card CSS.

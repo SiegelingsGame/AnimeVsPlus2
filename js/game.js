@@ -1880,10 +1880,10 @@
     hub(S.tab);
     return true;
   }
-  /** The character view (Party, Moves › Equipped) never scrolls: if the card is taller than the page, shrink it to fit.
+  /** The character view (Party, Moves › Equipped) and the Party list never scroll: if the card is taller than the page, shrink it to fit.
    *  Godot: a container with stretch-shrink / scale-to-fit on the card scene. */
   function fitCharView(t) {
-    const card = t.querySelector(':scope > .ccard');
+    const card = t.querySelector(':scope > .ccard, :scope > .party-list');
     if (!card) return;
     card.style.zoom = '';
     const fit = () => {
@@ -2018,11 +2018,44 @@
    *  Tapping a card opens the detail view (UI.partyView = 'detail').
    *  Godot: a paged VBoxContainer of the party-card scene; the detail view is a separate Control swapped in. */
   function partyList(t) {
-    const order = [...S.party.map(char).filter(Boolean), ...S.roster.filter(x => !S.party.includes(x.id))];
-    const fitKey = 'party-list';
-    const pg = paged('party-list', order, 3, fitKey);
-    t.innerHTML = `<div class="pcards party-list" data-fit="${fitKey}" data-per="${pg.per}" data-total="${order.length}">${pg.items.map(c => partyCard(c, true)).join('')}</div>${pg.html}`;
+    // Only the active team, never paged (fitPartyList shrinks it on short phones); the bench opens from the thumb bar.
+    const bench = S.roster.filter(x => !S.party.includes(x.id));
+    t.innerHTML = `<div class="pcards party-list">${partyChars().map(c => partyCard(c, true)).join('')}</div>
+      ${bench.length ? `<div class="row card-actions"><button class="btn bench-open" id="bench-open">🪑 Bench <span class="bench-n">${bench.length}</span></button></div>` : ''}`;
     on('[data-open-char]', 'click', b => { S.editChar = b.dataset.openChar; UI.partyView = 'detail'; hub('party'); }, t);
+    on('#bench-open', 'click', benchModal, t);
+  }
+  /** Bench fighters with Swap in (or Add while the team has room) and View. Godot: a PopupPanel with a GridContainer. */
+  function benchModal() {
+    const bench = S.roster.filter(x => !S.party.includes(x.id));
+    const full = S.party.length >= MAX_PARTY;
+    modal(`<h2>🪑 Bench</h2><p class="muted small" style="margin-top:0">Benched fighters earn half XP. ${full ? 'Swap one in for an active fighter.' : 'Your team has room: add one.'}</p>
+      <div class="roster-grid bench-grid">${bench.map(x => `<div class="rg-item">${pxIcon(spriteForChar(x), 40)}<b>${esc(x.name)}</b><small>Lv ${x.level} · ${esc(x.cls[0] + x.cls.slice(1).toLowerCase())}</small>
+        <span class="rg-acts"><button class="btn small primary" data-swap-in="${x.id}">${full ? '⇄ Swap in' : '＋ Add'}</button><button class="btn small" data-view="${x.id}">View</button></span></div>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="bn-close">Close</button></div>`, m => {
+      on('#bn-close', 'click', closeModal, m);
+      on('[data-view]', 'click', b => { closeModal(); S.editChar = b.dataset.view; UI.partyView = 'detail'; hub('party'); }, m);
+      on('[data-swap-in]', 'click', b => { closeModal(); addToParty(b.dataset.swapIn); }, m);
+    });
+  }
+  /** Put a bench fighter on the team: straight in while there's room, otherwise pick the active fighter to swap out. */
+  function addToParty(id) {
+    const c = char(id);
+    if (!c || S.party.includes(id)) return;
+    if (S.party.length < MAX_PARTY) { S.party.push(id); save(); toast(`${esc(c.name)} joined the team.`); return hub('party'); }
+    modal(`<h2>⇄ Swap in ${esc(c.name)}</h2><p class="muted small" style="margin-top:0">Choose who goes to the bench.</p>
+      <div class="roster-grid">${partyChars().map(x => `<button class="btn rg-item" data-swap-out="${x.id}">${pxIcon(spriteForChar(x), 40)}<b>${esc(x.name)}</b><small>Lv ${x.level} · to bench</small></button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="sw-cancel">Cancel</button></div>`, m => {
+      on('#sw-cancel', 'click', closeModal, m);
+      on('[data-swap-out]', 'click', b => {
+        const out = char(b.dataset.swapOut), i = S.party.indexOf(b.dataset.swapOut);
+        if (i < 0) return;
+        S.party[i] = id;   // same slot, so battle order stays the same
+        closeModal(); save();
+        toast(`${esc(c.name)} swapped in for ${esc(out.name)}.`);
+        hub('party');
+      }, m);
+    });
   }
   function partyTab(t) {
     if (UI.partyView !== 'detail') return partyList(t);
@@ -2044,8 +2077,7 @@
         if (S.party.length <= 1) return toast('You need at least one fighter in your party.');
         S.party = S.party.filter(x => x !== id);
       } else {
-        if (S.party.length >= MAX_PARTY) return toast(`Your party is full (${MAX_PARTY}). Bench someone first.`);
-        S.party.push(id);
+        return addToParty(id);   // full team: pick who to swap out
       }
       hub('party');
     }, t);

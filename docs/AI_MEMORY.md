@@ -60,7 +60,7 @@ Last updated: 2026-12-07 (PR #71).
   - Dungeons open after the Tale and scale above the party (up to 500).
 - **Win spin** (`D.WIN_SPIN`): no capture, fighter or summon.
 - **Party tab** (`partyList` / `partyTab` in game.js):
-  - The list view shows the active fighters first. `UI.partyView = 'detail'` opens the fighter page, and tapping the dock's Party tab resets it to the list.
+  - The list view shows only the active three (no paging; `fitCharView` zooms `.party-list` to fit). 🪑 Bench opens `benchModal`, and `addToParty(id)` adds or asks which active fighter to swap out (same slot). `UI.partyView = 'detail'` opens the fighter page, and tapping the dock's Party tab resets it to the list.
   - The detail page mounts `js/training_room.js` (three.js) in the space left under the card, via `mountTrainingRoom`. That needs at least `D.UI_LAYOUT.trainRoomMin` px, so there's no room on iPhone SE.
   - The room is torn down through `setView({destroy})`.
 
@@ -82,6 +82,7 @@ Last updated: 2026-12-07 (PR #71).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-07 (open PR): Party list shows only the active three; bench popup with swap-in.
 - 2026-12-07 PR #71 (merged via /gamedeploy): Party tab card list (active first), fighter page with a 3D training room, `fitPagedList` free-space fix, `verify_live.sh` judges by the live site.
 - 2026-12-07 PR #70 (merged via /gamedeploy): Arms Moves/Protections switch, AP badges, learn-by-use Move Arms, `/gamedeploy` skill, cross-AI instruction files.
 - 2026-12-06 PR #69: Arms page without scrolling, inline Loadout, sort/filter and multi-dismantle.
