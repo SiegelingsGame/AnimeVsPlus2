@@ -3083,3 +3083,34 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .mv.arm-row .arm-ap b { font: 400 18px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .5px; }
 .mv.arm-row .arm-ap.guard { background: var(--arc-mint); }
 .mv.arm-row .arm-ap.guard svg { fill: #fff; }
+
+/* Party tab list: tappable fighter cards, active first; bench cards are dimmed with a Bench tag. */
+.party-list .pcard.pick { cursor: pointer; transition: transform .08s; }
+.party-list .pcard.pick:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
+.party-list .pcard.bench { background: linear-gradient(135deg, #f1ecf7 0%, #fff 60%); }
+.party-list .pcard.bench .pc-art { filter: saturate(.55); }
+.pc-state { flex: none; margin-left: auto; padding: 0 8px; border-radius: 99px; border: 2px solid var(--ink); background: #f1ecf7; color: #7a5a96; font: 900 11px/18px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+.pc-state.on { background: var(--arc-mint); color: var(--ink); }
+.hub-controls .card-actions .party-back { padding: 9px 11px; flex: none; }
+
+/* Party detail: 3D training room in the space under the character card (js/training_room.js).
+   Godot: a SubViewportContainer sized to the remaining space in the page's VBoxContainer. */
+.train-room { position: relative; margin-top: 10px; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 5px 0 var(--ink); }
+.train-room .tr-canvas { display: block; width: 100%; height: 100%; }
+.train-room .tr-tag { position: absolute; left: 10px; top: 8px; z-index: 1; padding: 1px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.2 'Bebas Neue', Impact, sans-serif; letter-spacing: .06em; transform: skewX(-8deg); box-shadow: 0 2px 0 var(--ink); }
+/* Compact cards in the Party list so the three active fighters fit one phone screen. */
+.party-list { gap: 9px; }
+.party-list .pcard { padding: 8px; gap: 6px 9px; grid-template-columns: 80px minmax(0, 1fr); box-shadow: 0 5px 0 var(--ink); }
+.party-list .pc-art { height: 84px; }
+.party-list .pc-art .pxi { transform: scale(.88); }
+.party-list .pc-main { gap: 4px; }
+.party-list .pc-name b { font-size: 21px; }
+.party-list .pc-none { display: none; }
+.party-list .pc-aff { gap: 4px; }
+.party-list .pc-aff:empty, .party-list .pc-aff:has(> .pc-none:only-child) { display: none; }
+.party-list .pc-gear span { font-size: 11px; padding: 1px 7px; }
+.party-list .pc-stats span { padding: 1px 6px; }
+.party-list .pc-stats b { font-size: 12.5px; }
+.party-list .pc-tags .tag { font-size: 10.5px; padding: 0 7px; }
+.party-list .pc-hp .xpbar { height: 8px; }

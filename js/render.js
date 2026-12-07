@@ -918,5 +918,5 @@
     rugTextures.set(style, canvas);
     return canvas;
   }
-  root.AVRender = { statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { drawSprite: sprite, statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

@@ -9,10 +9,13 @@ WANT=$(git show origin/main:index.html | grep -oE '(js|css)/[a-z0-9_]+\.(js|css)
 SHA=$(git rev-parse origin/main)
 echo "waiting for Pages deploy of ${SHA:0:7}"
 for ((t = 0; t <= MAX; t += 20)); do
-  run=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=5" --jq '[.workflow_runs[] | select(.name=="Deploy to GitHub Pages")][0] | "\(.status) \(.conclusion)"' 2>/dev/null)
+  # Two pipelines can publish: the repo workflow "Deploy to GitHub Pages" and GitHub's own "pages build and deployment".
+  # Either one succeeding is enough, so judge by what the live site serves and fail only when every run finished.
+  run=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=10" --jq '[.workflow_runs[] | select(.name|test("[Pp]ages")) | "\(.name): \(.status) \(.conclusion)"] | join("; ")' 2>/dev/null)
   LIVE=$(curl -s "$SITE/index.html?nc=$RANDOM" | grep -oE '(js|css)/[a-z0-9_]+\.(js|css)\?v=[A-Za-z0-9_.-]+' | sort)
   if [ "$LIVE" = "$WANT" ]; then echo "LIVE: $SITE matches main (${SHA:0:7}); workflow: ${run:-unknown}"; exit 0; fi
-  case "$run" in "completed failure"*|"completed cancelled"*) echo "DEPLOY FAILED: workflow $run"; exit 1;; esac
+  if [ -n "$run" ] && ! echo "$run" | grep -qE 'queued|in_progress|waiting|pending|success'; then echo "DEPLOY FAILED: $run"; exit 1; fi
+  # all runs done (some success) but the CDN may still serve the old index.html for a minute: keep polling until MAX
   echo "  ${t}s: workflow ${run:-not started}; live tags differ"; sleep 20
 done
 echo "TIMEOUT: live site still differs from main after ${MAX}s"; diff <(echo "$WANT") <(echo "$LIVE") | head; exit 1

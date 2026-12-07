@@ -531,6 +531,11 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Dismantling:** a Move Arm's Essence value scales with move type, base AP and arm level. Dismantling one returns a quarter of that value, rounded down. Older saves convert stored move scrolls and named attack equipment to Move Arms. Eligible unused ordinary moves can still be distilled in Moves.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
+- **Party tab:**
+  - It opens on a card list of every fighter, with the three active fighters first, then the bench (dimmed, tagged Bench).
+  - Each card shows HP, ATK, DEF, SPD, affinities and gear. The list fits the screen and pages if needed.
+  - Tap a card to open that fighter's page: stats, moves, and the Sprite, Moves, Style and Bench/Add buttons. ◀ returns to the list.
+  - When the screen has room under the card, a 3D **training room** shows the fighter while the camera circles them. It's a white wireframe room where only the tile creases and wireframe edges are coloured.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.
 - The battle menu (☰ in the battle header) has **Auto** and **speed** toggles; Auto and speeds above x1 also show as chips in the header (tap to change). At normal speed, move names appear over the acting fighter; trait activations get their own cue. Camera shots blend between viewpoints, and attack pacing follows the fighter's SPD.
 - **Shared Bleed and Sleep:** these build on the fighter who is hit, not the attacker. Every 2nd BLEED hit a fighter takes — from anyone — opens the wound for bonus damage, and every 2nd SLEEP hit adds a Rest, so two party members can set them up together ("🩸 Bleed 1/2" / "💤 Drowsy 1/2" chips on the target).
