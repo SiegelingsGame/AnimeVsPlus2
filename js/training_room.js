@@ -4,7 +4,8 @@
  * the fighter's element on the floor pad).
  * Godot: a SubViewportContainer + SubViewport holding a small 3D scene: unshaded/white StandardMaterial3D surfaces,
  * wireframe edges as an ImmediateMesh / line MeshInstance3D, a Sprite3D billboard fed by the fighter's SpriteFrames,
- * and a Camera3D orbit (Tween or _process rotation). The floor creases are a tiled texture or a grid shader.
+ * and a Camera3D orbit (Tween or _process rotation). Cycle the SpriteFrames clips locally in the preview.
+ * The floor creases are a tiled texture or a grid shader.
  */
 (function (root) {
   'use strict';
@@ -50,6 +51,43 @@
     for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pts.push(Math.cos(a) * radius, 0, Math.sin(a) * radius); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     return new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+  }
+
+  // Reuse each sprite's authored clips and timing. This is a menu preview, not a battle action.
+  function fighterPreview(key) {
+    const lpc = root.AVLpc, id = lpc?.resolve(key);
+    const lpcClips = id && lpc.sheet(id)?.clips;
+    const meta = root.AVSprites, species = meta?.pokemonAnimationFor?.[key];
+    const atlasClips = root.AVSpriteAnim && meta?.pokemonAnimations?.[species];
+    const clips = [];
+    let total = 0;
+    const add = (name, length, loop) => {
+      if (!Number.isFinite(length) || length <= 0) return;
+      total += Math.max(length + (loop ? 0 : 160), name === 'idle' ? 900 : 500);
+      clips.push({ name, length, loop, end: total });
+    };
+    if (lpcClips) {
+      for (const [name, clip] of Object.entries(lpcClips)) {
+        const frames = Math.max(clip.left?.n || 0, clip.right?.n || 0);
+        add(name, 1000 * frames / clip.fps, clip.loop);
+      }
+    } else if (atlasClips) {
+      for (const [name, dirs] of Object.entries(atlasClips)) {
+        const length = Math.max(0, ...Object.values(dirs).map(clip => clip.durations.reduce((sum, ms) => sum + ms, 0)));
+        add(name, length, ['idle', 'walk', 'move'].includes(name));
+      }
+    }
+    return (time, flip) => {
+      const t = total && !REDUCED() ? time % total : 0;
+      const index = clips.findIndex(clip => t < clip.end);
+      const clip = clips[index], elapsed = t - (clips[index - 1]?.end || 0);
+      const name = clip?.name || 'idle';
+      if (atlasClips && !lpcClips) {
+        const art = root.AVSpriteAnim.frame(key, name, elapsed, flip ? 'left' : 'right', !clip?.loop);
+        return { key: art, opt: { flip: art === key && flip } };
+      }
+      return { key, opt: { clip: name, time: elapsed, progress: clip ? Math.min(1, elapsed / clip.length) : 0, flip } };
+    };
   }
 
   /**
@@ -112,20 +150,23 @@
     padOuter.position.y = padInner.position.y = 0.02; scene.add(padOuter, padInner, scan);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x2a0f4a, transparent: true, opacity: 0.16, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.015; scene.add(shadow);
-    const SPR = 128, SCALE = 6;                        // 16px sprite × 6 = 96px tall inside a 128px canvas
+    // Leave space around the feet for wide attack/cast frames without shrinking the fighter in the room.
+    const SPR = 256, SCALE = 3, FEET = 192;
     const sc = document.createElement('canvas'); sc.width = sc.height = SPR;
     const sg = sc.getContext('2d'); sg.imageSmoothingEnabled = false;
     const stex = new THREE.CanvasTexture(sc); stex.magFilter = stex.minFilter = THREE.NearestFilter; stex.generateMipmaps = false; stex.encoding = THREE.sRGBEncoding;
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: stex, alphaTest: 0.5, transparent: true }));
     const tall = 2.1;                                   // world height of the character
-    spr.center.set(0.5, 4 / SPR); spr.scale.set(tall * SPR / (16 * SCALE), tall * SPR / (16 * SCALE), 1);
+    spr.center.set(0.5, (SPR - FEET) / SPR); spr.scale.set(tall * SPR / (16 * SCALE), tall * SPR / (16 * SCALE), 1);
     scene.add(spr);
-    let lastDraw = -1, lastFlip = null;
+    const preview = fighterPreview(opts.key);
+    let lastDraw = -Infinity, lastFlip = null;
     const drawFighter = (now, flip) => {
-      if (now - lastDraw < 80 && flip === lastFlip) return;  // ~12 fps is plenty for idle clips
+      if (now - lastDraw < 32 && flip === lastFlip) return;
       lastDraw = now; lastFlip = flip;
       sg.clearRect(0, 0, SPR, SPR);
-      try { opts.draw(sg, opts.key, SPR / 2, SPR - 4, SCALE, { clip: 'idle', time: now, flip }); } catch (e) { /* sprite not ready yet */ }
+      const art = preview(now, flip);
+      try { opts.draw(sg, art.key, SPR / 2, FEET, SCALE, art.opt); } catch (e) { /* sprite not ready yet */ }
       stex.needsUpdate = true;
     };
 
@@ -144,11 +185,10 @@
       raf = requestAnimationFrame(frame);
       if (!box.isConnected) return destroy();
       const t = now - t0, a = t * (REDUCED() ? 0.00008 : 0.00028);
-      // wide viewports sit closer; tall narrow ones pull back so the fighter stays framed
-      // very wide strips (small phones) come in close and lower so the fighter still fills the height
-      const wide = camera.aspect > 2.6, r = camera.aspect < 1 ? 5.6 : wide ? 3.4 : 4.4;
+      // Keep the slim phone strip close enough to read, with space for raised weapons.
+      const wide = camera.aspect > 2.6, r = camera.aspect < 1 ? 5.6 : wide ? 4.05 : 4.4;
       camera.position.set(Math.sin(a) * r, wide ? 1.35 : 1.75, Math.cos(a) * r);
-      camera.lookAt(0, wide ? 1.0 : 1.05, 0);
+      camera.lookAt(0, wide ? 1.10 : 1.05, 0);
       // the fighter faces the camera's side of the room (left/right clips), so the orbit reads as walking around them
       drawFighter(t, Math.sin(a) < 0);
       ico.rotation.set(t / 2300, t / 1700, 0); oct.rotation.set(0, t / 1500, t / 2600);

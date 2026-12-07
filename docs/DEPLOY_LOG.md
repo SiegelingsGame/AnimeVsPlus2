@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-07 · PR #73 · Training Room animation cycle
+**Shipped:**
+- The Training Room cycles through the selected fighter’s available animations and then repeats.
+- Reduced motion holds the idle pose. Leaving the fighter page stops the preview.
+**Compatibility:** save v20 unchanged; no data or balance changes. Cache tag: training room `room-clips1`.
+**Checks:** Node tests, simulator, paper-arcade check and focused Training Room Playwright test passed on the implementation. The known attack FX, cutscene, level-result and LPC browser failures are outside this release’s focused checks and were not rerun.
+**Reflect:**
+- Reusing sprite metadata kept playback aligned with the game without changing battle logic.
+- Wide frames need space around the sprite; the existing iPhone SE height cutoff still applies.
+**Next time:** if short phones need a preview, fit a separate compact view rather than squeezing the existing card.
+
 ## 2026-12-07 · PR #72 · Party shows the active three; bench popup swaps
 **Shipped:**
 - The Party tab shows only the three active fighters, never paged; short phones shrink the cards to fit.
