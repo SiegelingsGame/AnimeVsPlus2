@@ -1825,19 +1825,19 @@
     };
     const manual = g.plan === 'manual', cost = E.respecCost(c), spent = E.growthSpent(c);
     modal(`<div class="growth">
-      <h2>📈 Growth <small class="gr-who">${esc(c.name)} · Lv ${c.level}</small></h2>
-      <p class="muted small" style="margin:0 0 4px">1 point per level. Each makes its track grow faster.</p>
-      ${msg ? `<div class="gr-msg">${msg}</div>` : ''}
-      <div class="gr-free"><b>${free}</b> point${free === 1 ? '' : 's'} to spend</div>
-      <div class="gr-tracks">${G.order.map(k => { const T = G.tracks[k], room = E.growthRoom(c, k); return `<div class="gr-track">
+      <div class="gr-head"><h2>📈 Growth</h2><div class="gr-who"><b>${esc(c.name)}</b> · Lv ${c.level}</div><span class="gr-free${free ? ' has' : ''}" title="One point per level (${c.level - 1} earned)"><b>${free}</b> pts</span></div>
+      <div class="gr-msg${msg ? '' : ' empty'}">${msg || 'Each point makes its track grow faster than a normal level-up.'}</div>
+      <div class="gr-tracks">${G.order.map(k => { const T = G.tracks[k], room = E.growthRoom(c, k); return `<div class="gr-track" title="${esc(T.desc)}">
         <span class="gr-ico">${T.icon}</span>
-        <div class="gr-info" title="${esc(T.desc)}"><b>${T.name} <span class="gr-pts">${g.pts[k]}${T.maxPoints ? ` / ${T.maxPoints}` : ''}</span></b><span class="gr-eff">${effect[k]}</span></div>
+        <div class="gr-info"><b>${T.name} <span class="gr-pts">${g.pts[k]}${T.maxPoints ? `/${T.maxPoints}` : ''}</span></b><span class="gr-eff">${effect[k]}</span></div>
         <div class="gr-add"><button class="btn small" data-grow="${k}|1" ${free && room ? '' : 'disabled'}>+1</button><button class="btn small" data-grow="${k}|5" ${free > 1 && room > 1 ? '' : 'disabled'}>+5</button></div>
       </div>`; }).join('')}</div>
-      <div class="gr-plan"><span class="small"><b>Auto plan</b> · ${manual ? 'Manual: points wait for you' : 'spends new points on level up'}</span>
-        <div class="subnav mini">${Object.entries(G.plans).map(([k, p]) => `<button class="btn chip ${g.plan === k ? 'sel' : ''}" data-plan="${k}">${p.name}</button>`).join('')}</div></div>
-      <div class="row" style="margin-top:10px;gap:8px"><button class="btn ghost small" id="gr-respec" ${spent ? '' : 'disabled'} title="Refund every point and switch to Manual">↺ Respec · ${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${cost}</button><span class="spacer"></span><button class="btn primary" id="gr-done">Done</button></div>
+      <div class="gr-plan"><span class="gr-plan-l" title="${manual ? 'Manual: points wait for you' : 'Spends new points on level up'}">Auto</span><div class="subnav mini">${Object.entries(G.plans).map(([k, p]) => `<button class="btn chip ${g.plan === k ? 'sel' : ''}" data-plan="${k}">${p.name}</button>`).join('')}</div></div>
+      <div class="gr-foot"><button class="btn ghost small" id="gr-respec" ${spent ? '' : 'disabled'} title="Refund every point and switch to Manual">↺ Respec · ${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${cost}</button><span class="spacer"></span><button class="btn primary" id="gr-done">Done</button></div>
     </div>`, m => {
+      m.classList.add('growth-modal');
+      // One page: if the modal is still taller than the screen, shrink it to fit instead of scrolling. Godot: scale the panel.
+      requestAnimationFrame(() => { const over = m.scrollHeight / m.clientHeight; if (over > 1.01) m.firstElementChild.style.zoom = (1 / over).toFixed(3); });
       const redo = text => { save(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); growthModal(c, text); };
       on('#gr-done', 'click', () => { closeModal(); if (S.tab === 'party') hub('party'); }, m);
       on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
