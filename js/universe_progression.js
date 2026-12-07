@@ -84,15 +84,28 @@
   function clearBoss(progress, fighter, universe) {
     if (fighter.level < PORTAL_LEVEL || !byName.has(universe) || progress.unlocked[universe]) return null;
     progress.unlocked[universe] = true;
-    const equipped = fighter.unboundStarter && fighter.universe === 'Unbound';
-    if (equipped) fighter.universe = universe;
+    const equipped = fighter.unboundStarter && fighter.universe === 'Unbound' && !fighter.learnedTraits?.length;
+    if (equipped) {
+      fighter.learnedTraits = [universe];
+      fighter.universe = universe;
+    }
     return { universe, equipped };
   }
 
+  function attuneCost(progress, fighter, universe) {
+    if (fighter.unboundStarter && (universe === 'Unbound' || fighter.learnedTraits?.includes(universe))) return 0;
+    if (byName.has(universe) && progress.unlocked[universe]) return ESSENCE_COST;
+    return null;
+  }
+
   function attune(progress, fighter, universe) {
-    if (fighter.level < EQUIP_LEVEL || fighter.universe === universe || !byName.has(universe)
-      || !progress.unlocked[universe] || (progress.essence[universe] || 0) < ESSENCE_COST) return false;
-    progress.essence[universe] -= ESSENCE_COST;
+    const cost = attuneCost(progress, fighter, universe);
+    if (fighter.universe === universe || cost === null) return false;
+    if (cost > 0) {
+      if (fighter.level < EQUIP_LEVEL || (progress.essence[universe] || 0) < cost) return false;
+      progress.essence[universe] -= cost;
+      if (fighter.unboundStarter) (fighter.learnedTraits ||= []).push(universe);
+    }
     fighter.universe = universe;
     return true;
   }
@@ -109,5 +122,5 @@
   }
 
   root.AVUniverseProgression = { PORTAL_LEVEL, BOSS_LEVEL, EQUIP_LEVEL, ESSENCE_COST, PORTAL, MODES, entries, byName, byId,
-    restore, floorFor, clearBoss, attune, completeFloor };
+    restore, floorFor, clearBoss, attuneCost, attune, completeFloor };
 })(typeof window !== 'undefined' ? window : globalThis);

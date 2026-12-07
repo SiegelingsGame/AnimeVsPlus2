@@ -348,7 +348,7 @@
 
   function newState(hero) {
     return {
-      v: 18, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 19, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -487,6 +487,11 @@
         st.gear.arms = st.gear.arms.filter(id => id !== name);
       }
       st.v = 18;
+    }
+    // v19: preserve the equipped universe trait as learned for created fighters.
+    if (st.v < 19) {
+      for (const c of st.roster) if (c.unboundStarter && P.byName.has(c.universe)) c.learnedTraits = [c.universe];
+      st.v = 19;
     }
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
@@ -1980,16 +1985,20 @@
         </div>`;
     }
     else if (sub.cur === 'universe') {
-      const earned = P.entries.filter(entry => S.universeProgress.unlocked[entry.name]);
-      const pg = paged('gear-universe', earned, fitRows(72, 155));
+      const earned = P.entries.map(entry => entry.name).filter(name => P.attuneCost(S.universeProgress, c, name) !== null);
+      const choices = c.unboundStarter ? ['Unbound', ...earned] : earned;
+      const pg = paged('gear-universe', choices, fitRows(72, 155));
       body = `<div class="panel" id="universe-traits"><h3>✴️ ${esc(c.universe)}</h3><p class="small">${esc(fighterTrait(c)?.desc || 'This fighter has no universe trait.')}</p>
-        <p class="muted small">Equip another earned trait from level ${P.EQUIP_LEVEL} for ${P.ESSENCE_COST} Essence from its universe.</p>
-        <div class="movelist">${pg.items.map(entry => {
-          const essence = S.universeProgress.essence[entry.name] || 0;
-          const ready = c.level >= P.EQUIP_LEVEL && essence >= P.ESSENCE_COST;
-          return `<div class="mv"><div><b>${esc(entry.name)}</b><div class="small muted">💠 ${fmt(essence)} Essence</div></div><span class="spacer"></span>
-            ${c.universe === entry.name ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-attune="${entry.id}" ${ready ? '' : 'disabled'}>Equip trait</button>`}</div>`;
-        }).join('') || '<p class="muted small">Defeat a boss through Willowmere’s portal to earn a new trait.</p>'}</div>${pg.html}</div>`;
+        <p class="muted small">${c.unboundStarter ? 'Switch between learned traits for free. Learn additional unlocked traits' : 'Equip an earned trait'} from level ${P.EQUIP_LEVEL} for ${P.ESSENCE_COST} matching Essence.</p>
+        <div class="movelist">${pg.items.map(name => {
+          const cost = P.attuneCost(S.universeProgress, c, name);
+          const essence = S.universeProgress.essence[name] || 0;
+          const ready = cost === 0 || (c.level >= P.EQUIP_LEVEL && essence >= cost);
+          const status = name === 'Unbound' ? 'Starting trait' : `${cost === 0 ? 'Learned · ' : ''}💠 ${fmt(essence)} Essence`;
+          const action = cost > 0 && c.unboundStarter ? `Learn · ${cost}` : 'Equip trait';
+          return `<div class="mv"><div><b>${esc(name)}</b><div class="small muted">${status}</div></div><span class="spacer"></span>
+            ${c.universe === name ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-attune="${esc(name)}" ${ready ? '' : 'disabled'}>${action}</button>`}</div>`;
+        }).join('')}</div>${pg.html}${earned.length ? '' : '<p class="muted small">Defeat a boss through Willowmere’s portal to earn a new trait.</p>'}</div>`;
     }
     else {
       const [slot, label, help, find, desc] = kinds[sub.cur];
@@ -2026,9 +2035,9 @@
     }, t);
     on('#remove-talisman', 'click', () => { g.talisman = null; hub('gear'); }, t);
     on('[data-attune]', 'click', button => {
-      const entry = P.byId.get(button.dataset.attune);
-      if (!entry || !P.attune(S.universeProgress, c, entry.name)) return;
-      toast(`✴️ ${esc(c.name)} equipped ${esc(traitOf(entry.name).name)}.`);
+      const name = button.dataset.attune;
+      if (!P.attune(S.universeProgress, c, name)) return;
+      toast(`✴️ ${esc(c.name)} equipped ${esc(traitOf(name).name)}.`);
       hub('gear');
     }, t);
     on('[data-unequip-arm]', 'click', () => { g.arm = null; hub('gear'); }, t);
@@ -3656,7 +3665,7 @@
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('6 starting elements', 'info'), gPill(`enhancer pick Lv ${D.SLOT_UNLOCK.enhancer}`, 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
         step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
-        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `No universe trait yet. Earn your first by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s portal opens at level ${P.PORTAL_LEVEL}.`),
+        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s portal opens at level ${P.PORTAL_LEVEL}.`),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
         + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 Universe Portal Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
@@ -3687,10 +3696,10 @@
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s portal leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
-        gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up'), gPill('no trait', 'down')], 'Premade fighters keep their universe trait instead.'),
+        gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], 'Equip Unbound in Gear whenever you want to use its effect.'),
         gCard('🌀', 'Universe Portal', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s Lv ${P.MODES.dungeon.level}`, 'info'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
-        gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('Unbound: equipped at once', 'up')], 'Beat a universe’s boss to unlock its trait. An Unbound fighter takes it on the spot.'),
-        gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend that universe’s Essence to switch to another trait you have unlocked.'),
+        gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('first trait equips at once', 'up')], 'Created fighters learn and equip their first boss trait immediately.'),
+        gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend matching Essence to equip another unlocked trait. Created fighters can switch freely between Unbound and any traits they’ve learned in Gear.'),
       ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
         gCard('🔗', 'Notch Link', 'each living ally · max ' + K.maxLinks, [gPill(`+${Math.round(K.linkDmg * 100)}% damage per Link`, 'up'), gPill(`−${Math.round(K.linkGuard * 100)}% damage taken per Link`, 'up')], 'Siegelings fight best together, like linked cards on the TCG board.'),
         gCard('⛓️', 'Reaction Chain', 'switch elements', [gPill(`+${Math.round(K.reaction * 100)}% on a Reaction`, 'up'), gPill(`Shield every ${K.shieldEvery}rd Reaction`, 'up'), gPill('Resolve: Links → AP', 'info')], 'A hit is a Reaction when its element differs from your side’s last Siegeling hit, so mix elements across the party.'),
@@ -5069,7 +5078,7 @@
     if (floor) notes.push(`❤️ Party fully healed. ${progress.run ? `Floor ${progress.run.floor} is ready.` : `${floor.mode.name} Tower cleared!`}`);
     if (!win && spec.type === 'universeTower') notes.push('The tower run ended. You kept the rewards from earlier floors.');
     if (traitAward) notes.push(traitAward.equipped
-      ? `✴️ ${esc(traitAward.universe)} replaced your Unbound trait.`
+      ? `✴️ You learned and equipped ${esc(traitAward.universe)}. Switch traits in Gear at any time.`
       : `✴️ ${esc(traitAward.universe)} trait earned. Equip it in Gear from level ${P.EQUIP_LEVEL} with ${P.ESSENCE_COST} matching Essence.`);
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' · Crown Rifts are now open' : ''}.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
@@ -5306,6 +5315,7 @@
     studioChoice: document.querySelector('.custom-studio .studio-detail h2')?.textContent || null,
     fighter: S ? partyChars()[0]?.name : null,
     moveArms: S?.moveArms.map(m => ({ name: m.name, level: m.armLevel, xp: m.armXp })) || [],
+    gearTrait: document.querySelector('#universe-traits') ? (char(S.editChar) || S.roster[0]).universe : null,
     universeProgress: S?.universeProgress || null,
     world: S?.world || null,
     pokemonCaught: Object.keys(S?.pokemonCaught || {}),
