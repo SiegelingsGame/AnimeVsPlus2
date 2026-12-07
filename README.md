@@ -481,7 +481,10 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
     - Tap the **minimap** to open a full-screen map. It labels towns and buildings by name; tap a badge to read its name. Quitting always asks first; the game autosaves.
   - **Menu screens:**
     - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
-    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).
+    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses). Sub-tab chips wrap onto extra rows; nothing scrolls sideways.
+    - All page buttons (sub-tabs, fighter chips, ◀ ▶ page buttons, and Party's sprite / Moves / Style / Bench buttons) sit in a bar just above the bottom dock, within thumb reach.
+    - Gear opens on a grid of slot tiles (Title, Arm, Summon, Talisman, Universe trait) showing what is equipped and how many you own. Tap a tile to see that list; **◀ Loadout** goes back.
+    - Quests are separate cards grouped into Main quest, Side quests and Quest chains. Tap a card to expand its status, progress and field notes. Quests ready to turn in come first and open by default; finished ones sink to the bottom.
     - Long lists page with ◀ ▶ buttons sized to the screen height, and Codex entries expand when tapped.
   - **Under the hood:** the player slides along walls and gets nudged into doorways. Doors, battles and encounters still trigger when you step onto their tile, and followers walk your trail.
 - **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.

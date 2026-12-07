@@ -1667,6 +1667,16 @@
     ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
     on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
     on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
+    // Thumb reach: every page's buttons (pager, card actions, sub-tabs, fighter chips) move into one bar just above the dock.
+    // Listeners are already bound, so moving the nodes keeps them working. Godot: a bottom VBoxContainer filled by each page.
+    const ctl = [...t.querySelectorAll('.pager'), ...t.querySelectorAll('.sprite-modes'), ...t.querySelectorAll('.card-actions'),
+      ...t.querySelectorAll('.subnav.mini'), ...t.querySelectorAll('.roster-chips'), ...t.querySelectorAll('.subnav:not(.mini):not(.roster-chips)')];
+    if (ctl.length) {
+      const bar = document.createElement('div');
+      bar.className = 'hub-controls';
+      ctl.forEach(el => bar.appendChild(el));
+      t.after(bar);
+    }
     if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
   }
 
@@ -1806,9 +1816,27 @@
       pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
       talismans: ['talisman', '🔶 Talismans', 'Buy talismans in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
-    const sub = subnav('gear', [['loadout', 'Loadout'], ...Object.entries(kinds).map(([k, v]) => [k, `${v[1]} · ${S.gear[k].length}`]), ['universe', `✴️ ${esc(c.universe)}`]], 'loadout');
+    // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
+    const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe']], 'loadout', 'gear-back');
+    if (sub.cur !== 'loadout') sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="gear|loadout">◀ Loadout</button></div>`;
+    else sub.html = '';
     let body;
-    if (sub.cur === 'loadout') body = charCard(c);
+    if (sub.cur === 'loadout') {
+      const st = E.charStats(c), arm = E.findArm(g.arm), petLocked = c.level < D.RESOLVE_UNLOCK;
+      const tile = (k, icon, label, name, desc, n, extra = '') => `<button class="gtile ${name ? '' : 'empty'} ${extra}" data-sub="gear|${k}">
+        <span class="gt-top"><i aria-hidden="true">${icon}</i><span>${label}</span>${n != null ? `<em>${n}</em>` : ''}</span>
+        <b>${esc(name || 'Empty')}</b><small>${esc(desc || '')}</small></button>`;
+      body = `<div class="panel gear-who" style="${elc(c.element)}"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
+          <div class="gw-main"><b>${esc(c.name)}</b><div class="row" style="gap:4px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}</div></div>
+          <div class="gw-stats"><span>ATK<b>${st.atk}</b></span><span>DEF<b>${st.def}</b></span><span>SPD<b>${st.spd}</b></span></div></div>
+        <div class="gear-tiles">
+          ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
+          ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', g.arm, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length)}
+          ${tile('pets', '🧬', 'Summon', g.pet, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : g.pet ? petDesc(E.findPet(g.pet, S.chickMode)) : 'Tap to equip a summon.', S.gear.pets.length)}
+          ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Buy talismans in Arcana.', S.gear.talismans.length)}
+          ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
+        </div>`;
+    }
     else if (sub.cur === 'universe') {
       const earned = P.entries.filter(entry => S.universeProgress.unlocked[entry.name]);
       const pg = paged('gear-universe', earned, fitRows(72, 155));
@@ -2442,25 +2470,56 @@
       }, panel);
     });
   }
-  function fieldNotes(points, state, start) {
+  /** Field-note lines for a quest (lore found at visited sites). */
+  function questNotes(points, state, start) {
     const notes = points.filter((point, i) => point.lore && state?.visited.includes(i));
     if (start && state) notes.unshift(start);
-    if (!notes.length) return '';
-    return `<details><summary>Field notes</summary><ul>${notes.map(({ label, lore }) => `<li><b>${esc(label)}</b> · ${esc(lore)}</li>`).join('')}</ul></details>`;
+    return notes.length ? `<div class="qx-notes"><b>📓 Field notes</b><ul>${notes.map(({ label, lore }) => `<li><b>${esc(label)}</b> · ${esc(lore)}</li>`).join('')}</ul></div>` : '';
+  }
+  /** One quest as a tap-to-expand row. state: 'active' | 'ready' | 'done' | 'new'. Godot: a collapsible list item. */
+  function questRow(key, { icon, name, where, status, state, progress, body }) {
+    const open = UI.qopen?.[key] ?? (state === 'ready');
+    const badge = { done: '✓ Done', ready: '★ Turn in', new: 'New', active: progress || 'Active' }[state];
+    return `<details class="qx qx-${state}" data-q="${esc(key)}" ${open ? 'open' : ''}>
+      <summary><span class="qx-ico" aria-hidden="true">${icon}</span><span class="qx-head"><b>${esc(name)}</b>${where ? `<small>${esc(where)}</small>` : ''}</span><span class="qx-badge">${badge}</span></summary>
+      <div class="qx-body"><p class="qx-status">${status}</p>${body || ''}</div></details>`;
   }
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
-    t.innerHTML = `<div class="panel"><h2>Main quest</h2>${story ? `<p>${esc(story.region.name)} · Next fight <b>${esc(stages[story.next].name)}</b></p><p>Boss <b>${esc(stages[story.boss].name)}</b></p>` : '<p>All regions cleared.</p>'}</div>
-      <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
-      const state = S.quests[ri];
-      if (!state) return '';
-      const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? `Return to ${esc(quest.giver)} for your reward` : `${state.visited.length} / ${quest.points.length} sites investigated`;
-      return `<p><b>${esc(quest.name)}</b> · ${esc(quest.location)}<br>${detail}</p>${fieldNotes(quest.points, state)}`;
-    }).join('') || '<p>Talk to someone marked with ! in a town or village to accept a scouting quest.</p>'}</div>
-    <div class="panel" style="margin-top:12px"><h2>Quest chains <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
-      ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>${fieldNotes(quest.objectives, S.quests[id], quest.start)}`).join('')}</div>`;
-    t.querySelector('.panel')?.insertAdjacentHTML('beforeend', '<p><b>Universe Portal</b> · East of Willowmere’s fountain. Catch Pokémon in Verdant Reach or break the siege in Crystalfront.</p>');
+    const main = [
+      story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
+        progress: `${story.next} / ${stages.length}`,
+        status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
+        body: `<div class="xpbar"><i style="width:${100 * story.next / stages.length}%"></i></div><p class="small muted">Boss · <b>${esc(stages[story.boss].name)}</b></p>` })
+        : questRow('main', { icon: '🏆', name: 'Every region cleared', where: 'Main story', state: 'done', status: 'You have beaten every region boss.' }),
+      questRow('portal', { icon: '🌀', name: 'Universe Portal', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
+        status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
+    ];
+    const side = WD.overworld().sideQuests.map((quest, ri) => {
+      const st = S.quests[ri];
+      if (!st) return '';
+      const ready = !st.done && st.visited.length === quest.points.length;
+      return questRow('side' + ri, { icon: '🔭', name: quest.name, where: quest.location, state: st.done ? 'done' : ready ? 'ready' : 'active',
+        progress: `${st.visited.length} / ${quest.points.length}`,
+        status: st.done ? 'Complete' : ready ? `Return to <b>${esc(quest.giver)}</b> for your reward.` : `${st.visited.length} / ${quest.points.length} sites investigated.`,
+        body: `${st.done ? '' : `<div class="xpbar"><i style="width:${100 * st.visited.length / quest.points.length}%"></i></div>`}${questNotes(quest.points, st)}` });
+    }).filter(Boolean);
+    const chains = willowmere.map(([id, quest]) => {
+      const st = S.quests[id];
+      const state = !st ? 'new' : st.done ? 'done' : WQ.ready(quest, st) ? 'ready' : 'active';
+      return questRow('wq-' + id, { icon: '📜', name: quest.name, where: WQ.givers[quest.giver]?.name, state,
+        progress: st ? `${st.visited.length} / ${quest.objectives.length}` : '',
+        status: esc(willowmereStatus(id, quest)).replaceAll(' / ', '<br>'), body: questNotes(quest.objectives, st, quest.start) });
+    });
+    // Unfinished quests first so the list reads as a to-do list.
+    const rank = { ready: 0, active: 1, new: 2, done: 3 };
+    const sorted = rows => rows.map(h => [rank[(h.match(/qx-(\w+)"/) || [])[1]] ?? 1, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const section = (title, rows, empty, extra = '') => `<section class="qsec"><h3>${title}${extra}</h3>${rows.length ? `<div class="qx-list">${rows.join('')}</div>` : `<p class="qx-empty">${empty}</p>`}</section>`;
+    t.innerHTML = section('⚔️ Main quest', main, '')
+      + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
+      + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span>`);
+    on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
   }
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
