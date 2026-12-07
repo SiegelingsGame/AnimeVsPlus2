@@ -348,7 +348,7 @@
 
   function newState(hero) {
     return {
-      v: 19, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 20, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -493,6 +493,12 @@
       for (const c of st.roster) if (c.unboundStarter && P.byName.has(c.universe)) c.learnedTraits = [c.universe];
       st.v = 19;
     }
+    // v20: summons built from cards by the win spin (plain pet records, registered with the engine), and
+    // affinities learned by fighting: affinityLog[creatureKey] = { ELEMENT: 'weak'|'resist'|'immune'|'absorb'|'repel' }.
+    st.cardSummons = Array.isArray(st.cardSummons) ? st.cardSummons.filter(pet => pet && pet.n && pet.fromCard) : [];
+    E.registerPets(st.cardSummons);
+    st.affinityLog = st.affinityLog && typeof st.affinityLog === 'object' && !Array.isArray(st.affinityLog) ? st.affinityLog : {};
+    if (st.v < 20) st.v = 20;
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
     return st;
@@ -3173,6 +3179,8 @@
   // ---------------- Shops ----------------
   /** Level that unlocks Outfitter tools: your highest party fighter. */
   function toolLevel() { return Math.max(1, ...partyChars().map(c => c.level)); }
+  // Highest-level fighter in the party: what Tales, Dungeons and portal zones scale to.
+  function partyTop() { return Math.max(1, ...partyChars().map(c => c.level)); }
   function partyAvgLevel() { const p = partyChars(); return Math.max(1, Math.round(p.reduce((a, c) => a + c.level, 0) / p.length)); }
   function innCost() { return 10 + partyAvgLevel() * 5; }
   function arcanaStock(ri) {
@@ -3327,7 +3335,7 @@
 
     function enterTower() {
       const floor = P.floorFor(progress.run);
-      if (!floor || level < floor.mode.level || !conscious().length) return;
+      if (!floor || !conscious().length) return;
       closeModal();
       const spec = towerSpec(progress.run);
       startBattle(spec, buildEncounter(spec));
@@ -3357,21 +3365,29 @@
       const unlocked = !!progress.unlocked[selected];
       const trialStatus = (eligible, fallback) => eligible && !living ? 'Restore your party to enter.' : fallback;
       const rows = [teleportAction(destination)];
+      const scaledRange = kind => {
+        const run = P.startRun(progress, selected, kind, partyTop()), total = entry.towers[kind].length;
+        const first = P.floorFor(run), last = P.floorFor({ ...run, floor: total });
+        return first && last ? `${first.level}–${last.level}` : '?';
+      };
       for (const [kind, mode] of Object.entries(P.MODES)) {
         const count = entry?.towers[kind].length || 0;
-        const eligible = count > 0 && level >= mode.level;
+        const eligible = P.canEnter(progress, selected, kind, level);
         const title = kind === 'tale' ? 'Tales' : 'Dungeon';
-        const detail = count ? `Lv ${mode.level}+ · ${count} floors${active ? ' · Run in progress' : ''}` : 'Unavailable for this universe.';
+        const cleared = progress.cleared?.[selected]?.[kind];
+        const gate = mode.opensAfter && !eligible ? `Clear the ${P.MODES[mode.opensAfter].name} or reach Lv ${mode.level}`
+          : `Foes Lv ${scaledRange(kind)}`;
+        const detail = count ? `${gate} · ${count} floors${cleared ? ' · ✓ Cleared' : ''}${active ? ' · Run in progress' : ''}` : 'Unavailable for this universe.';
         rows.push(action(title, trialStatus(eligible && !active, detail), 'Enter ' + title,
           `data-start-tower="${kind}" ${!eligible || !living || active ? 'disabled' : ''}`));
       }
       const boss = entry?.boss, canFight = boss && level >= P.PORTAL_LEVEL && !unlocked;
-      const bossDetail = boss ? `${boss.name} · ${boss.domain} · ${unlocked ? 'Trait earned' : `Boss Lv ${P.BOSS_LEVEL}, opens at Lv ${P.PORTAL_LEVEL}`}` : 'Unavailable for this universe.';
+      const bossDetail = boss ? `${boss.name} · ${boss.domain} · ${unlocked ? 'Trait earned' : `Boss Lv ${zoneLv(P.BOSS_LEVEL, true)}, opens at Lv ${P.PORTAL_LEVEL}`}` : 'Unavailable for this universe.';
       rows.push(action('Boss Fight', trialStatus(canFight, bossDetail), 'Enter Domain', `id="enter-domain" ${!canFight || !living ? 'disabled' : ''}`));
       panel.innerHTML = `
         ${active ? `<div class="portal-run"><div><b>${esc(portalName(active.universe.name))} ${esc(active.mode.name)}</b>
           <small>Floor ${active.number} of ${active.total}${living ? '' : ' · Restore your party to resume'}</small></div>
-          <button type="button" class="btn primary" id="resume-tower" ${living && level >= active.mode.level ? '' : 'disabled'}>Resume</button>
+          <button type="button" class="btn primary" id="resume-tower" ${living ? '' : 'disabled'}>Resume</button>
           <button type="button" class="btn ghost" id="end-tower">End Run</button></div>` : ''}
         ${rows.join('')}
         ${entry ? `<footer class="portal-footer"><span><b>${fmt(progress.essence[selected] || 0)}</b> ${esc(portalName(selected))} Essence</span>
@@ -3382,8 +3398,8 @@
       }, panel);
       on('[data-start-tower]', 'click', button => {
         const kind = button.dataset.startTower, mode = P.MODES[kind];
-        if (progress.run || !mode || !entry?.towers[kind]?.length || level < mode.level || !conscious().length) return;
-        progress.run = { universe: selected, kind, floor: 1 };
+        if (progress.run || !mode || !P.canEnter(progress, selected, kind, level) || !conscious().length) return;
+        progress.run = P.startRun(progress, selected, kind, partyTop());
         save();
         enterTower();
       }, panel);
@@ -3423,7 +3439,7 @@
       m.querySelector(returning ? '#portal-teleport' : '#portal-universe')?.focus();
     });
   }
-  const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, ri: 5, biome: P.byName.get(run.universe).biome });
+  const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, level: run.level, ri: 5, biome: P.byName.get(run.universe).biome });
 
   // ---------------- Abyss Tower & Crown Rifts ----------------
   const RIFT_FLOOR = 10;
@@ -3697,7 +3713,7 @@
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s portal leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
         gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], 'Equip Unbound in Gear whenever you want to use its effect.'),
-        gCard('🌀', 'Universe Portal', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s Lv ${P.MODES.dungeon.level}`, 'info'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
+        gCard('🌀', 'Universe Portal', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
         gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('first trait equips at once', 'up')], 'Created fighters learn and equip their first boss trait immediately.'),
         gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend matching Essence to equip another unlocked trait. Created fighters can switch freely between Unbound and any traits they’ve learned in Gear.'),
       ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
@@ -3983,41 +3999,46 @@
     const g = opts.gear || (Math.random() < 0.5 ? null : { title: null, arm: null, pet: null });
     return E.makeEnemy({ card }, lvl, { ...opts, gear: g });
   }
+  /** Portal-zone foes and domain bosses scale with the party's top fighter (D.ZONE_SCALE via AVEngine.zoneLevel). */
+  const zoneLv = (base, boss) => E.zoneLevel(base, partyTop(), !!boss);
   function buildEncounter(spec) {
     if (spec.type === 'animeJourney') {
-      const f = journeyFight(spec.mapId, spec.fight);
-      const enemy = E.makeEnemy(f, f.level, {
+      const f = journeyFight(spec.mapId, spec.fight), level = zoneLv(f.level, f.boss);
+      const enemy = E.makeEnemy(f, level, {
         isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55,
         gear: { title: null, arm: null, pet: null },
       });
-      return { title: AJ.fightLabel(f), enemies: [enemy], level: f.level, boss: !!f.boss, flee: true };
+      return { title: AJ.fightLabel(f), enemies: [enemy], level, boss: !!f.boss, flee: true };
     }
     if (spec.type === 'digital') {
-      const f = DW.fights[spec.fight];
-      const enemy = E.makeEnemy({ card: f.card }, f.level, {
+      const f = DW.fights[spec.fight], level = zoneLv(f.level, f.boss);
+      const enemy = E.makeEnemy({ card: f.card }, level, {
         isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55, gear: { title: null, arm: null, pet: null },
       });
-      return { title: `${f.name} · ${f.card}`, enemies: [enemy], level: f.level, boss: !!f.boss, flee: true };
+      return { title: `${f.name} · ${f.card}`, enemies: [enemy], level, boss: !!f.boss, flee: true };
     }
     if (spec.type === 'wallMariaTitan') {
       const entry = WM.titans.find(titan => titan.id === spec.titan);
-      const enemy = E.makeEnemy(entry, entry.level);
-      return { title: entry.name, enemies: [enemy], level: entry.level, flee: true };
+      const level = zoneLv(entry.level, entry.boss);
+      const enemy = E.makeEnemy(entry, level);
+      return { title: entry.name, enemies: [enemy], level, flee: true };
     }
     if (spec.type === 'crystalfront') {
       const camp = CF.camps.find(c => c.id === spec.camp);
-      const { name, level, cls, element, hpMult } = camp ? { ...camp, name: camp.foe } : CF.boss;
+      const { name, level: baseLevel, cls, element, hpMult } = camp ? { ...camp, name: camp.foe } : CF.boss;
+      const level = zoneLv(baseLevel, !camp);
       const mechanics = camp ? [] : ['STAGGER'];
       const enemy = E.makeEnemy({ name, cls, element }, level, { hpMult, isBoss: !camp, mechanics });
       return { title: camp ? `${camp.town} · ${name}` : `Enemy Nexus · ${name}`, enemies: [enemy], level, boss: !camp, mechanics, flee: true };
     }
     if (spec.type === 'pokemon') {
-      const foe = E.makeEnemy({ card: spec.card }, spec.level, { gear: { title: null, arm: null, pet: null } });
-      return { title: `Wild ${foe.name}`, enemies: [foe], level: spec.level, flee: true };
+      const level = zoneLv(spec.level, false);
+      const foe = E.makeEnemy({ card: spec.card }, level, { gear: { title: null, arm: null, pet: null } });
+      return { title: `Wild ${foe.name}`, enemies: [foe], level, flee: true };
     }
     if (spec.type === 'pokemonTrainer') {
-      const { name, cards, level } = PK.trainers[spec.trainer];
-      const gym = spec.trainer === PK.gym.id;
+      const { name, cards, level: baseLevel } = PK.trainers[spec.trainer];
+      const gym = spec.trainer === PK.gym.id, level = zoneLv(baseLevel, gym);
       const title = gym ? `${PK.gym.name} · ${name}` : `Trainer Battle · ${name}`;
       const enemies = cards.map(card => E.makeEnemy({ card }, level, { gear: { title: null, arm: null, pet: null } }));
       return { title, enemies, level, boss: gym };
@@ -4025,12 +4046,13 @@
     if (spec.type === 'traitBoss') {
       const entry = P.byName.get(spec.universe);
       const b = entry.boss, mechanics = b.tactics.filter(key => D.MECHANICS[key]);
-      const enemy = E.makeEnemy({ card: b.card, name: b.name }, P.BOSS_LEVEL, { isBoss: true, hpMult: 1.15, mechanics, gear: b.gear });
-      return { title: b.domain, enemies: [enemy], level: P.BOSS_LEVEL, boss: true, mechanics, desc: b.intro };
+      const level = zoneLv(P.BOSS_LEVEL, true);
+      const enemy = E.makeEnemy({ card: b.card, name: b.name }, level, { isBoss: true, hpMult: 1.15, mechanics, gear: b.gear });
+      return { title: b.domain, enemies: [enemy], level, boss: true, mechanics, desc: b.intro };
     }
     if (spec.type === 'universeTower') {
       const floor = P.floorFor(spec);
-      const enemy = E.makeEnemy({ card: floor.card }, floor.level, { hpMult: Math.min(1.15, 0.65 + (floor.number - 1) * 0.045) });
+      const enemy = E.makeEnemy({ card: floor.card }, floor.level, { hpMult: floor.hpMult });
       return { title: `${floor.universe.name} ${floor.mode.name} · Floor ${floor.number} / ${floor.total}`, enemies: [enemy], level: floor.level, abyss: true };
     }
     if (spec.type === 'willowmere') {
@@ -4130,7 +4152,7 @@
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
     const bossInfo = mech && mech.length ? `<div class="panel" style="border-color:var(--accent);margin:10px 0">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<h2>${esc(enc.title)}</h2>
-      ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Challenge it again to earn XP.' : 'Win this battle to catch this Pokémon.'}</p>` : ''}
+      ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       <p class="muted">Enemy level ${enc.level} · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}</p>
@@ -4187,7 +4209,7 @@
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const found = discoverFighters(enc.enemies);
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
-    const B = E.newBattle(units, enc.enemies, { title: enc.title });
+    const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
@@ -4538,13 +4560,28 @@
     pop.style.top = `${Math.max(8, Math.min((anchor?.getBoundingClientRect()?.top || panel.top) - 12, innerHeight - pop.getBoundingClientRect().height - 8))}px`;
   }
 
+  /** Keep what the party learned about each foe's affinities for later fights (S.affinityLog by creature). */
+  function recordAffinities(B) {
+    const intel = B.intel?.party || {};
+    for (const u of B.units) {
+      if (u.side !== 'enemy' || !intel[u.uid]) continue;
+      const key = E.creatureKey(u);
+      S.affinityLog[key] = { ...(S.affinityLog[key] || {}), ...intel[u.uid] };
+    }
+  }
+
   function renderBattleInspection() {
     const panel = document.getElementById('battle-inspect');
     const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
     panel.hidden = !u;
     if (!u) { hideScanTooltip(); return; }
     panel.querySelector('h3').textContent = u.name;
-    const affinities = [['Weak to', u.weak], ['Resists', u.resist], ['Immune to', u.immune], ['Absorbs', u.absorb], ['Repels', u.repel]];
+    // Foes' affinities stay hidden until the party learns them: by hitting them, or with Psychic insight.
+    const foe = u.side === 'enemy';
+    const pairs = E.affinityPairs(u).filter(([el, kind]) => !foe || E.knownAffinity(BT.B, 'party', u, el) === kind);
+    const affinities = [['Weak to', 'weak'], ['Resists', 'resist'], ['Immune to', 'immune'], ['Absorbs', 'absorb'], ['Repels', 'repel']]
+      .map(([label, kind]) => [label, pairs.filter(([, k]) => k === kind).map(([el]) => el)]);
+    const total = E.affinityPairs(u).length, learned = affinities.reduce((n, [, values]) => n + values.length, 0);
     const trait = fighterTrait(u);
     const statuses = window.AVStatus.list(u);
     const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));
@@ -4555,7 +4592,7 @@
       <div class="inspect-hp"><span>HP</span><b>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</b></div>
       <div class="inspect-meter"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
-      <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}</div>
+      <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
       <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${m.element === 'DRACONIC' ? fmt((u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)) : fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
@@ -4902,6 +4939,7 @@
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
     const dropBonus = floor?.dropBonus || 0;
     writeBackHp(B);
+    recordAffinities(B);
     if (floor) partyChars().forEach(fighter => { fighter.hp = null; });
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     let wiped = false;
@@ -5075,7 +5113,7 @@
     if (win && spec.type === 'crystalfront') notes.push(spec.camp
       ? `${riftSealEarned ? 'Camp seal recovered' : 'Camp rematch won'} · ${riftStatus()}`
       : 'The Siege Regent has fallen. Crystalfront is secure.');
-    if (floor) notes.push(`❤️ Party fully healed. ${progress.run ? `Floor ${progress.run.floor} is ready.` : `${floor.mode.name} Tower cleared!`}`);
+    if (floor) notes.push(`❤️ Party fully healed. ${progress.run ? `Floor ${progress.run.floor} is ready.` : `${floor.mode.name} cleared!${floor.mode === P.MODES.tale ? ` The ${floor.universe.name} Dungeon is open at any level.` : ''}`}`);
     if (!win && spec.type === 'universeTower') notes.push('The tower run ended. You kept the rewards from earlier floors.');
     if (traitAward) notes.push(traitAward.equipped
       ? `✴️ You learned and equipped ${esc(traitAward.universe)}. Switch traits in Gear at any time.`
@@ -5128,7 +5166,7 @@
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes,
-      catchable: win && spec.type === 'pokemon' && !isCaught(spec.card) ? enc.enemies[0] : null,
+      spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : 'Open menu',
@@ -5186,20 +5224,56 @@
     return () => cancelAnimationFrame(frame);
   }
 
-  function catchPokemon(catchable) {
-    if (isCaught(catchable.card)) return null;
-    let fighter = S.roster.find(c => c.card === catchable.card);
-    const alreadyOwned = !!fighter;
-    if (!fighter) {
-      fighter = E.charFromCard(E.findCard(catchable.card), { level: catchable.level }); fighter.classTier = D.tierForLevel(fighter.level);
+  /** Win spin (D.WIN_SPIN): beating a card in its own zone (wild Pokémon, Digital World Digimon) spins a reel:
+   *  no capture, join the team as a fighter, or join as a summon. The outcome is rolled now with the seeded RNG;
+   *  the reel only animates to it. Skipped when the card is already owned both ways. */
+  function winSpin(spec, enc) {
+    if (!D.WIN_SPIN.zones.includes(spec.type)) return null;
+    const foe = enc.enemies[0], card = spec.type === 'digital' ? DW.fights[spec.fight]?.card : spec.card;
+    if (!foe || !card || !E.findCard(card)) return null;
+    const summon = E.cardSummon(card, foe.level);
+    const owned = S.roster.some(c => c.card === card), hasSummon = !!summon && S.gear.pets.includes(summon.n);
+    if (owned && hasSummon) return null;
+    const roll = E.rollWinSpin({ boss: !!enc.boss, owned, hasSummon: hasSummon || !summon });
+    return { foe, card, summon, zone: spec.type, ...roll, done: false, status: '' };
+  }
+  function applyWinSpin(spin) {
+    if (spin.done) return spin.status;
+    spin.done = true;
+    const { foe, card } = spin;
+    if (spin.key === 'fighter') {
+      const fighter = E.charFromCard(E.findCard(card), { level: foe.level }); fighter.classTier = D.tierForLevel(fighter.level);
       S.roster.push(fighter);
       if (S.party.length < MAX_PARTY) S.party.push(fighter.id);
-    }
-    S.pokemonCaught[catchable.card] = fighter.id;
+      if (spin.zone === 'pokemon') S.pokemonCaught[card] = fighter.id;
+      spin.status = `${fighter.name} joins as a fighter · ${S.party.includes(fighter.id) ? 'active party' : 'reserves'}`;
+    } else if (spin.key === 'summon') {
+      if (spin.summon.fromCard && !S.cardSummons.some(pet => pet.n === spin.summon.n)) { S.cardSummons.push({ ...spin.summon }); E.registerPets([spin.summon]); }
+      grantGear('pets', spin.summon.n);
+      if (spin.zone === 'pokemon') S.pokemonCaught[card] ||= 'summon';
+      spin.status = `${spin.summon.n} joins as a summon · ${spin.summon.an}, power ${spin.summon.p}`;
+    } else spin.status = `${foe.name} got away. Win again for another spin.`;
     save();
-    AU.sfx('item');
-    const location = S.party.includes(fighter.id) ? 'active party' : 'reserves';
-    return alreadyOwned ? `${catchable.name} registered. Already in your ${location}.` : `${fighter.name} caught and added to your ${location}.`;
+    AU.sfx(spin.key === 'none' ? 'miss' : 'item');
+    return spin.status;
+  }
+  /** Reel animation: the highlight runs along the outcomes, slowing down, and stops on the rolled one.
+   *  // Godot: AnimationPlayer / Tween stepping a highlighted slot. */
+  function animateSpin(reel, index, done) {
+    const slots = [...reel.querySelectorAll('.ws-slot')];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const steps = reduce ? 0 : slots.length * 3 + index;
+    let i = 0, timer = null;
+    const show = n => slots.forEach((slot, k) => slot.classList.toggle('on', k === n % slots.length));
+    const tick = () => {
+      show(i);
+      if (i >= steps) { slots[index].classList.add('won'); done(); return; }
+      AU.sfx('blip');
+      i++;
+      timer = setTimeout(tick, 60 + i * i * 2.2);
+    };
+    tick();
+    return () => clearTimeout(timer);
   }
 
   function showBattleResults(report) {
@@ -5239,11 +5313,13 @@
           render(rewardIndex < report.levelRewards.length ? stage : 'Summary');
         };
         if (stage === 'Battle results') {
-          const foe = report.catchable;
+          const spin = report.spin, W = D.WIN_SPIN;
           panel.innerHTML = `<header class="results-header"><h2 tabindex="-1">${report.win ? 'Victory' : 'Defeat'}</h2><p>${esc(report.title)}</p></header>
-            ${foe ? `<article class="result-report-item result-catch">${pxIcon(spriteForUnit(foe), 42)}
-              <div><b>${esc(foe.name)} · Lv ${foe.level}</b><small id="catch-status" aria-live="polite">${report.catchStatus || 'Ready to catch'}</small></div>
-              <button type="button" class="btn primary" id="catch-pokemon" ${report.catchStatus ? 'disabled' : ''}>${report.catchStatus ? 'Caught ✓' : `Catch ${esc(foe.name)}`}</button>
+            ${spin ? `<article class="result-report-item win-spin">${pxIcon(spriteForUnit(spin.foe), 42)}
+              <div class="ws-body"><b>Win spin · ${esc(spin.foe.name)} Lv ${spin.foe.level}</b>
+                <div class="ws-reel" role="list">${W.outcomes.map((o, k) => `<span role="listitem" class="ws-slot ws-${o.key} ${spin.done && k === spin.index ? 'on won' : ''}">${o.icon} ${esc(o.label)}</span>`).join('')}</div>
+                <small id="spin-status" aria-live="polite">${spin.status || 'Spin to see if it joins your team.'}</small></div>
+              <button type="button" class="btn primary" id="win-spin" ${spin.done ? 'disabled' : ''}>${spin.done ? 'Spun ✓' : 'Spin!'}</button>
             </article>` : ''}
             <div class="result-combat-stats">
               <div><small>Turns</small><strong>${fmt(report.turns)}</strong></div>
@@ -5290,13 +5366,17 @@
           on('[data-summary-group]', 'click', button => { summaryGroup = button.dataset.summaryGroup; summaryIndex = 0; render(stage); }, panel);
           on('[data-summary-offset]', 'click', button => { summaryIndex += Number(button.dataset.summaryOffset); render(stage); }, panel);
         }
-        on('#catch-pokemon', 'click', button => {
-          const status = catchPokemon(report.catchable);
-          if (!status) return;
-          report.catchStatus = status;
-          panel.querySelector('#catch-status').textContent = status;
+        on('#win-spin', 'click', button => {
+          const spin = report.spin;
+          if (!spin || spin.done || button.disabled) return;
           button.disabled = true;
-          button.textContent = 'Caught ✓';
+          const next = footer.querySelector('#result-next'); if (next) next.disabled = true;
+          const stop = animateSpin(panel.querySelector('.ws-reel'), spin.index, () => {
+            panel.querySelector('#spin-status').textContent = applyWinSpin(spin);
+            button.textContent = 'Spun ✓';
+            if (next) next.disabled = false;
+          });
+          const prev = cleanup; cleanup = () => { stop(); if (spin.index >= 0 && !spin.done) applyWinSpin(spin); prev?.(); };
         }, panel);
         on('#result-next', 'click', () => reward ? nextReward() : render(stages[index + 1]), footer);
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
@@ -5322,7 +5402,7 @@
     pokemonTrainers: Object.keys(S?.pokemonTrainers || {}),
     pokemonBadge: pokemonBadge(),
     crystalfront: S ? { seals: Object.keys(S.crystalfront.seals), won: S.crystalfront.won } : null,
-    catchAvailable: document.getElementById('catch-pokemon')?.disabled === false,
+    spinAvailable: document.getElementById('win-spin')?.disabled === false,
     pokemonRegion: VIEW instanceof window.AVExplore.Explorer && VIEW.map.pokemonRegion ? {
       area: VIEW.areaName,
       nearby: VIEW.npcs.filter(n => n.encounter && Math.hypot(n.x - VIEW.p.x, n.y - VIEW.p.y) <= 7)

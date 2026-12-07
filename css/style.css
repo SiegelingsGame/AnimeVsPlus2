@@ -2767,6 +2767,19 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .modal.universe-portal-modal .btn:disabled { opacity: .55; box-shadow: none; }
 .result-catch { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 4px 0 10px; }
 .result-catch div { flex: 1 1 140px; }
+/* Win spin: a three-slot paper reel; the highlight runs along it and stops on the rolled outcome. */
+.win-spin { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.win-spin > .btn { flex: none; }
+@media (max-width: 400px), (max-height: 700px) { .win-spin > :first-child:not(.ws-body) { display: none; } .win-spin .ws-slot { padding: 4px 2px; font-size: 10px; } .win-spin .ws-body { gap: 4px; } }
+@media (max-width: 400px) { .win-spin { flex-wrap: wrap; } .win-spin .ws-body { flex-basis: 100%; } .win-spin > .btn { width: 100%; padding: 4px 8px; } }
+.win-spin .ws-body { flex: 1 1 200px; display: grid; gap: 6px; min-width: 0; }
+.win-spin .ws-reel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper-2); box-shadow: 0 3px 0 var(--ink); }
+.win-spin .ws-slot { padding: 6px 4px; border: 2px solid transparent; border-radius: 7px; text-align: center; color: var(--arc-text); font: 800 11px / 1.15 Inter, sans-serif; transition: background .06s, transform .06s; }
+.win-spin .ws-slot.on { background: var(--arc-yellow); border-color: var(--ink); transform: translateY(-1px); }
+.win-spin .ws-slot.won { background: var(--arc-pink); color: #fff; box-shadow: 0 2px 0 var(--ink); animation: wsPop .35s ease-out; }
+.win-spin .ws-slot.won.ws-none { background: var(--paper-3); color: var(--arc-muted); }
+@keyframes wsPop { 0% { transform: scale(.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .win-spin .ws-slot.won { animation: none; } }
 /* Boombox DJ scratch: the hand turns the disc (no CSS spin while held); no page scroll while dragging a disc. */
 .boombox .bb-deck { touch-action: none; }
 .boombox .bb-deck-wrap.scratching .bb-disc { animation: none !important; box-shadow: 0 0 18px color-mix(in srgb, var(--bb-trim, #3be8ff) 70%, transparent); }
@@ -2982,3 +2995,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes growBounce { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-6deg); } }
 @media (prefers-reduced-motion: reduce) { .grow-arrow.has { animation: none; } }
 @media (max-width: 380px) { .gr-plan { flex-direction: column; align-items: stretch; gap: 3px; } .gr-plan-l { font-size: 11px; } }
+/* With a win spin on the results page, the Victory banner keeps its size but gets compact so the page still fits. */
+.results-header { flex-shrink: 0; }
+:has(> .win-spin) > .results-header { padding-block: 6px; }
+:has(> .win-spin) > .results-header h2 { font-size: clamp(32px, 9vw, 60px); }
+:has(> .win-spin) > .results-header p { margin-top: 2px; }

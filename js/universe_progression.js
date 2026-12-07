@@ -7,9 +7,16 @@
   const EQUIP_LEVEL = 20;
   const ESSENCE_COST = 40;
   const PORTAL = { uid: 'willowmere-universe-portal', x: 20, y: 13, returnX: 20, returnY: 14 };
+  // Floor levels follow the party: a run snapshots the highest fighter level when it starts (run.level).
+  //   floor level = clamp(level + offset + step × perFloor, min + step, cap)
+  // `level` is the fighter level that opens the mode (and the floor base for old runs without run.level).
+  // Tales track the party up to Lv 100. Dungeons sit above it, climb faster and go to Lv 500, with extra HP
+  // (hpBase + step × hpStep). A cleared Tale opens that universe's Dungeon at any level.
   const MODES = {
-    tale: { name: 'Tale', level: 6, length: 8, essence: 5, essenceStep: 2, goldStep: 0.15, dropStep: 0.045 },
-    dungeon: { name: 'Dungeon', level: 50, length: 12, essence: 12, essenceStep: 4, goldStep: 0.24, dropStep: 0.055 },
+    tale: { name: 'Tale', level: 6, length: 8, essence: 5, essenceStep: 2, goldStep: 0.15, dropStep: 0.045,
+      min: 6, cap: 100, offset: -3, perFloor: 1, hpBase: 0.65, hpStep: 0.045, hpMax: 1.15 },
+    dungeon: { name: 'Dungeon', level: 50, length: 12, essence: 12, essenceStep: 4, goldStep: 0.24, dropStep: 0.055,
+      min: 6, cap: 500, offset: 2, perFloor: 1.5, hpBase: 0.9, hpStep: 0.06, hpMax: 1.6, opensAfter: 'tale' },
   };
   const EXTRA_BOSSES = {
     'Soul Eater': ['Asura', 'The Kishin’s Chamber', ['PETRIFIED_FEAR', 'ENRAGE']],
@@ -65,20 +72,38 @@
     const mode = MODES[run.kind], roster = universe.towers[run.kind], card = roster[run.floor - 1];
     if (!card) return null;
     const step = run.floor - 1;
-    return { universe, mode, number: run.floor, total: roster.length, card, level: mode.level + step,
+    const scaled = Number.isInteger(run.level) ? Math.round(run.level + mode.offset + step * mode.perFloor) : 0;
+    const level = Math.min(mode.cap, Math.max((scaled ? mode.min : mode.level) + step, scaled));
+    const hpMult = Math.min(mode.hpMax, mode.hpBase + step * mode.hpStep);
+    return { universe, mode, number: run.floor, total: roster.length, card, level, hpMult,
       essence: mode.essence + step * mode.essenceStep, goldMultiplier: 1 + step * mode.goldStep, dropBonus: step * mode.dropStep };
   }
 
   function restore(saved = {}) {
     saved ||= {};
-    const progress = { unlocked: {}, essence: {}, run: null };
+    const progress = { unlocked: {}, essence: {}, cleared: {}, run: null };
     for (const { name } of entries) {
       if (saved.unlocked?.[name]) progress.unlocked[name] = true;
+      const cleared = Object.keys(MODES).filter(kind => saved.cleared?.[name]?.[kind] === true);
+      if (cleared.length) progress.cleared[name] = Object.fromEntries(cleared.map(kind => [kind, true]));
       const essence = saved.essence?.[name];
       if (Number.isSafeInteger(essence) && essence > 0) progress.essence[name] = essence;
     }
-    if (floorFor(saved.run)) progress.run = { universe: saved.run.universe, kind: saved.run.kind, floor: saved.run.floor };
+    if (floorFor(saved.run)) {
+      progress.run = { universe: saved.run.universe, kind: saved.run.kind, floor: saved.run.floor };
+      if (Number.isInteger(saved.run.level) && saved.run.level > 0) progress.run.level = saved.run.level;
+    }
     return progress;
+  }
+
+  /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
+  function canEnter(progress, universe, kind, level) {
+    const mode = MODES[kind], entry = byName.get(universe);
+    if (!mode || !entry?.towers[kind]?.length) return false;
+    return level >= mode.level || !!(mode.opensAfter && progress.cleared?.[universe]?.[mode.opensAfter]);
+  }
+  function startRun(progress, universe, kind, partyLevel) {
+    return { universe, kind, floor: 1, level: Math.max(1, Math.round(partyLevel || 1)) };
   }
 
   function clearBoss(progress, fighter, universe) {
@@ -118,9 +143,13 @@
     if (!won) { progress.run = null; return null; }
     progress.essence[run.universe] = (progress.essence[run.universe] || 0) + floor.essence;
     progress.run = run.floor < floor.total ? { ...run, floor: run.floor + 1 } : null;
+    if (!progress.run) {
+      (progress.cleared ||= {})[run.universe] = { ...(progress.cleared[run.universe] || {}), [run.kind]: true };
+      return { ...floor, cleared: true };
+    }
     return floor;
   }
 
   root.AVUniverseProgression = { PORTAL_LEVEL, BOSS_LEVEL, EQUIP_LEVEL, ESSENCE_COST, PORTAL, MODES, entries, byName, byId,
-    restore, floorFor, clearBoss, attuneCost, attune, completeFloor };
+    restore, floorFor, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
 })(typeof window !== 'undefined' ? window : globalThis);
