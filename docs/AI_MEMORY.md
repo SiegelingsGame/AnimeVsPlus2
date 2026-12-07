@@ -72,7 +72,7 @@ Last updated: 2026-12-07 (PR #70).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-07 PR #70: Arms Moves/Protections switch, AP badges, learn-by-use Move Arms, `/gamedeploy` skill, cross-AI instruction files.
+- 2026-12-07 PR #70 (merged via /gamedeploy): Arms Moves/Protections switch, AP badges, learn-by-use Move Arms, `/gamedeploy` skill, cross-AI instruction files.
 - 2026-12-06 PR #69: Arms page without scrolling, inline Loadout, sort/filter and multi-dismantle.
 - 2026-12-06 PR #68: Compact arm rows on element backdrops.
 - 2026-12-05 PR #67: Learned affinities, Tale/Dungeon scaling, win spin.

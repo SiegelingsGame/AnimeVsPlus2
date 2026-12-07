@@ -1,3 +1,26 @@
+Latest request (2026-12-07, arms + deploy tooling): Show arm AP as an icon and add Moves / Protections filter buttons on Gear › Arms. Remove Essence learning: arms become learned after enough uses. Create a merge-and-deploy skill (/gamedeploy). Share memory and instructions with Codex and Cursor/Grok.
+Implementation:
+- Arms UI (`js/game.js`, `css/style.css`):
+  - `UI.armKind` ('moves' | 'protections') and `armKindIds()` drive the list, the sort/filter modal and multi-dismantle.
+  - `.arm-kind-btn` skewed pills sit next to the title.
+  - `.arm-ap` badges: a starburst for AP, `.guard` with a shield for Power.
+- Learn by use:
+  - Engine `act()` counts `arm.armUses` for the worn arm. At `MOVE_ARMS.learnUses[slot]` it sets `arm.learned`, logs it, and pushes an `armLearned` event; renderers label it LEARNED!.
+  - The game's `settleLearnedArms()` (in `endBattle` and `migrate`) moves the arm into the wearer's moves and equips it in its slot.
+  - ReArm resets `armUses` and `learned`.
+  - The Learn button, its handler and the Essence "learn" wording are gone.
+- Tooling: `.claude/skills/gamedeploy` (SKILL.md, `preflight.sh`, `verify_live.sh`), `docs/DEPLOY_LOG.md`, `docs/AI_MEMORY.md`, `AGENTS.md`, `.cursor/rules/animevs.mdc`, `.cursor/commands/gamedeploy.md`, `.github/copilot-instructions.md`.
+Verification:
+- `simulate.js 1 20` and all `tools/test_*.js` pass.
+- `test_move_arms_browser.cjs` passes after updating it for learn-by-use (it was already failing on main).
+- `test_arcade_style_browser.cjs` passes.
+- A Playwright Arms check on iPhone 13 and SE: no scroll, badges shown.
+- The preflight blocks a deliberately un-bumped cache tag.
+Notes for next change:
+- The Arms list sizes itself from `[data-fit]` (`fitPagedList`). Row padding or badge height changes the rows per page, so recheck SE (3 rows today, with spare space).
+- A new `B.events` kind with `amount: 0` needs a label in both `render.js` and `battle3d.js`.
+- Learned arms are equipped in their own slot, so a mastered learned move offers only the other slots (see `test_move_arms_browser.cjs`).
+
 Latest request (2026-12-04, journey region art): Fix and improve the quality of the new regions with intention (Shinobi Lands, Wall Maria & Marley, Digital World, Crystalfront, Verdant Reach); fix the overworld 3D view where a tree fills the camera at Willowmere's gate; let 2D night lamps light the ground.
 Implementation:
 - Ground: `tools/build_region_tiles.py` (new) rebuilds the region sheets the pixelcore way: a height field and material per 16×16 cell, one key light from the upper left computed from the normals, snapped to 5-step ramps, lone px folded into clusters, periodic so cells tile. Same cell layout, so the region builders keep their indices. New `reach` and `rift` sheets re-make Kenney Tiny Town's flat grass (also inside the road edges) and plazas for Verdant Reach and Crystalfront. `-glow` sheets mark emissive px; `explore.js` draws them additively (stronger at night) and `world3d.js` uses them as the ground's emissive map.

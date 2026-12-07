@@ -3013,7 +3013,6 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .mv.arm-row .arm-acts { grid-area: acts; display: flex; align-items: center; gap: 4px; }
 .hub-shell .mv.arm-row .arm-acts .btn { padding: 3px 8px; font-size: 13px; }
 .hub-shell .mv.arm-row .arm-dismantle { padding: 3px 7px; line-height: 1; font-size: 15px; }
-@media (max-width: 400px) { .mv.arm-row .arm-learn-word { display: none; } }
 /* Gear lists: ◀ Loadout sits at the left of the pager row. */
 .hub-controls .pager.with-back { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
 .hub-controls .pager.with-back > .pg-group { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
@@ -3058,6 +3057,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .arm-head h3 { margin: 0; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
 .arm-head .arm-kinds { margin-left: auto; }
 .arm-kinds { display: flex; gap: 8px; flex: none; }
+/* Godot: Moves/Protections toggle = two skewed toggle Buttons in a ButtonGroup. */
 .arm-kind-btn { position: relative; display: flex; align-items: center; gap: 5px; padding: 6px 11px 5px; border: 3px solid var(--ink); border-radius: 12px;
   background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); transform: skewX(-8deg); cursor: pointer;
   font: 400 19px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; transition: transform .08s, box-shadow .08s; }
@@ -3075,7 +3075,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (max-height: 700px) { .arm-head + .gear-help { display: none; } }
 @media (max-width: 360px) { .arm-head h3 { display: none; } .arm-head .arm-kinds { margin: 0 auto; } }
 
-/* Arm AP / Power badge: starburst (moves) or shield (protections) + big number, paper-arcade pill. */
+/* Arm AP / Power badge: starburst (moves) or shield (protections) + big number, paper-arcade pill.
+   Godot: skewed StyleBoxFlat (skew) PanelContainer with a TextureRect icon + Label. */
 .mv.arm-row .arm-ap { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 3px; background: var(--arc-yellow); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--ink); transform: skewX(-8deg); }
 .mv.arm-row .arm-ap > * { transform: skewX(8deg); }
 .mv.arm-row .arm-ap svg { width: 18px; height: 18px; fill: var(--arc-pink); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
