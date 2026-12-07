@@ -1965,7 +1965,7 @@
     const g = gearOf(c);
     const kinds = {
       titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
-      arms: ['arm', '🦾 Arms', 'Equip a Move Arm and use it in battle to level it up. Spend Essence to learn it, or dismantle it for Essence.', ownedArm, armDesc],
+      arms: ['arm', '🦾 Arms', 'Equip a Move Arm and use it in battle to level it up. Spend Essence to learn it, or 🔨 dismantle it for Essence.', ownedArm, armDesc],
       pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
       talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
@@ -2009,7 +2009,7 @@
     else {
       const [slot, label, help, find, desc] = kinds[sub.cur];
       const ids = slot === 'arm' ? [...S.moveArms.map(m => m.id), ...S.gear.arms] : S.gear[sub.cur];
-      const pg = paged('gear-' + sub.cur, ids.filter(n => find(n)), fitRows(slot === 'arm' ? 105 : 78, 90));
+      const pg = paged('gear-' + sub.cur, ids.filter(n => find(n)), fitRows(slot === 'arm' ? 62 : 78, 90));
       body = `<div class="panel"><h3>${label} <span class="muted small">(${ids.length})</span></h3><p class="muted small">${help}</p>
         <div class="movelist gearlist">${pg.items.map(n => {
           const r = find(n), m = r.move, eq = g[slot] === n;
@@ -2021,6 +2021,20 @@
             ? (slot === 'talisman' ? '<button class="btn small ghost" id="remove-talisman">Unequip</button>'
               : slot === 'arm' ? '<button class="btn small ghost" data-unequip-arm>Unequip</button>' : '<span class="tag">Equipped</span>')
             : `<button class="btn small" data-eq="${slot}|${esc(n)}" ${locked ? 'disabled' : ''}>${locked ? `Lv ${D.SLOT_UNLOCK[m.slot]}` : 'Equip'}</button>`;
+          if (slot === 'arm') {
+            // Compact arm row on its element backdrop (same flair as move rows); dismantle is an icon button.
+            const key = m ? m.element || m.type : r.e || r.k;
+            const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
+            const armSub = m ? [`Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
+            return `<div class="mv el-flair arm-row" style="${elFlairStyle(key)}">${elFlairBg(key)}
+              <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}</div>
+                <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
+                ${user ? `<div class="arm-sub arm-worn">Worn by ${esc(user.name)}</div>` : ''}</div>
+              <span class="arm-acts">${equip}
+                ${m ? `<button class="btn small ghost" data-learn-arm="${esc(n)}" ${S.essence < cost ? 'disabled' : ''} title="Learn for ${cost} Essence" aria-label="Learn for ${cost} Essence"><span class="arm-learn-word">Learn </span>✨${cost}</button>` : ''}
+                <button class="btn small ghost arm-dismantle" data-dismantle-arm="${esc(n)}" title="Dismantle for ${essence} Essence" aria-label="Dismantle ${esc(r.n)} for ${essence} Essence">🔨</button>
+              </span></div>`;
+          }
           return `<div class="mv gear-entry"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(r.n)}</b>
             ${r.u ? `<span class="muted small">${esc(r.u)}</span>` : ''}<div class="small muted">${esc(desc(r))}${m ? ` · ${detail}` : ''}</div>
             ${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
