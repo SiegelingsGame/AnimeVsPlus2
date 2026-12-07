@@ -44,6 +44,20 @@
   // Level at which each move slot unlocks.
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
+  // Three currencies. Gold buys goods. Gems pay trainers: the General trainer sells levels (+1 level for
+  // base + perLevel × current level gems, up to maxLevel) and the Specialist raises class tier (tierGems[t] to reach
+  // tier t; tier t also needs level 1 + tierLevelStep × (t − 1)). Essence teaches moves from scrolls and arms
+  // (slot cost + teachPerLevel × the move's level) and crafts talismans. Battles drop essence.
+  const ECONOMY = {
+    maxLevel: 999, maxTier: 10,
+    levelGems: { base: 8, perLevel: 1.2 },
+    tierGems: [0, 0, 40, 80, 150, 250, 400, 600, 900, 1300, 2000],
+    tierLevelStep: 4,
+    teachEssence: { basic: 10, special: 20, ultimate: 40, enhancer: 15 }, teachPerLevel: 0.5,
+    talismanEssence: 60,
+    battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
+    startEssence: 20, migrateEssence: 50,
+  };
   const TRAIN_UNLOCK = 5;
   const SLOT_ORDER = ['basic', 'special', 'ultimate', 'enhancer'];
   const SLOT_LABEL = { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' };
@@ -501,7 +515,7 @@
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals and the Abyss Tower.', pills: [['🪙 gold: inns · shops · Arcana · Dojo'], ['💎 gems: secret Wizard & Black Market', 'info']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'first rock gives one', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Outfitter', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Outfitter', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
@@ -957,7 +971,7 @@
 
   const NAMES = {
     MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
   };

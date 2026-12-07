@@ -332,7 +332,7 @@
 
   function newState(hero) {
     return {
-      v: 14, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 15, essence: D.ECONOMY.startEssence, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -444,6 +444,13 @@
       }
       st.v = 14;
     }
+    // v15: Essence wallet, and class tier becomes trained (keep the tier each fighter already had from its level).
+    if (st.v < 15) {
+      st.essence ??= D.ECONOMY.migrateEssence;
+      for (const c of st.roster) c.classTier ??= D.tierForLevel(c.level);
+      st.v = 15;
+    }
+    st.essence ??= 0;
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -1650,7 +1657,7 @@
           <div class="hub-row">
             <button class="btn primary hub-back" id="back" title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}">◀ <span>${S.inDojo ? 'Leave Dojo' : 'World'}</span></button>
             <h2 class="hub-title">${tabParts(tabs.find(([k]) => k === S.tab)[1])[1]}</h2>
-            <span class="gold hub-gold">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}</span>
+            <span class="gold hub-gold" title="Gold · Gems · Essence">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}<span class="hub-cur gem">${pxIcon('i_gem', 15, 'vertical-align:-2px;')} ${fmt(S.ws.gems)}</span><span class="hub-cur ess">✨ ${fmt(S.essence)}</span></span>
             <button class="btn hub-quit" id="menu" title="Quit to the title screen">⏏ <span>Quit</span></button>
           </div>
         </div>
@@ -1685,7 +1692,7 @@
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span><span class="tag" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
@@ -1814,7 +1821,7 @@
       titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
       arms: ['arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
       pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
-      talismans: ['talisman', '🔶 Talismans', 'Buy talismans in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
+      talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
     // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
     const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe']], 'loadout', 'gear-back');
@@ -1833,7 +1840,7 @@
           ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
           ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', g.arm, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length)}
           ${tile('pets', '🧬', 'Summon', g.pet, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : g.pet ? petDesc(E.findPet(g.pet, S.chickMode)) : 'Tap to equip a summon.', S.gear.pets.length)}
-          ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Buy talismans in Arcana.', S.gear.talismans.length)}
+          ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
           ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
         </div>`;
     }
@@ -1855,7 +1862,7 @@
       body = `<div class="panel"><h3>${label} <span class="muted small">(${S.gear[sub.cur].length})</span></h3><p class="muted small">${help}</p>
         <div class="movelist gearlist">${pg.items.map(n => { const r = find(n); const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
           return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(r.n)}</b> ${r.u ? `<span class="muted small">${esc(r.u)}</span>` : ''}<div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
-            ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
+            ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Spend Essence to learn it as a ${r.k.toLowerCase()} move (from Lv ${D.TRAIN_UNLOCK})">Learn ✨</button>` : ''}
             ${eq ? (slot === 'talisman' ? '<button class="btn small ghost" id="remove-talisman">Unequip</button>' : '<span class="tag">Equipped</span>') : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('') || '<div class="muted small">Nothing here yet. Win battles and explore to find gear.</div>'}</div>${pg.html}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${sub.html}${body}`;
@@ -1876,7 +1883,9 @@
       if (c.level < D.TRAIN_UNLOCK) return toast(`Move training unlocks at Lv ${D.TRAIN_UNLOCK}.`);
       const a = E.findArm(b.dataset.teachArm);
       if (!a || !E.slotUnlocked(c, a.k.toLowerCase()) || c.moves.some(m => m.name === a.n)) return;
-      const m = E.moveFromArm(a, c.level);
+      const m = E.moveFromArm(a, c.level), cost = E.teachCost(m);
+      if (S.essence < cost) return toast(`You need ✨ ${fmt(cost)} Essence to learn ${esc(a.n)}.`);
+      S.essence -= cost;
       E.learnMove(c, m, false);
       toast(`${esc(c.name)} learned <b>${esc(a.n)}</b> (${D.SLOT_LABEL[m.slot]}). Equip it in the Moves tab.`);
       hub('gear');
@@ -2009,8 +2018,8 @@
     } else {
       const pg = paged('scrolls', S.scrolls, fitRows(52, 80));
       body = `<div class="panel"><h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK}: any element works once its slot is unlocked.</p>
-        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
+        <p class="muted small">Scrolls drop from defeated enemies. ${esc(c.name)} can learn one from Lv ${D.TRAIN_UNLOCK} by spending ✨ Essence (you have ${fmt(S.essence)}). Any element works once its slot is unlocked.</p>
+        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) && S.essence >= E.teachCost(m) ? '' : 'disabled'} title="Spend Essence to learn this move">Learn ✨${E.teachCost(m)}</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${choice || sub.html + body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
@@ -2026,6 +2035,9 @@
     on('[data-teach]', 'click', b => {
       const scroll = S.scrolls[+b.dataset.teach];
       if (c.level < D.TRAIN_UNLOCK || !scroll || !E.slotUnlocked(c, scroll.slot)) return;
+      const cost = E.teachCost(scroll);
+      if (S.essence < cost) return toast(`You need ✨ ${fmt(cost)} Essence to learn this. Win battles to gather more.`);
+      S.essence -= cost;
       const m = S.scrolls.splice(+b.dataset.teach, 1)[0];
       const copy = { ...m, id: E.newId('m') };
       E.learnMove(c, copy, false);
@@ -2081,7 +2093,40 @@
     const ri = dojoRegion();
     const stock = dojoStock(ri);
     const locked = c.level < D.TRAIN_UNLOCK;
-    const dsub = subnav('dojo', [['arms', '🏯 Arms'], ['affinity', `🧬 Affinities${c.affinity && (c.affinity.weak.length || c.affinity.choose.length) ? ' ⚠️' : ''}`], ...(S.gear.pets.includes('Chick') ? [['chick', '🐥 Chick']] : [])], 'arms');
+    const dsub = subnav('dojo', [['train', '💪 Training'], ['arms', '🏯 Arms'], ['affinity', `🧬 Affinities${c.affinity && (c.affinity.weak.length || c.affinity.choose.length) ? ' ⚠️' : ''}`], ...(S.gear.pets.includes('Chick') ? [['chick', '🐥 Chick']] : [])], 'train');
+    if (dsub.cur === 'train') {
+      // Gems buy levels (General trainer) and class tiers (Specialist). Prices: D.ECONOMY via the engine.
+      const lvCost = E.levelTrainCost(c), tier = E.classTier(c), next = E.tierTrainInfo(c);
+      const tierBlock = !next ? '<span class="tag">Max tier</span>'
+        : c.level < next.level ? `<span class="tag">🔒 Lv ${next.level}</span>`
+        : `<button class="btn primary" id="train-tier" ${S.ws.gems >= next.gems ? '' : 'disabled'}>Train · 💎 ${fmt(next.gems)}</button>`;
+      t.innerHTML = `${rosterChips(c)}${dsub.html}
+        <div class="panel train-card"><div class="train-head"><span class="train-ico">🥋</span><div><h3>General trainer</h3><p class="muted small">Spend gems to gain a level. Same as levelling from battle: new moves and slots still unlock.</p></div></div>
+          <div class="train-row"><div><small>LEVEL</small><b>${c.level}</b><span class="muted small">/ ${D.ECONOMY.maxLevel}</span></div>
+          ${lvCost == null ? '<span class="tag">Max level</span>' : `<button class="btn primary" id="train-level" ${S.ws.gems >= lvCost ? '' : 'disabled'}>+1 level · 💎 ${fmt(lvCost)}</button>`}</div></div>
+        <div class="panel train-card" style="margin-top:10px"><div class="train-head"><span class="train-ico">🎓</span><div><h3>Specialist</h3><p class="muted small">Raise ${esc(c.name)}'s class tier. Higher tiers strengthen class perks (Mage power, Tank shields, Healer heals), Focus gains and Resolve. Each tier costs more and needs a higher level.</p></div></div>
+          <div class="train-row"><div><small>CLASS TIER</small><b>${tier}</b><span class="muted small">/ ${D.ECONOMY.maxTier}</span></div>${tierBlock}</div>
+          <div class="tier-pips">${Array.from({ length: D.ECONOMY.maxTier }, (_, i) => `<i class="${i < tier ? 'on' : ''}"></i>`).join('')}</div></div>
+        <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, or climb the Abyss for more.</p>`;
+      on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
+      on('#train-level', 'click', () => {
+        const cost = E.levelTrainCost(c);
+        if (cost == null || S.ws.gems < cost) return;
+        S.ws.gems -= cost;
+        const learned = E.trainLevel(c) || [];
+        c.hp = null; AU.sfx('coin'); save();
+        toast(`🥋 ${esc(c.name)} reached <b>Lv ${c.level}</b>!${learned.length ? ` Learned ${learned.map(m => `<b>${esc(m.name)}</b>`).join(', ')}.` : ''}${c.pendingChoices?.length ? ' A new move choice waits in Moves.' : ''}`);
+        hub('dojo');
+      }, t);
+      on('#train-tier', 'click', () => {
+        const info = E.tierTrainInfo(c);
+        if (!info || S.ws.gems < info.gems || !E.trainTier(c)) return;
+        S.ws.gems -= info.gems; AU.sfx('coin'); save();
+        toast(`🎓 ${esc(c.name)} is now <b>Tier ${c.classTier}</b>!`);
+        hub('dojo');
+      }, t);
+      return;
+    }
     if (dsub.cur === 'chick') {
       const ready = S.roster.some(fighter => fighter.level >= CHICK_RETRAIN_LEVEL) && S.gold >= CHICK_RETRAIN_PRICE;
       t.innerHTML = `${rosterChips(c)}${dsub.html}<section class="panel chick-training"><h3>Retrain Chick</h3>
@@ -2183,7 +2228,8 @@
     } else if (sub.cur === 'tools') {
       body = `<div class="panel"><div class="movelist">
         ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
-        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
+        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent on Dojo training and at the secret Wizard and Black Market.</div></div></div>
+        <div class="mv"><span class="jb-ico">✨</span> <div><b>Essence</b> <span class="muted small">×${fmt(S.essence)}</span><div class="small muted">Dropped by won battles. Spent to learn moves and craft talismans.</div></div></div>
         <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
@@ -2575,7 +2621,7 @@
       onMusic: () => musicPlayer(),
       onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
-        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
+        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span> <span style="color:#ffd6fb;margin-left:8px">✨ ${fmt(S.essence)}</span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
       },
       // HUD detail panels (tap party chips / wallet / location plate). Godot: PopupPanel scenes fed by the same data.
@@ -2585,12 +2631,12 @@
           return {
             sub: `Party · ${party.length} active${bench ? ` · ${bench} in reserve` : ''}`, title: 'Your Party',
             html: party.map(c => {
-              const st = E.charStats(c), hp = hpOf(c), need = E.xpToNext(c.level), xpPct = c.level >= 50 ? 100 : Math.min(100, 100 * c.xp / need);
+              const st = E.charStats(c), hp = hpOf(c), need = E.xpToNext(c.level), xpPct = c.level >= D.ECONOMY.maxLevel ? 100 : Math.min(100, 100 * c.xp / need);
               return `<div class="xs-member${hp <= 0 ? ' ko' : ''}">${pxIcon(spriteForChar(c), 44)}<div class="xs-member-body">
                 <div><b>${esc(c.name)}</b>${c.isHero ? ' <span class="xs-tag">⭐ You</span>' : ''} <span class="xs-tag">Lv ${c.level}</span></div>
                 <div class="xs-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
                 <div class="xs-bar-row"><span>HP</span><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><em>${fmt(hp)} / ${fmt(st.maxHp)}</em></div>
-                <div class="xs-bar-row"><span>XP</span><div class="xpbar"><i style="width:${xpPct}%"></i></div><em>${c.level >= 50 ? 'MAX' : `${fmt(c.xp)} / ${fmt(need)}`}</em></div>
+                <div class="xs-bar-row"><span>XP</span><div class="xpbar"><i style="width:${xpPct}%"></i></div><em>${c.level >= D.ECONOMY.maxLevel ? 'MAX' : `${fmt(c.xp)} / ${fmt(need)}`}</em></div>
                 <div class="xs-stats"><span>ATK <b>${st.atk}</b></span><span>DEF <b>${st.def}</b></span><span>SPD <b>${st.spd}</b></span></div>
                 ${hp <= 0 ? '<small class="xs-warn">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</small>' : ''}
               </div></div>`;
@@ -2603,7 +2649,8 @@
           return {
             sub: 'Wallet', title: 'Currency',
             html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
-              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won in the Abyss Tower. Spent at the secret Wizard and Black Market.</small></div></div>
+              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won from rivals, bosses and the Abyss Tower. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
+              <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win. Spent to learn moves from scrolls and arms, and to craft talismans in Arcana.</small></div></div>
               ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
               <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
             actions: [{ id: 'bag', label: '🎒 Open bag', primary: true }],
@@ -2871,7 +2918,7 @@
       const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move scrolls, freshly inked. Teach them to any fighter from the Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
         <section class="arcana-talismans"><h3>🔶 Elemental Talismans</h3><p class="muted">${esc(talismanDesc(talismanElement))}</p>
           <div class="row"><label for="talisman-element">Element</label><select class="name-input" id="talisman-element">${D.PLAYABLE_ELEMENTS.map(element => `<option value="${element}" ${element === talismanElement ? 'selected' : ''}>${ELEMENTS[element].emoji} ${element}</option>`).join('')}</select>
-          <button class="btn primary" id="buy-talisman" ${S.gear.talismans.includes(talismanElement) || S.gold < D.TALISMAN_PRICE ? 'disabled' : ''}>${S.gear.talismans.includes(talismanElement) ? 'Owned' : `Buy ${D.TALISMAN_PRICE}`}</button></div></section>
+          <button class="btn primary" id="buy-talisman" ${S.gear.talismans.includes(talismanElement) || S.essence < D.ECONOMY.talismanEssence ? 'disabled' : ''}>${S.gear.talismans.includes(talismanElement) ? 'Owned' : `Craft ✨${D.ECONOMY.talismanEssence}`}</button></div></section>
         <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
@@ -2881,8 +2928,8 @@
           document.getElementById('talisman-element')?.focus();
         }, m);
         on('#buy-talisman', 'click', () => {
-          if (!D.PLAYABLE_ELEMENTS.includes(talismanElement) || S.gold < D.TALISMAN_PRICE || S.gear.talismans.includes(talismanElement)) return;
-          S.gold -= D.TALISMAN_PRICE;
+          if (!D.PLAYABLE_ELEMENTS.includes(talismanElement) || S.essence < D.ECONOMY.talismanEssence || S.gear.talismans.includes(talismanElement)) return;
+          S.essence -= D.ECONOMY.talismanEssence;
           S.gear.talismans.push(talismanElement);
           AU.sfx('coin');
           save();
@@ -2924,7 +2971,7 @@
         if (S.ws.keys[DW.partnerKey]) return;
         let ally = S.roster.find(fighter => fighter.card === card);
         if (!ally) {
-          ally = E.charFromCard(E.findCard(card), { level: 2 });
+          ally = E.charFromCard(E.findCard(card), { level: 2 }); ally.classTier = D.tierForLevel(ally.level);
           S.roster.push(ally);
           if (S.party.length < MAX_PARTY) S.party.push(ally.id);
         }
@@ -3145,7 +3192,7 @@
           const pool = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u) && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
           const card = E.pick(pool);
           const ch = E.charFromCard(card, { level: Math.max(1, lvl - 1), gear: { title: null, arm: null, pet: null } });
-          S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
+          ch.classTier = D.tierForLevel(ch.level); S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
           return `${ch.name} (${ch.cls}, ${ch.element}, ${ch.universe})`;
         } },
         { id: 'rare_enh', name: 'Forbidden Enhancer Scroll', icon: 'i_map', desc: 'A rare SOULCHAIN or GAMBLE enhancer you cannot find anywhere else.', gems: 200, buy: () => { const mv = E.generateEnhancer(E.pick(['SOULCHAIN', 'GAMBLE']), lvl, []); S.scrolls.push({ ...mv, id: E.newId('s') }); return `${mv.name} (${mv.type})`; } },
@@ -3790,7 +3837,7 @@
   }
   function startBattle(spec, enc) {
     muteChip(false);
-    const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+    const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const found = discoverFighters(enc.enemies);
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
@@ -4462,6 +4509,7 @@
     const def = D.RECRUITS[id], level = Math.max(1, partyAvgLevel() - 1);
     const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level, recruitId: id,
       universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
+    ch.classTier = D.tierForLevel(ch.level);
     S.roster.push(ch);
     S.recruited.push(id);
     if (S.party.length < MAX_PARTY) S.party.push(ch.id);
@@ -4496,7 +4544,7 @@
     const win = B.winner === 'party';
     const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
     const journey = spec.type === 'animeJourney' ? AJ.scenes.get(spec.mapId) : null;
-    const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
+    const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems, essenceBefore = S.essence;
     const progress = S.universeProgress;
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
     const dropBonus = floor?.dropBonus || 0;
@@ -4552,6 +4600,7 @@
     if (win && hero && winsBefore === 0 && hero.level === 1) xp = Math.max(xp, E.xpToNext(1) + 10 - hero.xp);
     if (win && hero && winsBefore === 1 && hero.level === 2) xp = Math.max(xp, Math.round(E.xpToNext(2) * 0.9) - hero.xp);
     S.gold += gold;
+    if (win) S.essence += E.battleEssence(spec.ri, enc.enemies.some(e => e.isBoss), spec.type === 'rival');
     if (win) S.wins++; else S.losses++;
 
     const levelUps = [];
@@ -4638,12 +4687,13 @@
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
     const scrollsFound = rivalScroll ? [rivalScroll, ...drops] : drops;
-    const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore;
+    const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore, essenceChange = S.essence - essenceBefore;
     const money = amount => `${amount < 0 ? '−' : '+'}${fmt(Math.abs(amount))}`;
     const spoils = [
       { title: 'Gold', detail: money(goldChange), icon: '🪙' },
       ...(earnedGymBadge ? [{ title: PK.gym.badge, detail: 'Copperleaf Gym cleared', icon: '🏅' }] : []),
       ...(gemsChange ? [{ title: 'Gems', detail: money(gemsChange), icon: '💎' }] : []),
+      ...(essenceChange ? [{ title: 'Essence', detail: money(essenceChange), icon: '✨' }] : []),
       ...(floor ? [{ title: `${floor.universe.name} Essence`, detail: `+${fmt(floor.essence)}`, icon: '💠' }] : []),
       ...(traitAward ? [{ title: traitOf(traitAward.universe).name, detail: traitAward.equipped ? 'Universe trait equipped' : 'Universe trait unlocked', icon: '✴️' }] : []),
       ...itemDrops.map(item => ({ title: ITEMS[item.id].name, detail: `×${item.count}`, icon: '✦' })),
@@ -4755,11 +4805,11 @@
         const target = segment === row.levels ? row.c.xp : need;
         const fraction = done ? 1 : Math.min(1, (elapsed / segmentLength - segment) / 0.84);
         const amount = Math.min(need, Math.floor(start + (target - start) * fraction));
-        const percent = level === 50 ? 100 : Math.max(0, Math.min(100, amount / need * 100));
+        const percent = level >= D.ECONOMY.maxLevel ? 100 : Math.max(0, Math.min(100, amount / need * 100));
         fill.style.setProperty('--xp-fill', `${percent}%`);
         fill.setAttribute('aria-valuenow', Math.round(percent));
         levelLabel.textContent = `Lv ${level}`;
-        value.textContent = level === 50 ? 'Max level' : `${fmt(amount)} / ${fmt(need)} XP`;
+        value.textContent = level >= D.ECONOMY.maxLevel ? 'Max level' : `${fmt(amount)} / ${fmt(need)} XP`;
         if (level > lastLevel) {
           badge.hidden = false;
           if (!reducedMotion) {
@@ -4788,7 +4838,7 @@
     let fighter = S.roster.find(c => c.card === catchable.card);
     const alreadyOwned = !!fighter;
     if (!fighter) {
-      fighter = E.charFromCard(E.findCard(catchable.card), { level: catchable.level });
+      fighter = E.charFromCard(E.findCard(catchable.card), { level: catchable.level }); fighter.classTier = D.tierForLevel(fighter.level);
       S.roster.push(fighter);
       if (S.party.length < MAX_PARTY) S.party.push(fighter.id);
     }

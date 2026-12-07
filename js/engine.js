@@ -325,12 +325,48 @@
   function gainXp(ch, amount) {
     ch.xp += amount;
     const out = { levels: 0, learned: [] };
-    while (ch.xp >= xpToNext(ch.level) && ch.level < 50) {
+    while (ch.xp >= xpToNext(ch.level) && ch.level < D.ECONOMY.maxLevel) {
       ch.xp -= xpToNext(ch.level);
       out.levels++;
       out.learned.push(...levelUp(ch));
     }
     return out;
+  }
+
+  // ---- Trainers and essence (prices in D.ECONOMY). The caller pays from its own wallet. ----
+  /** Class tier of a roster fighter: trained with the Specialist; fighters from older saves keep their level tier. */
+  function classTier(ch) { return ch.classTier || 1; }
+  /** Gems for the General trainer to add one level, or null at the level cap. */
+  function levelTrainCost(ch) {
+    const X = D.ECONOMY;
+    return ch.level >= X.maxLevel ? null : Math.round(X.levelGems.base + X.levelGems.perLevel * ch.level);
+  }
+  /** Train one level: same as levelling up through XP (keeps current XP). Returns learned moves, or null at the cap. */
+  function trainLevel(ch) {
+    if (levelTrainCost(ch) == null) return null;
+    return levelUp(ch);
+  }
+  /** Next tier's price and level requirement, or null at max tier. */
+  function tierTrainInfo(ch) {
+    const X = D.ECONOMY, next = classTier(ch) + 1;
+    if (next > X.maxTier) return null;
+    return { tier: next, gems: X.tierGems[next], level: 1 + X.tierLevelStep * (next - 1) };
+  }
+  function trainTier(ch) {
+    const info = tierTrainInfo(ch);
+    if (!info || ch.level < info.level) return false;
+    ch.classTier = info.tier;
+    return true;
+  }
+  /** Essence to teach a move (from a scroll or an arm). */
+  function teachCost(m) {
+    const X = D.ECONOMY;
+    return Math.round((X.teachEssence[m.slot] || X.teachEssence.basic) + X.teachPerLevel * (m.learnedAt || 1));
+  }
+  /** Essence dropped by a won battle. */
+  function battleEssence(ri, boss, rival) {
+    const B = D.ECONOMY.battleEssence;
+    return B.base + B.perRegion * (ri || 0) + (boss ? B.boss : 0) + (rival ? B.rival : 0);
   }
 
   /** Base stats for a level plus permanent bonuses (seeds bought from merchants). */
@@ -416,7 +452,7 @@
       uid: newId('u'), charId: src.id || null, side, name: src.name, cls: src.cls, element: src.element, subclass: src.subclass ? src.subclass.name : null,
       // presentation only: the fighter's Character Studio choices (fighting style, finisher, aura colour) for js/attack_styles.js
       fightStyle: src.fightStyle || null,
-      level: src.level, tier: D.tierForLevel(src.level),
+      level: src.level, tier: opts.tier || src.classTier || D.tierForLevel(src.level),
       maxHp, hp: maxHp, baseMaxHp: maxHp, hpMult: mult,
       atk: Math.round(s.atk * statMult), def: Math.round(s.def * statMult), spd: s.spd,
       stamina: 100, moves: {},
@@ -1754,7 +1790,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, battleEssence, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
