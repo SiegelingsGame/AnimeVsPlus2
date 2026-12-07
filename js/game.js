@@ -223,6 +223,65 @@
     const m = S.moveArms.find(m => m.id === id);
     return m ? armRecord(m) : E.findArm(id);
   };
+  // Gear › Arms sort & filter (UI.armView) and multi-dismantle selection (UI.armPick). Plain UI state, not saved.
+  const ARM_SLOTS = ['basic', 'special', 'ultimate', 'enhancer', 'passive'];
+  const ARM_SORTS = [['new', 'Found'], ['type', 'Type'], ['ap', 'AP'], ['level', 'Level']];
+  const armInfo = id => {
+    const r = ownedArm(id); if (!r) return null;
+    const m = r.move;
+    return { id, r, m, slot: m ? m.slot : 'passive', el: m ? m.element || m.type : r.e || r.k, ap: m ? m.ap || 0 : r.v || 0, lv: m ? m.armLevel : 0 };
+  };
+  const armElLabel = el => `${ELEMENTS[el]?.emoji || ENHANCERS[el]?.emoji || ARM_EMOJI[el] || '✦'} ${el[0] + el.slice(1).toLowerCase()}`;
+  const armViewState = () => (UI.armView ||= { sort: 'new', els: [], slots: [] });
+  function armView(ids, v = armViewState()) {
+    let list = ids.map(armInfo).filter(Boolean);
+    if (v.els.length) list = list.filter(a => v.els.includes(a.el));
+    if (v.slots.length) list = list.filter(a => v.slots.includes(a.slot));
+    const bySlot = a => ARM_SLOTS.indexOf(a.slot);
+    if (v.sort === 'type') list.sort((a, b) => bySlot(a) - bySlot(b) || b.ap - a.ap);
+    else if (v.sort === 'ap') list.sort((a, b) => b.ap - a.ap);
+    else if (v.sort === 'level') list.sort((a, b) => b.lv - a.lv || b.ap - a.ap);
+    return list.map(a => a.id);
+  }
+  const armWorn = id => S.roster.some(x => gearOf(x).arm === id);
+  function dismantleArms(ids) {
+    let total = 0;
+    for (const id of ids) {
+      const a = ownedArm(id); if (!a) continue;
+      total += a.move ? E.armEssence(a.move) : E.gearArmEssence(a);
+      S.moveArms = S.moveArms.filter(m => m.id !== id);
+      S.gear.arms = S.gear.arms.filter(name => name !== id);
+      clearGear('arm', id);
+    }
+    S.essence += total;
+    return total;
+  }
+  /** Sort & filter sheet for Gear › Arms: sort by found order, type, AP or level; filter by attack type and element. */
+  function armFilterModal() {
+    const all = [...S.moveArms.map(m => m.id), ...S.gear.arms].map(armInfo).filter(Boolean);
+    const v = JSON.parse(JSON.stringify(armViewState()));
+    const slots = ARM_SLOTS.filter(k => all.some(a => a.slot === k));
+    const els = [...new Set(all.map(a => a.el))].sort();
+    const chip = (group, key, label, on) => `<button type="button" class="btn chip ${on ? 'sel' : ''}" data-af="${group}|${key}" aria-pressed="${on}">${label}</button>`;
+    const draw = panel => {
+      const n = armView(all.map(a => a.id), v).length;
+      panel.innerHTML = `<div class="arm-filter"><h2>Sort &amp; filter</h2>
+        <h3>Sort by</h3><div class="af-chips">${ARM_SORTS.map(([k, l]) => chip('sort', k, l, v.sort === k)).join('')}</div>
+        <h3>Attack type</h3><div class="af-chips">${slots.map(k => chip('slots', k, k === 'passive' ? 'Passive' : D.SLOT_LABEL[k], v.slots.includes(k))).join('')}</div>
+        <h3>Element</h3><div class="af-chips">${els.map(k => chip('els', k, armElLabel(k), v.els.includes(k))).join('')}</div>
+        <div class="row"><button type="button" class="btn ghost" id="af-reset">Reset</button><span class="spacer"></span>
+          <button type="button" class="btn primary" id="af-done" ${n ? '' : 'disabled'}>Show ${n} arm${n === 1 ? '' : 's'}</button></div></div>`;
+      on('[data-af]', 'click', b => {
+        const [group, key] = b.dataset.af.split('|');
+        if (group === 'sort') v.sort = key;
+        else v[group] = v[group].includes(key) ? v[group].filter(k => k !== key) : [...v[group], key];
+        draw(panel);
+      }, panel);
+      on('#af-reset', 'click', () => { Object.assign(v, { sort: 'new', els: [], slots: [] }); draw(panel); }, panel);
+      on('#af-done', 'click', () => { UI.armView = v; UI['gear-arms:pg'] = 0; closeModal(); hub('gear'); }, panel);
+    };
+    modal('', panel => { panel.classList.add('arm-filter-modal'); draw(panel); });
+  }
   function clearGear(slot, id) {
     for (const c of S.roster) {
       if (gearOf(c)[slot] === id) gearOf(c)[slot] = null;
@@ -1678,13 +1737,17 @@
   function fitRows(rowH, reserved = 0) {
     return Math.max(3, Math.floor(((window.innerHeight || 800) - 250 - reserved) / rowH));
   }
-  function paged(key, list, per) {
+  // Measured page sizes for lists marked data-fit (see fitPagedList), by list key and window height.
+  const FIT = {};
+  function paged(key, list, per, fitKey = key) {
+    const fit = FIT[fitKey];
+    if (fit && fit.h === window.innerHeight) per = fit.per;
     const pages = Math.max(1, Math.ceil(list.length / per));
     const pg = Math.min(Math.max(0, UI[key + ':pg'] || 0), pages - 1);
     UI[key + ':pg'] = pg;
     return {
-      items: list.slice(pg * per, pg * per + per), offset: pg * per,
-      html: pages > 1 ? `<div class="pager"><button class="btn" data-pg="${key}|-1" ${pg ? '' : 'disabled'} aria-label="Previous page">◀</button><span>Page ${pg + 1} / ${pages}</span><button class="btn" data-pg="${key}|1" ${pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">▶</button></div>` : '',
+      items: list.slice(pg * per, pg * per + per), offset: pg * per, per,
+      html: pages > 1 ? `<div class="pager"><button class="btn" data-pg="${key}|-1" ${pg ? '' : 'disabled'} aria-label="Previous page">◀</button><span><span class="pg-word">Page </span>${pg + 1} / ${pages}</span><button class="btn" data-pg="${key}|1" ${pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">▶</button></div>` : '',
     };
   }
   /** Fighter picker for hub pages. Up to ROSTER_CHIPS fighters show as name chips in one row; a bigger roster gets a
@@ -1755,12 +1818,43 @@
       const bar = document.createElement('div');
       bar.className = 'hub-controls';
       ctl.forEach(el => bar.appendChild(el));
+      // A lone back chip (Gear › ◀ Loadout) shares the pager's row, on its left; page tools (.pager-extra) go on its right.
+      const back = bar.querySelector(':scope > .gear-back'), extra = t.querySelector('.pager-extra');
+      if (back) {
+        let pager = bar.querySelector(':scope > .pager');
+        if (!pager) { pager = document.createElement('div'); pager.className = 'pager'; bar.prepend(pager); }
+        const group = document.createElement('span'); group.className = 'pg-group';
+        group.append(...pager.childNodes);
+        pager.classList.add('with-back');
+        pager.append(back.firstElementChild, group);
+        if (extra) pager.append(extra);
+        back.remove();
+        const actions = bar.querySelector(':scope > .card-actions'); if (actions) bar.insertBefore(actions, pager);
+      }
       t.after(bar);
     }
+    if (fitPagedList(t)) return;
     if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
     // Growth arrow on character portraits (Party, Moves): opens the growth points modal.
     on('[data-grow-open]', 'click', b => growthModal(char(b.dataset.growOpen)), t);
     fitCharView(t);
+  }
+  /** Lists marked data-fit never scroll: measure the rendered rows and redraw with as many per page as fit.
+   *  Returns true when it redrew. Godot: an ItemList page size from the container's height / row height. */
+  function fitPagedList(t) {
+    const list = t.querySelector('[data-fit]');
+    if (!list || !list.children.length) return false;
+    const key = list.dataset.fit, per = Number(list.dataset.per), total = Number(list.dataset.total);
+    const rows = [...list.children], gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    const rowH = (rows.at(-1).getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top + gap) / rows.length;
+    const free = t.clientHeight - (t.scrollHeight - list.offsetHeight) + gap;
+    let fit = Math.max(1, Math.floor(free / rowH));
+    if (fit >= total) fit = total;
+    const prev = FIT[key];
+    if (fit === per || (prev && prev.h === window.innerHeight && prev.tries > 2)) return false;
+    FIT[key] = { per: fit, h: window.innerHeight, tries: (prev && prev.h === window.innerHeight ? prev.tries : 0) + 1 };
+    hub(S.tab);
+    return true;
   }
   /** The character view (Party, Moves › Equipped) never scrolls: if the card is taller than the page, shrink it to fit.
    *  Godot: a container with stretch-shrink / scale-to-fit on the card scene. */
@@ -2009,9 +2103,26 @@
     else {
       const [slot, label, help, find, desc] = kinds[sub.cur];
       const ids = slot === 'arm' ? [...S.moveArms.map(m => m.id), ...S.gear.arms] : S.gear[sub.cur];
-      const pg = paged('gear-' + sub.cur, ids.filter(n => find(n)), fitRows(slot === 'arm' ? 62 : 78, 90));
-      body = `<div class="panel"><h3>${label} <span class="muted small">(${ids.length})</span></h3><p class="muted small">${help}</p>
-        <div class="movelist gearlist">${pg.items.map(n => {
+      const picking = slot === 'arm' && Array.isArray(UI.armPick);
+      const shown = slot === 'arm' ? armView(ids) : ids.filter(n => find(n));
+      const fitKey = 'gear-' + sub.cur + (picking ? ':pick' : '');
+      const pg = paged('gear-' + sub.cur, shown, fitRows(slot === 'arm' ? 62 : 78, 90), fitKey);
+      let tools = '';
+      if (slot === 'arm') {
+        const v = armViewState(), active = v.els.length + v.slots.length + (v.sort !== 'new' ? 1 : 0);
+        tools = `<div class="pager-extra"><button class="btn chip arm-tool ${active ? 'sel' : ''}" id="arm-sort" aria-label="Sort and filter arms${active ? ` (${active} active)` : ''}" title="Sort & filter">⇅${active ? `<i class="arm-badge">${active}</i>` : ''}</button>
+          <button class="btn chip arm-tool ${picking ? 'sel' : ''}" id="arm-pick" aria-pressed="${picking}" aria-label="${picking ? 'Stop selecting' : 'Dismantle several arms'}" title="Multi-dismantle">${picking ? '✕' : '🔨<i class="arm-badge">＋</i>'}</button></div>`;
+        if (picking) {
+          UI.armPick = UI.armPick.filter(id => ids.includes(id) && !armWorn(id));
+          const essence = UI.armPick.reduce((sum, id) => { const a = ownedArm(id); return sum + (a.move ? E.armEssence(a.move) : E.gearArmEssence(a)); }, 0);
+          const pagePick = pg.items.filter(id => !armWorn(id));
+          const allOn = pagePick.length && pagePick.every(id => UI.armPick.includes(id));
+          tools += `<div class="card-actions arm-pick-bar"><button class="btn ghost" id="arm-pick-page" ${pagePick.length ? '' : 'disabled'}>${allOn ? 'Clear page' : 'Select page'}</button>
+            <button class="btn primary danger" id="arm-pick-go" ${UI.armPick.length ? '' : 'disabled'} aria-label="Dismantle ${UI.armPick.length} selected for ${essence} Essence">🔨 ${UI.armPick.length} · ✨+${essence}</button></div>`;
+        }
+      }
+      body = `<div class="panel"><h3>${label} <span class="muted small">(${ids.length})</span></h3><p class="muted small gear-help">${help}</p>
+        <div class="movelist gearlist" data-fit="${fitKey}" data-per="${pg.per}" data-total="${shown.length}">${pg.items.map(n => {
           const r = find(n), m = r.move, eq = g[slot] === n;
           const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
           const locked = m && !E.slotUnlocked(c, m.slot);
@@ -2026,6 +2137,13 @@
             const key = m ? m.element || m.type : r.e || r.k;
             const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
             const armSub = m ? [`Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
+            if (picking) {
+              const worn = armWorn(n), on = UI.armPick.includes(n);
+              return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key)}
+                <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}</div>
+                  <div class="arm-sub">${esc(armSub)}</div></div>
+                <span class="arm-acts">${worn ? '<span class="tag">Worn</span>' : `<span class="arm-essence">✨+${essence}</span><span class="pick-box" aria-hidden="true">${on ? '✓' : ''}</span>`}</span></button>`;
+            }
             return `<div class="mv el-flair arm-row" style="${elFlairStyle(key)}">${elFlairBg(key)}
               <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}</div>
                 <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
@@ -2042,7 +2160,7 @@
               ${m ? `<button class="btn small ghost" data-learn-arm="${esc(n)}" ${S.essence < cost ? 'disabled' : ''} title="Learn for ${cost} Essence">Learn ✨${cost}</button>` : ''}
               ${slot === 'arm' ? `<button class="btn small ghost" data-dismantle-arm="${esc(n)}">Dismantle ✨+${m ? E.armEssence(m) : E.gearArmEssence(r)}</button>` : ''}
             </span></div>`;
-        }).join('') || '<div class="muted small">Nothing here yet. Win battles and explore to find gear.</div>'}</div>${pg.html}</div>`;
+        }).join('') || `<div class="muted small">${ids.length ? 'No arms match this filter.' : 'Nothing here yet. Win battles and explore to find gear.'}</div>`}</div>${pg.html}${tools}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${sub.html}${body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('gear'); }, t);
@@ -2072,6 +2190,29 @@
       UI.moves = 'learned'; UI['moves-slot'] = m.slot;
       hub('moves');
     }, t);
+    on('#arm-sort', 'click', armFilterModal, t.parentElement);
+    on('#arm-pick', 'click', () => { UI.armPick = Array.isArray(UI.armPick) ? null : []; hub('gear'); }, t.parentElement);
+    on('[data-pick-arm]', 'click', b => {
+      const id = b.dataset.pickArm;
+      UI.armPick = UI.armPick.includes(id) ? UI.armPick.filter(x => x !== id) : [...UI.armPick, id];
+      hub('gear');
+    }, t);
+    on('#arm-pick-page', 'click', () => {
+      const rows = [...t.querySelectorAll('[data-pick-arm]')].map(b => b.dataset.pickArm);
+      const allOn = rows.every(id => UI.armPick.includes(id));
+      UI.armPick = allOn ? UI.armPick.filter(id => !rows.includes(id)) : [...new Set([...UI.armPick, ...rows])];
+      hub('gear');
+    }, t.parentElement);
+    on('#arm-pick-go', 'click', () => {
+      const n = UI.armPick.length; if (!n) return;
+      const essence = UI.armPick.reduce((sum, id) => { const a = ownedArm(id); return sum + (a ? (a.move ? E.armEssence(a.move) : E.gearArmEssence(a)) : 0); }, 0);
+      if (!confirm(`Dismantle ${n} arm${n === 1 ? '' : 's'} for ${essence} Essence?`)) return;
+      const got = dismantleArms(UI.armPick);
+      UI.armPick = null;
+      save();
+      toast(`🔨 Dismantled ${n} arm${n === 1 ? '' : 's'} · ✨+${got} Essence`);
+      hub('gear');
+    }, t.parentElement);
     on('[data-dismantle-arm]', 'click', b => {
       const id = b.dataset.dismantleArm, a = ownedArm(id);
       if (!a) return;

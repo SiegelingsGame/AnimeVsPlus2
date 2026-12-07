@@ -3014,3 +3014,42 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .hub-shell .mv.arm-row .arm-acts .btn { padding: 3px 8px; font-size: 13px; }
 .hub-shell .mv.arm-row .arm-dismantle { padding: 3px 7px; line-height: 1; font-size: 15px; }
 @media (max-width: 400px) { .mv.arm-row .arm-learn-word { display: none; } }
+/* Gear lists: ◀ Loadout sits at the left of the pager row. */
+.hub-controls .pager.with-back { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
+.hub-controls .pager.with-back > .pg-group { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.hub-controls .pager.with-back > .pg-group > span { white-space: nowrap; }
+.hub-controls .pager.with-back > .chip { flex: none; background: #2a0f4a; color: #ffe066; padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+.hub-controls .pager.with-back > .chip:hover:not(:disabled) { background: #2a0f4a; color: #ffe066; }
+@media (max-height: 520px) { .gear-help { display: none; } }
+/* Gear › Arms page tools at the right of the pager row: ⇅ sort & filter, 🔨 multi-dismantle. */
+.hub-controls .pager-extra { display: flex; gap: 6px; }
+.hub-controls .pager-extra .arm-tool { position: relative; min-width: 40px; padding: 6px 9px; font-size: 16px; line-height: 1; }
+.hub-controls .pager-extra .arm-tool.sel { background: var(--arc-yellow); }
+.arm-tool .arm-badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border: 2px solid var(--ink); border-radius: 9px; background: var(--arc-pink); color: #fff; font: 800 10px/14px Inter, sans-serif; font-style: normal; }
+.hub-controls .arm-pick-bar { display: flex; gap: 8px; justify-content: space-between; }
+.hub-controls .arm-pick-bar .btn.primary { flex: 1; }
+@media (max-width: 400px) {
+  .hub-controls .pager.with-back > .chip { padding: 6px 9px; font-size: 12px; }
+  .hub-shell .hub-controls .pager.with-back .pg-group .btn { min-width: 34px; padding: 5px 8px; }
+  .hub-controls .pager.with-back > .pg-group { gap: 4px; font-size: 13px; }
+  .hub-controls .pager-extra .arm-tool { min-width: 34px; padding: 5px 7px; font-size: 14px; }
+}
+/* Multi-dismantle pick mode: the whole row toggles; worn arms can't be picked. */
+.hub-shell .mv.arm-row.picking { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mv.arm-row.picking .arm-name, .mv.arm-row.picking .arm-sub { grid-area: auto; grid-column: 1; }
+.mv.arm-row.picking .arm-acts { grid-column: 2; grid-row: 1 / span 2; }
+.mv.arm-row.picking:disabled { opacity: .55; cursor: default; }
+.mv.arm-row.picked { outline: 3px solid var(--arc-pink); outline-offset: -3px; }
+.mv.arm-row .arm-essence { font: 800 12px/1 Inter, sans-serif; color: var(--arc-text); }
+.mv.arm-row .pick-box { display: grid; place-items: center; width: 26px; height: 26px; border: 3px solid var(--ink); border-radius: 7px; background: var(--paper); color: #fff; font: 900 16px/1 Inter, sans-serif; }
+.mv.arm-row.picked .pick-box { background: var(--arc-pink); }
+/* Sort & filter sheet */
+.modal.arm-filter-modal { max-width: 420px; }
+.arm-filter h2 { margin: 0 0 6px; }
+.arm-filter h3 { margin: 10px 0 6px; font-size: 14px; color: var(--arc-muted); letter-spacing: .04em; text-transform: uppercase; }
+.arm-filter .af-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.arm-filter .af-chips .chip { padding: 6px 10px; font-size: 13px; }
+.arm-filter .af-chips .chip.sel { background: var(--arc-yellow); }
+.arm-filter .row { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
+.hub-controls .arm-pick-bar .btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 400px) { .hub-controls .pager.with-back .pg-word { display: none; } }
