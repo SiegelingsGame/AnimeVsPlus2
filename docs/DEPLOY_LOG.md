@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-07 · PR #74 · Equipped attacks and enhancers in the Training Room
+**Shipped:**
+- A fighter’s equipped Basic, Special, Ultimate and Enhancer now preview by name, with battle effects and a practice target for offensive moves.
+- Locked or empty slots stay out of the loop; the original sprite animations follow the equipped moves.
+**Compatibility:** save v20 unchanged. No balance or data changes. Cache tag: `room-loadout1` for Party, Training Room and styles.
+**Checks:** Focused Playwright checks covered distinct attack and enhancer effects, loadout swaps, locked slots, reduced motion and compact phone layout. The known unrelated attack FX, cutscene, level-result and LPC browser failures were not rerun.
+**Reflect:**
+- The room reuses existing move presentation without triggering combat, sound, or save changes.
+- The preview simplifies battle staging to fit the room; the iPhone SE height cutoff still applies.
+**Next time:** if needed, add compact previews for short phones without making the fighter card harder to read.
+
 ## 2026-12-07 · PR #73 · Training Room animation cycle
 **Shipped:**
 - The Training Room cycles through the selected fighter’s available animations and then repeats.

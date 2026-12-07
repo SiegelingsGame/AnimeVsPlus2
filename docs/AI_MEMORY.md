@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-07 (PR #73).
+Last updated: 2026-12-07 (PR #74).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -84,6 +84,7 @@ Last updated: 2026-12-07 (PR #73).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.
 - 2026-12-07 PR #72 (merged via /gamedeploy): Party list shows only the active three (no paging), 🪑 Bench popup with same-slot swap-in.
 - 2026-12-07 PR #71 (merged via /gamedeploy): Party tab card list (active first), fighter page with a 3D training room, `fitPagedList` free-space fix, `verify_live.sh` judges by the live site.
