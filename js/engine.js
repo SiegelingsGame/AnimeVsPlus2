@@ -474,6 +474,7 @@
   const armLearnCost = m => A.learnBase[m.slot]
     + Math.ceil(m.ap / A.learnApDiv[m.type ? 'enhancer' : 'attack']) + A.learnPerLevel * (m.armLevel - 1);
   const armEssence = m => Math.floor(armLearnCost(m) * A.dismantleShare);
+  const armUsesToLearn = m => A.learnUses[m.slot] || A.learnUses.basic;
   const gearArmEssence = arm => A.gearEssenceBase + Math.min(A.gearEssenceCap, Math.ceil(arm.v / A.gearPowerDiv));
 
   /** Moves grow with their user; an arm's level provides an additional AP bonus. */
@@ -1231,8 +1232,19 @@
     else if (action === 'resolve') resolve(B, u);
     else if (action === 'summon') { doSummon(B, u, target, false); checkEnd(B); return { ok: true, keepTurn: !B.over && !u.dead }; }
     const arm = u.arm?.move;
-    const armTrained = !!arm && mv?.id === arm.id && arm.armLevel < MAX_ARM_LEVEL;
-    if (armTrained) {
+    const armUsed = !!arm && mv?.id === arm.id;
+    // Using a Move Arm counts toward learning it: after MOVE_ARMS.learnUses[slot] uses the wearer learns it for good
+    // (the game moves it into their moves after the battle). No Essence is spent.
+    if (armUsed && !arm.learned) {
+      arm.armUses = (arm.armUses || 0) + 1;
+      if (arm.armUses >= armUsesToLearn(arm)) {
+        arm.learned = true;
+        log(B, `📘 ${u.name} learned ${arm.name}!`, 'eff');
+        B.events.push({ uid: u.uid, amount: 0, kind: 'armLearned', id: arm.id });
+      }
+    }
+    const armTrained = armUsed && (arm.armLevel < MAX_ARM_LEVEL || arm.armUses === armUsesToLearn(arm));
+    if (armUsed && arm.armLevel < MAX_ARM_LEVEL) {
       const previousAp = moveApAt(arm, u.armApLevel);
       arm.armXp += A.xpPerUse;
       const needed = armXpToNext(arm);
@@ -2071,7 +2083,7 @@
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
-    MAX_ARM_LEVEL, armXpToNext, armLearnCost, armEssence, gearArmEssence, draconicAp,
+    MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };

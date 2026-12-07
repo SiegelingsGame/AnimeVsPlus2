@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 for (const file of ['data.js', 'vs_data.js', 'traits.js', 'engine.js']) require(path.join(__dirname, '..', 'js', file));
 const D = globalThis.AVData, E = globalThis.AVEngine;
+// Seeded so every run rolls the same: unseeded, the Drain check below failed ~5% of runs (a random miss left stamina at 15).
+E.seed(1);
 
 function advance(ch, level) {
   while (ch.level < level) E.gainXp(ch, E.xpToNext(ch.level));
