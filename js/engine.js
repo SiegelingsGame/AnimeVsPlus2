@@ -645,10 +645,38 @@
   const trait = u => (root.AVTraits && root.AVTraits.TRAITS[u.universe]) || null;
   const titleHas = (u, ab) => (u.title ? u.title.a.find(x => x[0] === ab) : null);
 
+  /** Stat multipliers for a foe `gap` levels above (+) or below (-) the party, from D.LEVEL_GAP. */
+  function levelGapMult(gap) {
+    const G = D.LEVEL_GAP, g = clamp(gap, -G.maxGap, G.maxGap), out = {};
+    for (const k of ['hp', 'atk', 'def', 'ap']) {
+      out[k] = g > 0 ? 1 + G.above[k] * g : Math.max(G.minMult, 1 - G.below[k] * Math.max(0, -g - G.graceBelow));
+    }
+    return out;
+  }
+  /** Scale each foe by its level gap to the party's average level: HP, ATK, DEF and move AP. */
+  function applyLevelGap(B, partyUnits, enemyUnits) {
+    if (!partyUnits.length || B.meta.noLevelGap) return;
+    const ref = partyUnits.reduce((a, u) => a + u.level, 0) / partyUnits.length;
+    let top = null;
+    for (const u of enemyUnits) {
+      const gap = Math.round(u.level - ref);
+      if (!gap) continue;
+      const m = levelGapMult(gap);
+      if (m.hp === 1 && m.atk === 1) continue;
+      u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp; u.baseMaxHp = Math.round(u.baseMaxHp * m.hp);
+      u.atk = Math.round(u.atk * m.atk); u.def = Math.round(u.def * m.def);
+      for (const slot of Object.keys(u.moves)) { const mv = u.moves[slot]; if (mv && mv.ap) u.moves[slot] = { ...mv, ap: Math.round(mv.ap * m.ap) }; }
+      u.levelGap = gap;
+      if (!top || gap > top.levelGap) top = u;
+    }
+    if (top && top.levelGap > 0) log(B, `⚠️ ${top.name} is ${top.levelGap} level${top.levelGap > 1 ? 's' : ''} above your party: +${Math.round((levelGapMult(top.levelGap).hp - 1) * 100)}% HP, +${Math.round((levelGapMult(top.levelGap).atk - 1) * 100)}% ATK, DEF and AP.`, 'boss');
+  }
+
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
     const startSnap = statSnap(B);
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
+    applyLevelGap(B, partyUnits, enemyUnits);
     for (const e of enemyUnits) {
       if (e.mechanics.includes('INTIMIDATION')) {
         for (const p of alive(B, 'party')) {
@@ -1829,7 +1857,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

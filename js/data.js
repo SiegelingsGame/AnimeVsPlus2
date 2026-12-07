@@ -39,6 +39,15 @@
       { key: 'OVERPOWER',    name: 'Overpower',    emoji: '💪', from: 2 },
     ],
   };
+  // Level gap: on top of the per-level growth in baseStats / moveAP, foes above the party's average level
+  // get stronger for every level of difference, and foes well below it get weaker. Applied once at battle start.
+  const LEVEL_GAP = {
+    above: { hp: 0.08, atk: 0.045, def: 0.045, ap: 0.045 },   // per level the foe is above the party
+    below: { hp: 0.03, atk: 0.02, def: 0.02, ap: 0.02 },       // per level below, after the grace levels
+    graceBelow: 3,      // foes up to this many levels below are not weakened (boss minions sit 2-3 below)
+    maxGap: 30,         // gap is capped here
+    minMult: 0.55,      // weakest a far-below foe can get
+  };
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
@@ -1082,7 +1091,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
+    MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
