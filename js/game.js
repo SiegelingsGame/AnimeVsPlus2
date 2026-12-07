@@ -1715,13 +1715,13 @@
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span><span class="tag" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(g.arm || '—')}</span><span class="${g.pet ? '' : 'off'}" title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 <small>Summon</small> ${esc(g.pet || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -1734,7 +1734,7 @@
   const AFF_KINDS = [['weak', '⚠️', 'Weak'], ['resist', '🛡️', 'Resists'], ['immune', '🚫', 'Immune'], ['repel', '↩️', 'Repels'], ['absorb', '🌀', 'Absorbs']];
   function affinityLine(c) {
     const a = affinityOf(c);
-    const parts = AFF_KINDS.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, icon, label]) => `<span class="aff aff-${k}" title="${label}">${icon} ${a[k].filter(e => ELEMENTS[e]).map(e => ELEMENTS[e].emoji).join('')}</span>`);
+    const parts = AFF_KINDS.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, icon, label]) => `<span class="aff aff-${k}" title="${label}: ${a[k].filter(e => ELEMENTS[e]).join(', ')}">${icon} <small>${label}</small> ${a[k].filter(e => ELEMENTS[e]).map(e => ELEMENTS[e].emoji).join('')}</span>`);
     return parts.length ? `<div class="affline small">${parts.join('')}</div>` : '';
   }
   function affinityPanel(c) {
@@ -2030,7 +2030,7 @@
     const sub = subnav('moves', [['equipped', 'Equipped'], ['learned', `Learned · ${c.moves.length}`], ['scrolls', `📜 Scrolls · ${S.scrolls.length}`]], 'equipped');
     let body;
     if (sub.cur === 'equipped') {
-      body = charCard(c, c.subclass ? `<p class="small" style="margin:8px 0 0"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : `Ultimate specialty unlocks at Lv ${D.SLOT_UNLOCK.ultimate}`}</p>` : '');
+      body = charCard(c, c.subclass ? `<div class="path-badges"><span class="pbadge sub"><small>Subclass</small><b>${esc(c.subclass.name)}</b></span>${c.speciality ? `<span class="pbadge spec"><small>Speciality</small><b>${esc(c.speciality.name)}</b></span>` : `<span class="pbadge spec off"><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span>`}</div>` : '');
     } else if (sub.cur === 'learned') {
       const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
       const slot = slots.cur, unlocked = E.slotUnlocked(c, slot);
@@ -2257,26 +2257,64 @@
   }
   function bagTab(t) {
     const ids = Object.keys(ITEMS).filter(id => !ITEMS[id].noShop || S.items[id]);
-    const sub = subnav('bag', [['items', '🎒 Items'], ['tools', '🧰 Tools & Treasures'], ['party', '❤️ Party']], 'items');
+    const sub = subnav('bag', [['items', '🎒 Items'], ['tools', '🧰 Tools'], ['party', '❤️ Party']], 'items');
     let body;
     if (sub.cur === 'items') {
-      const pg = paged('bag-items', ids, fitRows(66, 60));
-      body = `<div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
+      const pg = paged('bag-items', ids, fitRows(66, 130));
+      // Read-only wallet: the three currencies at a glance (spent in shops, the Dojo and the Moves tab).
+      body = `<div class="wallet-strip" aria-label="Wallet">
+          <span class="wcur gold">${pxIcon('ui_coin', 26)}<span><b>${fmt(S.gold)}</b><small>Gold</small></span></span>
+          <span class="wcur gem">${pxIcon('i_gem', 26)}<span><b>${fmt(S.ws.gems)}</b><small>Gems</small></span></span>
+          <span class="wcur ess"><i aria-hidden="true">✨</i><span><b>${fmt(S.essence)}</b><small>Essence</small></span></span>
+        </div><div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
         <div class="movelist">${pg.items.map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div>${pg.html}</div>`;
     } else if (sub.cur === 'tools') {
       body = `<div class="panel"><div class="movelist">
         ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
-        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent on Dojo training and at the secret Wizard and Black Market.</div></div></div>
-        <div class="mv"><span class="jb-ico">✨</span> <div><b>Essence</b> <span class="muted small">×${fmt(S.essence)}</span><div class="small muted">Dropped by won battles or distilled from moves. Spent to learn moves and craft talismans.</div></div></div>
         <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
     } else {
-      body = `<div class="panel"><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:110px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>`;
+      body = `<div class="pcards">${partyChars().map(partyCard).join('')}</div>`;
     }
     t.innerHTML = `${sub.html}${body}`;
     on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
     on('#bag-music', 'click', () => jukeboxModal({ onClose: () => { if (t.isConnected) bagTab(t); } }), t);
+  }
+
+  /** Affinities a fighter takes into battle: earned (created fighters), the card's, or its element's defaults. */
+  function battleAffinity(c) {
+    if (c.affinity) return { ...c.affinity, earned: true };
+    if (c.aff) return affinityOf(c);
+    const el = ELEMENTS[c.element] || {};
+    return { weak: el.weak || [], resist: el.resist || [], immune: [], repel: [], absorb: [] };
+  }
+  const AFF_DETAIL = [['weak', '⚠️', 'Weak', 'takes extra damage'], ['resist', '🛡️', 'Resists', 'takes less damage'], ['immune', '🚫', 'Immune', 'takes no damage'],
+    ['repel', '↩️', 'Repels', 'bounces the hit back'], ['absorb', '🌀', 'Absorbs', 'heals from the hit']];
+  /** Bag › Party: a battle-style card per active fighter with a sprite preview, stats and affinities in detail.
+   *  Godot: a PanelContainer scene per fighter (same data as the battle party card). */
+  function partyCard(c) {
+    const st = E.charStats(c), hp = hpOf(c), a = battleAffinity(c), A = D.AFFINITY, g = gearOf(c);
+    const elName = e => `${ELEMENTS[e].emoji} ${e[0]}${e.slice(1).toLowerCase()}`;
+    const rows = AFF_DETAIL.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, ico, label, what]) => `<div class="pc-aff-row aff-${k}">
+        <span class="pc-aff-k">${ico} ${label}</span><span class="pc-aff-els">${a[k].filter(e => ELEMENTS[e]).map(e => {
+          const prog = a.earned && k === 'resist' ? [a.resisted?.[e] || 0, A.immunityDamage(c.level), 'to immunity']
+            : a.earned && k === 'immune' && !a.choose?.includes(e) ? [a.blocked?.[e] || 0, A.finalDamage(c.level), 'to Repel/Absorb'] : null;
+          return `<span class="pc-el" style="${elc(e)}" title="${esc(label)} ${e}: ${what}">${elName(e)}${prog ? `<i class="pc-prog" title="${fmt(prog[0])} / ${fmt(prog[1])} ${prog[2]}"><em style="width:${Math.min(100, 100 * prog[0] / prog[1])}%"></em></i>` : ''}</span>`;
+        }).join('')}</span></div>`).join('');
+    const arm = E.findArm(g.arm);
+    return `<article class="pcard${hp <= 0 ? ' ko' : ''}" style="${elc(c.element)}">
+      <div class="pc-art">${pxIcon(spriteForChar(c), 76)}<span class="pc-lv">Lv ${c.level}</span>${c.isHero ? '<span class="pc-you">⭐</span>' : ''}</div>
+      <div class="pc-main">
+        <div class="pc-name"><b>${esc(c.name)}</b><span class="pc-tier" title="Class tier">T${E.classTier(c)}</span></div>
+        <div class="pc-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
+        <div class="pc-hp"><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><span>${fmt(hp)} / ${fmt(st.maxHp)}</span></div>
+        <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
+      </div>
+      <div class="pc-aff">${rows || '<p class="pc-none">No weaknesses or resistances.</p>'}</div>
+      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(g.arm || 'No arm')}</span><span class="${g.pet ? '' : 'off'}">🧬 ${esc(g.pet || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
+      ${hp <= 0 ? '<p class="pc-ko">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</p>' : ''}
+    </article>`;
   }
 
   // ------------------------------------------------------------------
