@@ -332,7 +332,7 @@
 
   function newState(hero) {
     return {
-      v: 16, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 17, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -452,6 +452,9 @@
     }
     // v16: field work — materials, caught animals and dug-up finds (shovel, axe, net, traps).
     if (st.v < 16) { st.field ??= { mats: {}, caught: {}, seen: {}, found: {} }; st.v = 16; }
+    // v17: growth points (one per level). Existing fighters get the Balanced plan, which spends their points now.
+    if (st.v < 17) st.v = 17;
+    for (const c of st.roster) { E.growthOf(c); E.autoGrowth(c); }
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
     return st;
@@ -1711,6 +1714,8 @@
       t.after(bar);
     }
     if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
+    // Growth arrow on character portraits (Party, Moves): opens the growth points modal.
+    on('[data-grow-open]', 'click', b => growthModal(char(b.dataset.growOpen)), t);
     fitCharView(t);
   }
   /** The character view (Party, Moves › Equipped) never scrolls: if the card is taller than the page, shrink it to fit.
@@ -1729,11 +1734,17 @@
     requestAnimationFrame(fit);   // again once fonts and sprites have settled
   }
 
+  /** Comic-style up arrow on a portrait; pink and bouncing with a count when growth points are waiting. */
+  function growArrow(c) {
+    const free = E.growthFree(c);
+    return `<button class="grow-arrow${free ? ' has' : ''}" data-grow-open="${c.id}" title="Growth points${free ? `: ${free} to spend` : ''}" aria-label="Growth points${free ? `, ${free} to spend` : ''}">
+      <svg viewBox="-4 -4 40 44" aria-hidden="true"><path class="burst" d="M16 -2 L20 7 L30 3 L27 13 L36 17 L27 22 L31 32 L21 29 L16 38 L11 29 L1 32 L5 22 L-4 17 L5 13 L2 3 L12 7 Z" /><path class="arrow" d="M16 4 L28 17 L21 17 L21 31 L11 31 L11 17 L4 17 Z" /><path class="shine" d="M16 8 L24 15.5 L19 15.5 L19 28 L16 28 Z" /></svg>${free ? `<span class="ga-n">${free > 99 ? '99+' : free}</span>` : ''}</button>`;
+  }
   function charCard(c, extra = '') {
     const s = E.charStats(c);
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
-      <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
+      <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}${growArrow(c)}</div>
         <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
@@ -1786,15 +1797,57 @@
     if (!E.slotUnlocked(c, slot)) return `<div class="mv locked">🔒 ${slotTag(slot)} <span class="muted small">— unlocks at Lv ${D.SLOT_UNLOCK[slot]}</span>${costTag(slot)}</div>`;
     const m = E.equippedMove(c, slot);
     if (!m) return `<div class="mv">${slotTag(slot)}: <span class="muted">empty</span>${costTag(slot)}</div>`;
-    return moveLine(m, c.level);
+    return moveLine(m, c);
   }
-  function moveLine(m, level, extra = '') {
-    const ap = level ? E.moveApAt(m, level) : m.ap;
+  /** who: a fighter (AP with their level and growth), a level, or null for the stored AP. */
+  function moveLine(m, who, extra = '') {
+    const ap = !who ? m.ap : typeof who === 'object' ? E.moveApFor(who, m) : E.moveApAt(m, who);
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
       return `<div class="mv el-flair" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
     return `<div class="mv el-flair" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
+  }
+
+  // ---------------- Growth points ----------------
+  /** Growth modal: one point per level, spent on Power / Guard / Speed / Technique / Spirit (D.GROWTH).
+   *  Auto plans spend points on level up; Manual banks them. Godot: a Control scene over the same engine calls. */
+  function growthModal(c, msg = '') {
+    const G = D.GROWTH, g = E.growthOf(c), free = E.growthFree(c), lv = E.growthLevels(c);
+    const now = E.charStats(c), plain = E.charStats({ ...c, growth: null });
+    const pct = (a, b) => `+${Math.round((a / b - 1) * 100)}%`;
+    const effect = {
+      atk: `ATK ${now.atk} (+${now.atk - plain.atk})`,
+      def: `DEF ${now.def} (+${now.def - plain.def}) · HP +${fmt(now.maxHp - plain.maxHp)}`,
+      spd: `SPD ${now.spd} (+${now.spd - plain.spd})`,
+      tech: `Attack AP ${pct(D.moveAP('special', lv.tech), D.moveAP('special', c.level))}`,
+      enh: `Enhancer AP ${pct(ENHANCERS.ATK.ap(lv.enh), ENHANCERS.ATK.ap(c.level))}`,
+    };
+    const manual = g.plan === 'manual', cost = E.respecCost(c), spent = E.growthSpent(c);
+    modal(`<div class="growth">
+      <div class="gr-head"><h2>📈 Growth</h2><div class="gr-who"><b>${esc(c.name)}</b> · Lv ${c.level}</div><span class="gr-free${free ? ' has' : ''}" title="One point per level (${c.level - 1} earned)"><b>${free}</b> pts</span></div>
+      <div class="gr-msg${msg ? '' : ' empty'}">${msg || 'Each point makes its track grow faster than a normal level-up.'}</div>
+      <div class="gr-tracks">${G.order.map(k => { const T = G.tracks[k], room = E.growthRoom(c, k); return `<div class="gr-track" title="${esc(T.desc)}">
+        <span class="gr-ico">${T.icon}</span>
+        <div class="gr-info"><b>${T.name} <span class="gr-pts">${g.pts[k]}${T.maxPoints ? `/${T.maxPoints}` : ''}</span></b><span class="gr-eff">${effect[k]}</span></div>
+        <div class="gr-add"><button class="btn small" data-grow="${k}|1" ${free && room ? '' : 'disabled'}>+1</button><button class="btn small" data-grow="${k}|5" ${free > 1 && room > 1 ? '' : 'disabled'}>+5</button></div>
+      </div>`; }).join('')}</div>
+      <div class="gr-plan"><span class="gr-plan-l" title="${manual ? 'Manual: points wait for you' : 'Spends new points on level up'}">Auto</span><div class="subnav mini">${Object.entries(G.plans).map(([k, p]) => `<button class="btn chip ${g.plan === k ? 'sel' : ''}" data-plan="${k}">${p.name}</button>`).join('')}</div></div>
+      <div class="gr-foot"><button class="btn ghost small" id="gr-respec" ${spent ? '' : 'disabled'} title="Refund every point and switch to Manual">↺ Respec · ${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${cost}</button><span class="spacer"></span><button class="btn primary" id="gr-done">Done</button></div>
+    </div>`, m => {
+      m.classList.add('growth-modal');
+      // One page: if the modal is still taller than the screen, shrink it to fit instead of scrolling. Godot: scale the panel.
+      requestAnimationFrame(() => { const over = m.scrollHeight / m.clientHeight; if (over > 1.01) m.firstElementChild.style.zoom = (1 / over).toFixed(3); });
+      const redo = text => { save(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); growthModal(c, text); };
+      on('#gr-done', 'click', () => { closeModal(); if (S.tab === 'party') hub('party'); }, m);
+      on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
+      on('[data-plan]', 'click', b => { g.plan = b.dataset.plan; const got = E.autoGrowth(c); redo(`Plan: <b>${G.plans[g.plan].name}</b>${got ? ` · spent ${got} point${got > 1 ? 's' : ''}` : ''}`); }, m);
+      on('#gr-respec', 'click', () => {
+        if (S.ws.gems < cost) return redo(`Respec costs ${cost} gems. You have ${fmt(S.ws.gems)}.`);
+        if (!confirm(`Refund all ${spent} points for ${cost} gems? The plan switches to Manual so you can spend them again.`)) return;
+        S.ws.gems -= cost; E.respecGrowth(c); g.plan = 'manual'; AU.sfx('coin'); redo(`Refunded ${spent} points. Spend them, or pick a plan.`);
+      }, m);
+    });
   }
 
   // ---------------- Party ----------------
@@ -2062,12 +2115,12 @@
       const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(74, 110));
       body = `<div class="panel">${slots.html}
         <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose an Enhancer at Lv ${D.SLOT_UNLOCK.enhancer}, a Special at Lv ${D.SLOT_UNLOCK.special}, and an Ultimate specialty at Lv ${D.SLOT_UNLOCK.ultimate}. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels. Distill moves you don't use into ✨ Essence.`}</p>
-        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, `<span class="mv-actions">${c.equipped[slot] === m.id ? '<span class="tag">Equipped</span>' : `${unlocked && c.level >= D.TRAIN_UNLOCK ? `<button class="btn small" data-equip="${m.id}">Equip</button>` : ''}${m.signature ? '<span class="tag" title="Signature moves cannot be distilled">Signature</span>' : `<button class="btn small ghost" data-distill-move="${m.id}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}`}</span>`)).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
+        <div class="movelist">${pg.items.map(m => moveLine(m, c, `<span class="mv-actions">${c.equipped[slot] === m.id ? '<span class="tag">Equipped</span>' : `${unlocked && c.level >= D.TRAIN_UNLOCK ? `<button class="btn small" data-equip="${m.id}">Equip</button>` : ''}${m.signature ? '<span class="tag" title="Signature moves cannot be distilled">Signature</span>' : `<button class="btn small ghost" data-distill-move="${m.id}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}`}</span>`)).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
     } else {
       const pg = paged('scrolls', S.scrolls, fitRows(76, 80));
       body = `<div class="panel"><h3>📜 Move Scrolls (${S.scrolls.length})</h3>
         <p class="muted small">Scrolls drop from defeated enemies. ${esc(c.name)} can learn one from Lv ${D.TRAIN_UNLOCK} by spending ✨ Essence (you have ${fmt(S.essence)}). Distill scrolls you don't need into Essence. Any element works once its slot is unlocked.</p>
-        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, `<span class="mv-actions"><button class="btn small" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) && S.essence >= E.teachCost(m) ? '' : 'disabled'} title="Spend Essence to learn this move">Learn ✨${E.teachCost(m)}</button><button class="btn small ghost" data-distill="${i}" title="Turn this scroll into Essence">Distill ✨+${E.distillValue(m)}</button><button class="btn small ghost" data-sell="${i}">Sell 🪙${scrollValue(m)}</button></span>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
+        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c, `<span class="mv-actions"><button class="btn small" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) && S.essence >= E.teachCost(m) ? '' : 'disabled'} title="Spend Essence to learn this move">Learn ✨${E.teachCost(m)}</button><button class="btn small ghost" data-distill="${i}" title="Turn this scroll into Essence">Distill ✨+${E.distillValue(m)}</button><button class="btn small ghost" data-sell="${i}">Sell 🪙${scrollValue(m)}</button></span>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${choice || sub.html + body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
@@ -2239,7 +2292,7 @@
             : knows ? '<span class="tag">Owned</span>'
             : !slotOk ? `<span class="tag">🔒 Lv ${D.SLOT_UNLOCK[mv.slot]}</span>`
             : buyBtn(i, price, mv, !can);
-          return moveLine(mv, c.level, ` <span class="spacer"></span>${why}`);
+          return moveLine(mv, c, ` <span class="spacer"></span>${why}`);
         }).join('')}</div>
       </div>`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
@@ -2255,7 +2308,7 @@
       // Keep stock learnedAt/ap so moveApAt matches the preview (same as teaching a scroll).
       const m = { ...clean, id: E.newId('m') };
       E.learnMove(c, m, false);
-      modal(`<h2>Bought!</h2>${moveLine(m, c.level)}
+      modal(`<h2>Bought!</h2>${moveLine(m, c)}
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Close</button><button class="btn primary" id="eq">Equip</button></div>`, md => {
         on('#x', 'click', () => { closeModal(); hub('dojo'); }, md);
         on('#eq', 'click', () => { c.equipped[m.slot] = m.id; closeModal(); hub('dojo'); }, md);

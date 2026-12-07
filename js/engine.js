@@ -130,7 +130,7 @@
   function createCharacter({ name, cls, element, level = 1, isHero = false, recruitId = null, enhancer = null, universe = 'Unbound', card = null, gear = null }) {
     const unboundStarter = isHero && !card;
     if (unboundStarter) universe = 'Unbound';
-    const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null } };
+    const ch = { id: newId('c'), name, cls, element, level: 1, xp: 0, moves: [], equipped: {}, isHero, recruitId, universe, gear: gear || { title: null, arm: null, pet: null }, growth: { pts: { atk: 0, def: 0, spd: 0, tech: 0, enh: 0 }, plan: D.GROWTH.defaultPlan } };
     if (unboundStarter) ch.unboundStarter = true;
     if (card) applyCardTemplate(ch, card);
     else ch.affinity = newAffinity(); // created characters earn their affinities in play
@@ -281,6 +281,7 @@
   /** Level up; returns array of learned moves. */
   function levelUp(ch, silent) {
     ch.level += 1;
+    if (ch.growth && ch.growth.plan !== 'manual') autoGrowth(ch);
     const learned = [];
     for (const slot of D.SLOT_ORDER) {
       if (D.SLOT_UNLOCK[slot] === ch.level) {
@@ -408,11 +409,58 @@
   /** Wood from one chopped tree. */
   function rollWood() { return randInt(D.FIELD.woodPerChop[0], D.FIELD.woodPerChop[1]); }
 
-  /** Base stats for a level plus permanent bonuses (seeds bought from merchants). */
+  // ---- Growth points (tables in D.GROWTH). ch.growth = { pts: { atk, def, spd, tech, enh }, plan }. ----
+  // Points earned = level - 1; unspent = earned - spent, so nothing else needs storing or migrating.
+  function growthOf(ch) {
+    const g = ch.growth || (ch.growth = { pts: {}, plan: D.GROWTH.defaultPlan });
+    for (const k of D.GROWTH.order) g.pts[k] = g.pts[k] || 0;
+    if (!D.GROWTH.plans[g.plan]) g.plan = D.GROWTH.defaultPlan;
+    return g;
+  }
+  function growthSpent(ch) { const p = growthOf(ch).pts; return D.GROWTH.order.reduce((a, k) => a + p[k], 0); }
+  function growthFree(ch) { return Math.max(0, (ch.level - 1) - growthSpent(ch)); }
+  /** How many more points this track can take (Infinity when uncapped). */
+  function growthRoom(ch, track) { const t = D.GROWTH.tracks[track]; return t.maxPoints ? Math.max(0, t.maxPoints - growthOf(ch).pts[track]) : Infinity; }
+  /** Spend up to n free points on a track; returns how many were spent. */
+  function spendGrowth(ch, track, n = 1) {
+    if (!D.GROWTH.tracks[track]) return 0;
+    const k = Math.max(0, Math.min(n, growthFree(ch), growthRoom(ch, track)));
+    growthOf(ch).pts[track] += k;
+    return k;
+  }
+  /** Spend every free point by the fighter's plan (always the track furthest below its weight). */
+  function autoGrowth(ch) {
+    const g = growthOf(ch), w = D.GROWTH.plans[g.plan].weights;
+    const tracks = D.GROWTH.order.filter(k => w[k] > 0);
+    let spent = 0;
+    while (growthFree(ch) > 0) {
+      const open = tracks.filter(k => growthRoom(ch, k) > 0);
+      const pool = open.length ? open : D.GROWTH.order.filter(k => growthRoom(ch, k) > 0 && g.plan !== 'manual');
+      if (!pool.length || g.plan === 'manual') break;
+      const t = pool.reduce((a, k) => ((g.pts[k] + 1) / (w[k] || 1) < (g.pts[a] + 1) / (w[a] || 1) ? k : a));
+      g.pts[t]++; spent++;
+    }
+    return spent;
+  }
+  /** Refund every point (the caller charges the Dojo price, D.GROWTH.respecGems). */
+  function respecGrowth(ch) { const g = growthOf(ch); for (const k of D.GROWTH.order) g.pts[k] = 0; }
+  function respecCost(ch) { const r = D.GROWTH.respecGems; return r.base + r.perPoint * growthSpent(ch); }
+  /** Effective levels each growth track grows at, plus the SPD bonus. */
+  function growthLevels(ch) {
+    const T = D.GROWTH.tracks, p = (ch.growth && ch.growth.pts) || {}, L = ch.level;
+    return {
+      atk: L + T.atk.levels * (p.atk || 0), def: L + T.def.levels * (p.def || 0), hp: L + T.def.hpLevels * (p.def || 0),
+      tech: L + T.tech.levels * (p.tech || 0), enh: L + T.enh.levels * (p.enh || 0), spd: Math.floor(T.spd.spdPerPoint * Math.min(p.spd || 0, T.spd.maxPoints)),
+    };
+  }
+
+  /** Base stats for a level plus growth points and permanent bonuses (seeds bought from merchants). */
   function charStats(ch) {
+    const g = growthLevels(ch);
     const s = D.baseStats(ch.level, ch.cls, 1);
+    const atk = D.baseStats(g.atk, ch.cls, 1).atk, def = D.baseStats(g.def, ch.cls, 1).def, hp = D.baseStats(g.hp, ch.cls, 1).maxHp;
     const b = ch.bonus || {}, m = ch.statMul || {};
-    return { ...s, spd: ch.spd || s.spd, maxHp: Math.round(s.maxHp * (m.hp || 1)) + (b.hp || 0), atk: Math.round(s.atk * (m.atk || 1)) + (b.atk || 0), def: Math.round(s.def * (m.def || 1)) + (b.def || 0) };
+    return { ...s, spd: (ch.spd || s.spd) + g.spd, maxHp: Math.round(hp * (m.hp || 1)) + (b.hp || 0), atk: Math.round(atk * (m.atk || 1)) + (b.atk || 0), def: Math.round(def * (m.def || 1)) + (b.def || 0) };
   }
 
   /** Moves grow with their user: AP rescales from the level it was learned to the current level. */
@@ -423,6 +471,8 @@
     }
     return Math.round(m.ap * D.moveAP(m.slot, level) / D.moveAP(m.slot, m.learnedAt));
   }
+  /** A fighter's AP for a move: its level plus Technique (attacks) or Spirit (enhancers) growth. */
+  function moveApFor(ch, m) { const g = growthLevels(ch); return moveApAt(m, m.slot === 'enhancer' ? g.enh : g.tech); }
   function equippedMove(ch, slot) {
     if (!slotUnlocked(ch, slot)) return null;
     return ch.moves.find(m => m.id === ch.equipped[slot]) || null;
@@ -521,7 +571,7 @@
     // Persistent HP between battles (open world). null/undefined = full health.
     if (src.hp != null) { u.hp = Math.max(0, Math.min(maxHp, Math.round(src.hp))); if (u.hp <= 0) u.dead = true; }
     if (opts.moves) u.moves = opts.moves;
-    else for (const slot of D.SLOT_ORDER) { const m = equippedMove(src, slot); if (m) u.moves[slot] = { ...m, ap: moveApAt(m, src.level) }; }
+    else for (const slot of D.SLOT_ORDER) { const m = equippedMove(src, slot); if (m) u.moves[slot] = { ...m, ap: moveApFor(src, m) }; }
     if (u.mechanics.includes('ABSORB_FIRE')) { u.absorb.push('FIRE'); u.weak = u.weak.filter(e => e !== 'FIRE'); }
     applyClassBuffs(u);
     applyGear(u, opts.gear || src.gear);
@@ -645,10 +695,38 @@
   const trait = u => (root.AVTraits && root.AVTraits.TRAITS[u.universe]) || null;
   const titleHas = (u, ab) => (u.title ? u.title.a.find(x => x[0] === ab) : null);
 
+  /** Stat multipliers for a foe `gap` levels above (+) or below (-) the party, from D.LEVEL_GAP. */
+  function levelGapMult(gap) {
+    const G = D.LEVEL_GAP, g = clamp(gap, -G.maxGap, G.maxGap), out = {};
+    for (const k of ['hp', 'atk', 'def', 'ap']) {
+      out[k] = g > 0 ? 1 + G.above[k] * g : Math.max(G.minMult, 1 - G.below[k] * Math.max(0, -g - G.graceBelow));
+    }
+    return out;
+  }
+  /** Scale each foe by its level gap to the party's average level: HP, ATK, DEF and move AP. */
+  function applyLevelGap(B, partyUnits, enemyUnits) {
+    if (!partyUnits.length || B.meta.noLevelGap) return;
+    const ref = partyUnits.reduce((a, u) => a + u.level, 0) / partyUnits.length;
+    let top = null;
+    for (const u of enemyUnits) {
+      const gap = Math.round(u.level - ref);
+      if (!gap) continue;
+      const m = levelGapMult(gap);
+      if (m.hp === 1 && m.atk === 1) continue;
+      u.maxHp = Math.round(u.maxHp * m.hp); u.hp = u.maxHp; u.baseMaxHp = Math.round(u.baseMaxHp * m.hp);
+      u.atk = Math.round(u.atk * m.atk); u.def = Math.round(u.def * m.def);
+      for (const slot of Object.keys(u.moves)) { const mv = u.moves[slot]; if (mv && mv.ap) u.moves[slot] = { ...mv, ap: Math.round(mv.ap * m.ap) }; }
+      u.levelGap = gap;
+      if (!top || gap > top.levelGap) top = u;
+    }
+    if (top && top.levelGap > 0) log(B, `⚠️ ${top.name} is ${top.levelGap} level${top.levelGap > 1 ? 's' : ''} above your party: +${Math.round((levelGapMult(top.levelGap).hp - 1) * 100)}% HP, +${Math.round((levelGapMult(top.levelGap).atk - 1) * 100)}% ATK, DEF and AP.`, 'boss');
+  }
+
   function newBattle(partyUnits, enemyUnits, meta = {}) {
     const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
     const startSnap = statSnap(B);
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
+    applyLevelGap(B, partyUnits, enemyUnits);
     for (const e of enemyUnits) {
       if (e.mechanics.includes('INTIMIDATION')) {
         for (const p of alive(B, 'party')) {
@@ -1829,8 +1907,8 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
-    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
+    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
