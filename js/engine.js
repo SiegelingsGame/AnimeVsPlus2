@@ -401,6 +401,10 @@
     for (const [id, f] of list) { r -= f.weight; if (r < 0) return id; }
     return list[0][0];
   }
+  /** Level a tool unlocks at in shops, or 0 if it is already available at this level. */
+  function toolLockLevel(id, level) { const t = D.TOOLS[id]; return t && level < t.level ? t.level : 0; }
+  /** Gold price of a tool; consumables scale with the region multiplier. */
+  function toolPrice(id, regionMult = 1) { const t = D.TOOLS[id]; return Math.round(t.gold * (t.consumable ? regionMult : 1)); }
   /** Wood from one chopped tree. */
   function rollWood() { return randInt(D.FIELD.woodPerChop[0], D.FIELD.woodPerChop[1]); }
 
@@ -1825,7 +1829,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

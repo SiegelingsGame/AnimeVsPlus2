@@ -2296,7 +2296,7 @@
     } else if (sub.cur === 'tools') {
       // Tools come from AVData.TOOLS; traps are counted, the rest are owned or not.
       body = `<div class="panel"><div class="toolgrid">
-        ${Object.entries(D.TOOLS).map(([k, t2]) => { const n = t2.consumable ? (S.ws.tools[k] || 0) : 0, own = t2.consumable ? n > 0 : !!S.ws.tools[k]; return `<div class="tooltile${own ? '' : ' off'}">${pxIcon(t2.icon, 28)}<div><b>${t2.name}${t2.consumable ? ` ×${n}` : ''}</b><small>${own ? esc(t2.desc.split('. ')[0]) : 'Not owned: Outfitters (🏯)'}</small></div></div>`; }).join('')}
+        ${Object.entries(D.TOOLS).map(([k, t2]) => { const n = t2.consumable ? (S.ws.tools[k] || 0) : 0, own = t2.consumable ? n > 0 : !!S.ws.tools[k]; return `<div class="tooltile${own ? '' : ' off'}">${pxIcon(t2.icon, 28)}<div><b>${t2.name}${t2.consumable ? ` ×${n}` : ''}</b><small>${own ? esc(t2.desc.split('. ')[0]) : E.toolLockLevel(k, toolLevel()) ? `🔒 Unlocks at Lv ${t2.level}` : `Outfitters (🏯): ${E.toolPrice(k)}g`}</small></div></div>`; }).join('')}
       </div><div class="movelist" style="margin-top:6px">
         <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
@@ -3039,6 +3039,8 @@
   }
 
   // ---------------- Shops ----------------
+  /** Level that unlocks Outfitter tools: your highest party fighter. */
+  function toolLevel() { return Math.max(1, ...partyChars().map(c => c.level)); }
   function partyAvgLevel() { const p = partyChars(); return Math.max(1, Math.round(p.reduce((a, c) => a + c.level, 0) / p.length)); }
   function innCost() { return 10 + partyAvgLevel() * 5; }
   function arcanaStock(ri) {
@@ -3350,11 +3352,8 @@
       ];
     } else if (type === 'outfitter') {
       goods = [
-        { id: 'pickaxe', name: 'Pickaxe', icon: 'tool_pickaxe', desc: 'Mine 🪨 ore and 💎 crystals for gems.', gold: 120, owned: !!S.ws.tools.pickaxe, buy: () => { S.ws.tools.pickaxe = true; return 'Pickaxe'; } },
-        { id: 'rod', name: 'Fishing Rod', icon: 'tool_rod', desc: 'Face water and press Space to fish.', gold: 150, owned: !!S.ws.tools.rod, buy: () => { S.ws.tools.rod = true; return 'Fishing Rod'; } },
-        { id: 'hammer', name: 'Hammer', icon: 'tool_hammer', desc: 'Smash cracked 🧱 brick walls to find secret stashes.', gold: 200, owned: !!S.ws.tools.hammer, buy: () => { S.ws.tools.hammer = true; return 'Hammer'; } },
-        // Field tools come from AVData.TOOLS (shovel, axe, net, traps).
-        ...['shovel', 'axe', 'net', 'trap'].map(id => { const t2 = D.TOOLS[id]; return { id, name: t2.name, icon: t2.icon, desc: t2.consumable ? `${t2.desc} You have ${S.ws.tools[id] || 0}.` : t2.desc, gold: Math.round(t2.gold * (t2.consumable ? mult : 1)), repeat: !!t2.consumable, owned: !t2.consumable && !!S.ws.tools[id], buy: () => { if (t2.consumable) S.ws.tools[id] = (S.ws.tools[id] || 0) + 1; else S.ws.tools[id] = true; return t2.name; } }; }),
+        // Tools come from AVData.TOOLS in unlock order: each unlocks at a higher party level and costs more.
+        ...Object.entries(D.TOOLS).map(([id, t2]) => { const lockLv = E.toolLockLevel(id, toolLevel()); return { id, name: t2.name, icon: t2.icon, desc: t2.consumable ? `${t2.desc} You have ${S.ws.tools[id] || 0}.` : t2.desc, gold: E.toolPrice(id, mult), lockLv, repeat: !!t2.consumable, owned: !t2.consumable && !!S.ws.tools[id], buy: () => { if (t2.consumable) S.ws.tools[id] = (S.ws.tools[id] || 0) + 1; else S.ws.tools[id] = true; return t2.name; } }; }),
       ];
       const fieldWorth = fieldSaleValue();
       if (fieldWorth > 0) goods.push({ id: 'sellfield', name: 'Sell finds & materials', icon: 'i_fossil_ammonite', desc: `The outfitter buys every fossil, relic, pelt and material in your bag for ${fmt(fieldWorth)} gold.`, gold: 0, repeat: true, buy: () => { const g3 = fieldSaleValue(); S.field.mats = {}; S.gold += g3; goods.splice(goods.findIndex(x => x.id === 'sellfield'), 1); return `Sold everything for +${fmt(g3)} gold`; } });
@@ -3397,7 +3396,7 @@
     }
     const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet}</div></div>
       ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold)">${msg}</div>` : ''}
-      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.id === 'sellfield' ? 'Sell all' : `${g2.pick ? 'Buy for…' : 'Buy'} ${price}`}</button>`}</div>`; }).join('')}</div>
+      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.lockLv ? `<span class="tag locked" title="Unlocks when a fighter reaches level ${g2.lockLv}">🔒 Lv ${g2.lockLv}<small>${g2.gold}g</small></span>` : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.id === 'sellfield' ? 'Sell all' : `${g2.pick ? 'Buy for…' : 'Buy'} ${price}`}</button>`}</div>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {

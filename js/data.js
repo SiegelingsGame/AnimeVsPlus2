@@ -137,15 +137,16 @@
     digFindChance: 0.8,        // chance a dirt mound gives a find (else gold or nothing)
     boneFindChance: 0.55,      // with a shovel, chance bones / skeletons also give a fossil
   };
-  // Tools: who sells them, what they do. 'consumable' tools are counted (S.ws.tools[id] = number).
+  // Tools: sold at Outfitters in this order. Each unlocks at a party level (highest fighter) and costs more than the last.
+  // 'consumable' tools are counted (S.ws.tools[id] = number); their price also scales with the region. Godot: Resource table.
   const TOOLS = {
-    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', gold: 120, desc: 'Mine 🪨 ore and 💎 crystals for gems.' },
-    rod:     { name: 'Fishing Rod', icon: 'tool_rod', gold: 150, desc: 'Fish at any water.' },
-    hammer:  { name: 'Hammer', icon: 'tool_hammer', gold: 200, desc: 'Break cracked brick walls.' },
-    shovel:  { name: 'Shovel', icon: 'tool_shovel', gold: 140, desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
-    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', gold: 130, desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
-    net:     { name: 'Bug Net', icon: 'tool_net', gold: 90, desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
-    trap:    { name: 'Cage Trap', icon: 'tool_trap', gold: 45, consumable: true, desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
+    rod:     { name: 'Fishing Rod', icon: 'tool_rod', level: 1, gold: 120, desc: 'Fish at any water.' },
+    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', level: 3, gold: 200, desc: 'Mine 🪨 ore and 💎 crystals for gems. The first rock you inspect may hand you one for free.' },
+    net:     { name: 'Bug Net', icon: 'tool_net', level: 5, gold: 300, desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
+    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', level: 8, gold: 450, desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
+    shovel:  { name: 'Shovel', icon: 'tool_shovel', level: 12, gold: 650, desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
+    trap:    { name: 'Cage Trap', icon: 'tool_trap', level: 15, gold: 80, consumable: true, desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
+    hammer:  { name: 'Hammer', icon: 'tool_hammer', level: 20, gold: 900, desc: 'Smash cracked 🧱 brick walls to find secret stashes.' },
   };
   // Field materials and finds (sellable). value = gold when sold at a shop. Godot: item Resources.
   const FIELD_ITEMS = {
@@ -623,13 +624,14 @@
     ],
     items: [
       { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can distill scrolls or unused moves into it.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
-      { icon: '⛏️', name: 'Pickaxe', tag: 'first rock gives one', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
-      { icon: '🎣', name: 'Fishing rod', tag: 'Outfitter', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
-      { icon: '🔨', name: 'Hammer', tag: 'Outfitter', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
+      { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
+      { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
+      { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
       { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['📜 move scrolls', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
-      { icon: '🪏', name: 'Shovel', tag: 'Outfitter', desc: 'Dig up dirt mounds, bones and skeletons for fossils and relics. Sell them at Outfitters. Mounds refill when you rest at an inn.', pills: [['🦴 fossils', 'up'], ['🏺 relics', 'up'], ['regrow at inn', 'info']] },
-      { icon: '🪓', name: 'Axe', tag: 'Outfitter', desc: 'Chop trees for firewood. Stumps grow back when you rest at an inn. Craft cage traps from wood in the Bag.', pills: [['🪵 wood', 'up'], ['🪤 craft traps', 'info']] },
-      { icon: '🥅', name: 'Net & traps', tag: 'Outfitter', desc: 'Catch small animals with the net and medium ones with a cage trap (used up). Each catch gives Essence and fills the Codex; the first of each kind also pays gold.', pills: [['🐇 small: net'], ['🦊 medium: trap'], ['✨ essence', 'up']] },
+      { icon: '🏯', name: 'Tool unlocks', desc: 'Outfitters sell tools as your strongest fighter levels up, each costing more than the last: Fishing Rod (Lv 1, 120g), Pickaxe (Lv 3, 200g), Bug Net (Lv 5, 300g), Axe (Lv 8, 450g), Shovel (Lv 12, 650g), Cage Traps (Lv 15, 80g each, more in later regions) and Hammer (Lv 20, 900g).', pills: [['🔒 level-locked', 'info']] },
+      { icon: '🪏', name: 'Shovel', tag: 'Lv 12 · 650g', desc: 'Dig up dirt mounds, bones and skeletons for fossils and relics. Sell them at Outfitters. Mounds refill when you rest at an inn.', pills: [['🦴 fossils', 'up'], ['🏺 relics', 'up'], ['regrow at inn', 'info']] },
+      { icon: '🪓', name: 'Axe', tag: 'Lv 8 · 450g', desc: 'Chop trees for firewood. Stumps grow back when you rest at an inn. Craft cage traps from wood in the Bag.', pills: [['🪵 wood', 'up'], ['🪤 craft traps', 'info']] },
+      { icon: '🥅', name: 'Net & traps', tag: 'net Lv 5 · traps Lv 15', desc: 'Catch small animals with the net and medium ones with a cage trap (used up). Each catch gives Essence and fills the Codex; the first of each kind also pays gold.', pills: [['🐇 small: net'], ['🦊 medium: trap'], ['✨ essence', 'up']] },
       { icon: '🦌', name: 'Hunting', desc: 'Over 40 kinds of animals live in the wild, each in its own biomes. Hunt any of them for meat, pelts, feathers and honey. Large animals can only be hunted.', pills: [['🍖 Roast Meat', 'up'], ['🦊 pelts', 'up']] },
     ],
     gear: [

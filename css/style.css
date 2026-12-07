@@ -2939,3 +2939,5 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .tooltile > div { min-width: 0; }
 .tooltile.off { opacity: .45; filter: grayscale(.7); }
 .hub-controls .subnav.three:not(.mini):not(.roster-chips):not(.gear-back) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mv .tag.locked { background: var(--paper-2, #efe6cf); color: var(--ink, #1b1530); border: 2px dashed var(--ink, #1b1530); font-weight: 700; text-align: center; flex: none; line-height: 1.15; }
+.mv .tag.locked small { display: block; font-weight: 600; opacity: .75; }
