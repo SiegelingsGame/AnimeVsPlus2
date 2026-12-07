@@ -3114,3 +3114,12 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .party-list .pc-stats b { font-size: 12.5px; }
 .party-list .pc-tags .tag { font-size: 10.5px; padding: 0 7px; }
 .party-list .pc-hp .xpbar { height: 8px; }
+/* Party list: only the active team; the bench lives behind the 🪑 Bench button and its modal. */
+.bench-open .bench-n { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--arc-pink); color: #fff; border: 2px solid var(--ink); font-size: 12px; line-height: 16px; }
+.hub-controls .card-actions .bench-open { margin: 0 auto; }
+.bench-grid .rg-item { gap: 4px; }
+.bench-grid .rg-acts { display: flex; gap: 4px; margin-top: 4px; }
+.bench-grid .rg-acts .btn { padding: 4px 8px; font-size: 12px; }
+/* Roster grids in modals (bench, swap, fighter picker): keep paper cards when focused; mark focus with a pink ring. */
+.roster-grid .rg-item:focus, .roster-grid .rg-item:focus-visible { background: #fff; color: #2a1840; outline: 3px solid var(--arc-pink); outline-offset: 1px; }
+.roster-grid .rg-item:hover { background: var(--paper-2); color: #2a1840; }
