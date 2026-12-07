@@ -2812,3 +2812,24 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .mv:has(> .mv-actions) { flex-wrap: wrap; }
 .mv > .mv-actions { order: 9; flex-basis: 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .hub-shell .mv > .mv-actions .btn { padding: 4px 10px; }
+
+/* Roster switcher (more than three fighters): ◀ current fighter ▶ in one row; the middle opens a grid. */
+.hub-controls .roster-step { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; }
+.hub-controls .roster-step .chip { padding: 6px 4px; }
+.hub-controls .roster-step .rs-cur { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.rs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-meta { flex: none; font-size: 11px; font-weight: 700; color: #7a5a96; }
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; padding: 2px; }
+.roster-grid .rg-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; min-width: 0; background: #fff; color: #2a1840; border: 2px solid var(--ink, #2a0f4a); border-radius: 12px; box-shadow: 0 3px 0 var(--ink, #2a0f4a); }
+.roster-grid .rg-item b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.roster-grid .rg-item small { font-size: 11px; color: #7a5a96; }
+.roster-grid .rg-item.sel { background: var(--arc-yellow, #ffe066); }
+.roster-grid .rg-item.bench { opacity: .8; }
+/* Party card actions: one row on small phones. */
+.hub-controls .card-actions { flex-wrap: nowrap; }
+.hub-controls .card-actions .spacer { display: none; }
+.hub-controls .card-actions .btn { flex: 1; min-width: 0; padding: 8px 6px; }
+.hub-controls .subnav.mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); }
+.hub-controls .subnav.mini .chip { padding: 5px 2px; font-size: 11.5px; }
+.hub-controls .subnav:not(.mini):not(.roster-chips):not(.gear-back) { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+@media (max-width: 360px) { .rs-meta { font-size: 10px; } .hub-controls .subnav:not(.roster-chips) .chip { font-size: 12px; padding-inline: 4px; } }

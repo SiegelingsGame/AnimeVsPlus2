@@ -1637,9 +1637,31 @@
       html: pages > 1 ? `<div class="pager"><button class="btn" data-pg="${key}|-1" ${pg ? '' : 'disabled'} aria-label="Previous page">◀</button><span>Page ${pg + 1} / ${pages}</span><button class="btn" data-pg="${key}|1" ${pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">▶</button></div>` : '',
     };
   }
+  /** Fighter picker for hub pages. Up to ROSTER_CHIPS fighters show as name chips in one row; a bigger roster gets a
+   *  one-row switcher (◀ current fighter ▶) whose middle opens a grid of everyone, so the thumb bar never grows. */
+  const ROSTER_CHIPS = 3;
   function rosterChips(c) {
     if (S.roster.length < 2) return '';
+    if (S.roster.length > ROSTER_CHIPS) {
+      const n = S.roster.length, i = Math.max(0, S.roster.indexOf(c));
+      const prev = S.roster[(i - 1 + n) % n], next = S.roster[(i + 1) % n];
+      return `<div class="subnav roster-chips roster-step">
+        <button class="btn chip rs-arrow" data-ch="${prev.id}" aria-label="Previous fighter: ${esc(prev.name)}">◀</button>
+        <button class="btn chip sel rs-cur" data-roster-pick aria-label="Choose a fighter">${pxIcon(spriteForChar(c), 22, 'vertical-align:-5px;')}<span class="rs-name">${esc(c.name)}</span><span class="rs-meta">${i + 1}/${n} · ${S.party.includes(c.id) ? 'Active' : 'Bench'} ▾</span></button>
+        <button class="btn chip rs-arrow" data-ch="${next.id}" aria-label="Next fighter: ${esc(next.name)}">▶</button></div>`;
+    }
     return `<div class="subnav roster-chips">${S.roster.map(x => `<button class="btn chip ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${pxIcon(spriteForChar(x), 18, 'vertical-align:-4px;')} ${esc(x.name)}${S.party.includes(x.id) ? '' : ' <span class="muted small">bench</span>'}</button>`).join('')}</div>`;
+  }
+  /** Grid of every fighter (active first) for the roster switcher. Godot: a PopupPanel with a GridContainer. */
+  function rosterPicker() {
+    const cur = S.editChar;
+    const list = [...S.roster].sort((a, b) => S.party.includes(b.id) - S.party.includes(a.id));
+    modal(`<h2>Choose a fighter</h2><div class="roster-grid">${list.map(x => `<button class="btn rg-item ${x.id === cur ? 'sel' : ''} ${S.party.includes(x.id) ? '' : 'bench'}" data-pick="${x.id}">
+        ${pxIcon(spriteForChar(x), 40)}<b>${esc(x.name)}</b><small>Lv ${x.level} · ${S.party.includes(x.id) ? '🟢 Active' : 'Bench'}</small></button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="rg-close">Close</button></div>`, m => {
+      on('[data-pick]', 'click', b => { S.editChar = b.dataset.pick; closeModal(); hub(S.tab); }, m);
+      on('#rg-close', 'click', closeModal, m);
+    });
   }
   const tabParts = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
 
@@ -1674,6 +1696,7 @@
     ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
     on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
     on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
+    on('[data-roster-pick]', 'click', () => rosterPicker(), t);
     // Thumb reach: every page's buttons (pager, card actions, sub-tabs, fighter chips) move into one bar just above the dock.
     // Listeners are already bound, so moving the nodes keeps them working. Godot: a bottom VBoxContainer filled by each page.
     const ctl = [...t.querySelectorAll('.pager'), ...t.querySelectorAll('.sprite-modes'), ...t.querySelectorAll('.card-actions'),
