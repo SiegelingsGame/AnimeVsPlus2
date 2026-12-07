@@ -152,5 +152,23 @@ check('blocking a Bloodlust boss counts the healing it denies', {}, {}, (B, u, t
   u.stamina = 40; u.def = 300; u.atk = 300; t.atk = 520; t.def = 900; t.stamina = 90;
 }, { action: 'block', why: 'block' });
 
+// --- Learning affinities ---
+check('Psychic attacks reveal one unknown affinity each', { element: 'PSYCHIC' }, {}, (B, u, t) => {
+  t.weak = ['FIRE']; t.resist = ['ICE']; t.repel = []; t.immune = []; t.absorb = []; t.hp = 99999;
+  const count = () => Object.keys((B.intel?.[u.side] || {})[t.uid] || {}).length;
+  if (u.moves.basic.element !== 'PSYCHIC') throw Error('test fighter needs a Psychic basic');
+  E.act(B, u, 'basic', t.uid);
+  if (!B.log.some(l => l.text.includes('Psychic insight')) && !B.log.some(l => l.text.includes('misses'))) throw Error('no insight');
+  if (B.log.some(l => l.text.includes('Psychic insight')) && count() < 1) throw Error('insight not recorded');
+  u.stamina = 40;
+}, {});
+{
+  const foe = E.makeEnemy({ card: 'Bulbasaur' }, 10), me = E.makeUnit(E.createCharacter({ name: 'Me', level: 10, cls: 'FIGHTER', element: 'FIRE' }), 'party');
+  const B = E.newBattle([me], [foe], { noLevelGap: true, known: { Bulbasaur: { FIRE: 'weak' } } });
+  const ok = E.knownAffinity(B, 'party', foe, 'FIRE') === 'weak' && !B.meta.known;
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} carries affinities learned in earlier battles (meta.known)`);
+}
+
 console.log(fails ? `\n${fails} AI case(s) failed` : '\nall AI cases passed');
 process.exit(fails ? 1 : 0);

@@ -757,7 +757,14 @@
   }
 
   function newBattle(partyUnits, enemyUnits, meta = {}) {
+    const { known, ...rest } = meta;
+    meta = rest;
     const B = { units: [...partyUnits, ...enemyUnits], round: 0, turn: 0, queue: [], log: [], events: [], anims: [], wind: 0, over: false, winner: null, current: null, meta };
+    // What the party already knows about these creatures from earlier fights (save: S.affinityLog, by creatureKey).
+    if (known) for (const u of enemyUnits) {
+      const k = known[creatureKey(u)];
+      if (k && Object.keys(k).length) ((B.intel ||= {}).party ||= {})[u.uid] = { ...k };
+    }
     const startSnap = statSnap(B);
     log(B, `⚔️ Battle start! ${enemyUnits.map(e => e.name).join(', ')} appear!`, 'sys');
     applyLevelGap(B, partyUnits, enemyUnits);
@@ -1095,17 +1102,43 @@
    *  weak), so the AI stops feeding a repel and leans on known weaknesses. Plain data on B.intel[side][uid][element].
    *  // Godot: Dictionary on the battle state; the log line maps to an "intel_learned" signal. */
   const BLOCKING = ['immune', 'absorb', 'repel'];
+  const AFFINITY_KINDS = ['weak', 'resist', 'immune', 'absorb', 'repel'];
+  const affinityVerb = (kind, el) => `${kind === 'weak' ? 'is weak to' : kind === 'immune' ? 'is immune to' : kind + 's'} ${el}`;
+  /** Who a creature is across battles: its card, else its name. The party's knowledge is saved under this key. */
+  function creatureKey(u) { return u.card || u.name; }
+  /** Every affinity a unit really has, as [element, kind] pairs. */
+  //  One per element, by the precedence attackAffinity uses (immune > absorb > repel > weak > resist).
+  function affinityPairs(t) {
+    const seen = new Set(), out = [];
+    for (const kind of ['immune', 'absorb', 'repel', 'weak', 'resist']) for (const el of t[kind] || []) if (!seen.has(el)) { seen.add(el); out.push([el, kind]); }
+    return out;
+  }
+  /** Record that `side` now knows t's `kind` for `el`. Returns true when it is new. */
+  function noteAffinity(B, side, t, el, kind) {
+    const known = ((B.intel ||= {})[side] ||= {})[t.uid] ||= {};
+    if (known[el] === kind) return false;
+    known[el] = kind;
+    return true;
+  }
   function learnAffinity(B, u, t, el, affinity) {
     if (!affinity || affinity === 'pierce' || !u || !t || u.side === t.side) return;
     if (affinity === 'weak' && !t.weak.includes(el)) return; // Exposed isn't an element weakness
-    const side = (B.intel ||= {})[u.side] ||= {};
-    const known = side[t.uid] ||= {};
-    if (known[el] === affinity) return;
-    known[el] = affinity;
-    if (BLOCKING.includes(affinity)) {
-      log(B, `🧠 ${u.side === 'party' ? 'Your team' : 'The enemy'} learns ${t.name} ${affinity === 'immune' ? 'is immune to' : affinity + 's'} ${el}.`, 'eff');
+    if (!noteAffinity(B, u.side, t, el, affinity)) return;
+    // The party learns every affinity it runs into; the enemy's learning is only told when it matters (a block).
+    if (u.side === 'party' || BLOCKING.includes(affinity)) {
+      log(B, `🧠 ${u.side === 'party' ? 'Learned' : 'The enemy learns'}: ${t.name} ${affinityVerb(affinity, el)}.`, 'eff');
       ev(B, t, 0, 'learn');
     }
+  }
+  /** Psychic insight: every Psychic attack that reaches its target reveals one affinity the attacker's side
+   *  doesn't know yet (seeded pick), whether or not the Psychic effect triggers. */
+  function psychicInsight(B, u, t) {
+    const unknown = affinityPairs(t).filter(([el, kind]) => knownAffinity(B, u.side, t, el) !== kind);
+    if (!unknown.length) return;
+    const [el, kind] = pick(unknown);
+    noteAffinity(B, u.side, t, el, kind);
+    log(B, `🔮 Psychic insight: ${t.name} ${affinityVerb(kind, el)}.`, 'eff');
+    ev(B, t, 0, 'learn');
   }
   function knownAffinity(B, side, t, el) { return ((B.intel && B.intel[side] || {})[t.uid] || {})[el] || null; }
 
@@ -1379,6 +1412,7 @@
     if (miss && hook(B, 'miss', u, false) === true) { miss = false; crit = true; mult = 2.5; log(B, `🗡️ Feint! ${u.name}'s miss becomes a critical hit.`, 'eff'); }
     if (!miss && titleHas(t, 'FORESIGHT') && chance(0.1)) miss = true;
     if (miss) { log(B, `💨 ${u.name}'s ${m.name} misses ${t.name}!`, 'miss'); ev(B, t, 0, 'miss'); return; }
+    if (el === 'PSYCHIC' && u.side !== t.side) psychicInsight(B, u, t);
     dmg *= mult;
 
     // --- element / class bonuses ---
@@ -1839,15 +1873,18 @@
     // What this side knows: a block (immune / absorb / repel) only counts once it has been seen (B.intel), so the AI
     // learns from a repelled or absorbed hit and then turns to other moves or other targets. Weaknesses are shown on
     // the cards, so they are always worth chasing.
+    // Affinities are learned by fighting (B.intel, carried between battles for the party) or by Psychic insight:
+    // the AI plans against a view of each foe that holds only the affinities its side knows.
     const elOf = sl => (u.moves[sl] || {}).element;
     const blockedOn = (f, sl) => !!u.moves[sl] && BLOCKING.includes(knownAffinity(B, u.side, f, elOf(sl)));
-    const weakOn = (f, sl) => !!u.moves[sl] && (f.weak.includes(elOf(sl)) || knownAffinity(B, u.side, f, elOf(sl)) === 'weak');
-    const hit = (f, sl) => {
-      if (!u.moves[sl] || blockedOn(f, sl)) return 0;
-      const est = estimateHit(B, u, f, sl);
-      if (est > 0 || !BLOCKING.includes(attackAffinity(u, f, elOf(sl)))) return est;
-      return estimateHit(B, u, { ...f, immune: [], absorb: [], repel: [] }, sl); // not learned yet: expects a normal hit
-    };
+    const weakOn = (f, sl) => !!u.moves[sl] && knownAffinity(B, u.side, f, elOf(sl)) === 'weak';
+    const views = {};
+    const view = f => views[f.uid] ||= (() => {
+      const known = (B.intel && B.intel[u.side] || {})[f.uid] || {}, v = { ...f };
+      for (const kind of AFFINITY_KINDS) v[kind] = Object.keys(known).filter(el => known[el] === kind);
+      return v;
+    })();
+    const hit = (f, sl) => !u.moves[sl] || blockedOn(f, sl) ? 0 : estimateHit(B, u, view(f), sl);
     const score = f => {
       let s = random() * A.targetJitter;
       const best = attacks.length ? Math.max(...attacks.map(sl => hit(f, sl))) : 0;
@@ -1996,6 +2033,6 @@
     xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

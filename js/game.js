@@ -332,7 +332,7 @@
 
   function newState(hero) {
     return {
-      v: 18, cardSummons: [], essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 19, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -458,6 +458,9 @@
     st.cardSummons = Array.isArray(st.cardSummons) ? st.cardSummons.filter(pet => pet && pet.n && pet.fromCard) : [];
     E.registerPets(st.cardSummons);
     if (st.v < 18) st.v = 18;
+    // v19: affinities are learned by fighting. affinityLog[creatureKey] = { ELEMENT: 'weak'|'resist'|'immune'|'absorb'|'repel' }.
+    st.affinityLog = st.affinityLog && typeof st.affinityLog === 'object' && !Array.isArray(st.affinityLog) ? st.affinityLog : {};
+    if (st.v < 19) st.v = 19;
     for (const c of st.roster) { E.growthOf(c); E.autoGrowth(c); }
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
@@ -4128,7 +4131,7 @@
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const found = discoverFighters(enc.enemies);
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
-    const B = E.newBattle(units, enc.enemies, { title: enc.title });
+    const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
     BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
@@ -4473,13 +4476,28 @@
     pop.style.top = `${Math.max(8, Math.min((anchor?.getBoundingClientRect()?.top || panel.top) - 12, innerHeight - pop.getBoundingClientRect().height - 8))}px`;
   }
 
+  /** Keep what the party learned about each foe's affinities for later fights (S.affinityLog by creature). */
+  function recordAffinities(B) {
+    const intel = B.intel?.party || {};
+    for (const u of B.units) {
+      if (u.side !== 'enemy' || !intel[u.uid]) continue;
+      const key = E.creatureKey(u);
+      S.affinityLog[key] = { ...(S.affinityLog[key] || {}), ...intel[u.uid] };
+    }
+  }
+
   function renderBattleInspection() {
     const panel = document.getElementById('battle-inspect');
     const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
     panel.hidden = !u;
     if (!u) { hideScanTooltip(); return; }
     panel.querySelector('h3').textContent = u.name;
-    const affinities = [['Weak to', u.weak], ['Resists', u.resist], ['Immune to', u.immune], ['Absorbs', u.absorb], ['Repels', u.repel]];
+    // Foes' affinities stay hidden until the party learns them: by hitting them, or with Psychic insight.
+    const foe = u.side === 'enemy';
+    const pairs = E.affinityPairs(u).filter(([el, kind]) => !foe || E.knownAffinity(BT.B, 'party', u, el) === kind);
+    const affinities = [['Weak to', 'weak'], ['Resists', 'resist'], ['Immune to', 'immune'], ['Absorbs', 'absorb'], ['Repels', 'repel']]
+      .map(([label, kind]) => [label, pairs.filter(([, k]) => k === kind).map(([el]) => el)]);
+    const total = E.affinityPairs(u).length, learned = affinities.reduce((n, [, values]) => n + values.length, 0);
     const trait = fighterTrait(u);
     const statuses = window.AVStatus.list(u);
     const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));
@@ -4490,7 +4508,7 @@
       <div class="inspect-hp"><span>HP</span><b>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</b></div>
       <div class="inspect-meter"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div>
       <div class="inspect-stats">${[['ST', u.stamina], ['SPD', u.spd], ['ATK', u.atk], ['DEF', u.def]].map(([label, value]) => `<div><small>${scanKey(label.toLowerCase(), label)}</small><b>${fmt(value)}</b></div>`).join('')}</div>
-      <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}</div>
+      <div class="inspect-affinities">${affinities.filter(([, values]) => values.length).map(([label, values]) => `<span><small>${esc(label)}</small>${values.map(v => scanKey(`element:${v}`, v)).join(' ')}</span>`).join('')}${foe && learned < total ? `<span class="aff-unknown"><small>Affinities</small>❔ ${learned} of ${total} learned · hit it or use 🔮 Psychic</span>` : ''}</div>
       <div class="inspect-grid"><div class="inspect-compact"><small>✦ BUILD</small>${u.subclass ? `<span title="${esc(u.subclass)}">Subclass · ${esc(u.subclass)}</span>` : ''}${trait ? `<span>${scanKey('trait', trait.name)}</span>` : ''}${u.moves.enhancer ? `<span>${scanKey('enhancer', `Enhancer · ${u.moves.enhancer.name}`)}</span>` : ''}${u.title ? `<span>${scanKey('title', `Title · ${u.title.n}`)}</span>` : ''}${u.arm ? `<span>${scanKey('arm', `Arm · ${u.arm.n}`)}</span>` : ''}${u.talisman ? `<span>${scanKey('talisman', talismanName(u.talisman))}</span>` : ''}${u.summon ? `<span>${scanKey('summon', `Summon · ${u.summon.name}`)}</span>` : ''}</div><div class="inspect-compact"><small>ACTIVE EFFECTS</small>${scanStatuses.length ? scanStatuses.slice(0, 4).map(s => `<span class="inspect-status ${s.tone}">${s.icon} ${scanKey(`status:${s.id}`, s.label)}${s.summary ? `<small class="inspect-effect-total" title="${esc(s.detail)}">${esc(s.summary)}</small>` : ''}</span>`).join('') + (scanStatuses.length > 4 ? `<span>${scanKey('status-list', `+${scanStatuses.length - 4} more`)}</span>` : '') : '<span class="inspect-empty">None</span>'}</div></div>
       <div class="inspect-moves"><small>⚔ MOVES</small><div>${Object.entries(u.moves).map(([slot, m]) => `<span>${scanKey(`move:${slot}`, m.name)} <em>${m.element === 'DRACONIC' ? fmt((u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0)) : fmt(m.ap)} AP</em></span>`).join('')}</div></div>`;
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
@@ -4836,6 +4854,7 @@
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
     const dropBonus = floor?.dropBonus || 0;
     writeBackHp(B);
+    recordAffinities(B);
     if (floor) partyChars().forEach(fighter => { fighter.hp = null; });
     AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
     let wiped = false;
