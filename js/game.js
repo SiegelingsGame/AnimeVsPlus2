@@ -2015,7 +2015,8 @@
 
   // ---------------- Party ----------------
   /** Party tab, list view: every fighter as a battle-style card, the active three first, then the bench.
-   *  Tapping a card opens the detail view (UI.partyView = 'detail'). */
+   *  Tapping a card opens the detail view (UI.partyView = 'detail').
+   *  Godot: a paged VBoxContainer of the party-card scene; the detail view is a separate Control swapped in. */
   function partyList(t) {
     const order = [...S.party.map(char).filter(Boolean), ...S.roster.filter(x => !S.party.includes(x.id))];
     const fitKey = 'party-list';

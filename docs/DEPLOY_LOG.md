@@ -7,6 +7,35 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-07 · PR #71 · Party list, training room, paging fix
+**Shipped:**
+- The Party tab opens on a list of fighter cards, with the three active teammates first and the bench after (dimmed). Tap a card for the fighter page; ◀ returns to the list.
+- The fighter page fills its spare space with a 3D training room: a white wireframe room with coloured creases and edges, and the camera circling the fighter.
+- Paged hub lists (Arms, Party…) now grow to use all the free space. They used to get stuck at their first page size.
+- `verify_live.sh` decides by what the live site serves, whichever Pages pipeline published it.
+
+**Compatibility:**
+- Save stays v20 (no save changes).
+- Cache tags bumped: `room*` for game, style, data, render and training_room.
+- New data key `UI_LAYOUT.trainRoomMin` (88px).
+
+**Checks:**
+- Playwright on iPhone 13, SE and Pixel 7: 3 / 2 / 4 list cards, room 95px / hidden / 243px, no scroll, back works.
+- Node tests and the sim pass, as do the style and Move Arms browser tests.
+- `test_attack_fx`, `test_cutscenes` and `test_level_result` fail the same way on main (pre-existing; recorded in AI_MEMORY).
+
+**Reflect:**
+- Went well: reusing the 2D sprite renderer meant every sprite type (LPC, atlas, custom) works in the room with no new art.
+- Harder: the "never grows" paging bug hid behind `scrollHeight`; screenshots on three phones caught it.
+- Watch:
+  - the room's GPU and battery cost on older phones (it runs while the fighter page is open);
+  - the thin 95px strip on iPhone 13.
+
+**Next time:**
+- Let the room play attack or idle poses on tap.
+- Fix or remove the two 404 script tags.
+- Repair the three pre-existing browser tests.
+
 ## 2026-12-07 · PR #70 · Arms switch, AP badges, learn-by-use, deploy tooling
 **Shipped:**
 - Gear › Arms: big ⚔️ Moves / 🛡️ Protections buttons, plus a starburst AP badge (or a shield Power badge) on every row.
