@@ -3053,3 +3053,32 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .arm-filter .row { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
 .hub-controls .arm-pick-bar .btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 400px) { .hub-controls .pager.with-back .pg-word { display: none; } }
+/* Gear › Arms: big arcade switch beside the title, Moves ⚔️ (yellow) / Protections 🛡️ (mint). */
+.arm-head { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; margin-bottom: 4px; }
+.arm-head h3 { margin: 0; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.arm-head .arm-kinds { margin-left: auto; }
+.arm-kinds { display: flex; gap: 8px; flex: none; }
+.arm-kind-btn { position: relative; display: flex; align-items: center; gap: 5px; padding: 6px 11px 5px; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); transform: skewX(-8deg); cursor: pointer;
+  font: 400 19px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; transition: transform .08s, box-shadow .08s; }
+.arm-kind-btn > * { transform: skewX(8deg); }
+.arm-kind-btn .akb-icon { font-size: 17px; }
+.arm-kind-btn .akb-n { min-width: 20px; padding: 2px 5px 1px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper-2); font: 800 11px/1 Inter, sans-serif; text-align: center; }
+.arm-kind-btn:not(.on) { color: var(--arc-muted); }
+.arm-kind-btn.on { text-shadow: 2px 2px 0 rgba(42, 15, 74, .25); }
+.arm-kind-btn.kind-moves.on { background: var(--arc-yellow); }
+.arm-kind-btn.kind-protections.on { background: var(--arc-mint); }
+.arm-kind-btn.on .akb-n { background: #fff; }
+.arm-kind-btn:active { transform: skewX(-8deg) translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+@media (max-width: 400px) { .arm-kind-btn { padding: 5px 7px 4px; font-size: 16px; gap: 3px; } .arm-kind-btn .akb-icon { font-size: 13px; } .arm-kinds { gap: 5px; } .arm-head h3 { font-size: 22px; } }
+@media (max-width: 340px) { .arm-kind-btn .akb-icon { display: none; } }
+@media (max-height: 700px) { .arm-head + .gear-help { display: none; } }
+@media (max-width: 360px) { .arm-head h3 { display: none; } .arm-head .arm-kinds { margin: 0 auto; } }
+
+/* Arm AP / Power badge: starburst (moves) or shield (protections) + big number, paper-arcade pill. */
+.mv.arm-row .arm-ap { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 3px; background: var(--arc-yellow); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 0 var(--ink); transform: skewX(-8deg); }
+.mv.arm-row .arm-ap > * { transform: skewX(8deg); }
+.mv.arm-row .arm-ap svg { width: 18px; height: 18px; fill: var(--arc-pink); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.mv.arm-row .arm-ap b { font: 400 18px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .5px; }
+.mv.arm-row .arm-ap.guard { background: var(--arc-mint); }
+.mv.arm-row .arm-ap.guard svg { fill: #fff; }

@@ -233,6 +233,9 @@
   };
   const armElLabel = el => `${ELEMENTS[el]?.emoji || ENHANCERS[el]?.emoji || ARM_EMOJI[el] || '✦'} ${el[0] + el.slice(1).toLowerCase()}`;
   const armViewState = () => (UI.armView ||= { sort: 'new', els: [], slots: [] });
+  // Gear › Arms shows one kind at a time: Moves (Move Arms) or Protections (Shield, Barrier, Parry, Siphon, Ultimax, Mana).
+  const armKind = () => (UI.armKind === 'protections' ? 'protections' : 'moves');
+  const armKindIds = (kind = armKind()) => kind === 'moves' ? S.moveArms.map(m => m.id) : S.gear.arms.filter(id => ownedArm(id) && !ownedArm(id).move);
   function armView(ids, v = armViewState()) {
     let list = ids.map(armInfo).filter(Boolean);
     if (v.els.length) list = list.filter(a => v.els.includes(a.el));
@@ -258,7 +261,7 @@
   }
   /** Sort & filter sheet for Gear › Arms: sort by found order, type, AP or level; filter by attack type and element. */
   function armFilterModal() {
-    const all = [...S.moveArms.map(m => m.id), ...S.gear.arms].map(armInfo).filter(Boolean);
+    const all = armKindIds().map(armInfo).filter(Boolean);
     const v = JSON.parse(JSON.stringify(armViewState()));
     const slots = ARM_SLOTS.filter(k => all.some(a => a.slot === k));
     const els = [...new Set(all.map(a => a.el))].sort();
@@ -2104,7 +2107,7 @@
       const [slot, label, help, find, desc] = kinds[sub.cur];
       const ids = slot === 'arm' ? [...S.moveArms.map(m => m.id), ...S.gear.arms] : S.gear[sub.cur];
       const picking = slot === 'arm' && Array.isArray(UI.armPick);
-      const shown = slot === 'arm' ? armView(ids) : ids.filter(n => find(n));
+      const shown = slot === 'arm' ? armView(armKindIds()) : ids.filter(n => find(n));
       const fitKey = 'gear-' + sub.cur + (picking ? ':pick' : '');
       const pg = paged('gear-' + sub.cur, shown, fitRows(slot === 'arm' ? 62 : 78, 90), fitKey);
       let tools = '';
@@ -2121,7 +2124,14 @@
             <button class="btn primary danger" id="arm-pick-go" ${UI.armPick.length ? '' : 'disabled'} aria-label="Dismantle ${UI.armPick.length} selected for ${essence} Essence">🔨 ${UI.armPick.length} · ✨+${essence}</button></div>`;
         }
       }
-      body = `<div class="panel"><h3>${label} <span class="muted small">(${ids.length})</span></h3><p class="muted small gear-help">${help}</p>
+      const kindBtn = (k, icon, text, n) => `<button type="button" class="arm-kind-btn kind-${k} ${armKind() === k ? 'on' : ''}" data-arm-kind="${k}" aria-pressed="${armKind() === k}"><span class="akb-icon">${icon}</span><span class="akb-text">${text}</span><span class="akb-n">${n}</span></button>`;
+      const head = slot === 'arm'
+        ? `<div class="arm-head"><h3>${label}</h3><div class="arm-kinds" role="group" aria-label="Show arms">
+            ${kindBtn('moves', '⚔️', 'Moves', armKindIds('moves').length)}${kindBtn('protections', '🛡️', 'Protections', armKindIds('protections').length)}</div></div>`
+        : `<h3>${label} <span class="muted small">(${ids.length})</span></h3>`;
+      const helpText = slot === 'arm' && armKind() === 'protections'
+        ? 'Protections guard you from the first turn: a Shield, Barriers, Parries, Siphon, Ultimax or Mana. Equip one, or 🔨 dismantle it for Essence.' : help;
+      body = `<div class="panel">${head}<p class="muted small gear-help">${helpText}</p>
         <div class="movelist gearlist" data-fit="${fitKey}" data-per="${pg.per}" data-total="${shown.length}">${pg.items.map(n => {
           const r = find(n), m = r.move, eq = g[slot] === n;
           const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
@@ -2137,15 +2147,19 @@
             const key = m ? m.element || m.type : r.e || r.k;
             const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
             const armSub = m ? [`Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
+            // AP (moves) or Power (protections) as a starburst / shield badge on the name line.
+            const badge = m
+              ? `<span class="arm-ap" title="Attack Power ${fmt(m.ap || 0)}" aria-label="AP ${fmt(m.ap || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(m.ap || 0)}</b></span>`
+              : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
               return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key)}
-                <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}</div>
+                <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}${badge}</div>
                   <div class="arm-sub">${esc(armSub)}</div></div>
                 <span class="arm-acts">${worn ? '<span class="tag">Worn</span>' : `<span class="arm-essence">✨+${essence}</span><span class="pick-box" aria-hidden="true">${on ? '✓' : ''}</span>`}</span></button>`;
             }
             return `<div class="mv el-flair arm-row" style="${elFlairStyle(key)}">${elFlairBg(key)}
-              <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}</div>
+              <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}${badge}</div>
                 <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
                 ${user ? `<div class="arm-sub arm-worn">Worn by ${esc(user.name)}</div>` : ''}</div>
               <span class="arm-acts">${equip}
@@ -2191,6 +2205,13 @@
       hub('moves');
     }, t);
     on('#arm-sort', 'click', armFilterModal, t.parentElement);
+    on('[data-arm-kind]', 'click', b => {
+      if (UI.armKind === b.dataset.armKind) return;
+      UI.armKind = b.dataset.armKind; UI['gear-arms:pg'] = 0;
+      // Filters that don't exist in the other kind would hide everything: keep only the sort.
+      UI.armView = { ...armViewState(), els: [], slots: [] };
+      hub('gear');
+    }, t);
     on('#arm-pick', 'click', () => { UI.armPick = Array.isArray(UI.armPick) ? null : []; hub('gear'); }, t.parentElement);
     on('[data-pick-arm]', 'click', b => {
       const id = b.dataset.pickArm;
