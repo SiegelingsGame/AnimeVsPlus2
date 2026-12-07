@@ -62,6 +62,7 @@ Last updated: 2026-12-07 (PR #72).
 - **Party tab** (`partyList` / `partyTab` in game.js):
   - The list view shows only the active three (no paging; `fitCharView` zooms `.party-list` to fit). 🪑 Bench opens `benchModal`, and `addToParty(id)` adds or asks which active fighter to swap out (same slot). `UI.partyView = 'detail'` opens the fighter page, and tapping the dock's Party tab resets it to the list.
   - The detail page mounts `js/training_room.js` (three.js) in the space left under the card, via `mountTrainingRoom`. That needs at least `D.UI_LAYOUT.trainRoomMin` px, so there's no room on iPhone SE.
+  - The room cycles authored LPC or atlas clips for the selected sprite, with an idle pose under reduced motion. Its wider sprite canvas leaves room for attack and cast frames.
   - The room is torn down through `setView({destroy})`.
 
 ## Known pre-existing issues

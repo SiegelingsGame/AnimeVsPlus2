@@ -1,3 +1,8 @@
+Latest request (2026-12-07, Training Room animations): Cycle through the selected fighter’s animations while their Party menu detail is open.
+- The room plays the sprite’s authored LPC or atlas clips in order and returns to idle. One-shots run through their last frame before the next clip.
+- Reduced motion holds the idle pose. The room retains its small-screen fallback and stops rendering on exit; combat and saves are unchanged.
+- Verified in headless Chromium with iPhone 13 and iPhone SE layouts, including atlas frames, teardown, and reduced motion. The paper-arcade browser check passed.
+
 Latest request (2026-12-07, Party list + bench swap): The Party list kept gaining and losing pages; it should only show the three active fighters. Any bench fighter can be added from a popup that asks which active fighter to replace, then swaps them.
 Implementation:
 - `partyList` (game.js) renders only `partyChars()` (no `paged`), plus a 🪑 Bench button with a count, moved into the thumb bar. `fitCharView` now also zooms `.party-list` so three cards fit short phones.
