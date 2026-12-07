@@ -2112,7 +2112,12 @@
     const free = Math.floor(t.getBoundingClientRect().bottom - pad - el.getBoundingClientRect().top - 6);   // 6px: ink drop shadow
     if (free < D.UI_LAYOUT.trainRoomMin || !window.AVTrainingRoom?.supported()) return el.remove();
     el.style.height = `${free}px`;
-    const room = window.AVTrainingRoom.mount(el, { key: spriteForChar(c), draw: R.drawSprite, accent: (ELEMENTS[c.element] || {}).color });
+    const moves = D.SLOT_ORDER.flatMap(slot => {
+      const move = E.equippedMove(c, slot);
+      return move ? [{ slot, name: move.name, element: move.element, type: move.type }] : [];
+    });
+    const room = window.AVTrainingRoom.mount(el, { key: spriteForChar(c), draw: R.drawSprite,
+      accent: ELEMENTS[c.element]?.color, cls: c.cls, fightStyle: c.fightStyle, moves });
     if (!room) return el.remove();
     setView({ destroy: room.destroy });
   }

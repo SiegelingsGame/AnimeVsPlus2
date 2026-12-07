@@ -18,14 +18,52 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
-      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.trainingFixture = (key) => {
+      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.trainingFixture = (key, mode) => {
         E.seed(1);
         S = newState(E.createCharacter({ name: 'Preview', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe: 'Naruto' }));
-        S.roster[0].sprite = key;
+        const hero = S.roster[0];
+        hero.sprite = key;
+        hero.equipped = {};
+        if (mode) {
+          hero.level = mode === 'locked' ? 1 : 5;
+          hero.cls = 'MAGE';
+          hero.moves = [
+            { id: 'fire', slot: 'basic', element: 'FIRE', name: 'Training Fire', ap: 100, learnedAt: 1 },
+            { id: 'ice', slot: 'special', element: 'ICE', name: 'Training Ice', ap: 120, learnedAt: 3 },
+            { id: 'light', slot: 'ultimate', element: 'LIGHT', name: 'Training Light', ap: 140, learnedAt: 5 },
+            { id: 'stam', slot: 'enhancer', type: 'STAM', name: 'Training Mana', ap: 35, learnedAt: 2 },
+            { id: 'dark', slot: 'basic', element: 'DARK', name: 'Unequipped Dark', ap: 100, learnedAt: 1 },
+          ];
+          hero.equipped = { basic: mode === 'swap' ? 'dark' : 'fire', special: 'ice', ultimate: 'light', enhancer: 'stam' };
+        }
         UI.partyView = 'list';
         hub('party');
       };
       window.trainingDraws = [];
+      window.trainingEffects = {};
+      const Renderer = THREE.WebGLRenderer;
+      THREE.WebGLRenderer = class extends Renderer {
+        constructor(...args) {
+          super(...args);
+          const render = this.render;
+          this.render = (scene, camera) => {
+            const slot = document.querySelector('.tr-tag')?.dataset.move;
+            if (slot && this.domElement.classList.contains('tr-canvas')) {
+              const entry = trainingEffects[slot] ||= { frames: {}, label: document.querySelector('.tr-tag').textContent };
+              scene.traverse(o => {
+                const map = o.material?.map;
+                const filename = map?.image?.src?.split('/').pop();
+                if (o.visible && o.isSprite && filename?.startsWith('pf-')) {
+                  const frames = entry.frames[filename] ||= [];
+                  const frame = map.offset.toArray().join(',');
+                  if (!frames.includes(frame)) frames.push(frame);
+                }
+              });
+            }
+            render.call(this, scene, camera);
+          };
+        }
+      };
       const mount = window.AVTrainingRoom.mount;
       window.AVTrainingRoom.mount = (box, opts) => mount(box, { ...opts, draw(ctx, key, x, y, scale, opt) {
         trainingDraws.push({ key, name: opt.clip, progress: opt.progress, time: opt.time });
@@ -81,14 +119,36 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await phone.locator('[data-open-char]').first().tap();
     await canvas.waitFor();
     await phone.waitForFunction(frames => new Set(trainingDraws.filter(x => frames.includes(x.key)).map(x => x.key)).size > 1, atlas, { timeout: 20000 });
+    await phone.getByRole('button', { name: 'Back to the party list' }).tap();
+    await phone.evaluate(() => { trainingDraws.length = 0; trainingFixture('lpc:SUB_duelist_main', 'equipped'); });
+    await phone.locator('[data-open-char]').first().tap();
+    await canvas.waitFor();
+    const effects = { basic: 'pf-fire-hit.png', special: 'pf-ice-hit.png', ultimate: 'pf-light-ult.png', enhancer: 'pf-mana-restore.png' };
+    await phone.waitForFunction(expected => Object.entries(expected).every(([slot, file]) => trainingEffects[slot]?.frames[file]?.length > 1), effects, { timeout: 25000 });
+    assert.deepEqual(await phone.evaluate(() => Object.values(trainingEffects).map(x => x.label)),
+      ['Basic · Training Fire', 'Special · Training Ice', 'Ultimate · Training Light', 'Enhancer · Training Mana']);
+    await phone.waitForFunction(() => document.querySelector('.tr-tag').textContent === 'Training room');
+    await phone.getByRole('button', { name: 'Back to the party list' }).tap();
+    await phone.evaluate(() => { window.trainingEffects = {}; trainingFixture('lpc:SUB_duelist_main', 'swap'); });
+    await phone.locator('[data-open-char]').first().tap();
+    await phone.waitForFunction(() => trainingEffects.basic?.frames['pf-dark-hit.png']?.length > 1);
+    assert.equal(await phone.locator('.tr-tag').textContent(), 'Basic · Unequipped Dark');
+    if (process.env.EQUIPPED_SCREENSHOT) await phone.screenshot({ path: process.env.EQUIPPED_SCREENSHOT });
+    await phone.getByRole('button', { name: 'Back to the party list' }).tap();
+    await phone.evaluate(() => { window.trainingEffects = {}; trainingFixture('lpc:SUB_duelist_main', 'locked'); });
+    await phone.locator('[data-open-char]').first().tap();
+    await phone.waitForFunction(() => trainingEffects.basic && !document.querySelector('.tr-tag').dataset.move);
+    assert.deepEqual(await phone.evaluate(() => Object.keys(trainingEffects)), ['basic'], 'Locked slots never join the preview');
     await phone.close();
 
     const reduced = await open('iPhone 13', 'reduce');
-    await reduced.evaluate(() => trainingFixture('lpc:SUB_duelist_main'));
+    await reduced.evaluate(() => trainingFixture('lpc:SUB_duelist_main', 'equipped'));
     await reduced.locator('[data-open-char]').first().tap();
     await reduced.locator('.train-room canvas').waitFor();
     await reduced.waitForFunction(() => trainingDraws.length > 20);
     assert.ok(await reduced.evaluate(() => trainingDraws.every(x => x.name === 'idle' && x.time === 0)));
+    assert.equal(await reduced.locator('.tr-tag').textContent(), 'Training room');
+    assert.deepEqual(await reduced.evaluate(() => trainingEffects), {});
     await reduced.close();
 
     const small = await open('iPhone SE');
@@ -99,7 +159,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await small.close();
 
     assert.deepEqual(errors, []);
-    console.log('Training Room browser check passed: LPC cycle and atlas frames, exit cleanup, reduced motion, and iPhone SE fallback.');
+    console.log('Training Room browser check passed: equipped attacks and enhancer FX, swaps, locked slots, generic cycle, reduced motion, and iPhone SE fallback.');
   } finally {
     await browser.close();
   }
