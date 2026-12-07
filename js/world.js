@@ -866,6 +866,9 @@
     }
     m.objs = m.objs.filter(o => o.keep || m.tiles[idx(m, o.x, o.y)] !== K.ROAD);
     for (const c of cells) populateCardinalArea(m, c, rnd, road);
+    // Wildlife and dig spots for the four outer areas (the core grid got its own in scatter()).
+    const outer = (x, y) => x < ox || y < oy || x >= ox + core.w || y >= oy + core.h;
+    scatter(m, rnd, outer, { tag: 'out', inLand: outer, loot: false });
     m.villages = VILLAGES;
     for (const v of VILLAGES) {
       const [x, y] = v.entry;
@@ -1144,15 +1147,27 @@
       m.objs.push({ x: p.x, y: p.y, key: tpl.sprite || `en_${tpl.name}`, scale: 1.5, block: true, act: 'rival', uid: `rival:${p.area}:${p.r}:${p.c}`, rival: { region: p.region, enemy: tpl.name, boost: (m.levelBoost || 0) + 2 }, flipX: true, keep: true });
     }
   }
-  function scatter(m, rnd, ok) {
+  function scatter(m, rnd, ok, opts = {}) {
+    const tag = opts.tag || '', inLand = opts.inLand || (() => true);
     const occupied = new Set([...m.objs.map(o => key(o.x, o.y)), ...m.npcs.map(n => key(n.x, n.y)), ...Object.keys(m.warps), ...Object.keys(m.triggers)]);
     const spot = () => { for (let t = 0; t < 400; t++) { const x = 2 + Math.floor(rnd() * (m.w - 4)), y = 2 + Math.floor(rnd() * (m.h - 4)); const k = get(m, x, y); if ((k === K.GROUND || k === K.TALL) && !m.bmask[idx(m, x, y)] && !occupied.has(key(x, y)) && ok(x, y)) { occupied.add(key(x, y)); return [x, y]; } } return null; };
+    // Wildlife comes from AVData.WILDLIFE by biome; the old per-biome lists are the fallback.
     const wildFor = { outskirts: ['w_deer', 'w_rabbit', 'w_fox'], ember: ['w_snake', 'w_scorpion'], frost: ['w_deer', 'w_rabbit'], storm: ['npc_cat', 'npc_dog'], abyss: ['w_bat', 'w_snake'], rift: ['w_fox'], cave: ['w_bat'] };
-    const land = m.tiles.reduce((a, t) => a + (t === K.GROUND || t === K.TALL ? 1 : 0), 0);
-    const nWild = Math.round(land / 700), nLoot = Math.round(land / 600);
-    for (let i = 0; i < nWild; i++) { const s2 = spot(); if (!s2) break; const list = wildFor[m.biomeAt(s2[0], s2[1])] || wildFor.outskirts; m.npcs.push({ id: `wild${i}`, x: s2[0], y: s2[1], home: { x: s2[0], y: s2[1] }, key: list[Math.floor(rnd() * list.length)], name: '', lines: [], wander: 3, animal: true, act: 'hunt', uid: `${m.id}:wild${i}` }); }
+    const WL = (D && D.WILDLIFE) || {}, F = (D && D.FIELD) || { wildPerLand: 700, digPerLand: 900 };
+    const speciesFor = b => { const l = Object.keys(WL).filter(s => WL[s].biomes.includes(b)); return l.length ? l : null; };
+    const land = m.tiles.reduce((a, t, i) => a + ((t === K.GROUND || t === K.TALL) && inLand(i % m.w, Math.floor(i / m.w)) ? 1 : 0), 0);
+    const nWild = Math.round(land / F.wildPerLand), nLoot = Math.round(land / 600), nDig = Math.round(land / F.digPerLand);
+    for (let i = 0; i < nWild; i++) {
+      const s2 = spot(); if (!s2) break;
+      const b = m.biomeAt(s2[0], s2[1]), sp = speciesFor(b) || speciesFor('outskirts');
+      let species = null, k;
+      if (sp) { species = sp[Math.floor(rnd() * sp.length)]; k = WL[species].key; } else { const list = wildFor[b] || wildFor.outskirts; k = list[Math.floor(rnd() * list.length)]; }
+      m.npcs.push({ id: `${tag}wild${i}`, x: s2[0], y: s2[1], home: { x: s2[0], y: s2[1] }, key: k, species, name: '', lines: [], wander: 3, animal: true, act: 'hunt', uid: `${m.id}:${tag}wild${i}` });
+    }
+    // Dirt mounds for the shovel; they refill when you rest at an inn (like ore).
+    for (let i = 0; i < nDig; i++) { const s2 = spot(); if (!s2) break; m.objs.push({ x: s2[0], y: s2[1], key: 'o_dig', scale: 1, block: true, act: 'dig', regrow: true, uid: `${m.id}:${tag}dig${i}` }); }
     const lootKinds = [['o_coins', 'coins'], ['o_coins', 'coins'], ['o_purse', 'purse'], ['o_sack', 'sack'], ['o_backpack', 'pack']];
-    for (let i = 0; i < nLoot; i++) { const s2 = spot(); if (!s2) break; const [k, act] = lootKinds[Math.floor(rnd() * lootKinds.length)]; m.objs.push({ x: s2[0], y: s2[1], key: k, scale: 1, block: true, act, uid: `${m.id}:loot${i}` }); }
+    if (opts.loot !== false) for (let i = 0; i < nLoot; i++) { const s2 = spot(); if (!s2) break; const [k, act] = lootKinds[Math.floor(rnd() * lootKinds.length)]; m.objs.push({ x: s2[0], y: s2[1], key: k, scale: 1, block: true, act, uid: `${m.id}:loot${i}` }); }
   }
 
   // ==========================================================================
@@ -1656,5 +1671,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { OW_DECO, K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, town, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -60,6 +60,112 @@
     distillShare: 0.5,   // distilling a scroll or a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
   };
+  // ---------- Field work: wildlife, tools, digging ----------
+  // size: 'small' = 🥅 Net, 'medium' = 🪤 Trap, 'large' = hunt only. drops = item ids (FIELD_ITEMS / AVWorld.ITEMS).
+  // biomes use the world biome keys (AVWorld biomeAt). Godot: export as a Resource table.
+  const WILDLIFE = {
+    rabbit:     { name: 'Rabbit', key: 'w_rabbit', size: 'small', biomes: ['outskirts', 'meadow', 'frost'], drops: ['meat'], desc: 'Quick and skittish. Common in grassland.' },
+    hare:       { name: 'Hare', key: 'w_hare', size: 'small', biomes: ['meadow', 'highlands'], drops: ['meat', 'pelt'], desc: 'A long-eared runner of open fields.' },
+    squirrel:   { name: 'Squirrel', key: 'w_squirrel', size: 'small', biomes: ['grove', 'outskirts'], drops: ['acorn'], desc: 'Hoards acorns in hollow trees.' },
+    hedgehog:   { name: 'Hedgehog', key: 'w_hedgehog', size: 'small', biomes: ['meadow', 'grove'], drops: ['herb'], desc: 'Rolls into a spiky ball when startled.' },
+    butterfly:  { name: 'Butterfly', key: 'w_butterfly', size: 'small', biomes: ['meadow', 'grove'], drops: ['honey'], desc: 'Drifts between wildflowers.' },
+    frog:       { name: 'Frog', key: 'w_frog', size: 'small', biomes: ['marsh', 'coast'], drops: ['herb'], desc: 'Croaks loudly at dusk.' },
+    toad:       { name: 'Toad', key: 'w_toad', size: 'small', biomes: ['marsh'], drops: ['herb'], desc: 'Warty and slow, it hides under logs.' },
+    crab:       { name: 'Crab', key: 'w_crab', size: 'small', biomes: ['coast'], drops: ['meat'], desc: 'Scuttles sideways along the shore.' },
+    mouse:      { name: 'Field Mouse', key: 'w_mouse', size: 'small', biomes: ['outskirts', 'ruins', 'meadow'], drops: ['acorn'], desc: 'Small, fast and everywhere.' },
+    firefly:    { name: 'Firefly', key: 'w_firefly', size: 'small', biomes: ['grove', 'marsh', 'rift'], drops: ['honey'], desc: 'Glows softly in dark places.' },
+    dragonfly:  { name: 'Dragonfly', key: 'w_dragonfly', size: 'small', biomes: ['marsh', 'coast'], drops: ['feather'], desc: 'Darts over still water.' },
+    lizard:     { name: 'Lizard', key: 'w_lizard', size: 'small', biomes: ['ember', 'volcanic', 'ruins'], drops: ['meat'], desc: 'Basks on hot stones.' },
+    salamander: { name: 'Salamander', key: 'w_salamander', size: 'small', biomes: ['volcanic', 'ember'], drops: ['herb'], desc: 'Said to be born from flame.' },
+    bat:        { name: 'Bat', key: 'w_bat', size: 'small', biomes: ['abyss', 'cave', 'crypt'], drops: ['feather'], desc: 'Hangs in caves and crypts by day.' },
+    scorpion:   { name: 'Scorpion', key: 'w_scorpion', size: 'small', biomes: ['ember'], drops: ['meat'], desc: 'Its sting packs a punch. Catch it carefully.' },
+    snake:      { name: 'Snake', key: 'w_snake', size: 'medium', biomes: ['ember', 'abyss', 'marsh'], drops: ['meat', 'pelt'], desc: 'Coils in the shade and strikes fast.' },
+    fox:        { name: 'Fox', key: 'w_fox', size: 'medium', biomes: ['outskirts', 'rift', 'grove'], drops: ['pelt'], desc: 'Clever and curious about travellers.' },
+    arcticfox:  { name: 'Arctic Fox', key: 'w_arcticfox', size: 'medium', biomes: ['frost'], drops: ['pelt'], desc: 'White as snow and hard to spot.' },
+    badger:     { name: 'Badger', key: 'w_badger', size: 'medium', biomes: ['grove', 'highlands'], drops: ['pelt'], desc: 'Digs deep burrows and fears nothing.' },
+    raccoon:    { name: 'Raccoon', key: 'w_raccoon', size: 'medium', biomes: ['outskirts', 'ruins'], drops: ['acorn'], desc: 'A masked bandit who raids camps.' },
+    owl:        { name: 'Owl', key: 'w_owl', size: 'medium', biomes: ['grove', 'crypt'], drops: ['feather'], desc: 'Watches the woods all night.' },
+    snowyowl:   { name: 'Snowy Owl', key: 'w_snowyowl', size: 'medium', biomes: ['frost'], drops: ['feather'], desc: 'A silent hunter of the tundra.' },
+    crow:       { name: 'Crow', key: 'w_crow', size: 'medium', biomes: ['crypt', 'ruins', 'storm'], drops: ['feather'], desc: 'Collects shiny things from old ruins.' },
+    duck:       { name: 'Duck', key: 'w_duck', size: 'medium', biomes: ['marsh', 'coast', 'meadow'], drops: ['meat', 'feather'], desc: 'Paddles in ponds and reeds.' },
+    heron:      { name: 'Heron', key: 'w_heron', size: 'medium', biomes: ['marsh', 'coast'], drops: ['feather'], desc: 'Stands perfectly still, then strikes.' },
+    turtle:     { name: 'Turtle', key: 'w_turtle', size: 'medium', biomes: ['coast', 'marsh'], drops: ['meat'], desc: 'Slow and patient, it lives a century.' },
+    beaver:     { name: 'Beaver', key: 'w_beaver', size: 'medium', biomes: ['marsh', 'grove'], drops: ['pelt', 'wood'], desc: 'Builds dams from felled branches.' },
+    armadillo:  { name: 'Armadillo', key: 'w_armadillo', size: 'medium', biomes: ['ember', 'ruins'], drops: ['meat'], desc: 'Armoured from snout to tail.' },
+    penguin:    { name: 'Penguin', key: 'w_penguin', size: 'medium', biomes: ['frost'], drops: ['feather'], desc: 'Waddles on land, flies underwater.' },
+    vulture:    { name: 'Vulture', key: 'w_vulture', size: 'medium', biomes: ['ember', 'volcanic'], drops: ['feather'], desc: 'Circles patiently over the wastes.' },
+    peacock:    { name: 'Peacock', key: 'w_peacock', size: 'medium', biomes: ['highlands', 'rift'], drops: ['feather'], desc: 'Shows off a tail of a hundred eyes.' },
+    deer:       { name: 'Deer', key: 'w_deer', size: 'large', biomes: ['outskirts', 'meadow', 'grove', 'frost'], drops: ['meat', 'meat', 'pelt'], desc: 'Graceful and alert. A prized hunt.' },
+    boar:       { name: 'Wild Boar', key: 'w_boar', size: 'large', biomes: ['grove', 'highlands', 'outskirts'], drops: ['meat', 'meat', 'pelt'], desc: 'Tusked and bad-tempered.' },
+    coyote:     { name: 'Coyote', key: 'w_coyote', size: 'large', biomes: ['ember', 'ruins'], drops: ['pelt', 'meat'], desc: 'Howls at the desert moon.' },
+    wolf:       { name: 'Wolf', key: 'w_wolf', size: 'large', biomes: ['frost', 'highlands', 'storm', 'abyss'], drops: ['pelt', 'meat'], desc: 'Hunts in packs through the cold.' },
+    camel:      { name: 'Camel', key: 'w_camel', size: 'large', biomes: ['ember'], drops: ['meat', 'pelt'], desc: 'Crosses the dunes for days without water.' },
+    reindeer:   { name: 'Reindeer', key: 'w_reindeer', size: 'large', biomes: ['frost'], drops: ['meat', 'pelt'], desc: 'Antlered herder of the snowfields.' },
+    polarbear:  { name: 'Polar Bear', key: 'w_polarbear', size: 'large', biomes: ['frost'], drops: ['meat', 'meat', 'pelt'], desc: 'The great white lord of the ice.' },
+    bear:       { name: 'Brown Bear', key: 'w_bear', size: 'large', biomes: ['grove', 'highlands'], drops: ['meat', 'meat', 'pelt', 'honey'], desc: 'Loves honey. Do not get between it and a hive.' },
+    moose:      { name: 'Moose', key: 'w_moose', size: 'large', biomes: ['marsh', 'frost'], drops: ['meat', 'meat', 'pelt'], desc: 'Towering and wading in cold bogs.' },
+    bison:      { name: 'Bison', key: 'w_bison', size: 'large', biomes: ['meadow', 'highlands', 'storm'], drops: ['meat', 'meat', 'pelt'], desc: 'Thunders across the plains in herds.' },
+  };
+  // Biome lore for the Codex (keys match AVWorld biomeAt). Godot: Resource table.
+  const BIOMES = {
+    outskirts: { name: 'Verdant Outskirts', icon: '🌿', desc: 'Rolling green hills around Willowmere. Bandits work the roads and boars root in the hedges.' },
+    meadow:    { name: 'Meadow', icon: '🌼', desc: 'Open flower fields full of rabbits, butterflies and grazing bison. The gentlest land in the realm.' },
+    grove:     { name: 'Ancient Grove', icon: '🌳', desc: 'Old trees with hollow trunks. Owls, squirrels and bears share the shade, and treasure hides in the bark.' },
+    coast:     { name: 'Coast', icon: '🏖️', desc: 'Sandy shores and tide pools where crabs, turtles and herons feed.' },
+    marsh:     { name: 'Tidal Marsh', icon: '🪷', desc: 'Reeds and black water. Frogs croak, dragonflies dart and moose wade through the bog.' },
+    highlands: { name: 'Highlands', icon: '⛰️', desc: 'Windy ridges above the treeline. Wolves and boars roam, and peacocks strut on the cliffs.' },
+    ember:     { name: 'Ember Wastes', icon: '🔥', desc: 'Dunes and scorched rock around Sunscar. Scorpions, camels and coyotes survive the heat.' },
+    volcanic:  { name: 'Volcanic Crown', icon: '🌋', desc: 'Lava fields under ash skies. Salamanders bask on hot stone while vultures circle.' },
+    ruins:     { name: 'Ancient Ruins', icon: '🏛️', desc: 'Toppled columns of a lost empire. Dig here for shards, arrowheads and amphorae.' },
+    frost:     { name: 'Frostpeak Range', icon: '❄️', desc: 'Snowfields and frozen forests near Rimehold. Home to penguins, reindeer and the mighty polar bear.' },
+    storm:     { name: 'Stormspire City', icon: '🌩️', desc: 'Neon streets and thunderheads around Neon Harbor. Crows nest on the rooftops.' },
+    abyss:     { name: 'Abyssal Hollow', icon: '🌑', desc: 'A sunken land of mist and graves around Gloamhaven. Bats and wolves hunt in the dark.' },
+    crypt:     { name: 'Cryptlands', icon: '⚰️', desc: 'Tombs and bone fields. Crows and owls keep watch over the dead.' },
+    rift:      { name: 'Celestial Rift', icon: '🌕', desc: 'Starlit islands torn from the sky above Starfall Sanctum. Fireflies glow like little stars.' },
+    cave:      { name: 'Caves', icon: '🕳️', desc: 'Tunnels, crystal caverns and mines below the world. Bring a pickaxe; bats roost in the dark.' },
+  };
+  // Catching and hunting rules, plus tuning numbers. Godot: plain Resource.
+  const FIELD = {
+    wildPerLand: 340,          // one wild animal per this many walkable tiles (overworld + caves)
+    digPerLand: 900,           // one dirt mound per this many walkable tiles
+    catchChance: { net: 0.7, trap: 0.85 },
+    huntChance: 0.6,
+    catchEssence: { small: 4, medium: 8, large: 0 },
+    firstCatchGold: { small: 30, medium: 60, large: 0 },
+    woodPerChop: [1, 3],
+    trapWood: 3,               // wood needed to craft one trap at the Bag
+    digFindChance: 0.8,        // chance a dirt mound gives a find (else gold or nothing)
+    boneFindChance: 0.55,      // with a shovel, chance bones / skeletons also give a fossil
+  };
+  // Tools: sold at Outfitters in this order. Each unlocks at a party level (highest fighter) and costs more than the last.
+  // 'consumable' tools are counted (S.ws.tools[id] = number); their price also scales with the region. Godot: Resource table.
+  const TOOLS = {
+    rod:     { name: 'Fishing Rod', icon: 'tool_rod', level: 1, gold: 120, desc: 'Fish at any water.' },
+    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', level: 3, gold: 200, desc: 'Mine 🪨 ore and 💎 crystals for gems. The first rock you inspect may hand you one for free.' },
+    net:     { name: 'Bug Net', icon: 'tool_net', level: 5, gold: 300, desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
+    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', level: 8, gold: 450, desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
+    shovel:  { name: 'Shovel', icon: 'tool_shovel', level: 12, gold: 650, desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
+    trap:    { name: 'Cage Trap', icon: 'tool_trap', level: 15, gold: 80, consumable: true, desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
+    hammer:  { name: 'Hammer', icon: 'tool_hammer', level: 20, gold: 900, desc: 'Smash cracked 🧱 brick walls to find secret stashes.' },
+  };
+  // Field materials and finds (sellable). value = gold when sold at a shop. Godot: item Resources.
+  const FIELD_ITEMS = {
+    wood:      { name: 'Firewood', icon: 'i_wood', value: 6, kind: 'mat', desc: 'Chopped with an axe. Craft traps from it.' },
+    pelt:      { name: 'Animal Pelt', icon: 'i_pelt', value: 25, kind: 'mat', desc: 'A soft hide from a hunt.' },
+    feather:   { name: 'Feather', icon: 'i_feather', value: 12, kind: 'mat', desc: 'A fine plume.' },
+    honey:     { name: 'Honeycomb', icon: 'i_honey', value: 18, kind: 'mat', desc: 'Sweet and sticky.' },
+    acorn:     { name: 'Acorn', icon: 'i_acorn', value: 4, kind: 'mat', desc: 'A squirrel\'s treasure.' },
+    fern:      { name: 'Fern Fossil', icon: 'i_fossil_fern', value: 40, kind: 'find', weight: 20, desc: 'A leaf pressed into stone millions of years ago.' },
+    ammonite:  { name: 'Ammonite', icon: 'i_fossil_ammonite', value: 60, kind: 'find', weight: 16, desc: 'A spiral shell from an ancient sea.' },
+    trilobite: { name: 'Trilobite', icon: 'i_fossil_trilobite', value: 75, kind: 'find', weight: 12, desc: 'One of the first creatures with eyes.' },
+    tooth:     { name: 'Megatooth', icon: 'i_fossil_tooth', value: 90, kind: 'find', weight: 10, desc: 'A giant shark tooth, sharp even now.' },
+    dinobone:  { name: 'Dinosaur Bone', icon: 'i_dinobone', value: 120, kind: 'find', weight: 7, desc: 'A thigh bone longer than your arm.' },
+    skull:     { name: 'Dino Skull', icon: 'i_fossil_skull', value: 260, kind: 'find', weight: 3, desc: 'A complete fossil skull. Museums would kill for it.' },
+    shard:     { name: 'Pottery Shard', icon: 'i_shard', value: 20, kind: 'find', weight: 22, desc: 'Painted clay from a lost village.' },
+    arrowhead: { name: 'Flint Arrowhead', icon: 'i_arrowhead', value: 35, kind: 'find', weight: 16, desc: 'Knapped by hand long ago.' },
+    amphora:   { name: 'Ancient Amphora', icon: 'i_amphora', value: 150, kind: 'find', weight: 5, desc: 'An unbroken jar, still sealed.' },
+  };
+
   const TRAIN_UNLOCK = 5;
   const SLOT_ORDER = ['basic', 'special', 'ultimate', 'enhancer'];
   const SLOT_LABEL = { basic: 'Basic', special: 'Special', ultimate: 'Ultimate', enhancer: 'Enhancer' };
@@ -518,11 +624,15 @@
     ],
     items: [
       { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can distill scrolls or unused moves into it.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: learn moves · craft talismans', 'up']] },
-      { icon: '⛏️', name: 'Pickaxe', tag: 'first rock gives one', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
-      { icon: '🎣', name: 'Fishing rod', tag: 'Outfitter', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
-      { icon: '🔨', name: 'Hammer', tag: 'Outfitter', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
+      { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
+      { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
+      { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
       { icon: '🎁', name: 'Loot', desc: 'Chests, lost packs, sacks, purses, coins and remains. Search trees, fruit trees and cacti too.', pills: [['🪙 gold', 'up'], ['💎 gems', 'up'], ['📜 move scrolls', 'up'], ['🆙 XP', 'up'], ['🌳 search: loot, heal or ambush', 'info']] },
-      { icon: '🦌', name: 'Hunting', desc: 'Chase down wild animals.', pills: [['🍖 Roast Meat', 'up']] },
+      { icon: '🏯', name: 'Tool unlocks', desc: 'Outfitters sell tools as your strongest fighter levels up, each costing more than the last: Fishing Rod (Lv 1, 120g), Pickaxe (Lv 3, 200g), Bug Net (Lv 5, 300g), Axe (Lv 8, 450g), Shovel (Lv 12, 650g), Cage Traps (Lv 15, 80g each, more in later regions) and Hammer (Lv 20, 900g).', pills: [['🔒 level-locked', 'info']] },
+      { icon: '🪏', name: 'Shovel', tag: 'Lv 12 · 650g', desc: 'Dig up dirt mounds, bones and skeletons for fossils and relics. Sell them at Outfitters. Mounds refill when you rest at an inn.', pills: [['🦴 fossils', 'up'], ['🏺 relics', 'up'], ['regrow at inn', 'info']] },
+      { icon: '🪓', name: 'Axe', tag: 'Lv 8 · 450g', desc: 'Chop trees for firewood. Stumps grow back when you rest at an inn. Craft cage traps from wood in the Bag.', pills: [['🪵 wood', 'up'], ['🪤 craft traps', 'info']] },
+      { icon: '🥅', name: 'Net & traps', tag: 'net Lv 5 · traps Lv 15', desc: 'Catch small animals with the net and medium ones with a cage trap (used up). Each catch gives Essence and fills the Codex; the first of each kind also pays gold.', pills: [['🐇 small: net'], ['🦊 medium: trap'], ['✨ essence', 'up']] },
+      { icon: '🦌', name: 'Hunting', desc: 'Over 40 kinds of animals live in the wild, each in its own biomes. Hunt any of them for meat, pelts, feathers and honey. Large animals can only be hunted.', pills: [['🍖 Roast Meat', 'up'], ['🦊 pelts', 'up']] },
     ],
     gear: [
       { icon: '🎖️', name: 'Title', desc: 'A passive that ticks every turn, or a rule such as Elemental Buff, Pierce or Sharpshooter.', pills: [['every turn', 'info'], ['rules', 'info']] },
@@ -973,7 +1083,7 @@
 
   const NAMES = {
     MUSIC, GRAPHICS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
   };

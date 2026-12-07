@@ -332,7 +332,7 @@
 
   function newState(hero) {
     return {
-      v: 15, essence: D.ECONOMY.startEssence, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 16, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -450,7 +450,10 @@
       for (const c of st.roster) c.classTier ??= D.tierForLevel(c.level);
       st.v = 15;
     }
+    // v16: field work — materials, caught animals and dug-up finds (shovel, axe, net, traps).
+    if (st.v < 16) { st.field ??= { mats: {}, caught: {}, seen: {}, found: {} }; st.v = 16; }
     st.essence ??= 0;
+    st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -1708,6 +1711,22 @@
       t.after(bar);
     }
     if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
+    fitCharView(t);
+  }
+  /** The character view (Party, Moves › Equipped) never scrolls: if the card is taller than the page, shrink it to fit.
+   *  Godot: a container with stretch-shrink / scale-to-fit on the card scene. */
+  function fitCharView(t) {
+    const card = t.querySelector(':scope > .ccard');
+    if (!card) return;
+    card.style.zoom = '';
+    const fit = () => {
+      if (!card.isConnected) return;
+      card.style.zoom = '';
+      const free = t.clientHeight - (t.scrollHeight - card.offsetHeight);
+      if (card.offsetHeight > free && free > 0) card.style.zoom = String(Math.max(0.6, Math.floor(free / card.offsetHeight * 100) / 100));
+    };
+    fit();
+    requestAnimationFrame(fit);   // again once fonts and sprites have settled
   }
 
   function charCard(c, extra = '') {
@@ -1715,13 +1734,13 @@
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span><span class="tag" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
       <div class="movelist">${D.SLOT_ORDER.map(slot => moveRow(c, slot)).join('')}</div>
       ${affinityLine(c)}
-      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ ${esc(g.title || '—')}</span><span title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} ${esc(g.arm || '—')}</span><span title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 ${esc(g.pet || '—')}</span>`; })()}</div>
+      <div class="gearrow small">${(() => { const g = gearOf(c), a = E.findArm(g.arm); return `<span class="${g.title ? '' : 'off'}" title="${esc(TR.titleDesc(E.findTitle(g.title)))}">🎖️ <small>Title</small> ${esc(g.title || '—')}</span><span class="${g.arm ? '' : 'off'}" title="${esc(armDesc(a))}">${a ? ARM_EMOJI[a.k] : '🦾'} <small>Arm</small> ${esc(g.arm || '—')}</span><span class="${g.pet ? '' : 'off'}" title="${esc(petDesc(E.findPet(g.pet, S.chickMode)))}">🧬 <small>Summon</small> ${esc(g.pet || '—')}</span>`; })()}</div>
       ${extra}
     </div>`;
   }
@@ -1734,7 +1753,7 @@
   const AFF_KINDS = [['weak', '⚠️', 'Weak'], ['resist', '🛡️', 'Resists'], ['immune', '🚫', 'Immune'], ['repel', '↩️', 'Repels'], ['absorb', '🌀', 'Absorbs']];
   function affinityLine(c) {
     const a = affinityOf(c);
-    const parts = AFF_KINDS.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, icon, label]) => `<span class="aff aff-${k}" title="${label}">${icon} ${a[k].filter(e => ELEMENTS[e]).map(e => ELEMENTS[e].emoji).join('')}</span>`);
+    const parts = AFF_KINDS.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, icon, label]) => `<span class="aff aff-${k}" title="${label}: ${a[k].filter(e => ELEMENTS[e]).join(', ')}">${icon} <small>${label}</small> ${a[k].filter(e => ELEMENTS[e]).map(e => ELEMENTS[e].emoji).join('')}</span>`);
     return parts.length ? `<div class="affline small">${parts.join('')}</div>` : '';
   }
   function affinityPanel(c) {
@@ -1784,13 +1803,12 @@
     S.editChar = c.id;
     const inParty = S.party.includes(c.id);
     t.innerHTML = `
-      <p class="muted small hub-help">Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.</p>
       ${rosterChips(c)}
-      ${charCard(c, `<div class="sprite-modes"><span class="muted small">Sprite</span>${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
-        <div class="row card-actions"><span class="tag">${inParty ? '🟢 Active' : '⚪ Bench'}</span><span class="spacer"></span>
+      ${charCard(c, `<div class="row card-actions">
+        <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
-        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}">${inParty ? 'Bench' : 'Add to party'}</button></div>`)}`;
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`)}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
@@ -1805,14 +1823,21 @@
     }, t);
     on('[data-edit]', 'click', b => { S.editChar = b.dataset.edit; hub('moves'); }, t);
     on('[data-style]', 'click', b => styleModal(char(b.dataset.style)), t);
-    on('[data-smode]', 'click', b => {
+    // Sprite modes live in a small picker so the Party controls stay two rows tall.
+    on('#sprite-pick', 'click', () => modal(`<h2>🎨 Sprite · ${esc(c.name)}</h2><div class="sprite-modes">${spriteModes(c).map(([k, l]) => `<button class="btn chip ${(c.spriteMode || 'auto') === k ? 'sel' : ''}" data-smode="${k}" title="${k === 'auto' ? 'The sprite picked in the creator, upgrading with subclass and speciality' : ''}">${l}</button>`).join('')}${c.isHero ? `<button class="btn chip" id="design-sprite">🎨 ${c.look ? 'Edit' : 'Design'} sprite</button>` : ''}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sp-close">Close</button></div>`, m => {
+      on('#sp-close', 'click', closeModal, m);
+      on('[data-smode]', 'click', b => { closeModal(); setMode(b); }, m);
+      on('#design-sprite', 'click', () => { closeModal(); designSprite(); }, m);
+    }), t);
+    const setMode = b => {
       c.spriteMode = b.dataset.smode === 'auto' ? undefined : b.dataset.smode; save();
       const p = c.spriteMode === 'custom' && ensureCustomSprite(c, true);
       if (p) p.then(() => S && S.tab === 'party' && hub('party')); else hub('party');
-    }, t);
-    on('#design-sprite', 'click', () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
+    };
+    const designSprite = () => spriteBuilder({ look: c.look, title: `${c.name}'s sprite`, doneLabel: 'Save sprite',
       onBack: () => hub('party'),
-      onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } }), t);
+      onDone: look => { c.look = look; c.spriteMode = 'custom'; save(); (ensureCustomSprite(c, true) || Promise.resolve()).then(() => hub('party')); } });
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
   function styleModal(c) {
@@ -2030,7 +2055,7 @@
     const sub = subnav('moves', [['equipped', 'Equipped'], ['learned', `Learned · ${c.moves.length}`], ['scrolls', `📜 Scrolls · ${S.scrolls.length}`]], 'equipped');
     let body;
     if (sub.cur === 'equipped') {
-      body = charCard(c, c.subclass ? `<p class="small" style="margin:8px 0 0"><b>Subclass:</b> ${esc(c.subclass.name)} · ${c.speciality ? `<b>Speciality:</b> ${esc(c.speciality.name)}` : `Ultimate specialty unlocks at Lv ${D.SLOT_UNLOCK.ultimate}`}</p>` : '');
+      body = charCard(c, c.subclass ? `<div class="path-badges"><span class="pbadge sub"><small>Subclass</small><b>${esc(c.subclass.name)}</b></span>${c.speciality ? `<span class="pbadge spec"><small>Speciality</small><b>${esc(c.speciality.name)}</b></span>` : `<span class="pbadge spec off"><small>Speciality</small><b>Unlocks at Lv ${D.SLOT_UNLOCK.ultimate}</b></span>`}</div>` : '');
     } else if (sub.cur === 'learned') {
       const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
       const slot = slots.cur, unlocked = E.slotUnlocked(c, slot);
@@ -2257,26 +2282,76 @@
   }
   function bagTab(t) {
     const ids = Object.keys(ITEMS).filter(id => !ITEMS[id].noShop || S.items[id]);
-    const sub = subnav('bag', [['items', '🎒 Items'], ['tools', '🧰 Tools & Treasures'], ['party', '❤️ Party']], 'items');
+    const sub = subnav('bag', [['items', '🎒 Items'], ['finds', '🦴 Finds'], ['tools', '🧰 Tools'], ['party', '❤️ Party']], 'items');
     let body;
     if (sub.cur === 'items') {
-      const pg = paged('bag-items', ids, fitRows(66, 60));
-      body = `<div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
+      const pg = paged('bag-items', ids, fitRows(66, 130));
+      // Read-only wallet: the three currencies at a glance (spent in shops, the Dojo and the Moves tab).
+      body = `<div class="wallet-strip" aria-label="Wallet">
+          <span class="wcur gold">${pxIcon('ui_coin', 26)}<span><b>${fmt(S.gold)}</b><small>Gold</small></span></span>
+          <span class="wcur gem">${pxIcon('i_gem', 26)}<span><b>${fmt(S.ws.gems)}</b><small>Gems</small></span></span>
+          <span class="wcur ess"><i aria-hidden="true">✨</i><span><b>${fmt(S.essence)}</b><small>Essence</small></span></span>
+        </div><div class="panel"><p class="muted small" style="margin-top:0">Items heal your party outside battle. Buy more at any town's Item Shop.</p>
         <div class="movelist">${pg.items.map(id => { const it = ITEMS[id]; const n = S.items[id] || 0; return `<div class="mv">${pxIcon(it.icon, 28)} <div><b>${it.name}</b> <span class="muted small">×${n}</span><div class="small muted">${esc(it.desc)}</div></div><span class="spacer"></span><button class="btn small" data-use="${id}" ${n ? '' : 'disabled'}>Use</button></div>`; }).join('')}</div>${pg.html}</div>`;
     } else if (sub.cur === 'tools') {
-      body = `<div class="panel"><div class="movelist">
-        ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
-        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent on Dojo training and at the secret Wizard and Black Market.</div></div></div>
-        <div class="mv"><span class="jb-ico">✨</span> <div><b>Essence</b> <span class="muted small">×${fmt(S.essence)}</span><div class="small muted">Dropped by won battles or distilled from moves. Spent to learn moves and craft talismans.</div></div></div>
+      // Tools come from AVData.TOOLS; traps are counted, the rest are owned or not.
+      body = `<div class="panel"><div class="toolgrid">
+        ${Object.entries(D.TOOLS).map(([k, t2]) => { const n = t2.consumable ? (S.ws.tools[k] || 0) : 0, own = t2.consumable ? n > 0 : !!S.ws.tools[k]; return `<div class="tooltile${own ? '' : ' off'}">${pxIcon(t2.icon, 28)}<div><b>${t2.name}${t2.consumable ? ` ×${n}` : ''}</b><small>${own ? esc(t2.desc.split('. ')[0]) : E.toolLockLevel(k, toolLevel()) ? `🔒 Unlocks at Lv ${t2.level}` : `Outfitters (🏯): ${E.toolPrice(k)}g`}</small></div></div>`; }).join('')}
+      </div><div class="movelist" style="margin-top:6px">
         <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
+    } else if (sub.cur === 'finds') {
+      // Materials and archaeological finds (AVData.FIELD_ITEMS); sold at Outfitters, wood crafts traps.
+      const have = Object.keys(D.FIELD_ITEMS).filter(id => S.field.mats[id]);
+      const pg = paged('bag-finds', have, fitRows(52, 190));
+      const wood = S.field.mats.wood || 0, need = D.FIELD.trapWood;
+      body = `<div class="panel"><div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><span class="small muted">Worth <b>${fmt(fieldSaleValue())}</b> gold at any Outfitter (🏯).</span><span class="spacer"></span>
+          <button class="btn small${wood >= need ? ' primary' : ''}" id="craft-trap" ${wood >= need ? '' : 'disabled'}>${pxIcon('tool_trap', 18, 'vertical-align:-4px;')} Craft trap (${need} wood)</button></div>
+        ${have.length ? `<div class="movelist">${pg.items.map(id => { const f = D.FIELD_ITEMS[id]; return `<div class="mv">${pxIcon(f.icon, 28)} <div><b>${f.name}</b> <span class="muted small">×${S.field.mats[id]}</span><div class="small muted">${esc(f.desc)} · ${f.value}g each</div></div></div>`; }).join('')}</div>${pg.html}`
+          : `<p class="muted small">Nothing yet. Dig mounds and bones with a 🪏 shovel, chop trees with an 🪓 axe, and hunt animals for pelts and feathers.</p>`}</div>`;
     } else {
-      body = `<div class="panel"><div class="movelist">${partyChars().map(c => `<div class="mv">${pxIcon(spriteForChar(c), 28)} <b>${esc(c.name)}</b><span class="spacer"></span><div class="xpbar hpbar" style="width:110px;margin:0"><i style="width:${100 * hpOf(c) / maxHpOf(c)}%"></i></div><span class="small">${fmt(hpOf(c))}/${fmt(maxHpOf(c))}</span></div>`).join('')}</div></div>`;
+      body = `<div class="pcards">${partyChars().map(partyCard).join('')}</div>`;
     }
     t.innerHTML = `${sub.html}${body}`;
+    on('#craft-trap', 'click', () => { if ((S.field.mats.wood || 0) < D.FIELD.trapWood) return; S.field.mats.wood -= D.FIELD.trapWood; if (!S.field.mats.wood) delete S.field.mats.wood; S.ws.tools.trap = (S.ws.tools.trap || 0) + 1; save(); AU.sfx('item'); toast(`Crafted a <b>Cage Trap</b> (×${S.ws.tools.trap}).`); hub('bag'); }, t);
     on('[data-use]', 'click', b => { if (useItem(b.dataset.use)) hub('bag'); }, t);
     on('#bag-music', 'click', () => jukeboxModal({ onClose: () => { if (t.isConnected) bagTab(t); } }), t);
+  }
+
+  /** Affinities a fighter takes into battle: earned (created fighters), the card's, or its element's defaults. */
+  function battleAffinity(c) {
+    if (c.affinity) return { ...c.affinity, earned: true };
+    if (c.aff) return affinityOf(c);
+    const el = ELEMENTS[c.element] || {};
+    return { weak: el.weak || [], resist: el.resist || [], immune: [], repel: [], absorb: [] };
+  }
+  const AFF_DETAIL = [['weak', '⚠️', 'Weak', 'takes extra damage'], ['resist', '🛡️', 'Resists', 'takes less damage'], ['immune', '🚫', 'Immune', 'takes no damage'],
+    ['repel', '↩️', 'Repels', 'bounces the hit back'], ['absorb', '🌀', 'Absorbs', 'heals from the hit']];
+  /** Bag › Party: a battle-style card per active fighter with a sprite preview, stats and affinities in detail.
+   *  Godot: a PanelContainer scene per fighter (same data as the battle party card). */
+  function partyCard(c) {
+    const st = E.charStats(c), hp = hpOf(c), a = battleAffinity(c), A = D.AFFINITY, g = gearOf(c);
+    const elName = e => `${ELEMENTS[e].emoji} ${e[0]}${e.slice(1).toLowerCase()}`;
+    const rows = AFF_DETAIL.filter(([k]) => (a[k] || []).some(e => ELEMENTS[e])).map(([k, ico, label, what]) => `<div class="pc-aff-row aff-${k}">
+        <span class="pc-aff-k">${ico} ${label}</span><span class="pc-aff-els">${a[k].filter(e => ELEMENTS[e]).map(e => {
+          const prog = a.earned && k === 'resist' ? [a.resisted?.[e] || 0, A.immunityDamage(c.level), 'to immunity']
+            : a.earned && k === 'immune' && !a.choose?.includes(e) ? [a.blocked?.[e] || 0, A.finalDamage(c.level), 'to Repel/Absorb'] : null;
+          return `<span class="pc-el" style="${elc(e)}" title="${esc(label)} ${e}: ${what}">${elName(e)}${prog ? `<i class="pc-prog" title="${fmt(prog[0])} / ${fmt(prog[1])} ${prog[2]}"><em style="width:${Math.min(100, 100 * prog[0] / prog[1])}%"></em></i>` : ''}</span>`;
+        }).join('')}</span></div>`).join('');
+    const arm = E.findArm(g.arm);
+    return `<article class="pcard${hp <= 0 ? ' ko' : ''}" style="${elc(c.element)}">
+      <div class="pc-art">${pxIcon(spriteForChar(c), 76)}<span class="pc-lv">Lv ${c.level}</span>${c.isHero ? '<span class="pc-you">⭐</span>' : ''}</div>
+      <div class="pc-main">
+        <div class="pc-name"><b>${esc(c.name)}</b><span class="pc-tier" title="Class tier">T${E.classTier(c)}</span></div>
+        <div class="pc-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
+        <div class="pc-hp"><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><span>${fmt(hp)} / ${fmt(st.maxHp)}</span></div>
+        <div class="pc-stats"><span class="atk"><i>⚔️</i><small>ATK</small><b>${fmt(st.atk)}</b></span><span class="def"><i>🛡️</i><small>DEF</small><b>${fmt(st.def)}</b></span><span class="spd"><i>💨</i><small>SPD</small><b>${fmt(st.spd)}</b></span></div>
+      </div>
+      <div class="pc-aff">${rows || '<p class="pc-none">No weaknesses or resistances.</p>'}</div>
+      <div class="pc-gear"><span class="${g.title ? '' : 'off'}">🎖️ ${esc(g.title || 'No title')}</span><span class="${arm ? '' : 'off'}">${arm ? ARM_EMOJI[arm.k] : '🦾'} ${esc(g.arm || 'No arm')}</span><span class="${g.pet ? '' : 'off'}">🧬 ${esc(g.pet || 'No summon')}</span>${g.talisman ? `<span>🔶 ${esc(talismanName(g.talisman))}</span>` : ''}</div>
+      ${hp <= 0 ? '<p class="pc-ko">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</p>' : ''}
+    </article>`;
   }
 
   // ------------------------------------------------------------------
@@ -2736,6 +2811,19 @@
   const regionMult = ri => 1 + (ri || 0) * 0.6;
   function grantGold(n) { S.gold += n; return `+${fmt(n)} gold`; }
   function grantGems(n) { S.ws.gems += n; return `+${fmt(n)} gems`; }
+  // Field materials and finds (AVData.FIELD_ITEMS) live in S.field.mats; food drops (meat, herb) go to the item bag.
+  function grantMat(id, n = 1) {
+    if (ITEMS[id]) return grantItem(id, n);
+    S.field.mats[id] = (S.field.mats[id] || 0) + n;
+    return `${D.FIELD_ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`;
+  }
+  function grantFind(id) {
+    const first = !S.field.found[id];
+    S.field.found[id] = (S.field.found[id] || 0) + 1;
+    return `${grantMat(id)}${first ? ' (new Codex entry!)' : ''}`;
+  }
+  function fieldSaleValue() { return Object.entries(S.field.mats).reduce((a, [id, n]) => a + (D.FIELD_ITEMS[id]?.value || 0) * n, 0); }
+  function wildSpecies(o) { const k = o.key.replace(/^w_/, ''); return o.species || (D.WILDLIFE[k] ? k : null); }
   function grantItem(id, n = 1) { S.items[id] = (S.items[id] || 0) + n; return `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`; }
   function grantScroll(level, slot) {
     const s2 = slot || E.pick(['basic', 'special', 'special', 'ultimate', 'enhancer']);
@@ -2824,8 +2912,17 @@
         return done('Treasure', lines);
       }
       case 'body': return done('', [`💀 You search a fallen adventurer. ${grantGold(R2(20, 80))}${Math.random() < 0.3 ? ` and ${grantItem('herb')}` : ''}.`]);
-      case 'bones': { const r = Math.random(); return done('', [r < 0.15 ? `🦴 Among the remains you find ${grantScroll(lvl)}.` : r < 0.5 ? `🦴 Old remains... a few gems wedged between the bones. ${grantGems(R2(4, 15))}.` : `🦴 Just old bones. ${grantGold(R2(2, 12))} scattered nearby.`]); }
-      case 'skeleton': return done('Skeleton', [`☠️ A skeleton clutches a weathered tome. You study it and copy down ${grantScroll(lvl + 1)}.`]);
+      case 'bones': { const r = Math.random(); const dug = S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 You dig around the bones and unearth ${grantFind(E.rollFind())}.`] : []; return done('', [r < 0.15 ? `🦴 Among the remains you find ${grantScroll(lvl)}.` : r < 0.5 ? `🦴 Old remains... a few gems wedged between the bones. ${grantGems(R2(4, 15))}.` : `🦴 Just old bones. ${grantGold(R2(2, 12))} scattered nearby.`, ...dug]); }
+      case 'skeleton': return done('Skeleton', [`☠️ A skeleton clutches a weathered tome. You study it and copy down ${grantScroll(lvl + 1)}.`, ...(S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 Digging beneath it you find ${grantFind(E.rollFind())}.`] : [])]);
+      case 'dig': {
+        if (!S.ws.tools.shovel) return exp.say('', ['🟫 A mound of loose dirt. Something might be buried here... if only you had a 🪏 shovel. Outfitters (🏯) sell them.']);
+        let line;
+        if (E.chance(D.FIELD.digFindChance)) line = `🪏 You dig carefully and unearth: ${grantFind(E.rollFind())}!`;
+        else if (E.chance(0.5)) line = `🪏 You dig up a rusty tin with ${grantGold(R2(10, 40))} inside.`;
+        else line = '🪏 Just dirt and worms this time.';
+        exp.removeObj(o); S.ws.mined[o.uid] = true; AU.sfx('mine'); exp.sparkle(o.x, o.y, '#d9a066'); save(); exp.updateHud();
+        return exp.say('Digging', [line]);
+      }
       case 'pumpkin': if (Math.random() < 0.35) { exp.removeObj(o); S.ws.gone[o.uid] = true; return ambush(exp, ri, exp.map.kind === 'cave' ? 'cave' : null); } return done('', [`🎃 You crack open the pumpkin. Treats! ${grantItem('herb', 2)} and ${grantGold(R2(10, 40))}.`]);
       case 'xp': { const xp = 40 * lvl; for (const c of partyChars()) E.gainXp(c, xp); S.roster.forEach(c => { if (S.party.includes(c.id)) c.hp = null; }); return done('XP Boost', [`🆙 A surge of power! The party gains ${xp} XP and is fully healed.`]); }
       case 'heart': healParty(1); return done('', ['💗 A warm light washes over the party. Fully healed!']);
@@ -2849,6 +2946,19 @@
         return done('Secret Stash', ['🔨 The wall crumbles, revealing a hidden stash!', `${grantGold(R2(150, 300))}, ${grantGems(R2(30, 60))} and ${grantScroll(lvl + 2, 'ultimate')}.`, ...(skin ? [`Spray cans and a tagged-up case: ${skin}!`] : [])]);
       }
       case 'tree': case 'fruit': case 'cactus': {
+        if (o.act !== 'cactus' && S.ws.tools.axe && o.uid && !o.__search) {
+          const chop = () => {
+            const n = E.rollWood(), nest = E.chance(0.2) ? ` A nest tumbles down: ${grantMat(E.pick(['acorn', 'honey', 'feather']))}.` : '';
+            exp.removeObj(o); S.ws.mined[o.uid] = true; AU.sfx('mine'); exp.sparkle(o.x, o.y, '#c98a4b'); save(); exp.updateHud();
+            exp.say('Woodcutting', [`🪓 Timber! ${grantMat('wood', n)} added to your bag.${nest} The tree grows back after you rest at an inn.`]);
+          };
+          return exp.choose('', [o.act === 'fruit' ? '🍎 A fruit tree.' : '🌳 A sturdy tree.'], [
+            { label: 'Chop it down', icon: 'tool_axe', detail: `Wood ×${D.FIELD.woodPerChop.join('-')} · regrows at an inn`, next: chop },
+            ...(S.ws.searched[o.uid] ? [] : [{ label: o.act === 'fruit' ? 'Shake & search' : 'Search it', icon: o.act === 'fruit' ? 'i_herb' : null, next: () => { o.__search = true; interactObject(o, exp, isNpc); } }]),
+            { label: 'Leave it' },
+          ]);
+        }
+        delete o.__search;
         if (S.ws.searched[o.uid]) return exp.say('', [o.act === 'cactus' ? 'This cactus has already been picked over.' : 'You already searched this tree.']);
         S.ws.searched[o.uid] = true; save();
         if (o.act === 'tree') { const skin = findSkin('tree'); if (skin) return done('Hollow Tree', [`🌳 The trunk is hollow! Tucked inside: ${skin}!`], false); }
@@ -2871,6 +2981,39 @@
         return;
       }
       case 'hunt': {
+        const species = wildSpecies(o), w = species && D.WILDLIFE[species];
+        if (w) {
+          S.field.seen[species] = true;
+          const tool = E.catchTool(species), T2 = tool && D.TOOLS[tool];
+          const has = tool === 'net' ? !!S.ws.tools.net : tool === 'trap' ? (S.ws.tools.trap || 0) > 0 : false;
+          const size = { small: 'Small · catch with a net', medium: 'Medium · catch with a trap', large: 'Large · too big to catch, hunt only' }[w.size];
+          const hunt = () => {
+            const got = E.rollHunt(species);
+            exp.removeObj(o);
+            if (!got) { save(); return exp.say('', [`The ${w.name} darts away into the wild...`]); }
+            const tally = {}; for (const d of got) tally[d] = (tally[d] || 0) + 1;
+            const skin = findSkin('hunt');
+            AU.sfx('item'); exp.sparkle(o.x, o.y); save(); exp.updateHud();
+            return exp.say('Hunting', [`You hunt the ${w.name}: ${Object.entries(tally).map(([d, n]) => grantMat(d, n)).join(', ')}.`, ...(skin ? [`Snagged in the brush nearby: ${skin}!`] : [])]);
+          };
+          const tryCatch = () => {
+            if (!has) return exp.say('', [`You need a ${T2.name} for that. Outfitters (🏯) sell them${tool === 'trap' ? ', or craft traps from wood in the Bag' : ''}.`]);
+            if (tool === 'trap') S.ws.tools.trap -= 1;
+            exp.removeObj(o);
+            if (!E.rollCatch(tool)) { save(); exp.updateHud(); return exp.say('', [tool === 'net' ? `You swing the net... the ${w.name} slips away!` : `The trap snaps shut, but the ${w.name} wriggles free and the trap breaks.`]); }
+            const first = !S.field.caught[species];
+            S.field.caught[species] = (S.field.caught[species] || 0) + 1;
+            const ess = D.FIELD.catchEssence[w.size] || 0; S.essence += ess;
+            const bonus = first ? ` New Codex entry! ${grantGold(D.FIELD.firstCatchGold[w.size] || 0)}.` : '';
+            AU.sfx('item'); exp.sparkle(o.x, o.y, '#ffc4f2'); save(); exp.updateHud();
+            return exp.say(tool === 'net' ? 'Netted!' : 'Trapped!', [`${tool === 'net' ? '🥅' : '🪤'} You caught a ${w.name}! +${ess} essence.${bonus}`, `You note it in your Codex and let it go free. (Caught ×${S.field.caught[species]})`]);
+          };
+          return exp.choose(w.name, [`${w.desc} ${size}.`], [
+            { label: 'Hunt it', icon: 'i_meat', detail: `Drops: ${[...new Set(w.drops)].map(d => (D.FIELD_ITEMS[d] || ITEMS[d]).name).join(', ')}`, next: hunt },
+            ...(tool ? [{ label: tool === 'net' ? 'Catch with net' : `Set a trap${has ? ` (${S.ws.tools.trap} left)` : ''}`, icon: T2.icon, detail: has ? 'Fills the Codex and gives Essence' : `Needs a ${T2.name}`, next: tryCatch }] : []),
+            { label: 'Leave it' },
+          ]);
+        }
         const name = o.key.replace(/^w_|^npc_/, '');
         const r = Math.random();
         if (r < 0.33) { exp.removeObj(o); return exp.say('', [`The ${name} darts away into the wild...`]); }
@@ -2896,6 +3039,8 @@
   }
 
   // ---------------- Shops ----------------
+  /** Level that unlocks Outfitter tools: your highest party fighter. */
+  function toolLevel() { return Math.max(1, ...partyChars().map(c => c.level)); }
   function partyAvgLevel() { const p = partyChars(); return Math.max(1, Math.round(p.reduce((a, c) => a + c.level, 0) / p.length)); }
   function innCost() { return 10 + partyAvgLevel() * 5; }
   function arcanaStock(ri) {
@@ -3207,10 +3352,11 @@
       ];
     } else if (type === 'outfitter') {
       goods = [
-        { id: 'pickaxe', name: 'Pickaxe', icon: 'tool_pickaxe', desc: 'Mine 🪨 ore and 💎 crystals for gems.', gold: 120, owned: !!S.ws.tools.pickaxe, buy: () => { S.ws.tools.pickaxe = true; return 'Pickaxe'; } },
-        { id: 'rod', name: 'Fishing Rod', icon: 'tool_rod', desc: 'Face water and press Space to fish.', gold: 150, owned: !!S.ws.tools.rod, buy: () => { S.ws.tools.rod = true; return 'Fishing Rod'; } },
-        { id: 'hammer', name: 'Hammer', icon: 'tool_hammer', desc: 'Smash cracked 🧱 brick walls to find secret stashes.', gold: 200, owned: !!S.ws.tools.hammer, buy: () => { S.ws.tools.hammer = true; return 'Hammer'; } },
+        // Tools come from AVData.TOOLS in unlock order: each unlocks at a higher party level and costs more.
+        ...Object.entries(D.TOOLS).map(([id, t2]) => { const lockLv = E.toolLockLevel(id, toolLevel()); return { id, name: t2.name, icon: t2.icon, desc: t2.consumable ? `${t2.desc} You have ${S.ws.tools[id] || 0}.` : t2.desc, gold: E.toolPrice(id, mult), lockLv, repeat: !!t2.consumable, owned: !t2.consumable && !!S.ws.tools[id], buy: () => { if (t2.consumable) S.ws.tools[id] = (S.ws.tools[id] || 0) + 1; else S.ws.tools[id] = true; return t2.name; } }; }),
       ];
+      const fieldWorth = fieldSaleValue();
+      if (fieldWorth > 0) goods.push({ id: 'sellfield', name: 'Sell finds & materials', icon: 'i_fossil_ammonite', desc: `The outfitter buys every fossil, relic, pelt and material in your bag for ${fmt(fieldWorth)} gold.`, gold: 0, repeat: true, buy: () => { const g3 = fieldSaleValue(); S.field.mats = {}; S.gold += g3; goods.splice(goods.findIndex(x => x.id === 'sellfield'), 1); return `Sold everything for +${fmt(g3)} gold`; } });
     } else if (type === 'healer') {
       goods = [
         { id: 'heal', name: 'Full treatment', icon: 'o_heart', desc: 'Fully heal and revive the whole party.', gold: Math.round(40 * mult + lvl * 6), buy: () => { S.roster.forEach(c => { if (S.party.includes(c.id)) c.hp = null; }); return 'Full treatment'; } },
@@ -3250,7 +3396,7 @@
     }
     const render = msg => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(npc.name)}</h2><p class="muted">${intro}</p></div><span class="spacer"></span><div>${wallet}</div></div>
       ${msg ? `<div class="panel" style="padding:8px 12px;margin-bottom:8px;border-color:var(--gold)">${msg}</div>` : ''}
-      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.pick ? 'Buy for…' : 'Buy'} ${price}</button>`}</div>`; }).join('')}</div>
+      <div class="movelist">${goods.map((g2, i) => { const price = g2.gems ? `${pxIcon('i_gem', 14, 'vertical-align:-2px;')} ${g2.gems}` : `${g2.gold}`; const can = g2.gems ? S.ws.gems >= g2.gems : S.gold >= g2.gold; return `<div class="mv">${g2.iconHtml || (g2.emoji ? `<span class="jb-ico">${g2.emoji}</span>` : pxIcon(g2.icon, 32))} <div><b>${esc(g2.name)}</b><div class="small muted">${esc(g2.desc)}</div></div><span class="spacer"></span>${g2.owned ? '<span class="tag">Owned</span>' : g2.lockLv ? `<span class="tag locked" title="Unlocks when a fighter reaches level ${g2.lockLv}">🔒 Lv ${g2.lockLv}<small>${g2.gold}g</small></span>` : g2.sold ? '<span class="tag">Sold out</span>' : `<button class="btn small" data-buy="${i}" ${can ? '' : 'disabled'}>${g2.id === 'sellfield' ? 'Sell all' : `${g2.pick ? 'Buy for…' : 'Buy'} ${price}`}</button>`}</div>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-buy]', 'click', b => {
@@ -3263,7 +3409,7 @@
           });
           return;
         }
-        pay(); const got = g2.buy(); if (!g2.repeat && (g2.id === 'pickaxe' || g2.id === 'rod' || g2.id === 'hammer' || g2.id === 'music' || g2.id.startsWith('skin_'))) g2.owned = true;
+        pay(); const got = g2.buy(); if (!g2.repeat && (['pickaxe', 'rod', 'hammer', 'music', 'shovel', 'axe', 'net'].includes(g2.id) || g2.id.startsWith('skin_'))) g2.owned = true;
         save(); render(`${g2.repeat ? '' : 'Purchased: '}${got}`);
       }, m);
     });
@@ -3641,14 +3787,44 @@
       ],
       bosses: Object.entries(D.MECHANICS).map(([k, m]) => row(esc(m.name), '', scanRich(m.desc))),
     };
-    const sub = subnav('codex', [['rules', 'Rules'], ['classes', 'Classes'], ['elements', 'Elements'], ['enhancers', 'Enhancers'], ['traits', 'Traits'], ['gear', 'Gear'], ['bosses', 'Bosses']], 'rules');
-    const pg = paged('codex-' + sub.cur, lists[sub.cur], fitRows(50, 90));
+    // World section: built from the data tables (REGIONS, RECRUITS, AVWorld.TOWNS / VILLAGES, WILDLIFE, BIOMES, FIELD_ITEMS).
+    const F = S.field, ic = (k, n = 24) => (k && R.has(k) ? pxIcon(k, n, 'vertical-align:-6px;margin-right:4px;') : '');
+    const regionName = ri => (D.REGIONS[ri] ? `${D.REGIONS[ri].emoji} ${D.REGIONS[ri].name}` : '');
+    const people = [
+      ...Object.entries(D.RECRUITS).map(([id, r]) => row(`${ic('rec_' + id)}${esc(r.name)}`, `${CLASSES[r.cls]?.emoji || ''} ${r.cls} · recruit`, `${esc(r.blurb)}<p class="muted small">${ELEMENTS[r.element]?.emoji || ''} ${r.element}${r.universe ? ` · ${esc(r.universe)}` : ''}${S.roster.some(c => c.recruitId === id) ? ' · <b>in your roster</b>' : ''}</p>`)),
+      ...WD.TOWNS.flatMap((tw, ri) => tw.lines.map(([nm, key, line]) => row(`${ic(key)}${esc(nm)}`, esc(tw.name), `${esc(line)}<p class="muted small">Lives in ${esc(tw.name)}, ${regionName(ri)}.</p>`))),
+      ...(WD.VILLAGES || []).map(v => row(`🏡 ${esc(v.giver)}`, `${esc(v.name)} · quest`, `Gives the quest <b>${esc(v.quest)}</b> (${v.gold} gold).<p class="muted small">Neighbours: ${v.residents.map(esc).join(', ')}.</p>`)),
+    ];
+    const enemies = D.REGIONS.flatMap(r => [
+      ...r.enemies.map(e => row(`${ic(spriteForUnit(e))}${esc(e.name)}`, `${r.emoji} ${CLASSES[e.cls]?.emoji || ''}${ELEMENTS[e.element]?.emoji || ''}`, `${CLASSES[e.cls]?.emoji || ''} ${e.cls} · ${ELEMENTS[e.element]?.emoji || ''} ${e.element}<p class="muted small">Roams ${r.name} (from level ${r.minLevel}). ${esc(r.desc)}</p>${ELEMENTS[e.element]?.weak?.length ? `<p class="small">Weak to ${ELEMENTS[e.element].weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ')}.</p>` : ''}`)),
+      ...r.stages.filter(st => st.boss).map(st => row(`${ic(spriteForUnit(st.boss))}👑 ${esc(st.boss.name)}`, `${r.emoji} boss · Lv ${st.level}`, `${CLASSES[st.boss.cls]?.emoji || ''} ${st.boss.cls} · ${ELEMENTS[st.boss.element]?.emoji || ''} ${st.boss.element}<p class="muted small">Boss of ${r.name}, stage “${esc(st.name)}”.${st.boss.hpMult ? ` ×${st.boss.hpMult} HP.` : ''}</p>`)),
+    ]);
+    const sizeNote = { small: `${ic('tool_net', 16)}net`, medium: `${ic('tool_trap', 16)}trap`, large: '🏹 hunt only' };
+    const animals = Object.entries(D.WILDLIFE).map(([id, w]) => { const known = F.caught[id] || F.seen[id]; return row(`${known ? ic(w.key) : '❔ '}${known ? w.name : '???'}`, `${sizeNote[w.size]}${F.caught[id] ? ` · caught ×${F.caught[id]}` : F.seen[id] ? ' · seen' : ''}`, `${known ? esc(w.desc) : 'Not seen yet. Explore its habitat to find it.'}<p class="muted small">Habitat: ${w.biomes.map(b => D.BIOMES[b]?.name || b).join(', ')} · Drops: ${[...new Set(w.drops)].map(d => (D.FIELD_ITEMS[d] || ITEMS[d]).name).join(', ')}</p>`); });
+    const towns = [
+      ...WD.TOWNS.map((tw, ri) => row(`🏘️ ${esc(tw.name)}`, regionName(ri), `The town of ${regionName(ri)}. Inn, item shop, Arcana, Dojo and more.<p class="muted small">Townsfolk: ${tw.lines.map(l => esc(l[0])).join(', ')}.</p>`)),
+      ...(WD.VILLAGES || []).map(v => row(`🏡 ${esc(v.name)}`, `village · ${regionName(v.region)}`, `Quest: <b>${esc(v.quest)}</b> from ${esc(v.giver)}.<p class="muted small">Residents: ${v.residents.map(esc).join(', ')}.</p>`)),
+    ];
+    const biomes = Object.entries(D.BIOMES).map(([b, bi]) => { const lv = WD.BIOME_DIFFICULTY[b]?.minLevel; const wild = Object.values(D.WILDLIFE).filter(w => w.biomes.includes(b)); return row(`${bi.icon} ${bi.name}`, lv ? `Lv ${lv}+` : '', `${esc(bi.desc)}${wild.length ? `<p class="small">Wildlife: ${wild.map(w => w.name).join(', ')}.</p>` : ''}`); });
+    const finds = Object.entries(D.FIELD_ITEMS).sort((a, b) => (a[1].kind === 'find' ? 0 : 1) - (b[1].kind === 'find' ? 0 : 1)).map(([id, f]) => { const known = f.kind === 'mat' || F.found[id]; return row(`${known ? ic(f.icon) : '❔ '}${known ? f.name : '???'}`, f.kind === 'find' ? (F.found[id] ? `found ×${F.found[id]}` : 'undiscovered') : 'material', `${known ? esc(f.desc) : 'Dig it up with a 🪏 shovel in dirt mounds and old bones.'}<p class="muted small">Sells for ${f.value} gold at Outfitters.</p>`); });
+    Object.assign(lists, { enemies, people, animals, towns, biomes, finds });
+    const grp = subnav('codexgrp', [['guide', '📖 Guide'], ['world', '🌍 World']], 'guide', 'mini');
+    const caughtN = Object.keys(F.caught).length, foundN = Object.keys(F.found).length, findTotal = Object.values(D.FIELD_ITEMS).filter(f => f.kind === 'find').length;
+    const sub = grp.cur === 'guide'
+      ? subnav('codex', [['rules', 'Rules'], ['classes', 'Classes'], ['elements', 'Elements'], ['enhancers', 'Enhancers'], ['traits', 'Traits'], ['gear', 'Gear'], ['bosses', 'Bosses']], 'rules')
+      : subnav('codexw', [['enemies', '👹 Enemies'], ['people', '🧑 People'], ['animals', '🐾 Animals'], ['towns', '🏘️ Towns'], ['biomes', '🗺️ Biomes'], ['finds', '🦴 Finds']], 'enemies', 'three');
+    sub.html = grp.html + sub.html;
+    const pg = paged('codex-' + sub.cur, lists[sub.cur], fitRows(50, 120));
     const help = {
       classes: `Each class starts with two enhancers. Learn others on the road, then use one ${D.ENHANCER_MASTERY} times with a class to master it for that class forever (★).`,
       traits: 'Every fighter belongs to a universe. Traits are always active in battle.',
       elements: 'Weaknesses take ×1.6 damage, resistances ×0.45.',
+      enemies: 'Foes of each region and the bosses at the end of its road.',
+      people: 'Recruits, townsfolk and the village quest givers you meet.',
+      animals: `Animals caught ${caughtN} / ${Object.keys(D.WILDLIFE).length}. Small: net. Medium: trap. Large: hunt only.`,
+      finds: `Finds dug up ${foundN} / ${findTotal}. Dig mounds and bones with a shovel.`,
     }[sub.cur];
-    t.innerHTML = `${sub.html}<div class="panel codex-panel"><div class="row" style="margin-bottom:6px">${help ? `<p class="muted small" style="margin:0">${help}</p>` : ''}<span class="spacer"></span><button class="btn small" data-guide="codex">📚 Full guide</button></div><div class="cx-list">${pg.items.join('')}</div>${pg.html}
+    t.innerHTML = `${sub.html}<div class="panel codex-panel"><div class="row" style="margin-bottom:6px">${help ? `<p class="muted small" style="margin:0">${help}</p>` : ''}<span class="spacer"></span>${grp.cur === 'guide' ? '<button class="btn small" data-guide="codex">📚 Full guide</button>' : ''}</div><div class="cx-list">${pg.items.join('')}</div>${pg.html}
       ${sub.cur === 'rules' ? '<div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn ghost small" id="wipe">Delete save</button></div>' : ''}</div>`;
     on('[data-guide]', 'click', b => openGuide(b.dataset.guide), t);
     on('#wipe', 'click', () => { if (confirm('Delete your save permanently?')) { wipe(); S = null; titleScreen(); } }, t);

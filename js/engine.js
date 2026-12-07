@@ -386,6 +386,28 @@
     return B.base + B.perRegion * (ri || 0) + (boss ? B.boss : 0) + (rival ? B.rival : 0);
   }
 
+
+  // ---------- Field work (pure rules; tables in AVData.WILDLIFE / FIELD / FIELD_ITEMS) ----------
+  /** Which tool catches this animal: 'net' (small), 'trap' (medium) or null (large: hunt only). */
+  function catchTool(species) { const w = D.WILDLIFE[species]; return !w ? null : w.size === 'small' ? 'net' : w.size === 'medium' ? 'trap' : null; }
+  /** Roll a catch with a net or trap. */
+  function rollCatch(tool) { return chance(D.FIELD.catchChance[tool] || 0); }
+  /** Roll a hunt: null if the animal escapes, else the material / food ids it gives. */
+  function rollHunt(species) { const w = D.WILDLIFE[species]; if (!chance(D.FIELD.huntChance)) return null; return w ? w.drops.filter((d, i) => i === 0 || chance(0.6)) : ['meat']; }
+  /** Weighted pick of an archaeological find id (FIELD_ITEMS kind 'find'). */
+  function rollFind() {
+    const list = Object.entries(D.FIELD_ITEMS).filter(([, f]) => f.kind === 'find');
+    let r = rand(0, list.reduce((a, [, f]) => a + f.weight, 0));
+    for (const [id, f] of list) { r -= f.weight; if (r < 0) return id; }
+    return list[0][0];
+  }
+  /** Level a tool unlocks at in shops, or 0 if it is already available at this level. */
+  function toolLockLevel(id, level) { const t = D.TOOLS[id]; return t && level < t.level ? t.level : 0; }
+  /** Gold price of a tool; consumables scale with the region multiplier. */
+  function toolPrice(id, regionMult = 1) { const t = D.TOOLS[id]; return Math.round(t.gold * (t.consumable ? regionMult : 1)); }
+  /** Wood from one chopped tree. */
+  function rollWood() { return randInt(D.FIELD.woodPerChop[0], D.FIELD.woodPerChop[1]); }
+
   /** Base stats for a level plus permanent bonuses (seeds bought from merchants). */
   function charStats(ch) {
     const s = D.baseStats(ch.level, ch.cls, 1);
@@ -1807,7 +1829,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, moveApAt,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
