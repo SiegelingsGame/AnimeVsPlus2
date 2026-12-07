@@ -1,3 +1,13 @@
+Latest request (2026-12-07, worn arm display): The equipped arm should change the displayed attack if it updates it, show that the move is an arm, and adjust the animation.
+Implementation:
+- In battle, a Move Arm worn as gear already replaced its slot's move (`applyGear`), but the Party card and Training Room still showed the fighter's own move. New pure `E.loadoutMove(ch, slot, armMove)` returns the move a slot really uses.
+- `moveRow` (game.js) shows the worn arm in its slot with a pink 🦾 ARM pill and ring, the same AP the battle unit gets, and a tooltip naming the move it replaces. Party and Moves › Equipped both use it.
+- Training Room previews the arm (label "🦾 Basic Arm · name", pink tag) with a larger element cast charge-up before the arm's own element effects.
+- Engine attack anims carry `arm: true` for the worn arm. render.js and battle3d.js prefix the callout with 🦾; battle3d adds the same element charge-up.
+Verification:
+- `test_training_room_browser.cjs` gains a worn-arm case: one ARM row, battle unit uses the arm with the same AP as the card, light cast + hit cues, arm label. Node tests, `simulate.js 1 20`, `test_move_arms_browser.cjs` and `test_arcade_style_browser.cjs` pass. A Node check confirms the battle anim has `arm: true`, element LIGHT.
+Notes for next change: use `E.loadoutMove` (not `equippedMove`) anywhere a fighter's slots are displayed; `equippedMove` is only the fighter's own pick under the arm.
+
 Latest request (2026-12-07, Training Room loadout): Also cycle the fighter’s equipped attacks and enhancer.
 Implementation:
 - Party previews the currently equipped Basic, Special, Ultimate, and Enhancer, skipping locked or empty slots. Preview cues reuse weapon poses and existing battle effect sheets, with a training dummy for offensive moves.

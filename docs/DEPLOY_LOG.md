@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-07 · PR #75 · Worn Move Arm shows in its slot, with ARM tag and arm animation
+**Shipped:**
+- A Move Arm worn as gear now shows in its slot on the fighter card (pink 🦾 ARM tag, the AP battle uses), on Party and Moves › Equipped.
+- The Training Room previews the arm ("🦾 Basic Arm · name") with an element charge-up before its effects.
+- In battle, arm attacks get a 🦾 name callout; the 3D view adds the same charge-up flare.
+**Compatibility:** save v20 unchanged (no migration). Cache tags `armrow1` for engine, game, render, battle3d, training_room and style. No data tables touched; damage unchanged (display and effects only).
+**Checks:** node tests, `simulate.js 1 20`, `test_training_room_browser.cjs` (new worn-arm case), `test_move_arms_browser.cjs` and `test_arcade_style_browser.cjs` pass. A full 3D battle wasn't watched; a Node check confirmed attack anims carry `arm: true`.
+**Reflect:**
+- The bug was a display/battle mismatch: the card used `equippedMove` while battle used `applyGear`. A shared pure helper (`loadoutMove`) fixes it at the root.
+- Risk: the battle charge-up flare is untested visually; long arm names wrap in the move row on small phones.
+**Next time:** show the replaced move (greyed) under the arm; a dedicated arm FX sheet instead of reusing the element cast.
+
 ## 2026-12-07 · PR #74 · Equipped attacks and enhancers in the Training Room
 **Shipped:**
 - A fighter’s equipped Basic, Special, Ultimate and Enhancer now preview by name, with battle effects and a practice target for offensive moves.

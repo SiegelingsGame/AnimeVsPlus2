@@ -35,9 +35,21 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
             { id: 'dark', slot: 'basic', element: 'DARK', name: 'Unequipped Dark', ap: 100, learnedAt: 1 },
           ];
           hero.equipped = { basic: mode === 'swap' ? 'dark' : 'fire', special: 'ice', ultimate: 'light', enhancer: 'stam' };
+          if (mode === 'arm') {
+            // A worn Basic Move Arm takes over the Basic slot, as in battle.
+            const arm = moveArm(E.moveFromArm(E.findArm('Ama No Murakumo'), hero.level));
+            S.moveArms.push(arm);
+            gearOf(hero).arm = arm.id;
+          }
         }
         UI.partyView = 'list';
         hub('party');
+      };
+      window.trainingArm = () => {
+        const row = document.querySelector('.movelist .mv.arm-move');
+        const hero = S.roster[0], unit = E.makeUnit(hero, 'party', { gear: { ...gearOf(hero), arm: ownedArm(gearOf(hero).arm) } });
+        return { text: row?.textContent || '', rows: document.querySelectorAll('.movelist .arm-move').length,
+          battle: unit.moves.basic.name, ap: unit.moves.basic.ap };
       };
       window.trainingDraws = [];
       window.trainingEffects = {};
@@ -135,6 +147,18 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     assert.equal(await phone.locator('.tr-tag').textContent(), 'Basic · Unequipped Dark');
     if (process.env.EQUIPPED_SCREENSHOT) await phone.screenshot({ path: process.env.EQUIPPED_SCREENSHOT });
     await phone.getByRole('button', { name: 'Back to the party list' }).tap();
+    await phone.evaluate(() => { window.trainingEffects = {}; trainingFixture('lpc:SUB_duelist_main', 'arm'); });
+    await phone.locator('[data-open-char]').first().tap();
+    // The card shows the worn arm in the Basic row (tagged ARM) with the same AP the battle unit gets.
+    const armRow = await phone.evaluate(() => trainingArm());
+    assert.equal(armRow.rows, 1, 'Only the arm slot is marked');
+    assert.match(armRow.text, /Ama No Murakumo.*Arm/);
+    assert.equal(armRow.battle, 'Ama No Murakumo', 'Battle uses the worn arm for Basic');
+    assert.ok(armRow.text.includes(`AP ${armRow.ap}`), 'Card AP matches battle AP');
+    await phone.waitForFunction(() => trainingEffects.basic?.frames['pf-light-hit.png']?.length > 1 && trainingEffects.basic?.frames['pf-light-cast.png']?.length > 1, null, { timeout: 25000 });
+    assert.equal(await phone.evaluate(() => trainingEffects.basic.label), '🦾 Basic Arm · Ama No Murakumo');
+    if (process.env.ARM_SCREENSHOT) { await phone.waitForFunction(() => document.querySelector('.tr-tag').dataset.move === 'basic'); await phone.screenshot({ path: process.env.ARM_SCREENSHOT }); }
+    await phone.getByRole('button', { name: 'Back to the party list' }).tap();
     await phone.evaluate(() => { window.trainingEffects = {}; trainingFixture('lpc:SUB_duelist_main', 'locked'); });
     await phone.locator('[data-open-char]').first().tap();
     await phone.waitForFunction(() => trainingEffects.basic && !document.querySelector('.tr-tag').dataset.move);
@@ -159,7 +183,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await small.close();
 
     assert.deepEqual(errors, []);
-    console.log('Training Room browser check passed: equipped attacks and enhancer FX, swaps, locked slots, generic cycle, reduced motion, and iPhone SE fallback.');
+    console.log('Training Room browser check passed: equipped attacks and enhancer FX, worn Move Arm, swaps, locked slots, generic cycle, reduced motion, and iPhone SE fallback.');
   } finally {
     await browser.close();
   }

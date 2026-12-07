@@ -1957,19 +1957,24 @@
   }
   function moveRow(c, slot) {
     if (!E.slotUnlocked(c, slot)) return `<div class="mv locked">🔒 ${slotTag(slot)} <span class="muted small">— unlocks at Lv ${D.SLOT_UNLOCK[slot]}</span>${costTag(slot)}</div>`;
-    const m = E.equippedMove(c, slot);
-    if (!m) return `<div class="mv">${slotTag(slot)}: <span class="muted">empty</span>${costTag(slot)}</div>`;
-    return moveLine(m, c);
+    const shown = E.loadoutMove(c, slot, wornArmMove(c));
+    if (!shown) return `<div class="mv">${slotTag(slot)}: <span class="muted">empty</span>${costTag(slot)}</div>`;
+    if (!shown.arm) return moveLine(shown.move, c);
+    // The worn Move Arm replaces this slot in battle (engine applyGear), so show it here with an ARM tag.
+    const own = E.equippedMove(c, slot);
+    return moveLine(shown.move, c, `<span class="arm-tag" title="Equipped arm${own ? `: replaces ${esc(own.name)} in battle` : ''}">🦾 Arm</span>`, 'arm-move');
   }
+  /** The Move Arm a fighter wears as gear (null for protection arms or none). */
+  const wornArmMove = c => ownedArm(gearOf(c).arm)?.move || null;
   /** who: a fighter (AP with their level and growth), a level, or null for the stored AP. */
-  function moveLine(m, who, extra = '') {
+  function moveLine(m, who, extra = '', cls = '') {
     const ap = !who ? m.ap : typeof who === 'object' ? E.moveApFor(who, m) : E.moveApAt(m, who);
     const rank = m.armLevel ? ` · Lv ${m.armLevel}` : '';
     if (m.slot === 'enhancer') {
       const en = ENHANCERS[m.type];
-      return `<div class="mv el-flair" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
+      return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.type)}" title="${esc(en.desc)}">${elFlairBg(m.type)}${en.emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag('enhancer')} ${m.type}${rank} · AP ${ap}</span>${extra}${costTag('enhancer')}</div>`;
     }
-    return `<div class="mv el-flair" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)}${rank} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
+    return `<div class="mv el-flair ${cls}" style="${elFlairStyle(m.element)}" title="${esc(ELEMENTS[m.element].desc)}">${elFlairBg(m.element)}${ELEMENTS[m.element].emoji} <b>${esc(m.name)}</b> <span class="muted small">${slotTag(m.slot)}${rank} · ${m.element === 'DRACONIC' ? 'Basic + Special AP' : `AP ${ap}`}</span>${extra}${costTag(m.slot)}</div>`;
   }
 
   // ---------------- Growth points ----------------
@@ -2112,9 +2117,10 @@
     const free = Math.floor(t.getBoundingClientRect().bottom - pad - el.getBoundingClientRect().top - 6);   // 6px: ink drop shadow
     if (free < D.UI_LAYOUT.trainRoomMin || !window.AVTrainingRoom?.supported()) return el.remove();
     el.style.height = `${free}px`;
+    const arm = wornArmMove(c);
     const moves = D.SLOT_ORDER.flatMap(slot => {
-      const move = E.equippedMove(c, slot);
-      return move ? [{ slot, name: move.name, element: move.element, type: move.type }] : [];
+      const shown = E.loadoutMove(c, slot, arm);
+      return shown ? [{ slot, name: shown.move.name, element: shown.move.element, type: shown.move.type, arm: shown.arm }] : [];
     });
     const room = window.AVTrainingRoom.mount(el, { key: spriteForChar(c), draw: R.drawSprite,
       accent: ELEMENTS[c.element]?.color, cls: c.cls, fightStyle: c.fightStyle, moves });

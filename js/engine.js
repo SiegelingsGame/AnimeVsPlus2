@@ -492,6 +492,15 @@
     const m = ch.moves.find(m => m.id === ch.equipped[slot]);
     return canEquipMove(ch, m, slot) ? m : null;
   }
+  /**
+   * The move a fighter actually uses in a slot: a Move Arm worn as gear takes over its own slot,
+   * exactly as applyGear does in battle. Returns { move, arm } (arm: true when it's the worn arm).
+   */
+  function loadoutMove(ch, slot, armMove) {
+    if (armMove?.slot === slot && slotUnlocked(ch, slot)) return { move: armMove, arm: true };
+    const move = equippedMove(ch, slot);
+    return move ? { move, arm: false } : null;
+  }
 
   const draconicSources = u => [u.moves.basic, u.moves.special].filter(m => m?.element && m.element !== 'DRACONIC');
   const draconicAp = (u, m) => Math.round(draconicSources(u).reduce((ap, source) => ap + source.ap, 0) * armApMultiplier(m));
@@ -1217,7 +1226,7 @@
     if (entry.target === 'self') target = u;
 
     const mv = u.moves[action];
-    if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
+    if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, arm: !!mv && u.arm?.move?.id === mv.id, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
     if (mv?.type) enhance(B, u, target, mv, entry.cost);
     else if (mv) attack(B, u, action, target, entry.cost);
     else if (action === 'block') block(B, u);
@@ -2082,7 +2091,7 @@
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
-    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
+    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

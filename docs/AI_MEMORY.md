@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-07 (PR #74).
+Last updated: 2026-12-07 (PR #75).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -49,6 +49,7 @@ Last updated: 2026-12-07 (PR #74).
   - They are learned automatically after `MOVE_ARMS.learnUses[slot]` uses (Basic 12, Special 10, Ultimate 6, Enhancer 8). There is no Essence cost.
   - `settleLearnedArms()` moves learned arms to the wearer's moves after a battle and on load.
   - ReArm resets the count. Dismantling gives Essence.
+  - A Move Arm worn as gear (`gearOf(c).arm` = its id) replaces its slot's move in battle. UI must show slots via `E.loadoutMove(c, slot, wornArmMove(c))`, not `equippedMove`, or the card and the battle disagree. Attack anims carry `arm: true`.
 - **Gear › Arms:**
   - A ⚔️ Moves / 🛡️ Protections switch.
   - AP starburst / Power shield badges.
@@ -84,6 +85,7 @@ Last updated: 2026-12-07 (PR #74).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.
 - 2026-12-07 PR #72 (merged via /gamedeploy): Party list shows only the active three (no paging), 🪑 Bench popup with same-slot swap-in.
