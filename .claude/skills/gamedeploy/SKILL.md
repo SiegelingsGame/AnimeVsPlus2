@@ -1,6 +1,6 @@
 ---
 name: gamedeploy
-description: Merge and deploy ANIME VS+ to GitHub Pages safely. Writes reflective push notes (docs/DEPLOY_LOG.md), updates the .md docs (README, GODOT_PORT, progress.md), refreshes code comments and hand-off notes for future local changes, runs compatibility checks (trial merge with main, cache tags, save version, pure-module rules, tests against a main baseline) and only then merges, deploys and verifies the live site. Use when the user says "merge and deploy", "ship it", "deploy", or types /gamedeploy.
+description: Merge and deploy ANIME VS+ to GitHub Pages safely. Writes reflective push notes (docs/DEPLOY_LOG.md), updates the .md docs (README, GODOT_PORT, progress.md), refreshes code comments and hand-off notes for future local changes, keeps the shared AI memory (docs/AI_MEMORY.md) and the other agents' instructions (AGENTS.md for Codex, .cursor/rules + .cursor/commands for Cursor/Grok, .github/copilot-instructions.md) current, runs compatibility checks (trial merge with main, cache tags, save version, pure-module rules, tests against a main baseline) and only then merges, deploys and verifies the live site. Use when the user says "merge and deploy", "ship it", "deploy", or types /gamedeploy.
 ---
 
 # gamedeploy: notes → docs → checks → merge → verify
@@ -79,7 +79,33 @@ Review the diff as the next person who edits it locally.
    - "the arms list sizes itself from `[data-fit]`; changing row padding changes rows per page";
    - "test X times out on main too".
 
-Commit Phases 1–3 together in the `change-notes` format. Include the **Godot impact** line and the session's attribution trailers. Push.
+## Phase 3b: Shared AI memory and other agents' instructions
+
+Other AIs work on this repo locally: Codex, Cursor (Grok, GPT or Claude), and Copilot. They learn the project from these files, so every deploy keeps them true.
+
+| File | Read by | Keep current |
+|---|---|---|
+| `docs/AI_MEMORY.md` | everyone | See the list below. |
+| `AGENTS.md` | Codex (and Cursor, Copilot agents) | Reading order, musts, deploy pointer. Edit only when a rule or workflow changed. |
+| `.cursor/rules/animevs.mdc` (`alwaysApply`) | Cursor, any model | Short reminders. They must match CLAUDE.md and AGENTS.md. |
+| `.cursor/commands/gamedeploy.md` | Cursor `/gamedeploy` | Phase list. Update it if this skill's phases change. |
+| `.github/copilot-instructions.md` | Copilot | The same reminders, shortened. |
+| `CLAUDE.md` | Claude Code (and everyone, via AGENTS.md) | The rules. Change only with a real rule change. |
+
+In `docs/AI_MEMORY.md`:
+- bump **Last updated**;
+- add one line to the **Session log**, and trim it to about 10 lines;
+- update **Current systems** for what shipped;
+- update **Where things live** if files moved or were added;
+- update **Conventions that bite** if a new trap appeared;
+- update **Known pre-existing issues**: add the preflight's pre-existing failures and remove fixed ones;
+- keep the **save version** equal to the game's (preflight checks it);
+- record any new owner preference you learned.
+
+Keep every file short and consistent. If one rule changes, change it in all of them in the same commit.
+Never put secrets, emails or session URLs in these files.
+
+Commit Phases 1–3b together in the `change-notes` format. Include the **Godot impact** line and the session's attribution trailers. Push.
 
 ## Phase 4: Compatibility preflight
 
@@ -96,6 +122,7 @@ It checks:
 - the new-save `v` matching the last `migrate()` step and not behind main;
 - no `Math.random()`, DOM or `localStorage` added to pure modules;
 - docs touched;
+- the shared memory updated, its save version matching the game's, and every agent instruction file present and pointing at the memory;
 - every `tools/test_*.js` and `simulate.js 1 20`, with each failure marked **pre-existing** (it also fails on main) or **new**;
 - the paper-arcade style test, plus any browser tests the branch touched.
 

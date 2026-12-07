@@ -42,4 +42,5 @@ module-by-module mapping live in [`docs/GODOT_PORT.md`](docs/GODOT_PORT.md); kee
 - Run `node tools/simulate.js 1 20` after engine changes. Do a browser check (Playwright, served with `python3 -m http.server`) after UI or rendering changes, including `node tools/test_arcade_style_browser.cjs`.
 - Write commit and PR notes with the `change-notes` skill. It includes a **Godot impact** line: say whether the change keeps the rules above. If it adds web-only work the port must redo, add it to `docs/GODOT_PORT.md`.
 - Update `README.md` when behaviour or controls change.
+- Shared memory for all AIs (Codex, Cursor/Grok, Copilot, Claude) is `docs/AI_MEMORY.md`; `AGENTS.md`, `.cursor/rules/animevs.mdc` and `.github/copilot-instructions.md` point other tools here. Read it at the start of a session and update it when you learn something the next agent needs.
 - Merge and deploy with the `gamedeploy` skill (`/gamedeploy`). It writes the `docs/DEPLOY_LOG.md` entry and updates the docs, `progress.md` and code comments. It runs `.claude/skills/gamedeploy/scripts/preflight.sh` and merges only when nothing blocks, then checks the live site.

@@ -1,0 +1,16 @@
+---
+description: ANIME VS+ project rules, shared memory and deploy flow (applies to every Cursor model, e.g. Grok, GPT, Claude)
+alwaysApply: true
+---
+This repo's rules for all AI agents are in @AGENTS.md and @CLAUDE.md. The shared long-term memory is @docs/AI_MEMORY.md. Read them before editing.
+
+Key reminders:
+- Keep pure modules pure: `js/engine.js`, `js/data.js`, `js/traits.js`. No DOM, no `Math.random()`.
+- Tuning numbers go in `js/data.js`.
+- Bump `?v=` tags in `index.html` for every changed js/css file.
+- Save-shape changes need a new `v` and a `migrate()` step in `js/game.js`.
+- Hub pages must not scroll on phones. Use the paper-arcade style tokens from `css/style.css`.
+- Run `node tools/simulate.js 1 20` after engine work.
+- Run `node tools/test_arcade_style_browser.cjs` (server on 8765) after UI work.
+- "Merge and deploy" means: follow `.claude/skills/gamedeploy/SKILL.md` (or the `/gamedeploy` command).
+- Before finishing, update `docs/AI_MEMORY.md` and `progress.md` with anything the next agent needs.

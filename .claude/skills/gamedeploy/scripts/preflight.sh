@@ -58,6 +58,14 @@ if has '^js/(engine|data|traits|world|game)\.js$' && ! has '^README\.md$'; then 
 if has '^js/(engine|data|traits|world)\.js$' && ! has '^docs/GODOT_PORT\.md$'; then warn "engine/data changed but docs/GODOT_PORT.md didn't: confirm the port gains no new work"; fi
 has '^progress\.md$' || warn "progress.md has no entry for this branch yet"
 has '^docs/DEPLOY_LOG\.md$' || warn "docs/DEPLOY_LOG.md has no entry for this deploy yet"
+# 6b. Shared AI memory + other agents' instruction files (Codex, Cursor/Grok, Copilot)
+has '^docs/AI_MEMORY\.md$' || warn "docs/AI_MEMORY.md not updated for this deploy (Phase 3b)"
+MEMV=$(grep -oE 'current version is \*\*v[0-9]+' docs/AI_MEMORY.md 2>/dev/null | grep -oE '[0-9]+')
+[ "${MEMV:-x}" = "$MIGV" ] && ok "AI memory save version v$MEMV matches the game" || block "docs/AI_MEMORY.md says save v${MEMV:-?} but the game is v$MIGV"
+for f in AGENTS.md .cursor/rules/animevs.mdc .cursor/commands/gamedeploy.md .github/copilot-instructions.md; do
+  if [ ! -f "$f" ]; then block "missing agent instructions: $f"
+  elif ! grep -q 'AI_MEMORY' "$f" && [ "$f" != .cursor/commands/gamedeploy.md ]; then warn "$f doesn't point at docs/AI_MEMORY.md"; fi
+done
 if git diff "$BASE"...HEAD -- js/engine.js js/data.js js/traits.js | grep -E '^\+' | grep -q 'Math\.random()'; then block "Math.random() added to a pure module (use the engine RNG)"; fi
 if git diff "$BASE"...HEAD -- js/engine.js js/data.js js/traits.js | grep -E '^\+' | grep -qE '\b(document|window\.|localStorage)\b'; then block "DOM/localStorage reference added to a pure module"; fi
 
