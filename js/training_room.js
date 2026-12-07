@@ -113,6 +113,8 @@
       const ready = 320, release = ready + 580 * (style.release ?? 0.56);
       const weapon = style.projectile;
       const hit = style.melee ? release : release + 300;
+      // A worn Move Arm charges up first in its element (same cue as battle3d's anim.arm), then plays its own element's cues.
+      if (move.arm && !enhancer) add(fx.elements[move.element]?.cast, 'actor', 40, undefined, 1.5);
       if (enhancer) {
         add(fx.classEnhancers?.[opts.cls]?.[move.type] || fx.enhancers[move.type] || fx.events[target ? 'debuff' : 'buff'], target ? 'target' : 'actor', 490);
       } else {
@@ -182,9 +184,10 @@
       if (info !== last) {
         last = info;
         if (tag) {
-          tag.textContent = info ? `${root.AVData.SLOT_LABEL[info.move.slot]} · ${info.move.name}` : 'Training room';
+          tag.textContent = info ? `${info.move.arm ? '🦾 ' : ''}${root.AVData.SLOT_LABEL[info.move.slot]}${info.move.arm ? ' Arm' : ''} · ${info.move.name}` : 'Training room';
           tag.title = info?.move.name || '';
           if (info) tag.dataset.move = info.move.slot; else delete tag.dataset.move;
+          if (info?.move.arm) tag.dataset.arm = ''; else delete tag.dataset.arm;
         }
       }
       if (!info) return;
@@ -241,7 +244,7 @@
    * Mount the room into `box` (an element with a size). opts:
    *   key        sprite key of the fighter
    *   draw(ctx, key, x, y, scale, opt)  draws the sprite bottom-centred at (x, y) (AVRender.drawSprite)
-   *   moves      available equipped slots (read-only records from the Party screen)
+   *   moves      available equipped slots (read-only records from the Party screen; arm: true = the worn Move Arm)
    *   accent     CSS colour for the floor pad (the fighter's element)
    * Returns { destroy } or null when WebGL is unavailable.
    */

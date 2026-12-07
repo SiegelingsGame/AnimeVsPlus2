@@ -485,7 +485,7 @@
         const hold = attackNameHold(a), start = now + hold;
         announced ||= !!hold;
         const cue = a.name === 'Substitution' ? impactAt : now;
-        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
+        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.arm ? `🦾 ${a.name}` : a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
         if (a.type === 'trait') {
           this.fx.push({ kind: 'aura', color: '#c48bff', at: actor, t0: cue + 180 + (a.delay || 0), dur: 900 });
           this.fx.push({ kind: 'rise', key: 'fx_star', at: actor, t0: cue + 180 + (a.delay || 0), dur: 850, scale: 1.5 });

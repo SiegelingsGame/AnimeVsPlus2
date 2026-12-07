@@ -625,7 +625,7 @@
         const hold = R.attackNameHold(a), windup = now + hold;
         announced ||= !!hold;
         const cue = a.name === 'Substitution' ? impactAt : now;
-        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
+        if (a.name && a.type !== 'ko') this.callouts.push({ uid: a.actor, text: a.arm ? `🦾 ${a.name}` : a.name, trait: a.type === 'trait', t0: cue + (a.type === 'trait' ? 260 : 0) + (a.delay || 0), dur: a.type === 'trait' ? 1300 : hold || 1050 });
         if (a.type === 'trait') {
           const traitId = this.traitFx(A.u);
           if (!(traitId && this.fxSheet(traitId, { at: a.actor, t0: cue + 180 + (a.delay || 0) }))) {
@@ -661,6 +661,8 @@
             }
             impactAt = Math.max(impactAt, impact);
           }
+          // A worn Move Arm (anim.arm) charges up in its element before the swing.
+          if (a.arm && EF?.cast) this.fxSheet(EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: windup, size: 1.5 });
           if (EF) {
             const hitId = (big && EF.ult) || (a.type === 'special' && EF.special) || EF.hit;
             if (EF.cast) this.fxSheet((big && EF.castUlt) || EF.cast, { mode: 'cast', from: a.actor, to: a.target, t0: a.element === 'GUN' ? projStart - 40 : start - 140 });
