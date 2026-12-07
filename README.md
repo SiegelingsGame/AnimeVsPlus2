@@ -478,10 +478,15 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
       - The **location plate** (top left) shows what the place holds: buildings and what each one sells, people, region progress and the nearest town.
       - The **party chips** show each fighter's HP, XP and stats.
       - The **wallet** shows gold, gems and supplies, plus what each currency is for.
+      - The **danger orb** next to the wallet shows how close a fight is: 🟢 green when nothing is near, 🟡 yellow when a wild encounter could start within a few steps (or a story fight or rival is close, or you are past a cave's safe steps), and 🔴 flashing red when a battle is about to start. It uses the same prediction as the warning ring under your feet and hides in towns and other maps without battles.
     - Tap the **minimap** to open a full-screen map. It labels towns and buildings by name; tap a badge to read its name. Quitting always asks first; the game autosaves.
   - **Menu screens:**
     - On phones, the World button and the page tabs (Party, Moves, Gear, Bag, Quests, Codex) form a bottom dock. The page title, gold and Quit stay at the top. On desktop, the tabs sit under the header.
-    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Gear: Loadout / Titles / Arms / Summons / Universe; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses).
+    - Each page fits one screen: sub-tabs split it (Moves: Equipped / Learned / Scrolls; Bag: Items / Tools / Party; Codex: Rules / Classes / Elements / Enhancers / Traits / Gear / Bosses). Sub-tab chips wrap onto extra rows; nothing scrolls sideways.
+    - All page buttons (sub-tabs, fighter chips, ◀ ▶ page buttons, and Party's sprite / Moves / Style / Bench buttons) sit in a bar just above the bottom dock, within thumb reach.
+    - With up to 3 fighters you pick one with name chips. With more, a one-row switcher (◀ current fighter ▶) cycles through them; tap the name to open a grid of every fighter (active ones first). The bar stays the same height however big the roster gets.
+    - Gear opens on a grid of slot tiles (Title, Arm, Summon, Talisman, Universe trait) showing what is equipped and how many you own. Tap a tile to see that list; **◀ Loadout** goes back.
+    - Quests are separate cards grouped into Main quest, Side quests and Quest chains. Tap a card to expand its status, progress and field notes. Quests ready to turn in come first and open by default; finished ones sink to the bottom.
     - Long lists page with ◀ ▶ buttons sized to the screen height, and Codex entries expand when tapped.
   - **Under the hood:** the player slides along walls and gets nudged into doorways. Doors, battles and encounters still trigger when you step onto their tile, and followers walk your trail.
 - **Look:** an HD-2D-style 3/4 view with tilt-shift depth of field, dynamic lights, night zones, weather particles, a minimap and region banners.
@@ -506,7 +511,13 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Move customization unlocks at Lv 5:** equip alternate moves, learn from **scrolls** (loot or Arcana), teach attack arms, and buy named arms at the **Dojo** (own-element discount). After the slot unlocks, you also gain a new move every other level.
 - Resolve and summons unlock at Lv 4. Chick joins as a healer and can be retrained to attack at the Dojo.
 - At Lv 6, Willowmere’s portal opens the universe boss domains and Tales. Defeat a universe’s Lv 10 boss to unlock its trait. Once a fighter reaches Lv 20, they can spend that universe’s Essence to equip additional unlocked traits. Tales and Lv 50 Dungeons award increasing rewards per floor and heal the party between wins.
-- Arcana sells elemental talismans. Equip one to bypass the matching element’s defensive affinities.
+- Arcana crafts elemental talismans for ✨ 60 Essence. Equip one to bypass the matching element’s defensive affinities.
+- **Currencies:** 🪙 **Gold** is the standard currency (shops, inns, Arcana scrolls, Dojo arms). 💎 **Gems** pay the Dojo trainers. ✨ **Essence** drops from every battle you win (more in later regions, from bosses and from rivals) and from distilling moves, and is spent to learn moves and craft talismans. The hub header, world wallet and Bag show all three. Prices live in `ECONOMY` in `js/data.js`.
+- **Dojo › 💪 Training** (gems):
+  - The **General trainer** sells one level at a time (8 + 1.2 × level gems). Levels now go up to **999**, from battles or training.
+  - The **Specialist** raises **class tier** (1–10), which powers class perks, Focus and Resolve. Tiers cost 40, 80, 150, 250, 400, 600, 900, 1,300 and 2,000 gems, and tier *t* needs Lv 1 + 4 × (*t* − 1). Tier no longer rises by itself with level; saves from before this update keep the tier their fighters already had, and recruits join at their level's tier.
+- **Learning a move** from a scroll (Moves › Scrolls) or an attack arm (Gear › Arms) costs Essence: 10 / 20 / 40 / 15 for Basic / Special / Ultimate / Enhancer, plus ½ per level of the move. Older saves get 50 Essence to start with; new games start with 20.
+- **Distilling** turns a move into Essence to fund learning others: **Distill** a scroll (Moves › Scrolls) or a learned move you don't use (Moves › Learned) for half its learn cost. Equipped moves and card signature moves can't be distilled; distilling a learned move asks first.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
 - **World:** 6 regions with 5 story battles each (the last is a boss), plus random encounters for grinding.

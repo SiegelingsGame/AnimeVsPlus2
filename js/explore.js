@@ -160,7 +160,7 @@
           <div class="xmarkers"></div>
           <div class="xreticle" aria-hidden="true" hidden></div>
           <div class="xencounter-status" role="status"></div>
-          <div class="xhud-top"><div class="xloc" role="button" tabindex="0" aria-label="About this place"></div><div class="xtop"><span class="xgold" role="button" tabindex="0" aria-label="Wallet"></span></div></div>
+          <div class="xhud-top"><div class="xloc" role="button" tabindex="0" aria-label="About this place"></div><div class="xtop"><span class="xdanger" data-level="safe" hidden title="Encounter danger"><i></i></span><span class="xgold" role="button" tabindex="0" aria-label="Wallet"></span></div></div>
           <div class="xmap">
             <div class="xmap-controls" hidden role="group" aria-label="Map scale">
               <button type="button" data-map-mode="world">World</button><button type="button" data-map-mode="region">Region</button><button type="button" data-map-mode="local">Local</button>
@@ -628,6 +628,27 @@
       const status = this.$('.xencounter-status');
       const message = this.warning ? `${this.warning.title}. ${this.warning.detail}.` : '';
       if (status.textContent !== message) status.textContent = message;
+      this.updateDangerOrb();
+    }
+
+    /** HUD danger orb: green when no fight is near, yellow when one is close, red (fast flash) when it is about to start.
+     *  Uses the same prediction as the ground warning ring. Hidden on maps without random or placed battles.
+     *  Godot: a TextureRect whose modulate and AnimationPlayer speed follow the danger level. */
+    dangerLevel() {
+      const m = this.map;
+      if (this.o.demo) return null;
+      if (m.kind === 'world') return !this.warning ? 'safe' : this.warning.level >= 3 ? 'danger' : 'near';
+      if (m.kind === 'cave' && m.encounters) return this.stepsSince > ENC().caveGrace ? 'near' : 'safe';
+      return null;
+    }
+    updateDangerOrb() {
+      const orb = this.$('.xdanger');
+      if (!orb) return;
+      const level = this.dangerLevel();
+      orb.hidden = !level;
+      if (!level || orb.dataset.level === level) return;
+      orb.dataset.level = level;
+      orb.title = { safe: 'Safe: no battle nearby', near: 'Careful: a battle is close', danger: 'Danger: a battle is about to start' }[level];
     }
 
     battleWarningAura() {

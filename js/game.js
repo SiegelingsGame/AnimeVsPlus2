@@ -332,7 +332,7 @@
 
   function newState(hero) {
     return {
-      v: 14, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
+      v: 15, essence: D.ECONOMY.startEssence, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, scrolls: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -444,6 +444,13 @@
       }
       st.v = 14;
     }
+    // v15: Essence wallet, and class tier becomes trained (keep the tier each fighter already had from its level).
+    if (st.v < 15) {
+      st.essence ??= D.ECONOMY.migrateEssence;
+      for (const c of st.roster) c.classTier ??= D.tierForLevel(c.level);
+      st.v = 15;
+    }
+    st.essence ??= 0;
     return st;
   }
   const char = id => S.roster.find(c => c.id === id);
@@ -1630,9 +1637,31 @@
       html: pages > 1 ? `<div class="pager"><button class="btn" data-pg="${key}|-1" ${pg ? '' : 'disabled'} aria-label="Previous page">◀</button><span>Page ${pg + 1} / ${pages}</span><button class="btn" data-pg="${key}|1" ${pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">▶</button></div>` : '',
     };
   }
+  /** Fighter picker for hub pages. Up to ROSTER_CHIPS fighters show as name chips in one row; a bigger roster gets a
+   *  one-row switcher (◀ current fighter ▶) whose middle opens a grid of everyone, so the thumb bar never grows. */
+  const ROSTER_CHIPS = 3;
   function rosterChips(c) {
     if (S.roster.length < 2) return '';
+    if (S.roster.length > ROSTER_CHIPS) {
+      const n = S.roster.length, i = Math.max(0, S.roster.indexOf(c));
+      const prev = S.roster[(i - 1 + n) % n], next = S.roster[(i + 1) % n];
+      return `<div class="subnav roster-chips roster-step">
+        <button class="btn chip rs-arrow" data-ch="${prev.id}" aria-label="Previous fighter: ${esc(prev.name)}">◀</button>
+        <button class="btn chip sel rs-cur" data-roster-pick aria-label="Choose a fighter">${pxIcon(spriteForChar(c), 22, 'vertical-align:-5px;')}<span class="rs-name">${esc(c.name)}</span><span class="rs-meta">${i + 1}/${n} · ${S.party.includes(c.id) ? 'Active' : 'Bench'} ▾</span></button>
+        <button class="btn chip rs-arrow" data-ch="${next.id}" aria-label="Next fighter: ${esc(next.name)}">▶</button></div>`;
+    }
     return `<div class="subnav roster-chips">${S.roster.map(x => `<button class="btn chip ${x.id === c.id ? 'sel' : ''}" data-ch="${x.id}">${pxIcon(spriteForChar(x), 18, 'vertical-align:-4px;')} ${esc(x.name)}${S.party.includes(x.id) ? '' : ' <span class="muted small">bench</span>'}</button>`).join('')}</div>`;
+  }
+  /** Grid of every fighter (active first) for the roster switcher. Godot: a PopupPanel with a GridContainer. */
+  function rosterPicker() {
+    const cur = S.editChar;
+    const list = [...S.roster].sort((a, b) => S.party.includes(b.id) - S.party.includes(a.id));
+    modal(`<h2>Choose a fighter</h2><div class="roster-grid">${list.map(x => `<button class="btn rg-item ${x.id === cur ? 'sel' : ''} ${S.party.includes(x.id) ? '' : 'bench'}" data-pick="${x.id}">
+        ${pxIcon(spriteForChar(x), 40)}<b>${esc(x.name)}</b><small>Lv ${x.level} · ${S.party.includes(x.id) ? '🟢 Active' : 'Bench'}</small></button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="rg-close">Close</button></div>`, m => {
+      on('[data-pick]', 'click', b => { S.editChar = b.dataset.pick; closeModal(); hub(S.tab); }, m);
+      on('#rg-close', 'click', closeModal, m);
+    });
   }
   const tabParts = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
 
@@ -1650,7 +1679,7 @@
           <div class="hub-row">
             <button class="btn primary hub-back" id="back" title="${S.inDojo ? 'Leave Dojo' : 'Back to world'}">◀ <span>${S.inDojo ? 'Leave Dojo' : 'World'}</span></button>
             <h2 class="hub-title">${tabParts(tabs.find(([k]) => k === S.tab)[1])[1]}</h2>
-            <span class="gold hub-gold">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}</span>
+            <span class="gold hub-gold" title="Gold · Gems · Essence">${pxIcon('ui_coin', 18, 'vertical-align:-3px;')} ${fmt(S.gold)}<span class="hub-cur gem">${pxIcon('i_gem', 15, 'vertical-align:-2px;')} ${fmt(S.ws.gems)}</span><span class="hub-cur ess">✨ ${fmt(S.essence)}</span></span>
             <button class="btn hub-quit" id="menu" title="Quit to the title screen">⏏ <span>Quit</span></button>
           </div>
         </div>
@@ -1667,6 +1696,17 @@
     ({ party: partyTab, moves: movesTab, gear: gearTab, bag: bagTab, quests: questsTab, dojo: dojoTab, codex: codexTab })[S.tab](t);
     on('[data-sub]', 'click', b => { const [k, v] = b.dataset.sub.split('|'); UI[k] = v; UI[k + ':pg'] = 0; hub(S.tab); }, t);
     on('[data-pg]', 'click', b => { const [k, d] = b.dataset.pg.split('|'); UI[k + ':pg'] = (UI[k + ':pg'] || 0) + Number(d); hub(S.tab); }, t);
+    on('[data-roster-pick]', 'click', () => rosterPicker(), t);
+    // Thumb reach: every page's buttons (pager, card actions, sub-tabs, fighter chips) move into one bar just above the dock.
+    // Listeners are already bound, so moving the nodes keeps them working. Godot: a bottom VBoxContainer filled by each page.
+    const ctl = [...t.querySelectorAll('.pager'), ...t.querySelectorAll('.sprite-modes'), ...t.querySelectorAll('.card-actions'),
+      ...t.querySelectorAll('.subnav.mini'), ...t.querySelectorAll('.roster-chips'), ...t.querySelectorAll('.subnav:not(.mini):not(.roster-chips)')];
+    if (ctl.length) {
+      const bar = document.createElement('div');
+      bar.className = 'hub-controls';
+      ctl.forEach(el => bar.appendChild(el));
+      t.after(bar);
+    }
     if (tab === undefined || tab === S.tab) t.scrollTop = scrollY;
   }
 
@@ -1675,7 +1715,7 @@
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag">Lv ${c.level}</span><span class="tag" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
@@ -1804,11 +1844,29 @@
       titles: ['title', '🎖️ Titles', 'Passive effects every turn, or a rule that always applies.', n => E.findTitle(n), r => TR.titleDesc(r)],
       arms: ['arm', '🦾 Arms', 'Protection, siphon and power at battle start. Attack arms can also be taught as moves.', n => E.findArm(n), armDesc],
       pets: ['pet', '🧬 Summons', `Unlock at level ${D.RESOLVE_UNLOCK}. Focus recharges your summon. Summoners start each battle with two charges once unlocked.`, n => E.findPet(n, S.chickMode), petDesc],
-      talismans: ['talisman', '🔶 Talismans', 'Buy talismans in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
+      talismans: ['talisman', '🔶 Talismans', 'Craft talismans with ✨ Essence in Arcana and equip one per fighter.', element => D.PLAYABLE_ELEMENTS.includes(element) ? { n: talismanName(element), element } : null, entry => talismanDesc(entry.element)],
     };
-    const sub = subnav('gear', [['loadout', 'Loadout'], ...Object.entries(kinds).map(([k, v]) => [k, `${v[1]} · ${S.gear[k].length}`]), ['universe', `✴️ ${esc(c.universe)}`]], 'loadout');
+    // No sideways chip strip: the loadout is a grid of slot tiles; tapping one opens that list (◀ Loadout goes back).
+    const sub = subnav('gear', [['loadout', '◀ Loadout'], ...Object.keys(kinds).map(k => [k, k]), ['universe', 'universe']], 'loadout', 'gear-back');
+    if (sub.cur !== 'loadout') sub.html = `<div class="subnav gear-back"><button class="btn chip" data-sub="gear|loadout">◀ Loadout</button></div>`;
+    else sub.html = '';
     let body;
-    if (sub.cur === 'loadout') body = charCard(c);
+    if (sub.cur === 'loadout') {
+      const st = E.charStats(c), arm = E.findArm(g.arm), petLocked = c.level < D.RESOLVE_UNLOCK;
+      const tile = (k, icon, label, name, desc, n, extra = '') => `<button class="gtile ${name ? '' : 'empty'} ${extra}" data-sub="gear|${k}">
+        <span class="gt-top"><i aria-hidden="true">${icon}</i><span>${label}</span>${n != null ? `<em>${n}</em>` : ''}</span>
+        <b>${esc(name || 'Empty')}</b><small>${esc(desc || '')}</small></button>`;
+      body = `<div class="panel gear-who" style="${elc(c.element)}"><div class="avatar">${pxIcon(spriteForChar(c), 40)}</div>
+          <div class="gw-main"><b>${esc(c.name)}</b><div class="row" style="gap:4px"><span class="tag">Lv ${c.level}</span>${clsTag(c.cls)}${elTag(c.element)}</div></div>
+          <div class="gw-stats"><span>ATK<b>${st.atk}</b></span><span>DEF<b>${st.def}</b></span><span>SPD<b>${st.spd}</b></span></div></div>
+        <div class="gear-tiles">
+          ${tile('titles', '🎖️', 'Title', g.title, g.title ? TR.titleDesc(E.findTitle(g.title)) : 'Tap to equip a title.', S.gear.titles.length)}
+          ${tile('arms', arm ? ARM_EMOJI[arm.k] : '🦾', 'Arm', g.arm, arm ? armDesc(arm) : 'Tap to equip an arm.', S.gear.arms.length)}
+          ${tile('pets', '🧬', 'Summon', g.pet, petLocked ? `Unlocks at Lv ${D.RESOLVE_UNLOCK}.` : g.pet ? petDesc(E.findPet(g.pet, S.chickMode)) : 'Tap to equip a summon.', S.gear.pets.length)}
+          ${tile('talismans', '🔶', 'Talisman', g.talisman ? talismanName(g.talisman) : null, g.talisman ? talismanDesc(g.talisman) : 'Craft one with Essence in Arcana.', S.gear.talismans.length)}
+          ${tile('universe', '✴️', 'Universe trait', c.universe, fighterTrait(c)?.desc || 'No universe trait.', null, 'wide')}
+        </div>`;
+    }
     else if (sub.cur === 'universe') {
       const earned = P.entries.filter(entry => S.universeProgress.unlocked[entry.name]);
       const pg = paged('gear-universe', earned, fitRows(72, 155));
@@ -1827,7 +1885,7 @@
       body = `<div class="panel"><h3>${label} <span class="muted small">(${S.gear[sub.cur].length})</span></h3><p class="muted small">${help}</p>
         <div class="movelist gearlist">${pg.items.map(n => { const r = find(n); const eq = g[slot] === n; const user = S.roster.find(x => x.id !== c.id && gearOf(x)[slot] === n);
           return `<div class="mv"><div><b>${slot === 'arm' ? ARM_EMOJI[r.k] + ' ' : ''}${esc(r.n)}</b> ${r.u ? `<span class="muted small">${esc(r.u)}</span>` : ''}<div class="small muted">${esc(desc(r))}</div>${user ? `<div class="small" style="color:var(--gold)">Worn by ${esc(user.name)}</div>` : ''}</div><span class="spacer"></span>
-            ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Learn as a ${r.k.toLowerCase()} move from Lv ${D.TRAIN_UNLOCK}">Teach</button>` : ''}
+            ${slot === 'arm' && ATTACK_ARMS.includes(r.k) ? `<button class="btn small ghost" data-teach-arm="${esc(n)}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, r.k.toLowerCase()) && !c.moves.some(m => m.name === n) ? '' : 'disabled'} title="Spend Essence to learn it as a ${r.k.toLowerCase()} move (from Lv ${D.TRAIN_UNLOCK})">Learn ✨</button>` : ''}
             ${eq ? (slot === 'talisman' ? '<button class="btn small ghost" id="remove-talisman">Unequip</button>' : '<span class="tag">Equipped</span>') : `<button class="btn small" data-eq="${slot}|${esc(n)}">Equip</button>`}</div>`; }).join('') || '<div class="muted small">Nothing here yet. Win battles and explore to find gear.</div>'}</div>${pg.html}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${sub.html}${body}`;
@@ -1848,7 +1906,9 @@
       if (c.level < D.TRAIN_UNLOCK) return toast(`Move training unlocks at Lv ${D.TRAIN_UNLOCK}.`);
       const a = E.findArm(b.dataset.teachArm);
       if (!a || !E.slotUnlocked(c, a.k.toLowerCase()) || c.moves.some(m => m.name === a.n)) return;
-      const m = E.moveFromArm(a, c.level);
+      const m = E.moveFromArm(a, c.level), cost = E.teachCost(m);
+      if (S.essence < cost) return toast(`You need ✨ ${fmt(cost)} Essence to learn ${esc(a.n)}.`);
+      S.essence -= cost;
       E.learnMove(c, m, false);
       toast(`${esc(c.name)} learned <b>${esc(a.n)}</b> (${D.SLOT_LABEL[m.slot]}). Equip it in the Moves tab.`);
       hub('gear');
@@ -1974,15 +2034,15 @@
     } else if (sub.cur === 'learned') {
       const slots = subnav('moves-slot', D.SLOT_ORDER.map(s => [s, `${D.SLOT_LABEL[s]} · ${c.moves.filter(m => m.slot === s).length}`]), 'basic', 'mini');
       const slot = slots.cur, unlocked = E.slotUnlocked(c, slot);
-      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(50, 110));
+      const pg = paged('moves-' + slot, c.moves.filter(m => m.slot === slot), fitRows(74, 110));
       body = `<div class="panel">${slots.html}
-        <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose an Enhancer at Lv ${D.SLOT_UNLOCK.enhancer}, a Special at Lv ${D.SLOT_UNLOCK.special}, and an Ultimate specialty at Lv ${D.SLOT_UNLOCK.ultimate}. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels.`}</p>
-        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, c.equipped[slot] === m.id ? ' <span class="tag">Equipped</span>' : (unlocked && c.level >= D.TRAIN_UNLOCK ? ` <button class="btn small" style="padding:2px 8px" data-equip="${m.id}">Equip</button>` : ''))).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
+        <p class="muted small">${c.level < D.TRAIN_UNLOCK ? `Choose an Enhancer at Lv ${D.SLOT_UNLOCK.enhancer}, a Special at Lv ${D.SLOT_UNLOCK.special}, and an Ultimate specialty at Lv ${D.SLOT_UNLOCK.ultimate}. Move changes unlock at Lv ${D.TRAIN_UNLOCK}.` : `Equip one move per slot · ${COST[slot]} ST${unlocked ? '' : ` · 🔒 Lv ${D.SLOT_UNLOCK[slot]}`}. Moves grow stronger as the fighter levels. Distill moves you don't use into ✨ Essence.`}</p>
+        <div class="movelist">${pg.items.map(m => moveLine(m, c.level, `<span class="mv-actions">${c.equipped[slot] === m.id ? '<span class="tag">Equipped</span>' : `${unlocked && c.level >= D.TRAIN_UNLOCK ? `<button class="btn small" data-equip="${m.id}">Equip</button>` : ''}${m.signature ? '<span class="tag" title="Signature moves cannot be distilled">Signature</span>' : `<button class="btn small ghost" data-distill-move="${m.id}" title="Forget this move and turn it into Essence">Distill ✨+${E.distillValue(m)}</button>`}`}</span>`)).join('') || '<div class="muted small">None learned yet.</div>'}</div>${pg.html}</div>`;
     } else {
-      const pg = paged('scrolls', S.scrolls, fitRows(52, 80));
+      const pg = paged('scrolls', S.scrolls, fitRows(76, 80));
       body = `<div class="panel"><h3>📜 Move Scrolls (${S.scrolls.length})</h3>
-        <p class="muted small">Scrolls drop from defeated enemies. Teach one to ${esc(c.name)} from Lv ${D.TRAIN_UNLOCK}: any element works once its slot is unlocked.</p>
-        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, ` <span class="spacer"></span><button class="btn small" style="padding:2px 8px" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) ? '' : 'disabled'}>Teach</button> <button class="btn small ghost" style="padding:2px 8px" data-sell="${i}">Sell 🪙${scrollValue(m)}</button>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
+        <p class="muted small">Scrolls drop from defeated enemies. ${esc(c.name)} can learn one from Lv ${D.TRAIN_UNLOCK} by spending ✨ Essence (you have ${fmt(S.essence)}). Distill scrolls you don't need into Essence. Any element works once its slot is unlocked.</p>
+        <div class="movelist">${pg.items.map((m, j) => { const i = pg.offset + j; return moveLine(m, c.level, `<span class="mv-actions"><button class="btn small" data-teach="${i}" ${c.level >= D.TRAIN_UNLOCK && E.slotUnlocked(c, m.slot) && S.essence >= E.teachCost(m) ? '' : 'disabled'} title="Spend Essence to learn this move">Learn ✨${E.teachCost(m)}</button><button class="btn small ghost" data-distill="${i}" title="Turn this scroll into Essence">Distill ✨+${E.distillValue(m)}</button><button class="btn small ghost" data-sell="${i}">Sell 🪙${scrollValue(m)}</button></span>`); }).join('') || '<div class="muted small">No scrolls yet.</div>'}</div>${pg.html}</div>`;
     }
     t.innerHTML = `${rosterChips(c)}${choice || sub.html + body}`;
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('moves'); }, t);
@@ -1998,6 +2058,9 @@
     on('[data-teach]', 'click', b => {
       const scroll = S.scrolls[+b.dataset.teach];
       if (c.level < D.TRAIN_UNLOCK || !scroll || !E.slotUnlocked(c, scroll.slot)) return;
+      const cost = E.teachCost(scroll);
+      if (S.essence < cost) return toast(`You need ✨ ${fmt(cost)} Essence to learn this. Win battles to gather more.`);
+      S.essence -= cost;
       const m = S.scrolls.splice(+b.dataset.teach, 1)[0];
       const copy = { ...m, id: E.newId('m') };
       E.learnMove(c, copy, false);
@@ -2005,6 +2068,21 @@
       hub('moves');
     }, t);
     on('[data-sell]', 'click', b => { const m = S.scrolls.splice(+b.dataset.sell, 1)[0]; S.gold += scrollValue(m); hub('moves'); }, t);
+    on('[data-distill]', 'click', b => {
+      const m = S.scrolls.splice(+b.dataset.distill, 1)[0];
+      if (!m) return;
+      const gain = E.distillValue(m); S.essence += gain; AU.sfx('coin'); save();
+      toast(`📜 ${esc(m.name)} distilled into <b>✨ ${fmt(gain)} Essence</b>.`);
+      hub('moves');
+    }, t);
+    on('[data-distill-move]', 'click', b => {
+      const m = c.moves.find(x => x.id === b.dataset.distillMove);
+      if (!m || E.distillBlock(c, m.id)) return;
+      if (!confirm(`Forget ${m.name} and turn it into ✨ ${E.distillValue(m)} Essence?`)) return;
+      const gain = E.distillMove(c, m.id); S.essence += gain; AU.sfx('coin'); save();
+      toast(`${esc(c.name)} distilled <b>${esc(m.name)}</b> into <b>✨ ${fmt(gain)} Essence</b>.`);
+      hub('moves');
+    }, t);
   }
   const scrollValue = m => Math.max(10, Math.round(E.moveShopPrice(m) * 0.35));
 
@@ -2053,7 +2131,40 @@
     const ri = dojoRegion();
     const stock = dojoStock(ri);
     const locked = c.level < D.TRAIN_UNLOCK;
-    const dsub = subnav('dojo', [['arms', '🏯 Arms'], ['affinity', `🧬 Affinities${c.affinity && (c.affinity.weak.length || c.affinity.choose.length) ? ' ⚠️' : ''}`], ...(S.gear.pets.includes('Chick') ? [['chick', '🐥 Chick']] : [])], 'arms');
+    const dsub = subnav('dojo', [['train', '💪 Training'], ['arms', '🏯 Arms'], ['affinity', `🧬 Affinities${c.affinity && (c.affinity.weak.length || c.affinity.choose.length) ? ' ⚠️' : ''}`], ...(S.gear.pets.includes('Chick') ? [['chick', '🐥 Chick']] : [])], 'train');
+    if (dsub.cur === 'train') {
+      // Gems buy levels (General trainer) and class tiers (Specialist). Prices: D.ECONOMY via the engine.
+      const lvCost = E.levelTrainCost(c), tier = E.classTier(c), next = E.tierTrainInfo(c);
+      const tierBlock = !next ? '<span class="tag">Max tier</span>'
+        : c.level < next.level ? `<span class="tag">🔒 Lv ${next.level}</span>`
+        : `<button class="btn primary" id="train-tier" ${S.ws.gems >= next.gems ? '' : 'disabled'}>Train · 💎 ${fmt(next.gems)}</button>`;
+      t.innerHTML = `${rosterChips(c)}${dsub.html}
+        <div class="panel train-card"><div class="train-head"><span class="train-ico">🥋</span><div><h3>General trainer</h3><p class="muted small">Spend gems to gain a level. Same as levelling from battle: new moves and slots still unlock.</p></div></div>
+          <div class="train-row"><div><small>LEVEL</small><b>${c.level}</b><span class="muted small">/ ${D.ECONOMY.maxLevel}</span></div>
+          ${lvCost == null ? '<span class="tag">Max level</span>' : `<button class="btn primary" id="train-level" ${S.ws.gems >= lvCost ? '' : 'disabled'}>+1 level · 💎 ${fmt(lvCost)}</button>`}</div></div>
+        <div class="panel train-card" style="margin-top:10px"><div class="train-head"><span class="train-ico">🎓</span><div><h3>Specialist</h3><p class="muted small">Raise ${esc(c.name)}'s class tier. Higher tiers strengthen class perks (Mage power, Tank shields, Healer heals), Focus gains and Resolve. Each tier costs more and needs a higher level.</p></div></div>
+          <div class="train-row"><div><small>CLASS TIER</small><b>${tier}</b><span class="muted small">/ ${D.ECONOMY.maxTier}</span></div>${tierBlock}</div>
+          <div class="tier-pips">${Array.from({ length: D.ECONOMY.maxTier }, (_, i) => `<i class="${i < tier ? 'on' : ''}"></i>`).join('')}</div></div>
+        <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, or climb the Abyss for more.</p>`;
+      on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
+      on('#train-level', 'click', () => {
+        const cost = E.levelTrainCost(c);
+        if (cost == null || S.ws.gems < cost) return;
+        S.ws.gems -= cost;
+        const learned = E.trainLevel(c) || [];
+        c.hp = null; AU.sfx('coin'); save();
+        toast(`🥋 ${esc(c.name)} reached <b>Lv ${c.level}</b>!${learned.length ? ` Learned ${learned.map(m => `<b>${esc(m.name)}</b>`).join(', ')}.` : ''}${c.pendingChoices?.length ? ' A new move choice waits in Moves.' : ''}`);
+        hub('dojo');
+      }, t);
+      on('#train-tier', 'click', () => {
+        const info = E.tierTrainInfo(c);
+        if (!info || S.ws.gems < info.gems || !E.trainTier(c)) return;
+        S.ws.gems -= info.gems; AU.sfx('coin'); save();
+        toast(`🎓 ${esc(c.name)} is now <b>Tier ${c.classTier}</b>!`);
+        hub('dojo');
+      }, t);
+      return;
+    }
     if (dsub.cur === 'chick') {
       const ready = S.roster.some(fighter => fighter.level >= CHICK_RETRAIN_LEVEL) && S.gold >= CHICK_RETRAIN_PRICE;
       t.innerHTML = `${rosterChips(c)}${dsub.html}<section class="panel chick-training"><h3>Retrain Chick</h3>
@@ -2155,7 +2266,8 @@
     } else if (sub.cur === 'tools') {
       body = `<div class="panel"><div class="movelist">
         ${[['pickaxe', 'tool_pickaxe', 'Pickaxe', 'Mine ore & crystals'], ['rod', 'tool_rod', 'Fishing Rod', 'Fish at any water'], ['hammer', 'tool_hammer', 'Hammer', 'Break cracked walls']].map(([k, ic, n, d]) => `<div class="mv" style="${S.ws.tools[k] ? '' : 'opacity:.45'}">${pxIcon(ic, 28)} <div><b>${n}</b><div class="small muted">${S.ws.tools[k] ? d : 'Not owned: sold by Outfitters (🏯)'}</div></div></div>`).join('')}
-        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent at the secret Wizard and Black Market.</div></div></div>
+        <div class="mv">${pxIcon('i_gem', 28)} <div><b>Gems</b> <span class="muted small">×${fmt(S.ws.gems)}</span><div class="small muted">Mined from ore and crystals. Spent on Dojo training and at the secret Wizard and Black Market.</div></div></div>
+        <div class="mv"><span class="jb-ico">✨</span> <div><b>Essence</b> <span class="muted small">×${fmt(S.essence)}</span><div class="small muted">Dropped by won battles or distilled from moves. Spent to learn moves and craft talismans.</div></div></div>
         <div class="mv" style="${S.ws.tools.music ? '' : 'opacity:.45'}"><span class="jb-ico">${D.MUSIC.player.emoji}</span> <div><b>${D.MUSIC.player.name}</b><div class="small muted">${S.ws.tools.music ? esc(songOf(AU.jukeboxSong())?.title ? `Playing: ${songOf(AU.jukeboxSong()).title}` : 'Play any song in the game') : 'Not owned: sold by General Stores (🏪)'}</div></div><span class="spacer"></span>${S.ws.tools.music ? '<button class="btn small" id="bag-music">🎵 Play</button>' : ''}</div>
         ${S.ws.keys.vault ? `<div class="mv">${pxIcon('o_key', 28)} <div><b>Vault Key</b><div class="small muted">Opens the Desert Vault.</div></div></div>` : ''}
       </div></div>`;
@@ -2442,25 +2554,56 @@
       }, panel);
     });
   }
-  function fieldNotes(points, state, start) {
+  /** Field-note lines for a quest (lore found at visited sites). */
+  function questNotes(points, state, start) {
     const notes = points.filter((point, i) => point.lore && state?.visited.includes(i));
     if (start && state) notes.unshift(start);
-    if (!notes.length) return '';
-    return `<details><summary>Field notes</summary><ul>${notes.map(({ label, lore }) => `<li><b>${esc(label)}</b> · ${esc(lore)}</li>`).join('')}</ul></details>`;
+    return notes.length ? `<div class="qx-notes"><b>📓 Field notes</b><ul>${notes.map(({ label, lore }) => `<li><b>${esc(label)}</b> · ${esc(lore)}</li>`).join('')}</ul></div>` : '';
+  }
+  /** One quest as a tap-to-expand row. state: 'active' | 'ready' | 'done' | 'new'. Godot: a collapsible list item. */
+  function questRow(key, { icon, name, where, status, state, progress, body }) {
+    const open = UI.qopen?.[key] ?? (state === 'ready');
+    const badge = { done: '✓ Done', ready: '★ Turn in', new: 'New', active: progress || 'Active' }[state];
+    return `<details class="qx qx-${state}" data-q="${esc(key)}" ${open ? 'open' : ''}>
+      <summary><span class="qx-ico" aria-hidden="true">${icon}</span><span class="qx-head"><b>${esc(name)}</b>${where ? `<small>${esc(where)}</small>` : ''}</span><span class="qx-badge">${badge}</span></summary>
+      <div class="qx-body"><p class="qx-status">${status}</p>${body || ''}</div></details>`;
   }
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
-    t.innerHTML = `<div class="panel"><h2>Main quest</h2>${story ? `<p>${esc(story.region.name)} · Next fight <b>${esc(stages[story.next].name)}</b></p><p>Boss <b>${esc(stages[story.boss].name)}</b></p>` : '<p>All regions cleared.</p>'}</div>
-      <div class="panel" style="margin-top:12px"><h2>Side quests</h2>${WD.overworld().sideQuests.map((quest, ri) => {
-      const state = S.quests[ri];
-      if (!state) return '';
-      const detail = state.done ? 'Complete' : state.visited.length === quest.points.length ? `Return to ${esc(quest.giver)} for your reward` : `${state.visited.length} / ${quest.points.length} sites investigated`;
-      return `<p><b>${esc(quest.name)}</b> · ${esc(quest.location)}<br>${detail}</p>${fieldNotes(quest.points, state)}`;
-    }).join('') || '<p>Talk to someone marked with ! in a town or village to accept a scouting quest.</p>'}</div>
-    <div class="panel" style="margin-top:12px"><h2>Quest chains <span class="tag">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span></h2>
-      ${willowmere.map(([id, quest]) => `<p><b>${esc(quest.name)}</b><br>${esc(willowmereStatus(id, quest))}</p>${fieldNotes(quest.objectives, S.quests[id], quest.start)}`).join('')}</div>`;
-    t.querySelector('.panel')?.insertAdjacentHTML('beforeend', '<p><b>Universe Portal</b> · East of Willowmere’s fountain. Catch Pokémon in Verdant Reach or break the siege in Crystalfront.</p>');
+    const main = [
+      story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
+        progress: `${story.next} / ${stages.length}`,
+        status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
+        body: `<div class="xpbar"><i style="width:${100 * story.next / stages.length}%"></i></div><p class="small muted">Boss · <b>${esc(stages[story.boss].name)}</b></p>` })
+        : questRow('main', { icon: '🏆', name: 'Every region cleared', where: 'Main story', state: 'done', status: 'You have beaten every region boss.' }),
+      questRow('portal', { icon: '🌀', name: 'Universe Portal', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
+        status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
+    ];
+    const side = WD.overworld().sideQuests.map((quest, ri) => {
+      const st = S.quests[ri];
+      if (!st) return '';
+      const ready = !st.done && st.visited.length === quest.points.length;
+      return questRow('side' + ri, { icon: '🔭', name: quest.name, where: quest.location, state: st.done ? 'done' : ready ? 'ready' : 'active',
+        progress: `${st.visited.length} / ${quest.points.length}`,
+        status: st.done ? 'Complete' : ready ? `Return to <b>${esc(quest.giver)}</b> for your reward.` : `${st.visited.length} / ${quest.points.length} sites investigated.`,
+        body: `${st.done ? '' : `<div class="xpbar"><i style="width:${100 * st.visited.length / quest.points.length}%"></i></div>`}${questNotes(quest.points, st)}` });
+    }).filter(Boolean);
+    const chains = willowmere.map(([id, quest]) => {
+      const st = S.quests[id];
+      const state = !st ? 'new' : st.done ? 'done' : WQ.ready(quest, st) ? 'ready' : 'active';
+      return questRow('wq-' + id, { icon: '📜', name: quest.name, where: WQ.givers[quest.giver]?.name, state,
+        progress: st ? `${st.visited.length} / ${quest.objectives.length}` : '',
+        status: esc(willowmereStatus(id, quest)).replaceAll(' / ', '<br>'), body: questNotes(quest.objectives, st, quest.start) });
+    });
+    // Unfinished quests first so the list reads as a to-do list.
+    const rank = { ready: 0, active: 1, new: 2, done: 3 };
+    const sorted = rows => rows.map(h => [rank[(h.match(/qx-(\w+)"/) || [])[1]] ?? 1, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const section = (title, rows, empty, extra = '') => `<section class="qsec"><h3>${title}${extra}</h3>${rows.length ? `<div class="qx-list">${rows.join('')}</div>` : `<p class="qx-empty">${empty}</p>`}</section>`;
+    t.innerHTML = section('⚔️ Main quest', main, '')
+      + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
+      + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span>`);
+    on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
   }
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
@@ -2516,7 +2659,7 @@
       onMusic: () => musicPlayer(),
       onQuit: () => confirmQuit(),
       hud: (goldEl, partyEl) => {
-        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
+        goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span> <span style="color:#ffd6fb;margin-left:8px">✨ ${fmt(S.essence)}</span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
       },
       // HUD detail panels (tap party chips / wallet / location plate). Godot: PopupPanel scenes fed by the same data.
@@ -2526,12 +2669,12 @@
           return {
             sub: `Party · ${party.length} active${bench ? ` · ${bench} in reserve` : ''}`, title: 'Your Party',
             html: party.map(c => {
-              const st = E.charStats(c), hp = hpOf(c), need = E.xpToNext(c.level), xpPct = c.level >= 50 ? 100 : Math.min(100, 100 * c.xp / need);
+              const st = E.charStats(c), hp = hpOf(c), need = E.xpToNext(c.level), xpPct = c.level >= D.ECONOMY.maxLevel ? 100 : Math.min(100, 100 * c.xp / need);
               return `<div class="xs-member${hp <= 0 ? ' ko' : ''}">${pxIcon(spriteForChar(c), 44)}<div class="xs-member-body">
                 <div><b>${esc(c.name)}</b>${c.isHero ? ' <span class="xs-tag">⭐ You</span>' : ''} <span class="xs-tag">Lv ${c.level}</span></div>
                 <div class="xs-tags">${clsTag(c.cls)}${elTag(c.element)}</div>
                 <div class="xs-bar-row"><span>HP</span><div class="xpbar hpbar"><i style="width:${Math.max(0, 100 * hp / st.maxHp)}%"></i></div><em>${fmt(hp)} / ${fmt(st.maxHp)}</em></div>
-                <div class="xs-bar-row"><span>XP</span><div class="xpbar"><i style="width:${xpPct}%"></i></div><em>${c.level >= 50 ? 'MAX' : `${fmt(c.xp)} / ${fmt(need)}`}</em></div>
+                <div class="xs-bar-row"><span>XP</span><div class="xpbar"><i style="width:${xpPct}%"></i></div><em>${c.level >= D.ECONOMY.maxLevel ? 'MAX' : `${fmt(c.xp)} / ${fmt(need)}`}</em></div>
                 <div class="xs-stats"><span>ATK <b>${st.atk}</b></span><span>DEF <b>${st.def}</b></span><span>SPD <b>${st.spd}</b></span></div>
                 ${hp <= 0 ? '<small class="xs-warn">💀 Knocked out. Rest at an Inn or use a Spirit Orb.</small>' : ''}
               </div></div>`;
@@ -2544,7 +2687,8 @@
           return {
             sub: 'Wallet', title: 'Currency',
             html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
-              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won in the Abyss Tower. Spent at the secret Wizard and Black Market.</small></div></div>
+              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won from rivals, bosses and the Abyss Tower. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
+              <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win, or made by distilling scrolls and unused moves (Moves tab). Spent to learn moves from scrolls and arms, and to craft talismans in Arcana.</small></div></div>
               ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
               <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
             actions: [{ id: 'bag', label: '🎒 Open bag', primary: true }],
@@ -2812,7 +2956,7 @@
       const render = () => { const stock = arcanaStock(ri); modal(`<div class="shop-head">${pxIcon('npc_librarian', 48)}<div><h2>${town.name} Arcana</h2><p class="muted">"Move scrolls, freshly inked. Teach them to any fighter from the Menu → Moves. New stock after your next victory."</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
         <section class="arcana-talismans"><h3>🔶 Elemental Talismans</h3><p class="muted">${esc(talismanDesc(talismanElement))}</p>
           <div class="row"><label for="talisman-element">Element</label><select class="name-input" id="talisman-element">${D.PLAYABLE_ELEMENTS.map(element => `<option value="${element}" ${element === talismanElement ? 'selected' : ''}>${ELEMENTS[element].emoji} ${element}</option>`).join('')}</select>
-          <button class="btn primary" id="buy-talisman" ${S.gear.talismans.includes(talismanElement) || S.gold < D.TALISMAN_PRICE ? 'disabled' : ''}>${S.gear.talismans.includes(talismanElement) ? 'Owned' : `Buy ${D.TALISMAN_PRICE}`}</button></div></section>
+          <button class="btn primary" id="buy-talisman" ${S.gear.talismans.includes(talismanElement) || S.essence < D.ECONOMY.talismanEssence ? 'disabled' : ''}>${S.gear.talismans.includes(talismanElement) ? 'Owned' : `Craft ✨${D.ECONOMY.talismanEssence}`}</button></div></section>
         <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
         <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.scrolls.length} scroll${S.scrolls.length === 1 ? '' : 's'}.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
@@ -2822,8 +2966,8 @@
           document.getElementById('talisman-element')?.focus();
         }, m);
         on('#buy-talisman', 'click', () => {
-          if (!D.PLAYABLE_ELEMENTS.includes(talismanElement) || S.gold < D.TALISMAN_PRICE || S.gear.talismans.includes(talismanElement)) return;
-          S.gold -= D.TALISMAN_PRICE;
+          if (!D.PLAYABLE_ELEMENTS.includes(talismanElement) || S.essence < D.ECONOMY.talismanEssence || S.gear.talismans.includes(talismanElement)) return;
+          S.essence -= D.ECONOMY.talismanEssence;
           S.gear.talismans.push(talismanElement);
           AU.sfx('coin');
           save();
@@ -2865,7 +3009,7 @@
         if (S.ws.keys[DW.partnerKey]) return;
         let ally = S.roster.find(fighter => fighter.card === card);
         if (!ally) {
-          ally = E.charFromCard(E.findCard(card), { level: 2 });
+          ally = E.charFromCard(E.findCard(card), { level: 2 }); ally.classTier = D.tierForLevel(ally.level);
           S.roster.push(ally);
           if (S.party.length < MAX_PARTY) S.party.push(ally.id);
         }
@@ -3086,7 +3230,7 @@
           const pool = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u) && c.t <= 3 + ri && !S.roster.some(x => x.card === c.n));
           const card = E.pick(pool);
           const ch = E.charFromCard(card, { level: Math.max(1, lvl - 1), gear: { title: null, arm: null, pet: null } });
-          S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
+          ch.classTier = D.tierForLevel(ch.level); S.roster.push(ch); if (S.party.length < MAX_PARTY) S.party.push(ch.id);
           return `${ch.name} (${ch.cls}, ${ch.element}, ${ch.universe})`;
         } },
         { id: 'rare_enh', name: 'Forbidden Enhancer Scroll', icon: 'i_map', desc: 'A rare SOULCHAIN or GAMBLE enhancer you cannot find anywhere else.', gems: 200, buy: () => { const mv = E.generateEnhancer(E.pick(['SOULCHAIN', 'GAMBLE']), lvl, []); S.scrolls.push({ ...mv, id: E.newId('s') }); return `${mv.name} (${mv.type})`; } },
@@ -3731,7 +3875,7 @@
   }
   function startBattle(spec, enc) {
     muteChip(false);
-    const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+    const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const found = discoverFighters(enc.enemies);
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
@@ -4403,6 +4547,7 @@
     const def = D.RECRUITS[id], level = Math.max(1, partyAvgLevel() - 1);
     const ch = E.createCharacter({ name: def.name, cls: def.cls, element: def.element, level, recruitId: id,
       universe: def.universe || 'Unbound', gear: { title: null, arm: null, pet: null } });
+    ch.classTier = D.tierForLevel(ch.level);
     S.roster.push(ch);
     S.recruited.push(id);
     if (S.party.length < MAX_PARTY) S.party.push(ch.id);
@@ -4437,7 +4582,7 @@
     const win = B.winner === 'party';
     const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
     const journey = spec.type === 'animeJourney' ? AJ.scenes.get(spec.mapId) : null;
-    const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems;
+    const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems, essenceBefore = S.essence;
     const progress = S.universeProgress;
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
     const dropBonus = floor?.dropBonus || 0;
@@ -4493,6 +4638,7 @@
     if (win && hero && winsBefore === 0 && hero.level === 1) xp = Math.max(xp, E.xpToNext(1) + 10 - hero.xp);
     if (win && hero && winsBefore === 1 && hero.level === 2) xp = Math.max(xp, Math.round(E.xpToNext(2) * 0.9) - hero.xp);
     S.gold += gold;
+    if (win) S.essence += E.battleEssence(spec.ri, enc.enemies.some(e => e.isBoss), spec.type === 'rival');
     if (win) S.wins++; else S.losses++;
 
     const levelUps = [];
@@ -4579,12 +4725,13 @@
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
     const scrollsFound = rivalScroll ? [rivalScroll, ...drops] : drops;
-    const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore;
+    const goldChange = S.gold - goldBefore, gemsChange = S.ws.gems - gemsBefore, essenceChange = S.essence - essenceBefore;
     const money = amount => `${amount < 0 ? '−' : '+'}${fmt(Math.abs(amount))}`;
     const spoils = [
       { title: 'Gold', detail: money(goldChange), icon: '🪙' },
       ...(earnedGymBadge ? [{ title: PK.gym.badge, detail: 'Copperleaf Gym cleared', icon: '🏅' }] : []),
       ...(gemsChange ? [{ title: 'Gems', detail: money(gemsChange), icon: '💎' }] : []),
+      ...(essenceChange ? [{ title: 'Essence', detail: money(essenceChange), icon: '✨' }] : []),
       ...(floor ? [{ title: `${floor.universe.name} Essence`, detail: `+${fmt(floor.essence)}`, icon: '💠' }] : []),
       ...(traitAward ? [{ title: traitOf(traitAward.universe).name, detail: traitAward.equipped ? 'Universe trait equipped' : 'Universe trait unlocked', icon: '✴️' }] : []),
       ...itemDrops.map(item => ({ title: ITEMS[item.id].name, detail: `×${item.count}`, icon: '✦' })),
@@ -4696,11 +4843,11 @@
         const target = segment === row.levels ? row.c.xp : need;
         const fraction = done ? 1 : Math.min(1, (elapsed / segmentLength - segment) / 0.84);
         const amount = Math.min(need, Math.floor(start + (target - start) * fraction));
-        const percent = level === 50 ? 100 : Math.max(0, Math.min(100, amount / need * 100));
+        const percent = level >= D.ECONOMY.maxLevel ? 100 : Math.max(0, Math.min(100, amount / need * 100));
         fill.style.setProperty('--xp-fill', `${percent}%`);
         fill.setAttribute('aria-valuenow', Math.round(percent));
         levelLabel.textContent = `Lv ${level}`;
-        value.textContent = level === 50 ? 'Max level' : `${fmt(amount)} / ${fmt(need)} XP`;
+        value.textContent = level >= D.ECONOMY.maxLevel ? 'Max level' : `${fmt(amount)} / ${fmt(need)} XP`;
         if (level > lastLevel) {
           badge.hidden = false;
           if (!reducedMotion) {
@@ -4729,7 +4876,7 @@
     let fighter = S.roster.find(c => c.card === catchable.card);
     const alreadyOwned = !!fighter;
     if (!fighter) {
-      fighter = E.charFromCard(E.findCard(catchable.card), { level: catchable.level });
+      fighter = E.charFromCard(E.findCard(catchable.card), { level: catchable.level }); fighter.classTier = D.tierForLevel(fighter.level);
       S.roster.push(fighter);
       if (S.party.length < MAX_PARTY) S.party.push(fighter.id);
     }
