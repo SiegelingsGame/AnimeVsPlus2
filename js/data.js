@@ -568,7 +568,6 @@
     holdUltBarriers: 2,      // hold the Ultimate while the target has at most this many barriers left (pop them first)
     dangerStamina: 30,       // a foe at or above this can Special or Ultimate next turn (worth blocking)
     blockWorth: 1,           // block only if the damage it saves is at least this share of the hit you'd land instead
-    tacticianBlockWorth: 0.5, // Tacticians also earn a Strategy Point, so they block for less
     lowHpResolve: 0.55,      // Resolve below this HP share, on a turn where its stamina lets you Ultimate next
     criticalHp: 0.3,         // ...or at once below this HP share
     resolveNow: ['SWORDSMAN', 'MONSTROSITY'], // their Resolve grants Crit / Double Strikes, so no waiting
@@ -588,6 +587,14 @@
   };
   const COMMON_ENHANCERS = ['ATK', 'DEF', 'STAM', 'HLT', 'LIFE', 'DRAIN', 'FLOG', 'WITHER', 'RAGE', 'BRACE', 'BZRK', 'CRYSTAL', 'GROWTH', 'STANCE', 'CONFUSE', 'FEAR', 'WAVE', 'BLAST', 'CREATION', 'DESTRUCTION'];
 
+  // Strategy is battle-local. Protection entries are indexed by numeric class tier (1–10).
+  const TACTICIAN_STRATEGY = {
+    max: 5,
+    protections: [1, 1, 1, 2, 2, 3, 3, 4, 4, 5],
+    shieldPerTier: 100,
+    desc: 'Enter Focus by spending stamina on Block. Strategy: 1 Shield, Barrier & Parry; 2 disable enemy Talismans; 3 bypass affinities; 4 gain a Critical Strike and break enemy protections; 5 disable enemy Summons and make foes weak to your damage.',
+  };
+
   // ---------- Classes ----------
   // Stat multipliers & battle-start buffs (from card_class.set_class_buffs).
   const CLASSES = {
@@ -600,7 +607,7 @@
     SWORDSMAN:  { emoji: '🗡️', hp: 1.0, atk: 1.1, def: 0.95, spd: 55, desc: 'Resolve grants guaranteed Critical Strikes.' },
     MONSTROSITY:{ emoji: '👹', hp: 1.15, atk: 1.05, def: 0.95, spd: 40, desc: 'Resolve grants Double Strikes (attacks hit twice).' },
     SUMMONER:   { emoji: '🧬', hp: 0.95, atk: 1.0, def: 0.95, spd: 50, desc: 'Summons are available before Resolve, hit 50% harder, and get two charges per Focus. Protective summons grant more.' },
-    TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: 'Each Block earns a Strategy Point: 2 crafts Shield, Barrier & Parry; 4 makes every foe weak to all your damage.' },
+    TACTICIAN:  { emoji: '♟️', hp: 1.0, atk: 0.95, def: 1.05, spd: 50, desc: TACTICIAN_STRATEGY.desc },
   };
 
   // Class tier values by tier (from set_class_buffs).
@@ -1160,7 +1167,7 @@
   const NAMES = {
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
-    GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
+    GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;

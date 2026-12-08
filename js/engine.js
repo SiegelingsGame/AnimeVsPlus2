@@ -652,7 +652,7 @@
     }
   }
   const resolveLevelUnlocked = u => u.side !== 'party' || u.level >= D.RESOLVE_UNLOCK;
-  const summonUnlocked = u => resolveLevelUnlocked(u) && (u.cls === 'SUMMONER' || u.resolved);
+  const summonUnlocked = u => !u.tr?.summonSealed && resolveLevelUnlocked(u) && (u.cls === 'SUMMONER' || u.resolved);
   function refreshSummon(u) {
     u.summonUses = u.summon && summonUnlocked(u) ? (u.cls === 'SUMMONER' ? 2 : 1) : 0;
   }
@@ -669,7 +669,7 @@
       case 'SWORDSMAN':
       case 'MONSTROSITY': break; // offensive charges unlock on Resolve
       case 'SUMMONER': break; // handled when summoning
-      case 'TACTICIAN': break; // strategy points on Block
+      case 'TACTICIAN': break; // strategy points on a Block-triggered Focus
     }
   }
 
@@ -956,6 +956,7 @@
     if (u.frozen) { u.frozen = false; log(B, `❄️ ${u.name} is frozen solid and loses the turn!`); return true; }
     if (u.recover) { u.recover = false; log(B, `♻️ ${u.name} recovers from their reckless attack.`); return true; }
     if (needsFocus(u)) return focus(B, u);
+    u.blockFocus = false; // Stamina was restored before this turn, so Block did not cause Focus.
     return false;
   }
 
@@ -1014,6 +1015,7 @@
     focusHooks(B, u, blitzMutesTrait);
     if (blitzMutesTrait && trait(u) && trait(u).focus) log(B, `💢 Blitz skips ${u.name}'s ${trait(u).name.split(' · ')[0]} focus effect.`, 'eff');
     if (u.usedBlitz) {
+      u.blockFocus = false;
       const bb = Math.round((u.spd + u.blitzBuff + u.tier) / 2) + (u.cls === 'ASSASSIN' ? u.spd : 0);
       atkG += bb; defG += bb;
       u.atk += atkG; u.def += defG;
@@ -1025,6 +1027,10 @@
     const healed = heal(B, u, healAmt);
     u.atk += atkG; u.def += defG;
     log(B, `🌀 ${u.name} focuses [+❤️${fmt(healed)} | +🗡️${atkG} | +🛡️${defG}] · ST ${u.stamina}`, 'focus');
+    if (u.cls === 'TACTICIAN' && u.blockFocus) {
+      u.blockFocus = false;
+      craftStrategy(B, u);
+    }
     recordEffectGains(u, 'focusGains', before, B, logStart);
     return true;
   }
@@ -1129,8 +1135,9 @@
     const locked = !resolveLevelUnlocked(u);
     const unlockLevel = locked ? D.RESOLVE_UNLOCK : undefined;
     if (u.summon) {
-      const requiresResolve = !locked && !summonUnlocked(u);
-      list.push({ action: 'summon', cost: 0, enabled: !locked && !requiresResolve && u.summonUses > 0, locked, unlockLevel, requiresResolve, target: summonTarget(u.summon), free: true, summon: u.summon });
+      const sealed = !!u.tr?.summonSealed;
+      const requiresResolve = !locked && !sealed && !summonUnlocked(u);
+      list.push({ action: 'summon', cost: 0, enabled: !locked && !sealed && !requiresResolve && u.summonUses > 0, locked, unlockLevel, requiresResolve, sealed, target: summonTarget(u.summon), free: true, summon: u.summon });
     }
     return list;
   }
@@ -1192,7 +1199,11 @@
   function attackAffinity(u, t, element, reflected = false) {
     const blocked = t.immune.includes(element) ? 'immune'
       : t.absorb.includes(element) ? 'absorb' : !reflected && t.repel.includes(element) ? 'repel' : null;
-    const talisman = u.talisman === element;
+    if (t.tr?.strategyWeak?.includes(u.uid)) return 'weak';
+    if (!u.tr?.talismanSealed && u.tr?.strategyTalisman) {
+      return blocked || t.resist.includes(element) ? 'pierce' : null;
+    }
+    const talisman = !u.tr?.talismanSealed && u.talisman === element;
     if (blocked && !talisman) return blocked;
     if (t.weak.includes(element) || t.tr.exposed) return 'weak';
     const resisted = t.resist.includes(element) && !u.isBoss;
@@ -1225,6 +1236,7 @@
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return { ok: false, msg: entry?.unlockLevel ? `Unlocks at level ${entry.unlockLevel}.` : 'That move is not available.' };
+    if (entry.sealed) return { ok: false, msg: 'Strategy sealed this Summon for this battle.' };
     if (entry.requiresResolve) return { ok: false, msg: 'Use Resolve to unlock your summon.' };
     if (entry.requiresLevel) return { ok: false, msg: `${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.` };
     if (entry.requiresFocus) return { ok: false, msg: 'Blitz unlocks after your first Focus this battle (Assassins can Blitz from the start).' };
@@ -1327,13 +1339,48 @@
     u.blockDisabled = false;
     log(B, `🛡️ ${u.name} blocks! DEF x${mult} until their next turn.`, 'block');
     if (titleHas(u, 'STRATEGIST')) u.parry++;
-    if (u.cls === 'TACTICIAN') {
-      u.strategy++;
-      log(B, `♟️ Strategy Point [${u.strategy}]`);
-      if (u.strategy === 2) { u.shield += Math.round(u.maxHp * 0.1); u.barrier++; u.parry++; log(B, `♟️ ${u.name}'s strategy crafts a Shield, Barrier and Parry!`, 'eff'); }
-      if (u.strategy >= 4) { u.strategy = 0; for (const f of foesOf(B, u)) f.tr.exposed = 2; log(B, `♟️ CHECKMATE: every foe is weak to ${u.name}'s attacks for 2 turns!`, 'eff'); }
+    if (u.cls === 'TACTICIAN' && u.strategy < D.TACTICIAN_STRATEGY.max) {
+      u.blockFocus = needsFocus(u);
+      if (u.blockFocus) log(B, `♟️ ${u.name} will craft a Strategy Point when they enter Focus.`, 'eff');
     }
     hook(B, 'block', u);
+  }
+
+  function strategyProtection(tier) {
+    const T = D.TACTICIAN_STRATEGY;
+    const n = clamp(tier || 1, 1, T.protections.length);
+    return { parry: T.protections[n - 1], barrier: T.protections[n - 1], shield: n * T.shieldPerTier };
+  }
+
+  function craftStrategy(B, u) {
+    if (u.strategy >= D.TACTICIAN_STRATEGY.max) return;
+    const foes = foesOf(B, u);
+    u.strategy++;
+    const prefix = `♟️ ${u.name} crafted Strategy Point ${u.strategy}:`;
+    let result;
+    switch (u.strategy) {
+      case 1: {
+        const p = strategyProtection(u.tier);
+        u.shield += p.shield; u.barrier += p.barrier; u.parry += p.parry;
+        result = `+${p.shield} Shield, +${p.barrier} Barrier, +${p.parry} Parry.`;
+        break;
+      }
+      case 2: foes.forEach(f => { f.tr.talismanSealed = true; }); result = 'enemy Talismans disabled.'; break;
+      case 3: u.tr.strategyTalisman = true; result = 'crafted a Tactician Talisman to bypass affinities.'; break;
+      case 4:
+        u.critStrikes++;
+        foes.forEach(f => { f.shield = f.barrier = f.parry = 0; });
+        result = '+1 Critical Strike and enemy protections destroyed.';
+        break;
+      case 5:
+        foes.forEach(f => {
+          f.tr.summonSealed = true; f.summonUses = 0;
+          (f.tr.strategyWeak ||= []).push(u.uid);
+        });
+        result = 'enemy Summons disabled and foes are weak to your damage.';
+        break;
+    }
+    log(B, `${prefix} ${result}`, 'eff');
   }
 
   function blitz(B, u) {
@@ -1964,14 +2011,14 @@
     // Affinities are learned by fighting (B.intel, carried between battles for the party) or by Psychic insight:
     // the AI plans against a view of each foe that holds only the affinities its side knows.
     const elOf = sl => (u.moves[sl] || {}).element;
-    const blockedOn = (f, sl) => !!u.moves[sl] && BLOCKING.includes(knownAffinity(B, u.side, f, elOf(sl)));
-    const weakOn = (f, sl) => !!u.moves[sl] && knownAffinity(B, u.side, f, elOf(sl)) === 'weak';
     const views = {};
     const view = f => views[f.uid] ||= (() => {
       const known = (B.intel && B.intel[u.side] || {})[f.uid] || {}, v = { ...f };
       for (const kind of AFFINITY_KINDS) v[kind] = Object.keys(known).filter(el => known[el] === kind);
       return v;
     })();
+    const blockedOn = (f, sl) => !!u.moves[sl] && BLOCKING.includes(attackAffinity(u, view(f), elOf(sl)));
+    const weakOn = (f, sl) => !!u.moves[sl] && attackAffinity(u, view(f), elOf(sl)) === 'weak';
     const hit = (f, sl) => !u.moves[sl] || blockedOn(f, sl) ? 0 : estimateHit(B, u, view(f), sl);
     const score = f => {
       let s = random() * A.targetJitter;
@@ -2027,7 +2074,7 @@
       if (kill) return choose(sl, kill, 'finish');
     }
     // 6. Burst windows: free Sneak Attacks, stored Crit/Double Strikes, exposed foes (Checkmate), a damage check.
-    const burst = u.sneak > 0 || u.critStrikes > 0 || u.doubleStrikes > 0 || !!target.tr.exposed || bossState(target).checking
+    const burst = u.sneak > 0 || u.critStrikes > 0 || u.doubleStrikes > 0 || !!target.tr.exposed || !!target.tr.strategyWeak?.includes(u.uid) || bossState(target).checking
       || foes.some(f => f.intimidate && f.intimidate.turns > 0);            // a boss presses while your party is intimidated
     // Barriers nullify a hit unless the element pierces them.
     const barred = sl => !!u.moves[sl] && target.barrier > 0 && !penetration(u, u.moves[sl].element, u.critStrikes > 0, u.sneak > 0).barrier;
@@ -2063,6 +2110,11 @@
       if (popper) return choose(popper, target, 'popBarrier');
     }
 
+    // Spend the tail of the stamina bar on Block when it will actually trigger
+    // a Strategy milestone. Don't trade away an available finisher above.
+    if (u.cls === 'TACTICIAN' && u.strategy < D.TACTICIAN_STRATEGY.max && can('block')
+      && needsFocus({ ...u, stamina: u.stamina - COST.block })) return choose('block', null, 'strategy');
+
     // Speed blitz: with too little stamina for anything but a Basic, Blitz into Focus now: it ends this turn but, unlike
     // falling below 10 ST (auto Focus spends the next turn), you come back at Focus stamina and act.
     if (can('blitz') && u.stamina < COST.enhancer && !u.recover) return choose('blitz', null, 'blitz:lowStamina');
@@ -2097,9 +2149,6 @@
         const saved = (hit - guarded) / alliesOf(B, u).length * (bossState(foe).bloodlust ? 1 + A.bloodlustHeal : 1);
         const myHit = Math.max(0, ...attacks.map(slot => estimateHit(B, u, target, slot)));
         if (u.def < foe.atk && u.def * mult > foe.atk && saved >= myHit * A.blockWorth) return choose('block', null, 'block');
-        const payoff = u.strategy === 1 || u.strategy === 3;
-        if (u.cls === 'TACTICIAN' && u.stamina < A.ultStamina && u.stamina - COST.block >= D.FOCUS_THRESHOLD
-          && (payoff || saved >= myHit * A.tacticianBlockWorth)) return choose('block', null, 'strategy');
       }
     }
 
@@ -2128,6 +2177,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
-    newBattle, nextTurn, roundOrder, act, actionList, movePower, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -408,3 +408,14 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 /* The name box clips (ellipsis needs overflow:hidden), so give descenders (g, y, p) room below the line and take it back with a negative margin: the row keeps its height and nothing gets sliced on iOS fonts. */
 .ahud .ah-move .ah-name { padding-bottom: 3px; margin-bottom: -3px; }
 .ahud .ah-move .ah-ap { position: relative; z-index: 0; }
+
+/* Godot: a small pinned practice objective in the empty arena band, above the untouched move deck. */
+.ahud .ah-practice { position:absolute; inset:6px auto auto 50%; transform:translateX(-50%); z-index:2; pointer-events:auto; width:min(90%, 29rem); box-sizing:border-box; padding:5px 10px; background:var(--paper); color:var(--ink); border:2px solid var(--ink); border-radius:9px; box-shadow:0 4px 0 var(--ink); font-size:clamp(11px, 3.2vw, 14px); line-height:1.2; }
+.ahud .ah-practice small { display:block; color:var(--arc-muted); font-weight:800; }
+.ahud .ah-practice strong { display:block; font-weight:900; }
+.ahud .ah-practice p { margin:2px 0; }
+.ahud .ah-practice button { padding:2px 9px; min-height:32px; margin-top:3px; }
+.ahud .tutorial-next:not(:disabled) { outline:3px solid #29d092; outline-offset:-5px; }
+.tutorial-result { min-height:100dvh; display:grid; place-items:center; padding:14px; background:var(--paper-2); color:var(--ink); }
+.tutorial-result .panel { width:min(100%, 29rem); box-sizing:border-box; padding:20px; background:var(--paper); color:var(--ink); border:3px solid var(--ink); box-shadow:0 5px 0 var(--ink); }
+.tutorial-result .row { flex-wrap:wrap; }

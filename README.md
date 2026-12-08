@@ -144,6 +144,10 @@ All 30 Lv 3 subclasses have their own animated fighter and a signature attack ef
 
 Your class offers six starting elements that determine your Basic move. A created fighter's standard moves carry **class signature names** (`CLASS_MOVE_NAMES` in `js/data.js`): the Basic is named for the class and starting element (a Mage's Fire Bolt, a Fighter's Haymaker), and the Lv 3 Special and Lv 5 Ultimate for the class and the element chosen; the class's two enhancers have their own names too (`CLASS_ENHANCER_NAMES`, e.g. the Mage's Mana Surge). Moves learned later come from the ANIME VS+ move pool. Placeholder database records (`HIDDEN_ARMS`: MOVE1, C1, …) are never handed out, and saves that had one are renamed on load (save v10). At Lv 3, you choose one of three class-specific Special elements and gain a named subclass. At Lv 5, you choose one of three Ultimate specialties from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found Move Arms and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
+## Battle Tutorial
+
+Choose **Battle Tutorial** on the title screen to enter a real, no-stakes fight with a Training Dummy. Borrow Erdtree Tarnished’s four moves and follow the highlighted controls through Basic, Special, Enhancer, Block, automatic Focus, Ultimate, Blitz, Resolve and the Souls trait, then Wartortle Bud’s Summon. Finish or retry without changing your adventure, collection, or profile.
+
 ## Battle stadium (3D)
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at a fixed height set by the Graphics setting (Sharp 720 px, Balanced 540 px, Retro 400 px) and scales up with nearest-neighbour, for an HD-2D look:
@@ -291,7 +295,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 - **Move previews:** attack buttons show the current enemy's weakness, resistance, immunity, absorption or reflection, plus interactions with active Barrier, Parry, Shield and Gravity's Block disruption. Inspect or hover over another enemy to preview that target before choosing a move. Conditional Energy critical penetration is labeled as conditional.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
 - **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Poison and Rot (no direct damage: each hit stacks poison or rot — 60% / 45% of the hit, capped at 30% / 25% of max HP, in `STACK_ELEMENTS` — that hits the target every time they attack — poison as damage, rot as a cut to **max HP only** (current HP drops only if it is above the new max, so rot alone can't knock anyone out); both go through Shields and Parry), Draconic, and more.
-- **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Blocks earn Strategy Points: 2 craft Shield, Barrier and Parry; 4 expose every foe).
+- **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Block into Focus to earn Strategy Points: 1 grants tier-scaled protections; 2 disables enemy Talismans; 3 crafts the affinity-bypassing Tactician Talisman; 4 grants a Critical Strike and breaks enemy protections; 5 disables enemy Summons and makes foes weak to your damage).
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
 
@@ -319,7 +323,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - A barrier already stops the next hit, so it doesn't block on top of one.
 - After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow and avoids attacking when poison or rot would knock it out.
 - The AI compares predicted damage with and without Block. It can guard when the damage reduction would prevent an imminent knockout.
-- **Tacticians** block into real attacks to earn Strategy Points, especially for the 2-point (Shield/Barrier/Parry) and 4-point (Checkmate) payoffs. They never block instead of an Ultimate.
+- **Tacticians** spend the last of their stamina on Block to earn a Strategy Point when Focus follows. They do not trade away an available finisher.
 
 **Enhancers:**
 - **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.

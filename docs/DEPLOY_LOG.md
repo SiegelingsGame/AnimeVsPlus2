@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-08 · PRs #78 and #79 · Original Tactician and playable Battle Tutorial
+**Shipped:**
+- Block into Focus earns Strategy. Point 1 restores the original tier-scaled Shield, Barrier and Parry; the four remaining points restore the original Tactician effects.
+- Title → Battle Tutorial opens a guided dummy fight with Erdtree Tarnished and Wartortle Bud. Practice the real controls through all nine steps without changing saves or earning rewards.
+**Compatibility:** save v20 unchanged. Class state is battle-only. The combined game script uses `tact-dummy1`, with independent `tactician1` and `dummy1` assets.
+**Checks:** Combined release gates cover pure engine scenarios, the simulator, both focused iPhone browser tests, and the paper-arcade check.
+**Reflect:** Reused the real combat engine instead of duplicating action or power rules. Keep an eye on the feel of the restored tier protections and the explanation pause after Focus on small screens.
+**Next time:** keep new practice lessons in the tutorial data and use the same action rules as live combat.
+
 ## 2026-12-08 · Stable combat initiative and live move power
 **Shipped:**
 - Normal turns no longer shuffle at the round boundary when Speed stays the same. The HUD shows the actual queue and uses the same order for the next round.

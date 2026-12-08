@@ -41,16 +41,12 @@ for (const level of [D.RESOLVE_UNLOCK, 30]) { // Resolve unlocks at D.RESOLVE_UN
 const { hero: tactician, battle } = battleFor('TACTICIAN');
 tactician.stamina = D.COST.block;
 assert.equal(E.act(battle, tactician, 'block').ok, true);
-assert.equal(tactician.stamina, 0);
-assert.equal(tactician.strategy, 1, 'Block earns Strategy even when it triggers Focus');
+assert.equal(tactician.strategy, 0, 'Block queues the milestone, but Focus earns it');
 battle.queue = [tactician.uid];
 assert.equal(E.nextTurn(battle).skipped, true);
 assert.equal(tactician.focusCount, 1);
-assert.equal(tactician.strategy, 1, 'Focus preserves the earned Strategy');
-tactician.stamina = D.COST.block;
-assert.equal(E.act(battle, tactician, 'block').ok, true);
-assert.equal(tactician.strategy, 2);
-assert.ok(tactician.shield > 0 && tactician.barrier > 0 && tactician.parry > 0,
-  'second Block grants all Tactician protections');
+assert.equal(tactician.strategy, 1);
+assert.deepEqual([tactician.shield,tactician.barrier,tactician.parry], [100,1,1],
+  'first Block-triggered Focus gives tier-1 protections');
 
 console.log('Class timing checks passed.');
