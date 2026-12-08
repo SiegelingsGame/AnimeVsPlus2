@@ -3594,8 +3594,11 @@
     function enterTower() {
       const floor = P.floorFor(progress.run);
       if (!floor || !conscious().length) return;
+      const duelist = progress.run.format === 'duel' ? char(progress.run.fighter) : null;
+      if (duelist && hpOf(duelist) <= 0) return toast(`${esc(duelist.name)} is knocked out. Rest at an Inn to resume this duel run.`);
       closeModal();
-      preBattle(towerSpec(progress.run));
+      const spec = towerSpec(progress.run);
+      startBattle(spec, buildEncounter(spec));
     }
 
     const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}</option>`;
@@ -3643,7 +3646,7 @@
       rows.push(action('Boss Fight', trialStatus(canFight, bossDetail), 'Enter Domain', `id="enter-domain" ${!canFight || !living ? 'disabled' : ''}`));
       panel.innerHTML = `
         ${active ? `<div class="portal-run"><div><b>${esc(portalName(active.universe.name))} ${esc(active.mode.name)}</b>
-          <small>Floor ${active.number} of ${active.total}${living ? '' : ' · Restore your party to resume'}</small></div>
+          <small>Floor ${active.number} of ${active.total}${runFormat(progress.run)}${living ? '' : ' · Restore your party to resume'}</small></div>
           <button type="button" class="btn primary" id="resume-tower" ${living ? '' : 'disabled'}>Resume</button>
           <button type="button" class="btn ghost" id="end-tower">End Run</button></div>` : ''}
         ${rows.join('')}
@@ -3656,9 +3659,9 @@
       on('[data-start-tower]', 'click', button => {
         const kind = button.dataset.startTower, mode = P.MODES[kind];
         if (progress.run || !mode || !P.canEnter(progress, selected, kind, level) || !conscious().length) return;
-        progress.run = P.startRun(progress, selected, kind, partyTop());
-        save();
-        enterTower();
+        // The run starts once a format is picked in preBattle (see the [data-format] handler).
+        closeModal();
+        preBattle(towerSpec(P.startRun(progress, selected, kind, partyTop())));
       }, panel);
       on('#resume-tower', 'click', enterTower, panel);
       on('#end-tower', 'click', () => {
@@ -3698,7 +3701,9 @@
       m.querySelector(returning ? '#portal-teleport' : '#portal-title')?.focus({ preventScroll: true });
     });
   }
-  const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, level: run.level, ri: 5, biome: P.byName.get(run.universe).biome });
+  // The run's format and duelist (chosen once when the run starts) ride on every floor's spec.
+  const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, level: run.level, ri: 5, biome: P.byName.get(run.universe).biome,
+    format: run.format || null, fighter: run.fighter || null });
 
   // ---------------- Abyss Tower & Crown Rifts ----------------
   const RIFT_FLOOR = 10;
@@ -4406,6 +4411,7 @@
 
   /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */
   const FORMAT_FIGHTS = ['universeTower', 'traitBoss'];
+  const runFormat = run => { const f = D.BATTLE_FORMATS[run?.format]; return f ? ` · ${f.icon} ${run.format === 'duel' && char(run.fighter) ? `Duel: ${esc(char(run.fighter).name)}` : f.name}` : ''; };
   const formatFoe = (spec, kind, u) => E.applyFormat(u, D.BATTLE_FORMATS[spec.format]?.foe[kind]);
   /** Fighters who go into battle: the chosen duelist, or the whole active party. */
   const battlers = spec => spec.format === 'duel' && char(spec.fighter) ? [char(spec.fighter)] : partyChars();
@@ -4413,7 +4419,7 @@
     const fighters = conscious(), F = D.BATTLE_FORMATS, kind = spec.type === 'traitBoss' ? 'boss' : 'tower';
     if (!fighters.some(c => c.id === UI.duelFighter)) UI.duelFighter = fighters[0]?.id;
     const foeLine = f => { const m = F[f].foe[kind]; return `Foe HP ${Math.round(m.hp * 100)}% · ATK ${Math.round(m.atk * 100)}% · DEF ${Math.round(m.def * 100)}%`; };
-    return `<div class="format-pick" role="group" aria-label="Battle format">
+    return `${kind === 'tower' ? '<p class="small format-note">Your choice lasts the whole run.</p>' : ''}<div class="format-pick" role="group" aria-label="Battle format">
       <article class="format-card" data-format-card="duel"><h3>${F.duel.icon} ${F.duel.name}</h3><p class="small format-blurb">${esc(F.duel.blurb)}</p><p class="small muted">${foeLine('duel')}</p>
         <div class="format-fighters" role="radiogroup" aria-label="Duelist">${fighters.map(c => `<button type="button" class="chip ${c.id === UI.duelFighter ? 'on' : ''}" role="radio" aria-checked="${c.id === UI.duelFighter}" data-duelist="${c.id}">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)} <small>Lv ${c.level}</small></button>`).join('')}</div>
         <button type="button" class="btn primary" data-format="duel">Duel</button></article>
@@ -4424,7 +4430,8 @@
   }
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
-    const pickFormat = FORMAT_FIGHTS.includes(spec.type);
+    // Tale/Dungeon runs choose once, on floor 1 before the run exists; later floors and resumes use the run's choice.
+    const pickFormat = FORMAT_FIGHTS.includes(spec.type) && !(spec.type === 'universeTower' && S.universeProgress.run);
     const enc = buildEncounter(spec);
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
@@ -4437,7 +4444,7 @@
       <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
       ${pickFormat ? formatChoice(spec) : ''}
-      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">${spec.type === 'universeTower' ? 'Pause run' : 'Cancel'}</button>${pickFormat ? '' : '<button class="btn primary" id="go">Battle!</button>'}</div>`, m => {
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Cancel</button>${pickFormat ? '' : '<button class="btn primary" id="go">Battle!</button>'}</div>`, m => {
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
       on('#go', 'click', () => { closeModal(); startBattle(spec, enc); }, m);
@@ -4446,8 +4453,14 @@
         m.querySelectorAll('[data-duelist]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
       }, m);
       on('[data-format]', 'click', b => {
-        const chosen = { ...spec, format: b.dataset.format, fighter: b.dataset.format === 'duel' ? UI.duelFighter : null };
-        UI.battleFormat = chosen.format;
+        let chosen = { ...spec, format: b.dataset.format, fighter: b.dataset.format === 'duel' ? UI.duelFighter : null };
+        if (spec.type === 'universeTower') {
+          // Start the run with this format; every floor of the run sticks with it.
+          const progress = S.universeProgress;
+          progress.run = P.startRun(progress, spec.universe, spec.kind, partyTop(), chosen.format, chosen.fighter);
+          save();
+          chosen = towerSpec(progress.run);
+        }
         closeModal(); startBattle(chosen, buildEncounter(chosen));
       }, m);
     });
@@ -5460,7 +5473,7 @@
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : floor ? 'Return to town' : 'Continue',
-      onContinue: nextTower ? () => { BT = null; closeModal(); enterWorld(true); preBattle(towerSpec(progress.run)); } : continueToWorld,
+      onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : 'Open menu',
       openMenu: nextTower ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }

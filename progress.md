@@ -1,3 +1,11 @@
+Latest request (2026-12-08, format once per run): Choose 1v1 or 3v1 when entering Tales (and Dungeons), not before every fight; stick with the choice.
+Implementation:
+- `P.startRun(..., format, fighter)` (universe_progression.js) stores `run.format` and `run.fighter`; `restore` keeps them (unknown formats dropped); `completeFloor` carries them to the next floor. No save-version bump: optional fields, old runs fight the normal 3-vs-foe way.
+- Enter Tales/Dungeon opens the floor-1 panel with the format cards ("Your choice lasts the whole run."); picking one starts the run. `towerSpec` copies the run's format, so Next floor and Resume go straight into battle. The portal's run row shows "🗡️ Duel: name" or "👥 3v1 Empowered". Resuming a duel run with the duelist knocked out asks to rest first.
+- The Boss Fight still asks right before its single fight.
+Verification:
+- `test_battle_format_browser.cjs` now checks the saved run format, floor 2 with no prompt and the same duelist, and Resume from the portal. Node restore/completeFloor round-trip checked. Node tests, `simulate.js 1 20`, portal and paper-arcade tests pass.
+
 Latest request (2026-12-08, battle formats): In Tales, Dungeons and the Boss Fight, offer a 1v1 with one character or a 3v1 vs an empowered opponent.
 Implementation:
 - `D.BATTLE_FORMATS` (data.js): duel (1 fighter; foe HP/ATK/DEF ×0.4/0.75/0.85 on floors, ×0.3/0.6/0.8 for bosses) and team (3 fighters; foe ×1.4/1.12/1.1). Pure `E.applyFormat(u, mods)` scales the built enemy.

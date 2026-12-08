@@ -92,6 +92,8 @@
     if (floorFor(saved.run)) {
       progress.run = { universe: saved.run.universe, kind: saved.run.kind, floor: saved.run.floor };
       if (Number.isInteger(saved.run.level) && saved.run.level > 0) progress.run.level = saved.run.level;
+      if (D.BATTLE_FORMATS?.[saved.run.format]) progress.run.format = saved.run.format;
+      if (typeof saved.run.fighter === 'string') progress.run.fighter = saved.run.fighter;
     }
     return progress;
   }
@@ -102,8 +104,15 @@
     if (!mode || !entry?.towers[kind]?.length) return false;
     return level >= mode.level || !!(mode.opensAfter && progress.cleared?.[universe]?.[mode.opensAfter]);
   }
-  function startRun(progress, universe, kind, partyLevel) {
-    return { universe, kind, floor: 1, level: Math.max(1, Math.round(partyLevel || 1)) };
+  /**
+   * A new Tale/Dungeon run. The battle format (D.BATTLE_FORMATS key) and the duelist's character id are chosen once
+   * here and kept for every floor of the run (old runs without a format fight the whole party vs the normal foe).
+   */
+  function startRun(progress, universe, kind, partyLevel, format, fighter) {
+    const run = { universe, kind, floor: 1, level: Math.max(1, Math.round(partyLevel || 1)) };
+    if (D.BATTLE_FORMATS?.[format]) run.format = format;
+    if (format === 'duel' && fighter) run.fighter = fighter;
+    return run;
   }
 
   function clearBoss(progress, fighter, universe) {

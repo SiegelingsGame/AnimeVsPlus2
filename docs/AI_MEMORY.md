@@ -60,7 +60,7 @@ Last updated: 2026-12-07 (PR #75).
 - **Scaling:**
   - Tales scale to the party's top level (up to 100).
   - Dungeons open after the Tale and scale above the party (up to 500).
-- **Battle formats** (`D.BATTLE_FORMATS`, `E.applyFormat`): Tale/Dungeon floors and the universe Boss Fight (`FORMAT_FIGHTS` in game.js) ask for 🗡️ 1v1 Duel (chosen fighter, weakened foe) or 👥 3v1 Empowered (team, stronger foe) in `preBattle`. Tower floors (enter and Next floor) now go through `preBattle`. `battlers(spec)` picks the battle units; in a Duel only the duelist gets full XP.
+- **Battle formats** (`D.BATTLE_FORMATS`, `E.applyFormat`): Tale/Dungeon floors and the universe Boss Fight (`FORMAT_FIGHTS` in game.js) ask for 🗡️ 1v1 Duel (chosen fighter, weakened foe) or 👥 3v1 Empowered (team, stronger foe) in `preBattle`. Tale/Dungeon runs ask once when the run starts (the run begins in the `[data-format]` handler) and save `run.format` / `run.fighter`; later floors and Resume skip the prompt. `battlers(spec)` picks the battle units; in a Duel only the duelist gets full XP.
 - **Win spin** (`D.WIN_SPIN`): no capture, fighter or summon.
 - **Party tab** (`partyList` / `partyTab` in game.js):
   - The list view shows only the active three (no paging; `fitCharView` zooms `.party-list` to fit). 🪑 Bench opens `benchModal`, and `addToParty(id)` adds or asks which active fighter to swap out (same slot). `UI.partyView = 'detail'` opens the fighter page, and tapping the dock's Party tab resets it to the list.
@@ -87,7 +87,7 @@ Last updated: 2026-12-07 (PR #75).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-08 (open PR): Tales, Dungeons and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
+- 2026-12-08 (open PR): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
 - 2026-12-08 (open PR): Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.
 - 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.

@@ -29,6 +29,8 @@ const SHOTS = process.env.FORMAT_SCREENSHOTS;
           S.settings.cutscenes = 'off';
           enterWorld(true);
         };
+        window.formatRun = () => [S.universeProgress.run.format, char(S.universeProgress.run.fighter).name];
+        window.formatPause = () => { clearTimeout(BT.timer); BT = null; enterWorld(true); universePortal({ map: { id: 'town:0' } }); };
         window.formatState = () => BT && { units: BT.B.units.filter(u => u.side === 'party').map(u => u.name),
           foe: (({ maxHp, atk, def }) => ({ maxHp, atk, def }))(BT.B.units.find(u => u.side === 'enemy')), spec: BT.spec };
         window.formatBase = spec => (({ maxHp, atk, def }) => ({ maxHp, atk, def }))(buildEncounter({ ...spec, format: null }).enemies[0]);
@@ -57,7 +59,8 @@ const SHOTS = process.env.FORMAT_SCREENSHOTS;
       let base = await page.evaluate(spec => formatBase(spec), st.spec);
       assert.deepEqual(st.units, ['Kaede'], 'Duel: one chosen fighter');
       assert.ok(st.foe.maxHp < base.maxHp * 0.5 && st.foe.atk < base.atk, 'Duel foe is weakened');
-      // Winning the floor: Next floor asks for the format again (the duelist stays selected).
+      assert.deepEqual(await page.evaluate(() => formatRun()), ['duel', 'Kaede'], 'The run saves its format');
+      // Winning the floor: Next floor goes straight into floor 2 with the same format (chosen once per run).
       await page.evaluate(() => formatWin());
       // Step through the result pages (XP, rewards) to the summary.
       for (let i = 0; i < 12 && !(await page.locator('#x', { hasText: 'Next floor' }).count()); i++) {
@@ -65,10 +68,16 @@ const SHOTS = process.env.FORMAT_SCREENSHOTS;
         if (await next.count()) await next.first().click(); else await page.waitForTimeout(200);
       }
       await page.locator('#x', { hasText: 'Next floor' }).click();
-      await page.locator('.format-pick').waitFor();
-      assert.match(await page.locator('.modal h2').first().textContent(), /Floor 2/);
-      assert.equal(await page.locator('[data-duelist].on').textContent().then(t => t.trim().split(/\s+/)[0]), 'Kaede');
-      await page.locator('#x').click();
+      await page.waitForFunction(() => window.formatState()?.spec.floor === 2);
+      st = await page.evaluate(() => formatState());
+      assert.deepEqual(st.units, ['Kaede'], 'Floor 2 keeps the duel');
+      assert.equal(await page.locator('.format-pick').count(), 0, 'No format prompt between floors');
+      // Pausing and resuming from the portal keeps the duel too.
+      await page.evaluate(() => formatPause());
+      assert.match(await page.locator('.portal-run small').textContent(), /Duel: Kaede/);
+      await page.locator('#resume-tower').click();
+      await page.waitForFunction(() => window.formatState());
+      assert.deepEqual((await page.evaluate(() => formatState())).units, ['Kaede'], 'Resume keeps the duel');
       await page.evaluate(() => formatQuit());
 
       // 3v1: the whole team vs an empowered foe.
