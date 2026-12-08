@@ -1,3 +1,11 @@
+Latest request (2026-12-08, Northern Road Ambush turns and Enhancer label): Normal turns should not repeat at the round boundary; shorten the battle card to Destruction and display live move power.
+Implementation:
+- Normal rounds sort by live Speed. The engine rolls ties once per battle; the HUD uses the same order for its next-round forecast. Focus, stuns and the boss's explicit opener still work.
+- The action grid shows Destruction once and uses the same power math as combat for scaling enhancers and attack stacks. Wind’s damage bonus is shown separately from AP. Scorched Earth remains the authored move name.
+Verification:
+- Node regression reproduces the old round-order flip and checks 150 seeded duels, Focus, stun, real Speed changes and intentional boss turns. The release preflight runs the simulator, Node suite and focused mobile and paper-arcade checks.
+Notes for next change: initiative is battle-local, not save data.
+
 Latest request (2026-12-08, format once per run): Choose 1v1 or 3v1 when entering Tales (and Dungeons), not before every fight; stick with the choice.
 Implementation:
 - `P.startRun(..., format, fighter)` (universe_progression.js) stores `run.format` and `run.fighter`; `restore` keeps them (unknown formats dropped); `completeFloor` carries them to the next floor. No save-version bump: optional fields, old runs fight the normal 3-vs-foe way.

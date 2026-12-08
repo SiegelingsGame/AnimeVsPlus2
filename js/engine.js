@@ -828,6 +828,8 @@
       }
       hook(B, 'battleStart', u);
     }
+    // Resolve exact Speed ties once per battle so initiative does not flip between rounds.
+    B.initiative = Object.fromEntries(B.units.map(u => [u.uid, random()]));
     statEvents(B, startSnap);
     return B;
   }
@@ -856,9 +858,14 @@
   function alliesOf(B, u) { return alive(B, u.side); }
   function byUid(B, id) { return B.units.find(u => u.uid === id); }
 
+  /** Living fighters in normal initiative order. Read-only; forecasting must never advance the RNG. */
+  function roundOrder(B) {
+    return alive(B).sort((a, b) => b.spd - a.spd || (B.initiative?.[b.uid] || 0) - (B.initiative?.[a.uid] || 0));
+  }
+
   function buildRound(B) {
     B.round++;
-    const order = alive(B).map(u => ({ u, k: u.spd + rand(0, 15) })).sort((a, b) => b.k - a.k).map(x => x.u);
+    const order = roundOrder(B);
     if (B.round === 1) {
       for (const e of alive(B, 'enemy')) if (e.mechanics.includes('PETRIFIED_FEAR')) {
         const n = randInt(2, 3);
@@ -1366,6 +1373,30 @@
     if (speed >= 90) return -3; if (speed >= 80) return -2; if (speed >= 70) return -1; return 0;
   }
 
+  function attackPower(B, u, m) {
+    const el = m.element;
+    const ap = m.ap + (u.apBuff || 0) + (u.shock || 0)
+      + (el === 'WATER' ? u.waterBuff || 0 : 0) + (el === 'DEATH' ? u.reap || 0 : 0)
+      + (el === 'TIME' ? Math.min(300, B.turn * 4) : 0);
+    return hook(B, 'attackAp', u, ap);
+  }
+
+  // Scale the enhancer before applying target-dependent effects. The crit roll
+  // changes the input, not the rules for the ramp or cap.
+  function enhancerPower(B, u, m, ap = m.ap) {
+    const round = Math.max(1, B.round);
+    if (m.type === 'DESTRUCTION' || m.type === 'BLAST') return Math.min(ap * round, 300 + 60 * u.level);
+    if (m.type === 'WAVE' || m.type === 'CREATION') return B.round % 10 === 0 ? ap : ap / (1 + 0.15 * (round - 1));
+    return ap;
+  }
+
+  /** Live card numbers before critical rolls, engagement or target defenses.
+   * Wind is added after engagement, so keep it separate rather than treating it as attack AP. */
+  function movePower(B, u, m) {
+    const ap = m.type ? enhancerPower(B, u, m) : m.element === 'DRACONIC' ? draconicAp(u, m) : attackPower(B, u, m);
+    return { ap, wind: m.element === 'WIND' ? B.wind || 0 : 0 };
+  }
+
   function attack(B, u, slot, t, cost) {
     const m = u.moves[slot];
     slot = m.slot || slot;
@@ -1374,11 +1405,7 @@
     if (u.sneak > 0) { sneak = true; u.sneak--; }
     const staminaBefore = u.stamina;
     u.stamina -= cost;
-    let ap = m.ap + u.apBuff + u.shock;
-    if (el === 'WATER') ap += u.waterBuff;
-    if (el === 'DEATH') ap += u.reap;
-    if (el === 'TIME') ap += Math.min(300, B.turn * 4);
-    ap = hook(B, 'attackAp', u, ap);
+    const ap = attackPower(B, u, m);
     // Shock powers the move it rides on, then a non-Electric move discharges it: Electric fighters keep
     // the charge only by staying Electric.
     if (u.shock > 0 && el !== 'ELECTRIC') {
@@ -1722,7 +1749,6 @@
     u.stamina -= cost;
     const E = ENHANCERS[type];
     const pre = `${E.emoji} ${crit ? '[Critical] ' : ''}${u.name} uses ${m.name}:`;
-    const r = Math.max(1, B.round);
     let msg = '';
     switch (type) {
       case 'ATK': { const g = Math.round(t.atk * ap / 100); t.atk += g; msg = `${t.name} +${g} ATK`; break; }
@@ -1761,15 +1787,15 @@
         t.atk = Math.max(25, t.atk - a); t.def = Math.max(25, t.def - a); t.apBuff -= a;
         msg = `${t.name} trembles [-${a} ATK/DEF/AP]`; break;
       }
-      case 'WAVE': { const v = (B.round % 10 === 0) ? ap : ap / (1 + 0.15 * (r - 1)); const d = dealRaw(B, u, t, v, 'wave'); msg = `hits ${t.name} for ${fmt(d)}`; break; }
-      case 'BLAST': { const v = Math.min(ap * r, 300 + 60 * u.level); const d = dealRaw(B, u, t, v, 'blast'); msg = `blasts ${t.name} for ${fmt(d)}`; break; }
+      case 'WAVE': { const v = enhancerPower(B, u, m, ap); const d = dealRaw(B, u, t, v, 'wave'); msg = `hits ${t.name} for ${fmt(d)}`; break; }
+      case 'BLAST': { const v = enhancerPower(B, u, m, ap); const d = dealRaw(B, u, t, v, 'blast'); msg = `blasts ${t.name} for ${fmt(d)}`; break; }
       case 'CREATION': {
-        const v = Math.round((B.round % 10 === 0) ? ap : ap / (1 + 0.15 * (r - 1)));
+        const v = Math.round(enhancerPower(B, u, m, ap));
         t.maxHp += Math.round(v * 0.5); const h = heal(B, t, v);
         msg = `${t.name} +${fmt(Math.round(v * 0.5))} max HP, heals ${fmt(h)}`; break;
       }
       case 'DESTRUCTION': {
-        const v = Math.round(Math.min(ap * r, 300 + 60 * u.level));
+        const v = Math.round(enhancerPower(B, u, m, ap));
         t.maxHp = Math.max(1, t.maxHp - v); if (t.hp > t.maxHp) { t.hp = t.maxHp; }
         ev(B, t, v, 'destroy'); msg = `erases ${fmt(v)} of ${t.name}'s max HP`; break;
       }
@@ -1795,7 +1821,7 @@
     const sneak = u.sneak > 0;
     const pierce = penetration(u, el, u.critStrikes > 0, sneak);
     if (t.barrier > 0 && !pierce.barrier) return 0;
-    let ap = m.ap + u.apBuff + u.shock + (el === 'WATER' ? u.waterBuff : 0) + (el === 'DEATH' ? u.reap : 0) + (el === 'TIME' ? Math.min(300, B.turn * 4) : 0);
+    const ap = attackPower(B, u, m);
     const def = defOverride === undefined ? t.def : defOverride;
     let dmg = Math.max(D.MIN_DAMAGE, baseDamage(ap, u.atk, def));
     if (u.critStrikes > 0) dmg *= 2.5;
@@ -2102,6 +2128,6 @@
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
-    newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
+    newBattle, nextTurn, roundOrder, act, actionList, movePower, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

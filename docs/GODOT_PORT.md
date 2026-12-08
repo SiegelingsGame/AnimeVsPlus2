@@ -112,3 +112,7 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - Hub roster switcher (`rosterChips()` / `rosterPicker()` in `game.js`): name chips up to 3 fighters, then ◀ current ▶ plus a fighter grid popup. Godot: an HBoxContainer with two arrow Buttons and a PopupPanel GridContainer.
 - Bag › Party cards (`partyCard()` / `battleAffinity()` in `game.js`): battle-style fighter cards with affinity detail. Godot: a PanelContainer scene per fighter reading the same character data.
 - Character view fit (`fitCharView()` in `game.js`, CSS `zoom` on `.ccard`): shrinks the card when the page is too short. Godot: scale the card scene to its container (AspectRatioContainer / stretch shrink).
+
+- **Initiative parity:** At battle setup roll and store one seeded tie value per fighter. Sort each round by current Speed, then the stored tie value. Use the same read-only order for the HUD; explicit boss bonus turns and skip effects still resolve from the queue. No save migration.
+- **Destruction battle card:** use its short type label in the action grid; preserve its authored name in details and effects.
+- **Live move cards:** call the pure `E.movePower` equivalent for current non-critical AP/power. Keep Wind’s additive damage separate from AP. Do not duplicate turn/round/stack math in the action grid.
