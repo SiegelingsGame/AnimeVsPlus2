@@ -500,7 +500,7 @@
     WAVE:     { emoji: '🌊', target: 'enemy', desc: 'Deal flat AP damage that weakens as turns pass (full power on every 10th turn).', ap: l => 400 + 40 * l },
     BLAST:    { emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
     CREATION: { emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows every turn (capped).', ap: l => 25 + 3 * l },
+    DESTRUCTION: { emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
     SOULCHAIN: { emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
     GAMBLE:   { emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
   };

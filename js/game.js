@@ -4643,13 +4643,12 @@
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
   const sidewaysBattle = () => SIDEWAYS.matches;
   SIDEWAYS.addEventListener?.('change', () => { if (BT && BT.B && !BT.ended && document.getElementById('side-party')) renderBattleReadouts(); });
-  /** Turn tracker: who acts now, the rest of this round's queue, then next round by speed (the engine adds a
-   *  small random roll to speed when it builds a round, so that part is a forecast). Reads B.queue only. */
+  /** Show the existing queue, then the engine's next-round order at current Speed. */
   function turnsHtml(B) {
     const live = uid => { const x = E.byUid(B, uid); return x && !x.dead ? x : null; };
     const cur = B.over ? null : live(B.current);
-    const rest = B.queue.map(live).filter(x => x && x !== cur);
-    const nextRound = B.units.filter(x => !x.dead).sort((a, b) => b.spd - a.spd);
+    const rest = B.queue.map(live).filter(Boolean);
+    const nextRound = E.roundOrder(B);
     const tok = (x, cls = '') => `<span class="ah-turn ${x.side} ${cls}" role="listitem" title="${esc(x.name)} · SPD ${fmt(x.spd)}">${pxIcon(spriteForUnit(x), 26, x.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</span>`;
     const max = 9;
     let html = `<span class="ah-turns-label">R${B.round}</span>`;
@@ -4709,20 +4708,25 @@
       const slot = D.SLOT_LABEL[a.action];
       if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
       const m = a.move;
+      const { ap, wind } = E.movePower(B, u, m);
       const armed = u.arm?.move?.id === m.id && m.armLevel;
       const armLabel = armed ? ` · Arm Lv ${m.armLevel}` : '';
       if (m.type) {
         const en = ENHANCERS[m.type];
-        return `<button class="ah-move enh ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(armed ? m.type : `${en.desc} Power ${m.ap}.`)}" aria-label="${esc(m.name)}, enhancer, ${m.type}, ${a.cost} stamina, power ${m.ap}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${slot} · ${esc(m.type)}${armLabel}</span><span class="ah-name">${en.emoji} ${esc(m.name)}</span>${apNum(m.ap)}</button>`;
+        // On the battle card, keep Destruction on one line and leave its signature name in the tooltip.
+        const compact = m.type === 'DESTRUCTION';
+        const name = compact ? 'Destruction' : m.name;
+        const heading = compact ? slot : slot + ' · ' + m.type;
+        const tip = compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
+        return `<button class="ah-move enh ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name">${en.emoji} ${esc(name)}</span>${apNum(ap)}</button>`;
       }
-      const ap = m.element === 'DRACONIC' ? E.draconicAp(u, m) : m.ap + u.apBuff + u.shock + (m.element === 'WATER' ? u.waterBuff : 0) + (m.element === 'DEATH' ? (u.reap || 0) : 0);
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);
       const notes = [matchup.affinity, ...matchup.defenses].filter(Boolean);
-      const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${ap}.${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
+      const details = `${ELEMENTS[m.element].desc} ${m.element === 'DRACONIC' ? 'Fixed' : ''} AP ${fmt(ap)}.${wind ? ` +${fmt(wind)} Wind damage before affinities.` : ''}${preview ? ` Against ${preview.name}: ${notes.length ? notes.map(n => n.long || n.text).join('; ') : 'normal affinity; no active protection interaction'}.` : ''}`;
       // A free Sneak Attack turns the whole card black and its element stripe reads SNEAK.
       const sneak = a.cost === 0 && u.sneak > 0;
-      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${ap}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, m.element)}</button>`;
+      return `<button class="ah-move slot-${a.action} ${sneak ? 'sneak' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} style="${elc(m.element)}" title="${esc(armed ? m.element : details)}" aria-label="${esc(m.name)}, ${slot}, ${sneak ? 'free Sneak Attack, ignores protections' : a.cost === 0 ? 'free' : `${a.cost} stamina`}, AP ${fmt(ap)}${wind ? `, plus ${fmt(wind)} Wind damage` : ''}${preview ? ` versus ${esc(preview.name)}` : ''}${notes.length ? `: ${esc(notes.map(n => n.text).join(', '))}` : ''}"><span class="ah-tag" aria-hidden="true">${sneak ? 'Sneak' : ''}</span>${sneak ? '' : `<span class="ah-cost ${a.cost === 0 ? 'free' : ''}">${a.cost === 0 ? 'Free' : a.cost}</span>`}<span class="ah-slot">${slot}${armLabel}</span><span class="ah-name">${ELEMENTS[m.element].emoji} ${esc(m.name)}</span>${apNum(ap, wind ? `WIND +${fmt(wind)} DMG` : m.element)}</button>`;
     };
     // Resolve and Summon share a third row under Ultimate/Enhancer; Blitz and Block are the dock flanks.
     const tac = a => {
@@ -5069,8 +5073,9 @@
 
   /** Next living fighter after the current one (the round rebuilds when the queue runs dry). */
   function nextActor(B) {
-    for (const uid of B.queue) { const x = E.byUid(B, uid); if (x && !x.dead && uid !== B.current) return x; }
-    return null;
+    if (B.over || !B.current) return null;
+    for (const uid of B.queue) { const x = E.byUid(B, uid); if (x && !x.dead) return x; }
+    return E.roundOrder(B)[0] || null;
   }
   /** Dock: Blitz flank · current-actor FAB ringed by stamina (tap to scan) · Block flank. */
   function dockHtml(B) {

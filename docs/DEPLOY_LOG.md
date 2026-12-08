@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-08 · Stable combat initiative and live move power
+**Shipped:**
+- Normal turns no longer shuffle at the round boundary when Speed stays the same. The HUD shows the actual queue and uses the same order for the next round.
+- Destruction fits on its action card and updates each round. Attack AP reflects live stacks such as Shock and Time; Wind’s flat damage bonus is shown separately.
+**Compatibility:** save v20 unchanged; cache tag `initiative1` for engine and game. Real Speed changes can affect the next round; skip effects and explicit boss turns are unchanged.
+**Checks:** seeded Northern Road regression covers 150 duels, live Speed changes, Focus, stun and bonus turns. Release gating includes Node, simulation and phone-browser checks.
+**Reflect:** pinning the tiebreak was enough to stop the unexplained swaps. Watch high-Speed builds now that close-but-different Speed is no longer randomized.
+**Next time:** use the battle log for reports of apparent streaks that could be caused by Focus or a status skip.
+
 ## 2026-12-08 · PR #76 · Universe trial formats (1v1 Duel / 3v1 Empowered); portal picker waits for a tap
 **Shipped:**
 - Entering a Tale or Dungeon asks once: 🗡️ 1v1 Duel with a chosen fighter vs a weakened foe, or 👥 3v1 vs an empowered foe. The whole run sticks with it (saved with the run, kept on Resume).
