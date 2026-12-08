@@ -44,10 +44,10 @@ check('blocks when damage estimates show that guarding prevents a KO', {}, {}, (
   u.stamina = 40; u.def = 300; t.atk = 520; t.stamina = 90; t.hp = 99999;
   u.hp = E.estimateHit(B, t, u, 'ultimate', u.def * 2) + 1;
 }, { action: 'block', why: 'surviveHit' });
-check('Tactician blocks into an attack to complete a Strategy payoff', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
-  u.stamina = 50; u.strategy = 1; t.stamina = 90; t.hp = 99999;
+check('Tactician blocks when it can enter Focus and craft a point', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
+  u.stamina = 25; u.strategy = 1; t.stamina = 90; t.hp = 99999;
 }, { action: 'block', why: 'strategy' });
-check('Tactician follows a Block with a different action even when one point from a payoff', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
+check('Tactician does not chase Strategy if Block will not trigger Focus', { cls: 'TACTICIAN' }, {}, (B, u, t) => {
   u.stamina = 50; u.strategy = 1; u.lastTurnAction = 'block'; t.stamina = 90; t.hp = 99999;
 }, { action: 'special' });
 // DRAIN and LIFE work on allies: add a second party member to the duel.

@@ -116,3 +116,5 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - **Initiative parity:** At battle setup roll and store one seeded tie value per fighter. Sort each round by current Speed, then the stored tie value. Use the same read-only order for the HUD; explicit boss bonus turns and skip effects still resolve from the queue. No save migration.
 - **Destruction battle card:** use its short type label in the action grid; preserve its authored name in details and effects.
 - **Live move cards:** call the pure `E.movePower` equivalent for current non-critical AP/power. Keep Wind’s additive damage separate from AP. Do not duplicate turn/round/stack math in the action grid.
+
+- **Tactician original Strategy:** Class-tier protection values are data. Remember a qualifying Block only until it leads to Focus (or the fighter can act after another stamina gain). Strategy milestones and talisman/summon seals are battle-local. In party fights the seals affect opposing fighters; the fifth point's vulnerability is scoped to the awarding Tactician. No persistent gear or save change.
