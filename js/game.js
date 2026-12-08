@@ -3595,8 +3595,7 @@
       const floor = P.floorFor(progress.run);
       if (!floor || !conscious().length) return;
       closeModal();
-      const spec = towerSpec(progress.run);
-      startBattle(spec, buildEncounter(spec));
+      preBattle(towerSpec(progress.run));
     }
 
     const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}</option>`;
@@ -4307,12 +4306,12 @@
       const entry = P.byName.get(spec.universe);
       const b = entry.boss, mechanics = b.tactics.filter(key => D.MECHANICS[key]);
       const level = zoneLv(P.BOSS_LEVEL, true);
-      const enemy = E.makeEnemy({ card: b.card, name: b.name }, level, { isBoss: true, hpMult: 1.15, mechanics, gear: b.gear });
+      const enemy = formatFoe(spec, 'boss', E.makeEnemy({ card: b.card, name: b.name }, level, { isBoss: true, hpMult: 1.15, mechanics, gear: b.gear }));
       return { title: b.domain, enemies: [enemy], level, boss: true, mechanics, desc: b.intro };
     }
     if (spec.type === 'universeTower') {
       const floor = P.floorFor(spec);
-      const enemy = E.makeEnemy({ card: floor.card }, floor.level, { hpMult: floor.hpMult });
+      const enemy = formatFoe(spec, 'tower', E.makeEnemy({ card: floor.card }, floor.level, { hpMult: floor.hpMult }));
       return { title: `${floor.universe.name} ${floor.mode.name} · Floor ${floor.number} / ${floor.total}`, enemies: [enemy], level: floor.level, abyss: true };
     }
     if (spec.type === 'willowmere') {
@@ -4405,8 +4404,27 @@
     return { title: `${r.emoji} ${st.name}`, enemies: st.foes.map(i => E.makeEnemy(r.enemies[i], st.level)), level: st.level };
   }
 
+  /** Universe trials (Tale/Dungeon floors, the universe Boss Fight) let the player pick a 1v1 Duel or a 3v1 vs an empowered foe. */
+  const FORMAT_FIGHTS = ['universeTower', 'traitBoss'];
+  const formatFoe = (spec, kind, u) => E.applyFormat(u, D.BATTLE_FORMATS[spec.format]?.foe[kind]);
+  /** Fighters who go into battle: the chosen duelist, or the whole active party. */
+  const battlers = spec => spec.format === 'duel' && char(spec.fighter) ? [char(spec.fighter)] : partyChars();
+  function formatChoice(spec) {
+    const fighters = conscious(), F = D.BATTLE_FORMATS, kind = spec.type === 'traitBoss' ? 'boss' : 'tower';
+    if (!fighters.some(c => c.id === UI.duelFighter)) UI.duelFighter = fighters[0]?.id;
+    const foeLine = f => { const m = F[f].foe[kind]; return `Foe HP ${Math.round(m.hp * 100)}% · ATK ${Math.round(m.atk * 100)}% · DEF ${Math.round(m.def * 100)}%`; };
+    return `<div class="format-pick" role="group" aria-label="Battle format">
+      <article class="format-card" data-format-card="duel"><h3>${F.duel.icon} ${F.duel.name}</h3><p class="small format-blurb">${esc(F.duel.blurb)}</p><p class="small muted">${foeLine('duel')}</p>
+        <div class="format-fighters" role="radiogroup" aria-label="Duelist">${fighters.map(c => `<button type="button" class="chip ${c.id === UI.duelFighter ? 'on' : ''}" role="radio" aria-checked="${c.id === UI.duelFighter}" data-duelist="${c.id}">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)} <small>Lv ${c.level}</small></button>`).join('')}</div>
+        <button type="button" class="btn primary" data-format="duel">Duel</button></article>
+      <article class="format-card" data-format-card="team"><h3>${F.team.icon} ${F.team.name}</h3><p class="small format-blurb">${esc(F.team.blurb)}</p><p class="small muted">${foeLine('team')}</p>
+        <div class="format-fighters">${fighters.map(c => `<span class="chip">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)}</span>`).join('')}</div>
+        <button type="button" class="btn primary" data-format="team" ${fighters.length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button></article>
+    </div>`;
+  }
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
+    const pickFormat = FORMAT_FIGHTS.includes(spec.type);
     const enc = buildEncounter(spec);
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
@@ -4415,12 +4433,23 @@
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
-      <p class="muted">Enemy level ${enc.level} · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}</p>
+      <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p>
       <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
-      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Cancel</button><button class="btn primary" id="go">Battle!</button></div>`, m => {
+      ${pickFormat ? formatChoice(spec) : ''}
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">${spec.type === 'universeTower' ? 'Pause run' : 'Cancel'}</button>${pickFormat ? '' : '<button class="btn primary" id="go">Battle!</button>'}</div>`, m => {
+      if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
       on('#go', 'click', () => { closeModal(); startBattle(spec, enc); }, m);
+      on('[data-duelist]', 'click', b => {
+        UI.duelFighter = b.dataset.duelist;
+        m.querySelectorAll('[data-duelist]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+      }, m);
+      on('[data-format]', 'click', b => {
+        const chosen = { ...spec, format: b.dataset.format, fighter: b.dataset.format === 'duel' ? UI.duelFighter : null };
+        UI.battleFormat = chosen.format;
+        closeModal(); startBattle(chosen, buildEncounter(chosen));
+      }, m);
     });
   }
 
@@ -4465,7 +4494,7 @@
   }
   function startBattle(spec, enc) {
     muteChip(false);
-    const units = partyChars().map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+    const units = battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
     const found = discoverFighters(enc.enemies);
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
@@ -5258,7 +5287,8 @@
     const levelUps = [];
     const xpRows = [];
     for (const c of S.roster) {
-      const active = S.party.includes(c.id);
+      // A Duel gives the duelist the full share; the rest of the team gets the bench half share.
+      const active = spec.format === 'duel' ? c.id === spec.fighter : S.party.includes(c.id);
       const share = active ? xp : Math.round(xp / 2);
       const beforeLevel = c.level, beforeXp = c.xp;
       const r = E.gainXp(c, share);
@@ -5430,7 +5460,7 @@
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : floor ? 'Return to town' : 'Continue',
-      onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); } : continueToWorld,
+      onContinue: nextTower ? () => { BT = null; closeModal(); enterWorld(true); preBattle(towerSpec(progress.run)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : 'Open menu',
       openMenu: nextTower ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }

@@ -694,6 +694,14 @@
   }
 
   /** Battle unit from a database card (enemies, bosses, Abyss floors). */
+  /** Scale a freshly built enemy for a battle format (D.BATTLE_FORMATS[format].foe[kind]: hp / atk / def multipliers). */
+  function applyFormat(u, mods) {
+    if (!mods) return u;
+    const hp = Math.max(1, Math.round(u.maxHp * (mods.hp || 1)));
+    u.maxHp = hp; u.hp = hp; u.baseMaxHp = Math.max(1, Math.round(u.baseMaxHp * (mods.hp || 1)));
+    u.atk = Math.round(u.atk * (mods.atk || 1)); u.def = Math.round(u.def * (mods.def || 1));
+    return u;
+  }
   function makeCardUnit(card, level, opts = {}) {
     const ch = { name: opts.name || card.n, level, isBoss: !!opts.isBoss };
     applyCardTemplate(ch, card);
@@ -2091,7 +2099,7 @@
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
     xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
-    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
+    slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
     newBattle, nextTurn, act, actionList, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,

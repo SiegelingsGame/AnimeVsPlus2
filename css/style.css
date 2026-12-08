@@ -3130,3 +3130,22 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .train-room .tr-tag[data-arm] { background: var(--arc-pink); color: #fff; }
 /* The portal title takes initial focus (so iOS doesn't open the universe picker unasked); no ring for that programmatic focus. */
 .modal.universe-portal-modal #portal-title:focus { outline: none; }
+/* Universe trial format choice in the pre-battle panel (game.js formatChoice): two paper cards, 1v1 Duel and 3v1 Empowered. */
+.format-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.format-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); color: #2a1840; box-shadow: 0 4px 0 var(--ink); }
+.format-card h3 { margin: 0; font: 400 22px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; }
+.format-card p { margin: 0; }
+.format-card .btn { margin-top: auto; }
+.format-card[data-format-card="duel"] { background: var(--paper-2); }
+.format-fighters { display: flex; flex-wrap: wrap; gap: 4px; }
+.format-fighters .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; color: #2a1840; font-size: 12px; font-weight: 700; }
+.format-fighters .chip.on { background: var(--arc-yellow); box-shadow: 0 2px 0 var(--ink); }
+.format-fighters .chip small { opacity: .7; }
+@media (max-width: 420px) {
+  .format-pick { gap: 7px; }
+  .format-card { padding: 8px; gap: 5px; }
+  .format-card h3 { font-size: 19px; }
+  .format-card .format-blurb { display: none; }
+  .format-fighters .chip { width: 100%; padding: 2px 6px; font-size: 11px; }
+  .format-fighters .chip small { display: none; }
+}

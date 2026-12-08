@@ -1,3 +1,13 @@
+Latest request (2026-12-08, battle formats): In Tales, Dungeons and the Boss Fight, offer a 1v1 with one character or a 3v1 vs an empowered opponent.
+Implementation:
+- `D.BATTLE_FORMATS` (data.js): duel (1 fighter; foe HP/ATK/DEF ×0.4/0.75/0.85 on floors, ×0.3/0.6/0.8 for bosses) and team (3 fighters; foe ×1.4/1.12/1.1). Pure `E.applyFormat(u, mods)` scales the built enemy.
+- game.js: `preBattle` shows two paper cards (`formatChoice`) for `FORMAT_FIGHTS` (`universeTower`, `traitBoss`), with duelist chips. The choice sets `spec.format` / `spec.fighter`; `buildEncounter` applies it via `formatFoe`; `startBattle` uses `battlers(spec)`. Entering a tower and "Next floor" now open `preBattle` (the cancel button reads Pause run). In a Duel only the duelist gets full XP; the rest get the bench half share.
+- Rewards are unchanged for both formats.
+Verification:
+- Scratch tower sim (gearless fighters, 6 universes): Tale floor 8 at Lv 20: old 3v1 73%, Duel 48–60%, 3v1 Empowered 47–55%; Lv 60: 95% / 67–70% / 68–77%. Boss at party Lv 12: old 50%, Duel 31%, Empowered 30%. Real fighters with gear and growth do better.
+- New `tools/test_battle_format_browser.cjs` (iPhone 13 and SE): Tale Duel puts only the chosen fighter in vs a weaker foe, winning brings the choice back on Floor 2 with the duelist remembered, 3v1 sends the team vs a stronger foe, Boss Fight Duel works, 0 errors. Node tests, `simulate.js 1 20`, portal and paper-arcade browser tests pass.
+Notes for next change: tune formats only in `BATTLE_FORMATS`; region stages, Abyss and Rifts don't use formats.
+
 Latest request (2026-12-08, portal picker): Entering the Universe Portal automatically opened the universe dropdown; it should need a tap first.
 Implementation:
 - `universePortal` (game.js) focused the `<select>` on open (and after ending a tower run); on iOS that opens the native picker. It now focuses the dialog title (`tabindex="-1"`, no focus ring), so keyboard users still land in the dialog.

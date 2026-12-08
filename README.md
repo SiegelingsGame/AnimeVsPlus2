@@ -363,6 +363,8 @@ In 1v1 mirror duels (same fighter on both sides, sides swapped), this AI beats t
 
 The Universe Portal east of Willowmere’s fountain lets you select a universe and see its available actions. **Teleport** opens that universe’s exploration map where available. **Tales** and **Boss Fight** unlock at level 6. A universe's **Dungeon** opens once you clear its Tale, or at level 50. Floors scale with your party's highest fighter when the run starts: Tale floors run from 3 levels under it to 4 over (up to Lv 100); Dungeon floors start 2 levels over and climb 1.5 levels a floor with extra HP (up to Lv 500). The portal shows each mode's foe levels before you enter. The boss domain leads to the fight that awards that universe’s trait. The portal also shows your Essence and lets you resume or end a saved tower run.
 
+Before every Tale or Dungeon floor and the Boss Fight you pick a format: **🗡️ 1v1 Duel** sends one fighter you choose against the foe at duel strength (Tales and Dungeons: 40% HP, 75% ATK, 85% DEF; bosses: 30% HP, 60% ATK, 80% DEF), and only the duelist gets full XP (the rest of the team gets the bench half share). **👥 3v1 Empowered** sends your whole active team against an empowered foe (140% HP, 112% ATK, 110% DEF). Rewards are the same either way. The numbers live in `BATTLE_FORMATS` in `js/data.js`.
+
 ### How the journey regions look
 
 Each journey region has its own ground, architecture and street furniture:
