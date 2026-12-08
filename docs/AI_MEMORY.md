@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-07 (PR #75).
+Last updated: 2026-12-08 (PR #76).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -40,6 +40,7 @@ Last updated: 2026-12-07 (PR #75).
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
 - **Paper-arcade look:** paper cards, thick ink outlines, hard ink shadows, yellow/pink/mint skewed pills, Bebas headings. No dark navy panels. Run `test_arcade_style_browser.cjs` after UI work.
+- **Modal focus:** never `.focus()` a `<select>` when a modal opens: iOS pops the native picker unasked (Universe Portal bug). Focus the title (`tabindex="-1"`) or a button instead.
 - **Transient UI state** lives in `UI.*` (e.g. `UI.armView`, `UI.armPick`, `UI.armKind`) and is not saved. Saved state lives in `S.*`.
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
@@ -59,6 +60,7 @@ Last updated: 2026-12-07 (PR #75).
 - **Scaling:**
   - Tales scale to the party's top level (up to 100).
   - Dungeons open after the Tale and scale above the party (up to 500).
+- **Battle formats** (`D.BATTLE_FORMATS`, `E.applyFormat`): Tale/Dungeon floors and the universe Boss Fight (`FORMAT_FIGHTS` in game.js) ask for 🗡️ 1v1 Duel (chosen fighter, weakened foe) or 👥 3v1 Empowered (team, stronger foe) in `preBattle`. Tale/Dungeon runs ask once when the run starts (the run begins in the `[data-format]` handler) and save `run.format` / `run.fighter`; later floors and Resume skip the prompt. `battlers(spec)` picks the battle units; in a Duel only the duelist gets full XP.
 - **Win spin** (`D.WIN_SPIN`): no capture, fighter or summon.
 - **Party tab** (`partyList` / `partyTab` in game.js):
   - The list view shows only the active three (no paging; `fitCharView` zooms `.party-list` to fit). 🪑 Bench opens `benchModal`, and `addToParty(id)` adds or asks which active fighter to swap out (same slot). `UI.partyView = 'detail'` opens the fighter page, and tapping the dock's Party tab resets it to the list.
@@ -85,6 +87,8 @@ Last updated: 2026-12-07 (PR #75).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-08 PR #76 (merged via /gamedeploy): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
+- 2026-12-08 PR #76: Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.
 - 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.

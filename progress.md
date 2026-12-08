@@ -1,3 +1,28 @@
+Latest request (2026-12-08, format once per run): Choose 1v1 or 3v1 when entering Tales (and Dungeons), not before every fight; stick with the choice.
+Implementation:
+- `P.startRun(..., format, fighter)` (universe_progression.js) stores `run.format` and `run.fighter`; `restore` keeps them (unknown formats dropped); `completeFloor` carries them to the next floor. No save-version bump: optional fields, old runs fight the normal 3-vs-foe way.
+- Enter Tales/Dungeon opens the floor-1 panel with the format cards ("Your choice lasts the whole run."); picking one starts the run. `towerSpec` copies the run's format, so Next floor and Resume go straight into battle. The portal's run row shows "🗡️ Duel: name" or "👥 3v1 Empowered". Resuming a duel run with the duelist knocked out asks to rest first.
+- The Boss Fight still asks right before its single fight.
+Verification:
+- `test_battle_format_browser.cjs` now checks the saved run format, floor 2 with no prompt and the same duelist, and Resume from the portal. Node restore/completeFloor round-trip checked. Node tests, `simulate.js 1 20`, portal and paper-arcade tests pass.
+
+Latest request (2026-12-08, battle formats): In Tales, Dungeons and the Boss Fight, offer a 1v1 with one character or a 3v1 vs an empowered opponent.
+Implementation:
+- `D.BATTLE_FORMATS` (data.js): duel (1 fighter; foe HP/ATK/DEF ×0.4/0.75/0.85 on floors, ×0.3/0.6/0.8 for bosses) and team (3 fighters; foe ×1.4/1.12/1.1). Pure `E.applyFormat(u, mods)` scales the built enemy.
+- game.js: `preBattle` shows two paper cards (`formatChoice`) for `FORMAT_FIGHTS` (`universeTower`, `traitBoss`), with duelist chips. The choice sets `spec.format` / `spec.fighter`; `buildEncounter` applies it via `formatFoe`; `startBattle` uses `battlers(spec)`. Entering a tower and "Next floor" now open `preBattle` (the cancel button reads Pause run). In a Duel only the duelist gets full XP; the rest get the bench half share.
+- Rewards are unchanged for both formats.
+Verification:
+- Scratch tower sim (gearless fighters, 6 universes): Tale floor 8 at Lv 20: old 3v1 73%, Duel 48–60%, 3v1 Empowered 47–55%; Lv 60: 95% / 67–70% / 68–77%. Boss at party Lv 12: old 50%, Duel 31%, Empowered 30%. Real fighters with gear and growth do better.
+- New `tools/test_battle_format_browser.cjs` (iPhone 13 and SE): Tale Duel puts only the chosen fighter in vs a weaker foe, winning brings the choice back on Floor 2 with the duelist remembered, 3v1 sends the team vs a stronger foe, Boss Fight Duel works, 0 errors. Node tests, `simulate.js 1 20`, portal and paper-arcade browser tests pass.
+Notes for next change: tune formats only in `BATTLE_FORMATS`; region stages, Abyss and Rifts don't use formats.
+
+Latest request (2026-12-08, portal picker): Entering the Universe Portal automatically opened the universe dropdown; it should need a tap first.
+Implementation:
+- `universePortal` (game.js) focused the `<select>` on open (and after ending a tower run); on iOS that opens the native picker. It now focuses the dialog title (`tabindex="-1"`, no focus ring), so keyboard users still land in the dialog.
+Verification:
+- New `tools/test_portal_focus_browser.cjs` (iPhone 13): focus is on the title after opening, a tap focuses the picker, changing universe works, 0 errors. It fails on the old code. Node tests and `test_arcade_style_browser.cjs` pass.
+Notes for next change: don't focus a `<select>` when any modal opens.
+
 Latest request (2026-12-07, worn arm display): The equipped arm should change the displayed attack if it updates it, show that the move is an arm, and adjust the animation.
 Implementation:
 - In battle, a Move Arm worn as gear already replaced its slot's move (`applyGear`), but the Party card and Training Room still showed the fighter's own move. New pure `E.loadoutMove(ch, slot, armMove)` returns the move a slot really uses.

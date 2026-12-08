@@ -978,6 +978,16 @@
   // Hub layout tuning (CSS px). trainRoomMin: the Party detail view shows the 3D training room only when at least this
   // much space is left under the character card (read by game.js mountTrainingRoom).
   const UI_LAYOUT = { trainRoomMin: 88 };
+  // Universe trial battle formats (Tales, Dungeons and the universe Boss Fight), chosen before each fight.
+  // foe: multipliers on the enemy's max HP, ATK and DEF after it is built (engine applyFormat), per fight kind
+  // (tower = Tale/Dungeon floor, boss = universe Boss Fight). fighters: how many party members go in.
+  // Tuned with a tower sim (gearless fighters): both formats sit a little harder than the old 3-vs-normal-foe fight.
+  const BATTLE_FORMATS = {
+    duel: { name: '1v1 Duel', icon: '🗡️', fighters: 1, blurb: 'One fighter of your choice vs the foe. The foe fights at duel strength.',
+      foe: { tower: { hp: 0.4, atk: 0.75, def: 0.85 }, boss: { hp: 0.3, atk: 0.6, def: 0.8 } } },
+    team: { name: '3v1 Empowered', icon: '👥', fighters: 3, blurb: 'Your whole active team vs an empowered foe.',
+      foe: { tower: { hp: 1.4, atk: 1.12, def: 1.1 }, boss: { hp: 1.4, atk: 1.12, def: 1.1 } } },
+  };
   const GRAPHICS = {
     order: ['sharp', 'balanced', 'retro'],
     presets: {
@@ -1148,7 +1158,7 @@
   };
 
   const NAMES = {
-    MUSIC, GRAPHICS, UI_LAYOUT, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
+    MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
