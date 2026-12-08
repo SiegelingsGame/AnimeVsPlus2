@@ -3667,13 +3667,13 @@
         progress.run = null;
         save();
         renderActions(panel);
-        panel.closest('.universe-portal-modal').querySelector('#portal-universe').focus();
+        panel.closest('.universe-portal-modal').querySelector('#portal-title').focus({ preventScroll: true });
       }, panel);
       on('#manage-traits', 'click', () => { closeModal(); UI.gear = 'universe'; hub('gear'); }, panel);
     }
 
     modal(`<section class="universe-portal">
-      <header class="portal-header"><h2 id="portal-title">Universe Portal</h2>
+      <header class="portal-header"><h2 id="portal-title" tabindex="-1">Universe Portal</h2>
         <button type="button" class="btn ghost" id="close-portal">Close</button></header>
       ${returning ? '' : `<div class="portal-universe"><label for="portal-universe">Universe</label>
         <select id="portal-universe">
@@ -3694,7 +3694,9 @@
         renderActions(details);
       }, m);
       m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } });
-      m.querySelector(returning ? '#portal-teleport' : '#portal-universe')?.focus();
+      // Focus the title, not the <select>: focusing a select opens the native picker on iOS before the player taps it.
+      // Godot: grab_focus() on the dialog's title Label (focus_mode = FOCUS_ALL), not the OptionButton.
+      m.querySelector(returning ? '#portal-teleport' : '#portal-title')?.focus({ preventScroll: true });
     });
   }
   const towerSpec = run => ({ type: 'universeTower', universe: run.universe, kind: run.kind, floor: run.floor, level: run.level, ri: 5, biome: P.byName.get(run.universe).biome });

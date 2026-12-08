@@ -1,3 +1,10 @@
+Latest request (2026-12-08, portal picker): Entering the Universe Portal automatically opened the universe dropdown; it should need a tap first.
+Implementation:
+- `universePortal` (game.js) focused the `<select>` on open (and after ending a tower run); on iOS that opens the native picker. It now focuses the dialog title (`tabindex="-1"`, no focus ring), so keyboard users still land in the dialog.
+Verification:
+- New `tools/test_portal_focus_browser.cjs` (iPhone 13): focus is on the title after opening, a tap focuses the picker, changing universe works, 0 errors. It fails on the old code. Node tests and `test_arcade_style_browser.cjs` pass.
+Notes for next change: don't focus a `<select>` when any modal opens.
+
 Latest request (2026-12-07, worn arm display): The equipped arm should change the displayed attack if it updates it, show that the move is an arm, and adjust the animation.
 Implementation:
 - In battle, a Move Arm worn as gear already replaced its slot's move (`applyGear`), but the Party card and Training Room still showed the fighter's own move. New pure `E.loadoutMove(ch, slot, armMove)` returns the move a slot really uses.

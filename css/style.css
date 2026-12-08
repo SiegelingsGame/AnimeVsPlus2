@@ -3128,3 +3128,5 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .mv.arm-move { box-shadow: inset 0 0 0 2px var(--arc-pink); }
 .mv .arm-tag { display:inline-block; margin-left:6px; padding:0 7px; border:2px solid var(--ink); border-radius:99px; background:var(--arc-pink); color:#fff; font-size:11px; font-weight:800; line-height:15px; letter-spacing:.03em; text-transform:uppercase; white-space:nowrap; vertical-align:middle; }
 .train-room .tr-tag[data-arm] { background: var(--arc-pink); color: #fff; }
+/* The portal title takes initial focus (so iOS doesn't open the universe picker unasked); no ring for that programmatic focus. */
+.modal.universe-portal-modal #portal-title:focus { outline: none; }

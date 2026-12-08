@@ -40,6 +40,7 @@ Last updated: 2026-12-07 (PR #75).
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
 - **Paper-arcade look:** paper cards, thick ink outlines, hard ink shadows, yellow/pink/mint skewed pills, Bebas headings. No dark navy panels. Run `test_arcade_style_browser.cjs` after UI work.
+- **Modal focus:** never `.focus()` a `<select>` when a modal opens: iOS pops the native picker unasked (Universe Portal bug). Focus the title (`tabindex="-1"`) or a button instead.
 - **Transient UI state** lives in `UI.*` (e.g. `UI.armView`, `UI.armPick`, `UI.armKind`) and is not saved. Saved state lives in `S.*`.
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
@@ -85,6 +86,7 @@ Last updated: 2026-12-07 (PR #75).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-08 (open PR): Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.
 - 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.
