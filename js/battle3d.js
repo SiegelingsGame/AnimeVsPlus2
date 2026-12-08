@@ -1859,7 +1859,7 @@
         if (visible.length) {
           g.font = `800 ${Math.round(10 * d)}px Inter, system-ui, sans-serif`;
           g.lineWidth = 3 * d; g.strokeStyle = 'rgba(0,0,0,.9)';
-          const label = visible.map(s => s.id === 'strategy' ? `${s.icon}${s.value}/4` : s.icon).join('  ');
+          const label = visible.map(s => s.id === 'strategy' ? `${s.icon}${s.value}/${root.AVData.TACTICIAN_STRATEGY.max}` : s.icon).join('  ');
           g.strokeText(label, sx, sy - 23 * d); g.fillStyle = '#fff3dc'; g.fillText(label, sx, sy - 23 * d);
         }
       }

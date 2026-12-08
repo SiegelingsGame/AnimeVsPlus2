@@ -28,7 +28,15 @@
     if (tr.doom != null) add('doom', '⛓️', `Doom ${tr.doom}`, 'The contract ends when this counter reaches zero.', 'debuff', tr.doom);
     if (tr.fearDef?.turns) add('fearDef', '💀', `DEF down ${tr.fearDef.turns}`, 'Fear has reduced DEF for these remaining turns.', 'debuff', tr.fearDef.turns);
     if (u.recover) add('recover', '♻️', 'Recovering', 'The next turn is spent recovering.', 'debuff');
-    if (u.cls === 'TACTICIAN') add('strategy', '♟️', `Strategy ${u.strategy || 0}/4`, 'Each Block earns a point. At 2: Shield, Barrier and Parry. At 4: expose every foe, then reset.', 'counter', u.strategy || 0);
+    if (u.cls === 'TACTICIAN') {
+      const rule = root.AVData.TACTICIAN_STRATEGY;
+      add('strategy', '♟️', `Strategy ${u.strategy || 0}/${rule.max}`,
+        `${u.blockFocus ? 'A point is ready for your next Focus. ' : ''}${rule.desc}`, 'counter', u.strategy || 0);
+    }
+    if (tr.talismanSealed) add('talismanSealed', '🔒', 'Talisman disabled', 'Your Talisman is disabled for this battle.', 'debuff');
+    else if (tr.strategyTalisman) add('strategyTalisman', '♟️', 'Tactician Talisman', 'Your attacks bypass affinities.', 'buff');
+    if (tr.summonSealed) add('summonSealed', '🔇', 'Summon disabled', 'You cannot use or recharge your Summon this battle.', 'debuff');
+    if (tr.strategyWeak?.length) add('strategyWeak', '🎯', 'Strategy weakness', 'Weak to damage from the Tactician who completed their Strategy.', 'debuff');
     if (u.bleedHits % 2) add('bleed', '🩸', 'Bleed 1/2', 'The next BLEED hit from any attacker opens the wound for bonus damage.', 'debuff', 1);
     if (u.sleepHits % 2) add('drowsy', '💤', 'Drowsy 1/2', 'The next SLEEP hit from any attacker adds a Rest.', 'debuff', 1);
     if (u.focusCount > 0) add('focus', '🌀', `Focus ${u.focusCount}`, u.focusGains ? `${gainDetail(u.focusGains, `Across ${u.focusCount} Focus uses`)} Focus count powers Resolve and some universe traits.` : 'Focus count powers Resolve and some universe traits.', 'counter', u.focusCount, u.focusGains ? `♥${signed(u.focusGains.healed)} ⚔${signed(u.focusGains.atk)} 🛡${signed(u.focusGains.def)}` : null);

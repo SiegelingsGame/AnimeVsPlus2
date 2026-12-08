@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-08 (initiative and live move power update).
+Last updated: 2026-12-08 (PRs #78 and #79).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -46,6 +46,7 @@ Last updated: 2026-12-08 (initiative and live move power update).
 
 ## Current systems (recent)
 - **Battle Tutorial:** Title → Battle Tutorial borrows Erdtree Tarnished and Wartortle Bud. The sequence lives in `js/combat_tutorial.js`; the regular engine owns costs and effects. Practice is never a save, reward or discovery source.
+- **Tactician Strategy:** the original five milestones are earned on Focus after a stamina-depleting Block, not on every Block. Milestone 1 grants class-tier protections. Opponent seals and source-scoped weakness are combat-only; leave the saved gear intact.
 - **Turn order:** `E.roundOrder(B)` sorts by current Speed with a seeded, battle-local tiebreak. Do not reroll each round: it caused back-to-back normal turns at round boundaries in the Northern Road Ambush. The HUD uses the same engine order as its forecast. Status skips and intentional boss opener turns still apply.
 - **Move Arms:**
   - Records live in `S.moveArms` (`armLevel`, `armXp`, `armUses`, `learned`).
@@ -89,6 +90,7 @@ Last updated: 2026-12-08 (initiative and live move power update).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.
 - 2026-12-08: Stabilized normal initiative between rounds; move cards use `E.movePower` for current AP and show flat Wind damage separately.
 - 2026-12-08 PR #76 (merged via /gamedeploy): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
 - 2026-12-08 PR #76: Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.

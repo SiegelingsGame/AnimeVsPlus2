@@ -295,7 +295,7 @@ Sound effects are synthesized in the browser (`js/audio.js`, Web Audio API). Mus
 - **Move previews:** attack buttons show the current enemy's weakness, resistance, immunity, absorption or reflection, plus interactions with active Barrier, Parry, Shield and Gravity's Block disruption. Inspect or hover over another enemy to preview that target before choosing a move. Conditional Energy critical penetration is labeled as conditional.
 - **Protections:** 💠 Barrier nullifies a hit, 🔄 Parry reflects 25%, 🌐 Shield absorbs damage. Some elements go through them.
 - **25 elements**, each with its own effect: Fire burn, Ice freeze, Water shields, Psychic barriers, Death execute, Sleep rest, Bleed, Gravity block-break, Reckless recoil, Poison and Rot (no direct damage: each hit stacks poison or rot — 60% / 45% of the hit, capped at 30% / 25% of max HP, in `STACK_ELEMENTS` — that hits the target every time they attack — poison as damage, rot as a cut to **max HP only** (current HP drops only if it is above the new max, so rot alone can't knock anyone out); both go through Shields and Parry), Draconic, and more.
-- **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Blocks earn Strategy Points: 2 craft Shield, Barrier and Parry; 4 expose every foe).
+- **10 classes:** Fighter, Mage, Ranger, Tank, Healer, Assassin, Swordsman, Monstrosity, plus **Summoner** (summons hit 50% harder and can be called twice per focus) and **Tactician** (Block into Focus to earn Strategy Points: 1 grants tier-scaled protections; 2 disables enemy Talismans; 3 crafts the affinity-bypassing Tactician Talisman; 4 grants a Critical Strike and breaks enemy protections; 5 disables enemy Summons and makes foes weak to your damage).
 - **Affinities from the cards:** card fighters keep their database weaknesses, resistances, immunities, absorbs and **repels** (a repelled attack bounces back at the attacker).
 - **Boss tactics:** Enrage, Bloodlust, Stagger, Intimidation, Petrified Fear, Regeneration, Overwhelming Power, elemental absorption, and from the database **Death Blow** (telegraphed every 6th round — Block to survive), **Damage Check** and **Almighty Will**.
 
@@ -323,7 +323,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - A barrier already stops the next hit, so it doesn't block on top of one.
 - After an ordinary Block, the AI spends its next action on something else. It still guards against a boss's Death Blow and avoids attacking when poison or rot would knock it out.
 - The AI compares predicted damage with and without Block. It can guard when the damage reduction would prevent an imminent knockout.
-- **Tacticians** block into real attacks to earn Strategy Points, especially for the 2-point (Shield/Barrier/Parry) and 4-point (Checkmate) payoffs. They never block instead of an Ultimate.
+- **Tacticians** spend the last of their stamina on Block to earn a Strategy Point when Focus follows. They do not trade away an available finisher.
 
 **Enhancers:**
 - **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.

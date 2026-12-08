@@ -1398,7 +1398,7 @@
           if (scene._dead) return;
           const now = performance.now(), key = studioValue(), target = st.step === 'enh' && ENHANCERS[key].target !== 'enemy' ? 'studio-hero' : 'studio-foe';
           caption(info.name);
-          if (points) { points.hidden = key !== 'TACTICIAN' || st.step !== 'cls'; points.textContent = '0 / 2 STRATEGY'; }
+          if (points) { points.hidden = key !== 'TACTICIAN' || st.step !== 'cls'; points.textContent = `0 / ${D.TACTICIAN_STRATEGY.max} STRATEGY`; }
           hero.parry = st.step === 'cls' && key === 'FIGHTER' ? 1 : 0;
           hero.barrier = st.step === 'cls' && key === 'RANGER' ? 1 : 0;
           hero.shield = st.step === 'cls' && key === 'TANK' ? 450 : 0;
@@ -1423,11 +1423,14 @@
             }
             if (key === 'TACTICIAN') {
               dummyAttack(180, 'BLOCK');
-              later(1150, () => { points.textContent = '1 / 2 STRATEGY'; caption('Block earns Strategy Point 1'); });
-              dummyAttack(1650, 'BLOCK');
-              later(2670, () => { points.textContent = '2 / 2 STRATEGY'; caption('Block earns Strategy Point 2'); });
-              ring(hero.uid, '#ffcf4a', 3100);
-              later(3100, () => { hero.shield = 450; hero.barrier = 1; hero.parry = 1; scene.fxSheet(scene.evFx('shield'), { at: hero.uid, t0: performance.now() }); caption('Shield · Barrier · Parry crafted'); });
+              later(1150, () => { caption('Spend the last of your stamina on Block'); });
+              ring(hero.uid, '#ffcf4a', 1550);
+              later(1550, () => {
+                points.textContent = `1 / ${D.TACTICIAN_STRATEGY.max} STRATEGY`;
+                Object.assign(hero, E.strategyProtection(1), { strategy: 1 });
+                scene.fxSheet(scene.evFx('shield'), { at: hero.uid, t0: performance.now() });
+                caption('Focus → Point 1: Shield · Barrier · Parry');
+              });
               return;
             }
             if (key === 'HEALER') { dummyAttack(240, 'DAMAGE STORED', false); pulse(hero.uid, '#6cf0a5', 1450, 'heal'); later(1450, () => { scene.pops.push({ uid: hero.uid, text: '+HP', color: '#6cf0a5', big: false, n: 0, t0: performance.now() + 300, dur: 1100 }); caption('Focus restores stored damage'); }); return; }
@@ -1625,7 +1628,7 @@
               scene.motion.set(foe.uid, { kind: 'dash', t0: now + 250, dur: 900, to: hero.uid });
               scene.motion.set(hero.uid, { kind: 'guard', t0: now + 850, dur: 600 });
               scene.fxSheet(scene.evFx(c.c === 'FIGHTER' ? 'parry' : c.c === 'RANGER' ? 'barrier' : 'block'), { at: hero.uid, t0: now + 980 });
-              if (c.c === 'TACTICIAN') later(1250, () => { hero.strategy = 1; caption.textContent = 'Block earns Strategy Point'; });
+              if (c.c === 'TACTICIAN') later(1250, () => { Object.assign(hero, E.strategyProtection(D.tierForLevel(c.level || 1)), { strategy: 1 }); caption.textContent = 'Block into Focus → Shield, Barrier and Parry'; });
               if (c.c === 'HEALER') later(1250, () => { scene.fxSheet(scene.evFx('heal'), { at: hero.uid, t0: performance.now() }); caption.textContent = 'Stored damage becomes healing'; });
             } else if (c.c === 'SUMMONER' && summon) { scene.fxSheet(scene.evFx('summon'), { at: summon.uid, t0: now }); strike('ENERGY', now, summon.uid); }
             else if (['SWORDSMAN', 'MONSTROSITY'].includes(c.c)) { hero.resolved = true; scene.fxSheet(scene.evFx('resolve'), { at: hero.uid, t0: now }); strike(c.c === 'SWORDSMAN' ? 'SWORD' : 'PHYSICAL', now + 350, hero.uid, { double: c.c === 'MONSTROSITY', ultimate: true }); }
@@ -4648,6 +4651,7 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
+    if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
     if (entry.target === 'enemy' || entry.target === 'ally') {
@@ -4799,7 +4803,7 @@
     const tac = a => {
       if (a.action === 'resolve') return `<button class="ah-tac resolve" data-act="resolve" ${a.enabled ? '' : 'disabled'} title="Once per battle after a Focus: +${D.RESOLVE_STAMINA} ST, heal, more ATK, less DEF; wakes class and trait bonuses."><b>⚡ Resolve</b><small>${a.requiresLevel ? `Lv ${D.RESOLVE_UNLOCK}` : u.resolved ? 'Used' : u.focusCount ? `+${D.RESOLVE_STAMINA} ST` : 'Focus first'}</small></button>`;
       const sm = a.summon;
-      const sub = a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${u.summonUses} left · free` : 'Focus to recharge';
+      const sub = a.sealed ? 'Disabled by Strategy' : a.locked ? `Lv ${a.unlockLevel}` : a.requiresResolve ? 'Resolve first' : u.summonUses ? `${u.summonUses} left · free` : 'Focus to recharge';
       return `<button class="ah-tac summon ${BT.pending === 'summon' ? 'pending' : ''}" data-act="summon" ${a.enabled ? '' : 'disabled'} title="${esc(petDesc({ an: sm.ability, ty: sm.type, p: sm.power }))}"><b>🧬 ${esc(sm.name)}</b><small>${sub}</small></button>`;
     };
     const moves = list.filter(a => D.SLOT_ORDER.includes(a.action));
@@ -5173,7 +5177,7 @@
     const next = nx ? `Next: ${esc(nx.name)}` : 'New round';
     const block = mine && E.actionList(B, cur).find(a => a.action === 'block');
     const right = mine
-      ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn."><b>🛡️ Block <em>${COST.block}</em></b><small>${next}</small></button>`
+      ? `<button type="button" class="ah-flank r go" data-act="block" ${block && block.enabled ? '' : 'disabled'} title="Spend ${COST.block} ST: DEF ×${cur.cls === 'TANK' ? 3 : 2} until your next turn.${cur.cls === 'TACTICIAN' ? ' Block into Focus to craft Strategy.' : ''}"><b>🛡️ Block <em>${COST.block}</em></b><small>${next}</small></button>`
       : `<button type="button" class="ah-flank r" disabled><b>${B.over ? 'Done' : 'Wait'}</b><small>${next}</small></button>`;
     // Info strip under the FAB: a party fighter's live ATK / DEF / SPD and Focus count.
     // Always one of your fighters: the one acting, else the next one up in the queue, else the first still standing.

@@ -6,6 +6,14 @@ Implementation:
 Verification:
 - Node test plays all nine lessons through the real engine across 25 seeds; phone-browser check covers the title entry, wrong-order input, completion and return without save changes.
 
+Latest request (2026-12-08, restore original Tactician): Apply the supplied original five-point design instead of the old simplified Block counter.
+Implementation:
+- Only Block-triggered Focus grants a point. Restore tier-scaled protections, talisman seal, Tactician Talisman, guaranteed crit plus protection break, then summon seal and weakness to the Tactician.
+- Update the AI, previews, strategy counter, status chips and summon button. Opposing fighters receive the seals in group combat; gear and saves are not mutated.
+Verification:
+- Original tier values and all five milestones are covered by `tools/test_tactician.js`; the phone browser check uses the real Block button and waits for the actual Focus.
+Notes for next change: 5 is a battle-local cap, not a cycle; Blitz does not award a point.
+
 Latest request (2026-12-08, Northern Road Ambush turns and Enhancer label): Normal turns should not repeat at the round boundary; shorten the battle card to Destruction and display live move power.
 Implementation:
 - Normal rounds sort by live Speed. The engine rolls ties once per battle; the HUD uses the same order for its next-round forecast. Focus, stuns and the boss's explicit opener still work.
