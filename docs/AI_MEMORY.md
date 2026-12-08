@@ -45,6 +45,7 @@ Last updated: 2026-12-08 (initiative and live move power update).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+- **Battle Tutorial:** Title → Battle Tutorial borrows Erdtree Tarnished and Wartortle Bud. The sequence lives in `js/combat_tutorial.js`; the regular engine owns costs and effects. Practice is never a save, reward or discovery source.
 - **Turn order:** `E.roundOrder(B)` sorts by current Speed with a seeded, battle-local tiebreak. Do not reroll each round: it caused back-to-back normal turns at round boundaries in the Northern Road Ambush. The HUD uses the same engine order as its forecast. Status skips and intentional boss opener turns still apply.
 - **Move Arms:**
   - Records live in `S.moveArms` (`armLevel`, `armXp`, `armUses`, `learned`).

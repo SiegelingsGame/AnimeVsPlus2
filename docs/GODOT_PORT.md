@@ -116,3 +116,5 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - **Initiative parity:** At battle setup roll and store one seeded tie value per fighter. Sort each round by current Speed, then the stored tie value. Use the same read-only order for the HUD; explicit boss bonus turns and skip effects still resolve from the queue. No save migration.
 - **Destruction battle card:** use its short type label in the action grid; preserve its authored name in details and effects.
 - **Live move cards:** call the pure `E.movePower` equivalent for current non-critical AP/power. Keep Wind’s additive damage separate from AP. Do not duplicate turn/round/stack math in the action grid.
+
+- **Training Dummy Tutorial:** `js/combat_tutorial.js` defines the ordered practice steps and borrowed encounter without changing combat rules. In Godot, a tutorial controller listens for accepted actions and the first automatic Focus, highlights the next real battle control, and advances to a separate completion screen with no save or rewards.

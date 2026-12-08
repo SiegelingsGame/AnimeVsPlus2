@@ -1,3 +1,11 @@
+Latest request (2026-12-08, Training Dummy): Make a hands-on battle tutorial based on the original Anime VS+ lesson.
+Implementation:
+- Title → Battle Tutorial launches real combat with Erdtree Tarnished and a Training Dummy. A guided objective highlights the next move; no campaign unlocks needed.
+- Use all four moves, Block into automatic Focus, Blitz, Resolve into the Souls trait's Second Phase, and summon Wartortle Bud. The Focus turn pauses for a brief explanation.
+- Finish, exit or retry without saving the borrowed fighter, collecting rewards, or altering the adventure.
+Verification:
+- Node test plays all nine lessons through the real engine across 25 seeds; phone-browser check covers the title entry, wrong-order input, completion and return without save changes.
+
 Latest request (2026-12-08, Northern Road Ambush turns and Enhancer label): Normal turns should not repeat at the round boundary; shorten the battle card to Destruction and display live move power.
 Implementation:
 - Normal rounds sort by live Speed. The engine rolls ties once per battle; the HUD uses the same order for its next-round forecast. Focus, stuns and the boss's explicit opener still work.

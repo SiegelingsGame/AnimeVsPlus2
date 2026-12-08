@@ -144,6 +144,10 @@ All 30 Lv 3 subclasses have their own animated fighter and a signature attack ef
 
 Your class offers six starting elements that determine your Basic move. A created fighter's standard moves carry **class signature names** (`CLASS_MOVE_NAMES` in `js/data.js`): the Basic is named for the class and starting element (a Mage's Fire Bolt, a Fighter's Haymaker), and the Lv 3 Special and Lv 5 Ultimate for the class and the element chosen; the class's two enhancers have their own names too (`CLASS_ENHANCER_NAMES`, e.g. the Mage's Mana Surge). Moves learned later come from the ANIME VS+ move pool. Placeholder database records (`HIDDEN_ARMS`: MOVE1, C1, …) are never handed out, and saves that had one are renamed on load (save v10). At Lv 3, you choose one of three class-specific Special elements and gain a named subclass. At Lv 5, you choose one of three Ultimate specialties from that branch. Battle results present these choices with a rotating character preview and element effects; choosing a subclass also changes the fighter's sprite. Choices from other XP sources remain available in Moves. Found Move Arms and Dojo purchases can still add moves to equip later. Premade fighters keep their signature moves. The class paths and names are in `MOVE_TREES` in `js/data.js`. Summoner → Mindbinder can choose Draconic as an Ultimate.
 
+## Battle Tutorial
+
+Choose **Battle Tutorial** on the title screen to enter a real, no-stakes fight with a Training Dummy. Borrow Erdtree Tarnished’s four moves and follow the highlighted controls through Basic, Special, Enhancer, Block, automatic Focus, Ultimate, Blitz, Resolve and the Souls trait, then Wartortle Bud’s Summon. Finish or retry without changing your adventure, collection, or profile.
+
 ## Battle stadium (3D)
 
 Battles fill the whole screen. The arena is a real 3D scene (`js/battle3d.js`, using [three.js](https://threejs.org) r149, MIT, bundled in `js/vendor/`). It renders at a fixed height set by the Graphics setting (Sharp 720 px, Balanced 540 px, Retro 400 px) and scales up with nearest-neighbour, for an HD-2D look:

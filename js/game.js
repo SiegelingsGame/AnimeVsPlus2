@@ -330,7 +330,9 @@
   //  Save state
   // ------------------------------------------------------------------
   let S = null; // game state
+  let practiceActive = false;
   function save() {
+    if (practiceActive) return false; // Never write the borrowed fighter into the adventure.
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
@@ -381,6 +383,7 @@
     }
   }
   function collectSong(file) {
+    if (practiceActive) return;
     const x = D.MUSIC.songs.find(y => y.file === file);
     if (!x || ownsSong(file)) return;
     PROFILE.boombox.songs.push(file); saveProfile();
@@ -627,6 +630,7 @@
           <nav class="land-menu lp-menu">
             ${existing ? `<button data-m="cont"><i>▶</i><span>Continue<small>${esc(hero ? hero.name : 'Hero')} · Lv ${hero ? hero.level : 1}</small></span></button>` : ''}
             <button data-m="new"><i>✦</i><span>New Game<small>Create your fighter</small></span></button>
+            <button data-m="practice"><i>🎯</i><span>Battle Tutorial<small>Train with a dummy</small></span></button>
             <button data-m="rules"><i>📖</i><span>How to Play<small>Battle basics</small></span></button>
             <button data-m="sound"><i>🔊</i><span>Sound<small id="land-snd">${esc(AU.label())}</small></span></button>
           </nav>
@@ -645,7 +649,8 @@
         // Opening music video, then the character-select screen.
         muteChip(false);
         if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
-      } else if (m === 'rules') {
+      } else if (m === 'practice') startPractice();
+      else if (m === 'rules') {
         openGuide('start');
       } else if (m === 'sound') { AU.cycle(); const label = document.getElementById('land-snd'); if (label) label.textContent = AU.label(); }
     };
@@ -4505,15 +4510,53 @@
     const key = (kw && kw[1]) || L.byType[s.type] || L.fallback;
     return R.has(key) ? key : L.fallback;
   }
-  function startBattle(spec, enc) {
+  function startPractice() {
+    const enc = window.AVCombatTutorial.encounter(E, D);
+    const previous = S;
+    S = newState(enc.hero);
+    S.settings.cutscenes = 'off'; S.settings.auto = false;
+    practiceActive = true;
+    closeModal();
+    startBattle({ type: 'practice', biome: 'outskirts' }, enc, { step: 0, previous });
+  }
+
+  function leavePractice() {
+    const practice = BT?.practice;
+    if (!practice) return;
+    clearTimeout(BT.timer);
+    BT.ended = true;
+    BT = null;
+    S = practice.previous;
+    practiceActive = false;
+    closeModal();
+    titleScreen();
+  }
+
+  function finishPractice(won) {
+    if (!BT?.practice || BT.ended) return;
+    BT.ended = true;
+    clearTimeout(BT.timer);
+    setView(null);
+    $app.innerHTML = `<main class="tutorial-result"><section class="panel"><small>ANIME VS+ · TRAINING</small>
+      <h1>${won ? 'Tutorial victory!' : 'Practice ended'}</h1>
+      <p>${won ? 'You used all four moves, Block, Focus, Blitz, Resolve, your Souls trait and a Summon.' : 'Try the lesson again whenever you like.'} Your adventure save hasn’t changed.</p>
+      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">Back to title</button></div>
+      </section></main>`;
+    on('#practice-finish', 'click', leavePractice);
+    on('#practice-retry', 'click', () => { leavePractice(); startPractice(); });
+    document.getElementById('practice-finish').focus();
+  }
+
+  function startBattle(spec, enc, practice = null) {
     muteChip(false);
-    const units = battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+    const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
+    if (practice) units[0].sprite = spriteForChar(enc.hero);
     for (const e of enc.enemies) e.sprite = spriteForUnit(e);
-    const found = discoverFighters(enc.enemies);
+    const found = practice ? [] : discoverFighters(enc.enemies);
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
     const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    BT = { B, spec, enc, pending: null, waiting: false, timer: null, ended: false, entering: true };
+    BT = { B, spec, enc, practice, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
     renderBattle();
     AU.sfx('encounter');
@@ -4543,7 +4586,17 @@
     if (!BT || BT.ended) return;
     const B = BT.B;
     if (B.over) return endBattle();
+    const learner = BT.practice && B.units[0], focused = learner?.focusCount;
     const r = E.nextTurn(B);
+    if (learner && r.unit === learner && learner.focusCount > focused) {
+      const practice = BT.practice;
+      // Hold on the real, spent Focus turn so the player can examine what changed.
+      if (window.AVCombatTutorial.complete(practice, 'focus')) {
+        practice.pause = true;
+        renderBattle();
+        return;
+      }
+    }
     renderBattle();
     if (B.over) return setTimeout(endBattle, actionDelay(1200));
     if (r.skipped) return (BT.timer = setTimeout(loop, actionDelay(900)));
@@ -4552,7 +4605,7 @@
       BT.waiting = false;
       BT.timer = setTimeout(() => {
         if (!BT || BT.ended) return;
-        const c = E.aiChoose(B, u), battle = BT;
+        const c = BT.practice ? { action: 'basic', target: B.units[0].uid } : E.aiChoose(B, u), battle = BT;
         actionCutscene(u, c.action, () => {
           if (BT !== battle || BT.ended) return;
           const res = E.act(B, u, c.action, c.target);
@@ -4587,6 +4640,11 @@
     });
   }
   function chooseAction(action) {
+    if (BT.practice) {
+      const step = window.AVCombatTutorial.current(BT.practice);
+      if (BT.practice.pause || !BT.waiting) return;
+      if (step?.action !== action) return toast('Try ' + step.label + ' for this lesson.');
+    }
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
@@ -4611,6 +4669,15 @@
     const res = E.act(B, u, action, target);
     if (!res.ok) return toast(res.msg);
     if (res.armTrained) save();
+    if (BT.practice) {
+      window.AVCombatTutorial.complete(BT.practice, action);
+      if (!window.AVCombatTutorial.current(BT.practice)) {
+        BT.waiting = false;
+        renderBattle();
+        BT.timer = setTimeout(() => finishPractice(true), actionDelay(1000));
+        return;
+      }
+    }
     BT.pending = null;
     if (res.keepTurn) {
       BT.waiting = false; renderBattle();
@@ -4917,7 +4984,7 @@
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer"><div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
           <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
           <div class="inspect-content"></div>
@@ -4954,6 +5021,7 @@
     BT.scene = scene;
     setView(scene);
     const toggleAuto = () => {
+      if (BT.practice) return;
       S.settings.auto = !S.settings.auto; save();
       if (S.settings.auto && BT.waiting) {
         BT.waiting = false; BT.pending = null;
@@ -4966,6 +5034,13 @@
       }
       renderBattle();
     };
+    if (BT.practice) document.getElementById('auto').disabled = true;
+    on('#ah-practice', 'click', (_, e) => {
+      if (!e.target.closest('[data-practice-next]') || !BT.practice?.pause) return;
+      BT.practice.pause = false;
+      renderBattle();
+      BT.timer = setTimeout(loop, actionDelay(300));
+    });
     on('#auto', 'click', toggleAuto);
     on('#autochip', 'click', toggleAuto);
     on('#snd', 'click', () => { AU.cycle(); renderBattle(); });
@@ -4984,6 +5059,7 @@
       battleInsets();
     });
     on('#flee', 'click', () => {
+      if (BT.practice) return leavePractice();
       if (!confirm(BT.enc.flee ? 'Flee from this encounter?' : 'Retreat? You will get no rewards.')) return;
       clearTimeout(BT.timer); writeBackHp(BT.B); BT.ended = true; BT = null; enterWorld(true);
     });
@@ -5143,10 +5219,25 @@
     document.getElementById('ah-dock').innerHTML = dockHtml(B);
     const deck = document.getElementById('actions');
     deck.innerHTML = actionsHtml(B);
+    renderPracticeHint();
     deck.classList.toggle('waiting', !!BT.waiting && !B.over);
     if (!(performance.now() < BT.readoutsAt)) renderBattleReadouts();
     else battleInsets();
   }
+  function renderPracticeHint() {
+    const host = document.getElementById('ah-practice');
+    if (!host || !BT.practice) return;
+    const t = window.AVCombatTutorial, p = BT.practice;
+    const step = p.pause ? t.steps[p.step - 1] : t.current(p);
+    const heading = step ? 'Lesson ' + (p.step + (p.pause ? 0 : 1)) + '/' + t.steps.length : 'Practice complete';
+    const html = `<small>${heading}</small><strong>${esc(step?.label || 'Summon used')}</strong><p>${esc(step?.hint || 'Your summon acts without using your turn.')}</p>${p.pause ? '<button type="button" class="btn small primary" data-practice-next>Continue</button>' : ''}`;
+    const key = heading + (p.pause ? ':pause' : '');
+    if (host.dataset.lesson !== key) { host.dataset.lesson = key; host.innerHTML = html; }
+    for (const b of document.querySelectorAll('.ahud [data-act]')) {
+      b.classList.toggle('tutorial-next', BT.waiting && !p.pause && b.dataset.act === step?.action);
+    }
+  }
+
   function renderBattleReadouts() {
     const B = BT.B;
     const party = B.units.filter(u => u.side === 'party'), foes = B.units.filter(u => u.side === 'enemy');
@@ -5214,6 +5305,7 @@
   }
   function endBattle() {
     if (!BT || BT.ended) return;
+    if (BT.practice) return finishPractice(false);
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
       const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
