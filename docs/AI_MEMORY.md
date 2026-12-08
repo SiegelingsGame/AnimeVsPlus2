@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-07 (PR #75).
+Last updated: 2026-12-08 (PR #76).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -87,8 +87,8 @@ Last updated: 2026-12-07 (PR #75).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-08 (open PR): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
-- 2026-12-08 (open PR): Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.
+- 2026-12-08 PR #76 (merged via /gamedeploy): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
+- 2026-12-08 PR #76: Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.
 - 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.

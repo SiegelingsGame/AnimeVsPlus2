@@ -7,6 +7,19 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-08 · PR #76 · Universe trial formats (1v1 Duel / 3v1 Empowered); portal picker waits for a tap
+**Shipped:**
+- Entering a Tale or Dungeon asks once: 🗡️ 1v1 Duel with a chosen fighter vs a weakened foe, or 👥 3v1 vs an empowered foe. The whole run sticks with it (saved with the run, kept on Resume).
+- The universe Boss Fight offers the same choice right before the fight.
+- In a Duel only the duelist gets full XP; rewards are otherwise unchanged.
+- Opening the Universe Portal no longer pops the universe dropdown on iPhone.
+**Compatibility:** save v20, no migration: optional `universeProgress.run.format` / `.fighter`, kept by `restore()`; old runs play the original 3-vs-normal-foe way. New data table `BATTLE_FORMATS`; new pure `E.applyFormat`. Cache tags `format1/format2` (data, engine, universe_progression, game, style).
+**Checks:** node tests, `simulate.js 1 20`, new `test_battle_format_browser.cjs` and `test_portal_focus_browser.cjs` (iPhone 13 / SE), `test_arcade_style_browser.cjs` pass. Tower sim (gearless fighters): Tale floor 8 at Lv 20, old 73% → Duel 48–60%, Empowered 47–55%; boss at party Lv 12, 50% → 31% / 30%.
+**Reflect:**
+- The first version asked every floor; the owner wanted one commitment per run. Asking how a choice persists up front would have saved a round.
+- Risk: both formats are harder than before; Dungeon deep floors were already near 0% in the gearless sim. Watch for "too hard" feedback; tune only `BATTLE_FORMATS`.
+**Next time:** extra rewards for Duels or Empowered; offer formats for Rift and region bosses if wanted.
+
 ## 2026-12-07 · PR #75 · Worn Move Arm shows in its slot, with ARM tag and arm animation
 **Shipped:**
 - A Move Arm worn as gear now shows in its slot on the fighter card (pink 🦾 ARM tag, the AP battle uses), on Party and Moves › Equipped.
