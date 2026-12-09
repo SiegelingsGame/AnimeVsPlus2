@@ -103,3 +103,5 @@ Last updated: 2026-12-08 (PRs #78 and #79).
 - 2026-12-06 PR #69: Arms page without scrolling, inline Loadout, sort/filter and multi-dismantle.
 - 2026-12-06 PR #68: Compact arm rows on element backdrops.
 - 2026-12-05 PR #67: Learned affinities, Tale/Dungeon scaling, win spin.
+
+- Growth choice on level-up: roster fighters are switched to `D.GROWTH.playerPlan` ('manual') the first time the hub sees them (`promptGrowth()` in `js/game.js`, run from `hub()`). `growth.askedLv` stores the last level prompted. Engine `defaultPlan` stays 'balanced' so sims and enemies are unchanged. Test: `node tools/test_growth_prompt_browser.cjs`. Note: `tools/test_level_result_browser.cjs` already failed on main (the install-guide overlay blocks clicks on mobile).
