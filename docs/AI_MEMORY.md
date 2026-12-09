@@ -91,6 +91,7 @@ Last updated: 2026-12-09 (PR #80).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.
 - 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.
 - 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.
 - 2026-12-08: Stabilized normal initiative between rounds; move cards use `E.movePower` for current AP and show flat Wind damage separately.
@@ -100,4 +101,3 @@ Last updated: 2026-12-09 (PR #80).
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.
 - 2026-12-07 PR #72 (merged via /gamedeploy): Party list shows only the active three (no paging), 🪑 Bench popup with same-slot swap-in.
-- 2026-12-07 PR #71 (merged via /gamedeploy): Party tab card list (active first), fighter page with a 3D training room, `fitPagedList` free-space fix, `verify_live.sh` judges by the live site.
