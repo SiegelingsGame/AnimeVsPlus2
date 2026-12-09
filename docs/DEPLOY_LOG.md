@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-09 · PR #81 · Battle Tutorial moves to character select and the Dojo
+**Shipped:**
+- The title screen no longer lists Battle Tutorial.
+- **Play Tutorial** at the end of character select runs the Training Dummy battle, then enters the world with the walking lesson.
+- Dojo → Training has a Battle Tutorial card that returns to the Dojo.
+**Compatibility:** save stays v20 with no new fields. The game.js cache tag was bumped. No engine or data changes.
+**Checks:** `test_combat_tutorial_browser.cjs` (now from the Dojo, iPhone 13 and SE), the style check and the growth test pass. The new-game path was played through in a browser.
+**Reflect:**
+- Reusing the existing Play Tutorial button kept the change small.
+- Risk: players who want the tutorial before creating a fighter now have to start a new game or reach a Dojo first.
+**Next time:** consider a tutorial entry in How to Play.
+
 ## 2026-12-09 · PR #80 · Choose growth points on every level-up
 **Shipped:**
 - Every party and bench fighter now starts on the Manual growth plan, existing saves included.
