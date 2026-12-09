@@ -224,7 +224,8 @@
       support:  { name: 'Support', weights: { enh: 4, def: 2 } },
       manual:   { name: 'Manual', weights: {} },
     },
-    defaultPlan: 'balanced',
+    defaultPlan: 'balanced',   // engine default: enemies, sims and fighters built off-roster
+    playerPlan: 'manual',      // roster fighters: the player picks each point on level up
     respecGems: { base: 20, perPoint: 1 },   // Dojo respec price: base + points spent
   };
   const TRAIN_UNLOCK = 5;

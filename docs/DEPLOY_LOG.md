@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-09 · PR #80 · Choose growth points on every level-up
+**Shipped:**
+- Every party and bench fighter now starts on the Manual growth plan, existing saves included.
+- After any level-up, the Growth picker opens once per fighter so the player picks Power, Guard, Speed, Technique or Spirit.
+- Leftover points stay banked; auto plans are still available per fighter.
+**Compatibility:** save stays v20, with one new optional field (`growth.askedLv`) and no migration needed. Cache tags were bumped for data.js and game.js. Enemies and the simulator still use Balanced, so balance is unchanged.
+**Checks:** the new `test_growth_prompt_browser.cjs` passes, `simulate.js 1 20` runs and the arcade style check passes. `test_level_result_browser.cjs` fails on main too (install-guide overlay).
+**Reflect:**
+- Going through the `hub()` render covered every level-up source without touching each one.
+- Risk: players who chose an auto plan are moved to Manual once. A popup after every battle with a level-up may feel frequent.
+**Next time:** add a "Use plan for me" shortcut in the level-up popup, and show the picker inside battle results instead of afterwards.
+
 ## 2026-12-08 · PRs #78 and #79 · Original Tactician and playable Battle Tutorial
 **Shipped:**
 - Block into Focus earns Strategy. Point 1 restores the original tier-scaled Shield, Barrier and Parry; the four remaining points restore the original Tactician effects.

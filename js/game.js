@@ -1812,6 +1812,7 @@
     if (tab) S.tab = tab;
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
     save();
+    setTimeout(promptGrowth, 0);
     const tabs = S.inDojo ? [['dojo', '🏯 Dojo'], ...TABS] : TABS;
     const scrollY = document.getElementById('tab')?.scrollTop || 0;
     $app.innerHTML = `
@@ -1988,6 +1989,23 @@
   // ---------------- Growth points ----------------
   /** Growth modal: one point per level, spent on Power / Guard / Speed / Technique / Spirit (D.GROWTH).
    *  Auto plans spend points on level up; Manual banks them. Godot: a Control scene over the same engine calls. */
+  /** After any level-up (battle, trainer, tome, event) ask the player where each new growth point goes.
+   *  Every roster fighter uses the Manual plan by default (D.GROWTH.playerPlan); growth.askedLv is the last level we
+   *  prompted for, so each level asks once and "Done" with points left keeps them banked. Godot: a signal from the
+   *  level-up, handled by a popup queue. */
+  function promptGrowth() {
+    if ($modal.innerHTML || BT || !document.querySelector('.hub-shell')) return;
+    for (const c of S.roster) {
+      const g = E.growthOf(c);
+      if (g.askedLv == null) { g.plan = D.GROWTH.playerPlan; g.askedLv = c.level; }   // new fighters join on Manual
+      if (g.askedLv < c.level && E.growthFree(c) > 0) {
+        g.askedLv = c.level; save();
+        const free = E.growthFree(c);
+        return growthModal(c, `⬆️ <b>Level up!</b> ${esc(c.name)} reached Lv ${c.level}. Spend ${free} new point${free > 1 ? 's' : ''}.`);
+      }
+      if (g.askedLv < c.level) g.askedLv = c.level;
+    }
+  }
   function growthModal(c, msg = '') {
     const G = D.GROWTH, g = E.growthOf(c), free = E.growthFree(c), lv = E.growthLevels(c);
     const now = E.charStats(c), plain = E.charStats({ ...c, growth: null });
@@ -2015,7 +2033,7 @@
       // One page: if the modal is still taller than the screen, shrink it to fit instead of scrolling. Godot: scale the panel.
       requestAnimationFrame(() => { const over = m.scrollHeight / m.clientHeight; if (over > 1.01) m.firstElementChild.style.zoom = (1 / over).toFixed(3); });
       const redo = text => { save(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); growthModal(c, text); };
-      on('#gr-done', 'click', () => { closeModal(); if (S.tab === 'party') hub('party'); }, m);
+      on('#gr-done', 'click', () => { closeModal(); if (document.querySelector('.hub-shell') && S.tab) hub(S.tab); }, m);
       on('[data-grow]', 'click', b => { const [k, n] = b.dataset.grow.split('|'); const got = E.spendGrowth(c, k, +n); if (got) AU.sfx('item'); redo(got ? `${G.tracks[k].icon} +${got} ${G.tracks[k].name}` : ''); }, m);
       on('[data-plan]', 'click', b => { g.plan = b.dataset.plan; const got = E.autoGrowth(c); redo(`Plan: <b>${G.plans[g.plan].name}</b>${got ? ` · spent ${got} point${got > 1 ? 's' : ''}` : ''}`); }, m);
       on('#gr-respec', 'click', () => {

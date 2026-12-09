@@ -1,3 +1,11 @@
+Latest request (2026-12-09, growth choice): Make sure growth points are active and a choice can be made each level up for all characters.
+Implementation:
+- `D.GROWTH.playerPlan = 'manual'`; `promptGrowth()` (run from `hub()`) moves new roster fighters to Manual and opens the Growth modal once per new level for any fighter with free points.
+- Done refreshes the hub, which chains to the next fighter waiting.
+Verification:
+- `tools/test_growth_prompt_browser.cjs`, `simulate.js 1 20`, arcade style check.
+Notes for next change: `growth.askedLv` is the last level prompted. Closing the modal by tapping the backdrop skips the chain until the next hub render.
+
 Latest request (2026-12-08, Training Dummy): Make a hands-on battle tutorial based on the original Anime VS+ lesson.
 Implementation:
 - Title → Battle Tutorial launches real combat with Erdtree Tarnished and a Training Dummy. A guided objective highlights the next move; no campaign unlocks needed.
