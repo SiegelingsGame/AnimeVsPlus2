@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-08 (PRs #78 and #79).
+Last updated: 2026-12-09 (PR #80).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -73,10 +73,11 @@ Last updated: 2026-12-08 (PRs #78 and #79).
   - The room is torn down through `setView({destroy})`.
 
 ## Known pre-existing issues
+- Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
 - These browser tests fail on main as of 2026-12-07 (checked against a main worktree):
   - `test_attack_fx_browser.cjs`: "GUN: projectile did not launch after cast";
   - `test_cutscenes_browser.cjs`: waitForFunction timeout;
-  - `test_level_result_browser.cjs`: click timeout.
+  - `test_level_result_browser.cjs`: click timeout (the install-guide overlay intercepts clicks on mobile; still failing 2026-12-09).
 - `index.html` loads `js/sprite_atlas.js` and `js/sprite_look.js`, which don't exist (404 on every load; nothing uses them). They're harmless. Remove them or add the files if they become needed.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
@@ -90,6 +91,7 @@ Last updated: 2026-12-08 (PRs #78 and #79).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.
 - 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.
 - 2026-12-08: Stabilized normal initiative between rounds; move cards use `E.movePower` for current AP and show flat Wind damage separately.
 - 2026-12-08 PR #76 (merged via /gamedeploy): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
@@ -99,9 +101,3 @@ Last updated: 2026-12-08 (PRs #78 and #79).
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.
 - 2026-12-07 PR #72 (merged via /gamedeploy): Party list shows only the active three (no paging), 🪑 Bench popup with same-slot swap-in.
 - 2026-12-07 PR #71 (merged via /gamedeploy): Party tab card list (active first), fighter page with a 3D training room, `fitPagedList` free-space fix, `verify_live.sh` judges by the live site.
-- 2026-12-07 PR #70 (merged via /gamedeploy): Arms Moves/Protections switch, AP badges, learn-by-use Move Arms, `/gamedeploy` skill, cross-AI instruction files.
-- 2026-12-06 PR #69: Arms page without scrolling, inline Loadout, sort/filter and multi-dismantle.
-- 2026-12-06 PR #68: Compact arm rows on element backdrops.
-- 2026-12-05 PR #67: Learned affinities, Tale/Dungeon scaling, win spin.
-
-- Growth choice on level-up: roster fighters are switched to `D.GROWTH.playerPlan` ('manual') the first time the hub sees them (`promptGrowth()` in `js/game.js`, run from `hub()`). `growth.askedLv` stores the last level prompted. Engine `defaultPlan` stays 'balanced' so sims and enemies are unchanged. Test: `node tools/test_growth_prompt_browser.cjs`. Note: `tools/test_level_result_browser.cjs` already failed on main (the install-guide overlay blocks clicks on mobile).
