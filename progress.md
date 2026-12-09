@@ -1,3 +1,12 @@
+Latest request (2026-12-09, Battle Tutorial placement): Remove Battle Tutorial from the title screen; offer it at the end of character select and in-game at the training gym.
+Implementation:
+- Title menu no longer lists Battle Tutorial.
+- Character select's **Play Tutorial** now saves the new hero, runs the Training Dummy battle, then enters the world with the walking lesson ("Enter the world →").
+- Dojo → Training tab has a **Battle Tutorial** card ("Train with the dummy"); finishing returns to the Dojo.
+- `startPractice(after)` takes 'world' | 'dojo' | 'title'; `leavePractice()` routes by it.
+Verification:
+- `tools/test_combat_tutorial_browser.cjs` now starts from the Dojo (iPhone 13 and SE), checks the title has no tutorial button and the save is untouched. Checked the new-game path by hand: premade → Play Tutorial → nine lessons → world walking lesson.
+
 Latest request (2026-12-09, growth choice): Make sure growth points are active and a choice can be made each level up for all characters.
 Implementation:
 - `D.GROWTH.playerPlan = 'manual'`; `promptGrowth()` (run from `hub()`) moves new roster fighters to Manual and opens the Growth modal once per new level for any fighter with free points.

@@ -146,7 +146,7 @@ Your class offers six starting elements that determine your Basic move. A create
 
 ## Battle Tutorial
 
-Choose **Battle Tutorial** on the title screen to enter a real, no-stakes fight with a Training Dummy. Borrow Erdtree Tarnished’s four moves and follow the highlighted controls through Basic, Special, Enhancer, Block, automatic Focus, Ultimate, Blitz, Resolve and the Souls trait, then Wartortle Bud’s Summon. Finish or retry without changing your adventure, collection, or profile.
+Choose **Play Tutorial** at the end of character select (it runs before your first steps in the world), or **Train with the dummy** in the Dojo's Training tab, to enter a real, no-stakes fight with a Training Dummy. Borrow Erdtree Tarnished’s four moves and follow the highlighted controls through Basic, Special, Enhancer, Block, automatic Focus, Ultimate, Blitz, Resolve and the Souls trait, then Wartortle Bud’s Summon. Finish or retry without changing your adventure (Back returns you to the world or the Dojo), collection, or profile.
 
 ## Battle stadium (3D)
 

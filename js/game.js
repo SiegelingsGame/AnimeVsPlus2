@@ -630,7 +630,6 @@
           <nav class="land-menu lp-menu">
             ${existing ? `<button data-m="cont"><i>▶</i><span>Continue<small>${esc(hero ? hero.name : 'Hero')} · Lv ${hero ? hero.level : 1}</small></span></button>` : ''}
             <button data-m="new"><i>✦</i><span>New Game<small>Create your fighter</small></span></button>
-            <button data-m="practice"><i>🎯</i><span>Battle Tutorial<small>Train with a dummy</small></span></button>
             <button data-m="rules"><i>📖</i><span>How to Play<small>Battle basics</small></span></button>
             <button data-m="sound"><i>🔊</i><span>Sound<small id="land-snd">${esc(AU.label())}</small></span></button>
           </nav>
@@ -649,8 +648,7 @@
         // Opening music video, then the character-select screen.
         muteChip(false);
         if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
-      } else if (m === 'practice') startPractice();
-      else if (m === 'rules') {
+      } else if (m === 'rules') {
         openGuide('start');
       } else if (m === 'sound') { AU.cycle(); const label = document.getElementById('land-snd'); if (label) label.textContent = AU.label(); }
     };
@@ -1572,7 +1570,7 @@
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       S = newState(hero); save();
       if (hero.look) ensureCustomSprite(hero, true);
-      enterWorld(false, tutorial);
+      if (tutorial) startPractice('world'); else enterWorld(false);
     }
     function premadeRoster() {
       const query = st.q.trim().toLowerCase();
@@ -2590,8 +2588,11 @@
         <div class="panel train-card" style="margin-top:10px"><div class="train-head"><span class="train-ico">🎓</span><div><h3>Specialist</h3><p class="muted small">Raise ${esc(c.name)}'s class tier. Higher tiers strengthen class perks (Mage power, Tank shields, Healer heals), Focus gains and Resolve. Each tier costs more and needs a higher level.</p></div></div>
           <div class="train-row"><div><small>CLASS TIER</small><b>${tier}</b><span class="muted small">/ ${D.ECONOMY.maxTier}</span></div>${tierBlock}</div>
           <div class="tier-pips">${Array.from({ length: D.ECONOMY.maxTier }, (_, i) => `<i class="${i < tier ? 'on' : ''}"></i>`).join('')}</div></div>
+        <div class="panel train-card" style="margin-top:10px"><div class="train-head"><span class="train-ico">🎯</span><div><h3>Battle Tutorial</h3><p class="muted small">Practice every battle mechanic on a Training Dummy with a borrowed fighter. Free, and your save is untouched.</p></div></div>
+          <div class="train-row"><span class="spacer"></span><button class="btn" id="train-practice">Train with the dummy</button></div></div>
         <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, or climb the Abyss for more.</p>`;
       on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
+      on('#train-practice', 'click', () => { save(); startPractice('dojo'); });
       on('#train-level', 'click', () => {
         const cost = E.levelTrainCost(c);
         if (cost == null || S.ws.gems < cost) return;
@@ -4531,14 +4532,16 @@
     const key = (kw && kw[1]) || L.byType[s.type] || L.fallback;
     return R.has(key) ? key : L.fallback;
   }
-  function startPractice() {
+  /** Battle Tutorial with a borrowed fighter. `after` is where the player goes when it ends: 'world' (new game's
+   *  Play Tutorial, then the walking lesson), 'dojo' (the Dojo's Training tab) or 'title'. */
+  function startPractice(after = 'title') {
     const enc = window.AVCombatTutorial.encounter(E, D);
     const previous = S;
     S = newState(enc.hero);
     S.settings.cutscenes = 'off'; S.settings.auto = false;
     practiceActive = true;
     closeModal();
-    startBattle({ type: 'practice', biome: 'outskirts' }, enc, { step: 0, previous });
+    startBattle({ type: 'practice', biome: 'outskirts' }, enc, { step: 0, previous, after });
   }
 
   function leavePractice() {
@@ -4550,7 +4553,9 @@
     S = practice.previous;
     practiceActive = false;
     closeModal();
-    titleScreen();
+    if (practice.after === 'world') enterWorld(false, true);
+    else if (practice.after === 'dojo') { S.inDojo = true; hub('dojo'); }
+    else titleScreen();
   }
 
   function finishPractice(won) {
@@ -4561,10 +4566,10 @@
     $app.innerHTML = `<main class="tutorial-result"><section class="panel"><small>ANIME VS+ · TRAINING</small>
       <h1>${won ? 'Tutorial victory!' : 'Practice ended'}</h1>
       <p>${won ? 'You used all four moves, Block, Focus, Blitz, Resolve, your Souls trait and a Summon.' : 'Try the lesson again whenever you like.'} Your adventure save hasn’t changed.</p>
-      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">Back to title</button></div>
+      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world →', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
       </section></main>`;
     on('#practice-finish', 'click', leavePractice);
-    on('#practice-retry', 'click', () => { leavePractice(); startPractice(); });
+    on('#practice-retry', 'click', () => { const after = BT.practice.after; leavePractice(); startPractice(after); });
     document.getElementById('practice-finish').focus();
   }
 
