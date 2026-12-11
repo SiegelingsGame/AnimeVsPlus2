@@ -93,7 +93,6 @@ ALIASES = {
     'Yondamie Raikage': 'Fourth Raikage', 'Killer B': 'Killer Bee',
     'Toneri Otsusuki': 'Toneri Otsutsuki', 'Hogyoku Aizen': 'Sosuke Aizen',
     'Genryusai Yamamoto': 'Yamamoto', 'Jushiro Ukitake': 'Ukitake',
-    'Starrk Coyote': 'Coyote Starrk', 'Ulquiorra Cifer': 'Ulquiorra Schiffer',
     'Starrk Coyote': 'Coyote Starrk', 'Ulquiorra Cifer': 'Ulquiorra',
     'Neliel Tu Odelschwanck': 'Nelliel', 'Soifon': 'Sui-Feng',
     'Eren Jaeger': 'Eren Yeager', 'Captain Levi': 'Levi Ackerman',
