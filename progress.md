@@ -6,8 +6,9 @@ Implementation:
 - New Game tests skip the intro video and pick `#look-class`; the creator step loop no longer assumes 4 steps.
 - LPC moves test steps the motion at fixed points; LPC battle test samples long enough to cover the 1 s attack-name hold.
 - Removed the `js/sprite_atlas.js` and `js/sprite_look.js` script tags from `index.html` (the files don't exist; each load logged two 404s, which failed the LPC test).
+- Rewrote three tests for redesigned screens: move tree (enhancer choice at Lv 2, then subclass and specialty through the `#hub-level-choice` panel), shop arms (Dojo's Arms sub-tab) and mobile text overlay (class-look creator; dropped the unreachable sprite search check).
 Verification:
-- Ran every browser test in a GitHub Actions runner (this container has no Chromium). The three originally reported fail on main and pass here; 20 of 23 pass. Move tree, shop arms and mobile text overlay still fail on later steps that the game redesigned. Node tests and `simulate.js 1 20` pass.
+- Ran every browser test in a GitHub Actions runner (this container has no Chromium): all 23 pass. The three originally reported fail on main. Node tests and `simulate.js 1 20` pass.
 
 Latest request (2026-12-09, Battle Tutorial placement): Remove Battle Tutorial from the title screen; offer it at the end of character select and in-game at the training gym.
 Implementation:

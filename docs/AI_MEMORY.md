@@ -79,8 +79,10 @@ Last updated: 2026-12-09 (PR #80).
 - Routes that swap in a hooked `game.js` must use `'**/js/game.js*'` (trailing `*`): `index.html` loads it with a `?v=` cache tag.
 - A GUN move fires the drawn pistol's own bullet (an fx of kind `proj` with `weapon.kind === 'bullet'`), which replaces the generic GUN travel sheet. `test_attack_fx_browser.cjs` checks the bullet.
 - Headless CI renders WebGL in software and starves page timers. Sample animations at fixed points of their timeline (`scene.updateUnit(x, now, t)`), not with `setTimeout` polling.
-- 2026-12-11 (PR claude/fix-browser-tests): the attack FX, cutscene, level result, speciality, LPC and LPC moves browser tests were stale and now pass. The two missing scripts (`js/sprite_atlas.js`, `js/sprite_look.js`) were removed from `index.html`.
-- Still failing on later steps, because the game was redesigned after the tests were written: `test_move_tree_browser.cjs` (Lv 2 now asks for an enhancer before the subclass choice), `test_shop_arms_browser.cjs` (Move Arms are learned by use, not bought, since 2026-12-07) and `test_mobile_text_overlay.cjs` (the creator no longer has a sprite step). Each needs rewriting against the current flow.
+- 2026-12-11 (PR #82, claude/fix-browser-tests): all 23 browser tests pass. The two missing scripts (`js/sprite_atlas.js`, `js/sprite_look.js`) were removed from `index.html`.
+- Level-up choices in tests: the Moves tab shows one choice at a time in `#hub-level-choice` (options in its `data-choice-options`; pick `[data-choice=KEY]`, then `#confirm-path`). A hero picks an enhancer at Lv 2 before the subclass at Lv 3. Set `AVEngine.growthOf(c).askedLv = c.level` after `gainXp` to skip the growth popup.
+- The Dojo opens on its Training sub-tab; arms for sale are under `[data-sub="dojo|arms"]`.
+- The class-look creator has no sprite step (the `sprite` step code in `createScreen` is unreachable), so the sprite search overlay isn't tested.
 - No Chromium in the cloud container (Playwright downloads are switched off); the 2026-12-11 run used a temporary GitHub Actions workflow on a scratch branch.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
@@ -93,7 +95,7 @@ Last updated: 2026-12-09 (PR #80).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-11 (claude/fix-browser-tests): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling) and removed the two 404 script tags; 3 still need rewrites.
+- 2026-12-11 (claude/fix-browser-tests): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
 - 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.
 - 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.
 - 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.

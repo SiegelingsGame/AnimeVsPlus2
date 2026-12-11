@@ -34,6 +34,7 @@ async function enterWorldAt(page, world) {
     if (!state?.roster?.[0]) throw new Error('no save');
     const E = window.AVEngine;
     while (state.roster[0].level < 5) E.gainXp(state.roster[0], 9999);
+    E.growthOf(state.roster[0]).askedLv = state.roster[0].level; // skip the level-up growth popup (test_growth_prompt_browser.cjs)
     state.gold = 5000;
     state.shopSeed = 7;
     state.dojoStock = {};
@@ -80,10 +81,9 @@ async function tapA(page, times = 1) {
     await page.waitForFunction(() => !!document.querySelector('.xa'), null, { timeout: 10000 });
 
     await enterWorldAt(page, { map: 'int:0:dojo', x: 7, y: 4, dir: 'up' });
-    await tapA(page, 2); // talk to Dojo Master → opens shop immediately
-    if (!(await page.locator('text=Arms').count()) && !(await page.locator('[data-tab="dojo"]').count())) {
-      throw new Error('Dojo shop did not open');
-    }
+    await tapA(page, 2); // talk to Dojo Master → opens the Dojo tab (Training first)
+    if (!(await page.locator('[data-tab="dojo"]').count())) throw new Error('Dojo did not open');
+    await page.locator('[data-sub="dojo|arms"]').click(); // arms are on the Dojo's Arms sub-tab
     if (await page.locator('[data-slot]').count()) throw new Error('Dojo still shows slot picker');
     if (await page.locator('[data-el]').count()) throw new Error('Dojo still shows element picker');
     const buyCount = await page.locator('#tab [data-buy]').count();
