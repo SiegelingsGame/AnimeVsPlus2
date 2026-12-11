@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-11 · PR #83 · Themed arenas and boss intros for every portal universe
+**Shipped:**
+- 18 universes fight Tales, Dungeons and Boss Fight in a themed arena instead of the generic Celestial Rift (Bleach and Digimon keep rift on purpose).
+- Jujutsu Kaisen, Fairy Tail, Full Metal Alchemist, Soul Eater, Slime and Overlord bosses now show an intro in the boss panel.
+**Compatibility:** save stays v20 with no new fields. `universe_progression.js` cache tag bumped. Data-only edits; no engine or balance change.
+**Checks:** all `tools/test_*.js` (new `test_universe_portal.js` included) and `simulate.js 1 20` pass; Browser screenshots not taken (no Chromium in the cloud session); no UI code changed.
+**Reflect:**
+- The plan's quick wins really were data-only, which kept this small.
+- Harder than expected: the sprite builder's hosts are blocked from cloud sessions, so the sprite name fixes did not ship.
+- Risk: dark arenas (abyss, storm, cave) may make some fighter sprites harder to read on small phones.
+**Next time:** run the franchise sprite builder on a local machine; One Piece campaign map is the next planned step.
+
 ## 2026-12-09 · PR #81 · Battle Tutorial moves to character select and the Dojo
 **Shipped:**
 - The title screen no longer lists Battle Tutorial.
