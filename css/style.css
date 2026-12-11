@@ -3159,7 +3159,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .custom-studio .studio-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 0 0 2px; min-height: 0; }
 .custom-studio .studio-head #back { flex: none; }
 .custom-studio .studio-head .create-title { flex: 1 1 auto; min-width: 0; order: 0; text-align: center; }
-.custom-studio .studio-head .create-title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.custom-studio .studio-head .create-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .custom-studio .studio-head h1 { width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(22px, 6.6vw, 34px); padding: 0 6px 6px 0; }
 .studio-namebar { flex: none; display: flex; align-items: center; gap: 8px; }
 .studio-namebar .name-input { flex: 1 1 auto; min-width: 0; max-width: none; width: auto; padding: 8px 14px; font-size: 16px; }

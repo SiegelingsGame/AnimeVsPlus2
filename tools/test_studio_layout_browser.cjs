@@ -51,7 +51,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       for (const [k, b] of [['guide', m.guide], ['sound', m.sound]]) if (Math.abs((b.y + b.h / 2) - (m.name.y + m.name.h / 2)) > 6) problems.push(`${label}: ${k} button is not on the name box row`);
       if (m.guide.w < 32 || m.guide.w > 50) problems.push(`${label}: Vs Guide is not an icon-size button (${m.guide.w}px)`);
       // name bar below the preview, above the class card; the name box reaches the right edge of that column
-      if (m.bar.y < m.preview.b - 1) problems.push(`${label}: the name bar is not under the 3D preview`);
+      // portrait: under the preview; landscape: the preview is the left column, the bar heads the right column
+      if (!landscape && m.bar.y < m.preview.b - 1) problems.push(`${label}: the name bar is not under the 3D preview`);
+      if (landscape && m.bar.x < m.preview.r - 1) problems.push(`${label}: the name bar is not in the right column beside the preview`);
       if (m.bar.b > m.detail.y + 1) problems.push(`${label}: the name bar is not above the class card`);
       if (Math.abs(m.name.r - m.detail.r) > 6) problems.push(`${label}: the name box is not on the right (ends ${m.name.r}, card ends ${m.detail.r})`);
       if (!landscape && m.preview.y > m.head.b + 60) problems.push(`${label}: the 3D preview does not start near the top (${m.preview.y})`);
