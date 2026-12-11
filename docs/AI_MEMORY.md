@@ -74,14 +74,16 @@ Last updated: 2026-12-09 (PR #80).
 
 ## Known pre-existing issues
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
-- These browser tests fail on main as of 2026-12-07 (checked against a main worktree):
-  - `test_attack_fx_browser.cjs`: "GUN: projectile did not launch after cast";
-  - `test_cutscenes_browser.cjs`: waitForFunction timeout;
-  - `test_level_result_browser.cjs`: click timeout (the install-guide overlay intercepts clicks on mobile; still failing 2026-12-09).
-- `index.html` loads `js/sprite_atlas.js` and `js/sprite_look.js`, which don't exist (404 on every load; nothing uses them). They're harmless. Remove them or add the files if they become needed.
+- Phone browser tests must dismiss the install-as-app guide before tapping: `page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'))`. Otherwise `#installGuide` opens after 1.2 s on a touch viewport and catches the clicks.
+- Tests that press New Game set `window.AVIntro = null` first to skip the opening music video. Create Your Vs Fighter now asks for a look first (`#look-class`), and the creator has 3 steps (Class, Element, Starting trait).
+- Routes that swap in a hooked `game.js` must use `'**/js/game.js*'` (trailing `*`): `index.html` loads it with a `?v=` cache tag.
+- A GUN move fires the drawn pistol's own bullet (an fx of kind `proj` with `weapon.kind === 'bullet'`), which replaces the generic GUN travel sheet. `test_attack_fx_browser.cjs` checks the bullet.
+- Headless CI renders WebGL in software and starves page timers. Sample animations at fixed points of their timeline (`scene.updateUnit(x, now, t)`), not with `setTimeout` polling.
+- 2026-12-11 (PR claude/fix-browser-tests): the attack FX, cutscene, level result, speciality, LPC and LPC moves browser tests were stale and now pass. The two missing scripts (`js/sprite_atlas.js`, `js/sprite_look.js`) were removed from `index.html`.
+- Still failing on later steps, because the game was redesigned after the tests were written: `test_move_tree_browser.cjs` (Lv 2 now asks for an enhancer before the subclass choice), `test_shop_arms_browser.cjs` (Move Arms are learned by use, not bought, since 2026-12-07) and `test_mobile_text_overlay.cjs` (the creator no longer has a sprite step). Each needs rewriting against the current flow.
+- No Chromium in the cloud container (Playwright downloads are switched off); the 2026-12-11 run used a temporary GitHub Actions workflow on a scratch branch.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
-- `tools/test_lpc_browser.cjs` times out at the same step on main (not caused by recent work).
 - After PR #67 (learned affinities) battles got harder in the sim: Director Null 47→35% win, Aurelion 100→90%. This was left unchanged on purpose.
 
 ## How the owner likes to work
@@ -91,6 +93,7 @@ Last updated: 2026-12-09 (PR #80).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-11 (claude/fix-browser-tests): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling) and removed the two 404 script tags; 3 still need rewrites.
 - 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.
 - 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.
 - 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.

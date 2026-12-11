@@ -7,6 +7,8 @@ const path = require('node:path');
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    // the install-as-app guide opens over phone browser tabs and would catch the taps
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/js/game.js*', async route => {

@@ -64,13 +64,18 @@ async function tapA(page, times = 1) {
     await waitForServer(`http://127.0.0.1:${PORT}/`);
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    // the install-as-app guide opens over phone browser tabs and would catch the taps
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
     await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
     await page.locator('[data-m="new"]').click();
     await page.locator('#create-path').click();
-    for (let i = 0; i < 4; i++) await page.locator('#step-next').click();
+    await page.locator('#look-class').click();
+    // step through the creator (Class, Element, Starting trait) to its last page
+    for (let i = 0; i < 6 && await page.locator('#step-next').count(); i++) await page.locator('#step-next').click();
     await page.locator('#go').click();
     await page.waitForFunction(() => !!document.querySelector('.xa'), null, { timeout: 10000 });
 
