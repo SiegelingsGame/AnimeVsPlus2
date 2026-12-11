@@ -3150,3 +3150,36 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .format-fighters .chip small { display: none; }
 }
 .format-note { margin: 8px 0 0; font-weight: 700; color: #2a1840; }
+
+/* ---------------- Character studio layout: Back + title on top, name / Vs Guide / sound under the 3D preview ----------------
+   The top row holds only Back and the title; the name box sits under the rotating preview (right), with the Vs Guide
+   and sound as round icon buttons beside it. The studio has its own sound button, so the floating mute chip is hidden
+   here (js/game.js renderCustom) and the header no longer keeps its corner free. The freed rows go to the preview.
+   Godot: an HBoxContainer (TextureButton x2 + LineEdit) between the preview SubViewport and the detail panel. */
+.custom-studio .studio-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 0 0 2px; min-height: 0; }
+.custom-studio .studio-head #back { flex: none; }
+.custom-studio .studio-head .create-title { flex: 1 1 auto; min-width: 0; order: 0; text-align: center; }
+.custom-studio .studio-head .create-title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.custom-studio .studio-head h1 { width: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(22px, 6.6vw, 34px); padding: 0 6px 6px 0; }
+.studio-namebar { flex: none; display: flex; align-items: center; gap: 8px; }
+.studio-namebar .name-input { flex: 1 1 auto; min-width: 0; max-width: none; width: auto; padding: 8px 14px; font-size: 16px; }
+.studio-icon-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; }
+.custom-studio .studio-icon-btn { background: #fff; color: #2a1840; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); transition: transform .1s, box-shadow .1s; }
+.custom-studio .studio-icon-btn.guide-btn { background: var(--arc-yellow); }
+.custom-studio .studio-icon-btn.is-off { background: var(--arc-pink); }
+.custom-studio .studio-icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+@media (orientation: landscape) {
+  .custom-studio:not(.premade-studio) { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
+  .custom-studio:not(.premade-studio) > .studio-preview { grid-row: 2 / 7; }
+  .custom-studio:not(.premade-studio) > .studio-namebar { grid-column: 2; grid-row: 3; }
+  .custom-studio:not(.premade-studio) > .studio-detail { grid-row: 4; }
+  .custom-studio:not(.premade-studio) > .studio-select { grid-row: 5; }
+  .custom-studio:not(.premade-studio) > .studio-footer { grid-row: 6; }
+  .custom-studio:not(.premade-studio) > .studio-progress { padding-right: 0; }
+  .custom-studio .studio-head .create-title { text-align: left; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .studio-icon-btn { width: 36px; height: 36px; font-size: 16px; }
+  .studio-namebar .name-input { padding: 5px 12px; font-size: 14px; }
+  .custom-studio .studio-icon-btn { box-shadow: 0 3px 0 var(--ink); }
+}
