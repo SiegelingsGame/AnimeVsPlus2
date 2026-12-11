@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-09 (PR #80).
+Last updated: 2026-12-11 (PR #82).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -95,7 +95,7 @@ Last updated: 2026-12-09 (PR #80).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-11 (claude/fix-browser-tests): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
+- 2026-12-11 PR #82 (merged via /gamedeploy): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
 - 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.
 - 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.
 - 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.
@@ -105,4 +105,3 @@ Last updated: 2026-12-09 (PR #80).
 - 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.
 - 2026-12-07 PR #74: Preview the equipped attack and enhancer animations in the Party Training Room.
 - 2026-12-07 PR #73: The Training Room loops the fighter’s authored animations; reduced motion holds idle.
-- 2026-12-07 PR #72 (merged via /gamedeploy): Party list shows only the active three (no paging), 🪑 Bench popup with same-slot swap-in.

@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-11 · PR #82 · Fix the failing browser tests
+**Shipped:**
+- Nothing players see: tests and docs only, plus two `index.html` script tags for missing files removed (no more 404s on load).
+- All 23 browser tests pass again. The three phone tests reported failing (attack FX, cutscenes, level result) were stale, not broken game code.
+**Compatibility:** save version unchanged; no js/css changed, so no cache tags bumped; no data or tuning touched.
+**Checks:** all 23 browser tests pass on a GitHub Actions runner (this cloud container has no Chromium); Node tests and `simulate.js 1 20` pass.
+**Reflect:**
+- Most failures shared four causes: the install guide over phone screens, the `?v=` tag on `game.js` routes, the intro video and the new creator steps.
+- Three tests walked redesigned screens (level-up choices, Dojo Arms sub-tab, class-look creator) and were rewritten.
+- Risk: browser tests aren't run in CI, so they can drift again.
+**Next time:** run the browser tests in a CI workflow on PRs; remove the unreachable sprite step code in `createScreen`.
+
 ## 2026-12-09 · PR #81 · Battle Tutorial moves to character select and the Dojo
 **Shipped:**
 - The title screen no longer lists Battle Tutorial.

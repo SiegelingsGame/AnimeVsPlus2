@@ -9,6 +9,7 @@ Implementation:
 - Rewrote three tests for redesigned screens: move tree (enhancer choice at Lv 2, then subclass and specialty through the `#hub-level-choice` panel), shop arms (Dojo's Arms sub-tab) and mobile text overlay (class-look creator; dropped the unreachable sprite search check).
 Verification:
 - Ran every browser test in a GitHub Actions runner (this container has no Chromium): all 23 pass. The three originally reported fail on main. Node tests and `simulate.js 1 20` pass.
+Notes for next change: browser tests that level a fighter set `AVEngine.growthOf(c).askedLv = c.level` to skip the growth popup; the Dojo opens on Training, so tests click `[data-sub="dojo|arms"]` for arms.
 
 Latest request (2026-12-09, Battle Tutorial placement): Remove Battle Tutorial from the title screen; offer it at the end of character select and in-game at the training gym.
 Implementation:
