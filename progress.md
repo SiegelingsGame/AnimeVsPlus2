@@ -1,3 +1,12 @@
+Latest request (2026-12-11, browser tests): Fix the three failing phone browser tests.
+Implementation:
+- `test_level_result_browser.cjs` and `test_cutscenes_browser.cjs` dismiss the install-as-app guide first, like the other phone tests (it covered the result buttons).
+- `test_cutscenes_browser.cjs` routes `**/js/game.js*`; without the `*` the `?v=` cache tag stopped its test hook loading.
+- `test_attack_fx_browser.cjs` checks the GUN pistol's own bullet, which replaced the generic GUN streak on 2026-11-29, and fails if both fire.
+- No game code changed.
+Verification:
+- Ran in a GitHub Actions runner (this container has no Chromium): all three fail on main for those reasons and pass on the branch. Node tests and `simulate.js 1 20` pass.
+
 Latest request (2026-12-09, Battle Tutorial placement): Remove Battle Tutorial from the title screen; offer it at the end of character select and in-game at the training gym.
 Implementation:
 - Title menu no longer lists Battle Tutorial.

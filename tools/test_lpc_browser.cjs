@@ -13,7 +13,7 @@ const shots = path.join(__dirname, '..', 'output');
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.route('**/js/game.js', async route => {
+    await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__lpc = {
         start() {

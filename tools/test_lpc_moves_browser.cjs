@@ -16,7 +16,7 @@ const MELEE = ['lunge', 'charge', 'leap', 'blink'];
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route('**/js/game.js', async route => {
+    await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__mv = {
         start() {

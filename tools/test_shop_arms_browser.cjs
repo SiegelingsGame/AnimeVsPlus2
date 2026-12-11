@@ -64,6 +64,8 @@ async function tapA(page, times = 1) {
     await waitForServer(`http://127.0.0.1:${PORT}/`);
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    // the install-as-app guide opens over phone browser tabs and would catch the taps
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
