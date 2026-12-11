@@ -85,6 +85,9 @@ async function expect(page, screen, sel, rules) {
     await expect(page, 'studio', '.custom-studio .studio-detail', { paper: true, ink: true, shadow: true });
     await expect(page, 'studio', '.custom-studio .create-head #back', { paper: true, ink: true, shadow: true });
     await expect(page, 'studio', '.custom-studio .studio-arrow', { fill: YELLOW, ink: true, shadow: true });
+    await expect(page, 'studio', '.custom-studio .studio-namebar .guide-btn', { fill: YELLOW, ink: true, shadow: true });
+    await expect(page, 'studio', '.custom-studio .studio-namebar .studio-sound', { paper: true, ink: true, shadow: true });
+    await expect(page, 'studio', '.custom-studio .studio-namebar .name-input', { paper: true, ink: true, shadow: true });
     await expect(page, 'studio', '.custom-studio .studio-current', { paper: true, ink: true, shadow: true });
     await expect(page, 'studio', '.custom-studio .studio-footer .btn.primary', { fill: PINK, ink: true, shadow: true });
 
