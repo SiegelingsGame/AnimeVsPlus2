@@ -1,3 +1,16 @@
+Latest request (2026-12-11, browser tests): Fix the failing phone browser tests.
+Implementation:
+- Phone tests dismiss the install-as-app guide first (it covered the buttons): level result, speciality, move tree, shop arms, mobile text overlay, cutscenes.
+- Cutscene and both LPC tests route `**/js/game.js*`; without the `*` the `?v=` cache tag stopped their test hooks loading.
+- Attack FX test checks the GUN pistol's own bullet, which replaced the generic GUN streak on 2026-11-29, and fails if both fire.
+- New Game tests skip the intro video and pick `#look-class`; the creator step loop no longer assumes 4 steps.
+- LPC moves test steps the motion at fixed points; LPC battle test samples long enough to cover the 1 s attack-name hold.
+- Removed the `js/sprite_atlas.js` and `js/sprite_look.js` script tags from `index.html` (the files don't exist; each load logged two 404s, which failed the LPC test).
+- Rewrote three tests for redesigned screens: move tree (enhancer choice at Lv 2, then subclass and specialty through the `#hub-level-choice` panel), shop arms (Dojo's Arms sub-tab) and mobile text overlay (class-look creator; dropped the unreachable sprite search check).
+Verification:
+- Ran every browser test in a GitHub Actions runner (this container has no Chromium): all 23 pass. The three originally reported fail on main. Node tests and `simulate.js 1 20` pass.
+Notes for next change: browser tests that level a fighter set `AVEngine.growthOf(c).askedLv = c.level` to skip the growth popup; the Dojo opens on Training, so tests click `[data-sub="dojo|arms"]` for arms.
+
 Latest request (2026-12-09, Battle Tutorial placement): Remove Battle Tutorial from the title screen; offer it at the end of character select and in-game at the training gym.
 Implementation:
 - Title menu no longer lists Battle Tutorial.

@@ -7,18 +7,25 @@ const path = require('node:path');
   const browser = await chromium.launch({ headless: true });
   try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // the install-as-app guide opens over phone browser tabs and would catch the taps
+  await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
   await page.locator('[data-m="new"]').click();
   await page.locator('#create-path').click();
-  for (let i = 0; i < 4; i++) await page.locator('#step-next').click();
+  await page.locator('#look-class').click();
+  // step through the creator (Class, Element, Starting trait) to its last page
+  for (let i = 0; i < 6 && await page.locator('#step-next').count(); i++) await page.locator('#step-next').click();
   await page.locator('#go').click();
   const level = async xp => {
     await page.evaluate(xp => {
       const key = 'animevs_adventure_save_v1';
       const state = JSON.parse(localStorage.getItem(key));
-      window.AVEngine.gainXp(state.roster[0], xp);
+      const c = state.roster[0];
+      window.AVEngine.gainXp(c, xp);
+      window.AVEngine.growthOf(c).askedLv = c.level; // skip the level-up growth popup; test_growth_prompt_browser.cjs covers it
       localStorage.setItem(key, JSON.stringify(state));
     }, xp);
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -26,19 +33,33 @@ const path = require('node:path');
     await page.locator('.xmenu').click();
     await page.locator('[data-tab="moves"]').click();
   };
-  await level(145);
-  let choices = await page.locator('[data-standard]').evaluateAll(nodes => nodes.map(node => node.dataset.standard));
-  if (choices.join(',') !== 'PHYSICAL,RECKLESS,SWORD') throw Error(`Fighter Special choices: ${choices}; saved ${await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('animevs_adventure_save_v1')); return JSON.stringify({ level: s?.roster?.[0]?.level, pending: s?.roster?.[0]?.pendingChoices, cls: s?.roster?.[0]?.cls, tab: s?.tab, body: document.querySelector('#tab')?.textContent?.slice(0, 400) }); })}`);
+  // The Moves tab shows one level-up choice at a time (#hub-level-choice): pick an option, then confirm.
+  const panel = page.locator('#hub-level-choice');
+  const heading = async () => (await panel.locator('h3').textContent()).trim();
+  const options = async () => JSON.parse(await panel.getAttribute('data-choice-options'));
+  const choose = async key => {
+    if (key) await panel.locator(`[data-choice="${key}"]`).click();
+    await panel.locator('#confirm-path').click();
+  };
+  await level(400); // Lv 3
+  // The Lv 2 enhancer choice comes before the Lv 3 subclass choice.
+  if (await heading() !== 'Choose your enhancer') throw Error(`First Lv choice: ${await heading()}`);
+  await choose(null);
+  await panel.locator('h3', { hasText: 'Choose your subclass' }).waitFor();
+  let choices = await options();
+  if (choices.join(',') !== 'PHYSICAL,RECKLESS,SWORD') throw Error(`Fighter Special choices: ${choices}`);
   const file = path.join(__dirname, '..', 'output', 'subclass-mobile.png');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   await page.screenshot({ path: file });
-  await page.locator('[data-standard="PHYSICAL"]').click();
+  await choose('PHYSICAL');
+  await panel.waitFor({ state: 'detached' });
   if (!await page.getByText('Brawler', { exact: false }).count()) throw Error('Brawler subclass is missing');
-  await page.locator('#back:visible, [data-back]:visible').first().click(); // the hub's back button moves to the bottom dock on phones
-  await level(190 + 235);
-  choices = await page.locator('[data-standard]').evaluateAll(nodes => nodes.map(node => node.dataset.standard));
+  await level(600); // Lv 5+
+  await panel.locator('h3', { hasText: 'Choose your specialty' }).waitFor();
+  choices = await options();
   if (choices.join(',') !== 'PHYSICAL,RANGED,RECKLESS') throw Error(`Brawler Ultimate choices: ${choices}`);
-  await page.locator('[data-standard="RANGED"]').click();
+  await choose('RANGED');
+  await panel.waitFor({ state: 'detached' });
   const kit = await page.evaluate(() => {
     const c = JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).roster[0];
     return { subclass: c.subclass, speciality: c.speciality, special: c.moves.find(m => m.id === c.equipped.special)?.element, ultimate: c.moves.find(m => m.id === c.equipped.ultimate)?.element };
