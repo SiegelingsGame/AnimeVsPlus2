@@ -7,9 +7,12 @@ const path = require('node:path');
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    // the install-as-app guide opens over phone browser tabs and would catch the taps
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
     await page.locator('[data-m="new"]').click();
     await page.locator('#premade-path').click();
     await page.locator('[data-preset-uni="7ds"]').click();
@@ -48,19 +51,18 @@ const path = require('node:path');
     await page.locator('#back').click();
     await page.locator('#back').click();
     await page.locator('#create-path').click();
+    await page.locator('#look-class').click();
     await page.locator('#nm').tap();
     await page.locator('#text-entry-input').fill('Nova Knight');
     if (!await page.locator('.text-entry-name-preview').textContent().then(s => s.includes('Nova Knight'))) throw Error('Name preview did not update');
     await page.locator('[data-text-done]').click();
     await page.locator('.text-entry-overlay').waitFor({ state: 'detached' });
     if (await page.locator('#nm').inputValue() !== 'Nova Knight') throw Error('Saved name was not applied');
-    for (let i = 0; i < 4; i++) await page.locator('#step-next').click();
-    await page.locator('#sprite-query').tap();
-    await page.locator('#text-entry-input').fill('SWORDSMAN');
-    await page.locator('[data-text-pick]').filter({ hasText: 'SWORDSMAN' }).first().click();
-    await page.locator('.text-entry-overlay').waitFor({ state: 'detached' });
-    if (!await page.locator('.studio-current').textContent().then(s => s.includes('SWORDSMAN'))) throw Error('Sprite selection was not applied');
+    // The class-look creator has no sprite step any more (the sprite search overlay can't be reached), so check
+    // instead that the saved name survives stepping through Class, Element and Starting trait.
+    for (let i = 0; i < 6 && await page.locator('#step-next').count(); i++) await page.locator('#step-next').click();
+    if (await page.locator('#nm').inputValue() !== 'Nova Knight') throw Error('Name was lost while stepping through the creator');
     if (errors.length) throw Error(`Page errors: ${errors.join('; ')}`);
-    console.log(JSON.stringify({ dimensions, fighter: 'Arthur Pendragon', universe: 'Pokemon', name: 'Nova Knight', sprite: 'SWORDSMAN', screenshot, errors }));
+    console.log(JSON.stringify({ dimensions, fighter: 'Arthur Pendragon', universe: 'Pokemon', name: 'Nova Knight', screenshot, errors }));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
