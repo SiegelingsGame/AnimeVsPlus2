@@ -8,6 +8,9 @@ const path = require('node:path');
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // The install-as-app guide opens over phone browser tabs and would catch the taps below;
+    // dismiss it as the other phone tests do (test_install_guide_browser.cjs covers the guide itself).
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__testResult = () => {

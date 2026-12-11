@@ -12,7 +12,10 @@ const shots = path.join(__dirname, '..', 'output');
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/js/game.js', async route => {
+    // The install-as-app guide opens over phone browser tabs; dismiss it as the other phone tests do.
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    // game.js is loaded with a ?v= cache tag, so the pattern needs the trailing *
+    await page.route('**/js/game.js*', async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
       const hook = `  window.__cut = {
         start(mode) {

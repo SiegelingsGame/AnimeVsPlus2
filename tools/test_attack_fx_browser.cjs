@@ -22,7 +22,11 @@ const path = require('node:path');
           const before = scene.fx.length;
           battle.anims.push({ type: 'basic', actor: hero.uid, target: foe.uid, element, comboElements, name: element });
           scene.consume();
-          return { effects: scene.fx.slice(before).filter(f => f.kind === 'sheet').map(f => ({ id: f.id, mode: f.mode, from: f.from, to: f.to, t0: f.t0, dur: f.dur, width: f.M.fw })), motion: scene.motion.get(hero.uid)?.kind };
+          const added = scene.fx.slice(before);
+          return { effects: added.filter(f => f.kind === 'sheet').map(f => ({ id: f.id, mode: f.mode, from: f.from, to: f.to, t0: f.t0, dur: f.dur, width: f.M.fw })),
+            // the weapon's own missile (js/attack_styles.js): a GUN move fires the drawn pistol's bullet
+            missiles: added.filter(f => f.kind === 'proj' && f.weapon).map(f => ({ kind: f.weapon.kind, from: f.from, to: f.to, t0: f.t0, dur: f.dur, size: f.size })),
+            motion: scene.motion.get(hero.uid)?.kind };
         };
         window.__fxEnh = (cls, enh) => {
           const before = scene.fx.length, cls0 = hero.cls; hero.cls = cls;
@@ -47,7 +51,11 @@ const path = require('node:path');
     for (const element of ['GUN', 'ELECTRIC', 'WIND', 'POISON', 'PHYSICAL']) {
       const result = await page.evaluate(element => window.__fxCase(element), element);
       const cast = result.effects.find(f => f.mode === 'cast');
-      const projectile = result.effects.find(f => f.mode === 'travel');
+      // A GUN move fires the pistol's own bullet, which replaces the generic GUN streak (battle3d's
+      // WEAPON_ELEMENTS); every other ranged element sends its PixelForge travel sheet.
+      const travel = result.effects.find(f => f.mode === 'travel');
+      const projectile = element === 'GUN' ? result.missiles.find(f => f.kind === 'bullet') : travel;
+      if (element === 'GUN' && travel) throw Error(`GUN: generic streak ${travel.id} fired alongside the bullet`);
       const impact = result.effects.find(f => f.mode === 'impact');
       if (!cast) throw Error(`${element}: no attacker-side effect`);
       if (element === 'PHYSICAL') {
@@ -55,7 +63,7 @@ const path = require('node:path');
       } else {
         if (!projectile || cast.t0 >= projectile.t0 || !projectile.from || !projectile.to) throw Error(`${element}: projectile did not launch after cast`);
         if (!impact || impact.t0 < projectile.t0 + projectile.dur - 1) throw Error(`${element}: impact started before projectile arrived`);
-        if (element === 'GUN' && projectile.width > 16) throw Error(`Gun projectile too wide: ${projectile.width}`);
+        if (element === 'GUN' && projectile.size > 0.85) throw Error(`Gun bullet too big: ${projectile.size}`);
       }
     }
     const combo = await page.evaluate(() => window.__fxCase('DRACONIC', ['ELECTRIC', 'WIND']));
