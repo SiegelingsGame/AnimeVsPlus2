@@ -1,4 +1,4 @@
-# Temporary: browser tests for claude/universe-quick-wins (PR #83) vs main. Delete after.
+# Temporary: browser tests for claude/universe-quick-wins (PR #83, merged with main 66fca6a) vs main. Delete after.
 name: Scratch universe browser tests
 on:
   push:
