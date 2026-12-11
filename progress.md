@@ -1,3 +1,12 @@
+Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
+Implementation:
+- `BIOMES` in `js/universe_progression.js` gives 18 more universes a themed Tale, Dungeon and boss arena (crypt, abyss, storm, ruins, cave, ember, grove, highlands, meadow). Bleach and Digimon keep `rift` on purpose; no universe falls back to it now.
+- `EXTRA_BOSSES` rows take an intro as a fourth field; Jujutsu Kaisen, Fairy Tail, Full Metal Alchemist, Soul Eater, Slime and Overlord now show boss intro text (original lines).
+- `tools/build_franchise_sprites.py`: removed a duplicated ALIASES line (Starrk, Ulquiorra); behaviour unchanged since the later line already won.
+Verification:
+- New `tools/test_universe_portal.js`; all 15 `tools/test_*.js` and `simulate.js 1 20` pass.
+Notes for next change: the sprite builder could not run from a cloud session (Sprite Database and One Piece Sprites DB hosts are blocked there), so no new aliases were added. Several cards that already have aliases (Yamamoto, Ukitake, Starrk, Ulquiorra, Neliel, Killer B, Toneri, Raikage) still have no sprite, so spelling is not the main gap.
+
 Latest request (2026-12-09, Battle Tutorial placement): Remove Battle Tutorial from the title screen; offer it at the end of character select and in-game at the training gym.
 Implementation:
 - Title menu no longer lists Battle Tutorial.

@@ -18,15 +18,32 @@
     dungeon: { name: 'Dungeon', level: 50, length: 12, essence: 12, essenceStep: 4, goldStep: 0.24, dropStep: 0.055,
       min: 6, cap: 500, offset: 2, perFloor: 1.5, hpBase: 0.9, hpStep: 0.06, hpMax: 1.6, opensAfter: 'tale' },
   };
+  // Bosses for universes the card database gives no boss record: [name, domain, tactics, intro].
+  // Intros are original lines in the style of the database's own boss text.
   const EXTRA_BOSSES = {
-    'Soul Eater': ['Asura', 'The Kishin’s Chamber', ['PETRIFIED_FEAR', 'ENRAGE']],
-    'Fairy Tail': ['Dark Zeref', 'The Alvarez Throne', ['BLOODLUST', 'REGENERATION']],
-    'Overlord': ['Ainz Ooal Gown', 'Throne Room of Nazarick', ['DEATH_BLOW', 'DAMAGE_CHECK']],
-    'Jujutsu Kaisen': ['Ryomen Sukuna (Heian)', 'Malevolent Shrine', ['DEATH_BLOW', 'STAGGER']],
-    'That Time I Got Reincarnated as a Slime': ['Rimuru Tempest', 'Tempest Audience Hall', ['DAMAGE_CHECK', 'ALMIGHTY_WILL']],
-    'Full Metal Alchemist': ['Truth', 'The Gate of Truth', ['INTIMIDATION', 'OVERWHELMING_POWER']],
+    'Soul Eater': ['Asura', 'The Kishin’s Chamber', ['PETRIFIED_FEAR', 'ENRAGE'],
+      'Madness seeps out of the chamber walls like black ink. Wrapped in his own scarves, the Kishin laughs, and the room starts to laugh with him.'],
+    'Fairy Tail': ['Dark Zeref', 'The Alvarez Throne', ['BLOODLUST', 'REGENERATION'],
+      'The emperor of Alvarez waits alone on his throne. Every step you take toward him, the air grows colder and the black magic around him grows louder.'],
+    'Overlord': ['Ainz Ooal Gown', 'Throne Room of Nazarick', ['DEATH_BLOW', 'DAMAGE_CHECK'],
+      'The Sorcerer King rests his staff across his knees and studies you with glowing eyes. You were expected, and he has already planned how this ends.'],
+    'Jujutsu Kaisen': ['Ryomen Sukuna (Heian)', 'Malevolent Shrine', ['DEATH_BLOW', 'STAGGER'],
+      'A shrine of bone rises from a pool of blood, and four arms rest on its steps. The King of Curses opens his domain, and there is nowhere left to run.'],
+    'That Time I Got Reincarnated as a Slime': ['Rimuru Tempest', 'Tempest Audience Hall', ['DAMAGE_CHECK', 'ALMIGHTY_WILL'],
+      'The ruler of Tempest greets you with a friendly smile from the audience hall. Then the hall goes quiet, and you feel how much power hides behind it.'],
+    'Full Metal Alchemist': ['Truth', 'The Gate of Truth', ['INTIMIDATION', 'OVERWHELMING_POWER'],
+      'Endless white surrounds a single stone gate. A faceless figure grins at you and asks what you are willing to give up.'],
   };
-  const BIOMES = { Naruto: 'grove', 'One Piece': 'coast', Pokemon: 'meadow', 'Demon Slayer': 'crypt', 'God Of War': 'highlands', 'Dragon Ball Z': 'ember', 'League Of Legends': 'marsh' };
+  // Tale, Dungeon and boss arenas per universe (biome keys from AVData.BIOMES / the renderers). Unlisted → 'rift'.
+  const BIOMES = {
+    Naruto: 'grove', 'One Piece': 'coast', Pokemon: 'meadow', 'Demon Slayer': 'crypt', 'God Of War': 'highlands',
+    'Dragon Ball Z': 'ember', 'League Of Legends': 'marsh',
+    Souls: 'crypt', Overlord: 'crypt', 'Death Note': 'abyss', Chainsawman: 'abyss',
+    'One Punch Man': 'storm', 'My Hero Academia': 'storm', 'Jujutsu Kaisen': 'storm',
+    'Fairy Tail': 'ruins', 'Black Clover': 'ruins', Fate: 'ruins', 'Solo Leveling': 'cave', Persona: 'cave',
+    'Full Metal Alchemist': 'ember', 'Soul Eater': 'ember', 'That Time I Got Reincarnated as a Slime': 'grove',
+    'YuYu Hakusho': 'highlands', '7ds': 'meadow', 'Attack On Titan': 'meadow', Bleach: 'rift', Digimon: 'rift',
+  };
   const cards = new Map(V.cards.map(card => [card.n, card]));
   const unique = list => [...new Set(list)];
 
@@ -43,7 +60,7 @@
     const boss = established
       ? { name: established.n, card: cards.has(established.card) ? established.card : established.n, domain: established.desc[0], intro: established.desc[2] || established.desc[1], tactics: established.tac,
         gear: { title: established.title, arm: established.arm, pet: established.pet } }
-      : extra && { name: extra[0], card: extra[0], domain: extra[1], intro: '', tactics: extra[2] };
+      : extra && { name: extra[0], card: extra[0], domain: extra[1], intro: extra[3] || '', tactics: extra[2] };
     if (!boss || !cards.has(boss.card)) return null;
     const same = V.cards.filter(card => card.u === meta.n && card.n !== boss.card && card.d !== 'SKIN' && card.d !== 'BOSS');
     const names = new Set(same.map(card => card.n));
