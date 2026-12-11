@@ -12,9 +12,12 @@ const path = require('node:path');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
   await page.locator('[data-m="new"]').click();
   await page.locator('#create-path').click();
-  for (let i = 0; i < 4; i++) await page.locator('#step-next').click();
+  await page.locator('#look-class').click();
+  // step through the creator (Class, Element, Starting trait) to its last page
+  for (let i = 0; i < 6 && await page.locator('#step-next').count(); i++) await page.locator('#step-next').click();
   await page.locator('#go').click();
   const level = async xp => {
     await page.evaluate(xp => {

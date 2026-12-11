@@ -12,6 +12,7 @@ const path = require('node:path');
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
     await page.locator('[data-m="new"]').click();
     await page.locator('#premade-path').click();
     await page.locator('[data-preset-uni="7ds"]').click();
