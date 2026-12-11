@@ -1,4 +1,4 @@
-# Temporary: runs the phone browser tests once for the fix-browser-tests branch. Deleted after.
+# Temporary: runs the phone browser tests once for the fix-browser-tests branch (final check). Deleted after.
 name: Scratch browser test run
 on:
   push:
