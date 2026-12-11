@@ -1,0 +1,54 @@
+# Temporary: browser tests + screenshots for claude/studio-layout vs main. Delete after.
+name: Scratch studio layout tests
+on:
+  push:
+    branches: [claude/scratch-studio-layout-tests]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: branch-a, ref: claude/studio-layout, tests: "test_arcade_style_browser.cjs test_battle_format_browser.cjs test_boombox_scratch_touch.cjs test_card_discovery_browser.cjs test_combat_tutorial_browser.cjs test_fainted_followers_browser.cjs test_growth_prompt_browser.cjs test_install_guide_browser.cjs test_attack_fx_browser.cjs test_cutscenes_browser.cjs test_level_result_browser.cjs test_studio_layout_browser.cjs" }
+          - { label: branch-b, ref: claude/studio-layout, tests: "test_lpc_browser.cjs test_lpc_moves_browser.cjs test_mobile_text_overlay.cjs test_move_arms_browser.cjs test_move_tree_browser.cjs test_portal_focus_browser.cjs test_shop_arms_browser.cjs test_speciality_browser.cjs test_stat_pops_browser.cjs test_tactician_browser.cjs test_training_room_browser.cjs test_turn_order_browser.cjs" }
+          - { label: shots-branch, ref: claude/studio-layout, tests: "" }
+          - { label: shots-main, ref: main, tests: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scratch
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Run browser tests
+        if: matrix.tests != ''
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: bash scratch/.github/scratch/run.sh "$GITHUB_WORKSPACE/repo" ${{ matrix.label }} ${{ matrix.tests }}
+      - name: Screenshots
+        if: matrix.tests == ''
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          cd repo && (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 2
+          node "$GITHUB_WORKSPACE/scratch/.github/scratch/measure.cjs" ${{ matrix.label }} "$GITHUB_WORKSPACE/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.label }}
+          path: |
+            shots
+            repo/output
+          if-no-files-found: ignore
