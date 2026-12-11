@@ -50,10 +50,12 @@ const shots = path.join(__dirname, '..', 'output');
     for (let i = 0; i < 40; i++) { if (await page.evaluate(() => !!document.querySelector('[data-act="basic"]:not([disabled])'))) break; await page.waitForTimeout(400); }
     const who = await page.evaluate(() => window.__lpc.attack());
     const seen = new Set();
-    for (let i = 0; i < 14; i++) {
+    // The swing starts after the attack name has shown for a second (R.attackNameHold), so sample about
+    // 3.5 s to cover the name, the swing and the return.
+    for (let i = 0; i < 32; i++) {
       await page.waitForTimeout(110);
       seen.add(await page.evaluate(n => window.__lpc.frameOf(n), who));
-      if (i === 6) await page.screenshot({ path: path.join(shots, 'lpc-battle-attack.png') });
+      if (i === 14) await page.screenshot({ path: path.join(shots, 'lpc-battle-attack.png') });
     }
     // melee classes play their attack clip; ranged/caster attacks use the cast motion (a staff thrust for casters)
     const attackFrames = [...seen].filter(f => /\|(attack|cast)\|/.test(f));

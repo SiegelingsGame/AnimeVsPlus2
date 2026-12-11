@@ -31,9 +31,11 @@ const MELEE = ['lunge', 'charge', 'leap', 'blink'];
           const x = sc.units.get(me.uid); x.key = 'lpc:' + id; x.frameKey = '';
           const t0 = performance.now() + 50, dur = 1200, out = [];
           sc.motion.set(me.uid, { kind, t0, dur, to: foe.uid });
-          for (let i = 0; i <= 24; i++) {
-            await new Promise(r => setTimeout(r, 50));
-            const k = (performance.now() - t0) / dur; if (k < 0 || k > 1) continue;
+          // Step the motion at fixed points of its timeline rather than sampling the clock every 50 ms: a
+          // software-rendered browser (headless CI) starves the timers and left too few samples.
+          for (let i = 0; i < 24; i++) {
+            const now = t0 + dur * i / 24, k = i / 24;
+            sc.updateUnit(x, now, now - sc.t0);
             const dx = x.g.position.x - x.home.x, dz = x.g.position.z - x.home.z, to = sc.U(foe.uid).home.clone().sub(x.home).setY(0).normalize();
             out.push({ k: +k.toFixed(2), fwd: +(dx * to.x + dz * to.z).toFixed(2), y: +x.g.position.y.toFixed(2), a: +x.spr.material.opacity.toFixed(2), vis: x.g.visible, clip: (x.frameKey || '').split('|')[1] });
           }
