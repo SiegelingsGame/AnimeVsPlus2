@@ -397,6 +397,12 @@ Choose **Teleport to Hueco Mundo** at Willowmere’s Universe Portal. Start at D
 
 The recovery attendant and the portal home are both at Desert Refuge.
 
+### Jujutsu Kaisen
+
+Choose **Teleport to Tokyo Jujutsu High** at Willowmere’s Universe Portal. A curse carrying a cursed finger is loose in the school courtyard: defeat the Finger Bearer to open the train to Shibuya at the east platform. You can spar with Maki on the training field as often as you like.
+
+Shibuya at Night uses the same streets as the Demon Slayer campaign, after dark and under a veil. Defeat Jogo before taking on Mahito at the west end of the crossing; beating him opens the Malevolent Shrine. In the shrine, defeat Uraume on the bone island before climbing the steps to challenge Ryomen Sukuna. The recovery attendant and the portal home are at Jujutsu High, and Shibuya has a second recovery attendant by the clinic. Jujutsu Kaisen fighters have no sprites of their own yet, so they appear with class or monster sprites.
+
 ### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
 
 Open Willowmere’s Universe Portal and choose the campaign.

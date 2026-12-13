@@ -1,3 +1,13 @@
+Latest request (2026-12-13, Jujutsu Kaisen campaign map): Build the Jujutsu Kaisen campaign from the remaining universes plan.
+Implementation:
+- `js/anime_journeys.js`: three areas in one self-contained block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`), so other campaigns can be added beside it. Tokyo Jujutsu High (start, portal, recovery, Maki spar, Finger Bearer guards the train), Shibuya at Night (the Demon Slayer Shibuya floor and buildings reused, storm biome night and rain; Hanami, Jogo, Mahito mid-boss guards the shrine), Malevolent Shrine (blood pool on the hell row; Uraume, then Ryomen Sukuna (Heian) as the boss). Existing tile rows and props only; no new art.
+- JJK has no `cd_` sprites: a fight can now give both `card` and `sprite`. The map marker uses `sprite`, and `AVEngine.makeEnemy` keeps `tpl.sprite` on card units too (curses use en_ monster sprites, sorcerers and Sukuna LPC class sprites).
+- Cache tags: `anime_journeys.js?v=jjk1`, `engine.js?v=jjk1`.
+Verification:
+- New `tools/test_jjk_campaign.js` (reach, links, guards, real JJK cards, drawable sprites, campaign/area pairing, Sukuna boss); all Node tests and `simulate.js 1 20` pass.
+- New `tools/test_jjk_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 7 foes, Sukuna battle), run on GitHub Actions with the other browser tests.
+Notes for next change: once real JJK art lands, drop the `sprite` fields (or keep them for the curses). The Shibuya crossing stripes are keyed to `a.key === 'shibuya'`, so Shibuya at Night has none.
+
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:
 - `BIOMES` in `js/universe_progression.js` gives 18 more universes a themed Tale, Dungeon and boss arena (crypt, abyss, storm, ruins, cave, ember, grove, highlands, meadow). Bleach and Digimon keep `rift` on purpose; no universe falls back to it now.

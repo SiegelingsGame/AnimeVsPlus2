@@ -43,6 +43,7 @@ Last updated: 2026-12-11 (PR #83).
 - **Modal focus:** never `.focus()` a `<select>` when a modal opens: iOS pops the native picker unasked (Universe Portal bug). Focus the title (`tabindex="-1"`) or a button instead.
 - **Transient UI state** lives in `UI.*` (e.g. `UI.armView`, `UI.armPick`, `UI.armKind`) and is not saved. Saved state lives in `S.*`.
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
+- **Portal campaigns** (`js/anime_journeys.js`): `campaigns[i]` pairs with `grouped[i]`. The Jujutsu Kaisen campaign is added as one block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`), which merges more cleanly than editing the shared tables. A fight with `card` and `sprite` uses the card's stats with the named sprite (for universes without `cd_` art).
 
 ## Current systems (recent)
 - **Battle Tutorial:** started from character select (Play Tutorial, then the world) or Dojo → Training (`startPractice(after)`), not the title. It borrows Erdtree Tarnished and Wartortle Bud. The sequence lives in `js/combat_tutorial.js`; the regular engine owns costs and effects. Practice is never a save, reward or discovery source.
