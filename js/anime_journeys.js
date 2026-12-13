@@ -396,6 +396,65 @@
   campaigns.push({ start: 'jujutsuhigh', name: 'Jujutsu Kaisen', universe: 'Jujutsu Kaisen', icon: 'lm_gate', detail: 'Jujutsu High · Shibuya at Night · Malevolent Shrine' });
   grouped.push(['jujutsuhigh', 'shibuyanight', 'shrine']);
 
+
+  // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Fairy Tail has no cd_ fighter art yet, so its foes are named fights with atlas sprites.
+  campaigns.push({ start: 'magnolia', name: 'Fairy Tail', universe: 'Fairy Tail', icon: 'sign_guild', detail: 'Magnolia · Magnolia Woods · The Alvarez Throne' });
+  grouped.push(['magnolia', 'magnoliawoods', 'alvarez']);
+  Object.assign(areas, {
+    magnolia: {
+      name: 'Magnolia', size: [37, 30], spawn: [12, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 5, 12, 24, 24], ['PLAZA', 10, 4, 20, 10], ['ROAD', 13, 4, 15, 24], ['ROAD', 4, 17, 33, 19],
+        ['WATER', 26, 2, 28, 16], ['WATER', 26, 20, 28, 27], ['BRIDGE', 26, 17, 28, 19]],
+      houses: [[11, 4, 9, 5, 'Fairy Tail Guild Hall', 'timber', 34], [4, 5, 5, 5, 'Kardia Cathedral', 'marble', 32],
+        [5, 20, 4, 3, 'Guild Infirmary', 'timber', 22], [19, 20, 5, 3, 'Magnolia Market', 'timber', 24],
+        [30, 6, 4, 4, 'Canal Street Rooms', 'timber', 24]],
+      portal: [10, 24], medic: [10, 21], guide: [14, 22, 'Guild Bartender', 'npc_barmaid',
+        'A dark guild has set up camp in Magnolia Woods, past the east bridge. Beat their leader and the road to Alvarez opens.'],
+      scenery: [['t_lamp', 12, 13], ['t_lamp', 18, 13], ['t_lamp', 12, 16], ['t_lamp', 18, 16], ['t_fountain', 17, 14],
+        ['t_banner', 11, 9], ['t_banner', 19, 9], ['sign_guild', 12, 10], ['t_bench', 21, 15], ['f_crate', 24, 21],
+        ['map_outskirts_a', 3, 13], ['map_outskirts_a', 23, 11], ['map_outskirts_a', 31, 13], ['map_outskirts_e', 32, 23],
+        ['map_outskirts_a', 24, 6], ['t_lamp', 25, 16], ['t_lamp', 29, 16]],
+      links: [[33, 18, 'Take the east road into Magnolia Woods', 'magnoliawoods', 'lm_gate', 'lm_tower']],
+      fights: [{ key: 'brawl', x: 17, y: 10, name: 'Natsu Dragneel', title: 'Guild Hall Brawl', cls: 'MAGE', element: 'FIRE', level: 3,
+        sprite: 'sc_pyromancer', repeat: true }],
+      labels: [[15, 3, 'Fairy Tail Guild'], [6, 4, 'Kardia Cathedral'], [15, 15, 'Magnolia Square'], [31, 16, 'East Bridge']],
+    },
+    magnoliawoods: {
+      name: 'Magnolia Woods', size: [39, 29], spawn: [5, 22], look: 'field', biome: 'grove', base: 'GROUND',
+      floor: [['PLAZA', 3, 19, 8, 25], ['ROAD', 4, 21, 18, 23], ['ROAD', 16, 10, 18, 23], ['ROAD', 16, 10, 31, 12],
+        ['PLAZA', 27, 5, 35, 12], ['WATER', 20, 15, 26, 22], ['CLIFF', 6, 5, 13, 9], ['CLIFF', 21, 3, 25, 7], ['CLIFF', 30, 16, 35, 22]],
+      scenery: [
+        ...[[10, 13], [12, 16], [6, 14], [3, 10], [19, 5], [28, 15], [33, 25], [25, 25], [14, 26], [36, 15],
+          [20, 25], [10, 26], [14, 6], [3, 4], [36, 4], [24, 12]].map(([x, y], i) => [`map_outskirts_${'abac'[i % 4]}`, x, y]),
+        ['lm_campfire', 6, 24], ['f_crate', 3, 20], ['t_torch', 28, 6], ['t_torch', 35, 6], ['t_torch', 28, 11], ['o_boulder', 19, 19]],
+      guide: [8, 22, 'Guild Scout', 'npc_guard',
+        'The dark guild’s leader holds the clearing to the northeast. Beat him and the border crossing to Alvarez is ours.'],
+      links: [[4, 23, 'Return to Magnolia', 'magnolia', 'lm_portal', 'lm_portal', null, [32, 18]],
+        [34, 8, 'Cross the border into Alvarez', 'alvarez', 'lm_portal', 'lm_keep', 'zancrow']],
+      fights: [{ key: 'vulcan', x: 12, y: 21, name: 'Forest Vulcan', cls: 'MONSTROSITY', element: 'PHYSICAL', level: 2, sprite: 'en_Yeti Brute' },
+        { key: 'zancrow', x: 30, y: 8, name: 'Zancrow', cls: 'MAGE', element: 'DARK', level: 4, sprite: 'en_Flame Cultist',
+          victory: 'Zancrow is beaten. The border crossing to Alvarez is open.' }],
+      labels: [[6, 18, 'Trailhead'], [23, 14, 'Woodland Pond'], [31, 4, 'Dark Guild Camp']],
+    },
+    alvarez: {
+      name: 'The Alvarez Throne', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 13, 22, 23, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 8, 13, 28, 18], ['FLOOR', 12, 4, 24, 12],
+        ['PLAZA', 15, 5, 21, 9], ['CLIFF', 8, 13, 10, 14], ['CLIFF', 26, 13, 28, 14], ['CLIFF', 12, 4, 14, 6], ['CLIFF', 22, 4, 24, 6]],
+      scenery: [
+        ...[[14, 24], [22, 24], [16, 20], [20, 20], [11, 16], [25, 16], [14, 11], [22, 11]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[15, 23], [21, 23], [12, 14], [24, 14], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
+        ['t_banner', 16, 4], ['t_banner', 20, 4]],
+      links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
+      fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
+          victory: 'The emperor’s shield has fallen. The throne room is open.' },
+        { key: 'zeref', x: 18, y: 6, name: 'Dark Zeref', cls: 'MAGE', element: 'DARK', level: 7, boss: true, requires: 'invel',
+          sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
+      labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
+    },
+  });
+  // ── end Fairy Tail campaign ──
   const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;

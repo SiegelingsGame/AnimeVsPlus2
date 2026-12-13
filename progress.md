@@ -770,6 +770,15 @@ Original prompt: Make a Bleach world with Hueco Mundo.
 - Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
 - Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.
 
+### Fairy Tail · Magnolia to Alvarez
+
+Original prompt: Build the Fairy Tail campaign map (guild town, forest road with a mid-boss, the Alvarez Throne with Zeref).
+
+- Added Magnolia, Magnolia Woods and The Alvarez Throne as a Universe Portal campaign. The block in `js/anime_journeys.js` pushes its own campaign and area group, so it merges beside other campaigns in any order.
+- Added five encounters: a repeatable Guild Hall Brawl, a Forest Vulcan, Zancrow (opens the border), Invel Yura (opens the throne room) and the Dark Zeref boss. Fairy Tail has no `cd_` art, so they are named fights with existing atlas sprites.
+- Reuses the Britannia field and Las Noches palace ground rows; no new art.
+- `tools/test_fairy_tail_campaign.js` walks every map from its spawn; `tools/test_fairy_tail_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Zeref battle.
+
 ### Universe Portal selection
 
 Original prompt: Bring back the universe selector and show Teleport, Tales, Dungeon and the boss fight from the selected universe’s screen.
