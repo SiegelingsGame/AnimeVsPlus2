@@ -1,3 +1,14 @@
+Latest request (2026-12-13, One Piece campaign): Build the One Piece campaign map from the remaining universes plan.
+Implementation:
+- Four new `areas` in `js/anime_journeys.js`, grouped as the One Piece campaign: Loguetown (port town, portal, medic, Buggy), Going Merry · Open Sea (ship deck; Don Krieg, then Arlong opens the route), Wano Country (Orochi, then Queen opens Onigashima) and Onigashima (Jack, King, then the Kaido boss). Every map links back.
+- `tools/build_campaign_rows.py` appends two recoloured rows to `assets/campaign-tiles.png` (sea at 120, wano at 132) from the existing rows; rows 0–9 are untouched and the script is idempotent.
+- New original 24px scenery in `js/anime_journey_art.js` (`anime_ship`, `anime_torii`, `wano_blossom`) and a `wanoHouse` building theme in `js/world.js`.
+- Cache tags bumped for render.js (and the tile sheet), anime_journey_art.js, anime_journeys.js and world.js.
+Verification:
+- New `tools/test_anime_journeys.js` (every campaign map: spawn walkable, every fight, guide and link reachable, link targets valid, fight cards have sprites, One Piece ends at Kaido). All 17 `tools/test_*.js` and `simulate.js 1 20` pass.
+- New `tools/test_one_piece_campaign_browser.cjs` (portal teleport, all four maps in 2D and 3D, eight fights, Kaido battle).
+Notes for next change: the reachability test follows same-map stair warps, so Infinity Castle style stairs count as walkable routes. Pedro and Perospero are the only One Piece cards still without sprites.
+
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:
 - `BIOMES` in `js/universe_progression.js` gives 18 more universes a themed Tale, Dungeon and boss arena (crypt, abyss, storm, ruins, cave, ember, grove, highlands, meadow). Bleach and Digimon keep `rift` on purpose; no universe falls back to it now.

@@ -117,4 +117,50 @@
   for (const [key, draw] of Object.entries(huecoArt)) {
     root.AVCustom.registerSpecies(key, { size: 24, frames: { idle: 1 }, sideOnly: true, draw });
   }
+  // One Piece campaign: an original small sailing ship, a vermilion gate and a blossom tree.
+  const seaArt = {
+    anime_ship(g) {
+      rect(g, '#1f5d8d', 1, 20, 22, 3);
+      rect(g, '#4f2e22', 3, 15, 18, 5);
+      rect(g, '#744633', 2, 14, 20, 2);
+      rect(g, '#dcb57a', 5, 16, 14, 1);
+      rect(g, '#4f2e22', 19, 11, 3, 4);
+      rect(g, '#5a3a2a', 11, 2, 2, 13);
+      rect(g, '#f2ead6', 6, 4, 12, 8);
+      rect(g, '#d8ccb0', 6, 10, 12, 2);
+      rect(g, '#2c2c34', 10, 6, 4, 3);
+      rect(g, '#f2ead6', 11, 7, 2, 1);
+      rect(g, '#c44633', 12, 0, 4, 2);
+      rect(g, '#7fc4e0', 3, 21, 5, 1);
+      rect(g, '#7fc4e0', 15, 21, 6, 1);
+    },
+    anime_torii(g) {
+      rect(g, '#5a1d18', 5, 9, 3, 14);
+      rect(g, '#5a1d18', 16, 9, 3, 14);
+      rect(g, '#c44633', 6, 9, 1, 13);
+      rect(g, '#c44633', 17, 9, 1, 13);
+      rect(g, '#a93226', 3, 7, 18, 2);
+      rect(g, '#2b1c22', 1, 3, 22, 2);
+      rect(g, '#c44633', 2, 5, 20, 2);
+      rect(g, '#2b1c22', 11, 7, 2, 3);
+      rect(g, '#3d2530', 4, 21, 5, 2);
+      rect(g, '#3d2530', 15, 21, 5, 2);
+    },
+    wano_blossom(g) {
+      rect(g, '#5a3a2a', 10, 13, 4, 10);
+      rect(g, '#744633', 11, 14, 1, 8);
+      rect(g, '#5a3a2a', 7, 12, 4, 2);
+      rect(g, '#5a3a2a', 13, 11, 5, 2);
+      rect(g, '#e48fae', 3, 5, 18, 8);
+      rect(g, '#f2b6c9', 5, 3, 14, 6);
+      rect(g, '#fbd7e2', 8, 2, 8, 4);
+      rect(g, '#cf6f92', 4, 11, 6, 3);
+      rect(g, '#cf6f92', 14, 10, 6, 3);
+      rect(g, '#fbd7e2', 6, 7, 3, 2);
+      rect(g, '#fbd7e2', 15, 6, 3, 2);
+    },
+  };
+  for (const [key, draw] of Object.entries(seaArt)) {
+    root.AVCustom.registerSpecies(key, { size: 24, frames: { idle: 1 }, sideOnly: true, draw });
+  }
 })(window);
