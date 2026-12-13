@@ -407,6 +407,10 @@ Open Willowmere’s Universe Portal and choose the campaign.
 
 Each campaign has return connections and a Willowmere portal at its starting map. Encounter victories persist on the current save. Training with Goku is repeatable.
 
+### One Punch Man
+
+Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. The portal home and the recovery attendant are on HQ’s front plaza. Take the east road through the city gate into ruined A-City, where a Dark Matter Raider patrols the main road and a second recovery attendant waits by the west shelter. Defeat Melzargard at the landing beam on the north side to ride up to the alien mothership. Aboard, defeat Geryuganshoop in the engine hall before challenging Lord Boros on the command bridge. One Punch Man fighters have no sprites yet, so they appear with their class sprite.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.

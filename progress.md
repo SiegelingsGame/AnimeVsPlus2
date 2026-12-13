@@ -1,3 +1,12 @@
+Latest request (2026-12-13, One Punch Man campaign map): Build the One Punch Man portal campaign, one of five maps built side by side.
+Implementation:
+- Three areas in `js/anime_journeys.js`: Hero Association HQ (start, portal, recovery), ruined A-City (Dark Matter Raider, Melzargard guards the beam up), alien mothership (Geryuganshoop, then Lord Boros as boss). Campaign text is original.
+- Card fights may name a fallback `sprite`; One Punch Man fights use their card's class sprite (the same one battles fall back to) until cd_ art exists.
+- `scenes` now finds each area group's campaign by its start area instead of by array position, so campaigns added in parallel can merge in any order.
+Verification:
+- New `tools/test_one_punch_man_campaign.js` (reachability, links, guards, cards, sprites) and `tools/test_one_punch_man_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 4 fights, Lord Boros battle).
+Notes for next change: when One Punch Man sprites land, remove the `sprite` fields from the card fights in `herohq`/`acity`/`mothership`.
+
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:
 - `BIOMES` in `js/universe_progression.js` gives 18 more universes a themed Tale, Dungeon and boss arena (crypt, abyss, storm, ruins, cave, ember, grove, highlands, meadow). Bleach and Digimon keep `rift` on purpose; no universe falls back to it now.

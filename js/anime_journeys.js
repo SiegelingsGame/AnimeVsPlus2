@@ -7,6 +7,7 @@
     { start: 'britannia', name: 'Seven Deadly Sins', universe: '7ds', icon: 'lm_keep', detail: 'Britannia · Battlefields · Hell' },
     { start: 'earth', name: 'Dragon Ball Z', universe: 'Dragon Ball Z', icon: 'cd_Goku', detail: 'Earth · Paozu House · Namek · King Kai’s Planet' },
     { start: 'hueco', name: 'Hueco Mundo', universe: 'Bleach', icon: 'cd_Ichigo Kurosaki', detail: 'Bleach · White Sands · Forest of Menos · Las Noches' },
+    { start: 'herohq', name: 'One Punch Man', universe: 'One Punch Man', icon: 'lm_tower', detail: 'Hero Association HQ · Ruined A-City · Alien Mothership' },
   ];
   const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5', dunes: '#aedaff', menos: '#83ddeb', palace: '#cee0ff' };
   const areas = {
@@ -203,12 +204,65 @@
       ],
       labels: [[18, 22, 'Entrance Court'], [19, 12, 'Pillar Hall'], [18, 3, 'Throne Chamber']],
     },
+    // One Punch Man: Hero Association HQ, the ruined city around it, then the invaders' ship.
+    // No One Punch Man fighter has a sprite yet, so each card fight names its class sprite
+    // (`sprite`), the same one the battle falls back to. Drop `sprite` once cd_ art exists.
+    herohq: {
+      name: 'Hero Association HQ', size: [37, 30], spawn: [13, 23], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 5, 13, 23, 25], ['ROAD', 12, 8, 14, 25], ['ROAD', 14, 18, 33, 20], ['PLAZA', 24, 4, 31, 11]],
+      houses: [[9, 3, 9, 6, 'Hero Association HQ', 'rainTower', 44], [25, 5, 5, 4, 'Hero Registry', 'concrete', 26],
+        [5, 14, 4, 3, 'Medical Wing', 'concrete', 22], [19, 22, 5, 3, 'Training Hall', 'rainNeon', 26]],
+      portal: [8, 24], medic: [10, 22], guide: [16, 23, 'Association Clerk', 'npc_police',
+        'Something huge came down over A-City. Head east through the city gate, and keep your guard up in the ruins.'],
+      scenery: [['t_statue', 9, 18], ['t_banner', 11, 10], ['t_banner', 15, 10], ['t_lamp', 11, 15], ['t_lamp', 15, 15],
+        ['t_lamp', 20, 17], ['t_lamp', 28, 17], ['t_bench', 18, 15], ['t_bench', 7, 21], ['t_signpost', 31, 17],
+        ['map_outskirts_a', 4, 10], ['map_outskirts_a', 22, 9], ['map_outskirts_e', 33, 23], ['o_car', 27, 13], ['o_police', 24, 13]],
+      links: [[33, 19, 'Head into ruined A-City', 'acity', 'lm_gate', 'lm_tower']],
+      labels: [[13, 2, 'Hero Association HQ'], [14, 12, 'Front Plaza'], [28, 3, 'Hero Registry'], [30, 21, 'City Gate']],
+    },
+    acity: {
+      name: 'Ruined A-City', size: [41, 32], spawn: [6, 16], look: 'city', biome: 'ruins', base: 'GROUND',
+      floor: [['ROAD', 3, 15, 37, 17], ['ROAD', 27, 9, 29, 17], ['PLAZA', 23, 3, 36, 9],
+        ['CLIFF', 6, 4, 11, 9], ['CLIFF', 14, 5, 19, 11], ['CLIFF', 7, 21, 13, 27], ['CLIFF', 17, 20, 22, 24],
+        ['CLIFF', 31, 21, 37, 26], ['CLIFF', 32, 11, 37, 13], ['WATER', 24, 22, 28, 27]],
+      houses: [[20, 11, 4, 3, 'Collapsed Tower', 'rainTower', 20], [3, 18, 3, 3, 'Shelter', 'concrete', 18]],
+      medic: [8, 18], guide: [9, 14, 'Rescue Hero', 'npc_guard',
+        'Survivors are in the shelter behind me. One of the invaders guards the light beam up to the ship, north of the main road.'],
+      scenery: [['o_rubble', 13, 14], ['o_rubble', 19, 18], ['o_rubble', 24, 14], ['o_rubble', 31, 18], ['o_rubble', 34, 15],
+        ['o_rubble', 25, 8], ['o_rubble', 33, 5], ['o_boulder', 12, 12], ['o_boulder', 22, 19], ['o_boulder', 35, 8],
+        ['o_car', 17, 14], ['o_police', 30, 14], ['t_lamp', 11, 14], ['t_lamp', 26, 14], ['t_signpost', 5, 14],
+        ['o_crystal', 24, 4], ['o_crystal', 35, 4], ['map_outskirts_e', 3, 26], ['map_outskirts_e', 15, 27]],
+      links: [[3, 16, 'Return to Hero Association HQ', 'herohq', 'lm_gate', 'lm_tower', null, [32, 19]],
+        [30, 5, 'Ride the beam up to the mothership', 'mothership', 'anime_capsule', 'lm_tower', 'melzargard']],
+      fights: [{ key: 'raider', x: 16, y: 16, name: 'Dark Matter Raider', cls: 'FIGHTER', element: 'DARK', level: 3, sprite: 'en_Riot Mech' },
+        { key: 'melzargard', x: 28, y: 8, card: 'Melzargard', sprite: 'cls_MAGE', level: 4,
+          victory: 'Melzargard is down. The beam up to the mothership is open.' }],
+      labels: [[8, 13, 'West Shelter'], [20, 18, 'Main Road'], [29, 2, 'Landing Beam'], [26, 21, 'Flooded Crater']],
+    },
+    mothership: {
+      name: 'Alien Mothership', roomFloor: 'stone', size: [37, 33], spawn: [18, 28], look: 'menos', biome: 'rift', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 11, 24, 25, 30], ['FLOOR', 16, 15, 20, 25], ['FLOOR', 6, 11, 30, 17], ['FLOOR', 16, 7, 20, 12],
+        ['PLAZA', 11, 3, 25, 8], ['ROAD', 17, 4, 19, 29],
+        ['CLIFF', 6, 11, 8, 12], ['CLIFF', 28, 11, 30, 12], ['CLIFF', 11, 24, 13, 25], ['CLIFF', 23, 24, 25, 25],
+        ['CLIFF', 11, 3, 12, 4], ['CLIFF', 24, 3, 25, 4]],
+      scenery: [['anime_screen', 12, 27], ['anime_screen', 24, 27], ['o_crystal', 13, 29], ['o_crystal', 23, 29],
+        ['t_lamp', 16, 26], ['t_lamp', 20, 26], ['o_pillar', 9, 15], ['o_pillar', 27, 15], ['o_crystal', 7, 14], ['o_crystal', 29, 14],
+        ['anime_screen', 10, 12], ['anime_screen', 26, 12], ['t_lamp', 15, 9], ['t_lamp', 21, 9],
+        ['anime_screen', 14, 4], ['anime_screen', 22, 4], ['o_pillar', 13, 7], ['o_pillar', 23, 7]],
+      links: [[18, 30, 'Drop back down to A-City', 'acity', 'anime_capsule', 'lm_tower', null, [28, 10]]],
+      fights: [{ key: 'geryuganshoop', x: 13, y: 14, card: 'Geryuganshoop', sprite: 'cls_MAGE', level: 5 },
+        { key: 'boros', x: 18, y: 5, card: 'Lord Boros', sprite: 'cls_FIGHTER', level: 7, boss: true, requires: 'geryuganshoop',
+          victory: 'Lord Boros is beaten. A-City can start rebuilding.' }],
+      labels: [[18, 31, 'Boarding Deck'], [8, 10, 'Engine Hall'], [18, 1, 'Command Bridge']],
+    },
   };
 
   const grouped = [
     ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
+    ['herohq', 'acity', 'mothership'],
   ];
-  const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
+  // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
+  const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108 };
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
@@ -274,7 +328,7 @@
       m.warps[key(x, y)] = { to: mapId, x: tx, y: ty, dir: 'up' };
       site(x, y, 'Shifting Stair', 'lm_tower', 'tower');
     }
-    for (const f of a.fights || []) prop(f.x, f.y, f.card ? `cd_${f.card}` : f.sprite, {
+    for (const f of a.fights || []) prop(f.x, f.y, f.sprite || `cd_${f.card}`, {  // a card fight may name a fallback sprite
       name: fightLabel(f), uid: f.repeat ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
     });
 
