@@ -1,3 +1,12 @@
+Latest request (2026-12-13, Black Clover campaign): Build the Black Clover campaign map from the remaining universes plan (one of several maps built in parallel).
+Implementation:
+- One self-contained block in `js/anime_journeys.js` (after `grouped`) pushes the Black Clover campaign and its three areas together, so `campaigns[i]` and `grouped[i]` stay paired whatever order other campaign blocks merge in: Clover Royal Capital (Britannia-style layout; portal, medic, Black Bull Captain guide, repeatable Magic Knights Exam vs Yuno), Forsaken Realm · Village Edge (Hage Village medic and guide, Forsaken Bandit, Fana mid-boss opens the palace gate) and The Shadow Palace (possessed Langris, then the Zagred boss).
+- No new art: uses the existing field and hell tile rows, existing scenery and house themes. Cache tag bumped for anime_journeys.js.
+Verification:
+- New `tools/test_black_clover_campaign.js` (spawns walkable, every fight, guide, medic, portal and link reachable, links stay in the campaign and land on walkable tiles, no prop stands on another prop or a building, card fights have sprites, Zagred is the boss after Langris, every campaign still pairs with its own start area). All `tools/test_*.js` and `simulate.js 1 20` pass.
+- New `tools/test_black_clover_campaign_browser.cjs` (portal teleport, all three maps in 2D and 3D, every fight builds, Zagred battle).
+Notes for next change: other campaign PRs edit the same file; if one also appends after `grouped`, keep both blocks. Black Clover cards without a `cd_` sprite (Licht, Dante, Vetto, Patolli and others) can't be used as map fights yet.
+
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:
 - `BIOMES` in `js/universe_progression.js` gives 18 more universes a themed Tale, Dungeon and boss arena (crypt, abyss, storm, ruins, cave, ember, grove, highlands, meadow). Bleach and Digimon keep `rift` on purpose; no universe falls back to it now.

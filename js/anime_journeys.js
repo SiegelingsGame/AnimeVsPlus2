@@ -208,6 +208,64 @@
   const grouped = [
     ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
   ];
+
+  // ── Black Clover campaign: Clover Royal Capital → Forsaken Realm → Shadow Palace (Zagred) ──
+  // Self-contained block: it adds its campaign and its area group in the same place, so campaigns[i] and
+  // grouped[i] stay paired whatever order other campaign blocks are merged in. Reuses existing tile rows and
+  // scenery only (no new art). Godot: one more campaign Resource with three TileMaps.
+  campaigns.push({ start: 'clovercapital', name: 'Black Clover', universe: 'Black Clover', icon: 'cd_Asta', detail: 'Royal Capital · Forsaken Realm · Shadow Palace' });
+  Object.assign(areas, {
+    clovercapital: {
+      name: 'Clover Royal Capital', size: [37, 30], spawn: [10, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 5, 5, 19, 23], ['WATER', 22, 2, 25, 27], ['BRIDGE', 22, 16, 25, 18],
+        ['ROAD', 10, 14, 21, 18], ['ROAD', 26, 16, 33, 18], ['ROAD', 9, 15, 12, 25], ['CLIFF', 28, 5, 33, 10]],
+      houses: [[7, 6, 8, 5, 'Clover Castle', 'marble', 36], [5, 17, 3, 4, 'Healers’ Hall', 'timber', 22],
+        [15, 19, 4, 4, 'Black Bull Hideout', 'timber', 24], [27, 21, 5, 4, 'Magic Knights HQ', 'marble', 28]],
+      portal: [8, 24], medic: [8, 22], guide: [13, 21, 'Black Bull Captain', 'cd_Yami Sukehiro',
+        'Something has woken under the Forsaken Realm. Take the east road past the river and see what it is.'],
+      scenery: [['map_outskirts_a', 20, 10], ['map_outskirts_a', 19, 25], ['map_outskirts_a', 27, 13],
+        ['map_outskirts_e', 33, 23], ['map_outskirts_a', 3, 13], ['sign_guild', 14, 24], ['t_lamp', 14, 13],
+        ['t_lamp', 19, 13], ['lm_well', 16, 16], ['t_lamp', 27, 15], ['t_lamp', 31, 19]],
+      links: [[33, 17, 'Travel to the Forsaken Realm', 'forsaken', 'lm_obelisk', 'lm_tower']],
+      fights: [{ key: 'exam', x: 17, y: 9, card: 'Yuno', title: 'Magic Knights Exam', level: 2, repeat: true }],
+      labels: [[11, 4, 'Clover Castle'], [12, 17, 'Castle Square'], [30, 14, 'East Road'], [29, 26, 'Magic Knights HQ']],
+    },
+    forsaken: {
+      name: 'Forsaken Realm · Village Edge', size: [39, 29], spawn: [6, 22], look: 'field', biome: 'ruins', base: 'GROUND',
+      floor: [['PLAZA', 4, 18, 12, 25], ['ROAD', 5, 21, 18, 23], ['ROAD', 16, 12, 18, 23],
+        ['ROAD', 18, 12, 33, 14], ['ROAD', 30, 5, 33, 14], ['CLIFF', 6, 6, 12, 10],
+        ['CLIFF', 20, 4, 27, 9], ['CLIFF', 21, 17, 29, 20], ['CLIFF', 30, 20, 35, 25], ['WATER', 35, 8, 36, 16]],
+      houses: [[6, 12, 4, 3, 'Hage Church', 'timber', 22], [9, 18, 3, 3, 'Village Hut', 'timber', 16],
+        [24, 15, 4, 2, 'Broken Watchtower', 'gothic', 18]],
+      medic: [5, 24], guide: [8, 22, 'Hage Villager', 'cd_Asta',
+        'Bandits have moved into the old ruins, and their leader serves a stranger who guards the palace gate to the northeast.'],
+      scenery: [['lm_campfire', 11, 24], ['f_crate', 12, 20], ['o_rubble', 14, 20], ['o_rubble', 19, 16],
+        ['o_rubble', 22, 11], ['map_outskirts_a', 14, 10], ['map_outskirts_a', 3, 16], ['map_outskirts_e', 28, 24],
+        ['o_pillar', 29, 6], ['o_pillar', 34, 6], ['t_torch', 29, 8], ['t_torch', 34, 8]],
+      links: [[5, 23, 'Return to the Royal Capital', 'clovercapital', 'lm_portal', 'lm_portal', null, [32, 17]],
+        [31, 5, 'Enter the Shadow Palace', 'shadowpalace', 'lm_portal', 'lm_keep', 'fana']],
+      fights: [{ key: 'bandit', x: 17, y: 16, name: 'Forsaken Bandit', cls: 'FIGHTER', element: 'EARTH', level: 3, sprite: 'en_Hill Bandit' },
+        { key: 'fana', x: 31, y: 10, card: 'Fana', level: 4, victory: 'Fana pulls back into the ruins. The Shadow Palace gate is open.' }],
+      labels: [[8, 17, 'Hage Village'], [20, 11, 'Ruined Road'], [31, 3, 'Palace Gate']],
+    },
+    shadowpalace: {
+      name: 'The Shadow Palace', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'hell', biome: 'rift', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 6, 10, 30, 16],
+        ['FLOOR', 16, 4, 20, 11], ['PLAZA', 12, 3, 24, 8],
+        ['CLIFF', 6, 10, 8, 12], ['CLIFF', 28, 10, 30, 12], ['CLIFF', 12, 21, 15, 22],
+        ['CLIFF', 21, 21, 24, 22], ['CLIFF', 12, 3, 14, 5], ['CLIFF', 22, 3, 24, 5]],
+      scenery: [['o_pillar', 13, 25], ['o_pillar', 23, 25], ['t_torch', 14, 23], ['t_torch', 22, 23],
+        ['o_pillar', 10, 13], ['o_pillar', 26, 13], ['t_torch', 9, 15], ['t_torch', 27, 15],
+        ['o_crystal', 7, 14], ['o_crystal', 29, 14], ['o_pillar', 15, 6], ['o_pillar', 21, 6], ['t_torch', 16, 4], ['t_torch', 20, 4]],
+      links: [[18, 28, 'Leave the Shadow Palace', 'forsaken', 'lm_portal', 'lm_portal', null, [31, 6]]],
+      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5 },
+        { key: 'zagred', x: 18, y: 6, card: 'Zagred', level: 7, boss: true, requires: 'langris',
+          victory: 'Zagred is beaten and the Shadow Palace falls quiet. The Clover Kingdom is safe.' }],
+      labels: [[18, 27, 'Entry Hall'], [9, 9, 'Hall of Shadows'], [18, 2, 'Throne of the Devil']],
+    },
+  });
+  grouped.push(['clovercapital', 'forsaken', 'shadowpalace']);
+
   const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108 };
   const uid = (mapId, key) => `${mapId}:${key}`;
