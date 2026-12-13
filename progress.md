@@ -1,8 +1,8 @@
 Latest request (2026-12-13, One Piece campaign): Build the One Piece campaign map from the remaining universes plan.
 Implementation:
-- Four new `areas` in `js/anime_journeys.js`, grouped as the One Piece campaign: Loguetown (port town, portal, medic, Buggy), Going Merry · Open Sea (ship deck; Don Krieg, then Arlong opens the route), Wano Country (Orochi, then Queen opens Onigashima) and Onigashima (Jack, King, then the Kaido boss). Every map links back.
+- Four new `areas` in `js/anime_journeys.js`, grouped as the One Piece campaign: Loguetown (port town, portal, medic, Buggy), Going Merry · Open Sea (ship deck; Don Krieg, then Arlong opens the route), Wano Country (Orochi, then Queen opens Onigashima) and Onigashima (Jack, King, then the Kaido boss). Every crossing is by boat: the Merry at Loguetown's pier and Ebisu Landing, the ship's helm on deck, and a ferry between Wano's south-east dock and Onigashima's Skull Dock.
 - `tools/build_campaign_rows.py` appends two recoloured rows to `assets/campaign-tiles.png` (sea at 120, wano at 132) from the existing rows; rows 0–9 are untouched and the script is idempotent.
-- New original 24px scenery in `js/anime_journey_art.js` (`anime_ship`, `anime_torii`, `wano_blossom`) and a `wanoHouse` building theme in `js/world.js`.
+- New original 24px scenery in `js/anime_journey_art.js` (`anime_ship`, `anime_helm`, `wano_ferry`, `anime_torii`, `wano_blossom`) and a `wanoHouse` building theme in `js/world.js`.
 - Cache tags bumped for render.js (and the tile sheet), anime_journey_art.js, anime_journeys.js and world.js.
 Verification:
 - New `tools/test_anime_journeys.js` (every campaign map: spawn walkable, every fight, guide and link reachable, link targets valid, fight cards have sprites, One Piece ends at Kaido). All 17 `tools/test_*.js` and `simulate.js 1 20` pass.

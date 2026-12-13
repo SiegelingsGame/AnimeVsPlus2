@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
 // The One Piece campaign: the Universe Portal teleports to Loguetown, every map draws in 2D and 3D
-// without errors, and each fight builds its foe (Kaido's battle starts).
+// without errors, every boat crossing draws, and each fight builds its foe (Kaido's battle starts).
 // Screenshots go to output/one-piece-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -30,8 +30,8 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
           S = newState(E.createCharacter({ name: 'Straw Hat', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
           S.roster[0].level = 25;
         },
-        enter(key, mode) {
-          const w = AJ.warp(key);
+        enter(key, mode, at) {
+          const w = AJ.warp(key, at);
           S.world = { map: w.to, x: w.x, y: w.y, dir: w.dir || 'up' };
           S.settings.viewMode = mode;
           enterWorld(true);
@@ -85,7 +85,22 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
       }
     }
 
-    // 3. Each fight builds its foe; Kaido is the boss and his battle starts.
+    // 3. Every crossing is by boat: stand beside each dock, helm and ferry in both views.
+    const BOATS = [['loguetown', 31, 13, 'pier'], ['merry', 9, 4, 'bow-helm'], ['merry', 9, 27, 'stern-helm'],
+      ['wano', 7, 25, 'landing'], ['wano', 34, 26, 'ferry'], ['onigashima', 18, 28, 'dock']];
+    for (const mode of ['2d', 'centered']) {
+      for (const [key, x, y, spot] of BOATS) {
+        await page.evaluate(([k, m, at]) => onePiece.enter(k, m, at), [key, mode, [x, y]]);
+        await page.waitForFunction(([id, x, y]) => window.__exp?.map?.id === id, [await page.evaluate(k => AVAnimeJourneys.id(k), key), x, y]);
+        await page.waitForTimeout(1500);
+        const file = path.join(OUT, `one-piece-boat-${key}-${spot}-${mode === '2d' ? '2d' : '3d'}.png`);
+        await page.screenshot({ path: file });
+        assert.deepEqual(errors, [], `${key} ${spot} (${mode}) drew without page errors`);
+        console.log(`${key} ${spot} ${mode}: drawn → ${path.relative(process.cwd(), file)}`);
+      }
+    }
+
+    // 4. Each fight builds its foe; Kaido is the boss and his battle starts.
     const foes = await page.evaluate(() => onePiece.foes());
     assert.deepEqual(foes.map(f => f.key), ['buggy', 'krieg', 'arlong', 'orochi', 'queen', 'jack', 'king', 'kaido']);
     for (const f of foes) console.log(`fight ${f.key}: ${f.title} (${f.enemy}${f.boss ? ', boss' : ''})`);
@@ -95,7 +110,7 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
     await page.screenshot({ path: path.join(OUT, 'one-piece-kaido-battle.png') });
     assert.match(await page.locator('#app').innerText(), /Kaido/, 'The battle screen names Kaido');
     assert.deepEqual(errors, []);
-    console.log('One Piece campaign check passed: portal, 4 maps in 2D and 3D, 8 fights, Kaido battle.');
+    console.log('One Piece campaign check passed: portal, 4 maps and 6 boat crossings in 2D and 3D, 8 fights, Kaido battle.');
   } finally {
     await browser.close();
   }

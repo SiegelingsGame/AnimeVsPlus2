@@ -72,4 +72,10 @@ for (const c of AJ.campaigns) {
 const op = AJ.campaigns.find(c => c.universe === 'One Piece');
 assert(op, 'One Piece has a campaign');
 assert([...AJ.scenes.values()].some(s => s.campaign === op && s.fights?.some(f => f.card === 'Kaido' && f.boss)), 'One Piece ends with the Kaido boss');
+// Alex's rule for this world: every crossing between One Piece maps is by boat.
+const boats = new Set(['anime_ship', 'anime_helm', 'wano_ferry']);
+for (const scene of AJ.scenes.values()) {
+  if (scene.campaign !== op) continue;
+  for (const [x, y, name, , sprite] of scene.links || []) assert(boats.has(sprite), `${scene.name}: ${name} at ${x},${y} travels by boat (${sprite})`);
+}
 console.log(`anime journeys OK: ${AJ.campaigns.length} campaigns, ${areas} areas, ${checks} reach/link/fight checks`);

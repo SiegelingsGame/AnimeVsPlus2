@@ -229,8 +229,8 @@
         ['t_lamp', 5, 14], ['t_lamp', 13, 14], ['t_lamp', 5, 27], ['t_lamp', 13, 27]],
       guide: [7, 26, 'Navigator', 'cd_Nami', 'Arlong’s crew took the bow. Clear them and we can sail on to Wano Country.'],
       medic: [11, 26],
-      links: [[9, 28, 'Return to Loguetown', 'loguetown', 'anime_ship', 'lm_tower', null, [31, 13]],
-        [9, 3, 'Sail into Wano Country', 'wano', 'anime_torii', 'lm_tower', 'arlong']],
+      links: [[9, 28, 'Sail back to Loguetown', 'loguetown', 'anime_helm', 'lm_tower', null, [31, 13]],
+        [9, 3, 'Set sail for Wano Country', 'wano', 'anime_helm', 'lm_tower', 'arlong']],
       fights: [{ key: 'krieg', x: 6, y: 17, card: 'Don Krieg', level: 3 },
         { key: 'arlong', x: 9, y: 9, card: 'Aarlong', level: 4, victory: 'Arlong’s crew is overboard. The course to Wano is clear.' }],
       labels: [[9, 1, 'Bow'], [9, 15, 'Main Mast'], [9, 30, 'Stern']],
@@ -239,33 +239,34 @@
       name: 'Wano Country', size: [39, 30], spawn: [7, 23], look: 'wano', biome: 'highlands', base: 'GROUND',
       floor: [['WATER', 2, 25, 36, 27], ['WATER', 22, 2, 25, 24], ['PLAZA', 4, 18, 12, 24], ['BRIDGE', 6, 25, 8, 27],
         ['ROAD', 8, 9, 10, 18], ['PLAZA', 5, 3, 19, 10], ['ROAD', 10, 7, 31, 9], ['BRIDGE', 22, 7, 25, 9],
-        ['PLAZA', 28, 3, 35, 12], ['WATER', 14, 14, 18, 18], ['CLIFF', 29, 16, 33, 20]],
+        ['PLAZA', 28, 3, 35, 12], ['WATER', 14, 14, 18, 18], ['CLIFF', 29, 16, 33, 20],
+        ['ROAD', 34, 13, 35, 24], ['BRIDGE', 34, 25, 35, 26]],
       houses: [[12, 2, 7, 3, 'Flower Capital Castle', 'wanoHouse', 34], [5, 3, 4, 3, 'Teahouse', 'wanoHouse', 20],
         [4, 19, 4, 3, 'Ebisu Inn', 'wanoHouse', 20], [29, 3, 5, 3, 'Ferry House', 'wanoHouse', 22]],
       medic: [5, 23], guide: [10, 22, 'Samurai Guide', 'cd_Kin\'emon',
         'The Flower Capital is up the north path. Queen guards the ferry to Onigashima past the red bridge.'],
       scenery: [
         ...[[3, 6], [3, 10], [12, 13], [20, 13], [27, 14], [35, 14], [17, 22], [20, 22], [5, 13]].map(([x, y]) => ['wano_blossom', x, y]),
-        ['t_lamp', 7, 17], ['t_lamp', 11, 17], ['t_lamp', 21, 6], ['t_lamp', 26, 6], ['t_lamp', 21, 10], ['t_lamp', 26, 10]],
-      links: [[7, 26, 'Return to the Going Merry', 'merry', 'anime_ship', 'lm_tower', null, [9, 4]],
-        [33, 10, 'Cross to Onigashima', 'onigashima', 'anime_torii', 'lm_keep', 'queen']],
+        ['anime_torii', 9, 17], ['t_lamp', 7, 17], ['t_lamp', 11, 17], ['t_lamp', 21, 6], ['t_lamp', 26, 6], ['t_lamp', 21, 10], ['t_lamp', 26, 10]],
+      links: [[7, 26, 'Board the Going Merry', 'merry', 'anime_ship', 'lm_tower', null, [9, 4]],
+        [34, 27, 'Take the ferry to Onigashima', 'onigashima', 'wano_ferry', 'lm_keep', 'queen']],
       fights: [{ key: 'orochi', x: 15, y: 5, card: 'Kurozumi Orochi', level: 3 },
-        { key: 'queen', x: 31, y: 8, card: 'Queen', level: 5, victory: 'Queen is down. The ferry to Onigashima is open.' }],
-      labels: [[8, 16, 'Ebisu Landing'], [12, 11, 'Flower Capital'], [23, 6, 'Red Bridge'], [31, 13, 'Onigashima Ferry']],
+        { key: 'queen', x: 34, y: 19, card: 'Queen', level: 5, victory: 'Queen is down. The ferry to Onigashima is open.' }],
+      labels: [[8, 16, 'Ebisu Landing'], [12, 11, 'Flower Capital'], [23, 6, 'Red Bridge'], [31, 23, 'Onigashima Ferry']],
     },
     onigashima: {
       name: 'Onigashima', roomFloor: 'wood', size: [37, 31], spawn: [18, 26], look: 'hell', biome: 'volcanic', base: 'VOID', outdoor: false,
       floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 7, 11, 29, 17], ['FLOOR', 16, 8, 20, 12],
         ['PLAZA', 11, 3, 25, 9], ['CLIFF', 7, 11, 9, 13], ['CLIFF', 27, 11, 29, 13], ['CLIFF', 12, 21, 15, 22],
-        ['CLIFF', 21, 21, 24, 22], ['CLIFF', 11, 3, 13, 5], ['CLIFF', 23, 3, 25, 5]],
+        ['CLIFF', 21, 21, 24, 22], ['CLIFF', 11, 3, 13, 5], ['CLIFF', 23, 3, 25, 5], ['WATER', 10, 29, 26, 30]],
       scenery: [['o_pillar', 13, 25], ['o_pillar', 23, 25], ['t_torch', 14, 23], ['t_torch', 22, 23],
         ['o_pillar', 12, 12], ['o_pillar', 24, 12], ['t_torch', 15, 15], ['t_torch', 21, 15],
         ['o_pillar', 14, 7], ['o_pillar', 22, 7], ['t_torch', 16, 4], ['t_torch', 20, 4]],
-      links: [[18, 28, 'Return to Wano', 'wano', 'anime_torii', 'lm_keep', null, [33, 11]]],
+      links: [[18, 29, 'Take the ferry back to Wano', 'wano', 'wano_ferry', 'lm_keep', null, [34, 24]]],
       fights: [{ key: 'jack', x: 9, y: 16, card: 'Jack', level: 5 },
         { key: 'king', x: 18, y: 15, card: 'King', level: 6 },
         { key: 'kaido', x: 18, y: 5, card: 'Kaido', level: 7, boss: true, requires: 'king', victory: 'Kaido is defeated. Wano is free.' }],
-      labels: [[18, 30, 'Skull Gate'], [10, 10, 'Live Floor'], [18, 2, 'Rooftop']],
+      labels: [[18, 27, 'Skull Dock'], [10, 10, 'Live Floor'], [18, 2, 'Rooftop']],
     },
   };
 
@@ -330,7 +331,7 @@
     for (const [x, y, name, target, sprite, icon, requires, destination] of a.links || []) {
       const guard = typeof requires === 'string' ? { mapId, key: requires } : requires && { mapId: id(requires.area), key: requires.key };
       prop(x, y, sprite, { name, act: 'anime_journey', guard, target: warp(target, destination), light: lights[a.look],
-        scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' ? 2.3 : 1.4 });
+        scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' || sprite === 'wano_ferry' ? 2.3 : 1.4 });
       site(x, y, name, icon, 'tower');
       m.routes.push({ x, y, name });
     }
