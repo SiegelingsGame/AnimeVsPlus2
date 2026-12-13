@@ -255,7 +255,7 @@
       labels: [[8, 16, 'Ebisu Landing'], [12, 11, 'Flower Capital'], [23, 6, 'Red Bridge'], [31, 23, 'Onigashima Ferry']],
     },
     onigashima: {
-      name: 'Onigashima', roomFloor: 'wood', size: [37, 31], spawn: [18, 26], look: 'hell', waterLook: 'sea', biome: 'volcanic', base: 'VOID', outdoor: false,
+      name: 'Onigashima', roomFloor: 'wood', size: [37, 31], spawn: [18, 26], look: 'hell', waterLook: 'sea', waterBiome: 'coast', biome: 'volcanic', base: 'VOID', outdoor: false,
       floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 7, 11, 29, 17], ['FLOOR', 16, 8, 20, 12],
         ['PLAZA', 11, 3, 25, 9], ['CLIFF', 7, 11, 9, 13], ['CLIFF', 27, 11, 29, 13], ['CLIFF', 12, 21, 15, 22],
         ['CLIFF', 21, 21, 24, 22], ['CLIFF', 11, 3, 13, 5], ['CLIFF', 23, 3, 25, 5], ['WATER', 10, 29, 26, 30]],
@@ -286,6 +286,7 @@
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;
     const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });
+    if (a.waterBiome) m.waterBiome = a.waterBiome;  // Godot: per-map water material override
     Object.assign(m, { region: 0, journeyTitle: a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
       groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
