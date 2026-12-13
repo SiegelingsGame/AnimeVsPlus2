@@ -6,7 +6,8 @@ Implementation:
 - Cache tags bumped for render.js (and the tile sheet), anime_journey_art.js, anime_journeys.js and world.js.
 Verification:
 - New `tools/test_anime_journeys.js` (every campaign map: spawn walkable, every fight, guide and link reachable, link targets valid, fight cards have sprites, One Piece ends at Kaido). All 17 `tools/test_*.js` and `simulate.js 1 20` pass.
-- New `tools/test_one_piece_campaign_browser.cjs` (portal teleport, all four maps in 2D and 3D, eight fights, Kaido battle).
+- New `tools/test_one_piece_campaign_browser.cjs` (portal teleport, all four maps and six boat crossings in 2D and 3D, eight fights, Kaido battle). All 25 browser tests pass in GitHub Actions.
+- Areas can set `waterLook` / `waterBiome` to draw water from another tile row or 2D palette; Onigashima uses sea so its dock isn't lava. `js/explore.js` reads `map.waterBiome`.
 Notes for next change: the reachability test follows same-map stair warps, so Infinity Castle style stairs count as walkable routes. Pedro and Perospero are the only One Piece cards still without sprites.
 
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
