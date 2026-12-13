@@ -95,6 +95,7 @@ Last updated: 2026-12-11 (PR #83).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-13 (draft PR, My Hero Academia campaign): U.A. High Campus → City Streets (Dabi) → Nomu Factory (Nomu, then All For One) in `js/anime_journeys.js`, written as a self-contained block that pushes into `campaigns`, `grouped` and `areas`, so several new campaigns can merge side by side. A journey fight's `sprite` field is stand-in art for a card without one, on the map and in battle. `test_mha_campaign.js`, `test_mha_campaign_browser.cjs`.
 - 2026-12-11 PR #83 (merged via /gamedeploy): Every portal universe has a themed arena (`BIOMES`) and a boss intro (`EXTRA_BOSSES` 4th field); `test_universe_portal.js`. Sprite builder hosts are blocked from Claude cloud sessions: run it on a local machine.
 - 2026-12-11 PR #82 (merged via /gamedeploy): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
 - 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.

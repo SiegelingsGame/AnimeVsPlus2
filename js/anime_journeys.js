@@ -208,6 +208,66 @@
   const grouped = [
     ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
   ];
+
+  // ---- My Hero Academia campaign (self-contained: adds its campaign, its areas and its group together,
+  // so it merges beside other campaign blocks). Hero school campus → city streets (Dabi) → Nomu Factory (All For One).
+  // A fight's `sprite` stands in on the map and in battle when the card has no art yet (USJ Nomu, All For One).
+  campaigns.push({ start: 'uahigh', name: 'My Hero Academia', universe: 'My Hero Academia', icon: 'cd_Deku', detail: 'U.A. High · City Streets · Nomu Factory' });
+  grouped.push(['uahigh', 'herostreets', 'nomufactory']);
+  Object.assign(areas, {
+    uahigh: {
+      name: 'U.A. High Campus', size: [37, 30], spawn: [18, 25], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 11, 26, 22], ['ROAD', 17, 10, 19, 27], ['ROAD', 4, 15, 33, 16],
+        ['ROAD', 6, 10, 8, 14], ['ROAD', 29, 10, 31, 14], ['PLAZA', 27, 18, 33, 24], ['ROAD', 26, 20, 27, 21]],
+      houses: [[12, 4, 13, 6, 'U.A. Main Building', 'marble', 38], [27, 5, 6, 5, 'Gym Gamma', 'concrete', 30],
+        [5, 5, 5, 5, 'Heights Alliance Dorms', 'concrete', 28], [5, 18, 5, 4, 'Nurse’s Office', 'timber', 22]],
+      portal: [13, 25], medic: [11, 21], guide: [20, 24, 'Homeroom Mentor', 'cd_All Might',
+        'Welcome to the hero course. Spar with Bakugo on the training ground if you like, then take the train downtown. Villains have been spotted near the old warehouses.'],
+      scenery: [
+        ...[[3, 9], [3, 13], [11, 24], [24, 24], [21, 26], [14, 27], [34, 11], [34, 25], [10, 9], [25, 9]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 14, 19], ['t_bench', 12, 19], ['t_bench', 22, 19], ['t_lamp', 16, 13], ['t_lamp', 20, 13],
+        ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_statue', 22, 13], ['t_banner', 28, 18], ['t_banner', 32, 18], ['sign_guild', 24, 17]],
+      links: [[33, 15, 'Ride the train downtown', 'herostreets', 'anime_train', 'lm_tower']],
+      fights: [{ key: 'spar', x: 30, y: 21, card: 'Bakugo', title: 'Training with Bakugo', level: 3, repeat: true }],
+      labels: [[18, 3, 'Main Building'], [18, 12, 'Campus Quad'], [30, 25, 'Training Ground'], [7, 17, 'Nurse’s Office']],
+    },
+    herostreets: {
+      name: 'City Streets', size: [39, 30], spawn: [6, 16], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 3, 12, 8, 19], ['ROAD', 4, 14, 35, 16], ['ROAD', 11, 4, 13, 26], ['ROAD', 26, 4, 28, 26],
+        ['PLAZA', 15, 19, 24, 25], ['ROAD', 13, 21, 15, 22], ['ROAD', 24, 21, 26, 22], ['PLAZA', 30, 3, 35, 10], ['ROAD', 28, 6, 30, 8]],
+      houses: [[15, 4, 5, 4, 'Hero Agency', 'concrete', 32], [20, 4, 5, 4, 'Game Arcade', 'neon', 26],
+        [15, 9, 9, 4, 'Shopping Arcade', 'neon', 28], [3, 4, 7, 5, 'Station Tower', 'concrete', 36],
+        [3, 21, 6, 4, 'Ramen Shop', 'timber', 22], [30, 18, 5, 4, 'Old Warehouse', 'gothic', 24], [30, 24, 5, 3, 'Storage Shed', 'gothic', 20]],
+      guide: [9, 13, 'Hero Classmate', 'cd_Deku',
+        'A villain is burning the warehouse block. Stop him and the road to the hidden factory opens up.'],
+      scenery: [['t_lamp', 10, 13], ['t_lamp', 14, 13], ['t_lamp', 25, 13], ['t_lamp', 29, 13], ['t_lamp', 14, 17], ['t_lamp', 25, 17],
+        ['anime_neon', 20, 13], ['anime_neon', 16, 18], ['anime_neon', 23, 18], ['anime_neon', 10, 8],
+        ['o_car', 18, 15], ['o_police', 33, 15], ['t_bench', 17, 24], ['t_bench', 22, 24], ['t_stall', 19, 21],
+        ['o_rubble', 29, 17], ['o_rubble', 25, 24], ['f_crate', 31, 9], ['f_crate', 34, 4], ['lm_campfire', 29, 23]],
+      links: [[4, 13, 'Ride the train back to campus', 'uahigh', 'anime_train', 'lm_tower', null, [32, 15]],
+        [35, 6, 'Enter the Nomu Factory', 'nomufactory', 'lm_gate', 'lm_keep', 'dabi']],
+      fights: [{ key: 'dabi', x: 27, y: 20, card: 'Dabi', level: 4, victory: 'Dabi retreats into the smoke. The factory gate is open.' }],
+      labels: [[6, 11, 'Station Plaza'], [19, 18, 'Market Square'], [32, 22, 'Warehouse Block'], [32, 2, 'Factory Gate']],
+    },
+    nomufactory: {
+      name: 'Nomu Factory', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'hell', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 6, 12, 30, 18], ['FLOOR', 10, 4, 26, 11],
+        ['PLAZA', 15, 5, 21, 9], ['ROAD', 17, 10, 19, 27], ['WALL', 6, 12, 9, 12], ['WALL', 27, 12, 30, 12],
+        ['WALL', 12, 22, 15, 22], ['WALL', 21, 22, 24, 22], ['WALL', 10, 4, 13, 4], ['WALL', 23, 4, 26, 4]],
+      scenery: [
+        ...[[7, 14], [7, 17], [11, 13], [25, 13], [29, 14], [29, 17], [13, 24], [23, 24], [11, 6], [25, 6]].map(([x, y]) => ['mha_tank', x, y]),
+        ['o_pillar', 13, 27], ['o_pillar', 23, 27], ['o_pillar', 14, 10], ['o_pillar', 22, 10],
+        ['t_lamp', 15, 25], ['t_lamp', 21, 25], ['t_lamp', 10, 15], ['t_lamp', 26, 15], ['t_lamp', 16, 6], ['t_lamp', 20, 6],
+        ['f_crate', 8, 16], ['f_barrel', 28, 16], ['o_minecart', 12, 17]],
+      links: [[18, 28, 'Return to the streets', 'herostreets', 'lm_gate', 'lm_keep', null, [34, 7]]],
+      fights: [
+        { key: 'nomu', x: 18, y: 15, card: 'USJ Nomu', sprite: 'en_Bone Colossus', level: 5, victory: 'The Nomu collapses. The lab doors slide open.' },
+        { key: 'afo', x: 18, y: 7, card: 'All For One', sprite: 'en_Plague Doctor', level: 7, boss: true, requires: 'nomu',
+          victory: 'All For One is defeated. The factory goes dark.' },
+      ],
+      labels: [[18, 21, 'Loading Bay'], [18, 11, 'Specimen Hall'], [18, 2, 'Control Room']],
+    },
+  });
   const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108 };
   const uid = (mapId, key) => `${mapId}:${key}`;
@@ -274,7 +334,7 @@
       m.warps[key(x, y)] = { to: mapId, x: tx, y: ty, dir: 'up' };
       site(x, y, 'Shifting Stair', 'lm_tower', 'tower');
     }
-    for (const f of a.fights || []) prop(f.x, f.y, f.card ? `cd_${f.card}` : f.sprite, {
+    for (const f of a.fights || []) prop(f.x, f.y, f.sprite || `cd_${f.card}`, {  // a fight may name a stand-in sprite for a card with no art
       name: fightLabel(f), uid: f.repeat ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
     });
 

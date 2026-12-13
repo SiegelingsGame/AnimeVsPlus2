@@ -397,6 +397,12 @@ Choose **Teleport to Hueco Mundo** at Willowmere’s Universe Portal. Start at D
 
 The recovery attendant and the portal home are both at Desert Refuge.
 
+### My Hero Academia
+
+Choose **Teleport to U.A. High Campus** at Willowmere’s Universe Portal. Talk to the Homeroom Mentor, spar with Bakugo on the training ground whenever you like, then ride the train downtown from the east end of the campus road. In the City Streets, defeat Dabi in the warehouse block to open the Nomu Factory gate. Inside the factory, beat the Nomu in the Specimen Hall before challenging All For One in the Control Room. Each train and gate also takes you back.
+
+The recovery attendant and the portal home are on the campus. USJ Nomu and All For One have no card art yet, so the map and the battle use stand-in sprites for them (a fight's `sprite` field). Victories persist on the current save.
+
 ### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
 
 Open Willowmere’s Universe Portal and choose the campaign.

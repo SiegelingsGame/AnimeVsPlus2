@@ -1,3 +1,13 @@
+Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
+Implementation:
+- A self-contained block in `js/anime_journeys.js` (after `grouped`, before `scenes`) adds the campaign, its three areas and its group in one place: U.A. High Campus (portal, medic, Homeroom Mentor, repeatable spar with Bakugo, train downtown), City Streets (Deku as guide; Dabi in the warehouse block opens the factory gate) and Nomu Factory (USJ Nomu, then the All For One boss).
+- A journey fight may name a `sprite`: the map prop and the battle unit use it. USJ Nomu uses `en_Bone Colossus` and All For One `en_Plague Doctor` until they get card art.
+- New original 24px `mha_tank` specimen tank in `js/anime_journey_art.js`. Ground art reuses the field (campus), city (streets) and hell (factory) rows; no tile sheet change.
+- Cache tags bumped for anime_journey_art.js, anime_journeys.js and game.js.
+Verification:
+- New `tools/test_mha_campaign.js` (spawn walkable; every fight, guide, medic, portal and link reachable; link targets and arrival tiles valid; cards real; map art present). All `tools/test_*.js` and `simulate.js 1 20` pass.
+- New `tools/test_mha_campaign_browser.cjs` (portal teleport, three maps in 2D and 3D, gate and boss spots, four fights, All For One battle).
+
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:
 - `BIOMES` in `js/universe_progression.js` gives 18 more universes a themed Tale, Dungeon and boss arena (crypt, abyss, storm, ruins, cave, ember, grove, highlands, meadow). Bleach and Digimon keep `rift` on purpose; no universe falls back to it now.
