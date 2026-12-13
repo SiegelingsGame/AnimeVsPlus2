@@ -21,7 +21,7 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
-      let body = source.replace('const ex = new window.AVExplore.Explorer(host, {', 'const ex = window.__exp = new window.AVExplore.Explorer(host, {');
+      let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
       body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.onePiece = {
@@ -36,7 +36,8 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
           S.settings.viewMode = mode;
           enterWorld(true);
         },
-        portal() { enterWorld(true); universePortal(window.__exp); },
+        world() { enterWorld(true); },
+        portal() { universePortal(window.__exp); },
         foes() {
           return AJ.campaigns.find(c => c.universe === 'One Piece') && ${JSON.stringify(AREAS)}.flatMap(key => {
             const mapId = AJ.id(key), scene = AJ.scenes.get(mapId);
@@ -59,7 +60,9 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
     await page.waitForFunction(() => window.onePiece);
 
     // 1. Portal → One Piece → Teleport lands in Loguetown.
-    await page.evaluate(() => { onePiece.start('One Piece'); onePiece.portal(); });
+    await page.evaluate(() => { onePiece.start('One Piece'); onePiece.world(); });
+    await page.waitForFunction(() => window.__exp?.map?.id === 'town:0');
+    await page.evaluate(() => onePiece.portal());
     const select = page.locator('#portal-universe');
     await select.waitFor();
     await select.selectOption('One Piece');
