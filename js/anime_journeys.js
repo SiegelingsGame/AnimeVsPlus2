@@ -255,7 +255,7 @@
       labels: [[8, 16, 'Ebisu Landing'], [12, 11, 'Flower Capital'], [23, 6, 'Red Bridge'], [31, 23, 'Onigashima Ferry']],
     },
     onigashima: {
-      name: 'Onigashima', roomFloor: 'wood', size: [37, 31], spawn: [18, 26], look: 'hell', biome: 'volcanic', base: 'VOID', outdoor: false,
+      name: 'Onigashima', roomFloor: 'wood', size: [37, 31], spawn: [18, 26], look: 'hell', waterLook: 'sea', biome: 'volcanic', base: 'VOID', outdoor: false,
       floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 7, 11, 29, 17], ['FLOOR', 16, 8, 20, 12],
         ['PLAZA', 11, 3, 25, 9], ['CLIFF', 7, 11, 9, 13], ['CLIFF', 27, 11, 29, 13], ['CLIFF', 12, 21, 15, 22],
         ['CLIFF', 21, 21, 24, 22], ['CLIFF', 11, 3, 13, 5], ['CLIFF', 23, 3, 25, 5], ['WATER', 10, 29, 26, 30]],
@@ -347,7 +347,8 @@
     const tiles = { [K.GROUND]: 1, [K.ROAD]: 3, [K.PLAZA]: 5, [K.FLOOR]: 5, [K.CLIFF]: 7, [K.WALL]: 7, [K.WATER]: 9, [K.BRIDGE]: 11 };
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = idx(m, x, y), tile = m.tiles[i];
-      if (tiles[tile]) m.groundArt[i] = artRows[a.look] + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
+      const row = tile === K.WATER && a.waterLook ? artRows[a.waterLook] : artRows[a.look];  // e.g. sea water around a fortress
+      if (tiles[tile]) m.groundArt[i] = row + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
       if (a.key === 'shibuya') {
         if (x >= 16 && x <= 20 && (y === 14 || y === 20)) m.groundArt[i] = 73;
         if (y >= 15 && y <= 19 && (x === 15 || x === 21)) m.groundArt[i] = 74;
