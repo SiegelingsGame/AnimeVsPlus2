@@ -1,4 +1,4 @@
-# Temporary (rerun after rebase on a127f32): browser tests + screenshots for claude/premade-card-sprites. Delete after.
+# Temporary (rerun on rebased head 5ba8b32): browser tests + screenshots for claude/premade-card-sprites. Delete after.
 name: Scratch premade card tests
 on:
   push:
