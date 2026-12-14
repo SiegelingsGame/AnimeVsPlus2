@@ -1,0 +1,132 @@
+[
+ {
+  "boss": "zeref",
+  "markerBefore": [
+   "Invel Yura",
+   "Dark Zeref"
+  ],
+  "gate": "Defeat Invel Yura before this challenge.",
+  "prebattle": "Dark Zeref Enemy level 11 · Your party: Tester (Lv 10), Blade (Lv 10), Wall (Lv 10) 🔅 Dark Zeref Lv 11 · MAGE 🌑 DARK Cancel Battle!",
+  "battleStart": {
+   "over": false,
+   "ended": false,
+   "round": 0,
+   "winner": null,
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 3612,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 3504,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 4380,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "Dark Zeref",
+     "hp": 2799,
+     "maxHp": 2799,
+     "lv": 11,
+     "sprite": "en_Grave Knight",
+     "boss": true
+    }
+   ]
+  },
+  "autoSeconds": 181,
+  "autoEnded": false,
+  "autoBattle": {
+   "over": true,
+   "ended": true,
+   "round": 2,
+   "winner": "party",
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 1637,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 3504,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 4380,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "Dark Zeref",
+     "hp": 0,
+     "maxHp": 2799,
+     "lv": 11,
+     "sprite": "en_Grave Knight",
+     "boss": true
+    }
+   ]
+  },
+  "afterAuto": {
+   "map": "journey:anime:alvarez",
+   "world": {
+    "map": "journey:anime:alvarez",
+    "x": 18,
+    "y": 26,
+    "dir": "up"
+   },
+   "gold": 1296,
+   "wins": 1,
+   "losses": 0,
+   "arms": 1,
+   "potions": 2,
+   "xp": [
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ]
+   ],
+   "inBattle": true
+  },
+  "error": "page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.modal #x') to be visible\n\n    at results (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:99:22)\n    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:146:30",
+  "pageErrors": []
+ }
+]
