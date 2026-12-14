@@ -397,6 +397,12 @@ Choose **Teleport to Hueco Mundo** at Willowmere’s Universe Portal. Start at D
 
 The recovery attendant and the portal home are both at Desert Refuge.
 
+### One Piece
+
+Choose **Teleport to Loguetown** at Willowmere’s Universe Portal. Every crossing in this world is by boat. Talk to the Marine Recruit, then defeat Buggy in the plaza if you like. Board the Going Merry at the end of the east pier. On deck, beat Don Krieg, then Arlong at the bow, and take the helm to set sail for Wano Country. The Merry moors at Ebisu Landing. Defeat Kurozumi Orochi, then Queen on the path to the south-east dock, and take the ferry to Onigashima. Inside the fortress, beat Jack and King before challenging Kaido. Each dock or helm also sails you back.
+
+The recovery attendant and the portal home are at Loguetown. The Going Merry and Wano Country each have a recovery attendant too, and every map has a way back. Victories persist on the current save. The sea and Wano ground tiles are built by `python3 tools/build_campaign_rows.py`, which recolours existing rows of `assets/campaign-tiles.png`.
+
 ### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
 
 Open Willowmere’s Universe Portal and choose the campaign.
