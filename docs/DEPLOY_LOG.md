@@ -7,6 +7,33 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #87 · One Punch Man campaign: Hero Association HQ to Lord Boros
+**Shipped:**
+- The Universe Portal's One Punch Man option now teleports to Hero Association HQ and a three-map campaign: the HQ grounds, ruined A-City and the alien mothership.
+- Four fights: a Dark Matter Raider and Melzargard in A-City (Melzargard guards the beam up to the ship), then Geryuganshoop and the Lord Boros boss aboard.
+- Card fights may name a fallback `sprite`; the One Punch Man fights use their card's class sprite until cd_ art exists.
+- `scenes` finds each area group's campaign by its start area, so campaigns added in parallel PRs no longer depend on array order.
+**Compatibility:** save stays v20 with no new fields. `anime_journeys.js` cache tag bumped (opm2). No new tiles or art; data-only areas plus a two-line engine tweak.
+**Checks:** all 17 Node tests (new `test_one_punch_man_campaign.js`; `test_anime_journeys.js` now accepts a fight's fallback sprite) and `simulate.js 1 20` pass after merging main with PR #85. All 26 browser tests (new `test_one_punch_man_campaign_browser.cjs`) pass on a GitHub Actions runner; the cloud session has no Chromium.
+**Reflect:**
+- Building on the campaign format was quick; the only engine change was the fallback sprite.
+- Risk: Boros and Geryuganshoop share the Fighter and Mage class sprites, so they look like hero classes until real sprites land.
+- Risk: four other map PRs edit the same lists in `anime_journeys.js`; each must merge main first.
+**Next time:** add One Punch Man sprites (the remaining universes plan lists sources) and drop the `sprite` fields.
+
+## 2026-12-14 · PR #85 · One Piece campaign: Loguetown to Kaido
+**Shipped:**
+- The Universe Portal's One Piece option now teleports to Loguetown and a four-map campaign: Loguetown, the Going Merry, Wano Country and Onigashima.
+- Every crossing is by boat (the owner asked for that): the Merry from Loguetown's pier, the ship's wheel on deck, and a ferry between Wano's south-east dock and Onigashima's Skull Dock.
+- Eight fights from Buggy to the Kaido boss, with route guards (Arlong, Queen, King) and return trips.
+**Compatibility:** save stays v20 with no new fields (journey victories reuse the existing records). Cache tags bumped for render.js, explore.js, anime_journey_art.js, anime_journeys.js and world.js; `assets/campaign-tiles.png` gains rows 10–11 (sea, wano). `explore.js` reads an optional `map.waterBiome`; maps without it draw as before. No balance tables touched.
+**Checks:** all 17 Node tests (new `test_anime_journeys.js`) and `simulate.js 1 20` pass. All 25 browser tests (new `test_one_piece_campaign_browser.cjs`) pass on a GitHub Actions runner; the cloud session has no Chromium, so the preflight's style check ran there.
+**Reflect:**
+- The campaign format held up: four maps were almost all data, plus a recoloured tile row script.
+- Harder than expected: the 2D renderer colours water by biome, so the volcanic fortress dock showed lava until `waterBiome` was added.
+- Risk: fight levels follow the other campaigns but weren't play-tested by hand.
+**Next time:** a short sailing scene between maps could make the boat trips feel longer than a fade; the remaining universes plan lists the next maps.
+
 ## 2026-12-11 · PR #83 · Themed arenas and boss intros for every portal universe
 **Shipped:**
 - 18 universes fight Tales, Dungeons and Boss Fight in a themed arena instead of the generic Celestial Rift (Bleach and Digimon keep rift on purpose).

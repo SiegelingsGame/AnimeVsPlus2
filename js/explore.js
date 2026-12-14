@@ -1631,11 +1631,12 @@
       const biome = m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
       const v = m.variant[W.idx(m, x, y)];
       if (t === K.WATER) {
-        g.drawImage(groundTex(biome, K.WATER, v % 2, frame), sx, sy);
+        const wb = m.waterBiome || biome;  // a map can draw its water from another biome (Onigashima: sea around a volcanic fortress)
+        g.drawImage(groundTex(wb, K.WATER, v % 2, frame), sx, sy);
         const above = this.tile(x, y - 1);
         if (above !== K.WATER && above !== K.BRIDGE) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(sx, sy, T, 3); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(sx, sy + 3 + (Math.floor(this.t / 300) % 2), T, 1); }
-        if (PAL[biome].lava && (x + y) % 3 === 0) this.lights.push({ x: sx + 8, y: sy + 6, r: 18, c: '#ff7a2a', a: 0.5 });
-        if (PAL[biome].glowWater && (x * 7 + y) % 5 === 0) this.lights.push({ x: sx + 8, y: sy + 6, r: 16, c: PAL[biome].glowWater, a: 0.35 });
+        if (PAL[wb].lava && (x + y) % 3 === 0) this.lights.push({ x: sx + 8, y: sy + 6, r: 18, c: '#ff7a2a', a: 0.5 });
+        if (PAL[wb].glowWater && (x * 7 + y) % 5 === 0) this.lights.push({ x: sx + 8, y: sy + 6, r: 16, c: PAL[wb].glowWater, a: 0.35 });
         return;
       }
       const h = this.heightAt(x, y);
