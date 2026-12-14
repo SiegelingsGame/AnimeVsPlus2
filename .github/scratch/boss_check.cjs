@@ -18,7 +18,7 @@ const BOSSES = [
   { tag: 'boros', area: 'mothership', fight: 'boros', prereq: 'geryuganshoop', start: 'herohq' },
   { tag: 'zeref', area: 'alvarez', fight: 'zeref', prereq: 'invel', start: 'magnolia' },
 ];
-const results = [];
+const results_ = [];
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -27,7 +27,7 @@ const results = [];
     for (const boss of BOSSES.filter(b => !ONLY || b.tag === ONLY)) {
       const errors = [];
       const r = { boss: boss.tag };
-      results.push(r);
+      results_.push(r);
       const page = await browser.newPage({ ...devices['iPhone 13'] });
       page.on('pageerror', e => errors.push(e.message));
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
@@ -95,9 +95,27 @@ const results = [];
           await page.waitForFunction(() => bc.battle());
           return res;
         };
-        const results = async () => {
-          await page.waitForSelector('.modal #x', { timeout: 15000 });
-          return page.locator('.modal').innerText();
+        // Walks the paged results screen (Battle results, Party XP, level choices, Summary) to the Continue button.
+        const results = async (waitMs = 20000) => {
+          const pages = [];
+          const t = Date.now();
+          while (Date.now() - t < waitMs) {
+            const x = page.locator('#x');
+            if (await x.count() && await x.isVisible() && await x.isEnabled()) {
+              pages.push((await page.locator('[data-result-page]').first().innerText().catch(() => '')).replace(/\s+/g, ' '));
+              return pages.join(' | ');
+            }
+            const pg = page.locator('[data-result-page]').first();
+            if (await pg.count()) {
+              const label = await pg.getAttribute('data-result-page');
+              const text = (await pg.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400);
+              if (!pages.length || !pages[pages.length - 1].startsWith(`[${label}]`)) pages.push(`[${label}] ${text}`);
+              if (await page.locator('#confirm-path').count()) { await page.evaluate(() => document.querySelector('#confirm-path').click()); }
+              else if (await page.locator('#result-next').count()) { await page.locator('#result-next').click().catch(() => {}); }
+            }
+            await page.waitForTimeout(500);
+          }
+          throw new Error(`results screen never reached Continue; pages seen: ${pages.join(' | ')}`);
         };
 
         // 1. Gate: boss refuses until the prerequisite fight is cleared.
@@ -119,16 +137,16 @@ const results = [];
         const t0 = Date.now();
         let ended = false;
         while (Date.now() - t0 < 180000) {
-          if (await page.locator('.modal #x').count()) { ended = true; break; }
+          if (await page.locator('[data-result-page]').count()) { ended = true; break; }
           await page.waitForTimeout(1000);
         }
         r.autoSeconds = Math.round((Date.now() - t0) / 1000);
         r.autoEnded = ended;
         r.autoBattle = await page.evaluate(() => bc.battle());
         if (ended) {
-          r.autoResult = (await page.locator('.modal').innerText()).replace(/\s+/g, ' ').slice(0, 500);
           await page.screenshot({ path: path.join(OUT, `boss-${boss.tag}-auto-result.png`) });
-          await page.locator('.modal #x').click();
+          r.autoResult = (await results()).slice(0, 900);
+          await page.locator('#x').click();
           await page.waitForTimeout(800);
         } else {
           await page.screenshot({ path: path.join(OUT, `boss-${boss.tag}-auto-stuck.png`) });
@@ -143,12 +161,12 @@ const results = [];
         await startFight();
         await page.waitForTimeout(1800);
         await page.evaluate(() => bc.force(true));
-        r.winResult = (await results()).replace(/\s+/g, ' ').slice(0, 600);
+        r.winResult = (await results()).slice(0, 1200);
         await page.screenshot({ path: path.join(OUT, `boss-${boss.tag}-win.png`) });
         const afterWin = await page.evaluate(() => bc.state());
         r.winDelta = { gold: afterWin.gold - before.gold, wins: afterWin.wins - before.wins, arms: afterWin.arms - before.arms, potions: afterWin.potions - before.potions, xp: afterWin.xp };
         r.clearedAfterWin = await page.evaluate(([k, f]) => bc.cleared(k, f), [boss.area, boss.fight]);
-        await page.locator('.modal #x').click();
+        await page.locator('#x').click();
         await page.waitForTimeout(1200);
         r.mapAfterWin = await page.evaluate(() => window.__exp?.map?.id);
         r.markerAfterWin = await page.evaluate(() => bc.markers());
@@ -165,9 +183,9 @@ const results = [];
         await startFight();
         await page.waitForTimeout(1800);
         await page.evaluate(() => bc.force(false));
-        r.lossResult = (await results()).replace(/\s+/g, ' ').slice(0, 400);
+        r.lossResult = (await results()).slice(0, 800);
         await page.screenshot({ path: path.join(OUT, `boss-${boss.tag}-loss.png`) });
-        await page.locator('.modal #x').click();
+        await page.locator('#x').click();
         await page.waitForTimeout(1200);
         const afterLoss = await page.evaluate(() => bc.state());
         r.lossDelta = { gold: afterLoss.gold - beforeLoss.gold, losses: afterLoss.losses - beforeLoss.losses };
@@ -184,6 +202,6 @@ const results = [];
     }
   } finally {
     await browser.close();
-    fs.writeFileSync(path.join(OUT, `boss-results${ONLY ? '-' + ONLY : ''}.json`), JSON.stringify(results, null, 1));
+    fs.writeFileSync(path.join(OUT, `boss-results${ONLY ? '-' + ONLY : ''}.json`), JSON.stringify(results_, null, 1));
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
