@@ -1,0 +1,132 @@
+[
+ {
+  "boss": "afo",
+  "markerBefore": [
+   "USJ Nomu",
+   "All For One"
+  ],
+  "gate": "Defeat USJ Nomu before this challenge.",
+  "prebattle": "All For One Enemy level 11 · Your party: Tester (Lv 10), Blade (Lv 10), Wall (Lv 10) 🔅 All For One Lv 11 · MAGE ✴️ My Hero Academia 🩸 BLEED Cancel Battle!",
+  "battleStart": {
+   "over": false,
+   "ended": false,
+   "round": 0,
+   "winner": null,
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 3612,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 3504,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 4380,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "All For One",
+     "hp": 2799,
+     "maxHp": 2799,
+     "lv": 11,
+     "sprite": "en_Plague Doctor",
+     "boss": true
+    }
+   ]
+  },
+  "autoSeconds": 181,
+  "autoEnded": false,
+  "autoBattle": {
+   "over": true,
+   "ended": true,
+   "round": 6,
+   "winner": "party",
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 3612,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 2229,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 4262,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "All For One",
+     "hp": 0,
+     "maxHp": 2799,
+     "lv": 11,
+     "sprite": "en_Plague Doctor",
+     "boss": true
+    }
+   ]
+  },
+  "afterAuto": {
+   "map": "journey:anime:nomufactory",
+   "world": {
+    "map": "journey:anime:nomufactory",
+    "x": 18,
+    "y": 26,
+    "dir": "up"
+   },
+   "gold": 1296,
+   "wins": 1,
+   "losses": 0,
+   "arms": 2,
+   "potions": 2,
+   "xp": [
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ]
+   ],
+   "inBattle": true
+  },
+  "error": "page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.modal #x') to be visible\n\n    at results (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:99:22)\n    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:146:30",
+  "pageErrors": []
+ }
+]
