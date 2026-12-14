@@ -419,6 +419,12 @@ Open Willowmere’s Universe Portal and choose the campaign.
 
 Each campaign has return connections and a Willowmere portal at its starting map. Encounter victories persist on the current save. Training with Goku is repeatable.
 
+### Black Clover
+
+Choose **Teleport to Clover Royal Capital** at Willowmere’s Universe Portal. Talk to the Black Bull Captain in Castle Square, or take the repeatable Magic Knights Exam against Yuno beside Clover Castle. Follow the east road over the river to the Forsaken Realm. At the edge of Hage Village, a Forsaken Bandit waits on the ruined road and Fana guards the palace gate. Beat Fana to open the Shadow Palace, then defeat the possessed Langris in the great hall before challenging Zagred on his throne.
+
+The recovery attendants are in the capital and in Hage Village. The portal home is in the capital, and each map has a way back. Victories persist on the current save. This campaign reuses the existing campaign tiles and scenery, so it needs no new art.
+
 ### One Punch Man
 
 Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. The portal home and the recovery attendant are on HQ’s front plaza. Take the east road through the city gate into ruined A-City, where a Dark Matter Raider patrols the main road and a second recovery attendant waits by the west shelter. Defeat Melzargard at the landing beam on the north side to ride up to the alien mothership. Aboard, defeat Geryuganshoop in the engine hall before challenging Lord Boros on the command bridge. One Punch Man fighters have no sprites yet, so they appear with their class sprite.
