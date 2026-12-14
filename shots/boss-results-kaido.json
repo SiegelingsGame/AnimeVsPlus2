@@ -1,0 +1,133 @@
+[
+ {
+  "boss": "kaido",
+  "markerBefore": [
+   "Jack",
+   "King",
+   "Kaido"
+  ],
+  "gate": "Defeat King before this challenge.",
+  "prebattle": "Kaido Enemy level 11 · Your party: Tester (Lv 10), Blade (Lv 10), Wall (Lv 10) 🛡️ Kaido Lv 11 · TANK ✴️ One Piece 🩸 BLEED Cancel Battle!",
+  "battleStart": {
+   "over": false,
+   "ended": false,
+   "round": 0,
+   "winner": null,
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 3612,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 3504,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 4380,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "Kaido",
+     "hp": 3888,
+     "maxHp": 3888,
+     "lv": 11,
+     "sprite": "cd_Kaido",
+     "boss": true
+    }
+   ]
+  },
+  "autoSeconds": 180,
+  "autoEnded": false,
+  "autoBattle": {
+   "over": true,
+   "ended": true,
+   "round": 10,
+   "winner": "enemy",
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 0,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 0,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 0,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "Kaido",
+     "hp": 2102,
+     "maxHp": 3888,
+     "lv": 11,
+     "sprite": "cd_Kaido",
+     "boss": true
+    }
+   ]
+  },
+  "afterAuto": {
+   "map": "journey:anime:onigashima",
+   "world": {
+    "map": "journey:anime:loguetown",
+    "x": 13,
+    "y": 22,
+    "dir": "up"
+   },
+   "gold": 800,
+   "wins": 0,
+   "losses": 1,
+   "arms": 0,
+   "potions": 1,
+   "xp": [
+    [
+     10,
+     204
+    ],
+    [
+     10,
+     204
+    ],
+    [
+     10,
+     204
+    ]
+   ],
+   "inBattle": true
+  },
+  "error": "page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.modal #x') to be visible\n\n    at results (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:99:22)\n    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:146:30",
+  "pageErrors": []
+ }
+]
