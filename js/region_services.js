@@ -42,7 +42,7 @@
     alvarez: ['Alvarez Palace Stores', 'End the Alvarez Siege', 'S-Class Mage', 'Frosch', 'zeref'],
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {
-    const entry = campaigns[area.key];
+    const entry = campaigns[area.key] || root.AVSoulsJourney?.services[area.key];
     if (entry) add(map, area.campaign.universe, entry);
   }
 

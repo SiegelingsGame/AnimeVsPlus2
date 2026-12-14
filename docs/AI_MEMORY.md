@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-14 (regional Arms shops and commissions).
+Last updated: 2026-12-14 (Souls Scenarios and Raids).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -45,6 +45,7 @@ Last updated: 2026-12-14 (regional Arms shops and commissions).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+- **Souls world** (`js/souls_journey.js`): scenario fights use the 50-card Souls Tales order in the imported Discord catalog (Dark Souls III and DLC). The old bot's Scenario/Raid database is not included; Elden Ring branches are authored here and start at Firelink after the Soul of Cinder. Souls areas use local defeat checkpoints; raid finales use `rematch` (persistent encounter prop, existing clear flag still set), unlike `repeat` on other campaigns. The Souls service records feed the regional shop/commission system.
 - **Portal regional services** (`js/region_services.js`): every campaign map and the other portal destinations/field caves have a service room and a commission. `AVWorld.getMap` adds safe doors without changing authored paths; on maps without a compatible storefront, the passable supply door opens by interaction. Extend the data table when adding a map; `test_region_services.js` enforces coverage, access, universe-only stock and rewards. Commission credit and claims use existing victory/milestone data and `ws.keys`; no save migration.
 - **Portal campaigns** (`js/anime_journeys.js`): Demon Slayer, Seven Deadly Sins, Dragon Ball Z, Bleach, One Piece, Jujutsu Kaisen, Black Clover, One Punch Man, Fairy Tail and My Hero Academia are data-only `areas` grouped into `campaigns`; the portal teleports to each campaign's start area, and `scenes` matches each `grouped` list to its campaign by start area, so the order of `grouped` and `campaigns` need not match. One Piece travel is boat-only (owner's rule): every One Piece link uses `anime_ship`, `anime_helm` or `wano_ferry`, and `tools/test_anime_journeys.js` enforces it. An area can set `waterLook` (tile row) and `waterBiome` (2D water palette). `tools/build_campaign_rows.py` builds the sea and wano tile rows. New campaigns go in one block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`) so parallel branches merge cleanly. A fight with `card` and `sprite` uses the card's stats with the named sprite (JJK, One Punch Man and some My Hero Academia foes use fallback art); the map test checks that sprite instead. Fairy Tail uses named fights with atlas sprites.
 - **Battle Tutorial:** started from character select (Play Tutorial, then the world) or Dojo → Training (`startPractice(after)`), not the title. It borrows Erdtree Tarnished and Wartortle Bud. The sequence lives in `js/combat_tutorial.js`; the regular engine owns costs and effects. Practice is never a save, reward or discovery source.

@@ -5472,7 +5472,7 @@
       } else if (spec.type === 'digital') {
         S.world = { map: DW.id, x: DW.clinic.x, y: DW.clinic.y, dir: DW.clinic.dir };
       } else if (journey) {
-        const { to: map, ...spawn } = AJ.warp(journey.campaign.start);
+        const { to: map, ...spawn } = AJ.warp(journey.retryHere ? journey.key : journey.campaign.start);
         S.world = { map, ...spawn };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');

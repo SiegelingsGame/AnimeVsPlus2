@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 globalThis.AVCustom = { registerSpecies() {} }; // Asset registration is browser-only; use the real scatter logic below.
-for (const f of ['data', 'vs_data', 'traits', 'region_props', 'universe_progression', 'pokemon_region', 'crystalfront', 'shinobi_region', 'wall_maria', 'digital_world', 'anime_journeys', 'region_services', 'world']) require('../js/' + f);
+for (const f of ['data', 'vs_data', 'traits', 'region_props', 'universe_progression', 'pokemon_region', 'crystalfront', 'shinobi_region', 'wall_maria', 'digital_world', 'souls_journey', 'anime_journeys', 'region_services', 'world']) require('../js/' + f);
 const W = AVWorld, RS = AVRegionServices, AJ = AVAnimeJourneys;
 const adjacent = (x, y) => [[x+1,y],[x-1,y],[x,y+1],[x,y-1]];
 function reachable(m, start, { skip = new Set(), locks = false } = {}) {
@@ -27,7 +27,7 @@ function reachable(m, start, { skip = new Set(), locks = false } = {}) {
   return { seen, pass, near: (x,y) => adjacent(x,y).some(p=>seen.has(W.key(...p))) };
 }
 function state() { return { ws: { keys: {}, gone: {} }, crystalfront: { seals: {} }, pokemonTrainers: {} }; }
-assert.equal(new Set([...RS.records.values()].map(r=>r.universe)).size, 15);
+assert.equal(new Set([...RS.records.values()].map(r=>r.universe)).size, 16);
 for (const [id] of AJ.scenes) assert(RS.records.has(id), id+' must have an Arms shop and commission');
 let arms = 0;
 for (const [id, r] of RS.records) {
@@ -82,4 +82,4 @@ for (const [id, r] of RS.records) {
       assert(path.near(o.x,o.y),id+': service entrance does not block '+(o.name||o.key));
   }
 }
-console.log(`${RS.records.size} explorable maps across 15 universes: door/exit, services, ${arms} stock entries and local rewards checked.`);
+console.log(`${RS.records.size} explorable maps across 16 universes: door/exit, services, ${arms} stock entries and local rewards checked.`);

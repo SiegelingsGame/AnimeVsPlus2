@@ -1,3 +1,13 @@
+Latest request (2026-12-14, Souls world): Follow CLAUDE.md and turn the Discord-era Souls scenarios and Elden Ring raids into a playable Anime VS world.
+Implementation:
+- 28 explorable maps: 15 Dark Souls III scenario maps, Firelink Shrine, and 12 Elden Ring raid destinations. The 50 scenario fights retain the imported legacy Tales order, including Ariandel and The Ringed City. The [Discord scenario source](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/scenarios.py) sorts database scenarios by enemy level and distinguishes raids by level; the DB scenario rows are not included. The [legacy Cemetery map](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/classes/maps/souls_maps.py) informs the start. The [published Elden Ring guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview) informed early raid routing.
+- Score a victory over the Soul of Cinder to open Firelink’s raid gate. Each raid opens its own branches and leaves its final boss available for rematches. Bonfires/graces heal; defeat spawns at the current location’s checkpoint. All 28 maps have a Souls stock room and title/summon commission on the regional services branch.
+- Godot impact: existing tile data, encounters, atlas keys, and saved flags; no schema change. The Elden Beast finale uses the exported Greater Will card’s move kit. Stand-in sprites use the existing atlas.
+Verification:
+- All 23 Node suites and the battle simulator passed; dedicated suites check encounter order, gates, reward/shop access, route reachability, rematches and actual battle unit construction.
+- iPhone 13 and SE browser tests passed portal entry, scenario ordering, raid gates, local defeat spawns, persisted wins, boss rematches and the centered 3D Cemetery.
+Notes for next change: use a Scenario/Raid DB export if exact legacy titles and drop tables become available; do not confuse the proven Tales order with an exact Scenario catalog restoration. Full playthrough balance and dedicated Souls sprite art are still open.
+
 Latest request (2026-12-14, regional Arms shops and commissions): Make sure Anime VS exploration regions have interiors, Arms from their own universe, and quests that earn titles and summons.
 Implementation:
 - 46 maps across all 15 explorable portal universes get an enterable service room with a merchant and steward. Existing storefronts gain access where safe; otherwise a passable supply door opens on interaction. Existing gates, travel and battle paths stay intact.

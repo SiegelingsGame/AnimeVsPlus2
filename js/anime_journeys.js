@@ -567,6 +567,13 @@
     },
   });
   // ── end Fairy Tail campaign ──
+  const souls = root.AVSoulsJourney;
+  if (souls) {
+    campaigns.push(souls.campaign);
+    grouped.push(souls.keys);
+    Object.assign(areas, souls.areas);
+  }
+
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
@@ -581,7 +588,7 @@
     const [width, height] = a.size, [x, y] = a.spawn;
     const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });
     if (a.waterBiome) m.waterBiome = a.waterBiome;  // Godot: per-map water material override
-    Object.assign(m, { region: 0, journeyTitle: a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
+    Object.assign(m, { region: 0, journeyTitle: a.soulKind ? `${a.campaign.name} · ${a.soulKind}` : a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
       groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
       journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
@@ -612,6 +619,12 @@
       npc(x, y, 'Recovery Attendant', 'npc_doctor', { act: 'field_rest' });
       site(x, y, 'Recovery', 'sign_inn', 'inn');
     }
+    if (a.bonfire) {
+      const [x,y] = a.bonfire;
+      const name = a.soulKind === 'Raid' ? 'Site of Grace' : 'Bonfire';
+      prop(x,y,'lm_campfire',{ name, act:'field_rest', light:'#ffb873', scale:1.4 });
+      site(x,y,name,'lm_campfire','inn');
+    }
     if (a.portal) {
       const [x, y] = a.portal;
       prop(x, y, 'lm_portal', { name: 'Willowmere Portal', act: 'universePortal', light: '#c5a4ff', scale: 1.6 });
@@ -636,7 +649,7 @@
       site(x, y, 'Shifting Stair', 'lm_tower', 'tower');
     }
     for (const f of a.fights || []) prop(f.x, f.y, f.card && !f.sprite ? `cd_${f.card}` : f.sprite, {
-      name: fightLabel(f), uid: f.repeat ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
+      name: fightLabel(f), uid: f.repeat || f.rematch ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
     });
 
     const tiles = { [K.GROUND]: 1, [K.ROAD]: 3, [K.PLAZA]: 5, [K.FLOOR]: 5, [K.CLIFF]: 7, [K.WALL]: 7, [K.WATER]: 9, [K.BRIDGE]: 11 };

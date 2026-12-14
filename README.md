@@ -438,6 +438,14 @@ Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. Th
 
 Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites.
 
+### Souls · Scenarios and Raids
+
+At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and the Kiln. Ariandel and The Ringed City continue the route after the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
+
+Defeat the **Soul of Cinder**, then return to **Firelink Shrine → Lands Between Raids**. Stormveil opens the raid route toward Raya Lucaria. From there, choose the path through Redmane and Mohgwyn (with a Shadow Realm branch), or through Leyndell, the Mountaintops and Farum Azula to the Erdtree. Volcano Manor and the Haligtree are branches. The last boss at each raid can be fought again. Clear the guards in order to unlock travel, and use the Sites of Grace to rest or return to Firelink. Defeat sends you to the current map's starting bonfire or grace; cleared fights stay cleared. Each map has a Souls Arms shop and a title/summon commission.
+
+The Discord bot loaded its actual Scenario/Raid lists from its database. The web game's imported Tales list supplies the verified fight order; this campaign's map groupings and raid branches are an original adaptation, not an exact export of those database lists.
+
 ### Regional Arms shops and commissions
 
 Look for the shop marker (⌂) in portal exploration areas. Walk into the marked storefront or interact with the field supply door. Every shop stocks Move Arms from its own universe, with protection Arms where available. Buy with gold, then equip the Arms from **Gear → Arms**.
