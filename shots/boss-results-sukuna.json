@@ -1,0 +1,132 @@
+[
+ {
+  "boss": "sukuna",
+  "markerBefore": [
+   "Uraume",
+   "Ryomen Sukuna"
+  ],
+  "gate": "Defeat Uraume before this challenge.",
+  "prebattle": "Ryomen Sukuna Enemy level 11 · Your party: Tester (Lv 10), Blade (Lv 10), Wall (Lv 10) 👹 Ryomen Sukuna (Heian) Lv 11 · MONSTROSITY ✴️ Jujutsu Kaisen 🧿 ENERGY Cancel Battle!",
+  "battleStart": {
+   "over": false,
+   "ended": false,
+   "round": 0,
+   "winner": null,
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 3612,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 3504,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 4380,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "Ryomen Sukuna (Heian)",
+     "hp": 3577,
+     "maxHp": 3577,
+     "lv": 11,
+     "sprite": "cls_MONSTROSITY",
+     "boss": true
+    }
+   ]
+  },
+  "autoSeconds": 180,
+  "autoEnded": false,
+  "autoBattle": {
+   "over": true,
+   "ended": true,
+   "round": 9,
+   "winner": "party",
+   "units": [
+    {
+     "side": "party",
+     "name": "Tester",
+     "hp": 0,
+     "maxHp": 3612,
+     "lv": 10,
+     "sprite": "cls_FIGHTER",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Blade",
+     "hp": 0,
+     "maxHp": 3504,
+     "lv": 10,
+     "sprite": "lpc:SPEC_swordsaint_SWORD_sword",
+     "boss": false
+    },
+    {
+     "side": "party",
+     "name": "Wall",
+     "hp": 3497,
+     "maxHp": 4380,
+     "lv": 10,
+     "sprite": "lpc:SPEC_juggernaut_PHYSICAL_physical",
+     "boss": false
+    },
+    {
+     "side": "enemy",
+     "name": "Ryomen Sukuna (Heian)",
+     "hp": 0,
+     "maxHp": 3577,
+     "lv": 11,
+     "sprite": "cls_MONSTROSITY",
+     "boss": true
+    }
+   ]
+  },
+  "afterAuto": {
+   "map": "journey:anime:shrine",
+   "world": {
+    "map": "journey:anime:shrine",
+    "x": 16,
+    "y": 24,
+    "dir": "up"
+   },
+   "gold": 1296,
+   "wins": 1,
+   "losses": 0,
+   "arms": 2,
+   "potions": 2,
+   "xp": [
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ]
+   ],
+   "inBattle": true
+  },
+  "error": "page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.modal #x') to be visible\n\n    at results (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:99:22)\n    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:146:30",
+  "pageErrors": []
+ }
+]
