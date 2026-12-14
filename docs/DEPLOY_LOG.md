@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #86 · Black Clover campaign: Royal Capital to Zagred
+**Shipped:**
+- The Universe Portal's Black Clover option now teleports to the Clover Royal Capital and a three-map campaign: the capital, the Forsaken Realm at the edge of Hage Village, and the Shadow Palace.
+- Five fights: a repeatable Magic Knights Exam (Yuno), a Forsaken Bandit, Fana (opens the palace gate), a possessed Langris, then the Zagred boss.
+**Compatibility:** save stays v20 with no new fields (journey victories reuse the existing records). Cache tag bumped for anime_journeys.js. No new art, tiles, engine or balance changes; the campaign is one self-contained data block that pushes its campaign and area group together.
+**Checks:** all Node tests (new `test_black_clover_campaign.js`) and `simulate.js 1 20` pass after merging main with PR #85. All 25 browser tests (new `test_black_clover_campaign_browser.cjs`) passed on a GitHub Actions runner before that merge; the cloud session has no Chromium.
+**Reflect:**
+- The data-only format meant no edits to `build()`; a trial merge with One Piece was clean in the map file.
+- Harder than expected: most Black Clover fighters (Licht, Dante, Vetto, Patolli) have no sprite, so the fight list is short.
+- Risk: the Shadow Palace borrows the red Hell tile row; fight levels weren't play-tested by hand.
+**Next time:** give the Shadow Palace its own dark tile row, and add Licht or Dante fights once they have sprites.
+
 ## 2026-12-14 · PR #85 · One Piece campaign: Loguetown to Kaido
 **Shipped:**
 - The Universe Portal's One Piece option now teleports to Loguetown and a four-map campaign: Loguetown, the Going Merry, Wano Country and Onigashima.
