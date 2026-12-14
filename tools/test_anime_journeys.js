@@ -56,7 +56,9 @@ for (const [id, scene] of AJ.scenes) {
   for (const f of scene.fights || []) {
     if (f.card) {
       assert(cards.has(f.card), `${id}: fight ${f.key} uses a real card (${f.card})`);
-      assert(sprites[`cd_${f.card}`], `${id}: fight ${f.key} has a sprite (cd_${f.card})`);
+      // A fight may name its own sprite (JJK cards have no art yet); then that sprite must be drawable instead.
+      if (f.sprite) assert(sprites[f.sprite] || f.sprite.startsWith('cls_'), `${id}: fight ${f.key} has a sprite (${f.sprite})`);
+      else assert(sprites[`cd_${f.card}`], `${id}: fight ${f.key} has a sprite (cd_${f.card})`);
     }
     if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${id}: ${f.key} requires a fight here (${f.requires})`);
     checks++;
