@@ -419,6 +419,12 @@ Open Willowmere’s Universe Portal and choose the campaign.
 
 Each campaign has return connections and a Willowmere portal at its starting map. Encounter victories persist on the current save. Training with Goku is repeatable.
 
+### Black Clover
+
+Choose **Teleport to Clover Royal Capital** at Willowmere’s Universe Portal. Talk to the Black Bull Captain in Castle Square, or take the repeatable Magic Knights Exam against Yuno beside Clover Castle. Follow the east road over the river to the Forsaken Realm. At the edge of Hage Village, a Forsaken Bandit waits on the ruined road and Fana guards the palace gate. Beat Fana to open the Shadow Palace, then defeat the possessed Langris in the great hall before challenging Zagred on his throne.
+
+The recovery attendants are in the capital and in Hage Village. The portal home is in the capital, and each map has a way back. Victories persist on the current save. This campaign reuses the existing campaign tiles and scenery, so it needs no new art.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
