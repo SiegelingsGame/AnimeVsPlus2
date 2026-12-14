@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-14 (PR #85).
+Last updated: 2026-12-14 (PR #90).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -45,7 +45,7 @@ Last updated: 2026-12-14 (PR #85).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
-- **Portal campaigns** (`js/anime_journeys.js`): Demon Slayer, Seven Deadly Sins, Dragon Ball Z, Bleach and One Piece are data-only `areas` grouped into `campaigns`; the portal teleports to each campaign's start area. One Piece travel is boat-only (owner's rule): every One Piece link uses `anime_ship`, `anime_helm` or `wano_ferry`, and `tools/test_anime_journeys.js` enforces it. An area can set `waterLook` (tile row) and `waterBiome` (2D water palette). `tools/build_campaign_rows.py` builds the sea and wano tile rows.
+- **Portal campaigns** (`js/anime_journeys.js`): Demon Slayer, Seven Deadly Sins, Dragon Ball Z, Bleach, One Piece and Jujutsu Kaisen are data-only `areas` grouped into `campaigns`; the portal teleports to each campaign's start area. One Piece travel is boat-only (owner's rule): every One Piece link uses `anime_ship`, `anime_helm` or `wano_ferry`, and `tools/test_anime_journeys.js` enforces it. An area can set `waterLook` (tile row) and `waterBiome` (2D water palette). `tools/build_campaign_rows.py` builds the sea and wano tile rows. New campaigns go in one block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`) so parallel branches merge cleanly. A fight with `card` and `sprite` uses the card's stats with the named sprite (JJK has no `cd_` art); the map test checks that sprite instead.
 - **Battle Tutorial:** started from character select (Play Tutorial, then the world) or Dojo → Training (`startPractice(after)`), not the title. It borrows Erdtree Tarnished and Wartortle Bud. The sequence lives in `js/combat_tutorial.js`; the regular engine owns costs and effects. Practice is never a save, reward or discovery source.
 - **Tactician Strategy:** the original five milestones are earned on Focus after a stamina-depleting Block, not on every Block. Milestone 1 grants class-tier protections. Opponent seals and source-scoped weakness are combat-only; leave the saved gear intact.
 - **Turn order:** `E.roundOrder(B)` sorts by current Speed with a seeded, battle-local tiebreak. Do not reroll each round: it caused back-to-back normal turns at round boundaries in the Northern Road Ambush. The HUD uses the same engine order as its forecast. Status skips and intentional boss opener turns still apply.
@@ -96,6 +96,7 @@ Last updated: 2026-12-14 (PR #85).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-14 PR #90 (merged via /gamedeploy): Jujutsu Kaisen campaign (Jujutsu High, Shibuya at Night, Malevolent Shrine; Maki spar to Sukuna); fights can borrow a `sprite`; `test_jjk_campaign.js`, `test_jjk_campaign_browser.cjs`.
 - 2026-12-14 PR #85 (merged via /gamedeploy): One Piece campaign (Loguetown, Going Merry, Wano, Onigashima; Buggy to Kaido), all travel by boat; `test_anime_journeys.js`, `test_one_piece_campaign_browser.cjs`.
 - 2026-12-11 PR #83 (merged via /gamedeploy): Every portal universe has a themed arena (`BIOMES`) and a boss intro (`EXTRA_BOSSES` 4th field); `test_universe_portal.js`. Sprite builder hosts are blocked from Claude cloud sessions: run it on a local machine.
 - 2026-12-11 PR #82 (merged via /gamedeploy): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
@@ -105,4 +106,3 @@ Last updated: 2026-12-14 (PR #85).
 - 2026-12-08: Stabilized normal initiative between rounds; move cards use `E.movePower` for current AP and show flat Wind damage separately.
 - 2026-12-08 PR #76 (merged via /gamedeploy): Tales, Dungeons (chosen once per run) and Boss Fight offer 1v1 Duel or 3v1 vs an empowered foe; `test_battle_format_browser.cjs`.
 - 2026-12-08 PR #76: Universe Portal no longer opens the universe picker on entry; `test_portal_focus_browser.cjs`.
-- 2026-12-07 PR #75 (merged via /gamedeploy): Worn Move Arms show in their slot on fighter cards (🦾 ARM tag, battle AP), Training Room and battle charge-up cue.

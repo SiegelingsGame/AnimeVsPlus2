@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #90 · Jujutsu Kaisen campaign: Jujutsu High to Sukuna
+**Shipped:**
+- The Universe Portal's Jujutsu Kaisen option teleports to Tokyo Jujutsu High and a three-map campaign: Jujutsu High, Shibuya at Night and the Malevolent Shrine.
+- Seven fights from a repeatable spar with Maki to the Ryomen Sukuna boss, with route guards (Finger Bearer, Mahito, Uraume) and return trips.
+- JJK fighters have no art yet, so they use class and monster sprites.
+**Compatibility:** save stays v20, no new fields. Cache tags `anime_journeys.js?v=jjk2`, `engine.js?v=jjk1`. `AVEngine.makeEnemy` keeps a template's `sprite` on card units (presentation only); no balance tables touched. Merged with One Piece (#85): docs, cache tags and `test_anime_journeys.js` (now checks a fight's own sprite) resolved.
+**Checks:** all 17 Node tests and `simulate.js 1 20` pass after the merge. All 25 browser tests (new `test_jjk_campaign_browser.cjs`) passed on GitHub Actions before the merge; the cloud session has no Chromium.
+**Reflect:**
+- The one-block-after-`grouped` pattern let the JJK map merge with One Piece without touching the map code.
+- Risk: four more map PRs merge at the same time, so docs and cache tags will keep clashing; fight levels weren't play-tested.
+**Next time:** real JJK sprites (then drop the borrowed `sprite` fields), and crossing stripes for Shibuya at Night.
+
 ## 2026-12-14 · PR #85 · One Piece campaign: Loguetown to Kaido
 **Shipped:**
 - The Universe Portal's One Piece option now teleports to Loguetown and a four-map campaign: Loguetown, the Going Merry, Wano Country and Onigashima.

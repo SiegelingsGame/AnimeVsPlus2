@@ -274,6 +274,70 @@
     ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
     ['loguetown', 'merry', 'wano', 'onigashima'],
   ];
+  // Jujutsu Kaisen: Tokyo Jujutsu High -> Shibuya at night -> Malevolent Shrine.
+  // One self-contained block (pushed onto the shared tables) so other campaigns can be added beside it without merge conflicts.
+  // JJK has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*) through `sprite`.
+  Object.assign(areas, {
+    jujutsuhigh: {
+      name: 'Tokyo Jujutsu High', size: [37, 30], spawn: [18, 26], look: 'field', biome: 'highlands', base: 'GROUND',
+      floor: [['CLIFF', 3, 3, 9, 9], ['CLIFF', 28, 3, 34, 8], ['PLAZA', 10, 4, 26, 12], ['ROAD', 17, 12, 19, 27],
+        ['PLAZA', 4, 15, 14, 22], ['ROAD', 14, 17, 17, 19], ['ROAD', 19, 21, 31, 23], ['PLAZA', 28, 18, 34, 25],
+        ['WATER', 23, 14, 27, 17]],
+      houses: [[11, 4, 6, 4, 'Main Hall', 'timber', 30], [20, 4, 6, 4, 'Dormitory', 'timber', 26],
+        [5, 15, 4, 3, 'Training Hall', 'timber', 22], [29, 18, 5, 3, 'Station House', 'concrete', 22]],
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'First-year Student', 'cls_SUMMONER',
+        'A curse got loose in the courtyard and it is carrying a cursed finger. Seal it, then catch the train to Shibuya at the east platform.'],
+      scenery: [
+        ...[[3, 12], [3, 24], [10, 24], [13, 13], [22, 13], [27, 11], [33, 12], [24, 26], [34, 27], [6, 26]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['map_outskirts_e', 12, 26], ['map_outskirts_e', 29, 15],
+        ['t_lantern', 16, 13], ['t_lantern', 20, 13], ['t_lantern', 16, 20], ['t_lantern', 20, 20],
+        ['t_statue', 13, 10], ['t_statue', 23, 10], ['t_bench', 10, 20], ['t_bench', 22, 18], ['t_banner', 4, 19]],
+      links: [[31, 23, 'Take the train to Shibuya', 'shibuyanight', 'anime_train', 'lm_tower', 'finger']],
+      fights: [
+        { key: 'spar', x: 9, y: 19, card: 'Maki Zenin', title: 'Training with Maki', level: 2, repeat: true, sprite: 'cls_FIGHTER' },
+        { key: 'finger', x: 24, y: 10, card: 'Finger Bearer', level: 2, sprite: 'en_Star Eater', victory: 'The finger is sealed. The train to Shibuya is waiting.' },
+      ],
+      labels: [[14, 3, 'Main Hall'], [9, 14, 'Training Field'], [31, 17, 'Station'], [18, 21, 'Campus Path']],
+    },
+    shibuyanight: {
+      // the Shibuya streets of the Demon Slayer campaign (same floor and buildings), on the night the veil comes down
+      name: 'Shibuya at Night', size: areas.shibuya.size, spawn: [29, 12], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: areas.shibuya.floor, houses: areas.shibuya.houses,
+      medic: [7, 24], guide: [30, 14, 'Grade 1 Sorcerer', 'cls_FIGHTER',
+        'A veil has sealed off the station district. Clear the curses on the crossing. Mahito holds the west road, and the shrine opens behind him.'],
+      scenery: [['anime_neon', 16, 21], ['anime_neon', 21, 20], ['anime_neon', 25, 9], ['anime_neon', 10, 12], ['anime_neon', 22, 25],
+        ['t_lamp', 14, 16], ['t_lamp', 22, 16], ['t_lamp', 14, 20], ['t_lamp', 29, 10],
+        ['o_car', 24, 16], ['o_car', 11, 19], ['o_police', 26, 18], ['f_crate', 29, 6], ['t_bench', 28, 23], ['o_rubble', 13, 15], ['o_rubble', 20, 9]],
+      links: [[28, 11, 'Take the train back to Jujutsu High', 'jujutsuhigh', 'anime_train', 'lm_tower', null, [30, 23]],
+        [5, 17, 'Enter the Malevolent Shrine', 'shrine', 'lm_portal', 'lm_portal', 'mahito']],
+      fights: [
+        { key: 'hanami', x: 18, y: 25, card: 'Hanami', level: 3, sprite: 'en_Moss Sprite' },
+        { key: 'jogo', x: 30, y: 21, card: 'Jogo', level: 4, sprite: 'en_Magma Golem' },
+        { key: 'mahito', x: 9, y: 17, card: 'Mahito', level: 5, requires: 'jogo', sprite: 'en_Shade Stalker',
+          victory: 'Mahito slipped away into the dark. The way into the domain is open.' },
+      ],
+      labels: [[25, 4, 'Shibuya Station'], [17, 18, 'Scramble Crossing'], [6, 14, 'Edge of the Veil']],
+    },
+    shrine: {
+      name: 'Malevolent Shrine', size: [33, 29], spawn: [16, 24], look: 'hell', biome: 'volcanic', base: 'WATER',
+      floor: [['GROUND', 13, 21, 19, 26], ['BRIDGE', 15, 15, 17, 20], ['GROUND', 8, 11, 24, 16], ['BRIDGE', 15, 8, 17, 10],
+        ['PLAZA', 10, 2, 22, 7], ['CLIFF', 8, 11, 9, 12], ['CLIFF', 23, 11, 24, 12]],
+      houses: [[13, 2, 7, 3, 'Malevolent Shrine', 'gothic', 40]],
+      scenery: [['o_skull', 13, 21], ['o_skull', 19, 21], ['o_bone', 14, 26], ['o_bone', 18, 26], ['o_skeleton', 10, 15], ['o_skeleton', 23, 15],
+        ['o_bone', 20, 13], ['o_skull', 8, 14], ['o_pillar', 11, 6], ['o_pillar', 21, 6], ['t_torch', 12, 5], ['t_torch', 20, 5],
+        ['t_torch', 14, 22], ['t_torch', 18, 22], ['o_skull', 10, 3], ['o_skull', 22, 3]],
+      links: [[16, 26, 'Leave the domain', 'shibuyanight', 'lm_portal', 'lm_portal', null, [6, 17]]],
+      fights: [
+        { key: 'uraume', x: 12, y: 13, card: 'Uraume', level: 6, sprite: 'cls_MAGE' },
+        { key: 'sukuna', x: 16, y: 6, card: 'Ryomen Sukuna (Heian)', title: 'Ryomen Sukuna', level: 7, boss: true, requires: 'uraume',
+          sprite: 'cls_MONSTROSITY', victory: 'Sukuna’s domain collapses. Shibuya is quiet again.' },
+      ],
+      labels: [[16, 19, 'Pool of Blood'], [16, 10, 'Rib Bridge'], [16, 1, 'Shrine Steps']],
+    },
+  });
+  campaigns.push({ start: 'jujutsuhigh', name: 'Jujutsu Kaisen', universe: 'Jujutsu Kaisen', icon: 'lm_gate', detail: 'Jujutsu High · Shibuya at Night · Malevolent Shrine' });
+  grouped.push(['jujutsuhigh', 'shibuyanight', 'shrine']);
+
   const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
@@ -341,7 +405,7 @@
       m.warps[key(x, y)] = { to: mapId, x: tx, y: ty, dir: 'up' };
       site(x, y, 'Shifting Stair', 'lm_tower', 'tower');
     }
-    for (const f of a.fights || []) prop(f.x, f.y, f.card ? `cd_${f.card}` : f.sprite, {
+    for (const f of a.fights || []) prop(f.x, f.y, f.card && !f.sprite ? `cd_${f.card}` : f.sprite, {
       name: fightLabel(f), uid: f.repeat ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
     });
 
