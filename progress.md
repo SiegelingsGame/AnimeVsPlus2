@@ -1,3 +1,13 @@
+Latest request (2026-12-14, regional Arms shops and commissions): Make sure Anime VS exploration regions have interiors, Arms from their own universe, and quests that earn titles and summons.
+Implementation:
+- 46 maps across all 15 explorable portal universes get an enterable service room with a merchant and steward. Existing storefronts gain access where safe; otherwise a passable supply door opens on interaction. Existing gates, travel and battle paths stay intact.
+- Shops carry strictly same-universe Move Arms and a protection Arm where available. Commissions use local fights, authored regional milestones, or survey caches. Claim the listed title and summon once; owned gear is not duplicated. State remains save v20.
+- Godot impact: use the existing tile/warp/NPC and save records, with service/quest Resources from the new tables.
+Verification:
+- `tools/test_region_services.js`: map access, return doors, shops, inventories, same-universe rewards, route reachability and objective state across 46 maps.
+- Existing Node tests and the battle simulator passed. The browser test covers the purchase, survey, claim, reload, 3D field service entrance, and a repeatable sparring victory.
+Notes for next change: register a commission when adding a new portal campaign map; the test catches omissions. Do not use unavailable catalog entries as rewards.
+
 Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (after `grouped`, before `scenes`) adds the campaign, its three areas and its group in one place: U.A. High Campus (portal, medic, Homeroom Mentor, repeatable spar with Bakugo, train downtown), City Streets (Deku as guide; Dabi in the warehouse block opens the factory gate) and Nomu Factory (USJ Nomu, then the All For One boss).

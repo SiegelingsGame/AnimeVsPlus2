@@ -1054,7 +1054,9 @@
         return;
       }
       const l = this.ladderAt(tx, ty);
-      const interactTarget = inspect || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      // Service doors and survey props are deliberately passable so they never cut off a route.
+      const service = this.objs.some(o => o.x === tx && o.y === ty && ['region_service_door', 'region_service_survey'].includes(o.act));
+      const interactTarget = inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
     }

@@ -438,6 +438,12 @@ Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. Th
 
 Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites.
 
+### Regional Arms shops and commissions
+
+Look for the shop marker (⌂) in portal exploration areas. Walk into the marked storefront or interact with the field supply door. Every shop stocks Move Arms from its own universe, with protection Arms where available. Buy with gold, then equip the Arms from **Gear → Arms**.
+
+Talk to the **Regional Steward** inside. Each commission asks for a local victory, an existing regional milestone, or a survey of a marked supply cache. Return to the steward to claim the listed **title and summon** once. Existing wins count toward non-repeatable objectives; repeatable sparring bouts can be fought again. Already-owned rewards are not duplicated. Commissions do not block the route or change the normal rewards for those battles.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
