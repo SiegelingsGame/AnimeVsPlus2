@@ -7,6 +7,31 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #90 · Jujutsu Kaisen campaign: Jujutsu High to Sukuna
+**Shipped:**
+- The Universe Portal's Jujutsu Kaisen option teleports to Tokyo Jujutsu High and a three-map campaign: Jujutsu High, Shibuya at Night and the Malevolent Shrine.
+- Seven fights from a repeatable spar with Maki to the Ryomen Sukuna boss, with route guards (Finger Bearer, Mahito, Uraume) and return trips.
+- JJK fighters have no art yet, so they use class and monster sprites.
+**Compatibility:** save stays v20, no new fields. Cache tags `anime_journeys.js?v=jjk2`, `engine.js?v=jjk1`. `AVEngine.makeEnemy` keeps a template's `sprite` on card units (presentation only); no balance tables touched. Merged with One Piece (#85): docs, cache tags and `test_anime_journeys.js` (now checks a fight's own sprite) resolved.
+**Checks:** all 17 Node tests and `simulate.js 1 20` pass after the merge. All 25 browser tests (new `test_jjk_campaign_browser.cjs`) passed on GitHub Actions before the merge; the cloud session has no Chromium.
+**Reflect:**
+- The one-block-after-`grouped` pattern let the JJK map merge with One Piece without touching the map code.
+- Risk: four more map PRs merge at the same time, so docs and cache tags will keep clashing; fight levels weren't play-tested.
+**Next time:** real JJK sprites (then drop the borrowed `sprite` fields), and crossing stripes for Shibuya at Night.
+
+## 2026-12-14 · PR #85 · One Piece campaign: Loguetown to Kaido
+**Shipped:**
+- The Universe Portal's One Piece option now teleports to Loguetown and a four-map campaign: Loguetown, the Going Merry, Wano Country and Onigashima.
+- Every crossing is by boat (the owner asked for that): the Merry from Loguetown's pier, the ship's wheel on deck, and a ferry between Wano's south-east dock and Onigashima's Skull Dock.
+- Eight fights from Buggy to the Kaido boss, with route guards (Arlong, Queen, King) and return trips.
+**Compatibility:** save stays v20 with no new fields (journey victories reuse the existing records). Cache tags bumped for render.js, explore.js, anime_journey_art.js, anime_journeys.js and world.js; `assets/campaign-tiles.png` gains rows 10–11 (sea, wano). `explore.js` reads an optional `map.waterBiome`; maps without it draw as before. No balance tables touched.
+**Checks:** all 17 Node tests (new `test_anime_journeys.js`) and `simulate.js 1 20` pass. All 25 browser tests (new `test_one_piece_campaign_browser.cjs`) pass on a GitHub Actions runner; the cloud session has no Chromium, so the preflight's style check ran there.
+**Reflect:**
+- The campaign format held up: four maps were almost all data, plus a recoloured tile row script.
+- Harder than expected: the 2D renderer colours water by biome, so the volcanic fortress dock showed lava until `waterBiome` was added.
+- Risk: fight levels follow the other campaigns but weren't play-tested by hand.
+**Next time:** a short sailing scene between maps could make the boat trips feel longer than a fade; the remaining universes plan lists the next maps.
+
 ## 2026-12-11 · PR #83 · Themed arenas and boss intros for every portal universe
 **Shipped:**
 - 18 universes fight Tales, Dungeons and Boss Fight in a themed arena instead of the generic Celestial Rift (Bleach and Digimon keep rift on purpose).

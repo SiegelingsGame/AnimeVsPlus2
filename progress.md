@@ -2,11 +2,24 @@ Latest request (2026-12-13, Jujutsu Kaisen campaign map): Build the Jujutsu Kais
 Implementation:
 - `js/anime_journeys.js`: three areas in one self-contained block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`), so other campaigns can be added beside it. Tokyo Jujutsu High (start, portal, recovery, Maki spar, Finger Bearer guards the train), Shibuya at Night (the Demon Slayer Shibuya floor and buildings reused, storm biome night and rain; Hanami, Jogo, Mahito mid-boss guards the shrine), Malevolent Shrine (blood pool on the hell row; Uraume, then Ryomen Sukuna (Heian) as the boss). Existing tile rows and props only; no new art.
 - JJK has no `cd_` sprites: a fight can now give both `card` and `sprite`. The map marker uses `sprite`, and `AVEngine.makeEnemy` keeps `tpl.sprite` on card units too (curses use en_ monster sprites, sorcerers and Sukuna LPC class sprites).
-- Cache tags: `anime_journeys.js?v=jjk1`, `engine.js?v=jjk1`.
+- Cache tags: `anime_journeys.js?v=jjk2` (after merging One Piece), `engine.js?v=jjk1`.
+- `tools/test_anime_journeys.js` (from One Piece) now checks a fight's own `sprite` when it names one, instead of `cd_<card>`.
 Verification:
 - New `tools/test_jjk_campaign.js` (reach, links, guards, real JJK cards, drawable sprites, campaign/area pairing, Sukuna boss); all Node tests and `simulate.js 1 20` pass.
 - New `tools/test_jjk_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 7 foes, Sukuna battle), run on GitHub Actions with the other browser tests.
 Notes for next change: once real JJK art lands, drop the `sprite` fields (or keep them for the curses). The Shibuya crossing stripes are keyed to `a.key === 'shibuya'`, so Shibuya at Night has none.
+
+Latest request (2026-12-13, One Piece campaign): Build the One Piece campaign map from the remaining universes plan.
+Implementation:
+- Four new `areas` in `js/anime_journeys.js`, grouped as the One Piece campaign: Loguetown (port town, portal, medic, Buggy), Going Merry · Open Sea (ship deck; Don Krieg, then Arlong opens the route), Wano Country (Orochi, then Queen opens Onigashima) and Onigashima (Jack, King, then the Kaido boss). Every crossing is by boat: the Merry at Loguetown's pier and Ebisu Landing, the ship's helm on deck, and a ferry between Wano's south-east dock and Onigashima's Skull Dock.
+- `tools/build_campaign_rows.py` appends two recoloured rows to `assets/campaign-tiles.png` (sea at 120, wano at 132) from the existing rows; rows 0–9 are untouched and the script is idempotent.
+- New original 24px scenery in `js/anime_journey_art.js` (`anime_ship`, `anime_helm`, `wano_ferry`, `anime_torii`, `wano_blossom`) and a `wanoHouse` building theme in `js/world.js`.
+- Cache tags bumped for render.js (and the tile sheet), anime_journey_art.js, anime_journeys.js and world.js.
+Verification:
+- New `tools/test_anime_journeys.js` (every campaign map: spawn walkable, every fight, guide and link reachable, link targets valid, fight cards have sprites, One Piece ends at Kaido). All 17 `tools/test_*.js` and `simulate.js 1 20` pass.
+- New `tools/test_one_piece_campaign_browser.cjs` (portal teleport, all four maps and six boat crossings in 2D and 3D, eight fights, Kaido battle). All 25 browser tests pass in GitHub Actions.
+- Areas can set `waterLook` / `waterBiome` to draw water from another tile row or 2D palette; Onigashima uses sea so its dock isn't lava. `js/explore.js` reads `map.waterBiome`.
+Notes for next change: the reachability test follows same-map stair warps, so Infinity Castle style stairs count as walkable routes. Pedro and Perospero are the only One Piece cards still without sprites.
 
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:

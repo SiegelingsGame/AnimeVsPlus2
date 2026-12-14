@@ -25,7 +25,7 @@
   const digitalTiles = sheetImage('assets/digital-tiles.png?v=lit1');
   const reachTiles = sheetImage('assets/reach-tiles.png?v=lit1');
   const riftTiles = sheetImage('assets/rift-tiles.png?v=lit1');
-  const campaignTiles = sheetImage('assets/campaign-tiles.png?v=hueco1');
+  const campaignTiles = sheetImage('assets/campaign-tiles.png?v=onepiece1');
   const groundArtSets = { crystalfront: crystalfrontTiles, shinobi: shinobiTiles, maria: mariaTiles,
     digital: digitalTiles, campaigns: campaignTiles, reach: reachTiles, rift: riftTiles };
   const glowSheets = { digital: sheetImage('assets/digital-tiles-glow.png?v=lit1'), rift: sheetImage('assets/rift-tiles-glow.png?v=lit1') };
