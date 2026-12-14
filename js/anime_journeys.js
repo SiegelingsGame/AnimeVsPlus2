@@ -8,6 +8,7 @@
     { start: 'earth', name: 'Dragon Ball Z', universe: 'Dragon Ball Z', icon: 'cd_Goku', detail: 'Earth · Paozu House · Namek · King Kai’s Planet' },
     { start: 'hueco', name: 'Hueco Mundo', universe: 'Bleach', icon: 'cd_Ichigo Kurosaki', detail: 'Bleach · White Sands · Forest of Menos · Las Noches' },
     { start: 'loguetown', name: 'One Piece', universe: 'One Piece', icon: 'cd_Monkey D. Luffy', detail: 'Loguetown · Going Merry · Wano Country · Onigashima' },
+    { start: 'herohq', name: 'One Punch Man', universe: 'One Punch Man', icon: 'lm_tower', detail: 'Hero Association HQ · Ruined A-City · Alien Mothership' },
   ];
   const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5', dunes: '#aedaff', menos: '#83ddeb', palace: '#cee0ff', sea: '#ffe2a8', wano: '#ffc98f' };
   const areas = {
@@ -268,16 +269,127 @@
         { key: 'kaido', x: 18, y: 5, card: 'Kaido', level: 7, boss: true, requires: 'king', victory: 'Kaido is defeated. Wano is free.' }],
       labels: [[18, 27, 'Skull Dock'], [10, 10, 'Live Floor'], [18, 2, 'Rooftop']],
     },
+    // One Punch Man: Hero Association HQ, the ruined city around it, then the invaders' ship.
+    // No One Punch Man fighter has a sprite yet, so each card fight names its class sprite
+    // (`sprite`), the same one the battle falls back to. Drop `sprite` once cd_ art exists.
+    herohq: {
+      name: 'Hero Association HQ', size: [37, 30], spawn: [13, 23], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 5, 13, 23, 25], ['ROAD', 12, 8, 14, 25], ['ROAD', 14, 18, 33, 20], ['PLAZA', 24, 4, 31, 11]],
+      houses: [[9, 3, 9, 6, 'Hero Association HQ', 'rainTower', 44], [25, 5, 5, 4, 'Hero Registry', 'concrete', 26],
+        [5, 14, 4, 3, 'Medical Wing', 'concrete', 22], [19, 22, 5, 3, 'Training Hall', 'rainNeon', 26]],
+      portal: [8, 24], medic: [10, 22], guide: [16, 23, 'Association Clerk', 'npc_police',
+        'Something huge came down over A-City. Head east through the city gate, and keep your guard up in the ruins.'],
+      scenery: [['t_statue', 9, 18], ['t_banner', 11, 10], ['t_banner', 15, 10], ['t_lamp', 11, 15], ['t_lamp', 15, 15],
+        ['t_lamp', 20, 17], ['t_lamp', 28, 17], ['t_bench', 18, 15], ['t_bench', 7, 21], ['t_signpost', 31, 17],
+        ['map_outskirts_a', 4, 10], ['map_outskirts_a', 22, 9], ['map_outskirts_e', 33, 23], ['o_car', 27, 13], ['o_police', 24, 13]],
+      links: [[33, 19, 'Head into ruined A-City', 'acity', 'lm_gate', 'lm_tower']],
+      labels: [[13, 2, 'Hero Association HQ'], [14, 12, 'Front Plaza'], [28, 3, 'Hero Registry'], [30, 21, 'City Gate']],
+    },
+    acity: {
+      name: 'Ruined A-City', size: [41, 32], spawn: [6, 16], look: 'city', biome: 'ruins', base: 'GROUND',
+      floor: [['ROAD', 3, 15, 37, 17], ['ROAD', 27, 9, 29, 17], ['PLAZA', 23, 3, 36, 9],
+        ['CLIFF', 6, 4, 11, 9], ['CLIFF', 14, 5, 19, 11], ['CLIFF', 7, 21, 13, 27], ['CLIFF', 17, 20, 22, 24],
+        ['CLIFF', 31, 21, 37, 26], ['CLIFF', 32, 11, 37, 13], ['WATER', 24, 22, 28, 27]],
+      houses: [[20, 11, 4, 3, 'Collapsed Tower', 'rainTower', 20], [3, 18, 3, 3, 'Shelter', 'concrete', 18]],
+      medic: [8, 18], guide: [9, 14, 'Rescue Hero', 'npc_guard',
+        'Survivors are in the shelter behind me. One of the invaders guards the light beam up to the ship, north of the main road.'],
+      scenery: [['o_rubble', 13, 14], ['o_rubble', 19, 18], ['o_rubble', 24, 14], ['o_rubble', 31, 18], ['o_rubble', 34, 15],
+        ['o_rubble', 25, 8], ['o_rubble', 33, 5], ['o_boulder', 12, 12], ['o_boulder', 22, 19], ['o_boulder', 35, 8],
+        ['o_car', 17, 14], ['o_police', 30, 14], ['t_lamp', 11, 14], ['t_lamp', 26, 14], ['t_signpost', 5, 14],
+        ['o_crystal', 24, 4], ['o_crystal', 35, 4], ['map_outskirts_e', 3, 26], ['map_outskirts_e', 15, 27]],
+      links: [[3, 16, 'Return to Hero Association HQ', 'herohq', 'lm_gate', 'lm_tower', null, [32, 19]],
+        [30, 5, 'Ride the beam up to the mothership', 'mothership', 'anime_capsule', 'lm_tower', 'melzargard']],
+      fights: [{ key: 'raider', x: 16, y: 16, name: 'Dark Matter Raider', cls: 'FIGHTER', element: 'DARK', level: 3, sprite: 'en_Riot Mech' },
+        { key: 'melzargard', x: 28, y: 8, card: 'Melzargard', sprite: 'cls_MAGE', level: 4,
+          victory: 'Melzargard is down. The beam up to the mothership is open.' }],
+      labels: [[8, 13, 'West Shelter'], [20, 18, 'Main Road'], [29, 2, 'Landing Beam'], [26, 21, 'Flooded Crater']],
+    },
+    mothership: {
+      name: 'Alien Mothership', roomFloor: 'stone', size: [37, 33], spawn: [18, 28], look: 'menos', biome: 'rift', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 11, 24, 25, 30], ['FLOOR', 16, 15, 20, 25], ['FLOOR', 6, 11, 30, 17], ['FLOOR', 16, 7, 20, 12],
+        ['PLAZA', 11, 3, 25, 8], ['ROAD', 17, 4, 19, 29],
+        ['CLIFF', 6, 11, 8, 12], ['CLIFF', 28, 11, 30, 12], ['CLIFF', 11, 24, 13, 25], ['CLIFF', 23, 24, 25, 25],
+        ['CLIFF', 11, 3, 12, 4], ['CLIFF', 24, 3, 25, 4]],
+      scenery: [['anime_screen', 12, 27], ['anime_screen', 24, 27], ['o_crystal', 13, 29], ['o_crystal', 23, 29],
+        ['t_lamp', 16, 26], ['t_lamp', 20, 26], ['o_pillar', 9, 15], ['o_pillar', 27, 15], ['o_crystal', 7, 14], ['o_crystal', 29, 14],
+        ['anime_screen', 10, 12], ['anime_screen', 26, 12], ['t_lamp', 15, 9], ['t_lamp', 21, 9],
+        ['anime_screen', 14, 4], ['anime_screen', 22, 4], ['o_pillar', 13, 7], ['o_pillar', 23, 7]],
+      links: [[18, 30, 'Drop back down to A-City', 'acity', 'anime_capsule', 'lm_tower', null, [28, 10]]],
+      fights: [{ key: 'geryuganshoop', x: 13, y: 14, card: 'Geryuganshoop', sprite: 'cls_MAGE', level: 5 },
+        { key: 'boros', x: 18, y: 5, card: 'Lord Boros', sprite: 'cls_FIGHTER', level: 7, boss: true, requires: 'geryuganshoop',
+          victory: 'Lord Boros is beaten. A-City can start rebuilding.' }],
+      labels: [[18, 31, 'Boarding Deck'], [8, 10, 'Engine Hall'], [18, 1, 'Command Bridge']],
+    },
   };
 
   const grouped = [
     ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
     ['loguetown', 'merry', 'wano', 'onigashima'],
+    ['herohq', 'acity', 'mothership'],
   ];
 
+  // ---- My Hero Academia campaign (self-contained: adds its campaign, its areas and its group together,
+  // so it merges beside other campaign blocks). Hero school campus → city streets (Dabi) → Nomu Factory (All For One).
+  // A fight's `sprite` stands in on the map and in battle when the card has no art yet (USJ Nomu, All For One).
+  campaigns.push({ start: 'uahigh', name: 'My Hero Academia', universe: 'My Hero Academia', icon: 'cd_Deku', detail: 'U.A. High · City Streets · Nomu Factory' });
+  grouped.push(['uahigh', 'herostreets', 'nomufactory']);
+  Object.assign(areas, {
+    uahigh: {
+      name: 'U.A. High Campus', size: [37, 30], spawn: [18, 25], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 11, 26, 22], ['ROAD', 17, 10, 19, 27], ['ROAD', 4, 15, 33, 16],
+        ['ROAD', 6, 10, 8, 14], ['ROAD', 29, 10, 31, 14], ['PLAZA', 27, 18, 33, 24], ['ROAD', 26, 20, 27, 21]],
+      houses: [[12, 4, 13, 6, 'U.A. Main Building', 'marble', 38], [27, 5, 6, 5, 'Gym Gamma', 'concrete', 30],
+        [5, 5, 5, 5, 'Heights Alliance Dorms', 'concrete', 28], [5, 18, 5, 4, 'Nurse’s Office', 'timber', 22]],
+      portal: [13, 25], medic: [11, 21], guide: [20, 24, 'Homeroom Mentor', 'cd_All Might',
+        'Welcome to the hero course. Spar with Bakugo on the training ground if you like, then take the train downtown. Villains have been spotted near the old warehouses.'],
+      scenery: [
+        ...[[3, 9], [3, 13], [11, 24], [24, 24], [21, 26], [14, 27], [34, 11], [34, 25], [10, 9], [25, 9]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 14, 19], ['t_bench', 12, 19], ['t_bench', 22, 19], ['t_lamp', 16, 13], ['t_lamp', 20, 13],
+        ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_statue', 22, 13], ['t_banner', 28, 18], ['t_banner', 32, 18], ['sign_guild', 24, 17]],
+      links: [[33, 15, 'Ride the train downtown', 'herostreets', 'anime_train', 'lm_tower']],
+      fights: [{ key: 'spar', x: 30, y: 21, card: 'Bakugo', title: 'Training with Bakugo', level: 3, repeat: true }],
+      labels: [[18, 3, 'Main Building'], [18, 12, 'Campus Quad'], [30, 25, 'Training Ground'], [7, 17, 'Nurse’s Office']],
+    },
+    herostreets: {
+      name: 'City Streets', size: [39, 30], spawn: [6, 16], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 3, 12, 8, 19], ['ROAD', 4, 14, 35, 16], ['ROAD', 11, 4, 13, 26], ['ROAD', 26, 4, 28, 26],
+        ['PLAZA', 15, 19, 24, 25], ['ROAD', 13, 21, 15, 22], ['ROAD', 24, 21, 26, 22], ['PLAZA', 30, 3, 35, 10], ['ROAD', 28, 6, 30, 8]],
+      houses: [[15, 4, 5, 4, 'Hero Agency', 'concrete', 32], [20, 4, 5, 4, 'Game Arcade', 'neon', 26],
+        [15, 9, 9, 4, 'Shopping Arcade', 'neon', 28], [3, 4, 7, 5, 'Station Tower', 'concrete', 36],
+        [3, 21, 6, 4, 'Ramen Shop', 'timber', 22], [30, 18, 5, 4, 'Old Warehouse', 'gothic', 24], [30, 24, 5, 3, 'Storage Shed', 'gothic', 20]],
+      guide: [9, 13, 'Hero Classmate', 'cd_Deku',
+        'A villain is burning the warehouse block. Stop him and the road to the hidden factory opens up.'],
+      scenery: [['t_lamp', 10, 13], ['t_lamp', 14, 13], ['t_lamp', 25, 13], ['t_lamp', 29, 13], ['t_lamp', 14, 17], ['t_lamp', 25, 17],
+        ['anime_neon', 20, 13], ['anime_neon', 16, 18], ['anime_neon', 23, 18], ['anime_neon', 10, 8],
+        ['o_car', 18, 15], ['o_police', 33, 15], ['t_bench', 17, 24], ['t_bench', 22, 24], ['t_stall', 19, 21],
+        ['o_rubble', 29, 17], ['o_rubble', 25, 24], ['f_crate', 31, 9], ['f_crate', 34, 4], ['lm_campfire', 29, 23]],
+      links: [[4, 13, 'Ride the train back to campus', 'uahigh', 'anime_train', 'lm_tower', null, [32, 15]],
+        [35, 6, 'Enter the Nomu Factory', 'nomufactory', 'lm_gate', 'lm_keep', 'dabi']],
+      fights: [{ key: 'dabi', x: 27, y: 20, card: 'Dabi', level: 4, victory: 'Dabi retreats into the smoke. The factory gate is open.' }],
+      labels: [[6, 11, 'Station Plaza'], [19, 18, 'Market Square'], [32, 22, 'Warehouse Block'], [32, 2, 'Factory Gate']],
+    },
+    nomufactory: {
+      name: 'Nomu Factory', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'hell', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 6, 12, 30, 18], ['FLOOR', 10, 4, 26, 11],
+        ['PLAZA', 15, 5, 21, 9], ['ROAD', 17, 10, 19, 27], ['WALL', 6, 12, 9, 12], ['WALL', 27, 12, 30, 12],
+        ['WALL', 12, 22, 15, 22], ['WALL', 21, 22, 24, 22], ['WALL', 10, 4, 13, 4], ['WALL', 23, 4, 26, 4]],
+      scenery: [
+        ...[[7, 14], [7, 17], [11, 13], [25, 13], [29, 14], [29, 17], [13, 24], [23, 24], [11, 6], [25, 6]].map(([x, y]) => ['mha_tank', x, y]),
+        ['o_pillar', 13, 27], ['o_pillar', 23, 27], ['o_pillar', 14, 10], ['o_pillar', 22, 10],
+        ['t_lamp', 15, 25], ['t_lamp', 21, 25], ['t_lamp', 10, 15], ['t_lamp', 26, 15], ['t_lamp', 16, 6], ['t_lamp', 20, 6],
+        ['f_crate', 8, 16], ['f_barrel', 28, 16], ['o_minecart', 12, 17]],
+      links: [[18, 28, 'Return to the streets', 'herostreets', 'lm_gate', 'lm_keep', null, [34, 7]]],
+      fights: [
+        { key: 'nomu', x: 18, y: 15, card: 'USJ Nomu', sprite: 'en_Bone Colossus', level: 5, victory: 'The Nomu collapses. The lab doors slide open.' },
+        { key: 'afo', x: 18, y: 7, card: 'All For One', sprite: 'en_Plague Doctor', level: 7, boss: true, requires: 'nomu',
+          victory: 'All For One is defeated. The factory goes dark.' },
+      ],
+      labels: [[18, 21, 'Loading Bay'], [18, 11, 'Specimen Hall'], [18, 2, 'Control Room']],
+    },
+  });
   // ── Black Clover campaign: Clover Royal Capital → Forsaken Realm → Shadow Palace (Zagred) ──
-  // Self-contained block: it adds its campaign and its area group in the same place, so campaigns[i] and
-  // grouped[i] stay paired whatever order other campaign blocks are merged in. Reuses existing tile rows and
+  // This block keeps the campaign and its maps together. Scenes link the group to its campaign by its
+  // start area, so campaign insertion order does not matter. Reuses existing tile rows and
   // scenery only (no new art). Godot: one more campaign Resource with three TileMaps.
   campaigns.push({ start: 'clovercapital', name: 'Black Clover', universe: 'Black Clover', icon: 'cd_Asta', detail: 'Royal Capital · Forsaken Realm · Shadow Palace' });
   Object.assign(areas, {
@@ -396,7 +508,67 @@
   campaigns.push({ start: 'jujutsuhigh', name: 'Jujutsu Kaisen', universe: 'Jujutsu Kaisen', icon: 'lm_gate', detail: 'Jujutsu High · Shibuya at Night · Malevolent Shrine' });
   grouped.push(['jujutsuhigh', 'shibuyanight', 'shrine']);
 
-  const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
+
+  // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Fairy Tail has no cd_ fighter art yet, so its foes are named fights with atlas sprites.
+  campaigns.push({ start: 'magnolia', name: 'Fairy Tail', universe: 'Fairy Tail', icon: 'sign_guild', detail: 'Magnolia · Magnolia Woods · The Alvarez Throne' });
+  grouped.push(['magnolia', 'magnoliawoods', 'alvarez']);
+  Object.assign(areas, {
+    magnolia: {
+      name: 'Magnolia', size: [37, 30], spawn: [12, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 5, 12, 24, 24], ['PLAZA', 10, 4, 20, 10], ['ROAD', 13, 4, 15, 24], ['ROAD', 4, 17, 33, 19],
+        ['WATER', 26, 2, 28, 16], ['WATER', 26, 20, 28, 27], ['BRIDGE', 26, 17, 28, 19]],
+      houses: [[11, 4, 9, 5, 'Fairy Tail Guild Hall', 'timber', 34], [4, 5, 5, 5, 'Kardia Cathedral', 'marble', 32],
+        [5, 20, 4, 3, 'Guild Infirmary', 'timber', 22], [19, 20, 5, 3, 'Magnolia Market', 'timber', 24],
+        [30, 6, 4, 4, 'Canal Street Rooms', 'timber', 24]],
+      portal: [10, 24], medic: [10, 21], guide: [14, 22, 'Guild Bartender', 'npc_barmaid',
+        'A dark guild has set up camp in Magnolia Woods, past the east bridge. Beat their leader and the road to Alvarez opens.'],
+      scenery: [['t_lamp', 12, 13], ['t_lamp', 18, 13], ['t_lamp', 12, 16], ['t_lamp', 18, 16], ['t_fountain', 17, 14],
+        ['t_banner', 11, 9], ['t_banner', 19, 9], ['sign_guild', 12, 10], ['t_bench', 21, 15], ['f_crate', 24, 21],
+        ['map_outskirts_a', 3, 13], ['map_outskirts_a', 23, 11], ['map_outskirts_a', 31, 13], ['map_outskirts_e', 32, 23],
+        ['map_outskirts_a', 24, 6], ['t_lamp', 25, 16], ['t_lamp', 29, 16]],
+      links: [[33, 18, 'Take the east road into Magnolia Woods', 'magnoliawoods', 'lm_gate', 'lm_tower']],
+      fights: [{ key: 'brawl', x: 17, y: 10, name: 'Natsu Dragneel', title: 'Guild Hall Brawl', cls: 'MAGE', element: 'FIRE', level: 3,
+        sprite: 'sc_pyromancer', repeat: true }],
+      labels: [[15, 3, 'Fairy Tail Guild'], [6, 4, 'Kardia Cathedral'], [15, 15, 'Magnolia Square'], [31, 16, 'East Bridge']],
+    },
+    magnoliawoods: {
+      name: 'Magnolia Woods', size: [39, 29], spawn: [5, 22], look: 'field', biome: 'grove', base: 'GROUND',
+      floor: [['PLAZA', 3, 19, 8, 25], ['ROAD', 4, 21, 18, 23], ['ROAD', 16, 10, 18, 23], ['ROAD', 16, 10, 31, 12],
+        ['PLAZA', 27, 5, 35, 12], ['WATER', 20, 15, 26, 22], ['CLIFF', 6, 5, 13, 9], ['CLIFF', 21, 3, 25, 7], ['CLIFF', 30, 16, 35, 22]],
+      scenery: [
+        ...[[10, 13], [12, 16], [6, 14], [3, 10], [19, 5], [28, 15], [33, 25], [25, 25], [14, 26], [36, 15],
+          [20, 25], [10, 26], [14, 6], [3, 4], [36, 4], [24, 12]].map(([x, y], i) => [`map_outskirts_${'abac'[i % 4]}`, x, y]),
+        ['lm_campfire', 6, 24], ['f_crate', 3, 20], ['t_torch', 28, 6], ['t_torch', 35, 6], ['t_torch', 28, 11], ['o_boulder', 19, 19]],
+      guide: [8, 22, 'Guild Scout', 'npc_guard',
+        'The dark guild’s leader holds the clearing to the northeast. Beat him and the border crossing to Alvarez is ours.'],
+      links: [[4, 23, 'Return to Magnolia', 'magnolia', 'lm_portal', 'lm_portal', null, [32, 18]],
+        [34, 8, 'Cross the border into Alvarez', 'alvarez', 'lm_portal', 'lm_keep', 'zancrow']],
+      fights: [{ key: 'vulcan', x: 12, y: 21, name: 'Forest Vulcan', cls: 'MONSTROSITY', element: 'PHYSICAL', level: 2, sprite: 'en_Yeti Brute' },
+        { key: 'zancrow', x: 30, y: 8, name: 'Zancrow', cls: 'MAGE', element: 'DARK', level: 4, sprite: 'en_Flame Cultist',
+          victory: 'Zancrow is beaten. The border crossing to Alvarez is open.' }],
+      labels: [[6, 18, 'Trailhead'], [23, 14, 'Woodland Pond'], [31, 4, 'Dark Guild Camp']],
+    },
+    alvarez: {
+      name: 'The Alvarez Throne', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 13, 22, 23, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 8, 13, 28, 18], ['FLOOR', 12, 4, 24, 12],
+        ['PLAZA', 15, 5, 21, 9], ['CLIFF', 8, 13, 10, 14], ['CLIFF', 26, 13, 28, 14], ['CLIFF', 12, 4, 14, 6], ['CLIFF', 22, 4, 24, 6]],
+      scenery: [
+        ...[[14, 24], [22, 24], [16, 20], [20, 20], [11, 16], [25, 16], [14, 11], [22, 11]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[15, 23], [21, 23], [12, 14], [24, 14], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
+        ['t_banner', 16, 4], ['t_banner', 20, 4]],
+      links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
+      fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
+          victory: 'The emperor’s shield has fallen. The throne room is open.' },
+        { key: 'zeref', x: 18, y: 6, name: 'Dark Zeref', cls: 'MAGE', element: 'DARK', level: 7, boss: true, requires: 'invel',
+          sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
+      labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
+    },
+  });
+  // ── end Fairy Tail campaign ──
+  // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
+  const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });

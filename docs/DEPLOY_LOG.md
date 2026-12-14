@@ -7,6 +7,44 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #89 · My Hero Academia campaign: U.A. High to All For One
+**Shipped:**
+- The Universe Portal's My Hero Academia option now teleports to U.A. High Campus and a three-map campaign: the campus, City Streets and the Nomu Factory.
+- Four fights: a repeatable Bakugo spar, Dabi guarding the factory gate, then the Nomu and the All For One boss.
+- A fight can name a `sprite` for stand-in art; the Nomu and All For One use existing enemy sprites until those cards get their own.
+**Compatibility:** save stays v20 with no new fields. Cache tags bumped for anime_journey_art.js (mha2) and anime_journeys.js (mha4). The battle side of a fight's `sprite` uses the engine support that shipped with the Jujutsu Kaisen campaign, so game.js is unchanged. No tile rows added and no balance tables touched.
+**Checks:** all 19 Node tests and `simulate.js 1 20` pass after merging main (One Piece, Jujutsu Kaisen, Black Clover). Browser tests run on a GitHub Actions runner, since the cloud session has no Chromium.
+**Reflect:**
+- The self-contained push block kept the merge with One Piece to keep-both doc and art conflicts.
+- Risk: All For One and the Nomu look like generic enemies until real card art lands; fight levels weren't play-tested by hand.
+**Next time:** add real card art for All For One and the USJ Nomu, then drop the `sprite` stand-ins.
+
+## 2026-12-14 · PR #88 · Fairy Tail campaign: Magnolia to the Alvarez Throne
+**Shipped:**
+- The Universe Portal's Fairy Tail option now teleports to Magnolia and a three-map campaign: Magnolia, Magnolia Woods and The Alvarez Throne.
+- Five fights: a Guild Hall Brawl with Natsu (repeatable), a Forest Vulcan, Zancrow guarding the border, Invel, then the Dark Zeref boss.
+- Fairy Tail has no fighter card art yet, so its foes are named fights with stand-in atlas sprites; the maps reuse the field and palace looks.
+**Compatibility:** save stays v20 with no new fields (journey victories reuse the existing records). `anime_journeys.js` cache tag bumped. The campaign is one self-contained block that pushes its own campaign and area group, so it sits beside the other map PRs in any merge order. No engine or balance change.
+**Checks:** all 19 Node tests (new `test_fairy_tail_campaign.js`) and `simulate.js 1 20` pass after rebasing on main with PRs #85, #90 and #86. All 28 browser tests (new `test_fairy_tail_campaign_browser.cjs`, plus the One Piece, JJK and Black Clover campaign tests) passed on a GitHub Actions runner on the rebased branch; the cloud session has no Chromium.
+**Reflect:**
+- Went well: named fights avoided the card-art gap and kept the PR data-only.
+- Risk: the stand-in sprites (Zeref uses a knight) look off for fans; fight levels weren't play-tested by hand.
+**Next time:** real Fairy Tail fighter sprites (the plan lists the missing ones) would let these become card fights.
+
+## 2026-12-14 · PR #87 · One Punch Man campaign: Hero Association HQ to Lord Boros
+**Shipped:**
+- The Universe Portal's One Punch Man option now teleports to Hero Association HQ and a three-map campaign: the HQ grounds, ruined A-City and the alien mothership.
+- Four fights: a Dark Matter Raider and Melzargard in A-City (Melzargard guards the beam up to the ship), then Geryuganshoop and the Lord Boros boss aboard.
+- No One Punch Man fighter has art yet, so the card fights name their class sprite through the fight `sprite` field (the same field JJK uses).
+- `scenes` finds each area group's campaign by its start area, so campaigns added in parallel PRs no longer depend on array order.
+**Compatibility:** save stays v20 with no new fields. `anime_journeys.js` cache tag bumped (opm4). No new tiles or art; data-only areas plus the `scenes` lookup change.
+**Checks:** all 19 Node tests (new `test_one_punch_man_campaign.js`) and `simulate.js 1 20` pass after merging main with PRs #85, #90 and #86. All 28 browser tests (new `test_one_punch_man_campaign_browser.cjs`) pass on a GitHub Actions runner; the cloud session has no Chromium.
+**Reflect:**
+- Building on the campaign format was quick; JJK landed the same fallback sprite idea first, so the two merged into one rule.
+- Risk: Boros and Geryuganshoop share the Fighter and Mage class sprites, so they look like hero classes until real sprites land.
+- Risk: the remaining map PRs edit the same lists in `anime_journeys.js`; each must merge main first.
+**Next time:** add One Punch Man sprites (the remaining universes plan lists sources) and drop the `sprite` fields.
+
 ## 2026-12-14 · PR #86 · Black Clover campaign: Royal Capital to Zagred
 **Shipped:**
 - The Universe Portal's Black Clover option now teleports to the Clover Royal Capital and a three-map campaign: the capital, the Forsaken Realm at the edge of Hage Village, and the Shadow Palace.

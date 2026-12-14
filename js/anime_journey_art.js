@@ -117,6 +117,25 @@
   for (const [key, draw] of Object.entries(huecoArt)) {
     root.AVCustom.registerSpecies(key, { size: 24, frames: { idle: 1 }, sideOnly: true, draw });
   }
+  // My Hero Academia campaign: an original specimen tank for the Nomu Factory.
+  root.AVCustom.registerSpecies('mha_tank', {
+    size: 24, frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#3b414c', 5, 20, 14, 3);
+      rect(g, '#59616e', 6, 19, 12, 2);
+      rect(g, '#2d5a4c', 7, 5, 10, 14);
+      rect(g, '#4fa588', 8, 8, 8, 11);
+      rect(g, '#8be8c4', 9, 9, 2, 8);
+      rect(g, '#31735f', 11, 11, 3, 5);
+      rect(g, '#d6fff0', 14, 7, 1, 2);
+      rect(g, '#d6fff0', 10, 6, 1, 1);
+      rect(g, '#59616e', 6, 3, 12, 3);
+      rect(g, '#3b414c', 8, 1, 8, 2);
+      rect(g, '#9aa3b0', 7, 4, 10, 1);
+      rect(g, '#9aa3b0', 7, 19, 10, 1);
+      rect(g, '#e05a4a', 16, 21, 2, 1);
+    },
+  });
   // One Piece campaign: an original small sailing ship, a vermilion gate and a blossom tree.
   const seaArt = {
     anime_ship(g) {
