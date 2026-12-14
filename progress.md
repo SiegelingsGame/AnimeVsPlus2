@@ -1,3 +1,22 @@
+Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
+Implementation:
+- A self-contained block in `js/anime_journeys.js` (after `grouped`, before `scenes`) adds the campaign, its three areas and its group in one place: U.A. High Campus (portal, medic, Homeroom Mentor, repeatable spar with Bakugo, train downtown), City Streets (Deku as guide; Dabi in the warehouse block opens the factory gate) and Nomu Factory (USJ Nomu, then the All For One boss).
+- A journey fight may name a `sprite`: the map prop and the battle unit use it. USJ Nomu uses `en_Bone Colossus` and All For One `en_Plague Doctor` until they get card art.
+- New original 24px `mha_tank` specimen tank in `js/anime_journey_art.js`. Ground art reuses the field (campus), city (streets) and hell (factory) rows; no tile sheet change.
+- Cache tags bumped for anime_journey_art.js and anime_journeys.js. The battle unit takes the stand-in from `makeEnemy` in `js/engine.js` (added with the Jujutsu Kaisen campaign), so game.js is unchanged.
+Verification:
+- New `tools/test_mha_campaign.js` (spawn walkable; every fight, guide, medic, portal and link reachable; link targets and arrival tiles valid; cards real; map art present). All `tools/test_*.js` and `simulate.js 1 20` pass.
+- New `tools/test_mha_campaign_browser.cjs` (portal teleport, three maps in 2D and 3D, gate and boss spots, four fights, All For One battle).
+
+Latest request (2026-12-13, One Punch Man campaign map): Build the One Punch Man portal campaign, one of five maps built side by side.
+Implementation:
+- Three areas in `js/anime_journeys.js`: Hero Association HQ (start, portal, recovery), ruined A-City (Dark Matter Raider, Melzargard guards the beam up), alien mothership (Geryuganshoop, then Lord Boros as boss). Campaign text is original.
+- Card fights name their class sprite through the fight `sprite` field (shared with the Jujutsu Kaisen campaign) until cd_ art exists.
+- `scenes` now finds each area group's campaign by its start area instead of by array position, so campaigns added in parallel can merge in any order.
+Verification:
+- New `tools/test_one_punch_man_campaign.js` (reachability, links, guards, cards, sprites) and `tools/test_one_punch_man_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 4 fights, Lord Boros battle).
+Notes for next change: when One Punch Man sprites land, remove the `sprite` fields from the card fights in `herohq`/`acity`/`mothership`.
+
 Latest request (2026-12-13, Black Clover campaign): Build the Black Clover campaign map from the remaining universes plan (one of several maps built in parallel).
 Implementation:
 - One self-contained block in `js/anime_journeys.js` (after `grouped`) pushes the Black Clover campaign and its three areas together, so `campaigns[i]` and `grouped[i]` stay paired whatever order other campaign blocks merge in: Clover Royal Capital (Britannia-style layout; portal, medic, Black Bull Captain guide, repeatable Magic Knights Exam vs Yuno), Forsaken Realm · Village Edge (Hage Village medic and guide, Forsaken Bandit, Fana mid-boss opens the palace gate) and The Shadow Palace (possessed Langris, then the Zagred boss).
@@ -769,6 +788,15 @@ Original prompt: Make a Bleach world with Hueco Mundo.
 - Added four encounters. The Menos Guardian unlocks Las Noches, and the Arrancar Sentry unlocks Aizen. Defeated encounters and access survive a reload.
 - Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
 - Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.
+
+### Fairy Tail · Magnolia to Alvarez
+
+Original prompt: Build the Fairy Tail campaign map (guild town, forest road with a mid-boss, the Alvarez Throne with Zeref).
+
+- Added Magnolia, Magnolia Woods and The Alvarez Throne as a Universe Portal campaign. The block in `js/anime_journeys.js` pushes its own campaign and area group, so it merges beside other campaigns in any order.
+- Added five encounters: a repeatable Guild Hall Brawl, a Forest Vulcan, Zancrow (opens the border), Invel Yura (opens the throne room) and the Dark Zeref boss. Fairy Tail has no `cd_` art, so they are named fights with existing atlas sprites.
+- Reuses the Britannia field and Las Noches palace ground rows; no new art.
+- `tools/test_fairy_tail_campaign.js` walks every map from its spawn; `tools/test_fairy_tail_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Zeref battle.
 
 ### Universe Portal selection
 

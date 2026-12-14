@@ -397,6 +397,11 @@ Choose **Teleport to Hueco Mundo** at Willowmere’s Universe Portal. Start at D
 
 The recovery attendant and the portal home are both at Desert Refuge.
 
+### My Hero Academia
+
+Choose **Teleport to U.A. High Campus** at Willowmere’s Universe Portal. Talk to the Homeroom Mentor, spar with Bakugo on the training ground whenever you like, then ride the train downtown from the east end of the campus road. In the City Streets, defeat Dabi in the warehouse block to open the Nomu Factory gate. Inside the factory, beat the Nomu in the Specimen Hall before challenging All For One in the Control Room. Each train and gate also takes you back.
+
+The recovery attendant and the portal home are on the campus. USJ Nomu and All For One have no card art yet, so the map and the battle use stand-in sprites for them (a fight's `sprite` field). Victories persist on the current save.
 ### One Piece
 
 Choose **Teleport to Loguetown** at Willowmere’s Universe Portal. Every crossing in this world is by boat. Talk to the Marine Recruit, then defeat Buggy in the plaza if you like. Board the Going Merry at the end of the east pier. On deck, beat Don Krieg, then Arlong at the bow, and take the helm to set sail for Wano Country. The Merry moors at Ebisu Landing. Defeat Kurozumi Orochi, then Queen on the path to the south-east dock, and take the ferry to Onigashima. Inside the fortress, beat Jack and King before challenging Kaido. Each dock or helm also sails you back.
@@ -424,6 +429,14 @@ Each campaign has return connections and a Willowmere portal at its starting map
 Choose **Teleport to Clover Royal Capital** at Willowmere’s Universe Portal. Talk to the Black Bull Captain in Castle Square, or take the repeatable Magic Knights Exam against Yuno beside Clover Castle. Follow the east road over the river to the Forsaken Realm. At the edge of Hage Village, a Forsaken Bandit waits on the ruined road and Fana guards the palace gate. Beat Fana to open the Shadow Palace, then defeat the possessed Langris in the great hall before challenging Zagred on his throne.
 
 The recovery attendants are in the capital and in Hage Village. The portal home is in the capital, and each map has a way back. Victories persist on the current save. This campaign reuses the existing campaign tiles and scenery, so it needs no new art.
+
+### One Punch Man
+
+Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. The portal home and the recovery attendant are on HQ’s front plaza. Take the east road through the city gate into ruined A-City, where a Dark Matter Raider patrols the main road and a second recovery attendant waits by the west shelter. Defeat Melzargard at the landing beam on the north side to ride up to the alien mothership. Aboard, defeat Geryuganshoop in the engine hall before challenging Lord Boros on the command bridge. One Punch Man fighters have no sprites yet, so they appear with their class sprite.
+
+### Fairy Tail
+
+Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites.
 
 ### Digital World
 
