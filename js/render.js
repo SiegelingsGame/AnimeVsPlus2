@@ -874,6 +874,38 @@
     onReady(draw);
     return c;
   }
+  /* One atlas frame cut out into its own 16x16 image. iPhones drew big sprite icons as sliced strips of the wrong
+   * frames: a CSS background that scales the whole 1024x6544 sheet up (6x for a 96px icon) and points deep into it
+   * loses precision in WebKit. A small per-frame image avoids that at every size.
+   * Godot: not needed; an AtlasTexture region draws one frame. */
+  const frameUrls = new Map();
+  function frameUrl(key) {
+    if (!sheetReady) return null;
+    if (frameUrls.has(key)) return frameUrls.get(key);
+    const f = frame(key), n = META.cell || 16;
+    let url = null;
+    if (f) {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = n;
+        c.getContext('2d').drawImage(SHEET, f[0], f[1], n, n, 0, 0, n, n);
+        url = c.toDataURL();
+      } catch (e) { url = null; }  // a tainted canvas (page opened from file://) keeps the sheet background
+    }
+    frameUrls.set(key, url);
+    return url;
+  }
+  /* Icons drawn before the sheet loaded used the whole-sheet background; swap them to their own frame image.
+   * pxIcon in game.js marks them with data-px (atlas key) and data-px-size. */
+  onReady(() => {
+    if (!root.document) return;
+    root.document.querySelectorAll('.pxi[data-px]').forEach(el => {
+      if (!/sprites\.png/.test(el.style.backgroundImage || '')) return;
+      const key = atlasKey(el.dataset.px), url = frameUrl(key), size = +el.dataset.pxSize || 32;
+      if (!url) return;
+      el.style.backgroundImage = `url(${url})`; el.style.backgroundPosition = '0 0';
+      el.style.backgroundSize = `${size}px ${size}px`; el.style.backgroundRepeat = 'no-repeat';
+    });
+  });
   /** CSS background style for a sprite (used in HTML lists). */
   function spriteCss(key, size = 32) {
     const lpc = LPC() && LPC().css(key, size);
@@ -882,6 +914,8 @@
     if (cust) return `background-image:url(${cust.toDataURL()});background-size:${size}px ${size}px;width:${size}px;height:${size}px;image-rendering:pixelated;`;
     key = atlasKey(key);
     const f = frame(key); if (!f) return '';
+    const own = frameUrl(key);
+    if (own) return `background-image:url(${own});background-position:0 0;background-size:${size}px ${size}px;background-repeat:no-repeat;width:${size}px;height:${size}px;image-rendering:pixelated;`;
     const sc = size / 16;
     return `background-image:url(${META.url});background-position:-${f[0] * sc}px -${f[1] * sc}px;background-size:${(META.width || 256) * sc}px auto;width:${size}px;height:${size}px;image-rendering:pixelated;`;
   }
