@@ -51,8 +51,8 @@
     }
    ]
   },
-  "autoSeconds": 181,
-  "autoEnded": false,
+  "autoSeconds": 42,
+  "autoEnded": true,
   "autoBattle": {
    "over": true,
    "ended": true,
@@ -97,6 +97,7 @@
     }
    ]
   },
+  "autoResult": "[Battle results] Victory All For One TURNS 22 ENEMIES 1 GOLD +296 MOST DAMAGE Blade 3,346 damage dealt | [Party XP] Party XP Enemies defeated · 816 XP Active party · +816 XP each Tester Lv 11 23 / 595 XP ✦ Level up +816 XP Blade Lv 11 23 / 595 XP ✦ Level up +816 XP Wall Lv 11 23 / 595 XP ✦ Level up +816 XP | Battle summary +816 XP per party member · 3 fighters leveled up Loot Progress Notes 🪙 Gold +296 ✨ Essence +12 ✦ Hi-Potion ×1 ‹ 1 / 2 ›",
   "afterAuto": {
    "map": "journey:anime:nomufactory",
    "world": {
@@ -108,7 +109,7 @@
    "gold": 1296,
    "wins": 1,
    "losses": 0,
-   "arms": 2,
+   "arms": 1,
    "potions": 2,
    "xp": [
     [
@@ -124,9 +125,45 @@
      266
     ]
    ],
-   "inBattle": true
+   "inBattle": false
   },
-  "error": "page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.modal #x') to be visible\n\n    at results (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:99:22)\n    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:146:30",
+  "winResult": "[Battle results] Victory All For One TURNS 0 ENEMIES 1 GOLD +296 MOST DAMAGE Tester 0 damage dealt | [Party XP] Party XP Enemies defeated · 816 XP Active party · +816 XP each Tester Lv 11 20 / 595 XP ✦ Level up +816 XP Blade Lv 11 20 / 595 XP ✦ Level up +816 XP Wall Lv 11 20 / 595 XP ✦ Level up +816 XP | Battle summary +816 XP per party member · 3 fighters leveled up Loot Progress Notes 🪙 Gold +296 ✨ Essence +12 ✦ Hi-Potion ×1 ‹ 1 / 2 ›",
+  "winDelta": {
+   "gold": 296,
+   "wins": 1,
+   "arms": 1,
+   "potions": 1,
+   "xp": [
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ]
+   ]
+  },
+  "clearedAfterWin": true,
+  "mapAfterWin": "journey:anime:nomufactory",
+  "markerAfterWin": [],
+  "bossObjAfterWin": true,
+  "reinteractAfterWin": {
+   "dialog": null,
+   "modal": "All For One\n\nEnemy level 12 · Your party: Tester (Lv 11), Blade (Lv 11), Wall (Lv 11)\n\n🔅\nAll For One\nLv 12 · MAGE\n✴️ My Hero Academia\n🩸 BLEED\nCancel\nBattle!"
+  },
+  "lossResult": "[Battle results] Defeat All For One TURNS 0 ENEMIES 1 GOLD −200 MOST DAMAGE Tester 0 damage dealt | [Party XP] Party XP Defeat XP · 25% of 816 XP Active party · +204 XP each Tester Lv 10 162 / 550 XP +204 XP Blade Lv 10 162 / 550 XP +204 XP Wall Lv 10 162 / 550 XP +204 XP | Battle summary +204 XP per party member Loot Notes 🪙 Gold −200",
+  "lossDelta": {
+   "gold": -200,
+   "losses": 1
+  },
+  "mapAfterLoss": "journey:anime:uahigh",
+  "lossWentToStart": true,
+  "clearedAfterLoss": false,
   "pageErrors": []
  }
 ]
