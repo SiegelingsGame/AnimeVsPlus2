@@ -4304,7 +4304,6 @@
         isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55,
         gear: { title: null, arm: null, pet: null },
       });
-      if (f.sprite) enemy.sprite = f.sprite;  // stand-in art for a card that has none yet (the map shows the same sprite)
       return { title: AJ.fightLabel(f), enemies: [enemy], level, boss: !!f.boss, flee: true };
     }
     if (spec.type === 'digital') {

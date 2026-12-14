@@ -675,7 +675,11 @@
 
   /** Enemy unit from a region template. */
   function makeEnemy(tpl, level, opts = {}) {
-    if (tpl.card) return makeCardUnit(typeof tpl.card === 'string' ? findCard(tpl.card) : tpl.card, level, { ...opts, hpMult: opts.hpMult || tpl.hpMult, mechanics: opts.mechanics || tpl.mechanics, name: tpl.name, gear: opts.gear || tpl.gear });
+    if (tpl.card) {
+      const u = makeCardUnit(typeof tpl.card === 'string' ? findCard(tpl.card) : tpl.card, level, { ...opts, hpMult: opts.hpMult || tpl.hpMult, mechanics: opts.mechanics || tpl.mechanics, name: tpl.name, gear: opts.gear || tpl.gear });
+      if (tpl.sprite) u.sprite = tpl.sprite;  // presentation: a card without art of its own can borrow a sprite
+      return u;
+    }
     const src = { name: tpl.name, cls: tpl.cls, element: tpl.element, level, universe: tpl.universe, gear: opts.gear || tpl.gear };
     const moves = {};
     const known = [];

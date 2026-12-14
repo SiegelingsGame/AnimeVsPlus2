@@ -3,10 +3,21 @@ Implementation:
 - A self-contained block in `js/anime_journeys.js` (after `grouped`, before `scenes`) adds the campaign, its three areas and its group in one place: U.A. High Campus (portal, medic, Homeroom Mentor, repeatable spar with Bakugo, train downtown), City Streets (Deku as guide; Dabi in the warehouse block opens the factory gate) and Nomu Factory (USJ Nomu, then the All For One boss).
 - A journey fight may name a `sprite`: the map prop and the battle unit use it. USJ Nomu uses `en_Bone Colossus` and All For One `en_Plague Doctor` until they get card art.
 - New original 24px `mha_tank` specimen tank in `js/anime_journey_art.js`. Ground art reuses the field (campus), city (streets) and hell (factory) rows; no tile sheet change.
-- Cache tags bumped for anime_journey_art.js, anime_journeys.js and game.js.
+- Cache tags bumped for anime_journey_art.js and anime_journeys.js. The battle unit takes the stand-in from `makeEnemy` in `js/engine.js` (added with the Jujutsu Kaisen campaign), so game.js is unchanged.
 Verification:
 - New `tools/test_mha_campaign.js` (spawn walkable; every fight, guide, medic, portal and link reachable; link targets and arrival tiles valid; cards real; map art present). All `tools/test_*.js` and `simulate.js 1 20` pass.
 - New `tools/test_mha_campaign_browser.cjs` (portal teleport, three maps in 2D and 3D, gate and boss spots, four fights, All For One battle).
+
+Latest request (2026-12-13, Jujutsu Kaisen campaign map): Build the Jujutsu Kaisen campaign from the remaining universes plan.
+Implementation:
+- `js/anime_journeys.js`: three areas in one self-contained block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`), so other campaigns can be added beside it. Tokyo Jujutsu High (start, portal, recovery, Maki spar, Finger Bearer guards the train), Shibuya at Night (the Demon Slayer Shibuya floor and buildings reused, storm biome night and rain; Hanami, Jogo, Mahito mid-boss guards the shrine), Malevolent Shrine (blood pool on the hell row; Uraume, then Ryomen Sukuna (Heian) as the boss). Existing tile rows and props only; no new art.
+- JJK has no `cd_` sprites: a fight can now give both `card` and `sprite`. The map marker uses `sprite`, and `AVEngine.makeEnemy` keeps `tpl.sprite` on card units too (curses use en_ monster sprites, sorcerers and Sukuna LPC class sprites).
+- Cache tags: `anime_journeys.js?v=jjk2` (after merging One Piece), `engine.js?v=jjk1`.
+- `tools/test_anime_journeys.js` (from One Piece) now checks a fight's own `sprite` when it names one, instead of `cd_<card>`.
+Verification:
+- New `tools/test_jjk_campaign.js` (reach, links, guards, real JJK cards, drawable sprites, campaign/area pairing, Sukuna boss); all Node tests and `simulate.js 1 20` pass.
+- New `tools/test_jjk_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 7 foes, Sukuna battle), run on GitHub Actions with the other browser tests.
+Notes for next change: once real JJK art lands, drop the `sprite` fields (or keep them for the curses). The Shibuya crossing stripes are keyed to `a.key === 'shibuya'`, so Shibuya at Night has none.
 
 Latest request (2026-12-13, One Piece campaign): Build the One Piece campaign map from the remaining universes plan.
 Implementation:

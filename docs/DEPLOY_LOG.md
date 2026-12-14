@@ -12,12 +12,24 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - The Universe Portal's My Hero Academia option now teleports to U.A. High Campus and a three-map campaign: the campus, City Streets and the Nomu Factory.
 - Four fights: a repeatable Bakugo spar, Dabi guarding the factory gate, then the Nomu and the All For One boss.
 - A fight can name a `sprite` for stand-in art; the Nomu and All For One use existing enemy sprites until those cards get their own.
-**Compatibility:** save stays v20 with no new fields. Cache tags bumped for anime_journey_art.js, anime_journeys.js (mha2) and game.js (mha1). No tile rows added and no balance tables touched.
-**Checks:** all 17 Node tests and `simulate.js 1 20` pass after merging main (One Piece). Browser tests run on a GitHub Actions runner, since the cloud session has no Chromium.
+**Compatibility:** save stays v20 with no new fields. Cache tags bumped for anime_journey_art.js (mha2) and anime_journeys.js (mha3). The battle side of a fight's `sprite` uses the engine support that shipped with the Jujutsu Kaisen campaign, so game.js is unchanged. No tile rows added and no balance tables touched.
+**Checks:** all 18 Node tests and `simulate.js 1 20` pass after merging main (One Piece, Jujutsu Kaisen). Browser tests run on a GitHub Actions runner, since the cloud session has no Chromium.
 **Reflect:**
 - The self-contained push block kept the merge with One Piece to keep-both doc and art conflicts.
 - Risk: All For One and the Nomu look like generic enemies until real card art lands; fight levels weren't play-tested by hand.
 **Next time:** add real card art for All For One and the USJ Nomu, then drop the `sprite` stand-ins.
+
+## 2026-12-14 · PR #90 · Jujutsu Kaisen campaign: Jujutsu High to Sukuna
+**Shipped:**
+- The Universe Portal's Jujutsu Kaisen option teleports to Tokyo Jujutsu High and a three-map campaign: Jujutsu High, Shibuya at Night and the Malevolent Shrine.
+- Seven fights from a repeatable spar with Maki to the Ryomen Sukuna boss, with route guards (Finger Bearer, Mahito, Uraume) and return trips.
+- JJK fighters have no art yet, so they use class and monster sprites.
+**Compatibility:** save stays v20, no new fields. Cache tags `anime_journeys.js?v=jjk2`, `engine.js?v=jjk1`. `AVEngine.makeEnemy` keeps a template's `sprite` on card units (presentation only); no balance tables touched. Merged with One Piece (#85): docs, cache tags and `test_anime_journeys.js` (now checks a fight's own sprite) resolved.
+**Checks:** all 17 Node tests and `simulate.js 1 20` pass after the merge. All 25 browser tests (new `test_jjk_campaign_browser.cjs`) passed on GitHub Actions before the merge; the cloud session has no Chromium.
+**Reflect:**
+- The one-block-after-`grouped` pattern let the JJK map merge with One Piece without touching the map code.
+- Risk: four more map PRs merge at the same time, so docs and cache tags will keep clashing; fight levels weren't play-tested.
+**Next time:** real JJK sprites (then drop the borrowed `sprite` fields), and crossing stripes for Shibuya at Night.
 
 ## 2026-12-14 · PR #85 · One Piece campaign: Loguetown to Kaido
 **Shipped:**
