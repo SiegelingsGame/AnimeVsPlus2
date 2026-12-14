@@ -175,7 +175,7 @@
   }
   function spriteForCharAuto(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || cardSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
   function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || cardSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
-  const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
+  const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" data-px="${esc(key)}" data-px-size="${size}" style="${R.spriteCss(key, size)}${extra}"></span>`;
   // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
   const VS = window.AVVS, TR = window.AVTraits, P = window.AVUniverseProgression;
   const DISABLED_UNIVERSES = new Set(D.HIDDEN_UNIVERSES);
@@ -665,8 +665,10 @@
     root.addEventListener('keydown', kd);
   }
 
-  // Card art fanned on the "Select A Premade" path (atlas keys of three premade fighters).
-  const PREMADE_FAN = ['cd_Naruto Uzumaki', 'cd_Goku', 'cd_Monkey D. Luffy'];
+  // Card art fanned on the "Select A Premade" path (atlas keys of three premade fighters), left, middle (in front), right.
+  // Picked by looking at the frames: each is a whole standing figure that clears both side edges of its 16px cell and
+  // reads clearly on the blue card. Naruto's frame is a wide action pose cut off at the cell's left edge, so it's out.
+  const PREMADE_FAN = ['cd_Goku', 'cd_Luffy', 'cd_Roronoa Zoro'];
   function fighterStartScreen() {
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
