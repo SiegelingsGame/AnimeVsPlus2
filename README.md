@@ -402,6 +402,11 @@ The recovery attendant and the portal home are both at Desert Refuge.
 Choose **Teleport to U.A. High Campus** at Willowmere’s Universe Portal. Talk to the Homeroom Mentor, spar with Bakugo on the training ground whenever you like, then ride the train downtown from the east end of the campus road. In the City Streets, defeat Dabi in the warehouse block to open the Nomu Factory gate. Inside the factory, beat the Nomu in the Specimen Hall before challenging All For One in the Control Room. Each train and gate also takes you back.
 
 The recovery attendant and the portal home are on the campus. USJ Nomu and All For One have no card art yet, so the map and the battle use stand-in sprites for them (a fight's `sprite` field). Victories persist on the current save.
+### One Piece
+
+Choose **Teleport to Loguetown** at Willowmere’s Universe Portal. Every crossing in this world is by boat. Talk to the Marine Recruit, then defeat Buggy in the plaza if you like. Board the Going Merry at the end of the east pier. On deck, beat Don Krieg, then Arlong at the bow, and take the helm to set sail for Wano Country. The Merry moors at Ebisu Landing. Defeat Kurozumi Orochi, then Queen on the path to the south-east dock, and take the ferry to Onigashima. Inside the fortress, beat Jack and King before challenging Kaido. Each dock or helm also sails you back.
+
+The recovery attendant and the portal home are at Loguetown. The Going Merry and Wano Country each have a recovery attendant too, and every map has a way back. Victories persist on the current save. The sea and Wano ground tiles are built by `python3 tools/build_campaign_rows.py`, which recolours existing rows of `assets/campaign-tiles.png`.
 
 ### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
 
