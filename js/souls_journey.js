@@ -3,7 +3,7 @@
   'use strict';
   const key = id => 'souls_' + id;
   const campaign = { start: key('cemetery'), name: 'Souls', universe: 'Souls', icon: 'lm_campfire',
-    detail: 'Dark Souls III Scenarios · Firelink Shrine · Elden Ring Raids' };
+    detail: 'Dark Souls III Scenarios · Lands Between Raids · Bloodborne' };
 
   // Match the Souls route in the imported Discord Tales catalog. The live Scenario/Raid records
   // were database-backed and are not asserted to match these groups or the new raid branches.
@@ -27,20 +27,20 @@
   ];
 
   // Authored raid set, separate from the story route. The final boss of each raid stays for rematches.
-  // The parent raid unlocks the outgoing route; every raid also has a one-way grace back to Firelink.
+  // The nested atlas controls entrance requirements and return destinations.
   const raids = [
-    ['stormveil', 'Limgrave & Stormveil Castle', 'wall', 'field', 'highlands', 17, ['Mounted Tarnished', 'Margit, The Fell Omen', 'Godrick the Grafted'], 'Stormveil Supply', 'Wanderer', 'Phantom Wanderer', 'shrine'],
-    ['raya', 'Raya Lucaria Academy', 'marsh', 'palace', 'rift', 18, ['Glintstone Tarnished', 'Rennala, Queen of the Full Moon'], 'Academy Requisitions', 'Ashen Sorcerer', 'Phantom Sorcerer', 'stormveil'],
-    ['caelid', 'Caelid · Redmane Festival', 'ash', 'hell', 'volcanic', 19, ['Tarnished Archer', 'Starscourge Radahn'], 'Redmane Camp', 'Great Bowman', 'Phantom Archer', 'raya'],
-    ['leyndell', 'Leyndell, Royal Capital', 'hall', 'palace', 'ruins', 20, ['Tarnished Perfumer', 'Morgott, The Omen King'], 'Capital Provisioner', 'Ashen Garrison', 'Phantom Garrison', 'raya'],
-    ['volcano', 'Volcano Manor', 'crypt', 'hell', 'volcanic', 20, ['Bloody Finger Tarnished', 'Praetor Rykard, Lord of Blasphemy'], 'Manor Trader', 'Ashen Pyromancer', 'Ashen Estus Flask +10', 'leyndell'],
-    ['mountains', 'Mountaintops of the Giants', 'peak', 'sky', 'highlands', 21, ['Fire Giant'], 'Snowfield Outpost', 'Berserker', 'Phantom Berserker', 'leyndell'],
-    ['farum', 'Crumbling Farum Azula', 'peak', 'menos', 'storm', 22, ['Malekith, The Black Blade', 'Dragon Lord Placidusax'], 'Crumbling Reliquary', 'Trained Wanderer', 'Offhand Weapon', 'mountains'],
-    ['haligtree', 'Miquella’s Haligtree', 'marsh', 'field', 'grove', 22, ['Malenia, Blade of Miquella', 'Malenia, Goddess of Rot'], 'Haligtree Armory', 'Trained Cleric', 'Phantom Cleric', 'mountains'],
-    ['mohgwyn', 'Mohgwyn Palace', 'crypt', 'hell', 'rift', 21, ['Bloody Finger Tarnished', 'Mohg, Lord of Blood'], 'Dynasty Supply Vault', 'Thief', 'Estus Flask +1', 'caelid'],
-    ['erdtree', 'Erdtree · Ashen Capital', 'ash', 'dunes', 'ruins', 23, ['Godfrey, First Elden Lord', 'Hoarah Loux', 'Radagon of The Golden Order', 'The Greater Will'], 'Ashen Capital Cache', 'Lord Of Cinder', 'Estus Flask +7', 'farum'],
-    ['shadowkeep', 'Shadow Keep', 'wall', 'menos', 'ruins', 23, ['Messmer, The Impaler', 'Base Serpent Messmer'], 'Shadow Keep Vault', 'Ashen Thief', 'Offhand Buckler', 'mohgwyn'],
-    ['enir', 'Enir-Ilim', 'hall', 'sky', 'rift', 24, ['Radahn, Consort of Miquella'], 'Divine Gate Stores', 'Cinder', 'Estus Flask +7', 'shadowkeep'],
+    ['stormveil', 'Limgrave & Stormveil Castle', 'wall', 'field', 'highlands', 17, ['Mounted Tarnished', 'Margit, The Fell Omen', 'Godrick the Grafted'], 'Stormveil Supply', 'Wanderer', 'Phantom Wanderer'],
+    ['raya', 'Raya Lucaria Academy', 'marsh', 'palace', 'rift', 18, ['Glintstone Tarnished', 'Rennala, Queen of the Full Moon'], 'Academy Requisitions', 'Ashen Sorcerer', 'Phantom Sorcerer'],
+    ['caelid', 'Caelid · Redmane Festival', 'ash', 'hell', 'volcanic', 19, ['Tarnished Archer', 'Starscourge Radahn'], 'Redmane Camp', 'Great Bowman', 'Phantom Archer'],
+    ['leyndell', 'Leyndell, Royal Capital', 'hall', 'palace', 'ruins', 20, ['Tarnished Perfumer', 'Morgott, The Omen King'], 'Capital Provisioner', 'Ashen Garrison', 'Phantom Garrison'],
+    ['volcano', 'Volcano Manor', 'crypt', 'hell', 'volcanic', 20, ['Bloody Finger Tarnished', 'Praetor Rykard, Lord of Blasphemy'], 'Manor Trader', 'Ashen Pyromancer', 'Ashen Estus Flask +10'],
+    ['mountains', 'Mountaintops of the Giants', 'peak', 'sky', 'highlands', 21, ['Fire Giant'], 'Snowfield Outpost', 'Berserker', 'Phantom Berserker'],
+    ['farum', 'Crumbling Farum Azula', 'peak', 'menos', 'storm', 22, ['Malekith, The Black Blade', 'Dragon Lord Placidusax'], 'Crumbling Reliquary', 'Trained Wanderer', 'Offhand Weapon'],
+    ['haligtree', 'Miquella’s Haligtree', 'marsh', 'field', 'grove', 22, ['Malenia, Blade of Miquella', 'Malenia, Goddess of Rot'], 'Haligtree Armory', 'Trained Cleric', 'Phantom Cleric'],
+    ['mohgwyn', 'Mohgwyn Palace', 'crypt', 'hell', 'rift', 21, ['Bloody Finger Tarnished', 'Mohg, Lord of Blood'], 'Dynasty Supply Vault', 'Thief', 'Estus Flask +1'],
+    ['erdtree', 'Erdtree · Ashen Capital', 'ash', 'dunes', 'ruins', 23, ['Godfrey, First Elden Lord', 'Hoarah Loux', 'Radagon of The Golden Order', 'The Greater Will'], 'Ashen Capital Cache', 'Lord Of Cinder', 'Estus Flask +7'],
+    ['shadowkeep', 'Shadow Keep', 'wall', 'menos', 'ruins', 23, ['Messmer, The Impaler', 'Base Serpent Messmer'], 'Shadow Keep Vault', 'Ashen Thief', 'Offhand Buckler'],
+    ['enir', 'Enir-Ilim', 'hall', 'sky', 'rift', 24, ['Radahn, Consort of Miquella'], 'Divine Gate Stores', 'Cinder', 'Estus Flask +7'],
   ];
 
   // Common navigable spine; each terrain silhouette places the arena, flanks and hazards differently.
@@ -92,7 +92,6 @@
     const links = [];
     if (back) links.push(link(6,23,'Return to ' + back[1],back[0]));
     if (forward) links.push(link(21,5,'Continue to ' + forward[1],forward[0],fights.at(-1)?.key));
-    if (raid && back?.[0] !== 'shrine') links.push(link(23,23,'Rest at Firelink Shrine','shrine',null,'lm_campfire'));
     areas[k] = {
       name, size:[29,28], spawn:[14,23], look, biome, base:'VOID', soulKind:kind, retryHere:true,
       outdoor:!['crypt','hall'].includes(layout), ...(['crypt','hall'].includes(layout) ? {roomFloor:'stone'} : {}),
@@ -100,7 +99,7 @@
         ['FLOOR',5,22,23,24], ['FLOOR',5,5,7,7]],
       scenery:terrain.props, links, fights, bonfire:[11,23], labels:[[13,24,raid?'Site of Grace':kind === 'Hub'?'Firelink Shrine':'Bonfire'],[15,4,raid?'Raid Arena':name]],
       guide:[16,23,raid?'Grace Keeper':'Firelink Wayfarer','npc_scholar',raid
-        ? 'Clear the guardians in order. The last boss can be challenged again. Use the grace to return to Firelink.'
+        ? 'Clear the guardians in order. The last boss can be challenged again. The waygate returns to the regional map.'
         : 'Rest at the bonfire, then face the guardians in order. The next route opens with the last victory.'],
     };
     if (id === 'cemetery' || id === 'shrine') areas[k].portal = [9,22];
@@ -111,21 +110,41 @@
   const story = [scenarios[0],shrine,...scenarios.slice(1)];
   story.forEach((row,i)=>create(row,row===shrine?'Hub':'Scenario',story[i-1],story[i+1]));
   // Firelink and the final DLC bonfire are safe exits, not shortcuts that bypass gates.
-  areas[key('shrine')].guide[4] = 'Follow the High Wall route to the First Flame. Defeat the Soul of Cinder to open the Lands Between raid gate here.';
-  areas[key('shrine')].links.push(link(6,6,'Lands Between Raids · Stormveil','stormveil',{area:key('kiln'),key:'fight1'},'lm_portal'));
+  const X = root.AVSoulsExpeditions;
+  areas[key('shrine')].guide[4] = 'The Hunt leads to Yharnam. Follow the High Wall route to the First Flame; defeating the Soul of Cinder opens the Lands Between.';
+  areas[key('shrine')].links.push(
+    link(6,6,'Lands Between · First Step','lands',X.gate('kiln',1),'lm_portal'),
+    link(23,23,'Bloodborne · Hunter’s Dream','yharnam',null,'lm_haunted'));
   areas[key('kiln')].links.push(link(23,23,'Return to Firelink Shrine','shrine','fight1','lm_campfire'));
   areas[key('ringed')].links.push(link(23,23,'Return to Firelink Shrine','shrine','fight4','lm_campfire'));
-  const byName = new Map([shrine,...raids].map(r=>[r[0],r]));
-  raids.forEach(row => create(row,'Raid',byName.get(row[10]),null));
-  const outgoing = [[21,5],[6,6],[23,21]];
-  const counts = {};
-  for (const row of raids) {
-    const parent = row[10];
-    if (parent === 'shrine') continue;
-    const [x,y] = outgoing[counts[parent] || 0];
-    counts[parent] = (counts[parent] || 0) + 1;
-    const a = areas[key(parent)];
-    a.links.push(link(x,y,'Raid: ' + row[1],row[0],a.fights.at(-1).key));
+
+  for (const [id,[x,y,card,level]] of Object.entries(X.ambushes)) {
+    const phantom = card === 'Red Phantoms';
+    areas[key(id)].ambushes = [{ key:'road-ambush', x,y,card,level, sprite:sprite(card,false),
+      title: phantom ? 'Red Phantom Invasion' : 'Hollow Ambush · ' + card,
+      warning: phantom ? 'A red phantom crosses into your world.' : card + ' springs out from cover.' }];
   }
-  root.AVSoulsJourney = { campaign, areas, keys:[...story,...raids].map(r=>key(r[0])), scenarios, raids, services };
+
+  function attachAtlas(id, atlas, stations, back, commission) {
+    areas[key(id)] = { ...atlas, atlasParent: { key:key(id), x:atlas.spawn[0], y:atlas.spawn[1] }, links: [back], journeyLegend: ['👑 You', '◉ Raid entrance', '✚ Rest'] };
+    services[key(id)] = commission;
+    for (const [sub,x,y,rx,ry,name,requires,icon] of stations) {
+      areas[key(id)].links.push(link(x,y,name,sub,requires,icon));
+      // The route back goes to the entrance on the overworld, not back to Firelink or the previous raid.
+      const raid = raids.find(r => r[0] === sub);
+      const room = create(raid,'Raid',null,null);
+      room.atlasParent = { key:key(id), x,y };
+      room.links.push([...link(6,23,'Return to ' + atlas.name,id,null,'lm_portal'),[rx,ry]]);
+    }
+  }
+  attachAtlas('lands',X.lands,X.stations,link(29,42,'Return to Firelink Shrine','shrine',null,'lm_campfire'),
+    ['Limgrave Provisioner','Survey the First Step','Ashen Archer','Estus Flask']);
+  attachAtlas('shadow',X.shadow,X.shadowStations,link(22,24,'Return to Mohgwyn Palace','mohgwyn',null,'lm_portal'),
+    ['Gravesite Supply','Survey Gravesite Plain','Trained Sorcerer','Ashen Estus Flask']);
+  areas[key('mohgwyn')].links.push(link(21,5,'Touch the Withered Arm · Realm of Shadow','shadow',
+    X.group(2,[X.gate('mohgwyn',2),X.gate('caelid',2)],'Defeat both Mohg and Starscourge Radahn to enter the Realm of Shadow.'),'lm_portal'));
+
+  areas[key('yharnam')] = { ...X.hunt, links:[link(23,28,'Return to Firelink Shrine','shrine',null,'lm_campfire')] };
+  services[key('yharnam')] = ['Dream Bath Messengers','End the Night of the Hunt',"Hunter's Dream",'Phantom Wanderer','moon'];
+  root.AVSoulsJourney = { campaign, areas, keys:[...story.map(r=>key(r[0])),key('lands'),...raids.map(r=>key(r[0])),key('shadow'),key('yharnam')], scenarios, raids, services };
 })(typeof window !== 'undefined' ? window : globalThis);

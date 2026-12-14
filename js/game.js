@@ -2802,7 +2802,10 @@
     const region = D.REGIONS[ri];
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
-  const journeyFight = (mapId, key) => AJ.scenes.get(mapId).fights.find(entry => entry.key === key);
+  const journeyFight = (mapId, key) => {
+    const scene = AJ.scenes.get(mapId);
+    return scene?.fights?.find(entry => entry.key === key) || scene?.ambushes?.find(entry => entry.key === key);
+  };
   const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
 
   function questMarkers(map) {
@@ -3151,6 +3154,12 @@
       }, questNpcMark, onQuestNpc: questNpc,
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
+      onFieldEncounter: (f, exp) => {
+        const mapId = exp.map.id;
+        if (!conscious().length || journeyCleared(mapId, f.key)) return false;
+        exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
+        return true;
+      },
       onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -3302,13 +3311,16 @@
         AU.sfx('item'); exp.updateHud();
         return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
       }
-      case 'anime_journey':
-        if (o.guard && !journeyCleared(o.guard.mapId, o.guard.key)) {
-          const guard = journeyFight(o.guard.mapId, o.guard.key);
-          const location = AJ.scenes.get(o.guard.mapId).name;
-          return exp.say(o.name, [`Defeat ${AJ.fightLabel(guard)} in ${location} to open this route.`]);
+      case 'anime_journey': {
+        const lock = AJ.routeStatus(o, journeyCleared);
+        if (lock?.hint) return exp.say(o.name, [lock.hint]);
+        if (lock) {
+          const foe = journeyFight(lock.mapId, lock.key);
+          const location = AJ.scenes.get(lock.mapId).name;
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(foe)} in ${location} to open this route.`]);
         }
         return exp.warpTo(o.target);
+      }
       case 'anime_journey_battle': {
         const mapId = exp.map.id;
         const f = journeyFight(mapId, o.fight);

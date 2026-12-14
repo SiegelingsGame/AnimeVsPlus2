@@ -1,3 +1,13 @@
+Latest request (2026-12-14, nested Souls worlds): Add Hollow/Phantom ambushes, make Elden Ring a regional map inside Souls, and add a Bloodborne level.
+Implementation:
+- 14 optional walk-triggered encounters (10 Hollows, four red phantoms), independent of the 50 scenario fights. Wins use the existing journey clear flag. No encounter can block an authored fight or gate.
+- Lands Between is a walkable nested atlas, from Limgrave through Liurnia or Caelid into Altus, the capital and the snowfields. The 12 previous raids are reached via geographic entrances and return to the front of the same entrance. The Atlas button works inside raids. Leyndell takes two Great Runes; both Radahn and Mohg unlock the Realm of Shadow nested atlas.
+- Bloodborne is an independent Firelink branch: Hunter’s Dream lamp, optional Cleric Beast, a Gascoigne→Amelia→Shadows→Rom→Wet Nurse→Gehrman→Moon Presence hunt, and a Souls Arms shop/commission.
+- Layouts are original maps informed by the [published Elden Ring route guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview), [Realm of Shadow guide](https://www.bandainamcoent.com/news/elden-ring-shadow-of-the-erdtree-available-now), and [PlayStation’s Bloodborne guide](https://blog.playstation.com/archive/2014/11/20/new-bloodborne-environments-characters-weapons-unveiled/), limited to the encounters represented in the current game.
+- Godot impact: TileMap entry triggers, map/parent atlas references, and compound route conditions against the existing save; no version bump.
+Verification:
+- Node tests cover map reachability, raid entrances and returns, both multi-boss gates, Yharnam, and alternate paths around all ambushes.
+
 Latest request (2026-12-14, Souls world): Follow CLAUDE.md and turn the Discord-era Souls scenarios and Elden Ring raids into a playable Anime VS world.
 Implementation:
 - 28 explorable maps: 15 Dark Souls III scenario maps, Firelink Shrine, and 12 Elden Ring raid destinations. The 50 scenario fights retain the imported legacy Tales order, including Ariandel and The Ringed City. The [Discord scenario source](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/scenarios.py) sorts database scenarios by enemy level and distinguishes raids by level; the DB scenario rows are not included. The [legacy Cemetery map](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/classes/maps/souls_maps.py) informs the start. The [published Elden Ring guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview) informed early raid routing.

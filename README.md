@@ -442,7 +442,13 @@ Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magn
 
 At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and the Kiln. Ariandel and The Ringed City continue the route after the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
 
-Defeat the **Soul of Cinder**, then return to **Firelink Shrine → Lands Between Raids**. Stormveil opens the raid route toward Raya Lucaria. From there, choose the path through Redmane and Mohgwyn (with a Shadow Realm branch), or through Leyndell, the Mountaintops and Farum Azula to the Erdtree. Volcano Manor and the Haligtree are branches. The last boss at each raid can be fought again. Clear the guards in order to unlock travel, and use the Sites of Grace to rest or return to Firelink. Defeat sends you to the current map's starting bonfire or grace; cleared fights stay cleared. Each map has a Souls Arms shop and a title/summon commission.
+**Field encounters:** 14 optional side paths can trigger Hollow ambushes or Red Phantom invasions. You can decline the challenge or walk around the trigger; a victory permanently clears that encounter on the save without changing scenario gates.
+
+**Elden Ring:** Defeat the **Soul of Cinder**, then take Firelink’s **Lands Between → First Step** portal. Walk the regional map from Limgrave to Stormveil, the lake road toward Raya Lucaria, or east into Caelid. Two Great Runes from Godrick, Rennala, Radahn or Rykard unlock Leyndell. The northern route opens after Morgott, Farum Azula after the Fire Giant, and the Erdtree after Maliketh. From Mohgwyn Palace, defeating both Mohg and Radahn opens a second explorable map, the **Realm of Shadow**, with Shadow Keep and Enir-Ilim. Raid entrances return you to the same district; open **Atlas** from a raid to see its parent map. The last boss at each raid can be fought again.
+
+**Bloodborne:** From Firelink, enter **Bloodborne → Hunter’s Dream**. This is a side hunt, not part of the Dark Souls scenario chain. Challenge the Cleric Beast on the optional bridge route, or defeat Gascoigne to start the main hunt through Cathedral Ward, Byrgenwerth, the Nightmare and the Moon Presence finale.
+
+Bonfires, graces and the Hunter’s Dream lamp restore the party. Defeat sends you to the current map’s starting checkpoint without undoing earlier wins. Each map has a Souls Arms shop and a title/summon commission.
 
 The Discord bot loaded its actual Scenario/Raid lists from its database. The web game's imported Tales list supplies the verified fight order; this campaign's map groupings and raid branches are an original adaptation, not an exact export of those database lists.
 

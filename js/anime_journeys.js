@@ -580,6 +580,16 @@
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
   const fightLabel = f => f.title || f.card || f.name;
+  const guard = (mapId, requires) => typeof requires === 'string' ? { mapId, key: requires } :
+    requires && { mapId: id(requires.area), key: requires.key };
+  const routeStatus = (o, cleared) => {
+    if (o.guardSet) {
+      const { of, count, hint } = o.guardSet;
+      const earned = of.filter(g => cleared(g.mapId,g.key)).length;
+      return earned >= count ? null : { hint, remaining: count-earned };
+    }
+    return o.guard && !cleared(o.guard.mapId,o.guard.key) ? o.guard : null;
+  };
 
   function build(mapId, W) {
     const a = scenes.get(mapId);
@@ -587,13 +597,17 @@
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;
     const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });
+    const district = (x,y) => a.districts?.findLast(([, , ,x1,y1,x2,y2]) => x>=x1 && x<=x2 && y>=y1 && y<=y2);
     if (a.waterBiome) m.waterBiome = a.waterBiome;  // Godot: per-map water material override
-    Object.assign(m, { region: 0, journeyTitle: a.soulKind ? `${a.campaign.name} · ${a.soulKind}` : a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
+    Object.assign(m, { region: 0, journeyTitle: a.soulKind ? `${a.campaign.name} · ${a.soulKind}` : a.campaign.name, spawn: { x, y }, biomeAt: (x,y) => district(x,y)?.[2] || a.biome, areaAt: (x,y) => district(x,y)?.[0] || a.name,
       groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
-      journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
+      journeyLegend: a.journeyLegend || ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
+      fieldEncounters: Object.fromEntries((a.ambushes || []).map(f => [key(f.x,f.y),f])),
       music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
     });
+    if (a.atlasColors) m.atlasColors = a.atlasColors;
+    if (a.atlasParent) m.atlasParent = { id:id(a.atlasParent.key), x:a.atlasParent.x, y:a.atlasParent.y };
     if (a.roomFloor) { m.roomStyle = 'journey'; m.floorStyle = a.roomFloor; }
     const prop = (x, y, key, config = {}) => m.objs.push({ x, y, key, scale: 1.25, block: true, ...config });
     const npc = (x, y, name, key, config) => m.npcs.push({ x, y, name, key, id: uid(mapId, `${x},${y}`), wander: 0, ...config });
@@ -621,7 +635,7 @@
     }
     if (a.bonfire) {
       const [x,y] = a.bonfire;
-      const name = a.soulKind === 'Raid' ? 'Site of Grace' : 'Bonfire';
+      const name = a.checkpointName || (a.soulKind === 'Raid' ? 'Site of Grace' : 'Bonfire');
       prop(x,y,'lm_campfire',{ name, act:'field_rest', light:'#ffb873', scale:1.4 });
       site(x,y,name,'lm_campfire','inn');
     }
@@ -637,8 +651,8 @@
         ...(isLight ? { light: sprite === 'anime_neon' ? '#f391d4' : lights[a.look] } : {}) });
     }
     for (const [x, y, name, target, sprite, icon, requires, destination] of a.links || []) {
-      const guard = typeof requires === 'string' ? { mapId, key: requires } : requires && { mapId: id(requires.area), key: requires.key };
-      prop(x, y, sprite, { name, act: 'anime_journey', guard, target: warp(target, destination), light: lights[a.look],
+      const guardSet = requires?.of && { ...requires, of: requires.of.map(g => guard(mapId,g)) };
+      prop(x, y, sprite, { name, act: 'anime_journey', ...(guardSet ? { guardSet } : { guard: guard(mapId,requires) }), target: warp(target, destination), light: lights[a.look],
         scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' || sprite === 'wano_ferry' ? 2.3 : 1.4 });
       site(x, y, name, icon, 'tower');
       m.routes.push({ x, y, name });
@@ -655,7 +669,7 @@
     const tiles = { [K.GROUND]: 1, [K.ROAD]: 3, [K.PLAZA]: 5, [K.FLOOR]: 5, [K.CLIFF]: 7, [K.WALL]: 7, [K.WATER]: 9, [K.BRIDGE]: 11 };
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = idx(m, x, y), tile = m.tiles[i];
-      const row = tile === K.WATER && a.waterLook ? artRows[a.waterLook] : artRows[a.look];  // e.g. sea water around a fortress
+      const row = tile === K.WATER && a.waterLook ? artRows[a.waterLook] : artRows[district(x,y)?.[1] || a.look];  // e.g. sea water around a fortress
       if (tiles[tile]) m.groundArt[i] = row + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
       if (a.key === 'shibuya') {
         if (x >= 16 && x <= 20 && (y === 14 || y === 20)) m.groundArt[i] = 73;
@@ -665,5 +679,5 @@
     return m;
   }
 
-  root.AVAnimeJourneys = { id, campaigns, scenes, build, warp, uid, fightLabel };
+  root.AVAnimeJourneys = { id, campaigns, scenes, build, warp, uid, fightLabel, routeStatus };
 })(typeof window !== 'undefined' ? window : globalThis);

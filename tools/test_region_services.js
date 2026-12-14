@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 globalThis.AVCustom = { registerSpecies() {} }; // Asset registration is browser-only; use the real scatter logic below.
-for (const f of ['data', 'vs_data', 'traits', 'region_props', 'universe_progression', 'pokemon_region', 'crystalfront', 'shinobi_region', 'wall_maria', 'digital_world', 'souls_journey', 'anime_journeys', 'region_services', 'world']) require('../js/' + f);
+for (const f of ['data', 'vs_data', 'traits', 'region_props', 'universe_progression', 'pokemon_region', 'crystalfront', 'shinobi_region', 'wall_maria', 'digital_world', 'souls_overworld', 'souls_journey', 'anime_journeys', 'region_services', 'world']) require('../js/' + f);
 const W = AVWorld, RS = AVRegionServices, AJ = AVAnimeJourneys;
 const adjacent = (x, y) => [[x+1,y],[x-1,y],[x,y+1],[x,y-1]];
 function reachable(m, start, { skip = new Set(), locks = false } = {}) {
