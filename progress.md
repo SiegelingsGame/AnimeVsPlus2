@@ -6,6 +6,17 @@ Verification:
 - New `tools/test_black_clover_campaign.js` (spawns walkable, every fight, guide, medic, portal and link reachable, links stay in the campaign and land on walkable tiles, no prop stands on another prop or a building, card fights have sprites, Zagred is the boss after Langris, every campaign still pairs with its own start area). All `tools/test_*.js` and `simulate.js 1 20` pass.
 - New `tools/test_black_clover_campaign_browser.cjs` (portal teleport, all three maps in 2D and 3D, every fight builds, Zagred battle).
 Notes for next change: other campaign PRs edit the same file; if one also appends after `grouped`, keep both blocks. Black Clover cards without a `cd_` sprite (Licht, Dante, Vetto, Patolli and others) can't be used as map fights yet.
+Latest request (2026-12-13, One Piece campaign): Build the One Piece campaign map from the remaining universes plan.
+Implementation:
+- Four new `areas` in `js/anime_journeys.js`, grouped as the One Piece campaign: Loguetown (port town, portal, medic, Buggy), Going Merry · Open Sea (ship deck; Don Krieg, then Arlong opens the route), Wano Country (Orochi, then Queen opens Onigashima) and Onigashima (Jack, King, then the Kaido boss). Every crossing is by boat: the Merry at Loguetown's pier and Ebisu Landing, the ship's helm on deck, and a ferry between Wano's south-east dock and Onigashima's Skull Dock.
+- `tools/build_campaign_rows.py` appends two recoloured rows to `assets/campaign-tiles.png` (sea at 120, wano at 132) from the existing rows; rows 0–9 are untouched and the script is idempotent.
+- New original 24px scenery in `js/anime_journey_art.js` (`anime_ship`, `anime_helm`, `wano_ferry`, `anime_torii`, `wano_blossom`) and a `wanoHouse` building theme in `js/world.js`.
+- Cache tags bumped for render.js (and the tile sheet), anime_journey_art.js, anime_journeys.js and world.js.
+Verification:
+- New `tools/test_anime_journeys.js` (every campaign map: spawn walkable, every fight, guide and link reachable, link targets valid, fight cards have sprites, One Piece ends at Kaido). All 17 `tools/test_*.js` and `simulate.js 1 20` pass.
+- New `tools/test_one_piece_campaign_browser.cjs` (portal teleport, all four maps and six boat crossings in 2D and 3D, eight fights, Kaido battle). All 25 browser tests pass in GitHub Actions.
+- Areas can set `waterLook` / `waterBiome` to draw water from another tile row or 2D palette; Onigashima uses sea so its dock isn't lava. `js/explore.js` reads `map.waterBiome`.
+Notes for next change: the reachability test follows same-map stair warps, so Infinity Castle style stairs count as walkable routes. Pedro and Perospero are the only One Piece cards still without sprites.
 
 Latest request (2026-12-11, remaining universes quick wins): Start the remaining universes plan with the changes that need no new art.
 Implementation:

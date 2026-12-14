@@ -7,8 +7,9 @@
     { start: 'britannia', name: 'Seven Deadly Sins', universe: '7ds', icon: 'lm_keep', detail: 'Britannia · Battlefields · Hell' },
     { start: 'earth', name: 'Dragon Ball Z', universe: 'Dragon Ball Z', icon: 'cd_Goku', detail: 'Earth · Paozu House · Namek · King Kai’s Planet' },
     { start: 'hueco', name: 'Hueco Mundo', universe: 'Bleach', icon: 'cd_Ichigo Kurosaki', detail: 'Bleach · White Sands · Forest of Menos · Las Noches' },
+    { start: 'loguetown', name: 'One Piece', universe: 'One Piece', icon: 'cd_Monkey D. Luffy', detail: 'Loguetown · Going Merry · Wano Country · Onigashima' },
   ];
-  const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5', dunes: '#aedaff', menos: '#83ddeb', palace: '#cee0ff' };
+  const lights = { city: '#afddff', wood: '#ffbe8a', field: '#ffe4aa', hell: '#ff8b65', alien: '#86ffca', sky: '#ffeeb5', dunes: '#aedaff', menos: '#83ddeb', palace: '#cee0ff', sea: '#ffe2a8', wano: '#ffc98f' };
   const areas = {
     shibuya: {
       name: 'Shibuya', size: [37, 30], spawn: [13, 24], look: 'city', biome: 'storm', base: 'GROUND',
@@ -203,10 +204,75 @@
       ],
       labels: [[18, 22, 'Entrance Court'], [19, 12, 'Pillar Hall'], [18, 3, 'Throne Chamber']],
     },
+    loguetown: {
+      name: 'Loguetown', size: [37, 30], spawn: [13, 22], look: 'field', biome: 'coast', base: 'GROUND',
+      floor: [['WATER', 26, 2, 34, 27], ['WATER', 2, 24, 25, 27], ['PLAZA', 5, 8, 20, 21],
+        ['ROAD', 12, 3, 14, 23], ['ROAD', 4, 12, 25, 14], ['BRIDGE', 26, 12, 32, 14]],
+      houses: [[4, 3, 6, 4, 'Marine Base', 'marble', 30], [16, 3, 6, 4, 'Loguetown Tavern', 'timber', 24],
+        [5, 17, 5, 4, 'Shipwright', 'timber', 22], [18, 17, 5, 4, 'Harbor Office', 'marble', 24]],
+      portal: [9, 22], medic: [17, 22], guide: [16, 21, 'Marine Recruit', 'cd_Coby',
+        'Buggy is causing trouble on the execution square. The Going Merry is moored at the end of the east pier.'],
+      scenery: [['o_pillar', 8, 9], ['o_pillar', 10, 9], ['t_lamp', 11, 11], ['t_lamp', 15, 11], ['t_lamp', 11, 15], ['t_lamp', 15, 15],
+        ['f_barrel', 25, 11], ['f_crate', 24, 11], ['f_barrel', 25, 15], ['f_crate', 22, 15],
+        ['map_outskirts_a', 3, 9], ['map_outskirts_a', 22, 9], ['map_outskirts_e', 3, 21], ['map_outskirts_a', 23, 22]],
+      links: [[32, 13, 'Board the Going Merry', 'merry', 'anime_ship', 'lm_tower']],
+      fights: [{ key: 'buggy', x: 9, y: 11, card: 'Buggy', level: 2, victory: 'Buggy fled the execution square.' }],
+      labels: [[7, 2, 'Marine Base'], [10, 8, 'Execution Square'], [29, 11, 'East Pier']],
+    },
+    merry: {
+      name: 'Going Merry · Open Sea', size: [19, 33], spawn: [9, 27], look: 'sea', biome: 'coast', base: 'WATER',
+      floor: [['FLOOR', 5, 5, 13, 28], ['FLOOR', 7, 3, 11, 4], ['ROAD', 8, 3, 10, 28],
+        ['WALL', 4, 5, 4, 29], ['WALL', 14, 5, 14, 29], ['WALL', 5, 29, 13, 29],
+        ['WALL', 6, 2, 12, 2], ['WALL', 6, 3, 6, 4], ['WALL', 12, 3, 12, 4], ['WALL', 5, 4, 5, 4], ['WALL', 13, 4, 13, 4],
+        ['WALL', 5, 12, 6, 12], ['WALL', 12, 12, 13, 12], ['WALL', 5, 21, 6, 21], ['WALL', 12, 21, 13, 21]],
+      scenery: [['f_barrel', 5, 6], ['f_barrel', 13, 6], ['f_crate', 5, 23], ['f_crate', 13, 23], ['o_pillar', 9, 16],
+        ['t_lamp', 5, 14], ['t_lamp', 13, 14], ['t_lamp', 5, 27], ['t_lamp', 13, 27]],
+      guide: [7, 26, 'Navigator', 'cd_Nami', 'Arlong’s crew took the bow. Clear them and we can sail on to Wano Country.'],
+      medic: [11, 26],
+      links: [[9, 28, 'Sail back to Loguetown', 'loguetown', 'anime_helm', 'lm_tower', null, [31, 13]],
+        [9, 3, 'Set sail for Wano Country', 'wano', 'anime_helm', 'lm_tower', 'arlong']],
+      fights: [{ key: 'krieg', x: 6, y: 17, card: 'Don Krieg', level: 3 },
+        { key: 'arlong', x: 9, y: 9, card: 'Aarlong', level: 4, victory: 'Arlong’s crew is overboard. The course to Wano is clear.' }],
+      labels: [[9, 1, 'Bow'], [9, 15, 'Main Mast'], [9, 30, 'Stern']],
+    },
+    wano: {
+      name: 'Wano Country', size: [39, 30], spawn: [7, 23], look: 'wano', biome: 'highlands', base: 'GROUND',
+      floor: [['WATER', 2, 25, 36, 27], ['WATER', 22, 2, 25, 24], ['PLAZA', 4, 18, 12, 24], ['BRIDGE', 6, 25, 8, 27],
+        ['ROAD', 8, 9, 10, 18], ['PLAZA', 5, 3, 19, 10], ['ROAD', 10, 7, 31, 9], ['BRIDGE', 22, 7, 25, 9],
+        ['PLAZA', 28, 3, 35, 12], ['WATER', 14, 14, 18, 18], ['CLIFF', 29, 16, 33, 20],
+        ['ROAD', 34, 13, 35, 24], ['BRIDGE', 34, 25, 35, 26]],
+      houses: [[12, 2, 7, 3, 'Flower Capital Castle', 'wanoHouse', 34], [5, 3, 4, 3, 'Teahouse', 'wanoHouse', 20],
+        [4, 19, 4, 3, 'Ebisu Inn', 'wanoHouse', 20], [29, 3, 5, 3, 'Ferry House', 'wanoHouse', 22]],
+      medic: [5, 23], guide: [10, 22, 'Samurai Guide', 'cd_Kin\'emon',
+        'The Flower Capital is up the north path. Queen guards the ferry to Onigashima past the red bridge.'],
+      scenery: [
+        ...[[3, 6], [3, 10], [12, 13], [20, 13], [27, 14], [35, 14], [17, 22], [20, 22], [5, 13]].map(([x, y]) => ['wano_blossom', x, y]),
+        ['anime_torii', 9, 17], ['t_lamp', 7, 17], ['t_lamp', 11, 17], ['t_lamp', 21, 6], ['t_lamp', 26, 6], ['t_lamp', 21, 10], ['t_lamp', 26, 10]],
+      links: [[7, 26, 'Board the Going Merry', 'merry', 'anime_ship', 'lm_tower', null, [9, 4]],
+        [34, 27, 'Take the ferry to Onigashima', 'onigashima', 'wano_ferry', 'lm_keep', 'queen']],
+      fights: [{ key: 'orochi', x: 15, y: 5, card: 'Kurozumi Orochi', level: 3 },
+        { key: 'queen', x: 34, y: 19, card: 'Queen', level: 5, victory: 'Queen is down. The ferry to Onigashima is open.' }],
+      labels: [[8, 16, 'Ebisu Landing'], [12, 11, 'Flower Capital'], [23, 6, 'Red Bridge'], [31, 23, 'Onigashima Ferry']],
+    },
+    onigashima: {
+      name: 'Onigashima', roomFloor: 'wood', size: [37, 31], spawn: [18, 26], look: 'hell', waterLook: 'sea', waterBiome: 'coast', biome: 'volcanic', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 24, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 7, 11, 29, 17], ['FLOOR', 16, 8, 20, 12],
+        ['PLAZA', 11, 3, 25, 9], ['CLIFF', 7, 11, 9, 13], ['CLIFF', 27, 11, 29, 13], ['CLIFF', 12, 21, 15, 22],
+        ['CLIFF', 21, 21, 24, 22], ['CLIFF', 11, 3, 13, 5], ['CLIFF', 23, 3, 25, 5], ['WATER', 10, 29, 26, 30]],
+      scenery: [['o_pillar', 13, 25], ['o_pillar', 23, 25], ['t_torch', 14, 23], ['t_torch', 22, 23],
+        ['o_pillar', 12, 12], ['o_pillar', 24, 12], ['t_torch', 15, 15], ['t_torch', 21, 15],
+        ['o_pillar', 14, 7], ['o_pillar', 22, 7], ['t_torch', 16, 4], ['t_torch', 20, 4]],
+      links: [[18, 29, 'Take the ferry back to Wano', 'wano', 'wano_ferry', 'lm_keep', null, [34, 24]]],
+      fights: [{ key: 'jack', x: 9, y: 16, card: 'Jack', level: 5 },
+        { key: 'king', x: 18, y: 15, card: 'King', level: 6 },
+        { key: 'kaido', x: 18, y: 5, card: 'Kaido', level: 7, boss: true, requires: 'king', victory: 'Kaido is defeated. Wano is free.' }],
+      labels: [[18, 27, 'Skull Dock'], [10, 10, 'Live Floor'], [18, 2, 'Rooftop']],
+    },
   };
 
   const grouped = [
     ['shibuya', 'train', 'infinity'], ['britannia', 'battlefield', 'hell'], ['earth', 'paozu', 'namek', 'kingkai'], ['hueco', 'menos', 'lasnoches'],
+    ['loguetown', 'merry', 'wano', 'onigashima'],
   ];
 
   // ── Black Clover campaign: Clover Royal Capital → Forsaken Realm → Shadow Palace (Zagred) ──
@@ -267,7 +333,7 @@
   grouped.push(['clovercapital', 'forsaken', 'shadowpalace']);
 
   const scenes = new Map(grouped.flatMap((keys, i) => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns[i] }])));
-  const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108 };
+  const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
   const fightLabel = f => f.title || f.card || f.name;
@@ -278,6 +344,7 @@
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;
     const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });
+    if (a.waterBiome) m.waterBiome = a.waterBiome;  // Godot: per-map water material override
     Object.assign(m, { region: 0, journeyTitle: a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
       groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
@@ -315,7 +382,7 @@
       site(x, y, 'Willowmere Portal', 'lm_portal', 'tower');
     }
     for (const [sprite, x, y] of a.scenery || []) {
-      const isTree = sprite.startsWith('map_outskirts_') || sprite === 'digital_tree' || sprite === 'hueco_tree';
+      const isTree = sprite.startsWith('map_outskirts_') || sprite === 'digital_tree' || sprite === 'hueco_tree' || sprite === 'wano_blossom';
       const isLight = sprite === 'anime_neon' || sprite === 'hueco_lantern' || sprite === 'hueco_moon' || sprite === 't_lamp' || sprite === 't_torch' || sprite === 'lm_campfire';
       prop(x, y, sprite, { tree: isTree, sway: isTree, scale: isTree ? 1.75 : sprite === 'hueco_moon' ? 2.25 : 1.25,
         ...(isLight ? { light: sprite === 'anime_neon' ? '#f391d4' : lights[a.look] } : {}) });
@@ -323,7 +390,7 @@
     for (const [x, y, name, target, sprite, icon, requires, destination] of a.links || []) {
       const guard = typeof requires === 'string' ? { mapId, key: requires } : requires && { mapId: id(requires.area), key: requires.key };
       prop(x, y, sprite, { name, act: 'anime_journey', guard, target: warp(target, destination), light: lights[a.look],
-        scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' ? 2.3 : 1.4 });
+        scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' || sprite === 'wano_ferry' ? 2.3 : 1.4 });
       site(x, y, name, icon, 'tower');
       m.routes.push({ x, y, name });
     }
@@ -339,7 +406,8 @@
     const tiles = { [K.GROUND]: 1, [K.ROAD]: 3, [K.PLAZA]: 5, [K.FLOOR]: 5, [K.CLIFF]: 7, [K.WALL]: 7, [K.WATER]: 9, [K.BRIDGE]: 11 };
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = idx(m, x, y), tile = m.tiles[i];
-      if (tiles[tile]) m.groundArt[i] = artRows[a.look] + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
+      const row = tile === K.WATER && a.waterLook ? artRows[a.waterLook] : artRows[a.look];  // e.g. sea water around a fortress
+      if (tiles[tile]) m.groundArt[i] = row + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
       if (a.key === 'shibuya') {
         if (x >= 16 && x <= 20 && (y === 14 || y === 20)) m.groundArt[i] = 73;
         if (y >= 15 && y <= 19 && (x === 15 || x === 21)) m.groundArt[i] = 74;
