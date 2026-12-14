@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #89 · My Hero Academia campaign: U.A. High to All For One
+**Shipped:**
+- The Universe Portal's My Hero Academia option now teleports to U.A. High Campus and a three-map campaign: the campus, City Streets and the Nomu Factory.
+- Four fights: a repeatable Bakugo spar, Dabi guarding the factory gate, then the Nomu and the All For One boss.
+- A fight can name a `sprite` for stand-in art; the Nomu and All For One use existing enemy sprites until those cards get their own.
+**Compatibility:** save stays v20 with no new fields. Cache tags bumped for anime_journey_art.js, anime_journeys.js (mha2) and game.js (mha1). No tile rows added and no balance tables touched.
+**Checks:** all 17 Node tests and `simulate.js 1 20` pass after merging main (One Piece). Browser tests run on a GitHub Actions runner, since the cloud session has no Chromium.
+**Reflect:**
+- The self-contained push block kept the merge with One Piece to keep-both doc and art conflicts.
+- Risk: All For One and the Nomu look like generic enemies until real card art lands; fight levels weren't play-tested by hand.
+**Next time:** add real card art for All For One and the USJ Nomu, then drop the `sprite` stand-ins.
+
 ## 2026-12-14 · PR #85 · One Piece campaign: Loguetown to Kaido
 **Shipped:**
 - The Universe Portal's One Piece option now teleports to Loguetown and a four-map campaign: Loguetown, the Going Merry, Wano Country and Onigashima.
