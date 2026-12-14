@@ -51,8 +51,8 @@
     }
    ]
   },
-  "autoSeconds": 181,
-  "autoEnded": false,
+  "autoSeconds": 15,
+  "autoEnded": true,
   "autoBattle": {
    "over": true,
    "ended": true,
@@ -97,6 +97,7 @@
     }
    ]
   },
+  "autoResult": "[Battle results] Victory Dark Zeref TURNS 5 ENEMIES 1 GOLD +296 MOST DAMAGE Wall 1,370 damage dealt | [Party XP] Party XP Enemies defeated · 816 XP Active party · +816 XP each Tester Lv 11 54 / 595 XP ✦ Level up +816 XP Blade Lv 11 54 / 595 XP ✦ Level up +816 XP Wall Lv 11 54 / 595 XP ✦ Level up +816 XP | Battle summary +816 XP per party member · 3 fighters leveled up Loot Progress Notes 🪙 Gold +296 ✨ Essence +12 ✦ Hi-Potion ×1 ‹ 1 / 2 ›",
   "afterAuto": {
    "map": "journey:anime:alvarez",
    "world": {
@@ -124,9 +125,45 @@
      266
     ]
    ],
-   "inBattle": true
+   "inBattle": false
   },
-  "error": "page.waitForSelector: Timeout 15000ms exceeded.\nCall log:\n  - waiting for locator('.modal #x') to be visible\n\n    at results (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:99:22)\n    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/boss_check.cjs:146:30",
+  "winResult": "[Battle results] Victory Dark Zeref TURNS 0 ENEMIES 1 GOLD +296 MOST DAMAGE Tester 0 damage dealt | [Party XP] Party XP Enemies defeated · 816 XP Active party · +816 XP each Tester Lv 11 27 / 595 XP ✦ Level up +816 XP Blade Lv 11 27 / 595 XP ✦ Level up +816 XP Wall Lv 11 27 / 595 XP ✦ Level up +816 XP | Battle summary +816 XP per party member · 3 fighters leveled up Loot Progress Notes 🪙 Gold +296 ✨ Essence +12 ✦ Hi-Potion ×1 ‹ 1 / 2 ›",
+  "winDelta": {
+   "gold": 296,
+   "wins": 1,
+   "arms": 1,
+   "potions": 1,
+   "xp": [
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ],
+    [
+     11,
+     266
+    ]
+   ]
+  },
+  "clearedAfterWin": true,
+  "mapAfterWin": "journey:anime:alvarez",
+  "markerAfterWin": [],
+  "bossObjAfterWin": true,
+  "reinteractAfterWin": {
+   "dialog": null,
+   "modal": "Dark Zeref\n\nEnemy level 12 · Your party: Tester (Lv 11), Blade (Lv 11), Wall (Lv 11)\n\n🔅\nDark Zeref\nLv 12 · MAGE\n🌑 DARK\nCancel\nBattle!"
+  },
+  "lossResult": "[Battle results] Defeat Dark Zeref TURNS 0 ENEMIES 1 GOLD −200 MOST DAMAGE Tester 0 damage dealt | [Party XP] Party XP Defeat XP · 25% of 816 XP Active party · +204 XP each Tester Lv 10 193 / 550 XP +204 XP Blade Lv 10 193 / 550 XP +204 XP Wall Lv 10 193 / 550 XP +204 XP | Battle summary +204 XP per party member Loot Notes 🪙 Gold −200",
+  "lossDelta": {
+   "gold": -200,
+   "losses": 1
+  },
+  "mapAfterLoss": "journey:anime:magnolia",
+  "lossWentToStart": true,
+  "clearedAfterLoss": false,
   "pageErrors": []
  }
 ]
