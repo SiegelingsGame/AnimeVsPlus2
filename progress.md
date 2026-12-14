@@ -1,11 +1,22 @@
 Latest request (2026-12-13, One Punch Man campaign map): Build the One Punch Man portal campaign, one of five maps built side by side.
 Implementation:
 - Three areas in `js/anime_journeys.js`: Hero Association HQ (start, portal, recovery), ruined A-City (Dark Matter Raider, Melzargard guards the beam up), alien mothership (Geryuganshoop, then Lord Boros as boss). Campaign text is original.
-- Card fights may name a fallback `sprite`; One Punch Man fights use their card's class sprite (the same one battles fall back to) until cd_ art exists.
+- Card fights name their class sprite through the fight `sprite` field (shared with the Jujutsu Kaisen campaign) until cd_ art exists.
 - `scenes` now finds each area group's campaign by its start area instead of by array position, so campaigns added in parallel can merge in any order.
 Verification:
 - New `tools/test_one_punch_man_campaign.js` (reachability, links, guards, cards, sprites) and `tools/test_one_punch_man_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 4 fights, Lord Boros battle).
 Notes for next change: when One Punch Man sprites land, remove the `sprite` fields from the card fights in `herohq`/`acity`/`mothership`.
+
+Latest request (2026-12-13, Jujutsu Kaisen campaign map): Build the Jujutsu Kaisen campaign from the remaining universes plan.
+Implementation:
+- `js/anime_journeys.js`: three areas in one self-contained block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`), so other campaigns can be added beside it. Tokyo Jujutsu High (start, portal, recovery, Maki spar, Finger Bearer guards the train), Shibuya at Night (the Demon Slayer Shibuya floor and buildings reused, storm biome night and rain; Hanami, Jogo, Mahito mid-boss guards the shrine), Malevolent Shrine (blood pool on the hell row; Uraume, then Ryomen Sukuna (Heian) as the boss). Existing tile rows and props only; no new art.
+- JJK has no `cd_` sprites: a fight can now give both `card` and `sprite`. The map marker uses `sprite`, and `AVEngine.makeEnemy` keeps `tpl.sprite` on card units too (curses use en_ monster sprites, sorcerers and Sukuna LPC class sprites).
+- Cache tags: `anime_journeys.js?v=jjk2` (after merging One Piece), `engine.js?v=jjk1`.
+- `tools/test_anime_journeys.js` (from One Piece) now checks a fight's own `sprite` when it names one, instead of `cd_<card>`.
+Verification:
+- New `tools/test_jjk_campaign.js` (reach, links, guards, real JJK cards, drawable sprites, campaign/area pairing, Sukuna boss); all Node tests and `simulate.js 1 20` pass.
+- New `tools/test_jjk_campaign_browser.cjs` (portal teleport, 3 maps in 2D and 3D, 7 foes, Sukuna battle), run on GitHub Actions with the other browser tests.
+Notes for next change: once real JJK art lands, drop the `sprite` fields (or keep them for the curses). The Shibuya crossing stripes are keyed to `a.key === 'shibuya'`, so Shibuya at Night has none.
 
 Latest request (2026-12-13, One Piece campaign): Build the One Piece campaign map from the remaining universes plan.
 Implementation:
