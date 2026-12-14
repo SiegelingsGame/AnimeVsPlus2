@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #88 · Fairy Tail campaign: Magnolia to the Alvarez Throne
+**Shipped:**
+- The Universe Portal's Fairy Tail option now teleports to Magnolia and a three-map campaign: Magnolia, Magnolia Woods and The Alvarez Throne.
+- Five fights: a Guild Hall Brawl with Natsu (repeatable), a Forest Vulcan, Zancrow guarding the border, Invel, then the Dark Zeref boss.
+- Fairy Tail has no fighter card art yet, so its foes are named fights with stand-in atlas sprites; the maps reuse the field and palace looks.
+**Compatibility:** save stays v20 with no new fields (journey victories reuse the existing records). `anime_journeys.js` cache tag bumped. The campaign is one self-contained block that pushes its own campaign and area group, so it sits beside the other map PRs in any merge order. No engine or balance change.
+**Checks:** all 19 Node tests (new `test_fairy_tail_campaign.js`) and `simulate.js 1 20` pass after rebasing on main with PRs #85, #90 and #86. All 28 browser tests (new `test_fairy_tail_campaign_browser.cjs`, plus the One Piece, JJK and Black Clover campaign tests) passed on a GitHub Actions runner on the rebased branch; the cloud session has no Chromium.
+**Reflect:**
+- Went well: named fights avoided the card-art gap and kept the PR data-only.
+- Risk: the stand-in sprites (Zeref uses a knight) look off for fans; fight levels weren't play-tested by hand.
+**Next time:** real Fairy Tail fighter sprites (the plan lists the missing ones) would let these become card fights.
+
 ## 2026-12-14 · PR #86 · Black Clover campaign: Royal Capital to Zagred
 **Shipped:**
 - The Universe Portal's Black Clover option now teleports to the Clover Royal Capital and a three-map campaign: the capital, the Forsaken Realm at the edge of Hage Village, and the Shadow Palace.
