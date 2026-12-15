@@ -67,9 +67,10 @@ for (const k of keys) {
     checks++;
   }
   for (const f of scene.fights || []) {
-    assert(!f.card, `${k}: ${f.key} is a named fight (Fairy Tail has no cd_ art yet)`);
+    // Fairy Tail has no cd_ art yet, so every fight names a borrowed sprite; card fights (Dark Zeref) use a real card.
     assert(sprites[f.sprite], `${k}: fight ${f.key} sprite ${f.sprite} exists`);
-    assert(D.CLASSES[f.cls] && D.ELEMENTS[f.element], `${k}: fight ${f.key} has a real class and element`);
+    if (f.card) assert(AVVS.cards.some(c => c.n === f.card), `${k}: fight ${f.key} uses a real card (${f.card})`);
+    else assert(D.CLASSES[f.cls] && D.ELEMENTS[f.element], `${k}: fight ${f.key} has a real class and element`);
     if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${k}: ${f.key} requires a fight here (${f.requires})`);
     const u = E.makeEnemy(f, f.level, { isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55, gear: { title: null, arm: null, pet: null } });
     assert(u.hp > 0 && u.moves.basic && u.sprite === f.sprite, `${k}: ${f.key} builds a battle unit`);
@@ -78,6 +79,20 @@ for (const k of keys) {
 }
 const all = keys.flatMap(k => AJ.scenes.get(AJ.id(k)).fights || []);
 const zeref = all.find(f => f.key === 'zeref');
-assert(zeref?.boss && zeref.name === 'Dark Zeref' && zeref.requires === 'invel', 'the campaign ends with Dark Zeref behind Invel Yura');
+assert(zeref?.boss && AJ.fightLabel(zeref) === 'Dark Zeref' && zeref.requires === 'invel', 'the campaign ends with Dark Zeref behind Invel Yura');
+// Dark Zeref fights as his own card: its class, signature moves, enhancer and affinities, not a generic mage.
+{
+  const card = AVVS.cards.find(c => c.n === 'Dark Zeref');
+  assert.equal(zeref.card, 'Dark Zeref', 'the Dark Zeref fight uses his card');
+  const u = E.makeEnemy(zeref, zeref.level, { isBoss: true, hpMult: 0.8, gear: { title: null, arm: null, pet: null } });
+  assert.equal(u.name, 'Dark Zeref', 'the battle names Dark Zeref');
+  assert.equal(u.card, 'Dark Zeref', 'the boss unit carries his card');
+  assert.equal(u.universe, 'Fairy Tail', 'the boss unit is from Fairy Tail (universe trait and gear drops)');
+  assert.equal(u.cls, card.c, 'the boss uses the card class');
+  assert.deepEqual(['basic', 'special', 'ultimate'].map(s => u.moves[s].name), card.m.map(m => m[0]), 'the boss uses his card moves');
+  assert.deepEqual(['basic', 'special', 'ultimate'].map(s => u.moves[s].element), card.m.map(m => m[2]), 'the card moves keep their elements');
+  assert.equal(u.moves.enhancer.name, card.e[0], 'the boss uses his card enhancer');
+  assert.deepEqual([u.absorb, u.immune], [card.ab, card.im], 'the boss has his card affinities');
+}
 assert(AJ.scenes.get(AJ.id('magnoliawoods')).links.some(l => l[3] === 'alvarez' && l[6] === 'zancrow'), 'Zancrow guards the road to Alvarez');
 console.log(`Fairy Tail campaign OK: ${keys.length} areas, ${all.length} fights, ${checks} reach/link/fight checks`);
