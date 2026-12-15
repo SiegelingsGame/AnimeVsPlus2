@@ -28,7 +28,12 @@ fs.mkdirSync(out, { recursive: true });
       assert.deepEqual([...videos], ['portrait.mp4']);
       assert.equal(await player.evaluate(v => v.videoHeight > v.videoWidth && !v.controls), true);
       const upright = page.viewportSize();
-      await page.setViewportSize({ width: upright.height, height: upright.width });
+      assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), 'cover');
+      assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...upright });
+      await page.screenshot({ animations: 'disabled', path: out + '/' + model + '-portrait.png' });
+      const landscape = { width: upright.height, height: upright.width };
+      await page.setViewportSize(landscape);
+      assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), 'contain');
       assert.ok(await player.evaluate(v => v.src.endsWith('/portrait.mp4') && getComputedStyle(v).transform === 'none'));
       await page.setViewportSize(upright);
       await page.tap('.intro-skip');
@@ -49,6 +54,11 @@ fs.mkdirSync(out, { recursive: true });
         await page.tap('[data-film="' + i + '"]');
         await playing();
         assert.equal(await player.evaluate(v => v.controls && v.src.split('/').pop()), id + '.mp4');
+        assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), id === 'portrait' ? 'cover' : 'contain');
+        await page.setViewportSize(landscape);
+        assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), id === 'portrait' ? 'contain' : 'cover');
+        assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...landscape });
+        await page.setViewportSize(upright);
         assert.equal(videos.size, Math.min(i + 2, 7));
         if (i === 0) {
           assert.equal(await page.evaluate(() => AVAudio.nowPlaying()), null);
@@ -66,13 +76,16 @@ fs.mkdirSync(out, { recursive: true });
       await page.tap('#theatre-close');
       await page.tap('#done');
       await page.tap('#back');
-      await page.setViewportSize({ width: 844, height: 390 });
+      await page.setViewportSize(landscape);
       await page.evaluate(() => AVAudio.setMode('off'));
       await page.tap('[data-m=new]');
       await playing();
       assert.equal(await player.evaluate(v => v.muted), true);
       const first = await player.evaluate(v => v.videoWidth > v.videoHeight && v.src.split('/').pop());
       assert.ok(first);
+      assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), 'cover');
+      assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...landscape });
+      await page.screenshot({ animations: 'disabled', path: out + '/' + model + '-landscape.png' });
       await player.dblclick();
       await page.waitForSelector('#create-path');
       const rotation = await page.evaluate(first => {
@@ -89,8 +102,12 @@ fs.mkdirSync(out, { recursive: true });
       assert.deepEqual(new Set(rotation.slice(6)), wide);
       assert.ok(rotation.every((id, i) => id !== rotation[i - 1]));
       await page.route('**/assets/video/*.mp4', route => route.abort());
-      await page.tap('#back');
-      await page.tap('[data-m=new]');
+      // Start with a fresh player after the shuffle test and verify a real failed request.
+      await page.reload();
+      await Promise.all([
+        page.waitForEvent('requestfailed', request => request.url().endsWith('.mp4')),
+        page.tap('[data-m=new]'),
+      ]);
       await page.waitForSelector('#create-path');
       assert.deepEqual(errors, []);
       await page.close();

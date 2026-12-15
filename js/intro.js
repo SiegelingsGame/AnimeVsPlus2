@@ -32,6 +32,7 @@
     else AU?.stopMusic();
     const wrap = document.createElement('dialog');
     wrap.className = 'intro-video';
+    wrap.classList.toggle('portrait-clip', clip === portrait);
     wrap.setAttribute('aria-label', clip.title);
     wrap.innerHTML = `<video class="intro-vid" playsinline webkit-playsinline ${replay ? 'controls' : ''}></video>
       ${replay ? '' : '<div class="intro-hint">Double-tap to skip</div>'}
