@@ -1,4 +1,4 @@
-# Temporary (run 3, after rebase): runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
+# Temporary (run 4: the two failures, on main): runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
 name: Scratch Fate tests
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: repo
-          ref: claude/fate-campaign
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,11 +33,11 @@ jobs:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
         run: |
           cd repo
-          bash ../scratch/.github/scratch/run.sh . fate $(cd tools && ls *_browser.cjs)
+          bash ../scratch/.github/scratch/run.sh . main test_landing_settings_browser.cjs test_mha_campaign_browser.cjs
       - name: Save screenshots to this scratch branch
         if: always()
         run: |
           cd scratch
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots && cp "$GITHUB_WORKSPACE"/repo/output/fate-*.png shots/ || true
+          mkdir -p shots && true || true
           git add shots && git commit -qm "Fate screenshots" && git push -q || true
