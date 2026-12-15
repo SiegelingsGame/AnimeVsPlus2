@@ -1,4 +1,4 @@
-# Temporary: runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
+# Temporary (run 2, after rebase): runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
 name: Scratch Fate tests
 on:
   push:
