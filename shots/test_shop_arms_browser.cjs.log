@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Darkshine Slam',
+    'Sumo Strike',
+    'Leap Attack',
+    'Richochet',
+    'Rankyaku "Lupus Fall"',
+    'First Aid'
+  ],
+  arcanaNames: [
+    'Meowth!',
+    'Kick Barrage',
+    'Freezing Torrent',
+    'Lava Charge',
+    'Exhaust',
+    'Acid Spit'
+  ]
+}
