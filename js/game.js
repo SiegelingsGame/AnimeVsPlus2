@@ -11,6 +11,7 @@
   const WM = window.AVWallMaria;
   const DW = window.AVDigital;
   const AJ = window.AVAnimeJourneys;
+  const RS = window.AVRegionServices;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -1001,41 +1002,42 @@
     muteChip(true);
     setView(null);
     const prefs = defaultSettings(), IG = window.AVInstallGuide;
-    const choices = (field, options, value) => options.map(([v, label]) => `<button class="btn ${value === v ? 'sel' : ''}" data-setting="${field}" data-value="${v}">${label}</button>`).join('');
-    function render() {
-      $app.innerHTML = `<div class="setup-shell settings-shell">
-        <header class="setup-header"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / OPTIONS</small><h1>Settings</h1><p>These choices become the defaults for new adventures and update your current save.</p></div></header>
-        <div class="settings-grid">
-          <section class="panel setting-card"><h2>Battle control</h2><p>Choose how your party takes its turns.</p><div class="seg">${choices('auto', [[false, 'Manual turns'], [true, 'Auto battle']], prefs.auto)}</div></section>
-          <section class="panel setting-card"><h2>Enemy cards</h2><p>Hide the enemy cards for a bigger arena: foes keep their health bars, stamina and effects in the scene, and you tap them there to target or scan.</p><div class="seg">${choices('showFoeCards', [[true, 'Show'], [false, 'Hide']], prefs.showFoeCards === true)}</div></section>
-          <section class="panel setting-card"><h2>Battle pace</h2><p>Control the speed of animations and turn timing.</p><div class="seg">${choices('speed', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}</div></section>
-          <section class="panel setting-card"><h2>Sound</h2><p>Music and effects can be adjusted independently.</p><div class="seg">${choices('sound', [['all', 'Music + sound'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}</div></section>
-          <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
-          <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
-          <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
-          <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
-          ${window.AVIntro ? `<section class="panel setting-card"><h2>Theatre</h2><p>Replay any New Game intro, including the portrait edition.</p><div class="seg"><button class="btn" id="open-theatre">▶ Open Theatre</button></div></section>` : ''}
-          ${IG ? `<section class="panel setting-card install-setting"><h2>Play as an app</h2><p>${IG.isStandalone() ? 'You are playing from your Home Screen: full screen, no browser bars.' : 'Add the game to your Home Screen to play full screen, without the address bar covering the controls.'}</p><div class="seg"><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.canInstall() ? 'Install app' : 'Show install steps'}</button></div></section>` : ''}
-        </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
-      </div>`;
-      on('#back, #done', 'click', back);
-      on('#install-guide', 'click', () => IG.open());
-      on('#open-theatre', 'click', openTheatre);
-      on('[data-setting]', 'click', b => {
-        const field = b.dataset.setting;
-        const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;
-        if (field === 'sound') AU.setMode(value);
-        else {
-          if (field === 'effects') window.AVEffectsMode = value;
-          prefs[field] = value; saveDefaults(prefs);
-          const existing = load();
-          if (existing) { existing.settings = { ...existing.settings, [field]: value }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ } }
-          if (S) { S.settings[field] = value; save(); }
-        }
-        render();
-      });
-    }
-    render();
+    const toggles = [[true, 'On'], [false, 'Off']];
+    const choice = (field, label, options, value, hint = '') => `<label class="setting-tile"${hint ? ` title="${esc(hint)}"` : ''}>
+      <span>${esc(label)}</span><select data-setting="${field}">${options.map(([v, name]) =>
+        `<option value="${esc(String(v))}"${value === v ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
+    $app.innerHTML = `<main class="setup-shell settings-shell">
+      <header class="setup-header settings-header"><button class="btn ghost" id="back">← Back</button><h1>Settings</h1></header>
+      <div class="settings-grid">
+        ${choice('auto', 'Battle control', [[false, 'Manual'], [true, 'Auto battle']], prefs.auto)}
+        ${choice('showFoeCards', 'Enemy cards', [[true, 'Show'], [false, 'Hide']], prefs.showFoeCards === true, 'When hidden, tap foes in the arena to target or scan.')}
+        ${choice('speed', 'Battle pace', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}
+        ${choice('sound', 'Sound', [['all', 'Music + FX'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}
+        ${choice('dialogueBeeps', 'Dialogue beeps', toggles, prefs.dialogueBeeps)}
+        ${choice('dialogueCamera', 'Dialogue camera', toggles, prefs.dialogueCamera)}
+        ${choice('effects', 'Effects intensity', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full', 'Reduced cuts flashes, camera shake and other battle effects.')}
+        ${choice('cutscenes', 'Cutscenes', [['all', 'Every Ult.'], ['first', 'First only'], ['off', 'Off']], prefs.cutscenes || 'all', 'Show every Ultimate cut-in, only the first per fighter, or none.')}
+        ${choice('graphics', 'Graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp', 'Retro is easier on older phones.')}
+        ${window.AVIntro ? `<div class="setting-tile"><span>Theatre</span><button class="btn" id="open-theatre">Open Theatre</button></div>` : ''}
+        ${IG ? `<div class="setting-tile"><span>Play as an app</span><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.isStandalone() ? 'Installed' : IG.canInstall() ? 'Install app' : 'Show steps'}</button></div>` : ''}
+      </div>
+      <footer class="setup-footer settings-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
+    </main>`;
+    on('#back, #done', 'click', back);
+    on('#install-guide', 'click', () => IG.open());
+    on('#open-theatre', 'click', openTheatre);
+    on('select[data-setting]', 'change', select => {
+      const field = select.dataset.setting, raw = select.value;
+      const value = raw === 'true' ? true : raw === 'false' ? false : field === 'speed' ? Number(raw) : raw;
+      if (field === 'sound') AU.setMode(value);
+      else {
+        if (field === 'effects') window.AVEffectsMode = value;
+        prefs[field] = value; saveDefaults(prefs);
+        const existing = load();
+        if (existing) { existing.settings = { ...existing.settings, [field]: value }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ } }
+        if (S) { S.settings[field] = value; save(); }
+      }
+    });
   }
 
   /** Attract mode: the party tours the towns, visiting shops while the camera cuts between characters. */
@@ -1046,7 +1048,7 @@
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'centered', zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'centered', zoom: narrow ? 1.15 : 1.35,
       partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
       onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
       onObject: noop, onFish: noop, caveName: () => 'Cave',
@@ -2832,7 +2834,10 @@
     const region = D.REGIONS[ri];
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
-  const journeyFight = (mapId, key) => AJ.scenes.get(mapId).fights.find(entry => entry.key === key);
+  const journeyFight = (mapId, key) => {
+    const scene = AJ.scenes.get(mapId);
+    return scene?.fights?.find(entry => entry.key === key) || scene?.ambushes?.find(entry => entry.key === key);
+  };
   const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
 
   function questMarkers(map) {
@@ -3168,9 +3173,25 @@
       partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return (up.length ? up : all.slice(0, 1)).map(spriteForChar); },
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
-      questMarkers, questNpcMark, onQuestNpc: questNpc,
+      questMarkers: map => {
+        const r = RS.records.get(map.id);
+        const markers = questMarkers(map);
+        if (!r || !map.serviceDoor) return markers;
+        const sites = [{ x: map.serviceDoor.x, y: map.serviceDoor.y, kind: 'questShop', label: r.shop }];
+        if (!r.target && !RS.goal(r, S).done) {
+          const cache = map.objs.find(o => o.act === 'region_service_survey');
+          if (cache) sites.push({ x: cache.x, y: cache.y, kind: 'questCache', label: 'Survey Cache' });
+        }
+        return markers.concat(sites);
+      }, questNpcMark, onQuestNpc: questNpc,
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
+      onFieldEncounter: (f, exp) => {
+        const mapId = exp.map.id;
+        if (!conscious().length || journeyCleared(mapId, f.key)) return false;
+        exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
+        return true;
+      },
       onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -3310,13 +3331,28 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
-      case 'anime_journey':
-        if (o.guard && !journeyCleared(o.guard.mapId, o.guard.key)) {
-          const guard = journeyFight(o.guard.mapId, o.guard.key);
-          const location = AJ.scenes.get(o.guard.mapId).name;
-          return exp.say(o.name, [`Defeat ${AJ.fightLabel(guard)} in ${location} to open this route.`]);
+      case 'region_service_door': return exp.warpTo(o.target);
+      case 'region_service_quest': return regionalCommission(exp, o);
+      case 'region_service_survey': {
+        const r = RS.records.get(exp.map.id);
+        if (!r || r.target) return;
+        const key = RS.stateKey(r, 'survey');
+        if (S.ws.keys[key]) return exp.say(o.name, ['Survey already recorded. Return to the Regional Steward.']);
+        S.ws.keys[key] = true;
+        if (!save()) { delete S.ws.keys[key]; return exp.say(o.name, ['Could not save the survey. Try again when storage is available.']); }
+        AU.sfx('item'); exp.updateHud();
+        return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
+      }
+      case 'anime_journey': {
+        const lock = AJ.routeStatus(o, journeyCleared);
+        if (lock?.hint) return exp.say(o.name, [lock.hint]);
+        if (lock) {
+          const foe = journeyFight(lock.mapId, lock.key);
+          const location = AJ.scenes.get(lock.mapId).name;
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(foe)} in ${location} to open this route.`]);
         }
         return exp.warpTo(o.target);
+      }
       case 'anime_journey_battle': {
         const mapId = exp.map.id;
         const f = journeyFight(mapId, o.fight);
@@ -3325,6 +3361,7 @@
         }
         return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome === 'hueco' ? 'ruins' : exp.map.biome });
       }
+      case 'journey_armory': return exp.say(o.name, o.lines, () => openJourneyArmory(exp));
       case 'digital_partner': return chooseDigitalPartner(o, exp);
       case 'digital_battle': {
         const fight = DW.fights[o.fight];
@@ -3524,7 +3561,102 @@
     }
     return S.arcana.stock;
   }
+  /** A campaign armory (AVAnimeJourneys area `armory`): Move Arms limited to the elements it lists, at its price
+   *  multiplier. Stock changes after each victory, like Arcana. */
+  function journeyArmoryStock(mapId) {
+    const a = AJ.scenes.get(mapId).armory, key = `${mapId}:${S.shopSeed}`;
+    if (!S.journeyArmory || S.journeyArmory.key !== key) {
+      const lvl = partyAvgLevel(), stock = [];
+      for (const slot of a.slots) {
+        let m;
+        for (let tries = 0; tries < 6 && (!m || !a.elements.includes(m.element)); tries++) {
+          m = E.generateShopMove(lvl, { slot, elements: a.elements, universe: a.universe, known: stock });
+        }
+        if (!a.elements.includes(m.element)) continue;
+        stock.push({ ...m, price: Math.max(1, Math.round(E.moveShopPrice(m) * (a.priceMult || 1))) });
+      }
+      S.journeyArmory = { key, stock };
+    }
+    return S.journeyArmory.stock;
+  }
+  function openJourneyArmory(exp) {
+    const mapId = exp.map.id, a = AJ.scenes.get(mapId)?.armory;
+    if (!a) return;
+    const close = () => { closeModal(); exp.updateHud(); };
+    const render = () => { const stock = journeyArmoryStock(mapId); modal(`<div class="shop-head">${pxIcon(a.sprite, 48)}<div><h2>${esc(a.title)}</h2><p class="muted">"${esc(a.line)}"</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+      <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
+      <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.moveArms.length} Move Arm${S.moveArms.length === 1 ? '' : 's'}. Equip them in Gear → Arms.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+      on('#x', 'click', close, m);
+      on('[data-buy]', 'click', b => { const mv = stock[+b.dataset.buy]; if (S.gold < mv.price || mv.sold) return; S.gold -= mv.price; mv.sold = true; const { price, sold, ...clean } = mv; S.moveArms.push(moveArm(clean, a.universe)); AU.sfx('coin'); save(); toast(`Bought <b>${esc(mv.name)}</b> Move Arm.`); render(); }, m);
+    }); };
+    render();
+  }
+
+  function regionalCommission(exp, npc) {
+    const r = RS.records.get(exp.map.service);
+    if (!r) return;
+    const key = RS.stateKey(r, 'claimed'), goal = RS.goal(r, S), claimed = !!S.ws.keys[key];
+    const title = E.findTitle(r.title), pet = RS.rewardSummon(r, E);
+    if (!title || !pet || title.u !== r.universe || pet.u !== r.universe) return;
+    const close = () => { closeModal(); exp.updateHud(); };
+    modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.quest)}</h2><p class="muted">${esc(exp.map.name)} · Commission</p></div></div>
+      <p>${esc(claimed ? 'Commission complete.' : goal.done ? 'Objective complete. Your rewards are ready.' : goal.text)}</p>
+      <div class="movelist"><div class="mv">🎖️ <b>${esc(title.n)}</b>${S.gear.titles.includes(title.n) ? ' <span class="tag">Owned</span>' : ''}</div>
+      <div class="mv">🧬 <b>${esc(pet.n)}</b>${S.gear.pets.includes(pet.n) ? ' <span class="tag">Owned</span>' : ''}</div></div>
+      <p class="muted small">Rewards go to Gear. A reward you already own is not duplicated.</p>
+      <div class="row"><span class="spacer"></span><button class="btn" id="regional-close">Close</button>
+      ${!claimed && goal.done ? '<button class="btn primary" id="regional-claim">Claim rewards</button>' : ''}</div>`, panel => {
+      on('#regional-close', 'click', close, panel);
+      on('#regional-claim', 'click', () => {
+        if (S.ws.keys[key] || !RS.goal(r, S).done) return;
+        // Persist both rewards and the claim together so a failed save cannot eat the reward.
+        const before = { titles: [...S.gear.titles], pets: [...S.gear.pets], cardSummons: [...S.cardSummons] };
+        grantGear('titles', title.n);
+        if (pet.fromCard && !S.cardSummons.some(existing => existing.n === pet.n)) S.cardSummons.push({ ...pet });
+        if (!S.gear.pets.includes(pet.n)) S.gear.pets.push(pet.n);
+        S.ws.keys[key] = true;
+        if (!save()) {
+          S.gear.titles = before.titles; S.gear.pets = before.pets; S.cardSummons = before.cardSummons; delete S.ws.keys[key];
+          return toast('Could not save rewards. Please try again.');
+        }
+        if (pet.fromCard) E.registerPets([pet]);
+        AU.sfx('item'); exp.updateHud(); regionalCommission(exp, npc);
+      }, panel);
+    });
+  }
+  function openRegionalArms(exp, npc) {
+    const r = RS.records.get(exp.map.service);
+    if (!r) return;
+    const lvl = Math.max(1, partyAvgLevel());
+    const goods = RS.stock(r, VS, D).map(a => {
+      const move = ATTACK_ARMS.includes(a.k) ? E.moveFromArm(a, lvl) : null;
+      const price = move ? E.moveShopPrice(move) : E.moveShopPrice({ slot: 'special', ap: a.v });
+      return { a, move, price };
+    });
+    const owned = g => !g.move && S.gear.arms.includes(g.a.n);
+    const render = () => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.shop)}</h2>
+      <p class="muted">Arms from ${esc(portalName(r.universe))}. Equip them in Gear → Arms.</p></div><span class="spacer"></span><span class="gold">🪙 ${fmt(S.gold)}</span></div>
+      <div class="movelist">${goods.map((g, i) => g.move
+        ? moveLine(g.move, null, ' <span class="spacer"></span>' + buyBtn(i, g.price, g.move, S.gold < g.price))
+        : `<div class="mv">${ARM_EMOJI[g.a.k] || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
+          <span class="spacer"></span>${owned(g) ? '<span class="tag">Owned</span>' : buyBtn(i, g.price, null, S.gold < g.price)}</div>`).join('')}</div>
+      <div class="row"><span class="spacer"></span><button class="btn" id="regional-leave">Leave</button></div>`, panel => {
+      on('#regional-leave', 'click', () => { closeModal(); exp.updateHud(); }, panel);
+      on('[data-buy]', 'click', b => {
+        const g = goods[+b.dataset.buy];
+        if (!g || owned(g) || S.gold < g.price) return;
+        const inventory = g.move ? S.moveArms : S.gear.arms;
+        S.gold -= g.price;
+        inventory.push(g.move ? moveArm(g.move, r.universe) : g.a.n);
+        if (!save()) { inventory.pop(); S.gold += g.price; return toast('Could not save purchase. Please try again.'); }
+        AU.sfx('coin'); exp.updateHud(); render();
+      }, panel);
+    });
+    render();
+  }
+
   function openShop(type, ri, npc, exp) {
+    if (type === 'regionalArms') return openRegionalArms(exp, npc);
     const town = WD.TOWNS[ri];
     const close = () => { closeModal(); exp.updateHud(); };
     if (type === 'universeBoss') {
@@ -5420,7 +5552,7 @@
       } else if (spec.type === 'digital') {
         S.world = { map: DW.id, x: DW.clinic.x, y: DW.clinic.y, dir: DW.clinic.dir };
       } else if (journey) {
-        const { to: map, ...spawn } = AJ.warp(journey.campaign.start);
+        const { to: map, ...spawn } = AJ.warp(journey.retryHere ? journey.key : journey.campaign.start);
         S.world = { map, ...spawn };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
@@ -5432,7 +5564,11 @@
       S.shopSeed++;
       if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
       if (spec.type === 'digital') S.ws.gone[DW.fightUid(spec.fight)] = true;
-      if (journey && !journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
+      if (journey) {
+        if (!journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
+        const commission = RS.records.get(spec.mapId);
+        if (commission?.target === spec.fight && journeyFight(spec.mapId, spec.fight).repeat) S.ws.keys[RS.stateKey(commission, 'battle')] = true;
+      }
     }
     let rivalArm = null;
     if (win && spec.type === 'rival') {
@@ -5473,8 +5609,13 @@
     // Move Arm drops
     const drops = [];
     if (win) {
+      // A campaign fight with `armDrop` (AVAnimeJourneys) always drops that slot's move, e.g. Langris before Zagred.
+      const sureSlot = journey ? journeyFight(spec.mapId, spec.fight).armDrop : null;
       for (const e of enc.enemies) {
-        if (E.chance(Math.min(1, (e.isBoss ? 1 : 0.2) + dropBonus))) {
+        if (sureSlot && e.moves[sureSlot]) {
+          const mv = e.moves[sureSlot];
+          drops.push(moveArm({ ...mv, ap: Math.round(mv.ap), learnedAt: e.level }, e.universe));
+        } else if (E.chance(Math.min(1, (e.isBoss ? 1 : 0.2) + dropBonus))) {
           const mv = E.pick(Object.values(e.moves));
           drops.push(moveArm({ ...mv, ap: Math.round(mv.ap), learnedAt: e.level }, e.universe));
         }

@@ -1,3 +1,36 @@
+Latest request (2026-12-15, landing camera and Settings): Fix roof-heavy landscape framing and fit Settings on one screen in both orientations.
+Implementation:
+- Pull the landscape-only title camera higher and farther back. Follow the party or villager, keeping foreground occlusion centered on the actor. Preserve the portrait and gameplay poses.
+- Keep the landscape title menu in one row, and fit all nine settings plus Theatre and install help in a responsive grid. Save each selection in place.
+- Godot impact: separate title Camera3D framing and a responsive OptionButton grid; no save version or game rules change.
+Verification:
+- Tested iPhone 13 and SE layouts with simulated safe areas: Guild Hall shot, portrait framing on rotation, one-row landscape menu, all settings visible without scrolling, no clipped values, save writes and Theatre. All 25 Node checks and the battle simulator passed.
+
+Latest request (2026-12-15, campaign release): Merge Souls, boss tuning, Solo Leveling, and Fullmetal Alchemist.
+Implementation:
+- Retained the latest iPhone opening and Theatre changes while integrating both shop types and all campaign maps.
+- Added regional commissions to the six new Solo Leveling and Fullmetal Alchemist maps. Fullmetal rewards use the existing saved card-summon format because the imported catalog lacks Fullmetal summons.
+- Godot impact: reuse regional shop data, existing card summons and unchanged save v20.
+
+Latest request (2026-12-15, new maps): Build the Solo Leveling campaign map.
+Implementation:
+- Three areas in one self-contained block in `js/anime_journeys.js`: Hunter Association (repeatable rank check, Hwang Dongsuk at the gate), Double Dungeon (Cerberus, Kang Tae Shik) and Cartenon Temple (the Architect, then the Statue of God boss). Card fights use stand-in sprites because Solo Leveling has no card art.
+- The Statue repels physical, fire, ice, ranged and wind and is immune to death and life, so a fists-only party stalls. The Double Dungeon has an `armory` (half-price non-physical Move Arms) and the Architect has `armDrop: 'ultimate'`; both are read by PR #98's code and do nothing until it merges.
+- Godot impact: data only. Import the three areas like the other campaign maps; the armory and arm drop follow PR #98's port notes.
+Verification:
+- `tools/test_solo_leveling_campaign.js` (reachability, links, guards, cards, sprites, boss, armory elements), all Node tests and `node tools/simulate.js 1 20` pass. Browser test `tools/test_solo_leveling_campaign_browser.cjs` runs in GitHub Actions.
+- AI sim at party level 10: a mixed party beats the Statue every time, a magic party about half the time, a fists-only party never (before PR #98). Fights were not hand-played.
+Notes for next change: retune the Statue once PR #98 is in and fist parties can buy arms.
+
+Latest request (2026-12-15, Zagred and Dark Zeref boss tuning): Give sword and fist parties a way past Zagred's physical absorb with arms or new moves, and make Dark Zeref fight as his own card.
+Implementation:
+- Shadow Palace has a Black Bull Armory (Finral) selling Move Arms at half price in elements Zagred can't absorb, block or repel. Langris always drops his Ultimate as a Move Arm. Zagred's own card is unchanged.
+- Dark Zeref uses his card's stats, moves, enhancer and affinities behind the knight stand-in sprite.
+- Godot impact: two new optional journey fields (`armory` on an area, `armDrop` on a fight) and one NPC act; port them as data plus one shop screen. `S.journeyArmory` is an optional save field, no version bump.
+Verification:
+- Node tests and `tools/simulate.js` pass. Seeded sim: level-10 fist party 0% bare vs Zagred, 100% with one fire Ultimate arm each. Zeref now lasts 3 to 6 rounds like Akaza or Frieza. Browser tests for both campaigns ran through GitHub Actions.
+Notes for next change: balance is from the simulator only; nobody hand-played these fights.
+
 Latest request (2026-12-15, iPhone Home Screen, PR #97): Address the strip above Portrait when launching from the Home Screen icon.
 Implementation:
 - Extend Portrait up by the reported height difference while keeping controls accessible. Clear the adjustment on rotation. New Game offers the iOS full-screen player, and Theatre keeps native controls.
@@ -29,6 +62,36 @@ Verification:
 - Verified with FFmpeg, the arcade style check and tools/test_intro_browser.cjs on iPhone 13 and SE viewports. Checked seeking separately with a byte-range server.
 - Godot impact: use a VideoStreamPlayer with an on-demand stream. No gameplay or save changes.
 Notes for next change: the replay completion test uses faster playback because the local Python server does not support byte ranges.
+
+Latest request (2026-12-14, nested Souls worlds): Add Hollow/Phantom ambushes, make Elden Ring a regional map inside Souls, and add a Bloodborne level.
+Implementation:
+- 14 optional walk-triggered encounters (10 Hollows, four red phantoms), independent of the 50 scenario fights. Wins use the existing journey clear flag. No encounter can block an authored fight or gate.
+- Lands Between is a walkable nested atlas, from Limgrave through Liurnia or Caelid into Altus, the capital and the snowfields. The 12 previous raids are reached via geographic entrances and return to the front of the same entrance. The Atlas button works inside raids. Leyndell takes two Great Runes; both Radahn and Mohg unlock the Realm of Shadow nested atlas.
+- Bloodborne is an independent Firelink branch: Hunter’s Dream lamp, optional Cleric Beast, a Gascoigne→Amelia→Shadows→Rom→Wet Nurse→Gehrman→Moon Presence hunt, and a Souls Arms shop/commission.
+- Layouts are original maps informed by the [published Elden Ring route guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview), [Realm of Shadow guide](https://www.bandainamcoent.com/news/elden-ring-shadow-of-the-erdtree-available-now), and [PlayStation’s Bloodborne guide](https://blog.playstation.com/archive/2014/11/20/new-bloodborne-environments-characters-weapons-unveiled/), limited to the encounters represented in the current game.
+- Godot impact: TileMap entry triggers, map/parent atlas references, and compound route conditions against the existing save; no version bump.
+Verification:
+- Node tests cover map reachability, raid entrances and returns, both multi-boss gates, Yharnam, and alternate paths around all ambushes.
+
+Latest request (2026-12-14, Souls world): Follow CLAUDE.md and turn the Discord-era Souls scenarios and Elden Ring raids into a playable Anime VS world.
+Implementation:
+- 28 explorable maps: 15 Dark Souls III scenario maps, Firelink Shrine, and 12 Elden Ring raid destinations. The 50 scenario fights retain the imported legacy Tales order, including Ariandel and The Ringed City. The [Discord scenario source](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/scenarios.py) sorts database scenarios by enemy level and distinguishes raids by level; the DB scenario rows are not included. The [legacy Cemetery map](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/classes/maps/souls_maps.py) informs the start. The [published Elden Ring guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview) informed early raid routing.
+- Score a victory over the Soul of Cinder to open Firelink’s raid gate. Each raid opens its own branches and leaves its final boss available for rematches. Bonfires/graces heal; defeat spawns at the current location’s checkpoint. All 28 maps have a Souls stock room and title/summon commission on the regional services branch.
+- Godot impact: existing tile data, encounters, atlas keys, and saved flags; no schema change. The Elden Beast finale uses the exported Greater Will card’s move kit. Stand-in sprites use the existing atlas.
+Verification:
+- All 23 Node suites and the battle simulator passed; dedicated suites check encounter order, gates, reward/shop access, route reachability, rematches and actual battle unit construction.
+- iPhone 13 and SE browser tests passed portal entry, scenario ordering, raid gates, local defeat spawns, persisted wins, boss rematches and the centered 3D Cemetery.
+Notes for next change: use a Scenario/Raid DB export if exact legacy titles and drop tables become available; do not confuse the proven Tales order with an exact Scenario catalog restoration. Full playthrough balance and dedicated Souls sprite art are still open.
+
+Latest request (2026-12-14, regional Arms shops and commissions): Make sure Anime VS exploration regions have interiors, Arms from their own universe, and quests that earn titles and summons.
+Implementation:
+- 46 maps across all 15 explorable portal universes get an enterable service room with a merchant and steward. Existing storefronts gain access where safe; otherwise a passable supply door opens on interaction. Existing gates, travel and battle paths stay intact.
+- Shops carry strictly same-universe Move Arms and a protection Arm where available. Commissions use local fights, authored regional milestones, or survey caches. Claim the listed title and summon once; owned gear is not duplicated. State remains save v20.
+- Godot impact: use the existing tile/warp/NPC and save records, with service/quest Resources from the new tables.
+Verification:
+- `tools/test_region_services.js`: map access, return doors, shops, inventories, same-universe rewards, route reachability and objective state across 46 maps.
+- Existing Node tests and the battle simulator passed. The browser test covers the purchase, survey, claim, reload, 3D field service entrance, and a repeatable sparring victory.
+Notes for next change: register a commission when adding a new portal campaign map; the test catches omissions. Do not use unavailable catalog entries as rewards.
 
 Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
 Implementation:
@@ -838,6 +901,16 @@ Original prompt: Build the Fairy Tail campaign map (guild town, forest road with
 - Added five encounters: a repeatable Guild Hall Brawl, a Forest Vulcan, Zancrow (opens the border), Invel Yura (opens the throne room) and the Dark Zeref boss. Fairy Tail has no `cd_` art, so they are named fights with existing atlas sprites.
 - Reuses the Britannia field and Las Noches palace ground rows; no new art.
 - `tools/test_fairy_tail_campaign.js` walks every map from its spawn; `tools/test_fairy_tail_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Zeref battle.
+
+### Fullmetal Alchemist · Central City to the Gate of Truth
+
+Original prompt: Spin up agents for new maps (this one: the Fullmetal Alchemist campaign from the remaining universes plan).
+
+- Added Central City, the Xerxes Ruins and The Gate of Truth as a Universe Portal campaign, written as a self-contained block in `js/anime_journeys.js`.
+- Added eight card fights: a repeatable Armstrong spar, Barry the Chopper, Lust (opens the train), Zampano, Scar, Kimblee (opens the circle), Father and the Truth boss. FMA has no fighter art, so each borrows a class or monster sprite.
+- The desert oasis draws blue water (`waterBiome: 'coast'`), not the ember biome's lava.
+- The desert uses the existing Ancient Egypt props: area scenery can name `egypt_pyramid`, `egypt_pillar` or `egypt_vase`, and the 2D view now draws them as the 3D view already did. No new tile art.
+- `tools/test_fma_campaign.js` walks every map from its spawn; `tools/test_fma_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Truth battle.
 
 ### Universe Portal selection
 

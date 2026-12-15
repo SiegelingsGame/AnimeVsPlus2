@@ -2,6 +2,8 @@
 // Serve the repo with python3 -m http.server 8765 first.
 // The Black Clover campaign: the Universe Portal teleports to the Clover Royal Capital, every map draws in 2D
 // and 3D without errors, the travel points draw, and each fight builds its foe (Zagred's battle starts).
+// Zagred absorbs physical hits: the palace armory opens, sells only Move Arms in elements he takes damage from,
+// and beating Langris always drops his Ultimate as a Move Arm.
 // Screenshots go to output/black-clover-*.png.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -51,6 +53,22 @@ const AREAS = ['clovercapital', 'forsaken', 'shadowpalace'];
           const mapId = AJ.id(key), spec = { type: 'animeJourney', mapId, fight, ri: 0, biome: AJ.scenes.get(mapId).biome };
           startBattle(spec, buildEncounter(spec));
         },
+        armory() {
+          S.gold = 5000;
+          const npc = window.__exp.map.npcs.find(n => n.act === 'journey_armory');
+          openJourneyArmory(window.__exp);
+          return { npc: npc && npc.name, elements: AJ.scenes.get(window.__exp.map.id).armory.elements, stock: S.journeyArmory.stock.map(m => ({ name: m.name, slot: m.slot, element: m.element, price: m.price })) };
+        },
+        arms() { return S.moveArms.map(m => ({ name: m.name, slot: m.slot, element: m.element })); },
+        winFight(key, fight) {
+          S.settings.cutscenes = 'off';
+          const mapId = AJ.id(key), spec = { type: 'animeJourney', mapId, fight, ri: 0, biome: AJ.scenes.get(mapId).biome };
+          const enc = buildEncounter(spec), B = E.newBattle(partyChars().map(c => E.makeUnit(c, 'party')), enc.enemies);
+          B.winner = 'party'; B.over = true;
+          BT = { B, spec, enc };
+          endBattle();
+          return enc.enemies[0].moves.ultimate.name;
+        },
       };
       })();`);
       assert.notEqual(body, hooked, 'Black Clover fixture installed');
@@ -99,7 +117,31 @@ const AREAS = ['clovercapital', 'forsaken', 'shadowpalace'];
       }
     }
 
-    // 4. Each fight builds its foe; Zagred is the boss and his battle starts.
+    // 4. Zagred absorbs physical hits. The palace armory sells only Move Arms in elements he takes damage from,
+    //    and beating Langris always drops his Ultimate as a Move Arm.
+    await page.evaluate(() => blackClover.enter('shadowpalace', '2d'));
+    await page.waitForTimeout(800);
+    const armory = await page.evaluate(() => blackClover.armory());
+    assert.equal(armory.npc, 'Finral Roulacase', 'Finral runs the palace armory');
+    assert.ok(armory.stock.length >= 5, 'the armory has stock');
+    assert.ok(armory.stock.filter(m => m.slot === 'ultimate').length >= 2, 'the armory stocks Ultimate Move Arms');
+    for (const m of armory.stock) assert.ok(armory.elements.includes(m.element) && !['PHYSICAL', 'RECKLESS'].includes(m.element), `${m.name} (${m.element}) is not absorbed by Zagred`);
+    await page.locator('.modal').getByText('Black Bull Armory').waitFor();
+    await page.screenshot({ path: path.join(OUT, 'black-clover-armory.png') });
+    const before = (await page.evaluate(() => blackClover.arms())).length;
+    await page.locator('.modal [data-buy="0"]').click();
+    const bought = await page.evaluate(() => blackClover.arms());
+    assert.equal(bought.length, before + 1, 'buying adds a Move Arm');
+    assert.equal(bought.at(-1).name, armory.stock[0].name, 'the bought arm is the first listing');
+    await page.locator('.modal #x').click();
+    console.log(`armory: ${armory.stock.map(m => `${m.name} (${m.slot}, ${m.element}, ${m.price}g)`).join('; ')}`);
+    const langrisUlt = await page.evaluate(() => blackClover.winFight('shadowpalace', 'langris'));
+    const afterLangris = await page.evaluate(() => blackClover.arms());
+    assert.ok(afterLangris.some(m => m.name === langrisUlt && m.slot === 'ultimate'), `beating Langris drops ${langrisUlt} as a Move Arm`);
+    assert.deepEqual(errors, [], 'armory and Langris drop ran without page errors');
+    await page.evaluate(() => blackClover.world());
+
+    // 5. Each fight builds its foe; Zagred is the boss and his battle starts.
     const foes = await page.evaluate(() => blackClover.foes());
     assert.deepEqual(foes.map(f => f.key), ['exam', 'bandit', 'fana', 'langris', 'zagred']);
     for (const f of foes) console.log(`fight ${f.key}: ${f.title} (${f.enemy}${f.boss ? ', boss' : ''})`);

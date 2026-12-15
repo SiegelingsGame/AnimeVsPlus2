@@ -492,6 +492,7 @@
         const active = button.dataset.mapMode === this.mapMode;
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
+        if (button.dataset.mapMode === 'world') button.textContent = this.map.atlasParent ? 'Atlas' : 'World';
       }
     }
 
@@ -719,6 +720,26 @@
         [K.PLAZA]: '#c3cbe1', [K.WATER]: '#289cae', [K.BRIDGE]: '#ad784c', [K.CLIFF]: '#68748a' };
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
         const tile = W.get(m, x, y), px = x * scale, py = y * scale, variant = (x * 7 + y * 11) % 17;
+        if (m.atlasColors) {
+          // Godot: a map texture tinted per district, with inked coast and road accents.
+          const palette = m.atlasColors, wet = tile === K.WATER;
+          const road = tile === K.ROAD || tile === K.BRIDGE;
+          g.fillStyle = wet ? palette.sea : (palette[m.areaAt(x,y)] || palette.land);
+          g.fillRect(px, py, scale, scale);
+          if (wet) {
+            if (variant < 5) { g.fillStyle = '#aac9bf50'; g.fillRect(px+1,py+3,variant % 3 + 2,1); }
+          } else {
+            if (tile === K.CLIFF || tile === K.WALL) { g.fillStyle = '#322d264d'; g.fillRect(px,py,scale,scale); }
+            if (road) { g.fillStyle = tile===K.BRIDGE ? '#927655' : '#f3d59e'; g.fillRect(px,py,scale,scale); }
+            else if (variant < 6) { g.fillStyle = '#3b2b2035'; g.fillRect(px+variant,py+4,1,1); }
+            g.fillStyle = '#e1c591';
+            if (W.get(m,x-1,y) === K.WATER) g.fillRect(px,py,1,scale);
+            if (W.get(m,x+1,y) === K.WATER) g.fillRect(px+scale-1,py,1,scale);
+            if (W.get(m,x,y-1) === K.WATER) g.fillRect(px,py,scale,1);
+            if (W.get(m,x,y+1) === K.WATER) g.fillRect(px,py+scale-1,scale,1);
+          }
+          continue;
+        }
         g.fillStyle = colors[tile] || '#16233a';
         g.fillRect(px, py, scale, scale);
         if ((m.groundArtSet || tile === K.ROAD || tile === K.GROUND) &&
@@ -771,9 +792,10 @@
     }
     drawMinimap(markers) {
       const mode = this.mapExpanded ? this.mapMode : 'local';
-      const m = mode === 'local' || (mode === 'region' && this.map.areaLabels) ? this.map : W.overworld();
-      const overview = mode === 'region' && m.areaLabels;
-      const anchor = m === this.map ? this.p : this.worldMapPosition();
+      const parent = mode === 'world' ? this.map.atlasParent : null;
+      const m = parent ? W.getMap(parent.id) : mode === 'local' || (mode === 'region' && this.map.areaLabels) ? this.map : W.overworld();
+      const overview = (mode === 'region' || parent) && m.areaLabels;
+      const anchor = m === this.map ? this.p : parent || this.worldMapPosition();
       const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
       const pixelScale = overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
@@ -787,7 +809,7 @@
       const visible = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h;
       const cssScale = (c.clientWidth || 150) / view.w;
       const mark = (x, y, color, size = 2) => { if (!visible(x, y)) return; const s = mode === 'local' ? Math.min(size, 12 / cssScale) : size; g.fillStyle = color; g.fillRect(x - view.x - s / 2, y - view.y - s / 2, s, s); };
-      const labels = this.$('.xmap-area-labels'), labelKey = mode === 'region' ? `${m.id}:${view.x},${view.y}` : '';
+      const labels = this.$('.xmap-area-labels'), labelKey = mode === 'region' || overview ? `${m.id}:${view.x},${view.y}` : '';
       if (labelKey !== this.mapLabelViewKey) {
         this.mapLabelViewKey = labelKey; labels.replaceChildren();
         const addLabel = (x, y, name) => {
@@ -825,6 +847,8 @@
           badge.title = contact ? `${title} · ${contact}` : title;
           badge.setAttribute('aria-label', badge.title);
           if (contact) badge.classList.add('xmap-poi-contact');
+          // Inline URL resolves relative to the document, unlike the custom property in css/style.css.
+          art.style.backgroundImage = `url("${META.url}")`;
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
@@ -1054,7 +1078,9 @@
         return;
       }
       const l = this.ladderAt(tx, ty);
-      const interactTarget = inspect || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      // Service doors and survey props are deliberately passable so they never cut off a route.
+      const service = this.objs.some(o => o.x === tx && o.y === ty && ['region_service_door', 'region_service_survey'].includes(o.act));
+      const interactTarget = inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
     }
@@ -1339,6 +1365,12 @@
       if (m.warps[k]) { this.path = []; this.keys.clear(); this.stick = { x: 0, y: 0 }; this.warpTo(m.warps[k]); return; }
       const tr = m.triggers && m.triggers[k];
       if (tr && tr.type === 'stage') { this.path = []; this.keys.clear(); this.o.onStage(tr.ri, tr.si, this); this.o.onMove(this.state()); return; }
+      const encounter = m.fieldEncounters?.[k];
+      if (encounter && this.o.onFieldEncounter?.(encounter, this)) {
+        this.path = []; this.pendingInteract = null; this.keys.clear(); this.stick = { x: 0, y: 0 };
+        this.o.onMove(this.state());
+        return;
+      }
       if (this.o.onQuestEnter?.(this.p.x, this.p.y, this)) {
         this.o.onMove(this.state());
         return;
@@ -1753,7 +1785,8 @@
       const x = this.sx(o.x) + 8, h = this.heightAt(o.x, o.y);
       const base = this.sy(o.y + 1) - 1 - h * E;
       const dry = W.get(this.map, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(this.map, o.x + dx, o.y + dy) !== K.WATER);
-      const art = this.map.kind === 'world' && dry && root.AVEgypt.isDesert(this.map.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(o.key, o.x, o.y) : null;
+      // Godot: an area's scenery can name an Ancient Egypt prop directly (egypt_pyramid, egypt_pillar, egypt_vase); the world map swaps desert scenery for them.
+      const art = o.key.startsWith('egypt_') ? o.key.slice(6) : this.map.kind === 'world' && dry && root.AVEgypt.isDesert(this.map.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(o.key, o.x, o.y) : null;
       if (art) {
         root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
         return;
