@@ -1,3 +1,14 @@
+Latest request (2026-12-15, Slime campaign): Build the That Time I Got Reincarnated as a Slime portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: Tempest (portal, recovery, Rimuru as a blue slime guide, Benimaru spar, Gabiru guards the east road), The Forest of Jura (recovery, Kaijin's Field Forge, Frey, Geld the Orc Lord, Laplace guards the way on) and The Walpurgis Council (Clayman, then the Milim Nava boss). No new art.
+- Geld repels PHYSICAL, RECKLESS and SWORD, so the forest gets an `armory` selling half-price Move Arms in other elements (owner's rule from Zagred: "the character should use arms or learn different moves"). None of its elements are ones Milim absorbs or ignores.
+- Each map gets a regional Arms shop and steward commission in js/region_services.js (Oni King/Lesser Element for Gabiru, Orc King/Sylphide for Geld, True Demon Lord/Charybdis for Milim).
+- Godot impact: data only, same area/fight/armory records as the other campaigns. No save or engine changes.
+Verification:
+- tools/test_slime_campaign.js, tools/test_anime_journeys.js, tools/test_region_services.js (22 universes), the other tools/test_*.js and simulate.js pass. tools/test_slime_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded gate and the Milim battle.
+- AI sim (scratch, party Lv5/Lv10, 40 runs): Milim 55-90% wins at Lv5 and 75-93% at Lv10 without arms (Kaido 43-100%, Sukuna 25-93%). Geld beats physical parties without shop arms; with forest arms parties win 90-100%.
+Notes for next change: Slime fighters have no cd_ art yet; swap the stand-in sprites when art lands.
+
 Latest request (2026-12-15, Fate campaign): Build the Fate campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (placed after the Solo Leveling block so it merges beside other campaign branches) adds the campaign, its three areas and its group: Fuyuki City (portal, medic, Shirou as guide, repeatable lesson with Rin, optional Kirei, Lancer opens the temple steps), Ryuudou Temple (Kojirou, then Medea opens the golden gate) and The Vaults of Babylon (optional Iskandar, Lancelot guards the throne, Gilgamesh boss).

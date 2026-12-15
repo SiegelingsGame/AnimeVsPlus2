@@ -884,6 +884,85 @@
     Object.assign(areas, souls.areas);
   }
 
+  // ── That Time I Got Reincarnated as a Slime campaign: Tempest → The Forest of Jura → The Walpurgis Council ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Slime has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*) or a
+  // monster sprite (en_*) through `sprite`; Rimuru, the guide, is the drawn blue slime (mon_slime_blue).
+  campaigns.push({ start: 'tempest', name: 'Tempest', universe: 'That Time I Got Reincarnated as a Slime', icon: 'o_crystal',
+    detail: 'Tempest · The Forest of Jura · The Walpurgis Council' });
+  grouped.push(['tempest', 'jura', 'walpurgis']);
+  Object.assign(areas, {
+    tempest: {
+      name: 'Tempest', size: [37, 30], spawn: [12, 23], look: 'wood', biome: 'grove', base: 'GROUND',
+      floor: [['PLAZA', 10, 11, 26, 19], ['ROAD', 17, 8, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 23, 15, 26], ['WATER', 29, 2, 30, 27], ['BRIDGE', 29, 15, 30, 17], ['CLIFF', 3, 3, 4, 6], ['CLIFF', 32, 3, 33, 8]],
+      houses: [[13, 3, 10, 4, 'Rimuru’s Residence', 'wanoHouse', 36], [5, 7, 5, 3, 'Kaijin’s Smithy', 'timber', 24],
+        [23, 7, 5, 3, 'Shuna’s Weaving Hall', 'wanoHouse', 22], [5, 19, 4, 3, 'Tempest Hot Spring', 'wanoHouse', 22],
+        [22, 21, 5, 3, 'Goblin Quarter', 'timber', 22]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Rimuru Tempest', 'mon_slime_blue',
+        'Welcome to Tempest! Gabiru is waiting at the east bridge to prove himself. Get past him and the road leads into the Forest of Jura, where Clayman’s schemes are stirring up trouble.'],
+      scenery: [['t_fountain', 14, 13], ['t_statue', 22, 13], ['t_banner', 16, 9], ['t_banner', 20, 9],
+        ...[[16, 10], [20, 10], [16, 20], [20, 20], [16, 25], [20, 25]].map(([x, y]) => ['t_lantern', x, y]),
+        ['t_stall', 24, 18], ['t_stall', 12, 18], ['f_barrel', 10, 8], ['f_anvil', 11, 9], ['t_bench', 13, 19], ['f_crate', 27, 24],
+        ['map_outskirts_a', 6, 4], ['map_outskirts_b', 27, 4], ['map_outskirts_a', 33, 22], ['map_outskirts_c', 6, 13],
+        ['map_outskirts_a', 25, 27], ['map_outskirts_b', 3, 27], ['map_outskirts_e', 33, 12], ['t_reed', 28, 10], ['t_reed', 28, 22]],
+      links: [[33, 16, 'Take the road into the Forest of Jura', 'jura', 'lm_gate', 'lm_tower', 'gabiru']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Benimaru', title: 'Sparring with Benimaru', level: 2, repeat: true, sprite: 'cls_SWORDSMAN' },
+        { key: 'gabiru', x: 26, y: 19, card: 'Gabiru', level: 2, sprite: 'en_Sand Viper',
+          victory: 'Gabiru admits defeat with a flourish. The east bridge into the forest is open.' },
+      ],
+      labels: [[18, 1, 'Rimuru’s Residence'], [18, 12, 'Central Square'], [9, 22, 'Hot Spring Lane'], [29, 13, 'East Bridge']],
+    },
+    jura: {
+      name: 'The Forest of Jura', size: [39, 29], spawn: [5, 22], look: 'wood', biome: 'grove', base: 'GROUND',
+      floor: [['PLAZA', 3, 19, 8, 25], ['ROAD', 4, 21, 20, 23], ['ROAD', 18, 9, 20, 23], ['ROAD', 18, 9, 33, 11],
+        ['PLAZA', 28, 4, 35, 12], ['CLIFF', 7, 5, 13, 10], ['WATER', 23, 15, 27, 20], ['CLIFF', 30, 17, 35, 23]],
+      houses: [[29, 4, 5, 3, 'Orc Encampment', 'timber', 22]],
+      // Geld's Full Body Armorize repels PHYSICAL, RECKLESS and SWORD hits, so the camp sells Move Arms in other elements
+      // (owner's rule for Zagred: "the character should use arms or learn different moves"). No ENERGY, PSYCHIC or TIME:
+      // Milim absorbs or ignores those.
+      armory: { at: [8, 24], name: 'Kaijin', sprite: 'npc_blacksmith', title: 'Kaijin’s Field Forge',
+        line: 'Geld’s armor throws punches and sword cuts straight back at you. Take a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'That Time I Got Reincarnated as a Slime', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'special', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'ELECTRIC', 'LIFE', 'DEATH', 'DARK', 'WIND', 'WATER', 'EARTH', 'NATURE', 'ROT', 'LIGHT'] },
+      medic: [6, 24], guide: [7, 21, 'Treyni', 'cls_HEALER',
+        'The Orc Lord’s army has trampled half my forest. Stop Geld, then catch the masked spy who has been feeding Clayman our secrets.'],
+      scenery: [['lm_campfire', 4, 20], ['f_crate', 3, 24], ['t_mushroom', 14, 19], ['t_mushroom', 9, 26], ['t_fern', 15, 25],
+        ['t_stump', 22, 25], ['t_log', 11, 18], ['t_reed', 22, 15], ['t_reed', 28, 20], ['t_lily', 25, 17],
+        ['map_outskirts_a', 12, 15], ['map_outskirts_b', 24, 4], ['map_outskirts_a', 33, 26], ['map_outskirts_c', 5, 4],
+        ['map_outskirts_a', 15, 4], ['map_outskirts_b', 3, 13], ['map_outskirts_e', 26, 24], ['map_outskirts_a', 36, 15],
+        ['map_outskirts_c', 14, 13], ['map_outskirts_b', 22, 6], ['t_torch', 28, 7], ['t_torch', 35, 7], ['t_torch', 28, 12], ['o_skull', 31, 9]],
+      links: [[4, 23, 'Return to Tempest', 'tempest', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [34, 8, 'Travel to the Walpurgis Council', 'walpurgis', 'lm_portal', 'lm_tower', 'laplace']],
+      fights: [
+        { key: 'frey', x: 12, y: 22, card: 'Frey', level: 3, sprite: 'en_Harpy' },
+        { key: 'geld', x: 19, y: 15, card: 'Geld', title: 'Geld, the Orc Lord', level: 4, sprite: 'en_Thornback Boar' },
+        { key: 'laplace', x: 26, y: 10, card: 'Laplace', level: 5, requires: 'geld', sprite: 'en_Plague Doctor',
+          victory: 'Laplace drops a forged invitation and vanishes in a puff of smoke. It names the Walpurgis Council.' },
+      ],
+      labels: [[5, 18, 'Treyni’s Glade'], [19, 7, 'Orc Trail'], [25, 14, 'Sealed Lake'], [31, 2, 'Orc Encampment']],
+    },
+    walpurgis: {
+      name: 'The Walpurgis Council', roomFloor: 'stone', size: [33, 30], spawn: [16, 25], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 20, 27], ['FLOOR', 15, 16, 17, 22], ['FLOOR', 7, 10, 25, 16], ['FLOOR', 12, 3, 20, 10],
+        ['PLAZA', 14, 4, 18, 8], ['CLIFF', 7, 10, 9, 11], ['CLIFF', 23, 10, 25, 11], ['CLIFF', 12, 3, 13, 4], ['CLIFF', 19, 3, 20, 4]],
+      scenery: [
+        ...[[13, 23], [19, 23], [10, 14], [22, 14], [13, 9], [19, 9]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[14, 26], [18, 26], [11, 12], [21, 12], [14, 6], [18, 6]].map(([x, y]) => ['t_torch', x, y]),
+        ...[[8, 13], [8, 15], [24, 13], [24, 15]].map(([x, y]) => ['f_chair', x, y]),
+        ['t_statue', 12, 15], ['t_statue', 20, 15], ['t_banner', 15, 4], ['t_banner', 17, 4]],
+      links: [[16, 27, 'Return to the Forest of Jura', 'jura', 'lm_portal', 'lm_portal', null, [32, 9]]],
+      fights: [
+        { key: 'clayman', x: 16, y: 12, card: 'Clayman', level: 6, sprite: 'en_Director Null',
+          victory: 'Clayman’s puppet strings snap. Milim stands up from her seat, and she is grinning.' },
+        { key: 'milim', x: 16, y: 5, card: 'Milim Nava', level: 7, boss: true, requires: 'clayman', sprite: 'en_Aurelion, Dragon of Eternity',
+          victory: 'Milim laughs, dusts herself off and calls you her best friend. Walpurgis ends with one fewer Demon Lord and a party back in Tempest.' },
+      ],
+      labels: [[16, 21, 'Council Stair'], [16, 17, 'Hall of Demon Lords'], [16, 2, 'Milim’s Seat']],
+    },
+  });
+  // ── end Slime campaign ──
   // ── Soul Eater campaign: Death City → The Witch-Hunt Road → The Kishin's Chamber ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
   // in any order. Soul Eater has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*)
