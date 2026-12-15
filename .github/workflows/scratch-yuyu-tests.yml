@@ -33,11 +33,11 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
         run: |
-          for dir in repo main; do
+          for dir in repo; do
             cd "$GITHUB_WORKSPACE/$dir" && git log -1 --oneline
             (python3 -m http.server 8765 >/dev/null 2>&1 & echo $! > /tmp/srv.pid) ; sleep 2
             mkdir -p output; : > output/results.txt
-            for f in tools/test_*_browser.cjs; do
+            for f in tools/test_yuyu_hakusho_campaign_browser.cjs tools/test_fate_campaign_browser.cjs tools/test_region_services_browser.cjs tools/test_portal_focus_browser.cjs; do
               if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
             done
             kill "$(cat /tmp/srv.pid)" || true; sleep 1
@@ -48,7 +48,6 @@ jobs:
         run: |
           cd scratch
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots/branch shots/main
-          cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/yuyu-*.png shots/branch/ || true
-          cp "$GITHUB_WORKSPACE"/main/output/results.txt "$GITHUB_WORKSPACE"/main/output/*.log shots/main/ || true
+          mkdir -p shots/rebased
+          cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log shots/rebased/ || true
           git add shots && git commit -qm "Browser test results" && git push -q || true
