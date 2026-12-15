@@ -23,6 +23,7 @@ PASS tools/test_move_arms_browser.cjs
 PASS tools/test_move_tree_browser.cjs
 PASS tools/test_one_piece_campaign_browser.cjs
 PASS tools/test_one_punch_man_campaign_browser.cjs
+PASS tools/test_persona_campaign_browser.cjs
 PASS tools/test_portal_focus_browser.cjs
 PASS tools/test_premade_card_browser.cjs
 PASS tools/test_region_services_browser.cjs

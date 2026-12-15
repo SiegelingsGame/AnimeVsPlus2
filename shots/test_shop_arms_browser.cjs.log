@@ -1,18 +1,18 @@
 ok: dojo + arcana named arms {
   dojoNames: [
-    'Dynamic Entry',
-    'Trap Shooter',
-    'Grand Slam',
-    'Crystal Magic Staff',
-    'Aipom!',
-    'Mend'
+    'Athena',
+    'Straight Shot',
+    'Disaster Tides',
+    'Soryu Style',
+    'Frozen Breath',
+    'Destruction'
   ],
   arcanaNames: [
-    'Ice Saber',
-    'Depth Charge',
-    'Snake Devil Contract',
-    'Recoome Death Driver',
-    'Counter Stance',
-    'Yaki Mochi'
+    'Yokos Rifle',
+    'Cross Slash',
+    'Aqua Tail',
+    'Fire Flame Arrow',
+    'Terror',
+    'Scattergun Burst'
   ]
 }
