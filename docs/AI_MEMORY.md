@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-15 (landing camera and settings).
+Last updated: 2026-12-15 (Soul Eater campaign, PR #102).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -93,6 +93,7 @@ Last updated: 2026-12-15 (landing camera and settings).
 - In Codex Cloud, use system Chromium via the tests’ PLAYWRIGHT_MODULE option if Playwright has no bundled browser. Python’s simple HTTP server lacks byte ranges, so test seeking separately.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
+- 2026-12-15: two browser tests fail on main after #94 and #103 (found on PR #102's run): `test_landing_settings_browser.cjs` reports the sound option clipped, and `test_mha_campaign_browser.cjs` finds the Nomu Factory's regional service door (`cave_door`) has no art in that fixture.
 - After PR #67 (learned affinities) battles got harder in the sim: Director Null 47→35% win, Aurelion 100→90%. This was left unchanged on purpose.
 
 ## How the owner likes to work
@@ -102,6 +103,7 @@ Last updated: 2026-12-15 (landing camera and settings).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-15 PR #102 (merged via /gamedeploy): Soul Eater campaign (Death City, Witch-Hunt Road, Kishin's Chamber; Black Star spar to Asura), stand-in sprites, regional services for all three maps; `test_soul_eater_campaign.js`, `test_soul_eater_campaign_browser.cjs`.
 - 2026-12-15 Fullmetal Alchemist campaign (Central City, Xerxes Ruins, The Gate of Truth; Armstrong spar to Truth), card fights with borrowed sprites, `egypt_*` scenery in the desert; `test_fma_campaign.js`, `test_fma_campaign_browser.cjs`.
 - 2026-12-15 Solo Leveling campaign (#99): Hunter Association → Double Dungeon → Cartenon Temple (Yoo Jinho rank check to the Statue of God), stand-in sprites; Double Dungeon `armory` and Architect `armDrop` use the shop and reward hooks from PR #98; `test_solo_leveling_campaign.js`, `test_solo_leveling_campaign_browser.cjs`.
 - 2026-12-15 PR (claude/boss-tuning): Black Bull Armory + Langris Ultimate drop for Zagred; Dark Zeref as his card. `test_black_clover_campaign.js` simulates a fist party bare vs with an arm.
@@ -111,6 +113,3 @@ Last updated: 2026-12-15 (landing camera and settings).
 - 2026-12-14 PR #89 (merged via /gamedeploy): My Hero Academia campaign: U.A. High Campus → City Streets (Dabi) → Nomu Factory (Nomu, then All For One) in `js/anime_journeys.js`, written as a self-contained block that pushes into `campaigns`, `grouped` and `areas`, so several new campaigns can merge side by side. A journey fight's `sprite` field is stand-in art for a card without one, on the map and in battle. `test_mha_campaign.js`, `test_mha_campaign_browser.cjs`.
 - 2026-12-14 PR #88 (merged via /gamedeploy): Fairy Tail campaign (Magnolia, Magnolia Woods, The Alvarez Throne; Natsu brawl to Dark Zeref) as a self-contained block; `test_fairy_tail_campaign.js`, `test_fairy_tail_campaign_browser.cjs`.
 - 2026-12-14 PR #87 (merged via /gamedeploy): One Punch Man campaign (Hero Association HQ, ruined A-City, alien mothership; Dark Matter Raider to Lord Boros), fallback card-fight sprites; `test_one_punch_man_campaign.js`, `test_one_punch_man_campaign_browser.cjs`.
-- 2026-12-14 PR #86 (merged via /gamedeploy): Black Clover campaign (Royal Capital, Forsaken Realm, Shadow Palace; Fana gate, Zagred boss), no new art; `test_black_clover_campaign.js`, `test_black_clover_campaign_browser.cjs`.
-- 2026-12-14 PR #90 (merged via /gamedeploy): Jujutsu Kaisen campaign (Jujutsu High, Shibuya at Night, Malevolent Shrine; Maki spar to Sukuna); fights can borrow a `sprite`; `test_jjk_campaign.js`, `test_jjk_campaign_browser.cjs`.
-- 2026-12-14 PR #85 (merged via /gamedeploy): One Piece campaign (Loguetown, Going Merry, Wano, Onigashima; Buggy to Kaido), all travel by boat; `test_anime_journeys.js`, `test_one_piece_campaign_browser.cjs`.
