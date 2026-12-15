@@ -54,7 +54,7 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 - The menu works with the mouse, touch, or the arrow keys and Enter.
 - The title song is **Zero Gravity**, the same track the pause menus play (⚙ options, panels and pop-ups).
 
-**New Game** plays one opening before fighter selection. Hold the screen upright for **Portrait**. In landscape, the game shuffles six openings and plays each once before repeating during the same session. On portrait phones, the vertical opening fills the screen in both New Game and Theatre. Tall screens crop the sides evenly. The skip controls stay clear of the status bar and home indicator. Turning the device keeps the current video upright. Double-tap, double-click, press **Esc** or choose **Skip** to continue.
+**New Game** plays one opening before fighter selection. Hold the screen upright for **Portrait**. In landscape, the game shuffles six openings and plays each once before repeating during the same session. In New Game and Theatre, the six wide openings fill landscape screens and Portrait fills upright phones. The picture keeps its proportions, so extra-wide screens crop the top and bottom and tall phones crop the sides. Rotating to the opposite orientation shows the whole frame. The skip controls stay clear of the status bar and home indicator. Turning the device keeps the current video upright. Double-tap, double-click, press **Esc** or choose **Skip** to continue.
 
 **Settings → Theatre** lets you replay any of the seven openings in either orientation. Open Theatre to see thumbnails and running times. Select a title to load that video, then use the player controls to pause or seek. **Close** or **Esc** returns to the list. Replays leave the New Game order and your save alone.
 

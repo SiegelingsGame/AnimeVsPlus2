@@ -2093,7 +2093,11 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; overflow: hidden; animation: intro-in .25s ease both; }
 @keyframes intro-in { from { opacity: 0 } to { opacity: 1 } }
 .intro-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-/* Only fill with the vertical cut. Keep wide replays and rotated playback in frame. */
+/* Fill matching orientations. A sideways phone still shows the whole vertical cut. */
+@media (orientation: landscape) {
+  /* The closing titles sit high in the frame. Keep their lettering visible on wide phones. */
+  .intro-video:not(.portrait-clip) .intro-vid { object-fit: cover; object-position: 50% 25%; }
+}
 @media (orientation: portrait) and (max-width: 760px) {
   .portrait-clip .intro-vid { object-fit: cover; }
 }

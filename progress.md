@@ -1,3 +1,10 @@
+Latest request (2026-12-14, full-screen landscape openings): Fill landscape screens too.
+Implementation:
+- The six wide clips fill New Game and Theatre in landscape. The crop favors the title lettering near the top. Mismatched orientations still show the full frame.
+- Godot impact: use the same landscape crop and keep playback controls in the safe area.
+Verification:
+- Checked both phone sizes, the arcade style test and all six landscape endings with 59 px side insets and a 21 px bottom inset in Chromium.
+
 Latest request (2026-12-14, full-screen portrait opening): Fill the top and bottom bars on mobile.
 Implementation:
 - Portrait fills upright phone screens in New Game and Theatre. The iOS Home Screen app can draw behind the status bar. Keep controls inside the safe area.
