@@ -5,7 +5,7 @@ Implementation:
 - Each map gets a regional Arms shop and steward commission in js/region_services.js (Blessed/Brok for Medusa, Hades Born/Sindri for Hades, God Slayer/Fenrir for Zeus).
 - Godot impact: data only, same area/fight records as the other campaigns. No save or engine changes.
 Verification:
-- tools/test_god_of_war_campaign.js, tools/test_region_services.js (21 universes), the other tools/test_*.js and simulate.js pass. tools/test_god_of_war_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded stair and the Zeus battle.
+- tools/test_god_of_war_campaign.js, tools/test_region_services.js (22 universes), the other tools/test_*.js and simulate.js pass. tools/test_god_of_war_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded stair and the Zeus battle.
 - AI sim (scratch, party Lv5/Lv10, 40 runs, mixed/fists/magic parties): Zeus 65/95/48% at Lv5 and 93/93/70% at Lv10 in 4-8 rounds. Ares 98-100% for mixed and magic parties, 8% for fists; Cronos 0% for fists (immune). Other fights end in one round, like the other campaigns.
 Notes for next change: God of War has 22 cards and no cd_ art yet; swap the stand-in sprites when art lands.
 
@@ -915,6 +915,18 @@ Original prompt: Make a Bleach world with Hueco Mundo.
 - Added four encounters. The Menos Guardian unlocks Las Noches, and the Arrancar Sentry unlocks Aizen. Defeated encounters and access survive a reload.
 - Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
 - Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.
+
+### Persona · Iwatodai to the Tartarus Summit
+
+Original prompt: Spin up 5 agents to do 5 new maps (this one: the Persona campaign map, in the remaining universes plan order).
+
+- Added Iwatodai, Tartarus and the Tartarus Summit as a Universe Portal campaign. The block in `js/anime_journeys.js` pushes its own campaign and area group, so it merges beside other campaigns in any order.
+- Added seven encounters: a repeatable Akihiko training bout, the Magician Shadow (opens Tartarus), Cowardly Maya, Strega (opens the summit), an optional Reaper, Thanatos and the Nyx boss. Persona has no `cd_` art, so card fights borrow existing atlas or class sprites and the two Shadows are named fights.
+- Tartarus is separate floor blocks joined by shifting stairs, like the Infinity Castle. Two original props (`persona_coffin`, `persona_moon`) are drawn in `js/anime_journey_art.js`.
+- `tools/test_persona_campaign.js` walks every map from its spawn, stairs included; `tools/test_persona_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gates and the Nyx battle.
+- Regional Arms rooms and commissions for all three maps in `js/region_services.js` (the services test counts every universe with a service room).
+- Verification: 27 Node suites pass; 34 of 36 browser tests pass, and the two failures (landing settings, MHA `cave_door`) fail on main too. A Nyx play-through won, lost and auto-battled cleanly.
+- Notes for next change: Persona card fights borrow `sprite`; swap them for `cd_` art when it lands. Nyx is the hardest campaign boss in the sim.
 
 ### Fairy Tail · Magnolia to Alvarez
 

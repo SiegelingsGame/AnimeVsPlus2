@@ -736,6 +736,72 @@
     },
   });
   // ── end Fairy Tail campaign ──
+  // ── Persona campaign: Iwatodai → Tartarus → Tartarus Summit (Nyx) ──
+  // One self-contained block (pushed onto the shared tables) so other campaigns can be added beside it in any order.
+  // Persona has no cd_ fighter art yet: card fights borrow a monster sprite (en_*) or a class sprite (cls_*) through `sprite`.
+  // Tartarus reuses the Infinity Castle idea: separate floor blocks joined by shifting stairs (`jumps`).
+  campaigns.push({ start: 'iwatodai', name: 'Persona', universe: 'Persona', icon: 'f_clock', detail: 'Iwatodai · Tartarus · Tartarus Summit' });
+  grouped.push(['iwatodai', 'tartarus', 'summit']);
+  Object.assign(areas, {
+    iwatodai: {
+      name: 'Iwatodai', size: [37, 30], spawn: [18, 25], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 11, 3, 25, 11], ['WATER', 27, 3, 34, 10], ['PLAZA', 3, 12, 10, 23], ['PLAZA', 24, 13, 34, 24],
+        ['PLAZA', 13, 24, 23, 27], ['ROAD', 17, 11, 19, 27], ['ROAD', 3, 18, 33, 20]],
+      houses: [[13, 3, 11, 4, 'Gekkoukan High', 'concrete', 36], [4, 12, 5, 4, 'Iwatodai Dorm', 'concrete', 28],
+        [27, 13, 6, 4, 'Paulownia Mall', 'neon', 26], [28, 22, 4, 3, 'Iwatodai Station', 'concrete', 22]],
+      portal: [15, 25], medic: [21, 25], guide: [16, 23, 'S.E.E.S. Leader', 'cls_SWORDSMAN',
+        'At midnight the Dark Hour begins and everyone else turns into a coffin. A shadow is clawing at the dorm. Beat it, and the school gate opens onto Tartarus.'],
+      scenery: [['t_lamp', 16, 13], ['t_lamp', 20, 13], ['t_lamp', 16, 21], ['t_lamp', 20, 21], ['f_clock', 12, 4],
+        ['persona_coffin', 12, 9], ['persona_coffin', 24, 9], ['persona_coffin', 14, 22], ['persona_coffin', 22, 22],
+        ['persona_coffin', 26, 22], ['persona_coffin', 9, 22], ['anime_neon', 26, 17], ['anime_neon', 33, 17],
+        ['t_bench', 22, 12], ['t_bench', 10, 21],
+        ...[[4, 4], [7, 7], [9, 10], [3, 26], [8, 26], [26, 27], [33, 27], [31, 11]].map(([x, y]) => ['map_outskirts_a', x, y])],
+      links: [[18, 8, 'Enter Tartarus at the Dark Hour', 'tartarus', 'lm_tower', 'lm_tower', 'magician']],
+      fights: [
+        { key: 'spar', x: 8, y: 21, card: 'Akihiko Sanada', title: 'Training with Akihiko', level: 2, repeat: true, sprite: 'cls_FIGHTER' },
+        { key: 'magician', x: 9, y: 14, name: 'Magician Shadow', cls: 'MONSTROSITY', element: 'DARK', level: 3, sprite: 'en_Shade Stalker',
+          victory: 'The shadow fades. Midnight strikes, and Tartarus rises where Gekkoukan High stood.' },
+      ],
+      labels: [[18, 2, 'Gekkoukan High'], [6, 11, 'Iwatodai Dorm'], [30, 12, 'Paulownia Mall'], [30, 25, 'Iwatodai Station'], [24, 19, 'Main Street']],
+    },
+    tartarus: {
+      name: 'Tartarus', roomFloor: 'stone', size: [37, 33], spawn: [8, 27], look: 'alien', biome: 'cave', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 4, 21, 14, 29], ['ROAD', 7, 23, 11, 28], ['FLOOR', 16, 12, 25, 19], ['ROAD', 18, 14, 23, 17],
+        ['FLOOR', 26, 3, 34, 11], ['ROAD', 28, 5, 32, 9], ['FLOOR', 3, 3, 11, 10],
+        ['WALL', 4, 21, 6, 21], ['WALL', 12, 21, 14, 21], ['WALL', 16, 12, 17, 12], ['WALL', 24, 12, 25, 12],
+        ['WALL', 26, 3, 27, 3], ['WALL', 33, 3, 34, 3], ['WALL', 3, 3, 4, 3], ['WALL', 10, 3, 11, 3]],
+      scenery: [['f_clock', 9, 22], ['o_pillar', 5, 23], ['o_pillar', 13, 25], ['o_pillar', 5, 27], ['t_torch', 6, 22], ['t_torch', 12, 22],
+        ['o_pillar', 16, 14], ['o_pillar', 25, 18], ['t_torch', 20, 12], ['persona_coffin', 25, 15],
+        ['t_torch', 28, 4], ['t_torch', 34, 8], ['o_pillar', 26, 7], ['o_pillar', 34, 5],
+        ['o_skull', 4, 9], ['o_bone', 7, 4], ['t_torch', 3, 5]],
+      links: [[8, 29, 'Leave Tartarus', 'iwatodai', 'lm_portal', 'lm_portal', null, [18, 9]],
+        [33, 5, 'Climb to the summit', 'summit', 'lm_portal', 'lm_portal', 'strega']],
+      jumps: [[13, 22, 17, 17], [16, 18, 12, 23], [24, 13, 28, 10], [27, 11, 23, 13], [17, 13, 9, 9], [10, 10, 18, 13]],
+      fights: [
+        { key: 'maya', x: 21, y: 15, name: 'Cowardly Maya', cls: 'ASSASSIN', element: 'DARK', level: 3, sprite: 'en_Chrono Wraith' },
+        { key: 'strega', x: 30, y: 7, card: 'Strega', level: 5, requires: 'maya', sprite: 'en_Syndicate Gunner',
+          victory: 'Strega pulls back into the dark. The stairs to the summit are open.' },
+        { key: 'reaper', x: 6, y: 6, card: 'The Reaper', level: 8, sprite: 'en_Grave Knight',
+          victory: 'The Reaper is beaten, and the rattling chains go quiet.' },
+      ],
+      labels: [[9, 20, 'Entrance Hall'], [20, 11, 'Thebel Block'], [30, 2, 'Arqa Block'], [7, 2, 'Reaper’s Corridor']],
+    },
+    summit: {
+      name: 'Tartarus Summit', roomFloor: 'stone', size: [31, 27], spawn: [15, 23], look: 'palace', biome: 'rift', base: 'VOID',
+      floor: [['FLOOR', 11, 19, 19, 25], ['BRIDGE', 14, 13, 16, 18], ['PLAZA', 7, 4, 23, 12], ['CLIFF', 7, 4, 8, 5], ['CLIFF', 22, 4, 23, 5]],
+      scenery: [['persona_moon', 15, 2], ['t_torch', 9, 11], ['t_torch', 21, 11], ['o_pillar', 10, 7], ['o_pillar', 20, 7],
+        ['persona_coffin', 12, 21], ['persona_coffin', 18, 21], ['t_torch', 12, 24], ['t_torch', 18, 24]],
+      links: [[15, 25, 'Descend into Tartarus', 'tartarus', 'lm_portal', 'lm_portal', null, [32, 6]]],
+      fights: [
+        { key: 'thanatos', x: 15, y: 10, card: 'Thanatos', level: 6, sprite: 'en_Bone Colossus',
+          victory: 'Death steps aside. Nyx is coming down from the moon.' },
+        { key: 'nyx', x: 15, y: 6, card: 'Nyx', level: 7, boss: true, requires: 'thanatos', sprite: 'en_Morrigan, Queen of Ends',
+          victory: 'Nyx is sealed away. The Dark Hour ends, and the moon shrinks back to its normal size.' },
+      ],
+      labels: [[15, 18, 'Last Stair'], [15, 3, 'Tartarus Summit']],
+    },
+  });
+  // ── end Persona campaign ──
 
   // ── Fullmetal Alchemist campaign: Central City → Xerxes Ruins → The Gate of Truth ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
