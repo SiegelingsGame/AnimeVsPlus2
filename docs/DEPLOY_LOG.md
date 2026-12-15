@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #101 · Persona campaign map
+**Shipped**
+- Teleport to Iwatodai at the Universe Portal: Iwatodai (Akihiko training bout; the Magician Shadow opens Tartarus), Tartarus (floor blocks joined by shifting stairs; Maya, Strega guards the climb, an optional Reaper) and the Tartarus Summit (Thanatos, then Nyx as boss).
+- Each map has a regional Arms shop and a steward commission (Persona User + Black Frost, Night Queen + Thanatos, Velvet Room + Messiah). Two original props: a Dark Hour coffin and the full moon.
+- **Compatibility** Save v20 unchanged; data only. `anime_journeys.js` and `region_services.js` use persona2, `anime_journey_art.js` persona1. All Persona foes use stand-in cls_/en_ sprites.
+- **Checks** 27 Node suites pass. Browser run before the Soul Eater merge: 34 of 36 pass including the Persona test and a Nyx win/loss/auto play-through; landing settings (Sound option clipped) and MHA nomufactory (cave_door without art) fail the same way on main 3b24526.
+- **Reflection** Three parallel map PRs landed while this one was open; every merge touched the same doc lines and the service table.
+- **Watch** Nyx is the hardest campaign boss in the sim (63-93% party wins vs Sukuna 83-90%). Nobody hand-played it.
+- **Next time** Fix the two main-only browser failures; swap in Persona sprites when art lands.
+
 ## 2026-12-15 · PR #102 · Soul Eater campaign map
 **Shipped**
 - Teleport to Death City at the Universe Portal: Death City (Black Star spar, the Ripper guards the east gate), the Witch-Hunt Road (Eruka Frog, Free, Mosquito) and the Kishin's Chamber (Medusa Gorgon, then Asura as boss).

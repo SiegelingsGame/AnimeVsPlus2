@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-15 (Soul Eater campaign, PR #102).
+Last updated: 2026-12-15 (Persona campaign, PR #101).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -80,6 +80,7 @@ Last updated: 2026-12-15 (Soul Eater campaign, PR #102).
   - The room is torn down through `setView({destroy})`.
 
 ## Known pre-existing issues
+- 2026-12-15: `test_landing_settings_browser.cjs` (Sound option clipped) and `test_mha_campaign_browser.cjs` (`cave_door` service door in the Nomu Factory has no art) fail on main since #103 and #94.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
 - Phone browser tests must dismiss the install-as-app guide before tapping: `page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'))`. Otherwise `#installGuide` opens after 1.2 s on a touch viewport and catches the clicks.
 - Tests that press New Game set `window.AVIntro = null` first to skip the opening music video. Create Your Vs Fighter now asks for a look first (`#look-class`), and the creator has 3 steps (Class, Element, Starting trait).
@@ -103,6 +104,7 @@ Last updated: 2026-12-15 (Soul Eater campaign, PR #102).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.
 - 2026-12-15 PR #102 (merged via /gamedeploy): Soul Eater campaign (Death City, Witch-Hunt Road, Kishin's Chamber; Black Star spar to Asura), stand-in sprites, regional services for all three maps; `test_soul_eater_campaign.js`, `test_soul_eater_campaign_browser.cjs`.
 - 2026-12-15 Fullmetal Alchemist campaign (Central City, Xerxes Ruins, The Gate of Truth; Armstrong spar to Truth), card fights with borrowed sprites, `egypt_*` scenery in the desert; `test_fma_campaign.js`, `test_fma_campaign_browser.cjs`.
 - 2026-12-15 Solo Leveling campaign (#99): Hunter Association → Double Dungeon → Cartenon Temple (Yoo Jinho rank check to the Statue of God), stand-in sprites; Double Dungeon `armory` and Architect `armDrop` use the shop and reward hooks from PR #98; `test_solo_leveling_campaign.js`, `test_solo_leveling_campaign_browser.cjs`.

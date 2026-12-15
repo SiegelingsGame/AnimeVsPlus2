@@ -902,6 +902,9 @@ Original prompt: Spin up 5 agents to do 5 new maps (this one: the Persona campai
 - Added seven encounters: a repeatable Akihiko training bout, the Magician Shadow (opens Tartarus), Cowardly Maya, Strega (opens the summit), an optional Reaper, Thanatos and the Nyx boss. Persona has no `cd_` art, so card fights borrow existing atlas or class sprites and the two Shadows are named fights.
 - Tartarus is separate floor blocks joined by shifting stairs, like the Infinity Castle. Two original props (`persona_coffin`, `persona_moon`) are drawn in `js/anime_journey_art.js`.
 - `tools/test_persona_campaign.js` walks every map from its spawn, stairs included; `tools/test_persona_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gates and the Nyx battle.
+- Regional Arms rooms and commissions for all three maps in `js/region_services.js` (the services test now counts 20 universes).
+- Verification: 27 Node suites pass; 34 of 36 browser tests pass, and the two failures (landing settings, MHA `cave_door`) fail on main too. A Nyx play-through won, lost and auto-battled cleanly.
+- Notes for next change: Persona card fights borrow `sprite`; swap them for `cd_` art when it lands. Nyx is the hardest campaign boss in the sim.
 
 ### Fairy Tail · Magnolia to Alvarez
 
