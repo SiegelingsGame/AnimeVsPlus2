@@ -53,6 +53,9 @@
     deathcity: ['DWMA Weapon Locker', 'Hunt Down the Ripper', 'Meister', 'Soul', 'ripper'],
     witchroad: ['Witch-Hunt Field Supply', 'Recapture Free', 'Witch Hunter', 'Tsubaki', 'free'],
     kishin: ['Chamber Relic Cache', 'Seal Away the Kishin', 'Shinigami', 'Thompson Sisters', 'asura'],
+    fuyuki: ['Miyama Tool Shop', 'Drive Lancer from the Steps', 'Fate Master', 'Lesser Grail', 'lancer'],
+    ryuudou: ['Temple Storehouse', 'Break the Caster’s Bounded Field', 'Caster Class', 'Greater Grail', 'medea'],
+    babylon: ['Treasury Annex', 'Win the Holy Grail War', 'Fate Victor', 'Moon Cell Holy Grail', 'gilgamesh'],
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {

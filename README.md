@@ -422,6 +422,12 @@ Choose **Teleport to Tokyo Jujutsu High** at Willowmere’s Universe Portal. A c
 
 Shibuya at Night uses the same streets as the Demon Slayer campaign, after dark and under a veil. Defeat Jogo before taking on Mahito at the west end of the crossing; beating him opens the Malevolent Shrine. In the shrine, defeat Uraume on the bone island before climbing the steps to challenge Ryomen Sukuna. The recovery attendant and the portal home are at Jujutsu High, and Shibuya has a second recovery attendant by the clinic. Jujutsu Kaisen fighters have no sprites of their own yet, so they appear with class or monster sprites.
 
+### Fate
+
+Choose **Teleport to Fuyuki City** at Willowmere’s Universe Portal. Shirou Emiya waits by the portal, and Rin’s magecraft lesson beside Tohsaka Manor can be repeated as often as you like. Kirei Kotomine is an optional fight outside the church. Defeat Lancer (Cu Chulainn) at the east end of town to open the steps to Ryuudou Temple.
+
+At the temple, defeat Assassin (Sasaki Kojirou) on the path before facing Caster (Medea) at the golden gate. Beating her opens the Vaults of Babylon. Rider (Iskandar) is optional there, and Berserker (Lancelot) guards the throne. Gilgamesh, King of Heroes, is the final boss. He fights with his portal-boss tactics and extra health. The recovery attendants are in Fuyuki City and at the temple, the portal home is in Fuyuki City, and each map has a way back. Fate fighters have no card art yet, so they appear with class or monster sprites.
+
 ### Demon Slayer, Seven Deadly Sins and Dragon Ball Z
 
 Open Willowmere’s Universe Portal and choose the campaign.

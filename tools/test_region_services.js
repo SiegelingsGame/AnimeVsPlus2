@@ -27,7 +27,7 @@ function reachable(m, start, { skip = new Set(), locks = false } = {}) {
   return { seen, pass, near: (x,y) => adjacent(x,y).some(p=>seen.has(W.key(...p))) };
 }
 function state() { return { ws: { keys: {}, gone: {} }, crystalfront: { seals: {} }, pokemonTrainers: {} }; }
-assert.equal(new Set([...RS.records.values()].map(r=>r.universe)).size, 20);
+assert.equal(new Set([...RS.records.values()].map(r=>r.universe)).size, 21);
 for (const [id] of AJ.scenes) assert(RS.records.has(id), id+' must have an Arms shop and commission');
 let arms = 0;
 for (const [id, r] of RS.records) {
@@ -82,4 +82,4 @@ for (const [id, r] of RS.records) {
       assert(path.near(o.x,o.y),id+': service entrance does not block '+(o.name||o.key));
   }
 }
-console.log(`${RS.records.size} explorable maps across 20 universes: door/exit, services, ${arms} stock entries and local rewards checked.`);
+console.log(`${RS.records.size} explorable maps across 21 universes: door/exit, services, ${arms} stock entries and local rewards checked.`);

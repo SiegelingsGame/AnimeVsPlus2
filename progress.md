@@ -1,3 +1,14 @@
+Latest request (2026-12-15, Fate campaign): Build the Fate campaign map from the remaining universes plan.
+Implementation:
+- A self-contained block in `js/anime_journeys.js` (placed after the Solo Leveling block so it merges beside other campaign branches) adds the campaign, its three areas and its group: Fuyuki City (portal, medic, Shirou as guide, repeatable lesson with Rin, optional Kirei, Lancer opens the temple steps), Ryuudou Temple (Kojirou, then Medea opens the golden gate) and The Vaults of Babylon (optional Iskandar, Lancelot guards the throne, Gilgamesh boss).
+- Gilgamesh uses his portal-boss tactics (`mechanics`) and a per-fight `hpMult` of 1.4. `buildEncounter` in `js/game.js` now reads a journey fight's `hpMult` before the 0.8 / 0.55 defaults. Without it, the tier 7 card fell in one to four rounds in AI-vs-AI runs.
+- No Fate card has art yet, so every fight names a stand-in `sprite` (class or monster sprites). Ground art reuses the city, field and wano rows; no tile sheet change.
+- Each Fate map has a regional service room in `js/region_services.js` (Arms shop, title and Grail summon commission for Lancer, Medea and Gilgamesh); `test_region_services.js` now expects 20 universes (with Soul Eater).
+- Cache tags bumped for anime_journeys.js, region_services.js and game.js.
+- Godot impact: import the three TileMaps and links like the other campaigns; the encounter builder should take a fight's own `mechanics` and `hpMult` before the defaults.
+Verification:
+- New `tools/test_fate_campaign.js` (reachability, links, guards, real cards, drawable sprites, boss tactics and HP) and `tools/test_fate_campaign_browser.cjs`. All `tools/test_*.js` and `simulate.js 1 20` pass. An AI-vs-AI sim at party level 10 puts Gilgamesh near Kaido (8 to 10 rounds, 98 to 100% party wins); fights were not hand-played.
+Notes for next change: Gilgamesh's `hpMult` is the one tuning knob if he plays too easy or too hard.
 Latest request (2026-12-15, Soul Eater campaign): Build the Soul Eater portal campaign map as a draft PR.
 Implementation:
 - Three areas in one self-contained block in js/anime_journeys.js: Death City (portal, recovery, Black Star spar, the Ripper guards the east gate), The Witch-Hunt Road (recovery, Eruka Frog, Free, Mosquito guards the way down) and The Kishin's Chamber (Medusa Gorgon, then the Asura boss). No new art: card fights borrow cls_ and en_ sprites, Death City borrows the Hueco moon prop.
@@ -902,7 +913,7 @@ Original prompt: Spin up 5 agents to do 5 new maps (this one: the Persona campai
 - Added seven encounters: a repeatable Akihiko training bout, the Magician Shadow (opens Tartarus), Cowardly Maya, Strega (opens the summit), an optional Reaper, Thanatos and the Nyx boss. Persona has no `cd_` art, so card fights borrow existing atlas or class sprites and the two Shadows are named fights.
 - Tartarus is separate floor blocks joined by shifting stairs, like the Infinity Castle. Two original props (`persona_coffin`, `persona_moon`) are drawn in `js/anime_journey_art.js`.
 - `tools/test_persona_campaign.js` walks every map from its spawn, stairs included; `tools/test_persona_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gates and the Nyx battle.
-- Regional Arms rooms and commissions for all three maps in `js/region_services.js` (the services test now counts 20 universes).
+- Regional Arms rooms and commissions for all three maps in `js/region_services.js` (the services test counts every universe with a service room).
 - Verification: 27 Node suites pass; 34 of 36 browser tests pass, and the two failures (landing settings, MHA `cave_door`) fail on main too. A Nyx play-through won, lost and auto-battled cleanly.
 - Notes for next change: Persona card fights borrow `sprite`; swap them for `cd_` art when it lands. Nyx is the hardest campaign boss in the sim.
 
