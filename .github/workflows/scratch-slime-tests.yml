@@ -1,5 +1,5 @@
 # Temporary: runs every browser test against claude/slime-campaign. Delete this branch after.
-# Branch head ff6c802 on main 6a577a8 (after Fate #104).
+# Branch head 33bc461 on main fab5a63 (after Persona #101).
 name: Scratch Slime browser tests
 on:
   push:
