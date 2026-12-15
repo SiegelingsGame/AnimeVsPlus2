@@ -8,6 +8,15 @@ Verification:
 - AI sim at party level 10: a mixed party beats the Statue every time, a magic party about half the time, a fists-only party never (before PR #98). Fights were not hand-played.
 Notes for next change: retune the Statue once PR #98 is in and fist parties can buy arms.
 
+Latest request (2026-12-15, Zagred and Dark Zeref boss tuning): Give sword and fist parties a way past Zagred's physical absorb with arms or new moves, and make Dark Zeref fight as his own card.
+Implementation:
+- Shadow Palace has a Black Bull Armory (Finral) selling Move Arms at half price in elements Zagred can't absorb, block or repel. Langris always drops his Ultimate as a Move Arm. Zagred's own card is unchanged.
+- Dark Zeref uses his card's stats, moves, enhancer and affinities behind the knight stand-in sprite.
+- Godot impact: two new optional journey fields (`armory` on an area, `armDrop` on a fight) and one NPC act; port them as data plus one shop screen. `S.journeyArmory` is an optional save field, no version bump.
+Verification:
+- Node tests and `tools/simulate.js` pass. Seeded sim: level-10 fist party 0% bare vs Zagred, 100% with one fire Ultimate arm each. Zeref now lasts 3 to 6 rounds like Akaza or Frieza. Browser tests for both campaigns ran through GitHub Actions.
+Notes for next change: balance is from the simulator only; nobody hand-played these fights.
+
 Latest request (2026-12-15, iPhone Home Screen, PR #97): Address the strip above Portrait when launching from the Home Screen icon.
 Implementation:
 - Extend Portrait up by the reported height difference while keeping controls accessible. Clear the adjustment on rotation. New Game offers the iOS full-screen player, and Theatre keeps native controls.

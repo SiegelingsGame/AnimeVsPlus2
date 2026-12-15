@@ -436,7 +436,14 @@
         ['o_pillar', 10, 13], ['o_pillar', 26, 13], ['t_torch', 9, 15], ['t_torch', 27, 15],
         ['o_crystal', 7, 14], ['o_crystal', 29, 14], ['o_pillar', 15, 6], ['o_pillar', 21, 6], ['t_torch', 16, 4], ['t_torch', 20, 4]],
       links: [[18, 28, 'Leave the Shadow Palace', 'forsaken', 'lm_portal', 'lm_portal', null, [31, 6]]],
-      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5 },
+      // Zagred absorbs PHYSICAL and RECKLESS hits, so sword and fist parties need other elements. Finral sells Move Arms
+      // in elements Zagred can't absorb, block or repel (wear one; enough uses teach it for good), and Langris always
+      // drops his Ultimate as a Move Arm. Tuning: the stock list, slots and priceMult below.
+      armory: { at: [15, 26], name: 'Finral Roulacase', sprite: 'cd_Finral', title: 'Black Bull Armory',
+        line: 'Zagred drinks in punches and reckless blows and heals from them. Grab a Move Arm with another element and wear it in Gear → Arms. Use it enough and you keep the move for good.',
+        universe: 'Black Clover', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'DARK', 'ICE', 'ENERGY', 'TIME', 'SWORD', 'BLEED', 'POISON'] },
+      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5, armDrop: 'ultimate' },
         { key: 'zagred', x: 18, y: 6, card: 'Zagred', level: 7, boss: true, requires: 'langris',
           victory: 'Zagred is beaten and the Shadow Palace falls quiet. The Clover Kingdom is safe.' }],
       labels: [[18, 27, 'Entry Hall'], [9, 9, 'Hall of Shadows'], [18, 2, 'Throne of the Devil']],
@@ -636,7 +643,8 @@
       links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
       fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
           victory: 'The emperor’s shield has fallen. The throne room is open.' },
-        { key: 'zeref', x: 18, y: 6, name: 'Dark Zeref', cls: 'MAGE', element: 'DARK', level: 7, boss: true, requires: 'invel',
+        // Dark Zeref fights as his own card (stats, Death Orb moves, Ankhseram enhancer, affinities); the knight sprite is a stand-in.
+        { key: 'zeref', x: 18, y: 6, card: 'Dark Zeref', level: 7, boss: true, requires: 'invel',
           sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
       labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
     },
@@ -681,6 +689,11 @@
     if (a.guide) {
       const [x, y, name, sprite, line] = a.guide;
       npc(x, y, name, sprite, { lines: [line] });
+    }
+    if (a.armory) {
+      const { at: [x, y], name, sprite, line, title } = a.armory;
+      npc(x, y, name, sprite, { act: 'journey_armory', lines: [line] });
+      site(x, y, title, 'sign_item', 'shop');
     }
     if (a.medic) {
       const [x, y] = a.medic;
