@@ -1,5 +1,5 @@
 # Temporary: runs every browser test against claude/overlord-campaign. Delete this branch after.
-# Run 1
+# Run 4: full suite after merging Persona main into the branch
 name: Scratch Overlord browser tests
 on:
   push:
