@@ -1,18 +1,18 @@
 ok: dojo + arcana named arms {
   dojoNames: [
     'Quicksilver Volley',
-    'Mist',
-    'Wage War',
-    'Successive Shots Sand Drizzle',
-    'Stealth Black Assault',
-    'Power Up'
+    'Bullet Seed',
+    'Sea Dragons Roar',
+    'Sando no Jutsu',
+    'Salamanders Breath',
+    'Creation'
   ],
   arcanaNames: [
-    'Modoku',
-    'Tail Strike',
-    'Nova Blast',
-    'Bombardier',
-    'Terror',
-    'Grow Up Kabuto'
+    'Acid Arrow',
+    'Tearing Grasp',
+    'Snow Devil Contract',
+    'Panda Evolution: Triform',
+    'Mend',
+    'Stealth Strike'
   ]
 }
