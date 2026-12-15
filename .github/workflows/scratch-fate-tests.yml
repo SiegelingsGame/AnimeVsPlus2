@@ -1,0 +1,43 @@
+# Temporary: runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
+name: Scratch Fate tests
+on:
+  push:
+    branches: [claude/scratch-fate-tests]
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scratch
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          ref: claude/fate-campaign
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Node tests
+        run: |
+          cd repo && git log -1 --oneline
+          for t in tools/test_*.js; do node "$t" >/tmp/o 2>&1 && echo "=== node $t (0)" || { echo "=== node $t (1)"; tail -20 /tmp/o; }; done
+      - name: Browser tests
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: |
+          cd repo
+          bash ../scratch/.github/scratch/run.sh . fate $(cd tools && ls *_browser.cjs)
+      - name: Save screenshots to this scratch branch
+        if: always()
+        run: |
+          cd scratch
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p shots && cp "$GITHUB_WORKSPACE"/repo/output/fate-*.png shots/ || true
+          git add shots && git commit -qm "Fate screenshots" && git push -q || true
