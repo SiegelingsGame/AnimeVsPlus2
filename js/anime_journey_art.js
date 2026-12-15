@@ -211,4 +211,31 @@
   for (const [key, draw] of Object.entries(seaArt)) {
     root.AVCustom.registerSpecies(key, { size: 24, frames: { idle: 1 }, sideOnly: true, draw });
   }
+  // Persona campaign: an original Dark Hour coffin and the oversized full moon over Tartarus.
+  root.AVCustom.registerSpecies('persona_coffin', {
+    frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#14301f', 3, 14, 10, 1);
+      rect(g, '#2a1d24', 5, 1, 6, 2);
+      rect(g, '#3a2730', 4, 3, 8, 10);
+      rect(g, '#2a1d24', 5, 13, 6, 2);
+      rect(g, '#6b2430', 4, 3, 1, 10);
+      rect(g, '#6b2430', 11, 3, 1, 10);
+      rect(g, '#b8a27a', 7, 4, 2, 7);
+      rect(g, '#b8a27a', 5, 6, 6, 2);
+    },
+  });
+  root.AVCustom.registerSpecies('persona_moon', {
+    size: 24, frames: { idle: 1 }, sideOnly: true,
+    draw(g) {
+      rect(g, '#e9e39a', 7, 1, 10, 22);
+      rect(g, '#e9e39a', 4, 3, 16, 18);
+      rect(g, '#e9e39a', 2, 6, 20, 12);
+      rect(g, '#f6f2c2', 5, 4, 10, 10);
+      rect(g, '#fffbe6', 6, 5, 4, 3);
+      rect(g, '#cbc47a', 14, 7, 4, 4);
+      rect(g, '#cbc47a', 7, 15, 3, 3);
+      rect(g, '#cbc47a', 16, 16, 2, 2);
+    },
+  });
 })(window);

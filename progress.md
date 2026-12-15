@@ -821,6 +821,15 @@ Original prompt: Make a Bleach world with Hueco Mundo.
 - Created original white-sand terrain, quartz trees, blue lanterns, palace masonry, and Hollow sprites. Existing roster art supplies the Bleach cast.
 - Verified all four battles, both gates, recovery, save reload and the return portal in 2D. Traversed the White Sands, the Forest and Las Noches with Ichigo in the centered 3D view. The paper-arcade UI check passed.
 
+### Persona · Iwatodai to the Tartarus Summit
+
+Original prompt: Spin up 5 agents to do 5 new maps (this one: the Persona campaign map, in the remaining universes plan order).
+
+- Added Iwatodai, Tartarus and the Tartarus Summit as a Universe Portal campaign. The block in `js/anime_journeys.js` pushes its own campaign and area group, so it merges beside other campaigns in any order.
+- Added seven encounters: a repeatable Akihiko training bout, the Magician Shadow (opens Tartarus), Cowardly Maya, Strega (opens the summit), an optional Reaper, Thanatos and the Nyx boss. Persona has no `cd_` art, so card fights borrow existing atlas or class sprites and the two Shadows are named fights.
+- Tartarus is separate floor blocks joined by shifting stairs, like the Infinity Castle. Two original props (`persona_coffin`, `persona_moon`) are drawn in `js/anime_journey_art.js`.
+- `tools/test_persona_campaign.js` walks every map from its spawn, stairs included; `tools/test_persona_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gates and the Nyx battle.
+
 ### Fairy Tail · Magnolia to Alvarez
 
 Original prompt: Build the Fairy Tail campaign map (guild town, forest road with a mid-boss, the Alvarez Throne with Zeref).

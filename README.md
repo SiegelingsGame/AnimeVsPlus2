@@ -444,6 +444,10 @@ Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. Th
 
 Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites.
 
+### Persona
+
+Choose **Teleport to Iwatodai** at Willowmere’s Universe Portal. Start on Iwatodai’s main street between Gekkoukan High, the dorm, Paulownia Mall and the station, where Akihiko waits for a repeatable training bout near the dorm. The recovery attendant and the portal home are on the street. Defeat the Magician Shadow to open Tartarus at the school gate. Inside, the floor blocks are joined by shifting stairs: defeat Cowardly Maya in the Thebel Block, then Strega in the Arqa Block to open the climb to the summit. The Reaper haunts a side corridor as an optional fight. At the Tartarus Summit, defeat Thanatos before challenging Nyx under the full moon. Persona fighters have no card art yet, so the foes use stand-in sprites.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
