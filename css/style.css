@@ -993,9 +993,14 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .lp-logo { top: 50px; } .lp-title-logo { width: min(56vw, 600px); max-height: 34vh; }
-  .lp-band { padding: 26px 16px 12px; clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
+  .lp-band { padding: 22px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
   .lp-chips { display: none; }
-  .lp-menu { gap: 10px; } .lp-menu button { min-width: 0; padding: 7px 14px 7px 10px; } .lp-menu button span { font-size: 19px; } .lp-menu button i { width: 26px; height: 26px; font-size: 16px; }
+  .lp-menu { flex-flow: row nowrap; gap: clamp(4px, 1.15vw, 12px); align-items: stretch; }
+  .lp-menu button { flex: 1 1 0; max-width: 180px; min-width: 0; gap: clamp(3px, 1vw, 10px); padding: 6px clamp(4px, 1.2vw, 14px); }
+  .lp-menu button span { min-width: 0; font-size: clamp(14px, 2.4vw, 19px); letter-spacing: .7px; }
+  .lp-menu button small { font-size: 10px; }
+  .lp-menu button i { width: clamp(18px, 3vw, 26px); height: clamp(18px, 3vw, 26px); flex: none; font-size: 14px; }
+  @media (max-width: 620px) { .lp-menu button small { display: none; } }
   .lp-loc { top: 10px; left: 10px; padding: 5px 12px 5px 8px; } .lp-loc b { font-size: 13px; }
 }
 
@@ -1183,20 +1188,9 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .studio-footer { flex: none; display: flex; gap: 9px; align-items: center; padding: 4px 0; }
 .studio-footer .btn { min-width: 115px; }
 .studio-footer .btn:disabled { opacity: .35; cursor: default; }
-.settings-shell { min-height: 100dvh; padding: clamp(18px, 4vw, 52px);
-  padding-top: max(clamp(18px, 4vw, 52px), calc(env(safe-area-inset-top) + 8px)); }
 .setup-header { display: flex; align-items: flex-start; gap: 22px; max-width: 1050px; margin: 0 auto 26px; }
 .setup-header h1 { margin: 5px 0; color: #fff1c2; font-size: clamp(44px, 6vw, 76px); line-height: .9; }
 .setup-header p { margin: 8px 0 0; color: #bfc4ec; }
-.settings-grid { max-width: 1050px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.setting-card { border-color: #626aa4; background: #1b2142; min-height: 172px; padding: 22px; }
-.setting-card h2 { color: #fff4d7; margin-bottom: 4px; }
-.setting-card p { color: #bfc4e3; font-size: 13px; margin: 0 0 18px; }
-.setting-card .seg { gap: 8px; }
-.setting-card .btn { flex: 1; min-width: 100px; }
-.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; }
-.setting-row span { font-weight: 700; }
-.setting-row .btn { min-width: 62px; padding: 7px 10px; }
 .setup-footer { max-width: 1050px; margin: 20px auto 0; display: flex; align-items: center; justify-content: flex-end; gap: 18px; color: #aeb6dc; font-size: 13px; }
 @media (max-width: 760px) {
   .create-main { grid-template-columns: 1fr; }
@@ -1219,8 +1213,6 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .premade-fighters .cpick { gap: 6px; }
   .premade-fighters .cardlist .btn.mv { min-height: 44px; }
   .selection-viewport { margin: -10px -10px 12px; height: 180px; }
-  .settings-grid { grid-template-columns: 1fr; }
-  .setting-card { min-height: 0; }
   .setup-header { display: block; }
   .setup-header > button { margin-bottom: 16px; }
 }
@@ -3200,4 +3192,42 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .studio-icon-btn { width: 36px; height: 36px; font-size: 16px; }
   .studio-namebar .name-input { padding: 5px 12px; font-size: 14px; }
   .custom-studio .studio-icon-btn { box-shadow: 0 3px 0 var(--ink); }
+}
+
+
+/* Godot: a single viewport of labeled OptionButtons, plus Theatre and install actions. */
+.settings-shell {
+  --settings-gap: clamp(6px, 1.35vmin, 12px);
+  height: 100dvh; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--settings-gap);
+  padding: max(9px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(9px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.settings-shell > * { width: min(100%, 960px); min-width: 0; margin: 0 auto; }
+.settings-shell .settings-header { display: flex; align-items: center; gap: 12px; padding-right: 52px; }
+.settings-shell .settings-header h1 { margin: 0; font-size: clamp(32px, 7vmin, 54px); }
+.settings-shell .settings-header .btn { margin: 0; }
+.settings-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--settings-gap); align-content: center;
+}
+.setting-tile {
+  display: grid; min-width: 0; gap: 4px; align-content: start;
+  border: 1px solid #626aa4; border-radius: 12px; background: #1b2142;
+  padding: clamp(5px, 1.1vmin, 10px);
+}
+.setting-tile > span { color: #fff4d7; font-size: clamp(12px, 3.2vmin, 15px); font-weight: 750; line-height: 1.15; }
+.setting-tile select, .setting-tile .btn {
+  width: 100%; min-width: 0; height: clamp(36px, 9vmin, 44px);
+  margin: 0; padding: 0 6px; border: 1px solid #747db4; border-radius: 8px;
+  background: #262d52; color: #f4f0ff; font: 650 clamp(12px, 3.2vmin, 15px) Inter, system-ui, sans-serif;
+}
+.setting-tile :is(select, .btn):focus-visible { outline: 2px solid #ffda63; outline-offset: 1px; }
+.settings-shell .settings-footer { justify-content: space-between; gap: 10px; }
+.settings-shell :is(.settings-header,.settings-footer) .btn { min-height: 36px; padding: 6px 13px; }
+@media (orientation: landscape) {
+  .settings-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .settings-shell { padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); }
+}
+@media (orientation: landscape) and (min-width: 540px) {
+  .settings-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

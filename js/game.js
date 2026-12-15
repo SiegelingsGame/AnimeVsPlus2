@@ -1002,41 +1002,42 @@
     muteChip(true);
     setView(null);
     const prefs = defaultSettings(), IG = window.AVInstallGuide;
-    const choices = (field, options, value) => options.map(([v, label]) => `<button class="btn ${value === v ? 'sel' : ''}" data-setting="${field}" data-value="${v}">${label}</button>`).join('');
-    function render() {
-      $app.innerHTML = `<div class="setup-shell settings-shell">
-        <header class="setup-header"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / OPTIONS</small><h1>Settings</h1><p>These choices become the defaults for new adventures and update your current save.</p></div></header>
-        <div class="settings-grid">
-          <section class="panel setting-card"><h2>Battle control</h2><p>Choose how your party takes its turns.</p><div class="seg">${choices('auto', [[false, 'Manual turns'], [true, 'Auto battle']], prefs.auto)}</div></section>
-          <section class="panel setting-card"><h2>Enemy cards</h2><p>Hide the enemy cards for a bigger arena: foes keep their health bars, stamina and effects in the scene, and you tap them there to target or scan.</p><div class="seg">${choices('showFoeCards', [[true, 'Show'], [false, 'Hide']], prefs.showFoeCards === true)}</div></section>
-          <section class="panel setting-card"><h2>Battle pace</h2><p>Control the speed of animations and turn timing.</p><div class="seg">${choices('speed', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}</div></section>
-          <section class="panel setting-card"><h2>Sound</h2><p>Music and effects can be adjusted independently.</p><div class="seg">${choices('sound', [['all', 'Music + sound'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}</div></section>
-          <section class="panel setting-card"><h2>Dialogue</h2><p>Choose the classic text voice and cinematic character framing.</p><div class="setting-row"><span>Text beeps</span><div class="seg">${choices('dialogueBeeps', [[true, 'On'], [false, 'Off']], prefs.dialogueBeeps)}</div></div><div class="setting-row"><span>Camera angles</span><div class="seg">${choices('dialogueCamera', [[true, 'On'], [false, 'Off']], prefs.dialogueCamera)}</div></div></section>
-          <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
-          <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
-          <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
-          ${window.AVIntro ? `<section class="panel setting-card"><h2>Theatre</h2><p>Replay any New Game intro, including the portrait edition.</p><div class="seg"><button class="btn" id="open-theatre">▶ Open Theatre</button></div></section>` : ''}
-          ${IG ? `<section class="panel setting-card install-setting"><h2>Play as an app</h2><p>${IG.isStandalone() ? 'You are playing from your Home Screen: full screen, no browser bars.' : 'Add the game to your Home Screen to play full screen, without the address bar covering the controls.'}</p><div class="seg"><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.canInstall() ? 'Install app' : 'Show install steps'}</button></div></section>` : ''}
-        </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
-      </div>`;
-      on('#back, #done', 'click', back);
-      on('#install-guide', 'click', () => IG.open());
-      on('#open-theatre', 'click', openTheatre);
-      on('[data-setting]', 'click', b => {
-        const field = b.dataset.setting;
-        const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;
-        if (field === 'sound') AU.setMode(value);
-        else {
-          if (field === 'effects') window.AVEffectsMode = value;
-          prefs[field] = value; saveDefaults(prefs);
-          const existing = load();
-          if (existing) { existing.settings = { ...existing.settings, [field]: value }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ } }
-          if (S) { S.settings[field] = value; save(); }
-        }
-        render();
-      });
-    }
-    render();
+    const toggles = [[true, 'On'], [false, 'Off']];
+    const choice = (field, label, options, value, hint = '') => `<label class="setting-tile"${hint ? ` title="${esc(hint)}"` : ''}>
+      <span>${esc(label)}</span><select data-setting="${field}">${options.map(([v, name]) =>
+        `<option value="${esc(String(v))}"${value === v ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
+    $app.innerHTML = `<main class="setup-shell settings-shell">
+      <header class="setup-header settings-header"><button class="btn ghost" id="back">← Back</button><h1>Settings</h1></header>
+      <div class="settings-grid">
+        ${choice('auto', 'Battle control', [[false, 'Manual'], [true, 'Auto battle']], prefs.auto)}
+        ${choice('showFoeCards', 'Enemy cards', [[true, 'Show'], [false, 'Hide']], prefs.showFoeCards === true, 'When hidden, tap foes in the arena to target or scan.')}
+        ${choice('speed', 'Battle pace', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}
+        ${choice('sound', 'Sound', [['all', 'Music + FX'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}
+        ${choice('dialogueBeeps', 'Dialogue beeps', toggles, prefs.dialogueBeeps)}
+        ${choice('dialogueCamera', 'Dialogue camera', toggles, prefs.dialogueCamera)}
+        ${choice('effects', 'Effects intensity', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full', 'Reduced cuts flashes, camera shake and other battle effects.')}
+        ${choice('cutscenes', 'Cutscenes', [['all', 'Every Ult.'], ['first', 'First only'], ['off', 'Off']], prefs.cutscenes || 'all', 'Show every Ultimate cut-in, only the first per fighter, or none.')}
+        ${choice('graphics', 'Graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp', 'Retro is easier on older phones.')}
+        ${window.AVIntro ? `<div class="setting-tile"><span>Theatre</span><button class="btn" id="open-theatre">Open Theatre</button></div>` : ''}
+        ${IG ? `<div class="setting-tile"><span>Play as an app</span><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.isStandalone() ? 'Installed' : IG.canInstall() ? 'Install app' : 'Show steps'}</button></div>` : ''}
+      </div>
+      <footer class="setup-footer settings-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
+    </main>`;
+    on('#back, #done', 'click', back);
+    on('#install-guide', 'click', () => IG.open());
+    on('#open-theatre', 'click', openTheatre);
+    on('select[data-setting]', 'change', select => {
+      const field = select.dataset.setting, raw = select.value;
+      const value = raw === 'true' ? true : raw === 'false' ? false : field === 'speed' ? Number(raw) : raw;
+      if (field === 'sound') AU.setMode(value);
+      else {
+        if (field === 'effects') window.AVEffectsMode = value;
+        prefs[field] = value; saveDefaults(prefs);
+        const existing = load();
+        if (existing) { existing.settings = { ...existing.settings, [field]: value }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ } }
+        if (S) { S.settings[field] = value; save(); }
+      }
+    });
   }
 
   /** Attract mode: the party tours the towns, visiting shops while the camera cuts between characters. */
@@ -1047,7 +1048,7 @@
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'centered', zoom: narrow ? 1.15 : 1.35, camLookZ: narrow ? 0.5 : -2.2,
+      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'centered', zoom: narrow ? 1.15 : 1.35,
       partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
       onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
       onObject: noop, onFish: noop, caveName: () => 'Cave',

@@ -1392,7 +1392,7 @@
     }
     leaderTarget() {
       const ex = this.ex, f = ex.dialogFocus?.()?.actor || ex.camFollow || ex.p;
-      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? 0.5 + (ex.o.camLookZ || 0) : 0.55));
+      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? (this.camera.aspect > 1 ? 0.5 : 1) : 0.55));
     }
     viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
       const indoors = isRoom(this.ex.map), portrait = this.camera.aspect < 0.8;
@@ -1404,6 +1404,11 @@
       if (mode === 'first') {
         const p = this.ex.p, pos = V3(p.px + 0.5, 1.36, p.py + 0.5), pitch = this.firstAim?.pitch ?? -0.20;
         return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))), fov };
+      }
+      // Godot: a dedicated title Camera3D pose for wide screens. Keep the occlusion ray on the actor,
+      // lift the lens over nearby roofs, and place the party between the logo and bottom controls.
+      if (mode === 'centered' && this.ex.o.demo && this.camera.aspect > 1) {
+        return { pos: target.clone().add(V3(3.4, 12.8, 13)), look: target.clone().add(V3(0, 0.85, 0)), fov: 35 };
       }
       const conversation = !this.ex.o.demo && this.ex.dialogFocus?.();
       if (conversation) {

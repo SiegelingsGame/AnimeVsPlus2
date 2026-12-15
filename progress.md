@@ -1,3 +1,11 @@
+Latest request (2026-12-15, landing camera and Settings): Fix roof-heavy landscape framing and fit Settings on one screen in both orientations.
+Implementation:
+- Pull the landscape-only title camera higher and farther back. Follow the party or villager, keeping foreground occlusion centered on the actor. Preserve the portrait and gameplay poses.
+- Keep the landscape title menu in one row, and fit all nine settings plus Theatre and install help in a responsive grid. Save each selection in place.
+- Godot impact: separate title Camera3D framing and a responsive OptionButton grid; no save version or game rules change.
+Verification:
+- Tested iPhone 13 and SE layouts with simulated safe areas: Guild Hall shot, portrait framing on rotation, one-row landscape menu, all settings visible without scrolling, no clipped values, save writes and Theatre. All 25 Node checks and the battle simulator passed.
+
 Latest request (2026-12-15, campaign release): Merge Souls, boss tuning, Solo Leveling, and Fullmetal Alchemist.
 Implementation:
 - Retained the latest iPhone opening and Theatre changes while integrating both shop types and all campaign maps.
