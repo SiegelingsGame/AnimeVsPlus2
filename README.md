@@ -480,6 +480,10 @@ Talk to the **Regional Steward** inside. Each commission asks for a local victor
 
 Choose **Teleport to Iwatodai** at Willowmere’s Universe Portal. Start on Iwatodai’s main street between Gekkoukan High, the dorm, Paulownia Mall and the station, where Akihiko waits for a repeatable training bout near the dorm. The recovery attendant and the portal home are on the street. Defeat the Magician Shadow to open Tartarus at the school gate. Inside, the floor blocks are joined by shifting stairs: defeat Cowardly Maya in the Thebel Block, then Strega in the Arqa Block to open the climb to the summit. The Reaper haunts a side corridor as an optional fight. At the Tartarus Summit, defeat Thanatos before challenging Nyx under the full moon. Persona fighters have no card art yet, so the foes use stand-in sprites.
 
+### Soul Eater
+
+Choose **Teleport to Death City** at Willowmere’s Universe Portal. Start in the west square below the Death Weapon Meister Academy, where the portal home and the recovery attendant wait and you can spar with Black Star on the cross street as often as you like. Defeat the Ripper, a Kishin egg in the market alley, to open the east gate to the witch-hunt road. On the road, beat Eruka Frog and Free, then Mosquito by the coven camp, to open the way down into the Kishin’s Chamber. In the chamber, defeat Medusa Gorgon in the Hall of Madness before challenging Asura at the Kishin’s seal. The witch-hunt road has its own recovery attendant. Each of the three maps also has a regional Arms shop and a steward commission (hunt the Ripper, recapture Free, seal away Asura). Soul Eater fighters have no card art yet, so they use stand-in class and monster sprites.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.

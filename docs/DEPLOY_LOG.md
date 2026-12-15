@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #102 · Soul Eater campaign map
+**Shipped**
+- Teleport to Death City at the Universe Portal: Death City (Black Star spar, the Ripper guards the east gate), the Witch-Hunt Road (Eruka Frog, Free, Mosquito) and the Kishin's Chamber (Medusa Gorgon, then Asura as boss).
+- Each map has a regional Arms shop and a steward commission (Meister + Soul, Witch Hunter + Tsubaki, Shinigami + Thompson Sisters).
+- **Compatibility** Save v20 unchanged; data only. `anime_journeys.js` and `region_services.js` use the souleater2 cache tag. All Soul Eater foes use stand-in cls_/en_ sprites.
+- **Checks** 26 Node suites and the simulator pass. Browser run on the rebased branch: 34 of 36 pass including the Soul Eater test; landing settings (sound option clipped) and MHA nomufactory (service door prop without art) fail and come from main's own changes, not rerun on main.
+- **Reflection** Main gained a rule that every portal map needs regional services while this PR was open; the rebase had to add them.
+- **Watch** Balance is from the sim only (Asura 95-100% party wins, about 5 rounds). Nobody hand-played it.
+- **Next time** Swap in real Soul Eater sprites when art lands; look at the two browser failures above.
+
 ## 2026-12-15 · PR #103 · Landscape title and one-screen Settings
 **Shipped**
 - The landscape title camera shows the party and Willowmere street, with four menu actions in one row. The portrait and gameplay cameras are unchanged.
