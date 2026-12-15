@@ -6,7 +6,7 @@
  * Usage: node tools/test_anime_journeys.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'world', 'souls_overworld', 'souls_journey', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const cards = new Set(AVVS.cards.map(c => c.n));
@@ -49,7 +49,10 @@ for (const [id, scene] of AJ.scenes) {
     assert(AJ.scenes.has(AJ.id(target)), `${id}: link "${name}" goes to a known area (${target})`);
     const t = W.getMap(AJ.id(target)), [tx, ty] = destination || [t.spawn.x, t.spawn.y];
     assert(walkable(t, blockedSet(t), tx, ty), `${id}: link "${name}" arrives on a walkable tile ${tx},${ty} in ${target}`);
-    if (typeof requires === 'string') assert(scene.fights.some(f => f.key === requires), `${id}: link "${name}" guard ${requires} is a fight here`);
+    if (requires?.of) {
+      assert(requires.count >= 1 && requires.count <= requires.of.length, `${id}: sensible gate count`);
+      for (const g of requires.of) assert(AJ.scenes.get(AJ.id(g.area))?.fights.some(f => f.key === g.key), `${id}: compound gate names a real fight`);
+    } else if (typeof requires === 'string') assert(scene.fights.some(f => f.key === requires), `${id}: link "${name}" guard ${requires} is a fight here`);
     else if (requires) assert(AJ.scenes.get(AJ.id(requires.area))?.fights.some(f => f.key === requires.key), `${id}: link "${name}" guard is a real fight`);
     checks++;
   }

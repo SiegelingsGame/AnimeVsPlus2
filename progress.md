@@ -1,3 +1,9 @@
+Latest request (2026-12-15, campaign release): Merge Souls, boss tuning, Solo Leveling, and Fullmetal Alchemist.
+Implementation:
+- Retained the latest iPhone opening and Theatre changes while integrating both shop types and all campaign maps.
+- Added regional commissions to the six new Solo Leveling and Fullmetal Alchemist maps. Fullmetal rewards use the existing saved card-summon format because the imported catalog lacks Fullmetal summons.
+- Godot impact: reuse regional shop data, existing card summons and unchanged save v20.
+
 Latest request (2026-12-15, new maps): Build the Solo Leveling campaign map.
 Implementation:
 - Three areas in one self-contained block in `js/anime_journeys.js`: Hunter Association (repeatable rank check, Hwang Dongsuk at the gate), Double Dungeon (Cerberus, Kang Tae Shik) and Cartenon Temple (the Architect, then the Statue of God boss). Card fights use stand-in sprites because Solo Leveling has no card art.
@@ -48,6 +54,36 @@ Verification:
 - Verified with FFmpeg, the arcade style check and tools/test_intro_browser.cjs on iPhone 13 and SE viewports. Checked seeking separately with a byte-range server.
 - Godot impact: use a VideoStreamPlayer with an on-demand stream. No gameplay or save changes.
 Notes for next change: the replay completion test uses faster playback because the local Python server does not support byte ranges.
+
+Latest request (2026-12-14, nested Souls worlds): Add Hollow/Phantom ambushes, make Elden Ring a regional map inside Souls, and add a Bloodborne level.
+Implementation:
+- 14 optional walk-triggered encounters (10 Hollows, four red phantoms), independent of the 50 scenario fights. Wins use the existing journey clear flag. No encounter can block an authored fight or gate.
+- Lands Between is a walkable nested atlas, from Limgrave through Liurnia or Caelid into Altus, the capital and the snowfields. The 12 previous raids are reached via geographic entrances and return to the front of the same entrance. The Atlas button works inside raids. Leyndell takes two Great Runes; both Radahn and Mohg unlock the Realm of Shadow nested atlas.
+- Bloodborne is an independent Firelink branch: Hunter’s Dream lamp, optional Cleric Beast, a Gascoigne→Amelia→Shadows→Rom→Wet Nurse→Gehrman→Moon Presence hunt, and a Souls Arms shop/commission.
+- Layouts are original maps informed by the [published Elden Ring route guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview), [Realm of Shadow guide](https://www.bandainamcoent.com/news/elden-ring-shadow-of-the-erdtree-available-now), and [PlayStation’s Bloodborne guide](https://blog.playstation.com/archive/2014/11/20/new-bloodborne-environments-characters-weapons-unveiled/), limited to the encounters represented in the current game.
+- Godot impact: TileMap entry triggers, map/parent atlas references, and compound route conditions against the existing save; no version bump.
+Verification:
+- Node tests cover map reachability, raid entrances and returns, both multi-boss gates, Yharnam, and alternate paths around all ambushes.
+
+Latest request (2026-12-14, Souls world): Follow CLAUDE.md and turn the Discord-era Souls scenarios and Elden Ring raids into a playable Anime VS world.
+Implementation:
+- 28 explorable maps: 15 Dark Souls III scenario maps, Firelink Shrine, and 12 Elden Ring raid destinations. The 50 scenario fights retain the imported legacy Tales order, including Ariandel and The Ringed City. The [Discord scenario source](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/scenarios.py) sorts database scenarios by enemy level and distinguishes raids by level; the DB scenario rows are not included. The [legacy Cemetery map](https://github.com/partychatgaming/animevs/blob/a9dd6752d68d2a5514b4f3aeefda41fd20670936/cogs/classes/maps/souls_maps.py) informs the start. The [published Elden Ring guide](https://www.bandainamcoent.com/es_mx/news/elden-ring-introduction-part-3-gameplay-overview) informed early raid routing.
+- Score a victory over the Soul of Cinder to open Firelink’s raid gate. Each raid opens its own branches and leaves its final boss available for rematches. Bonfires/graces heal; defeat spawns at the current location’s checkpoint. All 28 maps have a Souls stock room and title/summon commission on the regional services branch.
+- Godot impact: existing tile data, encounters, atlas keys, and saved flags; no schema change. The Elden Beast finale uses the exported Greater Will card’s move kit. Stand-in sprites use the existing atlas.
+Verification:
+- All 23 Node suites and the battle simulator passed; dedicated suites check encounter order, gates, reward/shop access, route reachability, rematches and actual battle unit construction.
+- iPhone 13 and SE browser tests passed portal entry, scenario ordering, raid gates, local defeat spawns, persisted wins, boss rematches and the centered 3D Cemetery.
+Notes for next change: use a Scenario/Raid DB export if exact legacy titles and drop tables become available; do not confuse the proven Tales order with an exact Scenario catalog restoration. Full playthrough balance and dedicated Souls sprite art are still open.
+
+Latest request (2026-12-14, regional Arms shops and commissions): Make sure Anime VS exploration regions have interiors, Arms from their own universe, and quests that earn titles and summons.
+Implementation:
+- 46 maps across all 15 explorable portal universes get an enterable service room with a merchant and steward. Existing storefronts gain access where safe; otherwise a passable supply door opens on interaction. Existing gates, travel and battle paths stay intact.
+- Shops carry strictly same-universe Move Arms and a protection Arm where available. Commissions use local fights, authored regional milestones, or survey caches. Claim the listed title and summon once; owned gear is not duplicated. State remains save v20.
+- Godot impact: use the existing tile/warp/NPC and save records, with service/quest Resources from the new tables.
+Verification:
+- `tools/test_region_services.js`: map access, return doors, shops, inventories, same-universe rewards, route reachability and objective state across 46 maps.
+- Existing Node tests and the battle simulator passed. The browser test covers the purchase, survey, claim, reload, 3D field service entrance, and a repeatable sparring victory.
+Notes for next change: register a commission when adding a new portal campaign map; the test catches omissions. Do not use unavailable catalog entries as rewards.
 
 Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
 Implementation:

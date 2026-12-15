@@ -11,6 +11,7 @@
   const WM = window.AVWallMaria;
   const DW = window.AVDigital;
   const AJ = window.AVAnimeJourneys;
+  const RS = window.AVRegionServices;
   const WQ = window.AVWillowmere;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -2832,7 +2833,10 @@
     const region = D.REGIONS[ri];
     return { ri, next: cleared(region.id), boss: region.stages.length - 1, region };
   }
-  const journeyFight = (mapId, key) => AJ.scenes.get(mapId).fights.find(entry => entry.key === key);
+  const journeyFight = (mapId, key) => {
+    const scene = AJ.scenes.get(mapId);
+    return scene?.fights?.find(entry => entry.key === key) || scene?.ambushes?.find(entry => entry.key === key);
+  };
   const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
 
   function questMarkers(map) {
@@ -3168,9 +3172,25 @@
       partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return (up.length ? up : all.slice(0, 1)).map(spriteForChar); },
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
-      questMarkers, questNpcMark, onQuestNpc: questNpc,
+      questMarkers: map => {
+        const r = RS.records.get(map.id);
+        const markers = questMarkers(map);
+        if (!r || !map.serviceDoor) return markers;
+        const sites = [{ x: map.serviceDoor.x, y: map.serviceDoor.y, kind: 'questShop', label: r.shop }];
+        if (!r.target && !RS.goal(r, S).done) {
+          const cache = map.objs.find(o => o.act === 'region_service_survey');
+          if (cache) sites.push({ x: cache.x, y: cache.y, kind: 'questCache', label: 'Survey Cache' });
+        }
+        return markers.concat(sites);
+      }, questNpcMark, onQuestNpc: questNpc,
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
+      onFieldEncounter: (f, exp) => {
+        const mapId = exp.map.id;
+        if (!conscious().length || journeyCleared(mapId, f.key)) return false;
+        exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
+        return true;
+      },
       onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -3310,13 +3330,28 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
-      case 'anime_journey':
-        if (o.guard && !journeyCleared(o.guard.mapId, o.guard.key)) {
-          const guard = journeyFight(o.guard.mapId, o.guard.key);
-          const location = AJ.scenes.get(o.guard.mapId).name;
-          return exp.say(o.name, [`Defeat ${AJ.fightLabel(guard)} in ${location} to open this route.`]);
+      case 'region_service_door': return exp.warpTo(o.target);
+      case 'region_service_quest': return regionalCommission(exp, o);
+      case 'region_service_survey': {
+        const r = RS.records.get(exp.map.id);
+        if (!r || r.target) return;
+        const key = RS.stateKey(r, 'survey');
+        if (S.ws.keys[key]) return exp.say(o.name, ['Survey already recorded. Return to the Regional Steward.']);
+        S.ws.keys[key] = true;
+        if (!save()) { delete S.ws.keys[key]; return exp.say(o.name, ['Could not save the survey. Try again when storage is available.']); }
+        AU.sfx('item'); exp.updateHud();
+        return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
+      }
+      case 'anime_journey': {
+        const lock = AJ.routeStatus(o, journeyCleared);
+        if (lock?.hint) return exp.say(o.name, [lock.hint]);
+        if (lock) {
+          const foe = journeyFight(lock.mapId, lock.key);
+          const location = AJ.scenes.get(lock.mapId).name;
+          return exp.say(o.name, [`Defeat ${AJ.fightLabel(foe)} in ${location} to open this route.`]);
         }
         return exp.warpTo(o.target);
+      }
       case 'anime_journey_battle': {
         const mapId = exp.map.id;
         const f = journeyFight(mapId, o.fight);
@@ -3555,7 +3590,72 @@
     }); };
     render();
   }
+
+  function regionalCommission(exp, npc) {
+    const r = RS.records.get(exp.map.service);
+    if (!r) return;
+    const key = RS.stateKey(r, 'claimed'), goal = RS.goal(r, S), claimed = !!S.ws.keys[key];
+    const title = E.findTitle(r.title), pet = RS.rewardSummon(r, E);
+    if (!title || !pet || title.u !== r.universe || pet.u !== r.universe) return;
+    const close = () => { closeModal(); exp.updateHud(); };
+    modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.quest)}</h2><p class="muted">${esc(exp.map.name)} · Commission</p></div></div>
+      <p>${esc(claimed ? 'Commission complete.' : goal.done ? 'Objective complete. Your rewards are ready.' : goal.text)}</p>
+      <div class="movelist"><div class="mv">🎖️ <b>${esc(title.n)}</b>${S.gear.titles.includes(title.n) ? ' <span class="tag">Owned</span>' : ''}</div>
+      <div class="mv">🧬 <b>${esc(pet.n)}</b>${S.gear.pets.includes(pet.n) ? ' <span class="tag">Owned</span>' : ''}</div></div>
+      <p class="muted small">Rewards go to Gear. A reward you already own is not duplicated.</p>
+      <div class="row"><span class="spacer"></span><button class="btn" id="regional-close">Close</button>
+      ${!claimed && goal.done ? '<button class="btn primary" id="regional-claim">Claim rewards</button>' : ''}</div>`, panel => {
+      on('#regional-close', 'click', close, panel);
+      on('#regional-claim', 'click', () => {
+        if (S.ws.keys[key] || !RS.goal(r, S).done) return;
+        // Persist both rewards and the claim together so a failed save cannot eat the reward.
+        const before = { titles: [...S.gear.titles], pets: [...S.gear.pets], cardSummons: [...S.cardSummons] };
+        grantGear('titles', title.n);
+        if (pet.fromCard && !S.cardSummons.some(existing => existing.n === pet.n)) S.cardSummons.push({ ...pet });
+        if (!S.gear.pets.includes(pet.n)) S.gear.pets.push(pet.n);
+        S.ws.keys[key] = true;
+        if (!save()) {
+          S.gear.titles = before.titles; S.gear.pets = before.pets; S.cardSummons = before.cardSummons; delete S.ws.keys[key];
+          return toast('Could not save rewards. Please try again.');
+        }
+        if (pet.fromCard) E.registerPets([pet]);
+        AU.sfx('item'); exp.updateHud(); regionalCommission(exp, npc);
+      }, panel);
+    });
+  }
+  function openRegionalArms(exp, npc) {
+    const r = RS.records.get(exp.map.service);
+    if (!r) return;
+    const lvl = Math.max(1, partyAvgLevel());
+    const goods = RS.stock(r, VS, D).map(a => {
+      const move = ATTACK_ARMS.includes(a.k) ? E.moveFromArm(a, lvl) : null;
+      const price = move ? E.moveShopPrice(move) : E.moveShopPrice({ slot: 'special', ap: a.v });
+      return { a, move, price };
+    });
+    const owned = g => !g.move && S.gear.arms.includes(g.a.n);
+    const render = () => modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.shop)}</h2>
+      <p class="muted">Arms from ${esc(portalName(r.universe))}. Equip them in Gear → Arms.</p></div><span class="spacer"></span><span class="gold">🪙 ${fmt(S.gold)}</span></div>
+      <div class="movelist">${goods.map((g, i) => g.move
+        ? moveLine(g.move, null, ' <span class="spacer"></span>' + buyBtn(i, g.price, g.move, S.gold < g.price))
+        : `<div class="mv">${ARM_EMOJI[g.a.k] || '🛡️'} <div><b>${esc(g.a.n)}</b><div class="small muted">${esc(armDesc(g.a))}</div></div>
+          <span class="spacer"></span>${owned(g) ? '<span class="tag">Owned</span>' : buyBtn(i, g.price, null, S.gold < g.price)}</div>`).join('')}</div>
+      <div class="row"><span class="spacer"></span><button class="btn" id="regional-leave">Leave</button></div>`, panel => {
+      on('#regional-leave', 'click', () => { closeModal(); exp.updateHud(); }, panel);
+      on('[data-buy]', 'click', b => {
+        const g = goods[+b.dataset.buy];
+        if (!g || owned(g) || S.gold < g.price) return;
+        const inventory = g.move ? S.moveArms : S.gear.arms;
+        S.gold -= g.price;
+        inventory.push(g.move ? moveArm(g.move, r.universe) : g.a.n);
+        if (!save()) { inventory.pop(); S.gold += g.price; return toast('Could not save purchase. Please try again.'); }
+        AU.sfx('coin'); exp.updateHud(); render();
+      }, panel);
+    });
+    render();
+  }
+
   function openShop(type, ri, npc, exp) {
+    if (type === 'regionalArms') return openRegionalArms(exp, npc);
     const town = WD.TOWNS[ri];
     const close = () => { closeModal(); exp.updateHud(); };
     if (type === 'universeBoss') {
@@ -5451,7 +5551,7 @@
       } else if (spec.type === 'digital') {
         S.world = { map: DW.id, x: DW.clinic.x, y: DW.clinic.y, dir: DW.clinic.dir };
       } else if (journey) {
-        const { to: map, ...spawn } = AJ.warp(journey.campaign.start);
+        const { to: map, ...spawn } = AJ.warp(journey.retryHere ? journey.key : journey.campaign.start);
         S.world = { map, ...spawn };
       } else {
         const t = WD.town(S.lastInn); const inn = t.buildings.find(b => b.type === 'inn');
@@ -5463,7 +5563,11 @@
       S.shopSeed++;
       if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
       if (spec.type === 'digital') S.ws.gone[DW.fightUid(spec.fight)] = true;
-      if (journey && !journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
+      if (journey) {
+        if (!journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
+        const commission = RS.records.get(spec.mapId);
+        if (commission?.target === spec.fight && journeyFight(spec.mapId, spec.fight).repeat) S.ws.keys[RS.stateKey(commission, 'battle')] = true;
+      }
     }
     let rivalArm = null;
     if (win && spec.type === 'rival') {
