@@ -47,6 +47,9 @@
     centralcity: ['Central Command Armory', 'Clear Central Station', 'State Alchemist', null, 'lust', 'Alex Louis Armstrong'],
     xerxes: ['Xerxes Field Supply', 'Unlock the Old Circle', 'Hero of Ishval', null, 'kimblee', 'Scar'],
     truthgate: ['Gate Requisition Room', 'Face the Truth', 'The Truth Seeker', null, 'truth', 'Truth'],
+    fuyuki: ['Miyama Tool Shop', 'Drive Lancer from the Steps', 'Fate Master', 'Lesser Grail', 'lancer'],
+    ryuudou: ['Temple Storehouse', 'Break the Caster’s Bounded Field', 'Caster Class', 'Greater Grail', 'medea'],
+    babylon: ['Treasury Annex', 'Win the Holy Grail War', 'Fate Victor', 'Moon Cell Holy Grail', 'gilgamesh'],
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {

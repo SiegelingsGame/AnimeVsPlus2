@@ -4463,8 +4463,9 @@
   function buildEncounter(spec) {
     if (spec.type === 'animeJourney') {
       const f = journeyFight(spec.mapId, spec.fight), level = zoneLv(f.level, f.boss);
+      // a campaign fight may set its own hpMult (e.g. Gilgamesh, a lower-tier card than the other final bosses)
       const enemy = E.makeEnemy(f, level, {
-        isBoss: !!f.boss, hpMult: f.boss ? 0.8 : 0.55,
+        isBoss: !!f.boss, hpMult: f.hpMult || (f.boss ? 0.8 : 0.55),
         gear: { title: null, arm: null, pet: null },
       });
       return { title: AJ.fightLabel(f), enemies: [enemy], level, boss: !!f.boss, flee: true };
