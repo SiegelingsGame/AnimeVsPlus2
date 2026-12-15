@@ -567,6 +567,80 @@
     },
   });
   // ── end Fairy Tail campaign ──
+
+  // ── Fullmetal Alchemist campaign: Central City → Xerxes Ruins → The Gate of Truth ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. FMA has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*).
+  // The desert uses the field look's sand road as open ground, and egypt_* props draw the Ancient Egypt pack art.
+  campaigns.push({ start: 'centralcity', name: 'Fullmetal Alchemist', universe: 'Full Metal Alchemist', icon: 'lm_obelisk',
+    detail: 'Central City · Xerxes Ruins · The Gate of Truth' });
+  grouped.push(['centralcity', 'xerxes', 'truthgate']);
+  Object.assign(areas, {
+    centralcity: {
+      name: 'Central City', size: [37, 30], spawn: [18, 26], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 3, 26, 10], ['ROAD', 17, 8, 19, 27], ['ROAD', 3, 15, 33, 17], ['PLAZA', 4, 19, 13, 25],
+        ['ROAD', 13, 21, 17, 22], ['ROAD', 19, 23, 27, 24], ['PLAZA', 27, 19, 34, 25]],
+      houses: [[12, 4, 13, 4, 'Central Command', 'marleyBrick', 38], [4, 9, 5, 4, 'State Military Library', 'mariaBrick', 28],
+        [28, 9, 5, 4, 'Central Hotel', 'mariaBrick', 26], [29, 20, 5, 3, 'Central Station', 'concrete', 24]],
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'Military Police Officer', 'npc_police',
+        'A suit of armor has been attacking people on the west street, and a woman in black was seen by the station. Stop them both and the train east to the desert is yours.'],
+      scenery: [
+        ...[[3, 4], [7, 4], [28, 4], [33, 5], [3, 20], [24, 20], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27]]
+          .map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 18, 12], ['t_statue', 13, 9], ['t_statue', 23, 9], ['t_banner', 12, 8], ['t_banner', 24, 8],
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['t_bench', 6, 24], ['f_crate', 27, 21], ['f_barrel', 34, 24], ['t_signpost', 26, 22]],
+      links: [[31, 24, 'Take the train east to the desert', 'xerxes', 'anime_train', 'lm_tower', 'lust']],
+      fights: [
+        { key: 'spar', x: 9, y: 21, card: 'Alex Louis Armstrong', title: 'Sparring with Major Armstrong', level: 2, repeat: true, sprite: 'cls_TANK' },
+        { key: 'barry', x: 6, y: 16, card: 'Barry the Chopper', level: 2, sprite: 'en_Grave Knight',
+          victory: 'Barry’s armor falls apart in the street. The west side of the city is safe again.' },
+        { key: 'lust', x: 30, y: 16, card: 'Lust', level: 3, requires: 'barry', sprite: 'en_Morrigan, Queen of Ends',
+          victory: 'Lust is gone. The station platform is clear, and the train east is waiting.' },
+      ],
+      labels: [[18, 2, 'Central Command'], [6, 8, 'State Military Library'], [11, 16, 'Central Avenue'], [31, 18, 'Central Station'], [8, 18, 'Training Yard']],
+    },
+    xerxes: {
+      name: 'Xerxes Ruins', size: [39, 31], spawn: [6, 24], look: 'field', biome: 'ember', base: 'GROUND',
+      floor: [['ROAD', 2, 2, 36, 28], ['PLAZA', 3, 21, 10, 27], ['GROUND', 14, 20, 21, 26], ['WATER', 16, 22, 19, 24],
+        ['PLAZA', 22, 3, 34, 14], ['CLIFF', 22, 3, 24, 4], ['CLIFF', 32, 3, 34, 5], ['CLIFF', 22, 12, 23, 14], ['CLIFF', 33, 12, 34, 14],
+        ['CLIFF', 3, 9, 5, 11], ['CLIFF', 12, 9, 13, 12], ['CLIFF', 30, 19, 34, 23]],
+      medic: [9, 26], guide: [8, 22, 'Xingese Traveller', 'npc_scholar',
+        'This whole city was once turned into one giant transmutation circle. Scar is hunting alchemists in the ruins, and Kimblee holds the old circle at the center. Get past them and the circle will open.'],
+      scenery: [
+        ['egypt_pyramid', 7, 5], ['egypt_pyramid', 15, 4], ['egypt_pillar', 26, 6], ['egypt_pillar', 30, 6], ['egypt_pillar', 26, 11],
+        ['egypt_pillar', 30, 11], ['egypt_pillar', 4, 22], ['egypt_vase', 10, 22], ['egypt_vase', 25, 13], ['egypt_vase', 31, 4],
+        ['map_ember_a', 12, 17], ['map_ember_a', 3, 16], ['map_ember_a', 35, 17], ['map_ember_a', 24, 26], ['map_ember_a', 33, 27],
+        ['map_ember_c', 9, 14], ['map_ember_c', 19, 10], ['map_ember_c', 27, 17], ['map_ember_d', 21, 15], ['map_ember_d', 13, 27],
+        ['map_outskirts_e', 15, 21], ['map_outskirts_e', 20, 25], ['o_rubble', 28, 13], ['o_rubble', 24, 9], ['o_rubble', 33, 9],
+        ['lm_campfire', 5, 26], ['f_crate', 3, 27]],
+      links: [[4, 25, 'Take the train back to Central City', 'centralcity', 'anime_train', 'lm_tower', null, [31, 23]],
+        [28, 6, 'Step into the old transmutation circle', 'truthgate', 'lm_portal', 'lm_portal', 'kimblee']],
+      fights: [
+        { key: 'zampano', x: 13, y: 15, card: 'Zampano', level: 3, sprite: 'en_Thornback Boar' },
+        { key: 'scar', x: 24, y: 18, card: 'Scar', level: 4, sprite: 'en_Bandit King Gorran' },
+        { key: 'kimblee', x: 28, y: 9, card: 'Solf J. Kimblee', level: 5, requires: 'scar', sprite: 'en_Flame Cultist',
+          victory: 'Kimblee is down. Under your feet, the old circle in the ruins starts to glow.' },
+      ],
+      labels: [[6, 20, 'Rail Camp'], [17, 19, 'Oasis'], [28, 2, 'Xerxes Ruins'], [11, 3, 'Old Tombs']],
+    },
+    truthgate: {
+      name: 'The Gate of Truth', size: [33, 29], spawn: [16, 24], look: 'dunes', biome: 'frost', base: 'GROUND',
+      floor: [['PLAZA', 15, 6, 17, 25], ['PLAZA', 11, 12, 21, 18], ['PLAZA', 12, 5, 20, 7]],
+      houses: [[13, 2, 7, 3, 'The Gate of Truth', 'marleyBrick', 46]],
+      scenery: [['o_rune', 11, 12], ['o_rune', 21, 12], ['o_rune', 11, 18], ['o_rune', 21, 18], ['o_rune', 13, 15], ['o_rune', 19, 15],
+        ['o_pillar', 12, 5], ['o_pillar', 20, 5], ['o_crystal', 6, 8], ['o_crystal', 26, 8], ['o_crystal', 6, 22], ['o_crystal', 26, 22]],
+      links: [[16, 26, 'Return to the Xerxes Ruins', 'xerxes', 'lm_portal', 'lm_portal', null, [28, 8]]],
+      fights: [
+        { key: 'father', x: 16, y: 15, card: 'Father', level: 6, sprite: 'en_Star Eater',
+          victory: 'Father’s body cracks apart. Behind him, the gate stands open.' },
+        { key: 'truth', x: 16, y: 7, card: 'Truth', level: 7, boss: true, requires: 'father', sprite: 'en_Seraph Sentinel',
+          victory: 'Truth grins and steps aside. The gate closes, and you leave with everything you brought.' },
+      ],
+      labels: [[16, 27, 'Edge of the White'], [16, 11, 'Transmutation Circle'], [16, 1, 'The Gate of Truth']],
+    },
+  });
+  // ── end Fullmetal Alchemist campaign ──
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
