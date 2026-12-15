@@ -1,0 +1,51 @@
+# Temporary: runs every browser test for the PR #94 review. Delete this branch after.
+name: Scratch Souls review browser tests
+on:
+  push:
+    branches: [claude/scratch-souls-review]
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [merged, prhead]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scratch
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          ref: ${{ matrix.target == 'prhead' && 'codex/souls-scenarios-raids' || 'claude/scratch-souls-review' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Browser tests
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: |
+          cd repo && git log -1 --oneline
+          cp ../scratch/tools/review_souls_shots.cjs tools/ 2>/dev/null || true
+          (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
+          mkdir -p output; : > output/results.txt
+          for f in tools/test_*_browser.cjs tools/review_souls_shots.cjs; do
+            if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
+          done
+          cat output/results.txt
+      - name: Save results to this scratch branch
+        if: always()
+        run: |
+          cd scratch
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p shots/${{ matrix.target }} && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*.txt "$GITHUB_WORKSPACE"/repo/output/souls-*.png "$GITHUB_WORKSPACE"/repo/output/review-*.png shots/${{ matrix.target }}/ || true
+          git add shots
+          git commit -qm "Browser test results (${{ matrix.target }})" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 5; done
