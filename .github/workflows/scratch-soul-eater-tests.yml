@@ -1,4 +1,5 @@
 # Temporary: runs every browser test against claude/soul-eater-campaign. Delete this branch after.
+# Rerun after rebase on main (179a919).
 name: Scratch Soul Eater browser tests
 on:
   push:
