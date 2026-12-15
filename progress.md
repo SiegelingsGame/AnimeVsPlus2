@@ -1,3 +1,14 @@
+Latest request (2026-12-15, God of War campaign): Build the God of War portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: The Aegean Shore (portal, recovery, Athena, Kratos spar, Medusa guards the mountain gate), The Mountain Path (recovery, Hephaestus, optional Ares and Cronos, Hades guards the stair) and Mount Olympus (Poseidon, then the Zeus boss). No new art: card fights borrow sc_ and en_ sprites; Greek columns and urns reuse the Ancient Egypt pillar and vase props.
+- Ares absorbs physical and Cronos is immune to it, so both sit off the guarded route; a fists-only party never needs them. Zeus resists physical but does not absorb it.
+- Each map gets a regional Arms shop and steward commission in js/region_services.js (Blessed/Brok for Medusa, Hades Born/Sindri for Hades, God Slayer/Fenrir for Zeus).
+- Godot impact: data only, same area/fight records as the other campaigns. No save or engine changes.
+Verification:
+- tools/test_god_of_war_campaign.js, tools/test_region_services.js (21 universes), the other tools/test_*.js and simulate.js pass. tools/test_god_of_war_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded stair and the Zeus battle.
+- AI sim (scratch, party Lv5/Lv10, 40 runs, mixed/fists/magic parties): Zeus 65/95/48% at Lv5 and 93/93/70% at Lv10 in 4-8 rounds. Ares 98-100% for mixed and magic parties, 8% for fists; Cronos 0% for fists (immune). Other fights end in one round, like the other campaigns.
+Notes for next change: God of War has 22 cards and no cd_ art yet; swap the stand-in sprites when art lands.
+
 Latest request (2026-12-15, Fate campaign): Build the Fate campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (placed after the Solo Leveling block so it merges beside other campaign branches) adds the campaign, its three areas and its group: Fuyuki City (portal, medic, Shirou as guide, repeatable lesson with Rin, optional Kirei, Lancer opens the temple steps), Ryuudou Temple (Kojirou, then Medea opens the golden gate) and The Vaults of Babylon (optional Iskandar, Lancelot guards the throne, Gilgamesh boss).
