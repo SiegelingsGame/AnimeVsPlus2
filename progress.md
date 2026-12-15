@@ -1,3 +1,13 @@
+Latest request (2026-12-15, Soul Eater campaign): Build the Soul Eater portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: Death City (portal, recovery, Black Star spar, the Ripper guards the east gate), The Witch-Hunt Road (recovery, Eruka Frog, Free, Mosquito guards the way down) and The Kishin's Chamber (Medusa Gorgon, then the Asura boss). No new art: card fights borrow cls_ and en_ sprites, Death City borrows the Hueco moon prop.
+- Each map gets a regional Arms shop and steward commission in js/region_services.js (Meister/Soul for the Ripper, Witch Hunter/Tsubaki for Free, Shinigami/Thompson Sisters for Asura), as main now requires for every portal map.
+- Godot impact: data only, same area/fight records as the other campaigns. No save or engine changes.
+Verification:
+- tools/test_soul_eater_campaign.js, tools/test_anime_journeys.js, the other tools/test_*.js and simulate.js pass. tools/test_soul_eater_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded gate and the Asura battle.
+- AI sim (scratch, party Lv5/Lv10, 40 runs): Asura 95-100% wins in about 5 rounds (Sukuna 68-95%, Dark Zeref 100% in 2). Mid fights end in one round, like the other campaigns.
+Notes for next change: Soul Eater has 29 cards and no cd_ art yet; swap the stand-in sprites when art lands.
+
 Latest request (2026-12-15, landing camera and Settings): Fix roof-heavy landscape framing and fit Settings on one screen in both orientations.
 Implementation:
 - Pull the landscape-only title camera higher and farther back. Follow the party or villager, keeping foreground occlusion centered on the actor. Preserve the portrait and gameplay poses.
