@@ -52,7 +52,9 @@
   // Godot: not needed (no autoplay policy).
   ['touchend', 'click', 'keydown', 'pointerup'].forEach(ev => root.addEventListener(ev, () => primeFile(), { capture: true, passive: true }));
 
-  const musicOn = () => A.prefs.mode === 'all';
+  const musicOn = () => A.prefs.mode === 'all' && !A.videoActive;
+  // Preserve the current world/menu slot and any boombox selection during a replay.
+  function videoActive(active) { A.videoActive = active; applyPrefs(); }
   function applyPrefs() {
     if (!A.ctx) return;
     const t = A.ctx.currentTime;
@@ -479,5 +481,5 @@
   }
   function bump() { if (A.ctx && performance.now() - A.lastBump > 320) { A.lastBump = performance.now(); sfx('bump'); } }
 
-  root.AVAudio = { unlock, music, jukebox, jukeboxSong, nowPlaying, stopAll, play, scratch: { begin: scratchBegin, move: scratchMove, end: scratchEnd, get active() { return S.on; } }, onSong: fn => { A.onSong = fn; }, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
+  root.AVAudio = { unlock, music, videoActive, jukebox, jukeboxSong, nowPlaying, stopAll, play, scratch: { begin: scratchBegin, move: scratchMove, end: scratchEnd, get active() { return S.on; } }, onSong: fn => { A.onSong = fn; }, menuMusic, stopMusic, sfx, step, bump, cycle, setMode, toggleMute, icon, label, get mode() { return A.prefs.mode; }, get muted() { return A.prefs.mode === 'off'; }, TRACKS: Object.keys(TRACKS) };
 })(window);
