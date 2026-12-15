@@ -1,3 +1,60 @@
+Latest request (2026-12-15, campaign release): Merge Souls, boss tuning, Solo Leveling, and Fullmetal Alchemist.
+Implementation:
+- Retained the latest iPhone opening and Theatre changes while integrating both shop types and all campaign maps.
+- Added regional commissions to the six new Solo Leveling and Fullmetal Alchemist maps. Fullmetal rewards use the existing saved card-summon format because the imported catalog lacks Fullmetal summons.
+- Godot impact: reuse regional shop data, existing card summons and unchanged save v20.
+
+Latest request (2026-12-15, new maps): Build the Solo Leveling campaign map.
+Implementation:
+- Three areas in one self-contained block in `js/anime_journeys.js`: Hunter Association (repeatable rank check, Hwang Dongsuk at the gate), Double Dungeon (Cerberus, Kang Tae Shik) and Cartenon Temple (the Architect, then the Statue of God boss). Card fights use stand-in sprites because Solo Leveling has no card art.
+- The Statue repels physical, fire, ice, ranged and wind and is immune to death and life, so a fists-only party stalls. The Double Dungeon has an `armory` (half-price non-physical Move Arms) and the Architect has `armDrop: 'ultimate'`; both are read by PR #98's code and do nothing until it merges.
+- Godot impact: data only. Import the three areas like the other campaign maps; the armory and arm drop follow PR #98's port notes.
+Verification:
+- `tools/test_solo_leveling_campaign.js` (reachability, links, guards, cards, sprites, boss, armory elements), all Node tests and `node tools/simulate.js 1 20` pass. Browser test `tools/test_solo_leveling_campaign_browser.cjs` runs in GitHub Actions.
+- AI sim at party level 10: a mixed party beats the Statue every time, a magic party about half the time, a fists-only party never (before PR #98). Fights were not hand-played.
+Notes for next change: retune the Statue once PR #98 is in and fist parties can buy arms.
+
+Latest request (2026-12-15, Zagred and Dark Zeref boss tuning): Give sword and fist parties a way past Zagred's physical absorb with arms or new moves, and make Dark Zeref fight as his own card.
+Implementation:
+- Shadow Palace has a Black Bull Armory (Finral) selling Move Arms at half price in elements Zagred can't absorb, block or repel. Langris always drops his Ultimate as a Move Arm. Zagred's own card is unchanged.
+- Dark Zeref uses his card's stats, moves, enhancer and affinities behind the knight stand-in sprite.
+- Godot impact: two new optional journey fields (`armory` on an area, `armDrop` on a fight) and one NPC act; port them as data plus one shop screen. `S.journeyArmory` is an optional save field, no version bump.
+Verification:
+- Node tests and `tools/simulate.js` pass. Seeded sim: level-10 fist party 0% bare vs Zagred, 100% with one fire Ultimate arm each. Zeref now lasts 3 to 6 rounds like Akaza or Frieza. Browser tests for both campaigns ran through GitHub Actions.
+Notes for next change: balance is from the simulator only; nobody hand-played these fights.
+
+Latest request (2026-12-15, iPhone Home Screen, PR #97): Address the strip above Portrait when launching from the Home Screen icon.
+Implementation:
+- Extend Portrait up by the reported height difference while keeping controls accessible. Clear the adjustment on rotation. New Game offers the iOS full-screen player, and Theatre keeps native controls.
+- Godot impact: size the image to the display and inset only controls. The WebKit workaround stays on the web.
+Verification:
+- Chromium passed the simulated 393 × 796 window on a 393 × 852 screen, rotation, full-height safe areas and simulated iOS player exit. New Game, Theatre and arcade style checks passed on mobile layouts.
+Notes for next change: verify the status bar on a physical iPhone with an existing Home Screen icon. Chromium cannot reproduce iOS window clipping.
+
+Latest request (2026-12-14, full-screen landscape openings): Fill landscape screens too and deploy both orientations in PR #96.
+Implementation:
+- The six wide clips fill New Game and Theatre in landscape. The crop favors the title lettering near the top. Mismatched orientations still show the full frame.
+- Godot impact: use the same landscape crop and keep playback controls in the safe area.
+Verification:
+- Checked both phone sizes, the arcade style test and all six landscape endings with 59 px side insets and a 21 px bottom inset in Chromium.
+Notes for next change: keep the upper framing when changing the crop so wide phones show the title lettering.
+
+Latest request (2026-12-14, full-screen portrait opening): Fill the top and bottom bars on mobile.
+Implementation:
+- Portrait fills upright phone screens in New Game and Theatre. The iOS Home Screen app can draw behind the status bar. Keep controls inside the safe area.
+- Godot impact: center-crop only the portrait clip on upright phones. No save or gameplay changes.
+Verification:
+- The intro browser test checked iPhone SE and 13 dimensions, rotation and replays. A separate 393 × 852 check used simulated 59 px top and 34 px bottom insets.
+
+Latest request (2026-12-14, New Game openings and Settings Theatre): Merge and deploy PR #95.
+Implementation:
+- Replaced the old intro with seven on-demand clips. New Game uses Portrait on tall screens and a shuffled six-clip queue elsewhere. Theatre loads WebP thumbnails on open and streams the chosen MP4 on selection.
+- The uploads exceeded the 32 MiB transfer cap. Web copies use all 13,107 frames at 30 fps with a 360 px short side and 24 kHz mono audio. Each MP4 has its index at the front for streaming.
+Verification:
+- Verified with FFmpeg, the arcade style check and tools/test_intro_browser.cjs on iPhone 13 and SE viewports. Checked seeking separately with a byte-range server.
+- Godot impact: use a VideoStreamPlayer with an on-demand stream. No gameplay or save changes.
+Notes for next change: the replay completion test uses faster playback because the local Python server does not support byte ranges.
+
 Latest request (2026-12-14, nested Souls worlds): Add Hollow/Phantom ambushes, make Elden Ring a regional map inside Souls, and add a Bloodborne level.
 Implementation:
 - 14 optional walk-triggered encounters (10 Hollows, four red phantoms), independent of the 50 scenario fights. Wins use the existing journey clear flag. No encounter can block an authored fight or gate.
@@ -827,6 +884,16 @@ Original prompt: Build the Fairy Tail campaign map (guild town, forest road with
 - Added five encounters: a repeatable Guild Hall Brawl, a Forest Vulcan, Zancrow (opens the border), Invel Yura (opens the throne room) and the Dark Zeref boss. Fairy Tail has no `cd_` art, so they are named fights with existing atlas sprites.
 - Reuses the Britannia field and Las Noches palace ground rows; no new art.
 - `tools/test_fairy_tail_campaign.js` walks every map from its spawn; `tools/test_fairy_tail_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Zeref battle.
+
+### Fullmetal Alchemist · Central City to the Gate of Truth
+
+Original prompt: Spin up agents for new maps (this one: the Fullmetal Alchemist campaign from the remaining universes plan).
+
+- Added Central City, the Xerxes Ruins and The Gate of Truth as a Universe Portal campaign, written as a self-contained block in `js/anime_journeys.js`.
+- Added eight card fights: a repeatable Armstrong spar, Barry the Chopper, Lust (opens the train), Zampano, Scar, Kimblee (opens the circle), Father and the Truth boss. FMA has no fighter art, so each borrows a class or monster sprite.
+- The desert oasis draws blue water (`waterBiome: 'coast'`), not the ember biome's lava.
+- The desert uses the existing Ancient Egypt props: area scenery can name `egypt_pyramid`, `egypt_pillar` or `egypt_vase`, and the 2D view now draws them as the 3D view already did. No new tile art.
+- `tools/test_fma_campaign.js` walks every map from its spawn; `tools/test_fma_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Truth battle.
 
 ### Universe Portal selection
 

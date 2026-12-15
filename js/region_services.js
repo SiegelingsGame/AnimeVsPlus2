@@ -2,9 +2,9 @@
 (function (root) {
   'use strict';
   const records = new Map();
-  const add = (map, universe, [shop, quest, title, summon, target]) => {
+  const add = (map, universe, [shop, quest, title, summon, target, summonCard]) => {
     const seed = [...map].reduce((hash, c) => (Math.imul(hash, 31) + c.charCodeAt(0)) >>> 0, 0);
-    records.set(map, { map, universe, shop, quest, title, summon, target, seed, room: 'services:' + map });
+    records.set(map, { map, universe, shop, quest, title, summon, target, summonCard, seed, room: 'services:' + map });
   };
   // Each destination (including field/dungeon maps) has a room and its own commission.
   const campaigns = {
@@ -40,6 +40,14 @@
     magnolia: ['Magnolia Guild Outfitter', 'Win the Guild Brawl', 'Salamander', 'Happy', 'brawl'],
     magnoliawoods: ['Trailhead Supply Lodge', 'Clear the Dark Guild Camp', 'Fairy Tactician', 'Carla', 'zancrow'],
     alvarez: ['Alvarez Palace Stores', 'End the Alvarez Siege', 'S-Class Mage', 'Frosch', 'zeref'],
+    hunterhq: ['Hunter Association Supply', 'Open the Double Dungeon', 'E Rank Hunter', 'Iron Shadow', 'dongsuk'],
+    doubledungeon: ['Dungeon Requisition Room', 'Clear the Inner Door', 'A Rank Hunter', 'Tank Shadow', 'kang'],
+    cartenon: ['Temple Supply Cache', 'Defeat the Statue', 'S Rank Hunter', 'Idris Shadow', 'statue'],
+    // FMA has cards but no imported summons; commissions reuse the engine’s card-summon system.
+    centralcity: ['Central Command Armory', 'Clear Central Station', 'State Alchemist', null, 'lust', 'Alex Louis Armstrong'],
+    xerxes: ['Xerxes Field Supply', 'Unlock the Old Circle', 'Hero of Ishval', null, 'kimblee', 'Scar'],
+    truthgate: ['Gate Requisition Room', 'Face the Truth', 'The Truth Seeker', null, 'truth', 'Truth'],
+
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {
     const entry = campaigns[area.key] || root.AVSoulsJourney?.services[area.key];
@@ -73,6 +81,11 @@
     const choose = (pool, n) => Array.from({ length: Math.min(n, pool.length) }, (_, i) => pool[(r.seed * n + i) % pool.length]);
     return [...attack.flatMap((k, i) => choose(own.filter(a => a.k === k), i === 2 ? 1 : 2)),
       ...choose(own.filter(a => !attack.includes(a.k)), 1)];
+  }
+  function rewardSummon(r, engine) {
+    if (!r.summonCard) return engine.findPet(r.summon);
+    const fight = root.AVAnimeJourneys.scenes.get(r.map)?.fights.find(f => f.key === r.target);
+    return engine.cardSummon(r.summonCard, fight?.level);
   }
   function goal(r, state) {
     const target = r.target;
@@ -166,5 +179,5 @@
     return m;
   }
 
-  root.AVRegionServices = { records, rooms, stateKey, stock, goal, decorate, buildRoom };
+  root.AVRegionServices = { records, rooms, stateKey, stock, rewardSummon, goal, decorate, buildRoom };
 })(typeof window !== 'undefined' ? window : globalThis);

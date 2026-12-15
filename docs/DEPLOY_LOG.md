@@ -7,6 +7,36 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #97 · Portrait on the iPhone Home Screen
+**What shipped**
+- Portrait extends upward when an installed iPhone app reports a shorter window. Skip and the hint stay inside the usable area.
+- Full screen opens the iOS player during New Game on supported devices. Theatre retains the built-in playback controls.
+- **Compatibility** Save v20, data and balance are unchanged. Both style.css and intro.js use the iphone1 cache tag.
+- **Checks** New Game, Theatre and arcade style passed in Chromium. A simulated 56 px gap, rotation and a mocked WebKit handoff passed.
+- **Reflection** Safe-area insets alone did not reproduce the shorter window on the player's phone.
+- **Watch** iOS can reserve the status area outside the web view. A physical device is needed to verify the pixels behind the clock.
+- **Next time** Check both an existing Home Screen icon and a fresh install on separate test devices.
+
+## 2026-12-14 · PR #96 · Edge-to-edge openings on phones
+**What shipped**
+- New Game and Theatre fill the display with the matching portrait or landscape clip. Turning the phone the other way keeps the full frame visible.
+- The iOS Home Screen app can draw behind the status bar. Skip and the prompt stay inside the safe area.
+- **Compatibility** Save v20 and balance are unchanged. Cache tags are `fullscreen1` for style.css and `portrait1` for intro.js.
+- **Checks** The intro and arcade style tests passed in Chromium. Checked iPhone SE and 13 layouts and all six wide endings with simulated safe areas.
+- **Reflection** A centered crop cut into the closing titles on wide phones. Moving the frame up preserved the lettering.
+- **Watch** Screen shape determines how much of each edge is cropped. Physical iOS Home Screen behavior still needs a device check.
+- **Next time** Review the outer edges of new openings on an extra-wide phone before exporting.
+
+## 2026-12-14 · PR #95 · New Game openings and Settings Theatre
+**What shipped**
+- New Game plays Portrait on tall screens and shuffles six openings in landscape. Skip goes straight to fighter selection.
+- Settings → Theatre loads thumbnails on entry and streams only the chosen replay. Closing it brings back the game music.
+- **Compatibility** Save v20 stays unchanged. The style, audio, intro and game files use the theatre1 cache tag. No balance or data changes.
+- **Checks** All seven clips decoded. The arcade style check and the intro tests passed on iPhone SE and 13 viewports. A server supporting byte ranges verified seeking.
+- **Reflection** One shared player keeps replay and New Game controls consistent. The upload size limit required rebuilding the web copies from all 13,107 frames.
+- **Watch** The clips are 12–18 MiB each. Slow connections can hit the eight-second startup timeout, and 360p with mono audio trades fidelity for size.
+- **Next time** Compare startup on mobile data and test higher-resolution encodes from the originals on desktop.
+
 ## 2026-12-14 · PR #89 · My Hero Academia campaign: U.A. High to All For One
 **Shipped:**
 - The Universe Portal's My Hero Academia option now teleports to U.A. High Campus and a three-map campaign: the campus, City Streets and the Nomu Factory.

@@ -2,13 +2,15 @@
 /* Black Clover portal campaign (js/anime_journeys.js): the campaign is registered for the Black Clover universe,
  * its three areas build, the spawn is walkable, and every travel link, fight, guide, medic and portal can be
  * reached on foot from the spawn. Links arrive on walkable tiles, guards and `requires` name real fights,
- * card fights use real cards with sprites, and the run ends with the Zagred boss.
+ * card fights use real cards with sprites, and the run ends with the Zagred boss. Zagred absorbs physical hits, so the
+ * palace armory only sells Move Arms he can't absorb, block or repel, Langris drops one, and a seeded simulation checks
+ * that a fist party wearing such arms can win where the same party without them can't.
  * Walking follows explore.js: blocking tiles, building footprints (except the door) and blocking props.
  * Usage: node tools/test_black_clover_campaign.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
-const W = AVWorld, AJ = AVAnimeJourneys;
+for (const f of ['data', 'vs_data', 'traits', 'engine', 'world', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+const W = AVWorld, AJ = AVAnimeJourneys, E = AVEngine, D = AVData;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const cards = new Set(AVVS.cards.map(c => c.n));
 const AREAS = ['clovercapital', 'forsaken', 'shadowpalace'];
@@ -83,4 +85,61 @@ const palace = AJ.scenes.get(AJ.id('shadowpalace'));
 assert(palace.fights.some(f => f.card === 'Zagred' && f.boss && f.requires === 'langris'), 'Zagred is the boss, after Langris');
 assert(AJ.scenes.get(AJ.id('forsaken')).links.some(l => l[3] === 'shadowpalace' && l[6] === 'fana'), 'Fana guards the palace gate');
 assert(AJ.scenes.get(AJ.id('clovercapital')).portal, 'the Royal Capital has a Willowmere Portal');
+// Zagred absorbs PHYSICAL and RECKLESS: the palace armory and the Langris drop give sword and fist parties other elements.
+{
+  const zagred = palace.fights.find(f => f.key === 'zagred'), card = AVVS.cards.find(c => c.n === 'Zagred');
+  const boss = E.makeEnemy(zagred, 11, { isBoss: true, hpMult: 0.8, gear: { title: null, arm: null, pet: null } });
+  assert.deepEqual(boss.absorb, ['PHYSICAL', 'RECKLESS'], 'Zagred still absorbs physical and reckless hits');
+  const blocked = el => [boss.absorb, boss.immune, boss.repel].some(list => list.includes(el));
+  const armory = palace.armory;
+  assert(armory, 'the Shadow Palace has an armory');
+  const npc = W.getMap(AJ.id('shadowpalace')).npcs.find(n => n.act === 'journey_armory');
+  assert(npc && npc.x === armory.at[0] && npc.y === armory.at[1], 'the armory keeper stands in the palace (reach is checked above)');
+  assert(sprites[armory.sprite], `armory sprite ${armory.sprite} exists`);
+  assert(/Gear/.test(armory.line) && /Move Arm/.test(armory.line), 'the armory keeper explains Move Arms');
+  assert(armory.priceMult > 0 && armory.priceMult <= 1, 'the armory price multiplier is a discount');
+  assert(armory.slots.length && armory.slots.every(slot => ['basic', 'special', 'ultimate'].includes(slot)), 'the armory sells attack Move Arms');
+  assert(armory.slots.filter(slot => slot === 'ultimate').length >= 2, 'the armory stocks Ultimates, the arms that turn the fight');
+  for (const el of armory.elements) {
+    assert(D.PLAYABLE_ELEMENTS.includes(el), `armory element ${el} is a playable element`);
+    assert(!blocked(el), `Zagred can't absorb, block or repel the armory's ${el}`);
+  }
+  for (const slot of armory.slots) {
+    const kind = slot.toUpperCase();
+    assert(AVVS.arms.some(a => a.k === kind && a.av !== false && armory.elements.includes(a.e)), `real ${slot} arms exist in the armory's elements`);
+  }
+  // Langris always drops his Ultimate as a Move Arm, in an element Zagred takes damage from.
+  const langris = palace.fights.find(f => f.key === 'langris');
+  assert.equal(langris.armDrop, 'ultimate', 'Langris drops his Ultimate');
+  const lu = E.makeEnemy(langris, 9, { hpMult: 0.55, gear: { title: null, arm: null, pet: null } });
+  assert(lu.moves.ultimate && !blocked(lu.moves.ultimate.element), 'Langris drops an Ultimate Zagred can be hit with');
+  // Seeded simulation (AI on both sides): a level-10 fist party loses to Zagred, and wins once each fighter wears an
+  // armory-element Ultimate Move Arm. Same seed, same party, same boss.
+  const fight = (arm, n) => {
+    E.seed(42);
+    let wins = 0;
+    for (let i = 0; i < n; i++) {
+      const party = [['FIGHTER', 'PHYSICAL'], ['FIGHTER', 'PHYSICAL'], ['TANK', 'PHYSICAL']].map(([cls, element], j) =>
+        E.makeUnit(E.createCharacter({ name: `${cls}${j}`, cls, element, level: 10 }), 'party', arm ? { gear: { arm: { move: E.moveFromArm(arm, 10) } } } : {}));
+      const foe = E.makeEnemy(zagred, E.zoneLevel(zagred.level, 10, true), { isBoss: true, hpMult: 0.8, gear: { title: null, arm: null, pet: null } });
+      const B = E.newBattle(party, [foe]);
+      for (let g = 0; !B.over && g < 3000; g++) {
+        const r = E.nextTurn(B); if (!r || B.over || r.skipped) continue;
+        for (let k = 0; k < 4 && !B.over; k++) {
+          const c = E.aiChoose(B, r.unit), res = E.act(B, r.unit, c.action, c.target);
+          if (!res.ok) { E.act(B, r.unit, 'block'); break; }
+          if (!res.keepTurn) break;
+        }
+      }
+      wins += B.winner === 'party';
+    }
+    return wins / n;
+  };
+  const arm = AVVS.arms.find(a => a.u === 'Black Clover' && a.k === 'ULTIMATE' && a.e === 'FIRE' && a.av !== false);
+  assert(armory.elements.includes(arm.e), `${arm.n} is an armory element`);
+  const bare = fight(null, 30), armed = fight(arm, 30);
+  assert(bare <= 0.2, `a fist party without arms rarely beats Zagred (${Math.round(bare * 100)}%)`);
+  assert(armed >= 0.6, `the same party wearing ${arm.n} beats Zagred most of the time (${Math.round(armed * 100)}%)`);
+  console.log(`zagred sim: fist party ${Math.round(bare * 100)}% bare, ${Math.round(armed * 100)}% with ${arm.n}`);
+}
 console.log(`black clover campaign OK: ${AREAS.length} areas, ${checks} reach/link/fight checks`);

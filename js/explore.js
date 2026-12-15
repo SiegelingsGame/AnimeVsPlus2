@@ -1785,7 +1785,8 @@
       const x = this.sx(o.x) + 8, h = this.heightAt(o.x, o.y);
       const base = this.sy(o.y + 1) - 1 - h * E;
       const dry = W.get(this.map, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(this.map, o.x + dx, o.y + dy) !== K.WATER);
-      const art = this.map.kind === 'world' && dry && root.AVEgypt.isDesert(this.map.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(o.key, o.x, o.y) : null;
+      // Godot: an area's scenery can name an Ancient Egypt prop directly (egypt_pyramid, egypt_pillar, egypt_vase); the world map swaps desert scenery for them.
+      const art = o.key.startsWith('egypt_') ? o.key.slice(6) : this.map.kind === 'world' && dry && root.AVEgypt.isDesert(this.map.areaAt?.(o.x, o.y)) ? root.AVEgypt.pick(o.key, o.x, o.y) : null;
       if (art) {
         root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
         return;

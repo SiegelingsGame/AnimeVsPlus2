@@ -176,7 +176,7 @@
   }
   function spriteForCharAuto(c) { const spec = window.AVLpc && c.speciality && window.AVLpc.specialityKey(c.sprite, c.speciality.element); if (spec) return spec; return c.sprite && R.has(c.sprite) ? c.sprite : pokemonSprite(c) || cardSprite(c) || (c.recruitId && R.has('rec_' + c.recruitId) ? 'rec_' + c.recruitId : 'cls_' + c.cls); }
   function spriteForUnit(u) { if (u.sprite) return u.sprite; return pokemonSprite(u) || cardSprite(u) || (R.has('en_' + u.name) ? 'en_' + u.name : 'cls_' + u.cls); }
-  const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" style="${R.spriteCss(key, size)}${extra}"></span>`;
+  const pxIcon = (key, size = 32, extra = '') => `<span class="pxi" data-px="${esc(key)}" data-px-size="${size}" style="${R.spriteCss(key, size)}${extra}"></span>`;
   // ---- ANIME VS+ database (cards, arms, titles, summons, universes) ----
   const VS = window.AVVS, TR = window.AVTraits, P = window.AVUniverseProgression;
   const DISABLED_UNIVERSES = new Set(D.HIDDEN_UNIVERSES);
@@ -647,6 +647,7 @@
       if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); enterWorld(); }
       else if (m === 'new') {
         // Opening music video, then the character-select screen.
+        setView(null);  // Stop rendering the title tour while the video plays.
         muteChip(false);
         if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
       } else if (m === 'rules') {
@@ -656,7 +657,7 @@
     items.forEach((b, i) => { b.addEventListener('mouseenter', () => focus(i)); b.addEventListener('click', () => run(b.dataset.m)); });
     const kd = e => {
       if (!document.querySelector('.landing')) return root.removeEventListener('keydown', kd);
-      if ($modal.innerHTML) return;
+      if ($modal.innerHTML || document.querySelector('.intro-video')) return;
       const k = e.key;
       if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(k)) { e.preventDefault(); focus(sel + 1); AU.sfx('blip'); }
       else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(k)) { e.preventDefault(); focus(sel - 1); AU.sfx('blip'); }
@@ -666,8 +667,10 @@
     root.addEventListener('keydown', kd);
   }
 
-  // Card art fanned on the "Select A Premade" path (atlas keys of three premade fighters).
-  const PREMADE_FAN = ['cd_Naruto Uzumaki', 'cd_Goku', 'cd_Monkey D. Luffy'];
+  // Card art fanned on the "Select A Premade" path (atlas keys of three premade fighters), left, middle (in front), right.
+  // Picked by looking at the frames: each is a whole standing figure that clears both side edges of its 16px cell and
+  // reads clearly on the blue card. Naruto's frame is a wide action pose cut off at the cell's left edge, so it's out.
+  const PREMADE_FAN = ['cd_Goku', 'cd_Luffy', 'cd_Roronoa Zoro'];
   function fighterStartScreen() {
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
@@ -969,6 +972,32 @@
     toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);
   }
 
+  function openTheatre() {
+    const intro = window.AVIntro;
+    const rows = intro.clips.map((clip, i) => `
+      <button type="button" class="btn" data-film="${i}">
+        <img src="assets/video/${clip.id}.webp" alt="">
+        <span>${clip.title}</span><small>${clip.time}</small>
+      </button>`).join('');
+    modal(`<div class="row"><h2 id="theatre-title">Theatre</h2><span class="spacer"></span>
+        <button class="btn" id="theatre-close">Close ✕</button></div>
+      <div class="theatre-list">${rows}</div>`, panel => {
+      panel.classList.add('theatre');
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-labelledby', 'theatre-title');
+      const close = () => { closeModal(); document.getElementById('open-theatre')?.focus(); };
+      on('#theatre-close', 'click', close, panel);
+      panel.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      on('[data-film]', 'click', button => {
+        intro.play(failed => {
+          button.focus({ preventScroll: true });
+          if (failed) toast('This video could not play. Try again.');
+        }, intro.clips[button.dataset.film]);
+      }, panel);
+      panel.querySelector('#theatre-close').focus();
+    });
+  }
+
   function settingsScreen(back = fighterStartScreen) {
     muteChip(true);
     setView(null);
@@ -986,11 +1015,13 @@
           <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
           <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
+          ${window.AVIntro ? `<section class="panel setting-card"><h2>Theatre</h2><p>Replay any New Game intro, including the portrait edition.</p><div class="seg"><button class="btn" id="open-theatre">▶ Open Theatre</button></div></section>` : ''}
           ${IG ? `<section class="panel setting-card install-setting"><h2>Play as an app</h2><p>${IG.isStandalone() ? 'You are playing from your Home Screen: full screen, no browser bars.' : 'Add the game to your Home Screen to play full screen, without the address bar covering the controls.'}</p><div class="seg"><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.canInstall() ? 'Install app' : 'Show install steps'}</button></div></section>` : ''}
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
       on('#install-guide', 'click', () => IG.open());
+      on('#open-theatre', 'click', openTheatre);
       on('[data-setting]', 'click', b => {
         const field = b.dataset.setting;
         const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;
@@ -3329,6 +3360,7 @@
         }
         return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome === 'hueco' ? 'ruins' : exp.map.biome });
       }
+      case 'journey_armory': return exp.say(o.name, o.lines, () => openJourneyArmory(exp));
       case 'digital_partner': return chooseDigitalPartner(o, exp);
       case 'digital_battle': {
         const fight = DW.fights[o.fight];
@@ -3528,11 +3560,42 @@
     }
     return S.arcana.stock;
   }
+  /** A campaign armory (AVAnimeJourneys area `armory`): Move Arms limited to the elements it lists, at its price
+   *  multiplier. Stock changes after each victory, like Arcana. */
+  function journeyArmoryStock(mapId) {
+    const a = AJ.scenes.get(mapId).armory, key = `${mapId}:${S.shopSeed}`;
+    if (!S.journeyArmory || S.journeyArmory.key !== key) {
+      const lvl = partyAvgLevel(), stock = [];
+      for (const slot of a.slots) {
+        let m;
+        for (let tries = 0; tries < 6 && (!m || !a.elements.includes(m.element)); tries++) {
+          m = E.generateShopMove(lvl, { slot, elements: a.elements, universe: a.universe, known: stock });
+        }
+        if (!a.elements.includes(m.element)) continue;
+        stock.push({ ...m, price: Math.max(1, Math.round(E.moveShopPrice(m) * (a.priceMult || 1))) });
+      }
+      S.journeyArmory = { key, stock };
+    }
+    return S.journeyArmory.stock;
+  }
+  function openJourneyArmory(exp) {
+    const mapId = exp.map.id, a = AJ.scenes.get(mapId)?.armory;
+    if (!a) return;
+    const close = () => { closeModal(); exp.updateHud(); };
+    const render = () => { const stock = journeyArmoryStock(mapId); modal(`<div class="shop-head">${pxIcon(a.sprite, 48)}<div><h2>${esc(a.title)}</h2><p class="muted">"${esc(a.line)}"</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+      <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
+      <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.moveArms.length} Move Arm${S.moveArms.length === 1 ? '' : 's'}. Equip them in Gear → Arms.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+      on('#x', 'click', close, m);
+      on('[data-buy]', 'click', b => { const mv = stock[+b.dataset.buy]; if (S.gold < mv.price || mv.sold) return; S.gold -= mv.price; mv.sold = true; const { price, sold, ...clean } = mv; S.moveArms.push(moveArm(clean, a.universe)); AU.sfx('coin'); save(); toast(`Bought <b>${esc(mv.name)}</b> Move Arm.`); render(); }, m);
+    }); };
+    render();
+  }
+
   function regionalCommission(exp, npc) {
     const r = RS.records.get(exp.map.service);
     if (!r) return;
     const key = RS.stateKey(r, 'claimed'), goal = RS.goal(r, S), claimed = !!S.ws.keys[key];
-    const title = E.findTitle(r.title), pet = E.findPet(r.summon);
+    const title = E.findTitle(r.title), pet = RS.rewardSummon(r, E);
     if (!title || !pet || title.u !== r.universe || pet.u !== r.universe) return;
     const close = () => { closeModal(); exp.updateHud(); };
     modal(`<div class="shop-head">${pxIcon(npc.key, 48)}<div><h2>${esc(r.quest)}</h2><p class="muted">${esc(exp.map.name)} · Commission</p></div></div>
@@ -3546,12 +3609,16 @@
       on('#regional-claim', 'click', () => {
         if (S.ws.keys[key] || !RS.goal(r, S).done) return;
         // Persist both rewards and the claim together so a failed save cannot eat the reward.
-        const before = { titles: [...S.gear.titles], pets: [...S.gear.pets] };
-        grantGear('titles', title.n); grantGear('pets', pet.n); S.ws.keys[key] = true;
+        const before = { titles: [...S.gear.titles], pets: [...S.gear.pets], cardSummons: [...S.cardSummons] };
+        grantGear('titles', title.n);
+        if (pet.fromCard && !S.cardSummons.some(existing => existing.n === pet.n)) S.cardSummons.push({ ...pet });
+        if (!S.gear.pets.includes(pet.n)) S.gear.pets.push(pet.n);
+        S.ws.keys[key] = true;
         if (!save()) {
-          S.gear.titles = before.titles; S.gear.pets = before.pets; delete S.ws.keys[key];
+          S.gear.titles = before.titles; S.gear.pets = before.pets; S.cardSummons = before.cardSummons; delete S.ws.keys[key];
           return toast('Could not save rewards. Please try again.');
         }
+        if (pet.fromCard) E.registerPets([pet]);
         AU.sfx('item'); exp.updateHud(); regionalCommission(exp, npc);
       }, panel);
     });
@@ -5541,8 +5608,13 @@
     // Move Arm drops
     const drops = [];
     if (win) {
+      // A campaign fight with `armDrop` (AVAnimeJourneys) always drops that slot's move, e.g. Langris before Zagred.
+      const sureSlot = journey ? journeyFight(spec.mapId, spec.fight).armDrop : null;
       for (const e of enc.enemies) {
-        if (E.chance(Math.min(1, (e.isBoss ? 1 : 0.2) + dropBonus))) {
+        if (sureSlot && e.moves[sureSlot]) {
+          const mv = e.moves[sureSlot];
+          drops.push(moveArm({ ...mv, ap: Math.round(mv.ap), learnedAt: e.level }, e.universe));
+        } else if (E.chance(Math.min(1, (e.isBoss ? 1 : 0.2) + dropBonus))) {
           const mv = E.pick(Object.values(e.moves));
           drops.push(moveArm({ ...mv, ap: Math.round(mv.ap), learnedAt: e.level }, e.universe));
         }
