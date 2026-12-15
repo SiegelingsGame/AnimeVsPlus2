@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-14 (PR #95).
+Last updated: 2026-12-14 (PR #96).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -99,6 +99,7 @@ Last updated: 2026-12-14 (PR #95).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-14 PR #96: Edge-to-edge openings in both orientations. The intro test covers rotation and the player bounds. Check high title lettering when changing the landscape crop.
 - 2026-12-14 PR #95: Portrait or shuffled landscape openings, on-demand Settings Theatre and real-media playback tests. Replays leave the shuffle order alone.
 - 2026-12-14 PR #89 (merged via /gamedeploy): My Hero Academia campaign: U.A. High Campus → City Streets (Dabi) → Nomu Factory (Nomu, then All For One) in `js/anime_journeys.js`, written as a self-contained block that pushes into `campaigns`, `grouped` and `areas`, so several new campaigns can merge side by side. A journey fight's `sprite` field is stand-in art for a card without one, on the map and in battle. `test_mha_campaign.js`, `test_mha_campaign_browser.cjs`.
 - 2026-12-14 PR #88 (merged via /gamedeploy): Fairy Tail campaign (Magnolia, Magnolia Woods, The Alvarez Throne; Natsu brawl to Dark Zeref) as a self-contained block; `test_fairy_tail_campaign.js`, `test_fairy_tail_campaign_browser.cjs`.
@@ -108,5 +109,3 @@ Last updated: 2026-12-14 (PR #95).
 - 2026-12-14 PR #85 (merged via /gamedeploy): One Piece campaign (Loguetown, Going Merry, Wano, Onigashima; Buggy to Kaido), all travel by boat; `test_anime_journeys.js`, `test_one_piece_campaign_browser.cjs`.
 - 2026-12-11 PR #83 (merged via /gamedeploy): Every portal universe has a themed arena (`BIOMES`) and a boss intro (`EXTRA_BOSSES` 4th field); `test_universe_portal.js`. Sprite builder hosts are blocked from Claude cloud sessions: run it on a local machine.
 - 2026-12-11 PR #82 (merged via /gamedeploy): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
-- 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.
-- 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.

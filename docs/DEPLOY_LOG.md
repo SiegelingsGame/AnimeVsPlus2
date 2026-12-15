@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #96 · Edge-to-edge openings on phones
+**What shipped**
+- New Game and Theatre fill the display with the matching portrait or landscape clip. Turning the phone the other way keeps the full frame visible.
+- The iOS Home Screen app can draw behind the status bar. Skip and the prompt stay inside the safe area.
+- **Compatibility** Save v20 and balance are unchanged. Cache tags are `fullscreen1` for style.css and `portrait1` for intro.js.
+- **Checks** The intro and arcade style tests passed in Chromium. Checked iPhone SE and 13 layouts and all six wide endings with simulated safe areas.
+- **Reflection** A centered crop cut into the closing titles on wide phones. Moving the frame up preserved the lettering.
+- **Watch** Screen shape determines how much of each edge is cropped. Physical iOS Home Screen behavior still needs a device check.
+- **Next time** Review the outer edges of new openings on an extra-wide phone before exporting.
+
 ## 2026-12-14 · PR #95 · New Game openings and Settings Theatre
 **What shipped**
 - New Game plays Portrait on tall screens and shuffles six openings in landscape. Skip goes straight to fighter selection.

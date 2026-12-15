@@ -1,9 +1,10 @@
-Latest request (2026-12-14, full-screen landscape openings): Fill landscape screens too.
+Latest request (2026-12-14, full-screen landscape openings): Fill landscape screens too and deploy both orientations in PR #96.
 Implementation:
 - The six wide clips fill New Game and Theatre in landscape. The crop favors the title lettering near the top. Mismatched orientations still show the full frame.
 - Godot impact: use the same landscape crop and keep playback controls in the safe area.
 Verification:
 - Checked both phone sizes, the arcade style test and all six landscape endings with 59 px side insets and a 21 px bottom inset in Chromium.
+Notes for next change: keep the upper framing when changing the crop so wide phones show the title lettering.
 
 Latest request (2026-12-14, full-screen portrait opening): Fill the top and bottom bars on mobile.
 Implementation:
