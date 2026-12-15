@@ -590,6 +590,92 @@
   });
   // ── end Solo Leveling campaign ──
 
+  // ── Fate campaign: Fuyuki City → Ryuudou Temple → The Vaults of Babylon (Gilgamesh) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaigns
+  // in any order. Fate has no cd_ fighter art yet: every fight is a real Fate card that borrows a class sprite
+  // (cls_*) or a subclass sprite (sc_*) through `sprite`. Reuses existing tile rows and scenery (no new art).
+  // Godot: one more campaign Resource with three TileMaps.
+  campaigns.push({ start: 'fuyuki', name: 'Fate', universe: 'Fate', icon: 'lm_castle', detail: 'Fuyuki City · Ryuudou Temple · The Vaults of Babylon' });
+  grouped.push(['fuyuki', 'ryuudou', 'babylon']);
+  Object.assign(areas, {
+    fuyuki: {
+      // Miyama Town on the west bank, the Mion River and Fuyuki Bridge, Shinto on the east bank, at night
+      name: 'Fuyuki City', size: [39, 30], spawn: [12, 24], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 4, 4, 20, 26], ['ROAD', 11, 4, 13, 26], ['ROAD', 4, 14, 36, 16],
+        ['WATER', 22, 2, 25, 27], ['BRIDGE', 22, 14, 25, 16],
+        ['PLAZA', 27, 4, 35, 12], ['ROAD', 30, 12, 32, 14], ['PLAZA', 27, 18, 35, 25], ['ROAD', 30, 16, 32, 18]],
+      houses: [[5, 5, 5, 4, 'Tohsaka Manor', 'marble', 32], [15, 5, 5, 4, 'Homurahara Academy', 'concrete', 30],
+        [5, 19, 5, 4, 'Emiya Residence', 'timber', 24], [15, 20, 5, 3, 'Miyama Shops', 'neon', 26],
+        [28, 5, 4, 4, 'Kotomine Church', 'gothic', 34]],
+      portal: [9, 25], medic: [15, 25], guide: [10, 23, 'Shirou Emiya', 'cls_FIGHTER',
+        'The Holy Grail War has started. Lancer prowls Fuyuki Park across the bridge, and past him the steps climb to Ryuudou Temple.'],
+      scenery: [['t_lamp', 10, 13], ['t_lamp', 14, 13], ['t_lamp', 10, 17], ['t_lamp', 14, 17], ['t_lamp', 21, 13], ['t_lamp', 26, 17],
+        ['anime_neon', 14, 21], ['anime_neon', 20, 21], ['o_car', 18, 15], ['t_bench', 17, 11], ['t_signpost', 21, 17],
+        ['t_lamp', 29, 11], ['t_lamp', 33, 11], ['t_statue', 34, 7],
+        ['t_fountain', 30, 21], ['t_bench', 28, 24], ['map_outskirts_a', 28, 19], ['map_outskirts_a', 35, 19], ['map_outskirts_e', 34, 25]],
+      links: [[34, 23, 'Climb the steps to Ryuudou Temple', 'ryuudou', 'anime_torii', 'lm_gate', 'lancer']],
+      fights: [
+        { key: 'spar', x: 8, y: 11, card: 'Rin Toshaka', title: 'Magecraft lesson with Rin', level: 2, repeat: true, sprite: 'cls_MAGE' },
+        { key: 'kirei', x: 30, y: 10, card: 'Kirei Kotomine', level: 3, sprite: 'sc_brawler' },
+        { key: 'lancer', x: 32, y: 21, card: 'Cu Chulainn', title: 'Lancer · Cu Chulainn', level: 3, sprite: 'sc_vanguard',
+          victory: 'Lancer pulls back into the night. The steps to Ryuudou Temple are open.' },
+      ],
+      labels: [[7, 3, 'Tohsaka Manor'], [17, 3, 'Homurahara Academy'], [23, 12, 'Fuyuki Bridge'], [30, 3, 'Kotomine Church'],
+        [31, 26, 'Fuyuki Park'], [7, 17, 'Miyama Town']],
+    },
+    ryuudou: {
+      // the long stairway up Mount Enzou, the mountain gate (Assassin), then the temple grounds (Caster)
+      name: 'Ryuudou Temple', size: [35, 33], spawn: [17, 29], look: 'field', biome: 'highlands', base: 'GROUND',
+      floor: [['ROAD', 16, 16, 18, 30], ['PLAZA', 13, 13, 21, 16], ['PLAZA', 5, 3, 29, 12], ['ROAD', 16, 7, 18, 13],
+        ['WATER', 6, 9, 10, 12], ['CLIFF', 3, 18, 12, 26], ['CLIFF', 22, 18, 31, 26]],
+      houses: [[13, 3, 9, 4, 'Main Hall', 'wanoHouse', 34], [6, 4, 5, 3, 'Monks’ Quarters', 'wanoHouse', 22],
+        [24, 4, 4, 3, 'Bell Tower', 'wanoHouse', 26]],
+      medic: [20, 29], guide: [14, 28, 'Temple Acolyte', 'npc_oldman',
+        'A swordsman guards the mountain gate at the top of the stairs, and the witch of the temple waits by the Main Hall. Beat them both and the way to the golden vaults opens.'],
+      scenery: [
+        ...[[14, 18], [20, 18], [14, 22], [20, 22], [14, 26], [20, 26], [4, 28], [30, 28], [24, 30], [9, 30], [32, 15], [3, 15]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ...[[11, 14], [23, 14], [4, 10], [30, 10]].map(([x, y]) => ['wano_blossom', x, y]),
+        ['anime_torii', 17, 14], ['t_lantern', 15, 17], ['t_lantern', 19, 17], ['t_lantern', 15, 24], ['t_lantern', 19, 24],
+        ['t_lantern', 15, 9], ['t_lantern', 19, 9], ['t_statue', 12, 7], ['t_statue', 22, 7], ['lm_well', 26, 11], ['t_banner', 28, 7]],
+      links: [[17, 30, 'Walk back down to Fuyuki City', 'fuyuki', 'lm_portal', 'lm_portal', null, [33, 22]],
+        [27, 9, 'Step through the golden gate to Babylon', 'babylon', 'lm_portal', 'lm_keep', 'medea']],
+      fights: [
+        { key: 'kojirou', x: 14, y: 14, card: 'Sasaki Kojirou', title: 'Assassin · Sasaki Kojirou', level: 4, sprite: 'sc_swordsaint',
+          victory: 'Kojirou lowers his long blade. The mountain gate is yours to pass.' },
+        { key: 'medea', x: 17, y: 10, card: 'Medea', title: 'Caster · Medea', level: 5, requires: 'kojirou', sprite: 'sc_arcanist',
+          victory: 'Caster’s spells unravel. A golden gate shimmers open in the temple courtyard.' },
+      ],
+      labels: [[17, 31, 'Mountain Stairway'], [17, 12, 'Mountain Gate'], [17, 2, 'Ryuudou Temple'], [8, 8, 'Temple Pond']],
+    },
+    babylon: {
+      // a golden treasury: the gate hall, a long gallery with a vault on each side, then the King's throne
+      name: 'The Vaults of Babylon', size: [37, 33], spawn: [18, 28], look: 'wano', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 24, 22, 30], ['FLOOR', 16, 17, 20, 24], ['FLOOR', 4, 13, 32, 19], ['FLOOR', 4, 6, 10, 12],
+        ['FLOOR', 26, 6, 32, 12], ['FLOOR', 13, 3, 23, 12], ['PLAZA', 15, 4, 21, 8],
+        ['CLIFF', 4, 13, 5, 14], ['CLIFF', 31, 13, 32, 14], ['CLIFF', 13, 3, 14, 5], ['CLIFF', 22, 3, 23, 5],
+        ['WATER', 14, 29, 15, 30], ['WATER', 21, 29, 22, 30]],
+      scenery: [
+        ...[[15, 25], [21, 25], [16, 20], [20, 20], [9, 17], [27, 17], [14, 10], [22, 10]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[17, 25], [19, 25], [12, 14], [24, 14], [15, 9], [21, 9]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_chest', 5, 7], ['o_coins', 7, 7], ['o_gold_ore', 9, 8], ['o_diamond', 5, 11], ['o_crystal', 9, 11], ['o_statue', 6, 9],
+        ['o_chest', 31, 7], ['o_coins', 29, 7], ['o_gold_ore', 27, 8], ['o_diamond', 31, 11], ['o_crystal', 27, 11], ['o_statue', 30, 9],
+        ['t_statue', 7, 16], ['t_statue', 29, 16], ['o_coins', 12, 18], ['o_coins', 24, 18], ['t_banner', 16, 3], ['t_banner', 20, 3]],
+      links: [[18, 30, 'Return to Ryuudou Temple', 'ryuudou', 'lm_portal', 'lm_portal', null, [26, 10]]],
+      fights: [
+        { key: 'iskandar', x: 29, y: 10, card: 'Iskandar', title: 'Rider · Iskandar', level: 5, sprite: 'sc_juggernaut' },
+        { key: 'lancelot', x: 18, y: 15, card: 'Lancelot', title: 'Berserker · Lancelot', level: 6, sprite: 'sc_bloodknight',
+          victory: 'The Black Knight falls. The King’s throne room is open.' },
+        { key: 'gilgamesh', x: 18, y: 6, card: 'Gilgamesh', title: 'Gilgamesh, King of Heroes', level: 7, boss: true, requires: 'lancelot',
+          // Gilgamesh is a tier 7 card, so on his own he falls in a round or two; his portal-boss tactics and extra HP
+          // (hpMult, read by buildEncounter) put him near Sukuna and Kaido in AI-vs-AI runs.
+          mechanics: ['DAMAGE_CHECK', 'ENRAGE', 'OVERWHELMING_POWER'], hpMult: 1.4,
+          sprite: 'cls_SUMMONER', victory: 'Gilgamesh closes the Gate of Babylon. The golden vaults fall quiet.' },
+      ],
+      labels: [[18, 31, 'Gate of Babylon'], [18, 20, 'Treasury Gallery'], [7, 5, 'West Vault'], [29, 5, 'East Vault'], [18, 2, 'Throne of the King']],
+    },
+  });
+  // ── end Fate campaign ──
+
 
   // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
