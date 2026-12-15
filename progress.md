@@ -1,3 +1,13 @@
+Latest request (2026-12-15, new maps): Build the Solo Leveling campaign map.
+Implementation:
+- Three areas in one self-contained block in `js/anime_journeys.js`: Hunter Association (repeatable rank check, Hwang Dongsuk at the gate), Double Dungeon (Cerberus, Kang Tae Shik) and Cartenon Temple (the Architect, then the Statue of God boss). Card fights use stand-in sprites because Solo Leveling has no card art.
+- The Statue repels physical, fire, ice, ranged and wind and is immune to death and life, so a fists-only party stalls. The Double Dungeon has an `armory` (half-price non-physical Move Arms) and the Architect has `armDrop: 'ultimate'`; both are read by PR #98's code and do nothing until it merges.
+- Godot impact: data only. Import the three areas like the other campaign maps; the armory and arm drop follow PR #98's port notes.
+Verification:
+- `tools/test_solo_leveling_campaign.js` (reachability, links, guards, cards, sprites, boss, armory elements), all Node tests and `node tools/simulate.js 1 20` pass. Browser test `tools/test_solo_leveling_campaign_browser.cjs` runs in GitHub Actions.
+- AI sim at party level 10: a mixed party beats the Statue every time, a magic party about half the time, a fists-only party never (before PR #98). Fights were not hand-played.
+Notes for next change: retune the Statue once PR #98 is in and fist parties can buy arms.
+
 Latest request (2026-12-15, Zagred and Dark Zeref boss tuning): Give sword and fist parties a way past Zagred's physical absorb with arms or new moves, and make Dark Zeref fight as his own card.
 Implementation:
 - Shadow Palace has a Black Bull Armory (Finral) selling Move Arms at half price in elements Zagred can't absorb, block or repel. Langris always drops his Ultimate as a Move Arm. Zagred's own card is unchanged.

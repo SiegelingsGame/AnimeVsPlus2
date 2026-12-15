@@ -444,6 +444,12 @@ Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. Th
 
 Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. Dark Zeref fights as his own card, with its stats, his Death Orb moves, the Ankhseram Black Magic enhancer and his affinities. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites (Dark Zeref keeps his card's stats behind the knight sprite).
 
+### Solo Leveling
+
+Choose **Teleport to Hunter Association** at Willowmere’s Universe Portal. The portal home and the recovery attendant are on the association's front plaza, and you can take the repeatable Hunter Rank Check against Yoo Jinho in the west yard. Hwang Dongsuk holds the gate on the east plaza: beat him to enter the Double Dungeon. Inside, get past Cerberus in the statue hall, then defeat Kang Tae Shik at the inner door to open Cartenon Temple. In the temple, defeat the Architect before challenging the Statue of God at the far end of the hall.
+
+The Statue of God shrugs off physical, fire, ice, ranged and wind hits, so bring other elements. The Association Quartermaster by the dungeon entrance and the Architect's guaranteed Ultimate Move Arm help parties that lack them; both work once the Move Arms shop update (PR #98) is in the game. Solo Leveling fighters have no sprites yet, so the foes use stand-in sprites.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
