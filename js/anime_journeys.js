@@ -590,6 +590,92 @@
   });
   // ── end Solo Leveling campaign ──
 
+  // ── Fate campaign: Fuyuki City → Ryuudou Temple → The Vaults of Babylon (Gilgamesh) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaigns
+  // in any order. Fate has no cd_ fighter art yet: every fight is a real Fate card that borrows a class sprite
+  // (cls_*) or a subclass sprite (sc_*) through `sprite`. Reuses existing tile rows and scenery (no new art).
+  // Godot: one more campaign Resource with three TileMaps.
+  campaigns.push({ start: 'fuyuki', name: 'Fate', universe: 'Fate', icon: 'lm_castle', detail: 'Fuyuki City · Ryuudou Temple · The Vaults of Babylon' });
+  grouped.push(['fuyuki', 'ryuudou', 'babylon']);
+  Object.assign(areas, {
+    fuyuki: {
+      // Miyama Town on the west bank, the Mion River and Fuyuki Bridge, Shinto on the east bank, at night
+      name: 'Fuyuki City', size: [39, 30], spawn: [12, 24], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 4, 4, 20, 26], ['ROAD', 11, 4, 13, 26], ['ROAD', 4, 14, 36, 16],
+        ['WATER', 22, 2, 25, 27], ['BRIDGE', 22, 14, 25, 16],
+        ['PLAZA', 27, 4, 35, 12], ['ROAD', 30, 12, 32, 14], ['PLAZA', 27, 18, 35, 25], ['ROAD', 30, 16, 32, 18]],
+      houses: [[5, 5, 5, 4, 'Tohsaka Manor', 'marble', 32], [15, 5, 5, 4, 'Homurahara Academy', 'concrete', 30],
+        [5, 19, 5, 4, 'Emiya Residence', 'timber', 24], [15, 20, 5, 3, 'Miyama Shops', 'neon', 26],
+        [28, 5, 4, 4, 'Kotomine Church', 'gothic', 34]],
+      portal: [9, 25], medic: [15, 25], guide: [10, 23, 'Shirou Emiya', 'cls_FIGHTER',
+        'The Holy Grail War has started. Lancer prowls Fuyuki Park across the bridge, and past him the steps climb to Ryuudou Temple.'],
+      scenery: [['t_lamp', 10, 13], ['t_lamp', 14, 13], ['t_lamp', 10, 17], ['t_lamp', 14, 17], ['t_lamp', 21, 13], ['t_lamp', 26, 17],
+        ['anime_neon', 14, 21], ['anime_neon', 20, 21], ['o_car', 18, 15], ['t_bench', 17, 11], ['t_signpost', 21, 17],
+        ['t_lamp', 29, 11], ['t_lamp', 33, 11], ['t_statue', 34, 7],
+        ['t_fountain', 30, 21], ['t_bench', 28, 24], ['map_outskirts_a', 28, 19], ['map_outskirts_a', 35, 19], ['map_outskirts_e', 34, 25]],
+      links: [[34, 23, 'Climb the steps to Ryuudou Temple', 'ryuudou', 'anime_torii', 'lm_gate', 'lancer']],
+      fights: [
+        { key: 'spar', x: 8, y: 11, card: 'Rin Toshaka', title: 'Magecraft lesson with Rin', level: 2, repeat: true, sprite: 'cls_MAGE' },
+        { key: 'kirei', x: 30, y: 10, card: 'Kirei Kotomine', level: 3, sprite: 'sc_brawler' },
+        { key: 'lancer', x: 32, y: 21, card: 'Cu Chulainn', title: 'Lancer · Cu Chulainn', level: 3, sprite: 'sc_vanguard',
+          victory: 'Lancer pulls back into the night. The steps to Ryuudou Temple are open.' },
+      ],
+      labels: [[7, 3, 'Tohsaka Manor'], [17, 3, 'Homurahara Academy'], [23, 12, 'Fuyuki Bridge'], [30, 3, 'Kotomine Church'],
+        [31, 26, 'Fuyuki Park'], [7, 17, 'Miyama Town']],
+    },
+    ryuudou: {
+      // the long stairway up Mount Enzou, the mountain gate (Assassin), then the temple grounds (Caster)
+      name: 'Ryuudou Temple', size: [35, 33], spawn: [17, 29], look: 'field', biome: 'highlands', base: 'GROUND',
+      floor: [['ROAD', 16, 16, 18, 30], ['PLAZA', 13, 13, 21, 16], ['PLAZA', 5, 3, 29, 12], ['ROAD', 16, 7, 18, 13],
+        ['WATER', 6, 9, 10, 12], ['CLIFF', 3, 18, 12, 26], ['CLIFF', 22, 18, 31, 26]],
+      houses: [[13, 3, 9, 4, 'Main Hall', 'wanoHouse', 34], [6, 4, 5, 3, 'Monks’ Quarters', 'wanoHouse', 22],
+        [24, 4, 4, 3, 'Bell Tower', 'wanoHouse', 26]],
+      medic: [20, 29], guide: [14, 28, 'Temple Acolyte', 'npc_oldman',
+        'A swordsman guards the mountain gate at the top of the stairs, and the witch of the temple waits by the Main Hall. Beat them both and the way to the golden vaults opens.'],
+      scenery: [
+        ...[[14, 18], [20, 18], [14, 22], [20, 22], [14, 26], [20, 26], [4, 28], [30, 28], [24, 30], [9, 30], [32, 15], [3, 15]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ...[[11, 14], [23, 14], [4, 10], [30, 10]].map(([x, y]) => ['wano_blossom', x, y]),
+        ['anime_torii', 17, 14], ['t_lantern', 15, 17], ['t_lantern', 19, 17], ['t_lantern', 15, 24], ['t_lantern', 19, 24],
+        ['t_lantern', 15, 9], ['t_lantern', 19, 9], ['t_statue', 12, 7], ['t_statue', 22, 7], ['lm_well', 26, 11], ['t_banner', 28, 7]],
+      links: [[17, 30, 'Walk back down to Fuyuki City', 'fuyuki', 'lm_portal', 'lm_portal', null, [33, 22]],
+        [27, 9, 'Step through the golden gate to Babylon', 'babylon', 'lm_portal', 'lm_keep', 'medea']],
+      fights: [
+        { key: 'kojirou', x: 14, y: 14, card: 'Sasaki Kojirou', title: 'Assassin · Sasaki Kojirou', level: 4, sprite: 'sc_swordsaint',
+          victory: 'Kojirou lowers his long blade. The mountain gate is yours to pass.' },
+        { key: 'medea', x: 17, y: 10, card: 'Medea', title: 'Caster · Medea', level: 5, requires: 'kojirou', sprite: 'sc_arcanist',
+          victory: 'Caster’s spells unravel. A golden gate shimmers open in the temple courtyard.' },
+      ],
+      labels: [[17, 31, 'Mountain Stairway'], [17, 12, 'Mountain Gate'], [17, 2, 'Ryuudou Temple'], [8, 8, 'Temple Pond']],
+    },
+    babylon: {
+      // a golden treasury: the gate hall, a long gallery with a vault on each side, then the King's throne
+      name: 'The Vaults of Babylon', size: [37, 33], spawn: [18, 28], look: 'wano', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 24, 22, 30], ['FLOOR', 16, 17, 20, 24], ['FLOOR', 4, 13, 32, 19], ['FLOOR', 4, 6, 10, 12],
+        ['FLOOR', 26, 6, 32, 12], ['FLOOR', 13, 3, 23, 12], ['PLAZA', 15, 4, 21, 8],
+        ['CLIFF', 4, 13, 5, 14], ['CLIFF', 31, 13, 32, 14], ['CLIFF', 13, 3, 14, 5], ['CLIFF', 22, 3, 23, 5],
+        ['WATER', 14, 29, 15, 30], ['WATER', 21, 29, 22, 30]],
+      scenery: [
+        ...[[15, 25], [21, 25], [16, 20], [20, 20], [9, 17], [27, 17], [14, 10], [22, 10]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[17, 25], [19, 25], [12, 14], [24, 14], [15, 9], [21, 9]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_chest', 5, 7], ['o_coins', 7, 7], ['o_gold_ore', 9, 8], ['o_diamond', 5, 11], ['o_crystal', 9, 11], ['o_statue', 6, 9],
+        ['o_chest', 31, 7], ['o_coins', 29, 7], ['o_gold_ore', 27, 8], ['o_diamond', 31, 11], ['o_crystal', 27, 11], ['o_statue', 30, 9],
+        ['t_statue', 7, 16], ['t_statue', 29, 16], ['o_coins', 12, 18], ['o_coins', 24, 18], ['t_banner', 16, 3], ['t_banner', 20, 3]],
+      links: [[18, 30, 'Return to Ryuudou Temple', 'ryuudou', 'lm_portal', 'lm_portal', null, [26, 10]]],
+      fights: [
+        { key: 'iskandar', x: 29, y: 10, card: 'Iskandar', title: 'Rider · Iskandar', level: 5, sprite: 'sc_juggernaut' },
+        { key: 'lancelot', x: 18, y: 15, card: 'Lancelot', title: 'Berserker · Lancelot', level: 6, sprite: 'sc_bloodknight',
+          victory: 'The Black Knight falls. The King’s throne room is open.' },
+        { key: 'gilgamesh', x: 18, y: 6, card: 'Gilgamesh', title: 'Gilgamesh, King of Heroes', level: 7, boss: true, requires: 'lancelot',
+          // Gilgamesh is a tier 7 card, so on his own he falls in a round or two; his portal-boss tactics and extra HP
+          // (hpMult, read by buildEncounter) put him near Sukuna and Kaido in AI-vs-AI runs.
+          mechanics: ['DAMAGE_CHECK', 'ENRAGE', 'OVERWHELMING_POWER'], hpMult: 1.4,
+          sprite: 'cls_SUMMONER', victory: 'Gilgamesh closes the Gate of Babylon. The golden vaults fall quiet.' },
+      ],
+      labels: [[18, 31, 'Gate of Babylon'], [18, 20, 'Treasury Gallery'], [7, 5, 'West Vault'], [29, 5, 'East Vault'], [18, 2, 'Throne of the King']],
+    },
+  });
+  // ── end Fate campaign ──
+
 
   // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
@@ -798,6 +884,74 @@
     Object.assign(areas, souls.areas);
   }
 
+  // ── Soul Eater campaign: Death City → The Witch-Hunt Road → The Kishin's Chamber ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Soul Eater has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*)
+  // or a monster sprite (en_*) through `sprite`.
+  campaigns.push({ start: 'deathcity', name: 'Soul Eater', universe: 'Soul Eater', icon: 'o_skull', detail: 'Death City · The Witch-Hunt Road · The Kishin’s Chamber' });
+  grouped.push(['deathcity', 'witchroad', 'kishin']);
+  Object.assign(areas, {
+    deathcity: {
+      name: 'Death City', size: [37, 30], spawn: [12, 23], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 10, 2, 26, 9], ['ROAD', 17, 9, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 19, 14, 25], ['PLAZA', 22, 19, 32, 25], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[12, 3, 13, 4, 'Death Weapon Meister Academy', 'gothic', 40], [5, 11, 5, 3, 'Maka and Soul’s Apartment', 'concrete', 24],
+        [24, 11, 5, 3, 'Deathbucks Café', 'concrete', 22], [5, 19, 4, 3, 'Academy Infirmary', 'concrete', 22],
+        [27, 20, 5, 3, 'Death City Market', 'concrete', 24]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Death the Kid', 'cls_RANGER',
+        'A Kishin egg is loose in the market alley. Collect its soul, then take the east gate out to the witch-hunt road.'],
+      scenery: [['hueco_moon', 6, 5], ['t_statue', 11, 8], ['t_statue', 25, 8], ['o_skull', 14, 8], ['o_skull', 22, 8],
+        ...[[16, 10], [20, 10], [16, 13], [20, 13], [16, 20], [20, 20], [16, 24], [20, 24]].map(([x, y]) => ['t_lantern', x, y]),
+        ['t_lamp', 8, 14], ['t_lamp', 28, 14], ['t_bench', 12, 20], ['t_bench', 24, 24], ['f_crate', 31, 24], ['f_crate', 23, 20],
+        ['o_rubble', 30, 19], ['t_banner', 13, 9], ['t_banner', 23, 9]],
+      links: [[33, 16, 'Head out on the witch-hunt road', 'witchroad', 'lm_gate', 'lm_tower', 'ripper']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Black Star', title: 'Sparring with Black Star', level: 2, repeat: true, sprite: 'cls_ASSASSIN' },
+        { key: 'ripper', x: 29, y: 24, card: 'The Ripper', level: 2, sprite: 'en_Shade Stalker',
+          victory: 'The Kishin egg’s soul is collected. The east gate is open.' },
+      ],
+      labels: [[18, 1, 'Death Weapon Meister Academy'], [18, 12, 'Academy Stairs'], [9, 18, 'West Square'], [27, 18, 'Market Street'], [32, 14, 'City Gate']],
+    },
+    witchroad: {
+      name: 'The Witch-Hunt Road', size: [39, 29], spawn: [5, 22], look: 'sea', biome: 'ruins', base: 'GROUND',
+      floor: [['PLAZA', 3, 19, 8, 25], ['ROAD', 4, 21, 20, 23], ['ROAD', 18, 9, 20, 23], ['ROAD', 18, 9, 33, 11],
+        ['PLAZA', 28, 4, 35, 12], ['CLIFF', 7, 5, 13, 10], ['CLIFF', 23, 15, 27, 20], ['CLIFF', 30, 17, 35, 23]],
+      houses: [[29, 4, 5, 3, 'Witches’ Hideout', 'gothic', 26]],
+      medic: [6, 24], guide: [7, 21, 'Maka Albarn', 'cls_FIGHTER',
+        'Medusa’s coven is camped where this road ends. Get past Free and Mosquito and we can stop them before they wake the Kishin.'],
+      scenery: [['lm_campfire', 4, 20], ['f_crate', 3, 24], ['o_boulder', 14, 19], ['o_boulder', 22, 25], ['o_skeleton', 10, 25],
+        ['o_bone', 15, 25], ['o_skull', 22, 7], ['o_skull', 26, 13], ['o_rubble', 16, 13], ['o_boulder', 3, 13], ['o_boulder', 36, 15],
+        ['map_outskirts_e', 12, 15], ['map_outskirts_e', 24, 4], ['map_outskirts_e', 33, 26], ['map_outskirts_e', 5, 4],
+        ['f_cauldron', 31, 9], ['o_rune', 34, 11], ['t_torch', 28, 7], ['t_torch', 35, 7], ['t_torch', 28, 12]],
+      links: [[4, 23, 'Return to Death City', 'deathcity', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [34, 8, 'Descend into the Kishin’s Chamber', 'kishin', 'lm_portal', 'lm_tower', 'mosquito']],
+      fights: [
+        { key: 'eruka', x: 12, y: 22, card: 'Eruka Frog', level: 3, sprite: 'cls_SUMMONER' },
+        { key: 'free', x: 19, y: 15, card: 'Free', level: 4, sprite: 'en_Frost Wolf' },
+        { key: 'mosquito', x: 26, y: 10, card: 'Mosquito', level: 5, requires: 'free', sprite: 'en_Harpy',
+          victory: 'Mosquito falls back to the hideout. The way down to the Kishin’s chamber is open.' },
+      ],
+      labels: [[5, 18, 'Trailhead Camp'], [19, 7, 'Dry Wash'], [31, 2, 'Coven Camp']],
+    },
+    kishin: {
+      name: 'The Kishin’s Chamber', roomFloor: 'stone', size: [33, 30], spawn: [16, 25], look: 'hell', biome: 'rift', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 20, 27], ['FLOOR', 15, 16, 17, 22], ['FLOOR', 7, 10, 25, 16], ['FLOOR', 12, 3, 20, 10],
+        ['PLAZA', 14, 4, 18, 8], ['CLIFF', 7, 10, 9, 11], ['CLIFF', 23, 10, 25, 11], ['CLIFF', 12, 3, 13, 4], ['CLIFF', 19, 3, 20, 4]],
+      scenery: [
+        ...[[13, 23], [19, 23], [10, 14], [22, 14], [13, 9], [19, 9]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[14, 26], [18, 26], [11, 12], [21, 12], [14, 6], [18, 6]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_skull', 8, 15], ['o_skull', 24, 15], ['o_bone', 12, 15], ['o_bone', 20, 15], ['o_rune', 15, 4], ['o_rune', 17, 4]],
+      links: [[16, 27, 'Climb back to the witch-hunt road', 'witchroad', 'lm_portal', 'lm_portal', null, [32, 9]]],
+      fights: [
+        { key: 'medusa', x: 16, y: 12, card: 'Medusa Gorgon', level: 6, sprite: 'en_Morrigan, Queen of Ends',
+          victory: 'Medusa’s snakes go still. Only the Kishin is left.' },
+        { key: 'asura', x: 16, y: 5, card: 'Asura', level: 7, boss: true, requires: 'medusa', sprite: 'en_Star Eater',
+          victory: 'Asura is sealed again, and the madness drains out of the chamber. Death City sleeps under a grinning moon.' },
+      ],
+      labels: [[16, 21, 'Black Blood Stair'], [16, 17, 'Hall of Madness'], [16, 2, 'The Kishin’s Seal']],
+    },
+  });
+  // ── end Soul Eater campaign ──
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)

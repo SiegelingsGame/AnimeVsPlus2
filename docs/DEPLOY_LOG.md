@@ -7,6 +7,37 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #101 · Persona campaign map
+**Shipped**
+- Teleport to Iwatodai at the Universe Portal: Iwatodai (Akihiko training bout; the Magician Shadow opens Tartarus), Tartarus (floor blocks joined by shifting stairs; Maya, Strega guards the climb, an optional Reaper) and the Tartarus Summit (Thanatos, then Nyx as boss).
+- Each map has a regional Arms shop and a steward commission (Persona User + Black Frost, Night Queen + Thanatos, Velvet Room + Messiah). Two original props: a Dark Hour coffin and the full moon.
+- **Compatibility** Save v20 unchanged; data only. `anime_journeys.js` and `region_services.js` use persona3, `anime_journey_art.js` persona1. All Persona foes use stand-in cls_/en_ sprites.
+- **Checks** All Node suites pass after merging Soul Eater and Fate. Browser run before those merges: 34 of 36 pass including the Persona test and a Nyx win/loss/auto play-through; landing settings (Sound option clipped) and MHA nomufactory (cave_door without art) fail the same way on main 3b24526.
+- **Reflection** Three parallel map PRs landed while this one was open; every merge touched the same doc lines and the service table.
+- **Watch** Nyx is the hardest campaign boss in the sim (63-93% party wins vs Sukuna 83-90%). Nobody hand-played it.
+- **Next time** Fix the two main-only browser failures; swap in Persona sprites when art lands.
+
+## 2026-12-15 · PR #104 · Fate campaign map
+**Shipped**
+- Teleport to Fuyuki City at the Universe Portal: Fuyuki City (repeatable lesson with Rin, optional Kirei, Lancer guards the temple steps), Ryuudou Temple (Kojirou, then Medea at the golden gate) and the Vaults of Babylon (optional Iskandar, Lancelot, then Gilgamesh as boss).
+- Gilgamesh brings his portal-boss tactics and 1.4 times HP; a journey fight's own `hpMult` now overrides the encounter default in `buildEncounter`.
+- Each map has a regional Arms shop and a steward commission (Fate Master + Lesser Grail, Caster Class + Greater Grail, Fate Victor + Moon Cell Holy Grail).
+- **Compatibility** Save v20 unchanged. `anime_journeys.js`, `region_services.js` and `game.js` use the fate1 cache tag. All Fate foes use stand-in cls_/sc_ sprites. No other campaign's balance moved.
+- **Checks** All Node suites and the simulator pass after merging main (Soul Eater). Browser run on the rebased branch: 34 of 36 pass including the Fate test; landing settings and MHA nomufactory fail the same way on main 3b24526.
+- **Reflection** Without the HP and tactics, Gilgamesh (a tier 7 card) fell in one to four rounds; Alex had already called Zeref too easy, so tuning came first.
+- **Watch** Balance is from the sim only (party level 10: 98 to 100% wins, 6 to 10 rounds, near Kaido). Nobody hand-played it.
+- **Next time** Swap in real Fate sprites when art lands; fix the two shared browser failures.
+
+## 2026-12-15 · PR #102 · Soul Eater campaign map
+**Shipped**
+- Teleport to Death City at the Universe Portal: Death City (Black Star spar, the Ripper guards the east gate), the Witch-Hunt Road (Eruka Frog, Free, Mosquito) and the Kishin's Chamber (Medusa Gorgon, then Asura as boss).
+- Each map has a regional Arms shop and a steward commission (Meister + Soul, Witch Hunter + Tsubaki, Shinigami + Thompson Sisters).
+- **Compatibility** Save v20 unchanged; data only. `anime_journeys.js` and `region_services.js` use the souleater2 cache tag. All Soul Eater foes use stand-in cls_/en_ sprites.
+- **Checks** 26 Node suites and the simulator pass. Browser run on the rebased branch: 34 of 36 pass including the Soul Eater test; landing settings (sound option clipped) and MHA nomufactory (service door prop without art) fail and come from main's own changes, not rerun on main.
+- **Reflection** Main gained a rule that every portal map needs regional services while this PR was open; the rebase had to add them.
+- **Watch** Balance is from the sim only (Asura 95-100% party wins, about 5 rounds). Nobody hand-played it.
+- **Next time** Swap in real Soul Eater sprites when art lands; look at the two browser failures above.
+
 ## 2026-12-15 · PR #103 · Landscape title and one-screen Settings
 **Shipped**
 - The landscape title camera shows the party and Willowmere street, with four menu actions in one row. The portrait and gameplay cameras are unchanged.
