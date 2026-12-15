@@ -387,6 +387,89 @@
       labels: [[18, 21, 'Loading Bay'], [18, 11, 'Specimen Hall'], [18, 2, 'Control Room']],
     },
   });
+  // ── Death Note campaign: Kira Task Force HQ → Kanto at Night → The Shinigami Realm (Ryuk) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaign
+  // blocks in any order. Death Note has no cd_ fighter art yet, so card fights borrow a class sprite (cls_*) or a
+  // monster sprite (en_*) through `sprite`. Godot: one more campaign Resource with three TileMaps.
+  campaigns.push({ start: 'taskforcehq', name: 'Death Note', universe: 'Death Note', icon: 'lm_haunted', detail: 'Task Force HQ · Kanto at Night · The Shinigami Realm' });
+  grouped.push(['taskforcehq', 'kantonight', 'shinigamirealm']);
+  Object.assign(areas, {
+    taskforcehq: {
+      name: 'Kira Task Force HQ', size: [37, 30], spawn: [18, 26], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 3, 26, 10], ['ROAD', 17, 8, 19, 27], ['ROAD', 3, 15, 33, 17], ['PLAZA', 4, 19, 13, 25],
+        ['PLAZA', 23, 19, 33, 25], ['ROAD', 19, 23, 23, 24]],
+      houses: [[11, 3, 15, 4, 'Kira Investigation Headquarters', 'concrete', 44], [4, 9, 5, 4, 'National Police Agency', 'concrete', 30],
+        [28, 9, 5, 4, 'To-Oh University', 'marble', 28], [5, 19, 4, 3, 'Yagami Residence', 'timber', 22], [28, 19, 5, 2, 'Yotsuba Car Park Office', 'concrete', 20]],
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'L', 'npc_detective',
+        'The Yotsuba executive Higuchi is our third Kira, and he is making a run for his car in the east lot. Stop him and the police car can take you into the city.'],
+      scenery: [
+        ...[[3, 4], [7, 4], [29, 4], [33, 5], [3, 13], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27], [25, 27]]
+          .map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 18, 12], ['t_statue', 12, 9], ['t_statue', 24, 9], ['t_banner', 14, 8], ['t_banner', 22, 8],
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['o_car', 25, 22], ['o_car', 32, 24], ['o_police', 26, 25], ['t_bench', 5, 24], ['t_signpost', 22, 18]],
+      links: [[33, 16, 'Ride the police car into the city', 'kantonight', 'o_police', 'lm_gate', 'higuchi']],
+      fights: [
+        { key: 'spar', x: 11, y: 22, card: 'Matsuda Touta', title: 'Drills with Matsuda', level: 2, repeat: true, sprite: 'cls_RANGER' },
+        { key: 'higuchi', x: 30, y: 22, card: 'Higuchi Kyosuke', level: 2, sprite: 'en_Director Null',
+          victory: 'Higuchi is in handcuffs and his notebook is in an evidence bag. The police car is ready to take you into the city.' },
+      ],
+      labels: [[18, 2, 'Kira Investigation HQ'], [6, 8, 'National Police Agency'], [30, 8, 'To-Oh University'], [8, 18, 'Yagami Street'],
+        [28, 18, 'East Car Park'], [32, 14, 'Expressway']],
+    },
+    kantonight: {
+      name: 'Kanto at Night', size: [39, 30], spawn: [6, 22], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 3, 18, 9, 25], ['ROAD', 4, 21, 33, 23], ['ROAD', 18, 7, 20, 23], ['ROAD', 20, 7, 26, 9],
+        ['PLAZA', 26, 3, 35, 12], ['PLAZA', 9, 10, 16, 16], ['ROAD', 16, 13, 18, 14], ['PLAZA', 26, 24, 34, 26]],
+      houses: [[10, 10, 6, 3, 'Sakura TV', 'concrete', 32], [28, 3, 6, 3, 'Yellow Box Warehouse', 'gothic', 28],
+        [23, 16, 5, 3, 'Yotsuba Group Tower', 'concrete', 40], [4, 10, 4, 3, 'Teru Mikami’s Apartment', 'concrete', 26],
+        [28, 24, 5, 2, 'Aoyama Club', 'neon', 22]],
+      medic: [6, 25], guide: [8, 21, 'Soichiro Yagami', 'npc_police',
+        'Kira’s spokeswoman is broadcasting from Sakura TV, and the man who does his killing is on the avenue. Get past them both and meet Kira at the Yellow Box Warehouse.'],
+      scenery: [['hueco_moon', 35, 16], ['anime_neon', 12, 17], ['anime_neon', 22, 19], ['anime_neon', 31, 20], ['anime_neon', 9, 8],
+        ['t_lamp', 10, 20], ['t_lamp', 16, 20], ['t_lamp', 24, 20], ['t_lamp', 30, 20], ['t_lamp', 17, 10], ['t_lamp', 21, 12],
+        ['o_car', 14, 24], ['o_car', 27, 21], ['o_police', 4, 19], ['o_police', 25, 11], ['f_crate', 34, 4], ['f_crate', 27, 4],
+        ['f_barrel', 35, 11], ['o_rubble', 33, 26], ['t_bench', 13, 16]],
+      links: [[3, 23, 'Drive back to Task Force HQ', 'taskforcehq', 'o_police', 'lm_gate', null, [31, 16]],
+        [34, 9, 'Follow Ryuk into the Shinigami Realm', 'shinigamirealm', 'lm_portal', 'lm_portal', 'light']],
+      fights: [
+        { key: 'takada', x: 14, y: 14, card: 'Kiyomi Takada', level: 3, sprite: 'en_Psi Agent' },
+        { key: 'mikami', x: 24, y: 22, card: 'Teru Mikami', level: 4, sprite: 'cls_ASSASSIN' },
+        { key: 'light', x: 30, y: 9, card: 'Light Yagami', level: 5, requires: 'mikami', sprite: 'cls_TACTICIAN',
+          victory: 'Light’s plan falls apart in the warehouse. Ryuk laughs, and a crack into the Shinigami Realm opens behind the crates.' },
+      ],
+      labels: [[13, 8, 'Sakura TV'], [25, 14, 'Yotsuba Group'], [31, 1, 'Yellow Box Warehouse'], [6, 16, 'Police Lot'], [30, 27, 'Aoyama'],
+        [11, 20, 'Main Avenue']],
+    },
+    shinigamirealm: {
+      name: 'The Shinigami Realm', size: [33, 29], spawn: [16, 24], look: 'dunes', biome: 'abyss', base: 'GROUND',
+      floor: [['PLAZA', 13, 21, 19, 26], ['ROAD', 15, 8, 17, 21], ['PLAZA', 8, 12, 24, 17], ['PLAZA', 11, 5, 21, 8],
+        ['CLIFF', 8, 12, 9, 13], ['CLIFF', 23, 12, 24, 13], ['CLIFF', 4, 20, 8, 25], ['CLIFF', 24, 19, 28, 24]],
+      houses: [[13, 2, 7, 3, 'Throne of the Shinigami King', 'gothic', 44]],
+      scenery: [
+        ...[[5, 6], [27, 6], [4, 15], [28, 15], [10, 22], [22, 26], [6, 27], [27, 27]].map(([x, y]) => ['map_abyss_e', x, y]),
+        ['o_skull', 13, 21], ['o_skull', 19, 21], ['o_bone', 14, 26], ['o_bone', 18, 26], ['o_skeleton', 10, 16], ['o_skeleton', 22, 16],
+        ['o_bone', 20, 13], ['o_skull', 11, 13], ['o_pillar', 11, 5], ['o_pillar', 21, 5], ['o_rune', 14, 9], ['o_rune', 18, 9],
+        ['t_torch', 12, 7], ['t_torch', 20, 7], ['o_rubble', 7, 9], ['o_rubble', 25, 9]],
+      links: [[16, 26, 'Climb back to the human world', 'kantonight', 'lm_portal', 'lm_portal', null, [33, 10]]],
+      // Ryuk ignores PHYSICAL, DARK, DEATH, POISON, PSYCHIC, RECKLESS and TIME and heals from BLEED and LIFE, so fist
+      // parties need other elements (Alex's rule for Zagred: use arms or learn other moves). This trader sells Move Arms
+      // only in elements Ryuk takes in full. No armDrop here: every Death Note foe's Ultimate is DEATH, which Ryuk ignores.
+      armory: { at: [19, 23], name: 'Shinigami Bone Trader', sprite: 'npc_merchant', title: 'Shinigami Arms Bazaar',
+        line: 'Ryuk laughs off punches and anything with death or darkness in it. Buy a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'Death Note', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'ICE', 'ELECTRIC', 'SWORD', 'GUN', 'RANGED', 'GRAVITY'] },
+      fights: [
+        { key: 'sidoh', x: 10, y: 15, card: 'Sidoh', level: 5, sprite: 'en_Harpy' },
+        { key: 'rem', x: 22, y: 14, card: 'Rem', level: 6, sprite: 'en_Bone Colossus',
+          victory: 'Rem lowers her notebook and steps aside. Ryuk is waiting by the throne.' },
+        { key: 'ryuk', x: 16, y: 6, card: 'Ryuk', level: 7, boss: true, requires: 'rem', sprite: 'en_Chrono Wraith',
+          victory: 'Ryuk tosses you an apple and laughs. “Humans really are interesting.” The notebook stays in the Shinigami Realm.' },
+      ],
+      labels: [[16, 19, 'Bone Path'], [16, 11, 'Gamblers’ Ring'], [16, 1, 'Dream World']],
+    },
+  });
+  // ── end Death Note campaign ──
   // ── Black Clover campaign: Clover Royal Capital → Forsaken Realm → Shadow Palace (Zagred) ──
   // This block keeps the campaign and its maps together. Scenes link the group to its campaign by its
   // start area, so campaign insertion order does not matter. Reuses existing tile rows and
@@ -982,7 +1065,7 @@
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
       journeyLegend: a.journeyLegend || ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
       fieldEncounters: Object.fromEntries((a.ambushes || []).map(f => [key(f.x,f.y),f])),
-      music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
+      music: { storm: 'city', ruins: 'grave', abyss: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
     });
     if (a.atlasColors) m.atlasColors = a.atlasColors;
     if (a.atlasParent) m.atlasParent = { id:id(a.atlasParent.key), x:a.atlasParent.x, y:a.atlasParent.y };

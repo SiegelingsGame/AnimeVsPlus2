@@ -1,3 +1,14 @@
+Latest request (2026-12-15, Death Note campaign): Build the Death Note portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: Kira Task Force HQ (portal, recovery, L as guide, Matsuda spar, Higuchi guards the police car), Kanto at Night (recovery, Takada, Mikami, Light guards the way to the realm) and The Shinigami Realm (Sidoh, Rem, then the Ryuk boss). No new art: card fights borrow cls_ and en_ sprites.
+- Ryuk is immune to PHYSICAL, DARK, DEATH, POISON, PSYCHIC, RECKLESS and TIME, so the Shinigami Realm has an `armory` (half-price Move Arms only in elements he takes), following the Zagred rule. No `armDrop`: every Death Note Ultimate is DEATH.
+- Each map gets a regional Arms shop and steward commission in js/region_services.js. The `abyss` biome plays the grave track.
+- Godot impact: data only, same area/fight/armory records as the other campaigns. No save or engine changes.
+Verification:
+- tools/test_death_note_campaign.js, tools/test_anime_journeys.js, the other tools/test_*.js and simulate.js pass. tools/test_death_note_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded gate and the Ryuk battle.
+- AI sim (scratch, party Lv5/Lv10, 40 runs): Ryuk mixed 43%/73%, magic 75%/93%, fists 13%/8% without arms and 88%/95% with armory arms. Mid fights end in about one round.
+Notes for next change: Death Note has 26 cards and no cd_ art yet; swap the stand-in sprites when art lands.
+
 Latest request (2026-12-15, Fate campaign): Build the Fate campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (placed after the Solo Leveling block so it merges beside other campaign branches) adds the campaign, its three areas and its group: Fuyuki City (portal, medic, Shirou as guide, repeatable lesson with Rin, optional Kirei, Lancer opens the temple steps), Ryuudou Temple (Kojirou, then Medea opens the golden gate) and The Vaults of Babylon (optional Iskandar, Lancelot guards the throne, Gilgamesh boss).
