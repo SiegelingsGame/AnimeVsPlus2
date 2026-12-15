@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Dynamic Entry',
+    'Flail',
+    'Vision Smash',
+    'Árbol',
+    'Ground-Pound',
+    'Healing Light'
+  ],
+  arcanaNames: [
+    'Water Release: Five Feeding Sharks',
+    'Dragon Thrashing',
+    'Bind Snake Magic Whip',
+    'Smite Frost Burn',
+    'Time Bomb',
+    'Dragon Fist'
+  ]
+}

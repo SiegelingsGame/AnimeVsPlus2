@@ -1,0 +1,7 @@
+yharnam gascoigne: Father Gascoigne Lv11
+yharnam moon: Moon Presence Lv15
+haligtree fight1: Malenia, Blade of Miquella Lv22
+erdtree fight4: Elden Beast Lv23
+enir fight1: Radahn, Consort of Miquella Lv24
+ariandel fight5: Black Flame Friede Lv15
+errors: []
