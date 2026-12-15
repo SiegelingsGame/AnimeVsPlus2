@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Quicksilver Shot',
+    'Fox Fire',
+    'The Power Pole',
+    'Holdem Grab',
+    'Drowning Devil Contract',
+    'Power Steal'
+  ],
+  arcanaNames: [
+    'Blunderbuss',
+    'Hard Strike',
+    'Summon Water Familiar',
+    'Cruel Sun',
+    'Mend',
+    'Black Iron Fist'
+  ]
+}
