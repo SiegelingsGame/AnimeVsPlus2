@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Sand Bullet',
+    'Calculated Throw',
+    'Disaster Tides',
+    'Tabira Yuki',
+    'Chaos Storm',
+    'Dread Aura'
+  ],
+  arcanaNames: [
+    'Ice Shot',
+    'Nova Blast',
+    'Sharp Claw Combo',
+    'Sacred Treasure Rhitta',
+    'Guard Up',
+    'True Samael'
+  ]
+}

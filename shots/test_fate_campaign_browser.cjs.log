@@ -1,0 +1,16 @@
+Portal teleport reached Fuyuki City.
+fuyuki 2d: drawn → output/fate-fuyuki-2d.png
+ryuudou 2d: drawn → output/fate-ryuudou-2d.png
+babylon 2d: drawn → output/fate-babylon-2d.png
+fuyuki centered: drawn → output/fate-fuyuki-3d.png
+ryuudou centered: drawn → output/fate-ryuudou-3d.png
+babylon centered: drawn → output/fate-babylon-3d.png
+fight spar: Magecraft lesson with Rin (Rin Toshaka, cls_MAGE, 2812 HP)
+fight kirei: Kirei Kotomine (Kirei Kotomine, sc_brawler, 2693 HP)
+fight lancer: Lancer · Cu Chulainn (Cu Chulainn, sc_vanguard, 3280 HP)
+fight kojirou: Assassin · Sasaki Kojirou (Sasaki Kojirou, sc_swordsaint, 2655 HP)
+fight medea: Caster · Medea (Medea, sc_arcanist, 2812 HP)
+fight iskandar: Rider · Iskandar (Iskandar, sc_juggernaut, 3905 HP)
+fight lancelot: Berserker · Lancelot (Lancelot, sc_bloodknight, 3280 HP)
+fight gilgamesh: Gilgamesh, King of Heroes (Gilgamesh, cls_SUMMONER, 7980 HP, boss)
+Fate campaign check passed: portal, 3 maps in 2D and 3D, 8 fights, Gilgamesh battle.
