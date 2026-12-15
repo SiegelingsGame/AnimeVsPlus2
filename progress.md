@@ -1,3 +1,10 @@
+Latest request (2026-12-14, full-screen portrait opening): Fill the top and bottom bars on mobile.
+Implementation:
+- Portrait fills upright phone screens in New Game and Theatre. The iOS Home Screen app can draw behind the status bar. Keep controls inside the safe area.
+- Godot impact: center-crop only the portrait clip on upright phones. No save or gameplay changes.
+Verification:
+- The intro browser test checked iPhone SE and 13 dimensions, rotation and replays. A separate 393 × 852 check used simulated 59 px top and 34 px bottom insets.
+
 Latest request (2026-12-14, New Game openings and Settings Theatre): Merge and deploy PR #95.
 Implementation:
 - Replaced the old intro with seven on-demand clips. New Game uses Portrait on tall screens and a shuffled six-clip queue elsewhere. Theatre loads WebP thumbnails on open and streams the chosen MP4 on selection.

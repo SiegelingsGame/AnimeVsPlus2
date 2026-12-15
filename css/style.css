@@ -957,7 +957,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .lp-dots-a { top: -6vmin; right: -6vmin; -webkit-mask-image: radial-gradient(circle at 100% 0, #000 0, transparent 70%); mask-image: radial-gradient(circle at 100% 0, #000 0, transparent 70%); }
 .lp-dots-b { bottom: -6vmin; left: -6vmin; -webkit-mask-image: radial-gradient(circle at 0 100%, #000 0, transparent 70%); mask-image: radial-gradient(circle at 0 100%, #000 0, transparent 70%); }
 /* JRPG location tag */
-.lp-loc { position: absolute; top: 16px; left: 16px; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.92); color: #2a1840; box-shadow: 0 6px 0 rgba(181,23,158,.85), 0 10px 24px rgba(0,0,0,.35); animation: lpDrop .6s .2s cubic-bezier(.2,1.4,.4,1) both; }
+.lp-loc { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.92); color: #2a1840; box-shadow: 0 6px 0 rgba(181,23,158,.85), 0 10px 24px rgba(0,0,0,.35); animation: lpDrop .6s .2s cubic-bezier(.2,1.4,.4,1) both; }
 .lp-pin { font-size: 20px; }
 .lp-loc b { display: block; font-weight: 900; font-size: 15px; line-height: 1.1; }
 .lp-loc small { display: block; font-size: 12px; color: #7a5a96; font-weight: 600; }
@@ -982,7 +982,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 @keyframes lpDrop { from { opacity: 0; transform: translateY(-20px); } }
 @keyframes lpRise { from { transform: translateY(100%); } }
 @media (max-width: 760px) {
-  .lp-logo { top: 76px; }
+  .lp-logo { top: calc(76px + env(safe-area-inset-top)); }
   .lp-title-logo { width: min(92vw, 580px); max-height: 34vh; }
   .lp-band { clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); padding: 34px 16px 22px; }
   .lp-chips { gap: 6px; margin-bottom: 12px; } .lp-chips li { font-size: 11px; padding: 4px 9px; }
@@ -1183,7 +1183,8 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .studio-footer { flex: none; display: flex; gap: 9px; align-items: center; padding: 4px 0; }
 .studio-footer .btn { min-width: 115px; }
 .studio-footer .btn:disabled { opacity: .35; cursor: default; }
-.settings-shell { min-height: 100dvh; padding: clamp(18px, 4vw, 52px); }
+.settings-shell { min-height: 100dvh; padding: clamp(18px, 4vw, 52px);
+  padding-top: max(clamp(18px, 4vw, 52px), calc(env(safe-area-inset-top) + 8px)); }
 .setup-header { display: flex; align-items: flex-start; gap: 22px; max-width: 1050px; margin: 0 auto 26px; }
 .setup-header h1 { margin: 5px 0; color: #fff1c2; font-size: clamp(44px, 6vw, 76px); line-height: .9; }
 .setup-header p { margin: 8px 0 0; color: #bfc4ec; }
@@ -2089,15 +2090,19 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .theatre-list .btn { grid-template-columns: 58px 1fr auto; font-size: 13px; gap: 7px; }
 }
 .intro-video { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; background: #000;
-  width: 100%; height: 100%; max-width: none; max-height: none; overflow: hidden; animation: intro-in .25s ease both; }
+  width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; overflow: hidden; animation: intro-in .25s ease both; }
 @keyframes intro-in { from { opacity: 0 } to { opacity: 1 } }
 .intro-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-.intro-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center;
+/* Only fill with the vertical cut. Keep wide replays and rotated playback in frame. */
+@media (orientation: portrait) and (max-width: 760px) {
+  .portrait-clip .intro-vid { object-fit: cover; }
+}
+.intro-hint { position: absolute; bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); left: 0; right: 0; text-align: center;
   font: 700 13px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff;
   text-shadow: 0 2px 8px #000; opacity: .85; animation: intro-hint 5.5s ease forwards; pointer-events: none; }
 @keyframes intro-hint { 0%, 55% { opacity: .85 } 100% { opacity: 0 } }
 .intro-video.tapped .intro-hint { animation: none; opacity: 1; }
-.intro-skip { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+.intro-skip { position: absolute; top: max(14px, calc(env(safe-area-inset-top) + 8px)); right: max(14px, calc(env(safe-area-inset-right) + 8px));
   padding: 8px 14px; border: 2px solid rgba(255,255,255,.55); border-radius: 999px; background: rgba(0,0,0,.45);
   color: #fff; font: 700 12px/1 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
 .intro-skip:hover { background: rgba(255,255,255,.18); }
