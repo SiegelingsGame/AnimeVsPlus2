@@ -1,0 +1,16 @@
+Portal teleport reached Tempest.
+tempest 2d: drawn → output/slime-tempest-2d.png
+jura 2d: drawn → output/slime-jura-2d.png
+walpurgis 2d: drawn → output/slime-walpurgis-2d.png
+tempest centered: drawn → output/slime-tempest-3d.png
+jura centered: drawn → output/slime-jura-3d.png
+walpurgis centered: drawn → output/slime-walpurgis-3d.png
+The Walpurgis Council is guarded by Laplace and shut on a new save.
+fight spar: Sparring with Benimaru (Benimaru, cls_SWORDSMAN)
+fight gabiru: Gabiru (Gabiru, en_Sand Viper)
+fight frey: Frey (Frey, en_Harpy)
+fight geld: Geld, the Orc Lord (Geld, en_Thornback Boar)
+fight laplace: Laplace (Laplace, en_Plague Doctor)
+fight clayman: Clayman (Clayman, en_Director Null)
+fight milim: Milim Nava (Milim Nava, en_Aurelion, Dragon of Eternity, boss)
+Slime campaign check passed: portal, 3 maps in 2D and 3D, Walpurgis gate, 7 fights, Milim battle.

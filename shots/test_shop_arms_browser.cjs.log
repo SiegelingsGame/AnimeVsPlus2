@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Quicksilver Volley',
+    'Mist',
+    'Wage War',
+    'Successive Shots Sand Drizzle',
+    'Stealth Black Assault',
+    'Power Up'
+  ],
+  arcanaNames: [
+    'Modoku',
+    'Tail Strike',
+    'Nova Blast',
+    'Bombardier',
+    'Terror',
+    'Grow Up Kabuto'
+  ]
+}
