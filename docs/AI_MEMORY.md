@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-14 (PR #96).
+Last updated: 2026-12-15 (PR #97).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -47,7 +47,7 @@ Last updated: 2026-12-14 (PR #96).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
-- **Intros** (`js/intro.js`): New Game chooses one clip by viewport orientation. Theatre in Settings uses the same list, with WebP stills requested on open and an MP4 only on selection. The `portrait-clip` class identifies the actual clip. CSS fills matching orientations and keeps mismatched replays fully visible. Landscape framing favors the top to preserve title lettering. Keep matching filenames in `assets/video/` and update the displayed duration when replacing a clip. Run `tools/test_intro_browser.cjs` with real media for this flow.
+- **Intros** (`js/intro.js`): New Game chooses one clip by viewport orientation. Theatre in Settings uses the same list, with WebP stills requested on open and an MP4 only on selection. The `portrait-clip` class identifies the actual clip. CSS fills matching orientations and keeps mismatched replays fully visible. Landscape framing favors the top to preserve title lettering. On iPhone Home Screen launches, measure the missing height only for Portrait. Chromium can check the layout and mock the native player, but only iOS can verify status bar coverage. Keep matching filenames in `assets/video/` and update the displayed duration when replacing a clip. Run `tools/test_intro_browser.cjs` with real media for this flow.
 - **Portal campaigns** (`js/anime_journeys.js`): Demon Slayer, Seven Deadly Sins, Dragon Ball Z, Bleach, One Piece, Jujutsu Kaisen, Black Clover, One Punch Man, Fairy Tail and My Hero Academia are data-only `areas` grouped into `campaigns`; the portal teleports to each campaign's start area, and `scenes` matches each `grouped` list to its campaign by start area, so the order of `grouped` and `campaigns` need not match. One Piece travel is boat-only (owner's rule): every One Piece link uses `anime_ship`, `anime_helm` or `wano_ferry`, and `tools/test_anime_journeys.js` enforces it. An area can set `waterLook` (tile row) and `waterBiome` (2D water palette). `tools/build_campaign_rows.py` builds the sea and wano tile rows. New campaigns go in one block after `grouped` (`Object.assign(areas, …)`, `campaigns.push`, `grouped.push`) so parallel branches merge cleanly. A fight with `card` and `sprite` uses the card's stats with the named sprite (JJK, One Punch Man and some My Hero Academia foes use fallback art); the map test checks that sprite instead. Fairy Tail uses named fights with atlas sprites.
 - **Battle Tutorial:** started from character select (Play Tutorial, then the world) or Dojo → Training (`startPractice(after)`), not the title. It borrows Erdtree Tarnished and Wartortle Bud. The sequence lives in `js/combat_tutorial.js`; the regular engine owns costs and effects. Practice is never a save, reward or discovery source.
 - **Tactician Strategy:** the original five milestones are earned on Focus after a stamina-depleting Block, not on every Block. Milestone 1 grants class-tier protections. Opponent seals and source-scoped weakness are combat-only; leave the saved gear intact.
@@ -99,6 +99,7 @@ Last updated: 2026-12-14 (PR #96).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-15 PR #97: iPhone Home Screen height correction for Portrait and a native full-screen option. Verify behind the clock on real iOS.
 - 2026-12-14 PR #96: Edge-to-edge openings in both orientations. The intro test covers rotation and the player bounds. Check high title lettering when changing the landscape crop.
 - 2026-12-14 PR #95: Portrait or shuffled landscape openings, on-demand Settings Theatre and real-media playback tests. Replays leave the shuffle order alone.
 - 2026-12-14 PR #89 (merged via /gamedeploy): My Hero Academia campaign: U.A. High Campus → City Streets (Dabi) → Nomu Factory (Nomu, then All For One) in `js/anime_journeys.js`, written as a self-contained block that pushes into `campaigns`, `grouped` and `areas`, so several new campaigns can merge side by side. A journey fight's `sprite` field is stand-in art for a card without one, on the map and in battle. `test_mha_campaign.js`, `test_mha_campaign_browser.cjs`.
@@ -108,4 +109,3 @@ Last updated: 2026-12-14 (PR #96).
 - 2026-12-14 PR #90 (merged via /gamedeploy): Jujutsu Kaisen campaign (Jujutsu High, Shibuya at Night, Malevolent Shrine; Maki spar to Sukuna); fights can borrow a `sprite`; `test_jjk_campaign.js`, `test_jjk_campaign_browser.cjs`.
 - 2026-12-14 PR #85 (merged via /gamedeploy): One Piece campaign (Loguetown, Going Merry, Wano, Onigashima; Buggy to Kaido), all travel by boat; `test_anime_journeys.js`, `test_one_piece_campaign_browser.cjs`.
 - 2026-12-11 PR #83 (merged via /gamedeploy): Every portal universe has a themed arena (`BIOMES`) and a boss intro (`EXTRA_BOSSES` 4th field); `test_universe_portal.js`. Sprite builder hosts are blocked from Claude cloud sessions: run it on a local machine.
-- 2026-12-11 PR #82 (merged via /gamedeploy): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.

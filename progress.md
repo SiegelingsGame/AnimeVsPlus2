@@ -1,3 +1,11 @@
+Latest request (2026-12-15, iPhone Home Screen, PR #97): Address the strip above Portrait when launching from the Home Screen icon.
+Implementation:
+- Extend Portrait up by the reported height difference while keeping controls accessible. Clear the adjustment on rotation. New Game offers the iOS full-screen player, and Theatre keeps native controls.
+- Godot impact: size the image to the display and inset only controls. The WebKit workaround stays on the web.
+Verification:
+- Chromium passed the simulated 393 × 796 window on a 393 × 852 screen, rotation, full-height safe areas and simulated iOS player exit. New Game, Theatre and arcade style checks passed on mobile layouts.
+Notes for next change: verify the status bar on a physical iPhone with an existing Home Screen icon. Chromium cannot reproduce iOS window clipping.
+
 Latest request (2026-12-14, full-screen landscape openings): Fill landscape screens too and deploy both orientations in PR #96.
 Implementation:
 - The six wide clips fill New Game and Theatre in landscape. The crop favors the title lettering near the top. Mismatched orientations still show the full frame.

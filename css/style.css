@@ -2099,6 +2099,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .intro-video:not(.portrait-clip) .intro-vid { object-fit: cover; object-position: 50% 25%; }
 }
 @media (orientation: portrait) and (max-width: 760px) {
+  .intro-video.portrait-clip { top: calc(0px - var(--intro-gap, 0px)); }
   .portrait-clip .intro-vid { object-fit: cover; }
 }
 .intro-hint { position: absolute; bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); left: 0; right: 0; text-align: center;
@@ -2106,11 +2107,13 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   text-shadow: 0 2px 8px #000; opacity: .85; animation: intro-hint 5.5s ease forwards; pointer-events: none; }
 @keyframes intro-hint { 0%, 55% { opacity: .85 } 100% { opacity: 0 } }
 .intro-video.tapped .intro-hint { animation: none; opacity: 1; }
-.intro-skip { position: absolute; top: max(14px, calc(env(safe-area-inset-top) + 8px)); right: max(14px, calc(env(safe-area-inset-right) + 8px));
+.intro-skip, .intro-expand { position: absolute; top: max(calc(14px + var(--intro-gap, 0px)), calc(env(safe-area-inset-top) + 8px));
   padding: 8px 14px; border: 2px solid rgba(255,255,255,.55); border-radius: 999px; background: rgba(0,0,0,.45);
   color: #fff; font: 700 12px/1 system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
-.intro-skip:hover { background: rgba(255,255,255,.18); }
-@media (max-width: 520px) { .intro-hint { font-size: 11px } .intro-skip { padding: 7px 11px; font-size: 11px } }
+.intro-skip { right: max(14px, calc(env(safe-area-inset-right) + 8px)); }
+.intro-expand { left: max(14px, calc(env(safe-area-inset-left) + 8px)); }
+.intro-skip:hover, .intro-expand:hover { background: rgba(255,255,255,.18); }
+@media (max-width: 520px) { .intro-hint { font-size: 11px } .intro-skip, .intro-expand { padding: 7px 11px; font-size: 11px } }
 
 /* Battle guide (rules screen + Codex ▸ Rules): visual cheat sheet, sticker style */
 .bguide { display: grid; gap: 12px; color: #2a1840; }
