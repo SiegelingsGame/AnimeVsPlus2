@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-14 · PR #95 · New Game openings and Settings Theatre
+**What shipped**
+- New Game plays Portrait on tall screens and shuffles six openings in landscape. Skip goes straight to fighter selection.
+- Settings → Theatre loads thumbnails on entry and streams only the chosen replay. Closing it brings back the game music.
+- **Compatibility** Save v20 stays unchanged. The style, audio, intro and game files use the theatre1 cache tag. No balance or data changes.
+- **Checks** All seven clips decoded. The arcade style check and the intro tests passed on iPhone SE and 13 viewports. A server supporting byte ranges verified seeking.
+- **Reflection** One shared player keeps replay and New Game controls consistent. The upload size limit required rebuilding the web copies from all 13,107 frames.
+- **Watch** The clips are 12–18 MiB each. Slow connections can hit the eight-second startup timeout, and 360p with mono audio trades fidelity for size.
+- **Next time** Compare startup on mobile data and test higher-resolution encodes from the originals on desktop.
+
 ## 2026-12-14 · PR #89 · My Hero Academia campaign: U.A. High to All For One
 **Shipped:**
 - The Universe Portal's My Hero Academia option now teleports to U.A. High Campus and a three-map campaign: the campus, City Streets and the Nomu Factory.

@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-14 (PR #87–#89).
+Last updated: 2026-12-14 (PR #95).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -27,6 +27,7 @@ Last updated: 2026-12-14 (PR #87–#89).
 | Universe traits and title passives (hook system) | `js/traits.js` |
 | Tales / Dungeons / portal scaling (`MODES`, `canEnter`, `startRun`), arena per universe (`BIOMES`), extra boss intros (`EXTRA_BOSSES`) | `js/universe_progression.js` |
 | World generation (tile grids, `AVWorld.K`) | `js/world.js`, `js/adventure_maps.js`, region files (`*_region.js`, `wall_maria.js`, `digital_world.js`) |
+| Opening selection and playback, Theatre media | `js/intro.js`, `assets/video/`, `openTheatre` in `js/game.js` |
 | UI, hub menus, saves (`migrate()`), battle flow (`endBattle`) | `js/game.js` (large: search by function name) |
 | Rendering | `js/render.js` (2.5D battle), `js/battle3d.js` (3D battle), `js/explore.js` (2D world), `js/world3d.js` (3D world) |
 | Styles | `css/style.css`. The paper-arcade tokens are in the last `:root` block. Also `css/battle-hud.css`. |
@@ -86,7 +87,7 @@ Last updated: 2026-12-14 (PR #87–#89).
 - Level-up choices in tests: the Moves tab shows one choice at a time in `#hub-level-choice` (options in its `data-choice-options`; pick `[data-choice=KEY]`, then `#confirm-path`). A hero picks an enhancer at Lv 2 before the subclass at Lv 3. Set `AVEngine.growthOf(c).askedLv = c.level` after `gainXp` to skip the growth popup.
 - The Dojo opens on its Training sub-tab; arms for sale are under `[data-sub="dojo|arms"]`.
 - The class-look creator has no sprite step (the `sprite` step code in `createScreen` is unreachable), so the sprite search overlay isn't tested.
-- No Chromium in the cloud container (Playwright downloads are switched off); the 2026-12-11 run used a temporary GitHub Actions workflow on a scratch branch.
+- In Codex Cloud, use system Chromium via the tests’ PLAYWRIGHT_MODULE option if Playwright has no bundled browser. Python’s simple HTTP server lacks byte ranges, so test seeking separately.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
 - After PR #67 (learned affinities) battles got harder in the sim: Director Null 47→35% win, Aurelion 100→90%. This was left unchanged on purpose.
@@ -98,6 +99,7 @@ Last updated: 2026-12-14 (PR #87–#89).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-14 PR #95: Portrait or shuffled landscape openings, on-demand Settings Theatre and real-media playback tests. Replays leave the shuffle order alone.
 - 2026-12-14 PR #89 (merged via /gamedeploy): My Hero Academia campaign: U.A. High Campus → City Streets (Dabi) → Nomu Factory (Nomu, then All For One) in `js/anime_journeys.js`, written as a self-contained block that pushes into `campaigns`, `grouped` and `areas`, so several new campaigns can merge side by side. A journey fight's `sprite` field is stand-in art for a card without one, on the map and in battle. `test_mha_campaign.js`, `test_mha_campaign_browser.cjs`.
 - 2026-12-14 PR #88 (merged via /gamedeploy): Fairy Tail campaign (Magnolia, Magnolia Woods, The Alvarez Throne; Natsu brawl to Dark Zeref) as a self-contained block; `test_fairy_tail_campaign.js`, `test_fairy_tail_campaign_browser.cjs`.
 - 2026-12-14 PR #87 (merged via /gamedeploy): One Punch Man campaign (Hero Association HQ, ruined A-City, alien mothership; Dark Matter Raider to Lord Boros), fallback card-fight sprites; `test_one_punch_man_campaign.js`, `test_one_punch_man_campaign_browser.cjs`.
@@ -108,5 +110,3 @@ Last updated: 2026-12-14 (PR #87–#89).
 - 2026-12-11 PR #82 (merged via /gamedeploy): fixed 8 stale browser tests (install guide, intro video, creator steps, game.js route pattern, GUN bullet, animation sampling), rewrote move tree, shop arms and text overlay tests for the current screens, and removed the two 404 script tags. All 23 browser tests pass.
 - 2026-12-09 PR #81 (merged via /gamedeploy): Battle Tutorial removed from the title; it runs from character select's Play Tutorial (then the world) and Dojo → Training.
 - 2026-12-09 PR #80 (merged via /gamedeploy): Roster fighters default to Manual growth; the hub opens Growth once per new level (`promptGrowth()`, `growth.askedLv`); engine default stays Balanced for enemies/sims; `test_growth_prompt_browser.cjs`.
-- 2026-12-08: Restored original Tactician milestones and added the real-engine Training Dummy tutorial.
-- 2026-12-08: Stabilized normal initiative between rounds; move cards use `E.movePower` for current AP and show flat Wind damage separately.

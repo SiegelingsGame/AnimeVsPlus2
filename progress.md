@@ -1,8 +1,11 @@
-Latest request (2026-12-14, New Game openings and Settings Theatre)
+Latest request (2026-12-14, New Game openings and Settings Theatre): Merge and deploy PR #95.
+Implementation:
 - Replaced the old intro with seven on-demand clips. New Game uses Portrait on tall screens and a shuffled six-clip queue elsewhere. Theatre loads WebP thumbnails on open and streams the chosen MP4 on selection.
 - The uploads exceeded the 32 MiB transfer cap. Web copies use all 13,107 frames at 30 fps with a 360 px short side and 24 kHz mono audio. Each MP4 has its index at the front for streaming.
+Verification:
 - Verified with FFmpeg, the arcade style check and tools/test_intro_browser.cjs on iPhone 13 and SE viewports. Checked seeking separately with a byte-range server.
 - Godot impact: use a VideoStreamPlayer with an on-demand stream. No gameplay or save changes.
+Notes for next change: the replay completion test uses faster playback because the local Python server does not support byte ranges.
 
 Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
 Implementation:
