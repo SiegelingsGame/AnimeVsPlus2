@@ -1,3 +1,14 @@
+Latest request (2026-12-15, Overlord campaign): Build the Overlord portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: E-Rantel (portal, recovery, Brain Unglaus spar, Khajiit at the cemetery, Clementine guards the east gate), The Great Tomb of Nazarick (recovery, Entoma, Cocytus with an ICE Ultimate armDrop, Shalltear guards the stairs) and the Throne Room of Nazarick (Pandora's Actor armory, Demiurge gate, optional Albedo, Ainz Ooal Gown boss). No new art: card fights borrow cls_, sc_ and en_ sprites.
+- Albedo absorbs PHYSICAL and EARTH: as a gate she held fist and sword parties to 0-12% at Lv5 in the AI sim, so Demiurge is the gate and she is an optional fight. The armory sells only elements neither Albedo nor Ainz absorbs, resists or is immune to (owner's rule for absorbers: use arms or learn different moves).
+- Each map gets a regional Arms shop and steward commission in js/region_services.js (Controller of Undead Armies/Variable Talisman, Guardian of the Dark Realm/Pestonya, Sorcerer King/Ulbert).
+- Godot impact: data only, same area/fight/armory records as the other campaigns. No save or engine changes.
+Verification:
+- tools/test_overlord_campaign.js, tools/test_anime_journeys.js, tools/test_region_services.js, the other tools/test_*.js and simulate.js pass. tools/test_overlord_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded gate and the Ainz battle.
+- AI sim (scratch, party Lv5/Lv10, 60 runs, no Arms bought): Ainz 58-90% wins in 4-7 rounds (Sukuna 45-93%, Kaido 78-100%); Demiurge 68-100%; optional Albedo 5-97% (physical parties lowest). Mid fights end in 1-3 rounds.
+Notes for next change: Overlord has 25 cards and no cd_ art yet; swap the stand-in sprites when art lands.
+
 Latest request (2026-12-15, Fate campaign): Build the Fate campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (placed after the Solo Leveling block so it merges beside other campaign branches) adds the campaign, its three areas and its group: Fuyuki City (portal, medic, Shirou as guide, repeatable lesson with Rin, optional Kirei, Lancer opens the temple steps), Ryuudou Temple (Kojirou, then Medea opens the golden gate) and The Vaults of Babylon (optional Iskandar, Lancelot guards the throne, Gilgamesh boss).

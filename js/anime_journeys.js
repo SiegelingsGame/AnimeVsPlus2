@@ -886,6 +886,92 @@
     },
   });
   // ── end Soul Eater campaign ──
+  // ── Overlord campaign: E-Rantel → The Great Tomb of Nazarick → The Throne Room of Nazarick ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Overlord has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*),
+  // a subclass sprite (sc_*) or a monster sprite (en_*) through `sprite`.
+  campaigns.push({ start: 'erantel', name: 'Overlord', universe: 'Overlord', icon: 'o_skull',
+    detail: 'E-Rantel · The Great Tomb of Nazarick · The Throne Room' });
+  grouped.push(['erantel', 'nazarick', 'throneroom']);
+  Object.assign(areas, {
+    erantel: {
+      name: 'E-Rantel', size: [37, 30], spawn: [12, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 2, 26, 9], ['ROAD', 17, 9, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 19, 14, 25], ['PLAZA', 22, 19, 32, 25], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[12, 3, 13, 4, 'Adventurers’ Guild', 'timber', 34], [5, 11, 5, 3, 'Bareare Apothecary', 'timber', 24],
+        [24, 11, 5, 3, 'Shining Golden Pavilion', 'marble', 26], [5, 19, 4, 3, 'Temple Infirmary', 'marble', 24],
+        [27, 20, 5, 3, 'Cemetery Chapel', 'gothic', 24]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Nfirea Bareare', 'npc_scholar',
+        'Zurrernorn cultists are raising the dead in the cemetery. Stop Khajiit, then get past Clementine at the gate. The road east leads to an old tomb nobody comes back from.'],
+      scenery: [['t_fountain', 18, 13], ['t_banner', 13, 9], ['t_banner', 23, 9], ['sign_guild', 14, 8],
+        ...[[16, 10], [20, 10], [16, 14], [20, 14], [16, 20], [20, 20], [16, 24], [20, 24]].map(([x, y]) => ['t_lamp', x, y]),
+        ['t_bench', 12, 20], ['f_crate', 23, 20], ['f_barrel', 31, 19], ['t_statue', 24, 24], ['o_skull', 30, 25], ['o_bone', 26, 25],
+        ['map_outskirts_a', 5, 5], ['map_outskirts_a', 30, 5], ['t_lamp', 8, 14], ['t_lamp', 28, 14]],
+      links: [[33, 16, 'Take the east road to the Great Tomb of Nazarick', 'nazarick', 'lm_gate', 'lm_tower', 'clementine']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Brain Unglaus', title: 'Sparring with Brain Unglaus', level: 2, repeat: true, sprite: 'sc_swordsaint' },
+        { key: 'khajiit', x: 29, y: 24, card: 'Khajiit Dale Badantel', level: 2, sprite: 'en_Flame Cultist',
+          victory: 'Khajiit’s Death Pearl goes dark and the cemetery dead fall still.' },
+        { key: 'clementine', x: 29, y: 16, card: 'Clementine', level: 3, requires: 'khajiit', sprite: 'sc_shadowblade',
+          victory: 'Clementine runs from the gate. The east road to the tomb is open.' },
+      ],
+      labels: [[18, 1, 'Adventurers’ Guild'], [18, 12, 'Central Plaza'], [9, 18, 'West Square'], [27, 26, 'E-Rantel Cemetery'], [32, 14, 'East Gate']],
+    },
+    nazarick: {
+      name: 'The Great Tomb of Nazarick', roomFloor: 'stone', size: [39, 29], spawn: [5, 23], look: 'palace', biome: 'crypt', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 3, 19, 9, 26], ['FLOOR', 4, 21, 21, 23], ['FLOOR', 17, 8, 21, 23], ['FLOOR', 9, 4, 21, 12],
+        ['FLOOR', 21, 19, 24, 21], ['FLOOR', 24, 15, 34, 25], ['FLOOR', 21, 8, 30, 11], ['FLOOR', 27, 3, 36, 12],
+        ['PLAZA', 30, 4, 35, 8], ['CLIFF', 9, 4, 10, 5], ['CLIFF', 33, 24, 34, 25]],
+      medic: [6, 25], guide: [7, 21, 'Evileye', 'cls_MAGE',
+        'This is no ruin. Every floor has a guardian, and every guardian answers to one master. Get past the vampire who keeps these upper floors and we can reach his throne.'],
+      scenery: [
+        ...[[4, 20], [8, 20], [16, 21], [22, 21], [16, 13], [22, 13], [28, 13], [35, 13]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[3, 22], [9, 22], [17, 7], [21, 7], [27, 4], [36, 4]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_skeleton', 11, 11], ['o_skull', 12, 5], ['o_bone', 14, 11], ['o_rune', 19, 5], ['o_skull', 5, 26],
+        ['o_crystal', 25, 16], ['o_crystal', 33, 16], ['o_crystal', 25, 24], ['o_crystal', 31, 24], ['o_statue', 29, 20],
+        ['t_banner', 31, 3], ['t_banner', 34, 3], ['o_rune', 32, 9]],
+      links: [[4, 24, 'Return to E-Rantel', 'erantel', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [35, 6, 'Descend to the Throne Room', 'throneroom', 'lm_portal', 'lm_tower', 'shalltear']],
+      fights: [
+        { key: 'entoma', x: 13, y: 8, card: 'Entoma Vasilissa Zeta', level: 3, sprite: 'sc_venomist' },
+        // Cocytus always drops his Ultimate (an ICE Move Arm), which the throne room's guardians cannot absorb or resist.
+        { key: 'cocytus', x: 30, y: 20, card: 'Cocytus', level: 4, requires: 'entoma', sprite: 'en_Yeti Brute', armDrop: 'ultimate',
+          victory: 'Cocytus lowers his halberd and steps aside, as a warrior should.' },
+        { key: 'shalltear', x: 31, y: 9, card: 'Shalltear Bloodfallen', level: 5, requires: 'cocytus', sprite: 'sc_bloodknight',
+          victory: 'Shalltear fades into a cloud of bats. The stairs down to the throne room are open.' },
+      ],
+      labels: [[6, 18, 'Tomb Entrance'], [15, 3, 'Hive of the Pleiades'], [29, 26, 'Glacier of Cocytus'], [31, 2, 'Bloodfallen Hall']],
+    },
+    throneroom: {
+      name: 'Throne Room of Nazarick', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'palace', biome: 'crypt', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 13, 22, 23, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 8, 13, 28, 18], ['FLOOR', 12, 4, 24, 12],
+        ['PLAZA', 15, 5, 21, 9], ['CLIFF', 8, 13, 10, 14], ['CLIFF', 26, 13, 28, 14], ['CLIFF', 12, 4, 14, 6], ['CLIFF', 22, 4, 24, 6]],
+      scenery: [
+        ...[[14, 24], [22, 24], [16, 20], [20, 20], [11, 16], [25, 16], [14, 11], [22, 11]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[15, 23], [21, 23], [12, 14], [24, 14], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
+        ...[[16, 4], [17, 4], [19, 4], [20, 4]].map(([x, y]) => ['t_banner', x, y]), ['o_crystal', 9, 16], ['o_crystal', 27, 16]],
+      links: [[18, 28, 'Climb back to the upper floors', 'nazarick', 'lm_portal', 'lm_portal', null, [33, 6]]],
+      // Ainz resists PHYSICAL, SWORD and RANGED and absorbs DEATH, and the optional Albedo absorbs PHYSICAL and EARTH, so fist and
+      // sword parties do better with other elements (the same answer as Black Clover's Shadow Palace). Pandora’s Actor sells
+      // Move Arms in elements neither of them absorbs, resists or is immune to; Cocytus already dropped an ICE Ultimate.
+      armory: { at: [15, 26], name: 'Pandora’s Actor', sprite: 'sc_strategist', title: 'Treasury of Nazarick',
+        line: 'Lady Albedo drinks in blows, and the Supreme One shrugs them off. Wear an Arm of fire, wind, water, ice, lightning or light in Gear → Arms. Use it enough and you keep the move for good.',
+        universe: 'Overlord', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'ICE', 'ELECTRIC', 'LIGHT'] },
+      fights: [
+        { key: 'demiurge', x: 18, y: 16, card: 'Demiurge', level: 6, sprite: 'en_Ignis, Ash Tyrant',
+          victory: 'Demiurge adjusts his glasses and bows. “Do go on. His Majesty is expecting you.” The way to the throne is open.' },
+        // Optional: Albedo absorbs PHYSICAL and EARTH (a sim wall for fist and sword parties), so she stands beside the throne
+        // as a side challenge instead of a gate. The armory and Cocytus's ICE drop are the way through her.
+        { key: 'albedo', x: 21, y: 8, card: 'Albedo', title: 'Overseer of the Guardians', level: 6, requires: 'demiurge', sprite: 'en_Grave Knight',
+          victory: 'Albedo kneels, furious, and lets the Supreme One’s guests pass.' },
+        { key: 'ainz', x: 18, y: 6, card: 'Ainz Ooal Gown', level: 7, boss: true, requires: 'demiurge', sprite: 'en_Chrono Wraith',
+          victory: 'The Sorcerer King sets down his staff and laughs. “Splendid. Few have ever reached this room, and fewer leave it.” Nazarick lets you go.' },
+      ],
+      labels: [[18, 29, 'Lemegeton Hall'], [18, 19, 'Demiurge’s Watch'], [18, 3, 'Throne of the Supreme One']],
+    },
+  });
+  // ── end Overlord campaign ──
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)

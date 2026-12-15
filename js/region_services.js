@@ -53,6 +53,9 @@
     fuyuki: ['Miyama Tool Shop', 'Drive Lancer from the Steps', 'Fate Master', 'Lesser Grail', 'lancer'],
     ryuudou: ['Temple Storehouse', 'Break the Caster’s Bounded Field', 'Caster Class', 'Greater Grail', 'medea'],
     babylon: ['Treasury Annex', 'Win the Holy Grail War', 'Fate Victor', 'Moon Cell Holy Grail', 'gilgamesh'],
+    erantel: ['E-Rantel Guild Supply', 'Stop the Cemetery Cult', 'Controller of Undead Armies', 'Variable Talisman', 'khajiit'],
+    nazarick: ['Tomb Requisition Room', 'Clear the Bloodfallen Hall', 'Guardian of the Dark Realm', 'Pestonya Shortcake Wanko', 'shalltear'],
+    throneroom: ['Treasury Antechamber', 'Face the Supreme One', 'Sorcerer King', 'Ulbert Alain Odle', 'ainz'],
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {
