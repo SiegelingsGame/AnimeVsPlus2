@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Focus Shot',
+    'Poison Infusion Katana',
+    'Walls of Jericho',
+    'Water Release',
+    'Pink Hornet',
+    'Stance Swap'
+  ],
+  arcanaNames: [
+    'Poison Infusion Katana',
+    'Hyōten Hyakkasō',
+    'Mustard Bomb',
+    'Inferno Fist',
+    'Terror',
+    'Intercept Fist'
+  ]
+}
