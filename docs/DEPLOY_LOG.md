@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #103 · Landscape title and one-screen Settings
+**Shipped**
+- The landscape title camera shows the party and Willowmere street, with four menu actions in one row. The portrait and gameplay cameras are unchanged.
+- All nine settings plus Theatre and install help fit in each phone orientation. Choices still save immediately.
+- **Compatibility** Save v20 and balance are unchanged. The style, game and world3d files use the landsettings1 cache tag.
+- **Checks** Chromium Guild Hall framing, rotation, safe areas, settings bounds, persistence and Theatre passed on iPhone 13 and SE layouts. Paper-arcade, 25 Node suites and the simulator passed.
+- **Reflection** Testing the returning-player title exposed the need to fit four actions in landscape, not just three.
+- **Watch** Physical iOS Safari and installed-mode rendering have not been tested.
+- **Next time** Check the release on a physical iPhone with browser chrome visible.
+
 ## 2026-12-15 · PR #97 · Portrait on the iPhone Home Screen
 **What shipped**
 - Portrait extends upward when an installed iPhone app reports a shorter window. Skip and the hint stay inside the usable area.

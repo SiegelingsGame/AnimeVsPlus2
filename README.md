@@ -62,7 +62,9 @@ When you launch from an iPhone Home Screen icon, **Full screen** opens the iOS p
 
 The fighter entry page offers **Create Your Vs Fighter**, **Select A Premade**, and **Settings**. Custom creation starts with your look (class sprite or the sprite builder), then a carousel for class, starting element and the Unbound trait. Full Details lists each class’s starter elements, enhancers and future subclasses. Combat style (how elements leave the weapon, Ultimate finisher, aura colour) starts from your class and weapon and can be changed later from Party → Style. Each choice plays an ability preview in a rotating 3D battle arena, with full details available on demand. Class previews demonstrate their mechanics: dummy attacks trigger Parry, Barrier, Shield, and healing; Resolve leads into critical or double strikes; summons attack; and Tactician blocks earn Strategy Points before crafting protections. Premade selection starts with a universe picker, then a fighter carousel with a large rotating battle viewport. The preview cycles through each fighter’s attacks, enhancer, class, and universe trait; a compact move and trait summary stays visible. Both paths can enter the world directly or play a short Willowmere tutorial that teaches movement and interaction. In the character studio the top row holds only Back and the title, so the 3D preview gets the height; under the preview sit round **📘 Vs Guide** (opens the guide on the current step's tab) and **🔊 sound** buttons beside the name box. The premade header keeps its **📘 Vs Guide** button. Every setup screen fits one screen without scrolling; in landscape both the studio and the premade picker put the 3D preview on the left and the choice card, picker and buttons on the right, styled with the same chunky arcade buttons as the title menu and Vs Guide.
 
-Settings save default manual/auto battle control, battle speed, whether enemy cards show in battle (hidden by default), sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
+The landing-page town tour uses a higher, wider view in landscape, with the menu in one row on phones. Portrait retains its closer view.
+
+Settings fit on one screen in either orientation: choose any setting from its labeled dropdown, or open Theatre and installation help from the same grid. Changes save immediately. Settings save default manual/auto battle control, battle speed, whether enemy cards show in battle (hidden by default), sound mode, dialogue text beeps, and dialogue camera angles. During conversations, text plays soft chiptune beeps and the camera alternates between nearby speakers.
 
 ## Class enhancers and mastery
 
@@ -432,7 +434,7 @@ Each campaign has return connections and a Willowmere portal at its starting map
 
 ### Black Clover
 
-Choose **Teleport to Clover Royal Capital** at Willowmere’s Universe Portal. Talk to the Black Bull Captain in Castle Square, or take the repeatable Magic Knights Exam against Yuno beside Clover Castle. Follow the east road over the river to the Forsaken Realm. At the edge of Hage Village, a Forsaken Bandit waits on the ruined road and Fana guards the palace gate. Beat Fana to open the Shadow Palace, then defeat the possessed Langris in the great hall before challenging Zagred on his throne.
+Choose **Teleport to Clover Royal Capital** at Willowmere’s Universe Portal. Talk to the Black Bull Captain in Castle Square, or take the repeatable Magic Knights Exam against Yuno beside Clover Castle. Follow the east road over the river to the Forsaken Realm. At the edge of Hage Village, a Forsaken Bandit waits on the ruined road and Fana guards the palace gate. Beat Fana to open the Shadow Palace, then defeat the possessed Langris in the great hall before challenging Zagred on his throne. Zagred absorbs physical and reckless hits and heals from them, so sword and fist fighters need other moves. Finral runs the Black Bull Armory inside the palace: he sells Move Arms at half price in elements Zagred can't absorb, block or repel (wear one in Gear → Arms; after enough uses it is learned for good), and Langris always drops his Ultimate as a Move Arm.
 
 The recovery attendants are in the capital and in Hage Village. The portal home is in the capital, and each map has a way back. Victories persist on the current save. This campaign reuses the existing campaign tiles and scenery, so it needs no new art.
 
@@ -442,7 +444,37 @@ Choose **Teleport to Hero Association HQ** at Willowmere’s Universe Portal. Th
 
 ### Fairy Tail
 
-Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites.
+Choose **Teleport to Magnolia** at Willowmere’s Universe Portal. Start in Magnolia Square, below the Fairy Tail guild hall, where a repeatable guild hall brawl waits in the yard. Cross the east bridge into Magnolia Woods and defeat Zancrow at the dark guild camp to open the border into Alvarez. Inside the palace, defeat Invel Yura before challenging Dark Zeref on the Alvarez Throne. Dark Zeref fights as his own card, with its stats, his Death Orb moves, the Ankhseram Black Magic enhancer and his affinities. The recovery attendant and the portal home are in Magnolia. Fairy Tail fighters have no card art yet, so the foes use stand-in sprites (Dark Zeref keeps his card's stats behind the knight sprite).
+
+### Solo Leveling
+
+Choose **Teleport to Hunter Association** at Willowmere’s Universe Portal. The portal home and the recovery attendant are on the association's front plaza, and you can take the repeatable Hunter Rank Check against Yoo Jinho in the west yard. Hwang Dongsuk holds the gate on the east plaza: beat him to enter the Double Dungeon. Inside, get past Cerberus in the statue hall, then defeat Kang Tae Shik at the inner door to open Cartenon Temple. In the temple, defeat the Architect before challenging the Statue of God at the far end of the hall.
+
+The Statue of God shrugs off physical, fire, ice, ranged and wind hits, so bring other elements. The Association Quartermaster by the dungeon entrance and the Architect's guaranteed Ultimate Move Arm help parties that lack them; both work once the Move Arms shop update (PR #98) is in the game. Solo Leveling fighters have no sprites yet, so the foes use stand-in sprites.
+
+### Fullmetal Alchemist
+
+Choose **Teleport to Central City** at Willowmere’s Universe Portal. Start on the avenue below Central Command, where Major Armstrong offers a repeatable sparring match in the training yard. Defeat Barry the Chopper on the west street and Lust by the station to open the train east. In the Xerxes Ruins, Zampano and Scar roam the desert, and Kimblee holds the old transmutation circle among the ruins. Beat Kimblee to step through to the Gate of Truth, then defeat Father before facing Truth at the Gate. The recovery attendants are in Central City and at the desert rail camp, and the portal home is in Central City. Fullmetal Alchemist fighters have no sprites yet, so the foes use stand-in sprites.
+
+### Souls · Scenarios and Raids
+
+At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and the Kiln. Ariandel and The Ringed City continue the route after the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
+
+**Field encounters:** 14 optional side paths can trigger Hollow ambushes or Red Phantom invasions. You can decline the challenge or walk around the trigger; a victory permanently clears that encounter on the save without changing scenario gates.
+
+**Elden Ring:** Defeat the **Soul of Cinder**, then take Firelink’s **Lands Between → First Step** portal. Walk the regional map from Limgrave to Stormveil, the lake road toward Raya Lucaria, or east into Caelid. Two Great Runes from Godrick, Rennala, Radahn or Rykard unlock Leyndell. The northern route opens after Morgott, Farum Azula after the Fire Giant, and the Erdtree after Maliketh. From Mohgwyn Palace, defeating both Mohg and Radahn opens a second explorable map, the **Realm of Shadow**, with Shadow Keep and Enir-Ilim. Raid entrances return you to the same district; open **Atlas** from a raid to see its parent map. The last boss at each raid can be fought again.
+
+**Bloodborne:** From Firelink, enter **Bloodborne → Hunter’s Dream**. This is a side hunt, not part of the Dark Souls scenario chain. Challenge the Cleric Beast on the optional bridge route, or defeat Gascoigne to start the main hunt through Cathedral Ward, Byrgenwerth, the Nightmare and the Moon Presence finale.
+
+Bonfires, graces and the Hunter’s Dream lamp restore the party. Defeat sends you to the current map’s starting checkpoint without undoing earlier wins. Each map has a Souls Arms shop and a title/summon commission.
+
+The Discord bot loaded its actual Scenario/Raid lists from its database. The web game's imported Tales list supplies the verified fight order; this campaign's map groupings and raid branches are an original adaptation, not an exact export of those database lists.
+
+### Regional Arms shops and commissions
+
+Look for the shop marker (⌂) in portal exploration areas. Walk into the marked storefront or interact with the field supply door. Every shop stocks Move Arms from its own universe, with protection Arms where available. Buy with gold, then equip the Arms from **Gear → Arms**.
+
+Talk to the **Regional Steward** inside. Each commission asks for a local victory, an existing regional milestone, or a survey of a marked supply cache. Return to the steward to claim the listed **title and summon** once. Existing wins count toward non-repeatable objectives; repeatable sparring bouts can be fought again. Already-owned rewards are not duplicated. Commissions do not block the route or change the normal rewards for those battles.
 
 ### Persona
 

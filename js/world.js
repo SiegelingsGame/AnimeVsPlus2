@@ -1608,7 +1608,21 @@
   let wallMariaMap = null;
   const digitalMaps = new Map();
   const animeJourneyMaps = new Map();
+  const serviceMaps = new Map();
   function getMap(id) {
+    const services = root.AVRegionServices;
+    const tools = { K, BLOCKING, makeMap, get, set, key, idx };
+    const room = services?.rooms.get(id);
+    if (room) {
+      if (!serviceMaps.has(id)) serviceMaps.set(id, services.buildRoom(room, getMap(room.map), tools));
+      return serviceMaps.get(id);
+    }
+    const map = getBaseMap(id);
+    const region = services?.records.get(id);
+    return region ? services.decorate(region, map, tools) : map;
+  }
+
+  function getBaseMap(id) {
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
       if (!animeJourneyMaps.has(id)) animeJourneyMaps.set(id, journeys.build(id, { K, makeMap, get, set, key, idx }));

@@ -436,7 +436,14 @@
         ['o_pillar', 10, 13], ['o_pillar', 26, 13], ['t_torch', 9, 15], ['t_torch', 27, 15],
         ['o_crystal', 7, 14], ['o_crystal', 29, 14], ['o_pillar', 15, 6], ['o_pillar', 21, 6], ['t_torch', 16, 4], ['t_torch', 20, 4]],
       links: [[18, 28, 'Leave the Shadow Palace', 'forsaken', 'lm_portal', 'lm_portal', null, [31, 6]]],
-      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5 },
+      // Zagred absorbs PHYSICAL and RECKLESS hits, so sword and fist parties need other elements. Finral sells Move Arms
+      // in elements Zagred can't absorb, block or repel (wear one; enough uses teach it for good), and Langris always
+      // drops his Ultimate as a Move Arm. Tuning: the stock list, slots and priceMult below.
+      armory: { at: [15, 26], name: 'Finral Roulacase', sprite: 'cd_Finral', title: 'Black Bull Armory',
+        line: 'Zagred drinks in punches and reckless blows and heals from them. Grab a Move Arm with another element and wear it in Gear → Arms. Use it enough and you keep the move for good.',
+        universe: 'Black Clover', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'DARK', 'ICE', 'ENERGY', 'TIME', 'SWORD', 'BLEED', 'POISON'] },
+      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5, armDrop: 'ultimate' },
         { key: 'zagred', x: 18, y: 6, card: 'Zagred', level: 7, boss: true, requires: 'langris',
           victory: 'Zagred is beaten and the Shadow Palace falls quiet. The Clover Kingdom is safe.' }],
       labels: [[18, 27, 'Entry Hall'], [9, 9, 'Hall of Shadows'], [18, 2, 'Throne of the Devil']],
@@ -508,6 +515,81 @@
   campaigns.push({ start: 'jujutsuhigh', name: 'Jujutsu Kaisen', universe: 'Jujutsu Kaisen', icon: 'lm_gate', detail: 'Jujutsu High · Shibuya at Night · Malevolent Shrine' });
   grouped.push(['jujutsuhigh', 'shibuyanight', 'shrine']);
 
+  // ── Solo Leveling campaign: Hunter Association → Double Dungeon → Cartenon Temple (Statue of God) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other
+  // campaign blocks in any order. Solo Leveling has no cd_ fighter art yet, so card fights borrow a class
+  // sprite (cls_*) or a monster sprite (en_*) through `sprite`. Godot: one more campaign Resource, three TileMaps.
+  campaigns.push({ start: 'hunterhq', name: 'Solo Leveling', universe: 'Solo Leveling', icon: 'lm_cave', detail: 'Hunter Association · Double Dungeon · Cartenon Temple' });
+  grouped.push(['hunterhq', 'doubledungeon', 'cartenon']);
+  Object.assign(areas, {
+    hunterhq: {
+      name: 'Hunter Association', size: [37, 30], spawn: [18, 25], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 4, 10, 32, 26], ['ROAD', 17, 9, 19, 27], ['ROAD', 3, 16, 33, 18], ['PLAZA', 24, 20, 32, 26]],
+      houses: [[12, 4, 12, 5, 'Korean Hunter Association', 'concrete', 36], [4, 4, 6, 4, 'Hunter Guild Office', 'neon', 28],
+        [4, 20, 5, 3, 'Hunter Clinic', 'concrete', 22], [26, 4, 6, 4, 'Gate Watch Post', 'concrete', 26]],
+      portal: [15, 25], medic: [21, 25], guide: [16, 23, 'Woo Jin-Cheol', 'npc_detective',
+        'A double dungeon opened on the east plaza. Hwang Dongsuk is holding the gate and taking a cut from every raid party. Beat him and the gate is yours.'],
+      scenery: [['t_lamp', 16, 11], ['t_lamp', 20, 11], ['t_lamp', 16, 15], ['t_lamp', 20, 15], ['t_lamp', 10, 19], ['t_lamp', 26, 15],
+        ['anime_neon', 11, 11], ['anime_neon', 25, 11], ['anime_neon', 6, 9], ['t_banner', 13, 9], ['t_banner', 22, 9],
+        ['t_bench', 11, 14], ['t_bench', 23, 14], ['o_car', 7, 17], ['o_car', 30, 12], ['o_police', 24, 21], ['o_police', 31, 21],
+        ['o_rubble', 31, 25], ['o_rubble', 25, 26], ['t_signpost', 23, 19], ['f_crate', 10, 24]],
+      links: [[29, 23, 'Enter the Double Dungeon gate', 'doubledungeon', 'lm_portal', 'lm_cave', 'dongsuk']],
+      fights: [
+        { key: 'rankcheck', x: 7, y: 13, card: 'Yoo Jinho', title: 'Hunter Rank Check', level: 2, repeat: true, sprite: 'cls_TANK' },
+        { key: 'dongsuk', x: 26, y: 22, card: 'Hwang Dongsuk', level: 3, sprite: 'cls_FIGHTER',
+          victory: 'Hwang Dongsuk steps aside. The Double Dungeon gate is open.' },
+      ],
+      labels: [[18, 3, 'Hunter Association'], [7, 12, 'Rank Check'], [18, 20, 'Association Plaza'], [28, 27, 'Gate Plaza']],
+    },
+    doubledungeon: {
+      name: 'Double Dungeon', roomFloor: 'stone', size: [33, 33], spawn: [16, 29], look: 'palace', biome: 'cave', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 24, 18, 31], ['FLOOR', 6, 16, 26, 23], ['FLOOR', 15, 9, 17, 15], ['FLOOR', 11, 3, 21, 8],
+        ['CLIFF', 6, 16, 8, 17], ['CLIFF', 24, 16, 26, 17], ['CLIFF', 11, 3, 12, 4], ['CLIFF', 20, 3, 21, 4]],
+      scenery: [
+        ...[[9, 17], [12, 17], [20, 17], [23, 17]].map(([x, y]) => ['o_statue', x, y]),
+        ...[[14, 26], [18, 26], [7, 20], [25, 20], [14, 12], [18, 12]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_pillar', 13, 5], ['o_pillar', 19, 5], ['o_skull', 7, 22], ['o_bone', 25, 22], ['o_skeleton', 11, 22],
+        ['o_crystal', 6, 18], ['o_crystal', 26, 18], ['o_crystal', 14, 30], ['o_rubble', 18, 30]],
+      // The Statue of God repels PHYSICAL, FIRE, ICE, RANGED and WIND and ignores DEATH and LIFE, so fist and sword
+      // parties need other elements (Alex's rule for Zagred: use arms or learn other moves). The quartermaster sells Move
+      // Arms only in elements the Statue takes, and the Architect always drops his DARK Ultimate. Both fields are read by the
+      // journey armory / armDrop code from the Zagred tuning PR (#98); until that merges they are inert data.
+      armory: { at: [14, 28], name: 'Association Quartermaster', sprite: 'npc_merchant', title: 'Hunter Supply Depot',
+        line: 'The thing at the bottom of this dungeon shrugs off punches, blades of fire and ice, and arrows. Take a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'Solo Leveling', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['DARK', 'LIGHT', 'ENERGY', 'ELECTRIC', 'WATER', 'EARTH', 'SWORD', 'BLEED', 'POISON', 'TIME'] },
+      guide: [9, 21, 'Song Chi-Yul', 'cls_SWORDSMAN',
+        'Those statues are watching us. Put down the hound in the east hall, then deal with Kang Tae Shik. He is waiting at the inner doors.'],
+      links: [[16, 31, 'Return to the Hunter Association', 'hunterhq', 'lm_portal', 'lm_portal', null, [28, 24]],
+        [16, 3, 'Enter Cartenon Temple', 'cartenon', 'lm_gate', 'lm_keep', 'kang']],
+      fights: [
+        { key: 'cerberus', x: 22, y: 20, card: 'Cerberus', level: 3, sprite: 'en_Cinder Hound' },
+        { key: 'kang', x: 16, y: 6, card: 'Kang Tae Shik', level: 4, requires: 'cerberus', sprite: 'cls_ASSASSIN',
+          victory: 'Kang Tae Shik falls. The doors of Cartenon Temple grind open.' },
+      ],
+      labels: [[16, 32, 'Gate Mouth'], [16, 15, 'Hall of Statues'], [16, 2, 'Inner Doors']],
+    },
+    cartenon: {
+      name: 'Cartenon Temple', roomFloor: 'stone', size: [37, 31], spawn: [18, 27], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 22, 22, 29], ['FLOOR', 6, 9, 30, 21], ['FLOOR', 13, 2, 23, 8], ['PLAZA', 15, 3, 21, 7],
+        ['CLIFF', 6, 9, 8, 10], ['CLIFF', 28, 9, 30, 10], ['CLIFF', 13, 2, 14, 3], ['CLIFF', 22, 2, 23, 3]],
+      scenery: [
+        ...[[9, 12], [9, 15], [9, 18], [27, 12], [27, 15], [27, 18], [13, 10], [23, 10]].map(([x, y]) => ['o_statue', x, y]),
+        ...[[15, 23], [21, 23], [11, 20], [25, 20], [14, 6], [22, 6]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_pillar', 15, 26], ['o_pillar', 21, 26], ['o_pillar', 16, 9], ['o_pillar', 20, 9],
+        ['o_rune', 18, 19], ['t_statue', 13, 5], ['t_statue', 23, 5], ['o_skull', 8, 20], ['o_bone', 28, 20]],
+      links: [[18, 29, 'Return to the Double Dungeon', 'doubledungeon', 'lm_gate', 'lm_portal', null, [16, 4]]],
+      fights: [
+        { key: 'architect', x: 18, y: 14, card: 'Architect', level: 6, sprite: 'en_Director Null', armDrop: 'ultimate',
+          victory: 'The Architect fades. At the end of the hall, the Statue of God turns its head.' },
+        { key: 'statue', x: 18, y: 4, card: 'Statue Of God', title: 'The Statue of God', level: 7, boss: true, requires: 'architect',
+          sprite: 'en_Seraph Sentinel', victory: 'The Statue of God crumbles. The temple goes quiet.' },
+      ],
+      labels: [[18, 30, 'Temple Steps'], [18, 8, 'Hall of Commandments'], [18, 1, 'Altar of God']],
+    },
+  });
+  // ── end Solo Leveling campaign ──
+
 
   // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
@@ -561,7 +643,8 @@
       links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
       fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
           victory: 'The emperor’s shield has fallen. The throne room is open.' },
-        { key: 'zeref', x: 18, y: 6, name: 'Dark Zeref', cls: 'MAGE', element: 'DARK', level: 7, boss: true, requires: 'invel',
+        // Dark Zeref fights as his own card (stats, Death Orb moves, Ankhseram enhancer, affinities); the knight sprite is a stand-in.
+        { key: 'zeref', x: 18, y: 6, card: 'Dark Zeref', level: 7, boss: true, requires: 'invel',
           sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
       labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
     },
@@ -633,12 +716,104 @@
     },
   });
   // ── end Persona campaign ──
+
+  // ── Fullmetal Alchemist campaign: Central City → Xerxes Ruins → The Gate of Truth ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. FMA has no fighter art yet: card fights borrow a class sprite (cls_*) or a monster sprite (en_*).
+  // The desert uses the field look's sand road as open ground, and egypt_* props draw the Ancient Egypt pack art.
+  campaigns.push({ start: 'centralcity', name: 'Fullmetal Alchemist', universe: 'Full Metal Alchemist', icon: 'lm_obelisk',
+    detail: 'Central City · Xerxes Ruins · The Gate of Truth' });
+  grouped.push(['centralcity', 'xerxes', 'truthgate']);
+  Object.assign(areas, {
+    centralcity: {
+      name: 'Central City', size: [37, 30], spawn: [18, 26], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 3, 26, 10], ['ROAD', 17, 8, 19, 27], ['ROAD', 3, 15, 33, 17], ['PLAZA', 4, 19, 13, 25],
+        ['ROAD', 13, 21, 17, 22], ['ROAD', 19, 23, 27, 24], ['PLAZA', 27, 19, 34, 25]],
+      houses: [[12, 4, 13, 4, 'Central Command', 'marleyBrick', 38], [4, 9, 5, 4, 'State Military Library', 'mariaBrick', 28],
+        [28, 9, 5, 4, 'Central Hotel', 'mariaBrick', 26], [29, 20, 5, 3, 'Central Station', 'concrete', 24]],
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'Military Police Officer', 'npc_police',
+        'A suit of armor has been attacking people on the west street, and a woman in black was seen by the station. Stop them both and the train east to the desert is yours.'],
+      scenery: [
+        ...[[3, 4], [7, 4], [28, 4], [33, 5], [3, 20], [24, 20], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27]]
+          .map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 18, 12], ['t_statue', 13, 9], ['t_statue', 23, 9], ['t_banner', 12, 8], ['t_banner', 24, 8],
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['t_bench', 6, 24], ['f_crate', 27, 21], ['f_barrel', 34, 24], ['t_signpost', 26, 22]],
+      links: [[31, 24, 'Take the train east to the desert', 'xerxes', 'anime_train', 'lm_tower', 'lust']],
+      fights: [
+        { key: 'spar', x: 9, y: 21, card: 'Alex Louis Armstrong', title: 'Sparring with Major Armstrong', level: 2, repeat: true, sprite: 'cls_TANK' },
+        { key: 'barry', x: 6, y: 16, card: 'Barry the Chopper', level: 2, sprite: 'en_Grave Knight',
+          victory: 'Barry’s armor falls apart in the street. The west side of the city is safe again.' },
+        { key: 'lust', x: 30, y: 16, card: 'Lust', level: 3, requires: 'barry', sprite: 'en_Morrigan, Queen of Ends',
+          victory: 'Lust is gone. The station platform is clear, and the train east is waiting.' },
+      ],
+      labels: [[18, 2, 'Central Command'], [6, 8, 'State Military Library'], [11, 16, 'Central Avenue'], [31, 18, 'Central Station'], [8, 18, 'Training Yard']],
+    },
+    xerxes: {
+      name: 'Xerxes Ruins', size: [39, 31], spawn: [6, 24], look: 'field', biome: 'ember', waterBiome: 'coast', base: 'GROUND',
+      floor: [['ROAD', 2, 2, 36, 28], ['PLAZA', 3, 21, 10, 27], ['GROUND', 14, 20, 21, 26], ['WATER', 16, 22, 19, 24],
+        ['PLAZA', 22, 3, 34, 14], ['CLIFF', 22, 3, 24, 4], ['CLIFF', 32, 3, 34, 5], ['CLIFF', 22, 12, 23, 14], ['CLIFF', 33, 12, 34, 14],
+        ['CLIFF', 3, 9, 5, 11], ['CLIFF', 12, 9, 13, 12], ['CLIFF', 30, 19, 34, 23]],
+      medic: [9, 26], guide: [8, 22, 'Xingese Traveller', 'npc_scholar',
+        'This whole city was once turned into one giant transmutation circle. Scar is hunting alchemists in the ruins, and Kimblee holds the old circle at the center. Get past them and the circle will open.'],
+      scenery: [
+        ['egypt_pyramid', 7, 5], ['egypt_pyramid', 15, 4], ['egypt_pillar', 26, 6], ['egypt_pillar', 30, 6], ['egypt_pillar', 26, 11],
+        ['egypt_pillar', 30, 11], ['egypt_pillar', 4, 22], ['egypt_vase', 10, 22], ['egypt_vase', 25, 13], ['egypt_vase', 31, 4],
+        ['map_ember_a', 12, 17], ['map_ember_a', 3, 16], ['map_ember_a', 35, 17], ['map_ember_a', 24, 26], ['map_ember_a', 33, 27],
+        ['map_ember_c', 9, 14], ['map_ember_c', 19, 10], ['map_ember_c', 27, 17], ['map_ember_d', 21, 15], ['map_ember_d', 13, 27],
+        ['map_outskirts_e', 15, 21], ['map_outskirts_e', 20, 25], ['o_rubble', 28, 13], ['o_rubble', 24, 9], ['o_rubble', 33, 9],
+        ['lm_campfire', 5, 26], ['f_crate', 3, 27]],
+      links: [[4, 25, 'Take the train back to Central City', 'centralcity', 'anime_train', 'lm_tower', null, [31, 23]],
+        [28, 6, 'Step into the old transmutation circle', 'truthgate', 'lm_portal', 'lm_portal', 'kimblee']],
+      fights: [
+        { key: 'zampano', x: 13, y: 15, card: 'Zampano', level: 3, sprite: 'en_Thornback Boar' },
+        { key: 'scar', x: 24, y: 18, card: 'Scar', level: 4, sprite: 'en_Bandit King Gorran' },
+        { key: 'kimblee', x: 28, y: 9, card: 'Solf J. Kimblee', level: 5, requires: 'scar', sprite: 'en_Flame Cultist',
+          victory: 'Kimblee is down. Under your feet, the old circle in the ruins starts to glow.' },
+      ],
+      labels: [[6, 20, 'Rail Camp'], [17, 19, 'Oasis'], [28, 2, 'Xerxes Ruins'], [11, 3, 'Old Tombs']],
+    },
+    truthgate: {
+      name: 'The Gate of Truth', size: [33, 29], spawn: [16, 24], look: 'dunes', biome: 'frost', base: 'GROUND',
+      floor: [['PLAZA', 15, 6, 17, 25], ['PLAZA', 11, 12, 21, 18], ['PLAZA', 12, 5, 20, 7]],
+      houses: [[13, 2, 7, 3, 'The Gate of Truth', 'marleyBrick', 46]],
+      scenery: [['o_rune', 11, 12], ['o_rune', 21, 12], ['o_rune', 11, 18], ['o_rune', 21, 18], ['o_rune', 13, 15], ['o_rune', 19, 15],
+        ['o_pillar', 12, 5], ['o_pillar', 20, 5], ['o_crystal', 6, 8], ['o_crystal', 26, 8], ['o_crystal', 6, 22], ['o_crystal', 26, 22]],
+      links: [[16, 26, 'Return to the Xerxes Ruins', 'xerxes', 'lm_portal', 'lm_portal', null, [28, 8]]],
+      fights: [
+        { key: 'father', x: 16, y: 15, card: 'Father', level: 6, sprite: 'en_Star Eater',
+          victory: 'Father’s body cracks apart. Behind him, the gate stands open.' },
+        { key: 'truth', x: 16, y: 7, card: 'Truth', level: 7, boss: true, requires: 'father', sprite: 'en_Seraph Sentinel',
+          victory: 'Truth grins and steps aside. The gate closes, and you leave with everything you brought.' },
+      ],
+      labels: [[16, 27, 'Edge of the White'], [16, 11, 'Transmutation Circle'], [16, 1, 'The Gate of Truth']],
+    },
+  });
+  // ── end Fullmetal Alchemist campaign ──
+
+  const souls = root.AVSoulsJourney;
+  if (souls) {
+    campaigns.push(souls.campaign);
+    grouped.push(souls.keys);
+    Object.assign(areas, souls.areas);
+  }
+
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
   const fightLabel = f => f.title || f.card || f.name;
+  const guard = (mapId, requires) => typeof requires === 'string' ? { mapId, key: requires } :
+    requires && { mapId: id(requires.area), key: requires.key };
+  const routeStatus = (o, cleared) => {
+    if (o.guardSet) {
+      const { of, count, hint } = o.guardSet;
+      const earned = of.filter(g => cleared(g.mapId,g.key)).length;
+      return earned >= count ? null : { hint, remaining: count-earned };
+    }
+    return o.guard && !cleared(o.guard.mapId,o.guard.key) ? o.guard : null;
+  };
 
   function build(mapId, W) {
     const a = scenes.get(mapId);
@@ -646,13 +821,17 @@
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;
     const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });
+    const district = (x,y) => a.districts?.findLast(([, , ,x1,y1,x2,y2]) => x>=x1 && x<=x2 && y>=y1 && y<=y2);
     if (a.waterBiome) m.waterBiome = a.waterBiome;  // Godot: per-map water material override
-    Object.assign(m, { region: 0, journeyTitle: a.campaign.name, spawn: { x, y }, biomeAt: () => a.biome, areaAt: () => a.name,
+    Object.assign(m, { region: 0, journeyTitle: a.soulKind ? `${a.campaign.name} · ${a.soulKind}` : a.campaign.name, spawn: { x, y }, biomeAt: (x,y) => district(x,y)?.[2] || a.biome, areaAt: (x,y) => district(x,y)?.[0] || a.name,
       groundArtSet: 'campaigns', groundArt: new Uint8Array(width * height), routes: [], mapSites: [],
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
-      journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
+      journeyLegend: a.journeyLegend || ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
+      fieldEncounters: Object.fromEntries((a.ambushes || []).map(f => [key(f.x,f.y),f])),
       music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
     });
+    if (a.atlasColors) m.atlasColors = a.atlasColors;
+    if (a.atlasParent) m.atlasParent = { id:id(a.atlasParent.key), x:a.atlasParent.x, y:a.atlasParent.y };
     if (a.roomFloor) { m.roomStyle = 'journey'; m.floorStyle = a.roomFloor; }
     const prop = (x, y, key, config = {}) => m.objs.push({ x, y, key, scale: 1.25, block: true, ...config });
     const npc = (x, y, name, key, config) => m.npcs.push({ x, y, name, key, id: uid(mapId, `${x},${y}`), wander: 0, ...config });
@@ -673,10 +852,21 @@
       const [x, y, name, sprite, line] = a.guide;
       npc(x, y, name, sprite, { lines: [line] });
     }
+    if (a.armory) {
+      const { at: [x, y], name, sprite, line, title } = a.armory;
+      npc(x, y, name, sprite, { act: 'journey_armory', lines: [line] });
+      site(x, y, title, 'sign_item', 'shop');
+    }
     if (a.medic) {
       const [x, y] = a.medic;
       npc(x, y, 'Recovery Attendant', 'npc_doctor', { act: 'field_rest' });
       site(x, y, 'Recovery', 'sign_inn', 'inn');
+    }
+    if (a.bonfire) {
+      const [x,y] = a.bonfire;
+      const name = a.checkpointName || (a.soulKind === 'Raid' ? 'Site of Grace' : 'Bonfire');
+      prop(x,y,'lm_campfire',{ name, act:'field_rest', light:'#ffb873', scale:1.4 });
+      site(x,y,name,'lm_campfire','inn');
     }
     if (a.portal) {
       const [x, y] = a.portal;
@@ -690,8 +880,8 @@
         ...(isLight ? { light: sprite === 'anime_neon' ? '#f391d4' : lights[a.look] } : {}) });
     }
     for (const [x, y, name, target, sprite, icon, requires, destination] of a.links || []) {
-      const guard = typeof requires === 'string' ? { mapId, key: requires } : requires && { mapId: id(requires.area), key: requires.key };
-      prop(x, y, sprite, { name, act: 'anime_journey', guard, target: warp(target, destination), light: lights[a.look],
+      const guardSet = requires?.of && { ...requires, of: requires.of.map(g => guard(mapId,g)) };
+      prop(x, y, sprite, { name, act: 'anime_journey', ...(guardSet ? { guardSet } : { guard: guard(mapId,requires) }), target: warp(target, destination), light: lights[a.look],
         scale: sprite.startsWith('anime_') || sprite === 'hueco_arch' || sprite === 'wano_ferry' ? 2.3 : 1.4 });
       site(x, y, name, icon, 'tower');
       m.routes.push({ x, y, name });
@@ -702,13 +892,13 @@
       site(x, y, 'Shifting Stair', 'lm_tower', 'tower');
     }
     for (const f of a.fights || []) prop(f.x, f.y, f.card && !f.sprite ? `cd_${f.card}` : f.sprite, {
-      name: fightLabel(f), uid: f.repeat ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
+      name: fightLabel(f), uid: f.repeat || f.rematch ? undefined : uid(mapId, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.boss ? 1.75 : 1.45,
     });
 
     const tiles = { [K.GROUND]: 1, [K.ROAD]: 3, [K.PLAZA]: 5, [K.FLOOR]: 5, [K.CLIFF]: 7, [K.WALL]: 7, [K.WATER]: 9, [K.BRIDGE]: 11 };
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = idx(m, x, y), tile = m.tiles[i];
-      const row = tile === K.WATER && a.waterLook ? artRows[a.waterLook] : artRows[a.look];  // e.g. sea water around a fortress
+      const row = tile === K.WATER && a.waterLook ? artRows[a.waterLook] : artRows[district(x,y)?.[1] || a.look];  // e.g. sea water around a fortress
       if (tiles[tile]) m.groundArt[i] = row + tiles[tile] + (x * 3 + y * 5 + x * y) % 2;
       if (a.key === 'shibuya') {
         if (x >= 16 && x <= 20 && (y === 14 || y === 20)) m.groundArt[i] = 73;
@@ -718,5 +908,5 @@
     return m;
   }
 
-  root.AVAnimeJourneys = { id, campaigns, scenes, build, warp, uid, fightLabel };
+  root.AVAnimeJourneys = { id, campaigns, scenes, build, warp, uid, fightLabel, routeStatus };
 })(typeof window !== 'undefined' ? window : globalThis);
