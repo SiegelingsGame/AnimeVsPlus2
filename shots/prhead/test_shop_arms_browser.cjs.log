@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'The Sword of the Darkness Flame',
+    'Mortal Reminder',
+    'Acid Spray',
+    'Aqua Jet',
+    'Dance Of 100 Million Cherry Blossoms',
+    'Blood Pact'
+  ],
+  arcanaNames: [
+    'Empty Crash',
+    'Aura Punch',
+    'Prima Ballerina',
+    'Doll Attack: Rock Doll',
+    'Rebirth',
+    'Flame Shot'
+  ]
+}
