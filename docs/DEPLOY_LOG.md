@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #97 · Portrait on the iPhone Home Screen
+**What shipped**
+- Portrait extends upward when an installed iPhone app reports a shorter window. Skip and the hint stay inside the usable area.
+- Full screen opens the iOS player during New Game on supported devices. Theatre retains the built-in playback controls.
+- **Compatibility** Save v20, data and balance are unchanged. Both style.css and intro.js use the iphone1 cache tag.
+- **Checks** New Game, Theatre and arcade style passed in Chromium. A simulated 56 px gap, rotation and a mocked WebKit handoff passed.
+- **Reflection** Safe-area insets alone did not reproduce the shorter window on the player's phone.
+- **Watch** iOS can reserve the status area outside the web view. A physical device is needed to verify the pixels behind the clock.
+- **Next time** Check both an existing Home Screen icon and a fresh install on separate test devices.
+
 ## 2026-12-14 · PR #96 · Edge-to-edge openings on phones
 **What shipped**
 - New Game and Theatre fill the display with the matching portrait or landscape clip. Turning the phone the other way keeps the full frame visible.

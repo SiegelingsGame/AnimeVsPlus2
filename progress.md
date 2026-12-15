@@ -1,4 +1,4 @@
-Latest request (2026-12-15, iPhone Home Screen): Address the strip above Portrait when launching from the Home Screen icon.
+Latest request (2026-12-15, iPhone Home Screen, PR #97): Address the strip above Portrait when launching from the Home Screen icon.
 Implementation:
 - Extend Portrait up by the reported height difference while keeping controls accessible. Clear the adjustment on rotation. New Game offers the iOS full-screen player, and Theatre keeps native controls.
 - Godot impact: size the image to the display and inset only controls. The WebKit workaround stays on the web.
