@@ -47,6 +47,9 @@
     centralcity: ['Central Command Armory', 'Clear Central Station', 'State Alchemist', null, 'lust', 'Alex Louis Armstrong'],
     xerxes: ['Xerxes Field Supply', 'Unlock the Old Circle', 'Hero of Ishval', null, 'kimblee', 'Scar'],
     truthgate: ['Gate Requisition Room', 'Face the Truth', 'The Truth Seeker', null, 'truth', 'Truth'],
+    deathcity: ['DWMA Weapon Locker', 'Hunt Down the Ripper', 'Meister', 'Soul', 'ripper'],
+    witchroad: ['Witch-Hunt Field Supply', 'Recapture Free', 'Witch Hunter', 'Tsubaki', 'free'],
+    kishin: ['Chamber Relic Cache', 'Seal Away the Kishin', 'Shinigami', 'Thompson Sisters', 'asura'],
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {

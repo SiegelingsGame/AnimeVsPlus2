@@ -476,6 +476,10 @@ Look for the shop marker (⌂) in portal exploration areas. Walk into the marked
 
 Talk to the **Regional Steward** inside. Each commission asks for a local victory, an existing regional milestone, or a survey of a marked supply cache. Return to the steward to claim the listed **title and summon** once. Existing wins count toward non-repeatable objectives; repeatable sparring bouts can be fought again. Already-owned rewards are not duplicated. Commissions do not block the route or change the normal rewards for those battles.
 
+### Soul Eater
+
+Choose **Teleport to Death City** at Willowmere’s Universe Portal. Start in the west square below the Death Weapon Meister Academy, where the portal home and the recovery attendant wait and you can spar with Black Star on the cross street as often as you like. Defeat the Ripper, a Kishin egg in the market alley, to open the east gate to the witch-hunt road. On the road, beat Eruka Frog and Free, then Mosquito by the coven camp, to open the way down into the Kishin’s Chamber. In the chamber, defeat Medusa Gorgon in the Hall of Madness before challenging Asura at the Kishin’s seal. The witch-hunt road has its own recovery attendant. Each of the three maps also has a regional Arms shop and a steward commission (hunt the Ripper, recapture Free, seal away Asura). Soul Eater fighters have no card art yet, so they use stand-in class and monster sprites.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
