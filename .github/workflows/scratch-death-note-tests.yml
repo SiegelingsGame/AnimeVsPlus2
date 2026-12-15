@@ -1,4 +1,5 @@
 # Temporary: runs every browser test against claude/death-note-campaign and main. Delete this branch after.
+# Rerun after rebase on main (7a2fa06, Fate merged).
 name: Scratch Death Note browser tests
 on:
   push:
