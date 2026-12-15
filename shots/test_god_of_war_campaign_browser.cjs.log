@@ -1,0 +1,16 @@
+Portal teleport reached the Aegean Shore.
+aegean 2d: drawn → output/god-of-war-aegean-2d.png
+mountainpath 2d: drawn → output/god-of-war-mountainpath-2d.png
+olympus 2d: drawn → output/god-of-war-olympus-2d.png
+aegean centered: drawn → output/god-of-war-aegean-3d.png
+mountainpath centered: drawn → output/god-of-war-mountainpath-3d.png
+olympus centered: drawn → output/god-of-war-olympus-3d.png
+The stair to Mount Olympus is guarded by Hades and shut on a new save.
+fight spar: Sparring with Kratos (God Of War, sc_ravager)
+fight medusa: Medusa (Medusa, en_Sand Viper)
+fight cronos: Cronos (Cronos, en_Bone Colossus)
+fight ares: Ares (Ares, en_Ignis, Ash Tyrant)
+fight hades: Hades (Hades, sc_nightmare)
+fight poseidon: Poseidon (Poseidon, sc_tidecaller)
+fight zeus: Zeus (Zeus, en_Volt Runner, boss)
+God of War campaign check passed: portal, 3 maps in 2D and 3D, Olympus gate, 7 fights, Zeus battle.

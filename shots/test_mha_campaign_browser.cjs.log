@@ -1,0 +1,19 @@
+Portal teleport reached U.A. High Campus.
+uahigh 2d: drawn → output/mha-uahigh-2d.png
+herostreets 2d: drawn → output/mha-herostreets-2d.png
+AssertionError [ERR_ASSERTION]: nomufactory: every prop has art
++ actual - expected
+
++ [
++   'cave_door'
++ ]
+- []
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_mha_campaign_browser.cjs:85:16 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

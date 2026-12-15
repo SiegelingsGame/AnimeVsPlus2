@@ -1,0 +1,12 @@
+Portal teleport reached Hero Association HQ.
+herohq 2d: drawn → output/one-punch-man-herohq-2d.png
+acity 2d: drawn → output/one-punch-man-acity-2d.png
+mothership 2d: drawn → output/one-punch-man-mothership-2d.png
+herohq centered: drawn → output/one-punch-man-herohq-3d.png
+acity centered: drawn → output/one-punch-man-acity-3d.png
+mothership centered: drawn → output/one-punch-man-mothership-3d.png
+fight raider: Dark Matter Raider (Dark Matter Raider, sprite en_Riot Mech)
+fight melzargard: Melzargard (Melzargard, sprite cls_MAGE)
+fight geryuganshoop: Geryuganshoop (Geryuganshoop, sprite cls_MAGE)
+fight boros: Lord Boros (Lord Boros, boss, sprite cls_FIGHTER)
+One Punch Man campaign check passed: portal, 3 maps in 2D and 3D, 4 fights, Lord Boros battle.

@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Uppercut Slash',
+    'Climatact Combo',
+    'Crush',
+    'Snake Devil Contract',
+    'Cruel Sun',
+    'Petrify Self'
+  ],
+  arcanaNames: [
+    'Frost Dragon',
+    'Pyromancy Flame',
+    'Debris Throw',
+    'Sacred Treasure Rhitta',
+    'Vampiric Touch',
+    'Dagger Strike'
+  ]
+}
