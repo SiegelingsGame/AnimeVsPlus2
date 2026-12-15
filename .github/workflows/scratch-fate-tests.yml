@@ -1,4 +1,4 @@
-# Temporary (run 4: the two failures, on main): runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
+# Temporary (run 5: deploy preflight browser tests): runs the browser tests on claude/fate-campaign and saves the Fate screenshots. Delete after.
 name: Scratch Fate tests
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: repo
-          ref: main
+          ref: claude/fate-campaign
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,7 +33,7 @@ jobs:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
         run: |
           cd repo
-          bash ../scratch/.github/scratch/run.sh . main test_landing_settings_browser.cjs test_mha_campaign_browser.cjs
+          bash ../scratch/.github/scratch/run.sh . fate test_arcade_style_browser.cjs test_fate_campaign_browser.cjs test_region_services_browser.cjs test_soul_eater_campaign_browser.cjs
       - name: Save screenshots to this scratch branch
         if: always()
         run: |
