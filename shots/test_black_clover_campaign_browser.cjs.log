@@ -1,0 +1,19 @@
+Portal teleport reached the Clover Royal Capital.
+clovercapital 2d: drawn → output/black-clover-clovercapital-2d.png
+forsaken 2d: drawn → output/black-clover-forsaken-2d.png
+shadowpalace 2d: drawn → output/black-clover-shadowpalace-2d.png
+clovercapital centered: drawn → output/black-clover-clovercapital-3d.png
+forsaken centered: drawn → output/black-clover-forsaken-3d.png
+shadowpalace centered: drawn → output/black-clover-shadowpalace-3d.png
+clovercapital east-road 2d: drawn → output/black-clover-stop-clovercapital-east-road-2d.png
+forsaken palace-gate 2d: drawn → output/black-clover-stop-forsaken-palace-gate-2d.png
+shadowpalace palace-exit 2d: drawn → output/black-clover-stop-shadowpalace-palace-exit-2d.png
+clovercapital east-road centered: drawn → output/black-clover-stop-clovercapital-east-road-3d.png
+forsaken palace-gate centered: drawn → output/black-clover-stop-forsaken-palace-gate-3d.png
+shadowpalace palace-exit centered: drawn → output/black-clover-stop-shadowpalace-palace-exit-3d.png
+fight exam: Magic Knights Exam (Yuno)
+fight bandit: Forsaken Bandit (Forsaken Bandit)
+fight fana: Fana (Fana)
+fight langris: Possessed Langris (Langris)
+fight zagred: Zagred (Zagred, boss)
+Black Clover campaign check passed: portal, 3 maps and 3 travel points in 2D and 3D, 5 fights, Zagred battle.

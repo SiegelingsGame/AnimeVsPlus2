@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Concussive Blows',
+    'New Shadow Style: Simple Domain',
+    'Biscuit Hei',
+    'Poisoned Fang Strike',
+    'Dismounting Strike',
+    'Power Up'
+  ],
+  arcanaNames: [
+    'Shadow Magic Cloak',
+    'Mizuwari',
+    'Strong Right',
+    'Kiken',
+    'Mend',
+    'Shoot'
+  ]
+}
