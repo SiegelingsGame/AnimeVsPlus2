@@ -436,7 +436,14 @@
         ['o_pillar', 10, 13], ['o_pillar', 26, 13], ['t_torch', 9, 15], ['t_torch', 27, 15],
         ['o_crystal', 7, 14], ['o_crystal', 29, 14], ['o_pillar', 15, 6], ['o_pillar', 21, 6], ['t_torch', 16, 4], ['t_torch', 20, 4]],
       links: [[18, 28, 'Leave the Shadow Palace', 'forsaken', 'lm_portal', 'lm_portal', null, [31, 6]]],
-      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5 },
+      // Zagred absorbs PHYSICAL and RECKLESS hits, so sword and fist parties need other elements. Finral sells Move Arms
+      // in elements Zagred can't absorb, block or repel (wear one; enough uses teach it for good), and Langris always
+      // drops his Ultimate as a Move Arm. Tuning: the stock list, slots and priceMult below.
+      armory: { at: [15, 26], name: 'Finral Roulacase', sprite: 'cd_Finral', title: 'Black Bull Armory',
+        line: 'Zagred drinks in punches and reckless blows and heals from them. Grab a Move Arm with another element and wear it in Gear → Arms. Use it enough and you keep the move for good.',
+        universe: 'Black Clover', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'DARK', 'ICE', 'ENERGY', 'TIME', 'SWORD', 'BLEED', 'POISON'] },
+      fights: [{ key: 'langris', x: 18, y: 13, card: 'Langris', title: 'Possessed Langris', level: 5, armDrop: 'ultimate' },
         { key: 'zagred', x: 18, y: 6, card: 'Zagred', level: 7, boss: true, requires: 'langris',
           victory: 'Zagred is beaten and the Shadow Palace falls quiet. The Clover Kingdom is safe.' }],
       labels: [[18, 27, 'Entry Hall'], [9, 9, 'Hall of Shadows'], [18, 2, 'Throne of the Devil']],
@@ -508,6 +515,81 @@
   campaigns.push({ start: 'jujutsuhigh', name: 'Jujutsu Kaisen', universe: 'Jujutsu Kaisen', icon: 'lm_gate', detail: 'Jujutsu High · Shibuya at Night · Malevolent Shrine' });
   grouped.push(['jujutsuhigh', 'shibuyanight', 'shrine']);
 
+  // ── Solo Leveling campaign: Hunter Association → Double Dungeon → Cartenon Temple (Statue of God) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other
+  // campaign blocks in any order. Solo Leveling has no cd_ fighter art yet, so card fights borrow a class
+  // sprite (cls_*) or a monster sprite (en_*) through `sprite`. Godot: one more campaign Resource, three TileMaps.
+  campaigns.push({ start: 'hunterhq', name: 'Solo Leveling', universe: 'Solo Leveling', icon: 'lm_cave', detail: 'Hunter Association · Double Dungeon · Cartenon Temple' });
+  grouped.push(['hunterhq', 'doubledungeon', 'cartenon']);
+  Object.assign(areas, {
+    hunterhq: {
+      name: 'Hunter Association', size: [37, 30], spawn: [18, 25], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 4, 10, 32, 26], ['ROAD', 17, 9, 19, 27], ['ROAD', 3, 16, 33, 18], ['PLAZA', 24, 20, 32, 26]],
+      houses: [[12, 4, 12, 5, 'Korean Hunter Association', 'concrete', 36], [4, 4, 6, 4, 'Hunter Guild Office', 'neon', 28],
+        [4, 20, 5, 3, 'Hunter Clinic', 'concrete', 22], [26, 4, 6, 4, 'Gate Watch Post', 'concrete', 26]],
+      portal: [15, 25], medic: [21, 25], guide: [16, 23, 'Woo Jin-Cheol', 'npc_detective',
+        'A double dungeon opened on the east plaza. Hwang Dongsuk is holding the gate and taking a cut from every raid party. Beat him and the gate is yours.'],
+      scenery: [['t_lamp', 16, 11], ['t_lamp', 20, 11], ['t_lamp', 16, 15], ['t_lamp', 20, 15], ['t_lamp', 10, 19], ['t_lamp', 26, 15],
+        ['anime_neon', 11, 11], ['anime_neon', 25, 11], ['anime_neon', 6, 9], ['t_banner', 13, 9], ['t_banner', 22, 9],
+        ['t_bench', 11, 14], ['t_bench', 23, 14], ['o_car', 7, 17], ['o_car', 30, 12], ['o_police', 24, 21], ['o_police', 31, 21],
+        ['o_rubble', 31, 25], ['o_rubble', 25, 26], ['t_signpost', 23, 19], ['f_crate', 10, 24]],
+      links: [[29, 23, 'Enter the Double Dungeon gate', 'doubledungeon', 'lm_portal', 'lm_cave', 'dongsuk']],
+      fights: [
+        { key: 'rankcheck', x: 7, y: 13, card: 'Yoo Jinho', title: 'Hunter Rank Check', level: 2, repeat: true, sprite: 'cls_TANK' },
+        { key: 'dongsuk', x: 26, y: 22, card: 'Hwang Dongsuk', level: 3, sprite: 'cls_FIGHTER',
+          victory: 'Hwang Dongsuk steps aside. The Double Dungeon gate is open.' },
+      ],
+      labels: [[18, 3, 'Hunter Association'], [7, 12, 'Rank Check'], [18, 20, 'Association Plaza'], [28, 27, 'Gate Plaza']],
+    },
+    doubledungeon: {
+      name: 'Double Dungeon', roomFloor: 'stone', size: [33, 33], spawn: [16, 29], look: 'palace', biome: 'cave', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 24, 18, 31], ['FLOOR', 6, 16, 26, 23], ['FLOOR', 15, 9, 17, 15], ['FLOOR', 11, 3, 21, 8],
+        ['CLIFF', 6, 16, 8, 17], ['CLIFF', 24, 16, 26, 17], ['CLIFF', 11, 3, 12, 4], ['CLIFF', 20, 3, 21, 4]],
+      scenery: [
+        ...[[9, 17], [12, 17], [20, 17], [23, 17]].map(([x, y]) => ['o_statue', x, y]),
+        ...[[14, 26], [18, 26], [7, 20], [25, 20], [14, 12], [18, 12]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_pillar', 13, 5], ['o_pillar', 19, 5], ['o_skull', 7, 22], ['o_bone', 25, 22], ['o_skeleton', 11, 22],
+        ['o_crystal', 6, 18], ['o_crystal', 26, 18], ['o_crystal', 14, 30], ['o_rubble', 18, 30]],
+      // The Statue of God repels PHYSICAL, FIRE, ICE, RANGED and WIND and ignores DEATH and LIFE, so fist and sword
+      // parties need other elements (Alex's rule for Zagred: use arms or learn other moves). The quartermaster sells Move
+      // Arms only in elements the Statue takes, and the Architect always drops his DARK Ultimate. Both fields are read by the
+      // journey armory / armDrop code from the Zagred tuning PR (#98); until that merges they are inert data.
+      armory: { at: [14, 28], name: 'Association Quartermaster', sprite: 'npc_merchant', title: 'Hunter Supply Depot',
+        line: 'The thing at the bottom of this dungeon shrugs off punches, blades of fire and ice, and arrows. Take a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'Solo Leveling', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['DARK', 'LIGHT', 'ENERGY', 'ELECTRIC', 'WATER', 'EARTH', 'SWORD', 'BLEED', 'POISON', 'TIME'] },
+      guide: [9, 21, 'Song Chi-Yul', 'cls_SWORDSMAN',
+        'Those statues are watching us. Put down the hound in the east hall, then deal with Kang Tae Shik. He is waiting at the inner doors.'],
+      links: [[16, 31, 'Return to the Hunter Association', 'hunterhq', 'lm_portal', 'lm_portal', null, [28, 24]],
+        [16, 3, 'Enter Cartenon Temple', 'cartenon', 'lm_gate', 'lm_keep', 'kang']],
+      fights: [
+        { key: 'cerberus', x: 22, y: 20, card: 'Cerberus', level: 3, sprite: 'en_Cinder Hound' },
+        { key: 'kang', x: 16, y: 6, card: 'Kang Tae Shik', level: 4, requires: 'cerberus', sprite: 'cls_ASSASSIN',
+          victory: 'Kang Tae Shik falls. The doors of Cartenon Temple grind open.' },
+      ],
+      labels: [[16, 32, 'Gate Mouth'], [16, 15, 'Hall of Statues'], [16, 2, 'Inner Doors']],
+    },
+    cartenon: {
+      name: 'Cartenon Temple', roomFloor: 'stone', size: [37, 31], spawn: [18, 27], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 22, 22, 29], ['FLOOR', 6, 9, 30, 21], ['FLOOR', 13, 2, 23, 8], ['PLAZA', 15, 3, 21, 7],
+        ['CLIFF', 6, 9, 8, 10], ['CLIFF', 28, 9, 30, 10], ['CLIFF', 13, 2, 14, 3], ['CLIFF', 22, 2, 23, 3]],
+      scenery: [
+        ...[[9, 12], [9, 15], [9, 18], [27, 12], [27, 15], [27, 18], [13, 10], [23, 10]].map(([x, y]) => ['o_statue', x, y]),
+        ...[[15, 23], [21, 23], [11, 20], [25, 20], [14, 6], [22, 6]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_pillar', 15, 26], ['o_pillar', 21, 26], ['o_pillar', 16, 9], ['o_pillar', 20, 9],
+        ['o_rune', 18, 19], ['t_statue', 13, 5], ['t_statue', 23, 5], ['o_skull', 8, 20], ['o_bone', 28, 20]],
+      links: [[18, 29, 'Return to the Double Dungeon', 'doubledungeon', 'lm_gate', 'lm_portal', null, [16, 4]]],
+      fights: [
+        { key: 'architect', x: 18, y: 14, card: 'Architect', level: 6, sprite: 'en_Director Null', armDrop: 'ultimate',
+          victory: 'The Architect fades. At the end of the hall, the Statue of God turns its head.' },
+        { key: 'statue', x: 18, y: 4, card: 'Statue Of God', title: 'The Statue of God', level: 7, boss: true, requires: 'architect',
+          sprite: 'en_Seraph Sentinel', victory: 'The Statue of God crumbles. The temple goes quiet.' },
+      ],
+      labels: [[18, 30, 'Temple Steps'], [18, 8, 'Hall of Commandments'], [18, 1, 'Altar of God']],
+    },
+  });
+  // ── end Solo Leveling campaign ──
+
 
   // ── Fairy Tail campaign: Magnolia → Magnolia Woods → The Alvarez Throne ──
   // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
@@ -561,7 +643,8 @@
       links: [[18, 28, 'Return to Magnolia Woods', 'magnoliawoods', 'lm_portal', 'lm_portal', null, [33, 9]]],
       fights: [{ key: 'invel', x: 18, y: 16, name: 'Invel Yura', cls: 'MAGE', element: 'ICE', level: 5, sprite: 'en_Glacier Witch',
           victory: 'The emperor’s shield has fallen. The throne room is open.' },
-        { key: 'zeref', x: 18, y: 6, name: 'Dark Zeref', cls: 'MAGE', element: 'DARK', level: 7, boss: true, requires: 'invel',
+        // Dark Zeref fights as his own card (stats, Death Orb moves, Ankhseram enhancer, affinities); the knight sprite is a stand-in.
+        { key: 'zeref', x: 18, y: 6, card: 'Dark Zeref', level: 7, boss: true, requires: 'invel',
           sprite: 'en_Grave Knight', victory: 'Zeref is defeated. The Alvarez Throne stands empty.' }],
       labels: [[18, 29, 'Imperial Gate'], [18, 19, 'Hall of the Shields'], [18, 3, 'The Alvarez Throne']],
     },
@@ -680,6 +763,11 @@
     if (a.guide) {
       const [x, y, name, sprite, line] = a.guide;
       npc(x, y, name, sprite, { lines: [line] });
+    }
+    if (a.armory) {
+      const { at: [x, y], name, sprite, line, title } = a.armory;
+      npc(x, y, name, sprite, { act: 'journey_armory', lines: [line] });
+      site(x, y, title, 'sign_item', 'shop');
     }
     if (a.medic) {
       const [x, y] = a.medic;

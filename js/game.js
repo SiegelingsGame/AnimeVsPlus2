@@ -3325,6 +3325,7 @@
         }
         return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome === 'hueco' ? 'ruins' : exp.map.biome });
       }
+      case 'journey_armory': return exp.say(o.name, o.lines, () => openJourneyArmory(exp));
       case 'digital_partner': return chooseDigitalPartner(o, exp);
       case 'digital_battle': {
         const fight = DW.fights[o.fight];
@@ -3523,6 +3524,36 @@
       S.arcana = { key, stock };
     }
     return S.arcana.stock;
+  }
+  /** A campaign armory (AVAnimeJourneys area `armory`): Move Arms limited to the elements it lists, at its price
+   *  multiplier. Stock changes after each victory, like Arcana. */
+  function journeyArmoryStock(mapId) {
+    const a = AJ.scenes.get(mapId).armory, key = `${mapId}:${S.shopSeed}`;
+    if (!S.journeyArmory || S.journeyArmory.key !== key) {
+      const lvl = partyAvgLevel(), stock = [];
+      for (const slot of a.slots) {
+        let m;
+        for (let tries = 0; tries < 6 && (!m || !a.elements.includes(m.element)); tries++) {
+          m = E.generateShopMove(lvl, { slot, elements: a.elements, universe: a.universe, known: stock });
+        }
+        if (!a.elements.includes(m.element)) continue;
+        stock.push({ ...m, price: Math.max(1, Math.round(E.moveShopPrice(m) * (a.priceMult || 1))) });
+      }
+      S.journeyArmory = { key, stock };
+    }
+    return S.journeyArmory.stock;
+  }
+  function openJourneyArmory(exp) {
+    const mapId = exp.map.id, a = AJ.scenes.get(mapId)?.armory;
+    if (!a) return;
+    const close = () => { closeModal(); exp.updateHud(); };
+    const render = () => { const stock = journeyArmoryStock(mapId); modal(`<div class="shop-head">${pxIcon(a.sprite, 48)}<div><h2>${esc(a.title)}</h2><p class="muted">"${esc(a.line)}"</p></div><span class="spacer"></span><span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span></div>
+      <div class="movelist">${stock.map((mv, i) => moveLine(mv, null, ` <span class="spacer"></span>${mv.sold ? '<span class="tag">Sold</span>' : buyBtn(i, mv.price, mv, S.gold < mv.price)}`)).join('')}</div>
+      <div class="row" style="margin-top:12px"><span class="muted small">You hold ${S.moveArms.length} Move Arm${S.moveArms.length === 1 ? '' : 's'}. Equip them in Gear → Arms.</span><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+      on('#x', 'click', close, m);
+      on('[data-buy]', 'click', b => { const mv = stock[+b.dataset.buy]; if (S.gold < mv.price || mv.sold) return; S.gold -= mv.price; mv.sold = true; const { price, sold, ...clean } = mv; S.moveArms.push(moveArm(clean, a.universe)); AU.sfx('coin'); save(); toast(`Bought <b>${esc(mv.name)}</b> Move Arm.`); render(); }, m);
+    }); };
+    render();
   }
   function openShop(type, ri, npc, exp) {
     const town = WD.TOWNS[ri];
@@ -5473,8 +5504,13 @@
     // Move Arm drops
     const drops = [];
     if (win) {
+      // A campaign fight with `armDrop` (AVAnimeJourneys) always drops that slot's move, e.g. Langris before Zagred.
+      const sureSlot = journey ? journeyFight(spec.mapId, spec.fight).armDrop : null;
       for (const e of enc.enemies) {
-        if (E.chance(Math.min(1, (e.isBoss ? 1 : 0.2) + dropBonus))) {
+        if (sureSlot && e.moves[sureSlot]) {
+          const mv = e.moves[sureSlot];
+          drops.push(moveArm({ ...mv, ap: Math.round(mv.ap), learnedAt: e.level }, e.universe));
+        } else if (E.chance(Math.min(1, (e.isBoss ? 1 : 0.2) + dropBonus))) {
           const mv = E.pick(Object.values(e.moves));
           drops.push(moveArm({ ...mv, ap: Math.round(mv.ap), learnedAt: e.level }, e.universe));
         }
