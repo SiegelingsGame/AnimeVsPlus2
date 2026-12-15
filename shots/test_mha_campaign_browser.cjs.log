@@ -1,18 +1,19 @@
 Portal teleport reached U.A. High Campus.
 uahigh 2d: drawn → output/mha-uahigh-2d.png
 herostreets 2d: drawn → output/mha-herostreets-2d.png
-nomufactory 2d: drawn → output/mha-nomufactory-2d.png
-uahigh centered: drawn → output/mha-uahigh-3d.png
-herostreets centered: drawn → output/mha-herostreets-3d.png
-nomufactory centered: drawn → output/mha-nomufactory-3d.png
-herostreets factory-gate 2d: drawn → output/mha-herostreets-factory-gate-2d.png
-nomufactory nomu 2d: drawn → output/mha-nomufactory-nomu-2d.png
-nomufactory all-for-one 2d: drawn → output/mha-nomufactory-all-for-one-2d.png
-herostreets factory-gate centered: drawn → output/mha-herostreets-factory-gate-3d.png
-nomufactory nomu centered: drawn → output/mha-nomufactory-nomu-3d.png
-nomufactory all-for-one centered: drawn → output/mha-nomufactory-all-for-one-3d.png
-fight spar: Training with Bakugo (Bakugo)
-fight dabi: Dabi (Dabi)
-fight nomu: USJ Nomu (USJ Nomu, sprite en_Bone Colossus)
-fight afo: All For One (All For One, boss, sprite en_Plague Doctor)
-My Hero Academia campaign check passed: portal, 3 maps and 3 key spots in 2D and 3D, 4 fights, All For One battle.
+AssertionError [ERR_ASSERTION]: nomufactory: every prop has art
++ actual - expected
+
++ [
++   'cave_door'
++ ]
+- []
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_mha_campaign_browser.cjs:85:16 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

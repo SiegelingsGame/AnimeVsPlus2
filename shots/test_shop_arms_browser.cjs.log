@@ -1,18 +1,18 @@
 ok: dojo + arcana named arms {
   dojoNames: [
-    'Quicksilver Shot',
-    'Fox Fire',
-    'The Power Pole',
-    'Holdem Grab',
-    'Drowning Devil Contract',
-    'Power Steal'
+    'Mist',
+    'Circles of Inferno',
+    "Bami's Cinder",
+    'Razor Leaf',
+    'Agneystra',
+    'Unmake'
   ],
   arcanaNames: [
-    'Blunderbuss',
-    'Hard Strike',
-    'Summon Water Familiar',
-    'Cruel Sun',
-    'Mend',
-    'Black Iron Fist'
+    'Watchdog Punch',
+    'Boar Charge',
+    'Thresh Hook',
+    'Iron Wall Defense',
+    'Stamina Thief',
+    'Earth Magic Shield'
   ]
 }
