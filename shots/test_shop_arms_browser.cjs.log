@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'The Sword of the Darkness Flame',
+    'Spring Death Knock',
+    'Retractable Blades',
+    'Koffing And Ekans!',
+    'Lava Charge',
+    'Time Bomb'
+  ],
+  arcanaNames: [
+    'Ultimate Impact',
+    'Pumpkin Cannon',
+    'Reiterpallasch',
+    'Tree Devil Contract',
+    'Pain to Power',
+    'Kill Rush'
+  ]
+}
