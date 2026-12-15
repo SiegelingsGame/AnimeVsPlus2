@@ -1,4 +1,4 @@
-# Temporary: checks whether two browser tests also fail on main. Delete after.
+# Temporary: runs the browser tests and a Nyx boss play-through on the Persona branch. Delete after.
 name: Scratch Persona tests
 on:
   push:
@@ -11,10 +11,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          path: mainrepo
-          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,18 +18,27 @@ jobs:
         run: |
           mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
-      - name: Two browser tests on main
+      - name: Node tests
+        run: for t in tools/test_*.js; do node "$t" >/tmp/out 2>&1 && echo "PASS $t" || { echo "FAIL $t"; tail -20 /tmp/out; }; done | tee node-results.txt
+      - name: Browser tests
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
         run: |
-          cd mainrepo && git log -1 --oneline | tee ../main-results.txt
           (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
-          for t in tools/test_landing_settings_browser.cjs tools/test_mha_campaign_browser.cjs; do
-            if timeout 600 node "$t" >/tmp/out 2>&1; then echo "PASS $t"; else echo "FAIL $t"; tail -12 /tmp/out; fi
-          done | tee -a ../main-results.txt
+          for t in tools/*_browser.cjs; do
+            if timeout 600 node "$t" >/tmp/out 2>&1; then echo "PASS $t"; else echo "FAIL $t"; tail -25 /tmp/out; fi
+            [ "$t" = tools/test_persona_campaign_browser.cjs ] && cp /tmp/out persona-browser-log.txt
+          done | tee browser-results.txt
+      - name: Nyx boss play-through
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+          BOSS: nyx
+        run: |
+          cp .github/scratch/boss_check.cjs tools/
+          timeout 900 node tools/boss_check.cjs > boss-log.txt 2>&1; echo "=== exit $?" >> boss-log.txt; tail -40 boss-log.txt
       - name: Save results to this scratch branch
         if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots && cp main-results.txt shots/ 2>/dev/null
+          mkdir -p shots && cp output/persona-*.png output/boss-*.png output/boss-results-*.json shots/ 2>/dev/null; cp *-results.txt *-log.txt shots/ 2>/dev/null
           git add shots && git commit -qm "Persona test results" && git push -q || true
