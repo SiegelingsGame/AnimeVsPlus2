@@ -1,5 +1,5 @@
 # Temporary: runs every browser test against claude/overlord-campaign. Delete this branch after.
-# Run 2: the two failing tests on main
+# Run 1
 name: Scratch Overlord browser tests
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: repo
-          ref: main
+          ref: claude/overlord-campaign
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,7 +32,7 @@ jobs:
           cd repo && git log -1 --oneline
           (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
           mkdir -p output; : > output/results.txt
-          for f in tools/test_landing_settings_browser.cjs tools/test_mha_campaign_browser.cjs; do
+          for f in tools/test_*_browser.cjs; do
             if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
           done
           cat output/results.txt
