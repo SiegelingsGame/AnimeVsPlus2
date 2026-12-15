@@ -2,3 +2,4 @@ PASS tools/test_yuyu_hakusho_campaign_browser.cjs
 PASS tools/test_fate_campaign_browser.cjs
 PASS tools/test_region_services_browser.cjs
 PASS tools/test_portal_focus_browser.cjs
+PASS tools/test_persona_campaign_browser.cjs
