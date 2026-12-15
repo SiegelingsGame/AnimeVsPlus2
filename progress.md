@@ -1,3 +1,13 @@
+Latest request (2026-12-15, YuYu Hakusho campaign): Build the YuYu Hakusho portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: Sarayashiki (portal, recovery, Botan, Kuwabara spar, Rando at Genkai's Temple guards the Spirit Gate), Maze Castle (recovery, Kurama, the Four Saint Beasts in order: Genbu, Byakko, Seiryu, Suzaku guards Koenma's portal) and Hanging Neck Island (recovery, Koenma, Rinku, Jin, Karasu, then the Younger Brother Toguro boss). No new art: card fights borrow cls_ and en_ sprites.
+- Each map gets a regional Arms shop and steward commission in js/region_services.js (Spirit Detective/Pu for Rando, Spirit Wave User/Demon World insects for Suzaku, Dark Tournament Champion/Koenma for Toguro); the region test now expects 22 universes (with Fate and Persona).
+- Godot impact: data only, same area/fight records as the other campaigns. No save or engine changes.
+Verification:
+- tools/test_yuyu_hakusho_campaign.js, tools/test_region_services.js, the other tools/test_*.js and simulate.js pass. tools/test_yuyu_hakusho_campaign_browser.cjs covers the portal, 2D/3D drawing, the guarded portal and the Toguro battle.
+- AI sim (scratch, party Lv5/Lv10, 40 runs, fists/mixed/magic parties): Younger Toguro 78-100% wins in 5-7 rounds, a little harder than Asura and easier than Sukuna or Kaido. Mid fights end in one or two rounds, like the other campaigns.
+Notes for next change: YuYu Hakusho has 26 cards and no cd_ art yet; swap the stand-in sprites when art lands.
+
 Latest request (2026-12-15, Fate campaign): Build the Fate campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (placed after the Solo Leveling block so it merges beside other campaign branches) adds the campaign, its three areas and its group: Fuyuki City (portal, medic, Shirou as guide, repeatable lesson with Rin, optional Kirei, Lancer opens the temple steps), Ryuudou Temple (Kojirou, then Medea opens the golden gate) and The Vaults of Babylon (optional Iskandar, Lancelot guards the throne, Gilgamesh boss).
@@ -9,6 +19,7 @@ Implementation:
 Verification:
 - New `tools/test_fate_campaign.js` (reachability, links, guards, real cards, drawable sprites, boss tactics and HP) and `tools/test_fate_campaign_browser.cjs`. All `tools/test_*.js` and `simulate.js 1 20` pass. An AI-vs-AI sim at party level 10 puts Gilgamesh near Kaido (8 to 10 rounds, 98 to 100% party wins); fights were not hand-played.
 Notes for next change: Gilgamesh's `hpMult` is the one tuning knob if he plays too easy or too hard.
+
 Latest request (2026-12-15, Soul Eater campaign): Build the Soul Eater portal campaign map as a draft PR.
 Implementation:
 - Three areas in one self-contained block in js/anime_journeys.js: Death City (portal, recovery, Black Star spar, the Ripper guards the east gate), The Witch-Hunt Road (recovery, Eruka Frog, Free, Mosquito guards the way down) and The Kishin's Chamber (Medusa Gorgon, then the Asura boss). No new art: card fights borrow cls_ and en_ sprites, Death City borrows the Hueco moon prop.

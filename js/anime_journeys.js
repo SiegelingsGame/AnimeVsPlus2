@@ -877,6 +877,85 @@
   });
   // ── end Fullmetal Alchemist campaign ──
 
+  // ── YuYu Hakusho campaign: Sarayashiki → Maze Castle → Hanging Neck Island (Dark Tournament) ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. YuYu Hakusho has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*)
+  // or a monster sprite (en_*) through `sprite`.
+  campaigns.push({ start: 'sarayashiki', name: 'YuYu Hakusho', universe: 'YuYu Hakusho', icon: 'lm_gate',
+    detail: 'Sarayashiki · Maze Castle · Hanging Neck Island' });
+  grouped.push(['sarayashiki', 'mazecastle', 'hangingneck']);
+  Object.assign(areas, {
+    sarayashiki: {
+      name: 'Sarayashiki', size: [37, 30], spawn: [12, 23], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 2, 26, 9], ['ROAD', 17, 9, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 19, 14, 25], ['PLAZA', 22, 19, 32, 25], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[12, 3, 13, 4, 'Sarayashiki Junior High', 'concrete', 34], [5, 11, 5, 3, 'Urameshi Apartment', 'concrete', 24],
+        [24, 11, 5, 3, 'Game Center', 'neon', 24], [5, 19, 4, 3, 'Sarayashiki Clinic', 'concrete', 22],
+        [27, 20, 5, 3, 'Genkai’s Temple', 'wanoHouse', 26]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Botan', 'npc_girl',
+        'Koenma has a case for you, Spirit Detective. Pass Genkai’s trial at the temple and the gate to the Maze Castle opens.'],
+      scenery: [
+        ...[[4, 4], [7, 7], [29, 4], [32, 7], [3, 13], [33, 13], [3, 26], [33, 26]].map(([x, y]) => ['wano_blossom', x, y]),
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['anime_neon', 23, 14], ['anime_neon', 29, 14], ['t_fountain', 11, 7], ['t_bench', 12, 20], ['t_bench', 23, 24],
+        ['anime_torii', 25, 21], ['t_lantern', 31, 24], ['t_signpost', 32, 18], ['f_crate', 31, 19], ['t_banner', 13, 8], ['t_banner', 23, 8]],
+      links: [[33, 16, 'Cross into the Maze Castle', 'mazecastle', 'lm_gate', 'lm_tower', 'rando']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Kuwabara', title: 'Sparring with Kuwabara', level: 2, repeat: true, sprite: 'cls_SWORDSMAN' },
+        { key: 'rando', x: 29, y: 24, card: 'Rando', level: 3, sprite: 'en_Psi Agent',
+          victory: 'Rando’s stolen techniques are spent. Genkai nods, and the gate to the Maze Castle opens.' },
+      ],
+      labels: [[18, 1, 'Sarayashiki Junior High'], [9, 18, 'Town Square'], [27, 18, 'Temple Steps'], [32, 14, 'Spirit Gate']],
+    },
+    mazecastle: {
+      name: 'Maze Castle', roomFloor: 'stone', size: [37, 33], spawn: [18, 29], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 26, 22, 31], ['FLOOR', 17, 21, 19, 26], ['FLOOR', 4, 16, 32, 21], ['FLOOR', 17, 11, 19, 16],
+        ['FLOOR', 8, 6, 28, 11], ['FLOOR', 15, 2, 21, 6], ['PLAZA', 16, 3, 20, 5],
+        ['CLIFF', 4, 16, 6, 16], ['CLIFF', 30, 16, 32, 16], ['CLIFF', 8, 6, 10, 7], ['CLIFF', 26, 6, 28, 7]],
+      medic: [16, 28], guide: [20, 28, 'Kurama', 'cls_ASSASSIN',
+        'The Four Saint Beasts hold the castle, one hall above the next. Beat Genbu, then Byakko, then Seiryu, and Suzaku waits at the top.'],
+      scenery: [
+        ...[[15, 27], [21, 27], [8, 19], [28, 19], [11, 9], [25, 9], [16, 4], [20, 4]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[15, 30], [21, 30], [12, 17], [24, 17], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_rune', 18, 18], ['o_crystal', 5, 20], ['o_crystal', 31, 20], ['t_banner', 17, 10], ['t_banner', 19, 10], ['o_skull', 9, 10], ['o_skull', 27, 10]],
+      links: [[18, 31, 'Return to Sarayashiki', 'sarayashiki', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [18, 3, 'Step through Koenma’s portal to Hanging Neck Island', 'hangingneck', 'lm_portal', 'lm_tower', 'suzaku']],
+      fights: [
+        { key: 'genbu', x: 7, y: 18, card: 'Genbu', level: 3, sprite: 'en_Magma Golem' },
+        { key: 'byakko', x: 29, y: 18, card: 'Byakko', level: 4, requires: 'genbu', sprite: 'en_Cinder Hound' },
+        { key: 'seiryu', x: 18, y: 8, card: 'Seiryu', level: 4, requires: 'byakko', sprite: 'en_Wyrmling' },
+        { key: 'suzaku', x: 18, y: 5, card: 'Suzaku', level: 5, requires: 'seiryu', sprite: 'en_Volt Runner',
+          victory: 'Suzaku falls, and the Saint Beasts are beaten. Koenma opens a portal to the Dark Tournament.' },
+      ],
+      labels: [[18, 32, 'Castle Gate'], [18, 22, 'Hall of Genbu and Byakko'], [18, 12, 'Hall of Seiryu'], [18, 1, 'Suzaku’s Tower']],
+    },
+    hangingneck: {
+      name: 'Hanging Neck Island', size: [39, 31], spawn: [7, 23], look: 'field', biome: 'coast', base: 'GROUND',
+      floor: [['WATER', 2, 27, 36, 28], ['PLAZA', 3, 20, 11, 26], ['ROAD', 11, 22, 20, 23], ['ROAD', 18, 12, 20, 23],
+        ['PLAZA', 13, 2, 34, 12], ['FLOOR', 20, 5, 28, 10], ['CLIFF', 13, 2, 15, 3], ['CLIFF', 32, 2, 34, 3],
+        ['CLIFF', 24, 15, 28, 20], ['CLIFF', 30, 17, 35, 23], ['CLIFF', 3, 8, 8, 12]],
+      houses: [[4, 13, 6, 3, 'Hotel Hanging Neck', 'marble', 30], [21, 2, 7, 2, 'Dark Tournament Stadium', 'marble', 40]],
+      medic: [9, 24], guide: [8, 21, 'Koenma', 'npc_child',
+        'Team Urameshi fights in the stadium up the hill. Win through Rinku and Jin, beat Karasu, and the Toguro brothers are all that is left.'],
+      scenery: [
+        ...[[3, 4], [10, 4], [3, 17], [12, 18], [22, 13], [31, 13], [35, 9], [14, 25], [23, 25], [34, 25]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['lm_campfire', 4, 25], ['f_crate', 3, 21], ['f_barrel', 10, 20], ['o_boulder', 16, 19], ['o_boulder', 29, 24],
+        ['t_banner', 19, 4], ['t_banner', 29, 4], ['t_torch', 19, 7], ['t_torch', 29, 7], ['t_torch', 19, 10], ['t_torch', 29, 10],
+        ['o_pillar', 17, 11], ['o_pillar', 31, 11], ['t_signpost', 17, 21]],
+      links: [[5, 22, 'Return through Koenma’s portal to the Maze Castle', 'mazecastle', 'lm_portal', 'lm_portal', null, [18, 4]]],
+      fights: [
+        { key: 'rinku', x: 14, y: 22, card: 'Rinku', level: 4, sprite: 'cls_RANGER' },
+        { key: 'jin', x: 19, y: 16, card: 'Jin', level: 5, sprite: 'cls_MAGE' },
+        { key: 'karasu', x: 24, y: 9, card: 'Karasu', level: 6, requires: 'jin', sprite: 'en_Plague Doctor',
+          victory: 'Karasu’s bombs go quiet. Younger Toguro steps into the ring.' },
+        { key: 'toguro', x: 24, y: 6, card: 'Younger Brother Toguro', level: 7, boss: true, requires: 'karasu', sprite: 'en_Yeti Brute',
+          victory: 'Toguro’s 120% falls short. Team Urameshi wins the Dark Tournament.' },
+      ],
+      labels: [[7, 19, 'Island Dock'], [7, 12, 'Hotel Hanging Neck'], [19, 14, 'Forest Path'], [24, 1, 'Dark Tournament Stadium']],
+    },
+  });
+  // ── end YuYu Hakusho campaign ──
+
   const souls = root.AVSoulsJourney;
   if (souls) {
     campaigns.push(souls.campaign);

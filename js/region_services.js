@@ -56,6 +56,9 @@
     fuyuki: ['Miyama Tool Shop', 'Drive Lancer from the Steps', 'Fate Master', 'Lesser Grail', 'lancer'],
     ryuudou: ['Temple Storehouse', 'Break the Caster’s Bounded Field', 'Caster Class', 'Greater Grail', 'medea'],
     babylon: ['Treasury Annex', 'Win the Holy Grail War', 'Fate Victor', 'Moon Cell Holy Grail', 'gilgamesh'],
+    sarayashiki: ['Sarayashiki Corner Shop', 'Pass Genkai’s Trial', 'Spirit Detective', 'Pu', 'rando'],
+    mazecastle: ['Maze Castle Gatehouse Stores', 'Break the Four Saint Beasts', 'Spirit Wave User', 'Demon World insects', 'suzaku'],
+    hangingneck: ['Hotel Fighters’ Lounge', 'Win the Dark Tournament', 'Dark Tournament Champion', 'Koenma', 'toguro'],
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {
