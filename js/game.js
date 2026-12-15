@@ -646,6 +646,7 @@
       if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); enterWorld(); }
       else if (m === 'new') {
         // Opening music video, then the character-select screen.
+        setView(null);  // Stop rendering the title tour while the video plays.
         muteChip(false);
         if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
       } else if (m === 'rules') {
@@ -655,7 +656,7 @@
     items.forEach((b, i) => { b.addEventListener('mouseenter', () => focus(i)); b.addEventListener('click', () => run(b.dataset.m)); });
     const kd = e => {
       if (!document.querySelector('.landing')) return root.removeEventListener('keydown', kd);
-      if ($modal.innerHTML) return;
+      if ($modal.innerHTML || document.querySelector('.intro-video')) return;
       const k = e.key;
       if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(k)) { e.preventDefault(); focus(sel + 1); AU.sfx('blip'); }
       else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(k)) { e.preventDefault(); focus(sel - 1); AU.sfx('blip'); }
@@ -970,6 +971,32 @@
     toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);
   }
 
+  function openTheatre() {
+    const intro = window.AVIntro;
+    const rows = intro.clips.map((clip, i) => `
+      <button type="button" class="btn" data-film="${i}">
+        <img src="assets/video/${clip.id}.webp" alt="">
+        <span>${clip.title}</span><small>${clip.time}</small>
+      </button>`).join('');
+    modal(`<div class="row"><h2 id="theatre-title">Theatre</h2><span class="spacer"></span>
+        <button class="btn" id="theatre-close">Close ✕</button></div>
+      <div class="theatre-list">${rows}</div>`, panel => {
+      panel.classList.add('theatre');
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-labelledby', 'theatre-title');
+      const close = () => { closeModal(); document.getElementById('open-theatre')?.focus(); };
+      on('#theatre-close', 'click', close, panel);
+      panel.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      on('[data-film]', 'click', button => {
+        intro.play(failed => {
+          button.focus({ preventScroll: true });
+          if (failed) toast('This video could not play. Try again.');
+        }, intro.clips[button.dataset.film]);
+      }, panel);
+      panel.querySelector('#theatre-close').focus();
+    });
+  }
+
   function settingsScreen(back = fighterStartScreen) {
     muteChip(true);
     setView(null);
@@ -987,11 +1014,13 @@
           <section class="panel setting-card"><h2>Effects intensity</h2><p>Reduced turns off screen flashes, camera shake, flicker and colour vignettes in battle.</p><div class="seg">${choices('effects', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full')}</div></section>
           <section class="panel setting-card"><h2>Cutscenes</h2><p>Anime cut-ins for Ultimates and Summons, boss reveals and victories. Tap to skip any cutscene.</p><div class="seg">${choices('cutscenes', [['all', 'Every Ultimate'], ['first', 'First per fighter'], ['off', 'Off']], prefs.cutscenes || 'all')}</div></section>
           <section class="panel setting-card"><h2>Graphics</h2><p>3D world and battle detail. Sharp renders more pixels (with a light focus blur on the map); Retro is the chunky tilt-shift look and is easiest on older phones.</p><div class="seg">${choices('graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp')}</div></section>
+          ${window.AVIntro ? `<section class="panel setting-card"><h2>Theatre</h2><p>Replay any New Game intro, including the portrait edition.</p><div class="seg"><button class="btn" id="open-theatre">▶ Open Theatre</button></div></section>` : ''}
           ${IG ? `<section class="panel setting-card install-setting"><h2>Play as an app</h2><p>${IG.isStandalone() ? 'You are playing from your Home Screen: full screen, no browser bars.' : 'Add the game to your Home Screen to play full screen, without the address bar covering the controls.'}</p><div class="seg"><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.canInstall() ? 'Install app' : 'Show install steps'}</button></div></section>` : ''}
         </div><footer class="setup-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
       </div>`;
       on('#back, #done', 'click', back);
       on('#install-guide', 'click', () => IG.open());
+      on('#open-theatre', 'click', openTheatre);
       on('[data-setting]', 'click', b => {
         const field = b.dataset.setting;
         const value = b.dataset.value === 'true' ? true : b.dataset.value === 'false' ? false : field === 'speed' ? Number(b.dataset.value) : b.dataset.value;

@@ -2076,16 +2076,22 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .bb-skin-txt b { font-size: 10.5px; }
 .bb-skin-txt small { font-size: 9px; }
 @media (prefers-reduced-motion: reduce) { .boombox .bb-body::before { animation: none !important; } }
-/* ---------------------------------------------------------------- opening music video */
-.intro-video { position: fixed; inset: 0; z-index: 9500; background: #000; display: grid; place-items: center;
-  animation: intro-in .25s ease both; overflow: hidden; }
-.intro-video.out { animation: intro-out .4s ease both; pointer-events: none; }
+/* New Game and the Settings theatre share a single full-screen player. */
+.modal.theatre { width: min(460px, 100%); max-height: calc(100dvh - 36px); padding: 14px; }
+.theatre h2 { margin: 0; font: 36px/1 'Bebas Neue', sans-serif; }
+.theatre-list { display: grid; gap: 9px; margin: 14px 0 4px; }
+.theatre-list .btn { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; align-items: center;
+  padding: 5px 10px 5px 5px; text-align: left; line-height: 1.15; }
+.theatre-list .btn:is(:hover, :focus-visible) { background: var(--arc-yellow); }
+.theatre-list img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
+.theatre-list small { font-variant-numeric: tabular-nums; color: #60407c; }
+@media (max-width: 410px), (max-height: 650px) {
+  .theatre-list .btn { grid-template-columns: 58px 1fr auto; font-size: 13px; gap: 7px; }
+}
+.intro-video { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; background: #000;
+  width: 100%; height: 100%; max-width: none; max-height: none; overflow: hidden; animation: intro-in .25s ease both; }
 @keyframes intro-in { from { opacity: 0 } to { opacity: 1 } }
-@keyframes intro-out { from { opacity: 1 } to { opacity: 0 } }
-.intro-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
-/* Portrait phones: rotate the landscape frame so it fills the screen. */
-.intro-video.is-portrait .intro-vid { inset: auto; left: 50%; top: 50%; width: 100vh; height: 100vw;
-  transform: translate(-50%, -50%) rotate(90deg); }
+.intro-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .intro-hint { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center;
   font: 700 13px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff;
   text-shadow: 0 2px 8px #000; opacity: .85; animation: intro-hint 5.5s ease forwards; pointer-events: none; }

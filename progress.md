@@ -1,3 +1,9 @@
+Latest request (2026-12-14, New Game openings and Settings Theatre)
+- Replaced the old intro with seven on-demand clips. New Game uses Portrait on tall screens and a shuffled six-clip queue elsewhere. Theatre loads WebP thumbnails on open and streams the chosen MP4 on selection.
+- The uploads exceeded the 32 MiB transfer cap. Web copies use all 13,107 frames at 30 fps with a 360 px short side and 24 kHz mono audio. Each MP4 has its index at the front for streaming.
+- Verified with FFmpeg, the arcade style check and tools/test_intro_browser.cjs on iPhone 13 and SE viewports. Checked seeking separately with a byte-range server.
+- Godot impact: use a VideoStreamPlayer with an on-demand stream. No gameplay or save changes.
+
 Latest request (2026-12-13, My Hero Academia campaign): Build the My Hero Academia campaign map from the remaining universes plan.
 Implementation:
 - A self-contained block in `js/anime_journeys.js` (after `grouped`, before `scenes`) adds the campaign, its three areas and its group in one place: U.A. High Campus (portal, medic, Homeroom Mentor, repeatable spar with Bakugo, train downtown), City Streets (Deku as guide; Dabi in the warehouse block opens the factory gate) and Nomu Factory (USJ Nomu, then the All For One boss).
