@@ -1,0 +1,44 @@
+# Temporary: runs every browser test against claude/boss-tuning. Delete this branch after.
+name: Scratch boss tuning browser tests
+on:
+  push:
+    branches: [claude/scratch-boss-tuning-tests]
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scratch
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          ref: claude/boss-tuning
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Browser tests
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: |
+          cd repo && git log -1 --oneline
+          (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
+          mkdir -p output; : > output/results.txt
+          for f in tools/test_*_browser.cjs; do
+            if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
+          done
+          cat output/results.txt
+      - name: Save results to this scratch branch
+        if: always()
+        run: |
+          cd scratch
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p shots && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/black-clover-*.png "$GITHUB_WORKSPACE"/repo/output/fairy-tail-*.png shots/ || true
+          git add shots && git commit -qm "Browser test results" && git push -q || true
