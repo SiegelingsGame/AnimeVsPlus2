@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Rangers Focus',
+    'Aqua Stream',
+    'MH5',
+    'Watchdog Kick',
+    'Eruption',
+    'Guard Steal'
+  ],
+  arcanaNames: [
+    'Sumo Strike',
+    'Sweep',
+    'Vorpal Blade',
+    'Earth Style: Mountain Jutsu',
+    'Soul Siphon',
+    'Acid Spit'
+  ]
+}

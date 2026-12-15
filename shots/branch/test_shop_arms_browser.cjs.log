@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Essence Flux',
+    'Consecutive Strikes',
+    'Colossal Strike',
+    'Freezing Torrent',
+    'Cleave: Flaming Arrow',
+    'Petrify Self'
+  ],
+  arcanaNames: [
+    'Axe Strike',
+    'Kick-Slap',
+    'Reach',
+    'Unnamed Duplication Combo',
+    'Warrior Spirit',
+    'Water Gun Technique'
+  ]
+}
