@@ -818,6 +818,74 @@
     Object.assign(areas, souls.areas);
   }
 
+  // ── Soul Eater campaign: Death City → The Witch-Hunt Road → The Kishin's Chamber ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Soul Eater has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*)
+  // or a monster sprite (en_*) through `sprite`.
+  campaigns.push({ start: 'deathcity', name: 'Soul Eater', universe: 'Soul Eater', icon: 'o_skull', detail: 'Death City · The Witch-Hunt Road · The Kishin’s Chamber' });
+  grouped.push(['deathcity', 'witchroad', 'kishin']);
+  Object.assign(areas, {
+    deathcity: {
+      name: 'Death City', size: [37, 30], spawn: [12, 23], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 10, 2, 26, 9], ['ROAD', 17, 9, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 19, 14, 25], ['PLAZA', 22, 19, 32, 25], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[12, 3, 13, 4, 'Death Weapon Meister Academy', 'gothic', 40], [5, 11, 5, 3, 'Maka and Soul’s Apartment', 'concrete', 24],
+        [24, 11, 5, 3, 'Deathbucks Café', 'concrete', 22], [5, 19, 4, 3, 'Academy Infirmary', 'concrete', 22],
+        [27, 20, 5, 3, 'Death City Market', 'concrete', 24]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Death the Kid', 'cls_RANGER',
+        'A Kishin egg is loose in the market alley. Collect its soul, then take the east gate out to the witch-hunt road.'],
+      scenery: [['hueco_moon', 6, 5], ['t_statue', 11, 8], ['t_statue', 25, 8], ['o_skull', 14, 8], ['o_skull', 22, 8],
+        ...[[16, 10], [20, 10], [16, 13], [20, 13], [16, 20], [20, 20], [16, 24], [20, 24]].map(([x, y]) => ['t_lantern', x, y]),
+        ['t_lamp', 8, 14], ['t_lamp', 28, 14], ['t_bench', 12, 20], ['t_bench', 24, 24], ['f_crate', 31, 24], ['f_crate', 23, 20],
+        ['o_rubble', 30, 19], ['t_banner', 13, 9], ['t_banner', 23, 9]],
+      links: [[33, 16, 'Head out on the witch-hunt road', 'witchroad', 'lm_gate', 'lm_tower', 'ripper']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Black Star', title: 'Sparring with Black Star', level: 2, repeat: true, sprite: 'cls_ASSASSIN' },
+        { key: 'ripper', x: 29, y: 24, card: 'The Ripper', level: 2, sprite: 'en_Shade Stalker',
+          victory: 'The Kishin egg’s soul is collected. The east gate is open.' },
+      ],
+      labels: [[18, 1, 'Death Weapon Meister Academy'], [18, 12, 'Academy Stairs'], [9, 18, 'West Square'], [27, 18, 'Market Street'], [32, 14, 'City Gate']],
+    },
+    witchroad: {
+      name: 'The Witch-Hunt Road', size: [39, 29], spawn: [5, 22], look: 'sea', biome: 'ruins', base: 'GROUND',
+      floor: [['PLAZA', 3, 19, 8, 25], ['ROAD', 4, 21, 20, 23], ['ROAD', 18, 9, 20, 23], ['ROAD', 18, 9, 33, 11],
+        ['PLAZA', 28, 4, 35, 12], ['CLIFF', 7, 5, 13, 10], ['CLIFF', 23, 15, 27, 20], ['CLIFF', 30, 17, 35, 23]],
+      houses: [[29, 4, 5, 3, 'Witches’ Hideout', 'gothic', 26]],
+      medic: [6, 24], guide: [7, 21, 'Maka Albarn', 'cls_FIGHTER',
+        'Medusa’s coven is camped where this road ends. Get past Free and Mosquito and we can stop them before they wake the Kishin.'],
+      scenery: [['lm_campfire', 4, 20], ['f_crate', 3, 24], ['o_boulder', 14, 19], ['o_boulder', 22, 25], ['o_skeleton', 10, 25],
+        ['o_bone', 15, 25], ['o_skull', 22, 7], ['o_skull', 26, 13], ['o_rubble', 16, 13], ['o_boulder', 3, 13], ['o_boulder', 36, 15],
+        ['map_outskirts_e', 12, 15], ['map_outskirts_e', 24, 4], ['map_outskirts_e', 33, 26], ['map_outskirts_e', 5, 4],
+        ['f_cauldron', 31, 9], ['o_rune', 34, 11], ['t_torch', 28, 7], ['t_torch', 35, 7], ['t_torch', 28, 12]],
+      links: [[4, 23, 'Return to Death City', 'deathcity', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [34, 8, 'Descend into the Kishin’s Chamber', 'kishin', 'lm_portal', 'lm_tower', 'mosquito']],
+      fights: [
+        { key: 'eruka', x: 12, y: 22, card: 'Eruka Frog', level: 3, sprite: 'cls_SUMMONER' },
+        { key: 'free', x: 19, y: 15, card: 'Free', level: 4, sprite: 'en_Frost Wolf' },
+        { key: 'mosquito', x: 26, y: 10, card: 'Mosquito', level: 5, requires: 'free', sprite: 'en_Harpy',
+          victory: 'Mosquito falls back to the hideout. The way down to the Kishin’s chamber is open.' },
+      ],
+      labels: [[5, 18, 'Trailhead Camp'], [19, 7, 'Dry Wash'], [31, 2, 'Coven Camp']],
+    },
+    kishin: {
+      name: 'The Kishin’s Chamber', roomFloor: 'stone', size: [33, 30], spawn: [16, 25], look: 'hell', biome: 'rift', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 20, 27], ['FLOOR', 15, 16, 17, 22], ['FLOOR', 7, 10, 25, 16], ['FLOOR', 12, 3, 20, 10],
+        ['PLAZA', 14, 4, 18, 8], ['CLIFF', 7, 10, 9, 11], ['CLIFF', 23, 10, 25, 11], ['CLIFF', 12, 3, 13, 4], ['CLIFF', 19, 3, 20, 4]],
+      scenery: [
+        ...[[13, 23], [19, 23], [10, 14], [22, 14], [13, 9], [19, 9]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[14, 26], [18, 26], [11, 12], [21, 12], [14, 6], [18, 6]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_skull', 8, 15], ['o_skull', 24, 15], ['o_bone', 12, 15], ['o_bone', 20, 15], ['o_rune', 15, 4], ['o_rune', 17, 4]],
+      links: [[16, 27, 'Climb back to the witch-hunt road', 'witchroad', 'lm_portal', 'lm_portal', null, [32, 9]]],
+      fights: [
+        { key: 'medusa', x: 16, y: 12, card: 'Medusa Gorgon', level: 6, sprite: 'en_Morrigan, Queen of Ends',
+          victory: 'Medusa’s snakes go still. Only the Kishin is left.' },
+        { key: 'asura', x: 16, y: 5, card: 'Asura', level: 7, boss: true, requires: 'medusa', sprite: 'en_Star Eater',
+          victory: 'Asura is sealed again, and the madness drains out of the chamber. Death City sleeps under a grinning moon.' },
+      ],
+      labels: [[16, 21, 'Black Blood Stair'], [16, 17, 'Hall of Madness'], [16, 2, 'The Kishin’s Seal']],
+    },
+  });
+  // ── end Soul Eater campaign ──
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
