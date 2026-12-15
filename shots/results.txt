@@ -7,6 +7,7 @@ PASS tools/test_combat_tutorial_browser.cjs
 PASS tools/test_cutscenes_browser.cjs
 PASS tools/test_fainted_followers_browser.cjs
 PASS tools/test_fairy_tail_campaign_browser.cjs
+PASS tools/test_fate_campaign_browser.cjs
 PASS tools/test_fma_campaign_browser.cjs
 PASS tools/test_god_of_war_campaign_browser.cjs
 PASS tools/test_growth_prompt_browser.cjs

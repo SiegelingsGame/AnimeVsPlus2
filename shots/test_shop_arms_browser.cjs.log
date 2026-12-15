@@ -1,18 +1,18 @@
 ok: dojo + arcana named arms {
   dojoNames: [
-    'Uppercut Slash',
-    'Climatact Combo',
-    'Crush',
-    'Snake Devil Contract',
-    'Cruel Sun',
-    'Petrify Self'
+    'Dynamic Entry',
+    'Trap Shooter',
+    'Grand Slam',
+    'Crystal Magic Staff',
+    'Aipom!',
+    'Mend'
   ],
   arcanaNames: [
-    'Frost Dragon',
-    'Pyromancy Flame',
-    'Debris Throw',
-    'Sacred Treasure Rhitta',
-    'Vampiric Touch',
-    'Dagger Strike'
+    'Ice Saber',
+    'Depth Charge',
+    'Snake Devil Contract',
+    'Recoome Death Driver',
+    'Counter Stance',
+    'Yaki Mochi'
   ]
 }
