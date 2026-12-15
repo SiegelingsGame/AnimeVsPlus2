@@ -601,7 +601,7 @@
       labels: [[18, 2, 'Central Command'], [6, 8, 'State Military Library'], [11, 16, 'Central Avenue'], [31, 18, 'Central Station'], [8, 18, 'Training Yard']],
     },
     xerxes: {
-      name: 'Xerxes Ruins', size: [39, 31], spawn: [6, 24], look: 'field', biome: 'ember', base: 'GROUND',
+      name: 'Xerxes Ruins', size: [39, 31], spawn: [6, 24], look: 'field', biome: 'ember', waterBiome: 'coast', base: 'GROUND',
       floor: [['ROAD', 2, 2, 36, 28], ['PLAZA', 3, 21, 10, 27], ['GROUND', 14, 20, 21, 26], ['WATER', 16, 22, 19, 24],
         ['PLAZA', 22, 3, 34, 14], ['CLIFF', 22, 3, 24, 4], ['CLIFF', 32, 3, 34, 5], ['CLIFF', 22, 12, 23, 14], ['CLIFF', 33, 12, 34, 14],
         ['CLIFF', 3, 9, 5, 11], ['CLIFF', 12, 9, 13, 12], ['CLIFF', 30, 19, 34, 23]],

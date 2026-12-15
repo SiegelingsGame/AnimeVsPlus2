@@ -836,6 +836,7 @@ Original prompt: Spin up agents for new maps (this one: the Fullmetal Alchemist 
 
 - Added Central City, the Xerxes Ruins and The Gate of Truth as a Universe Portal campaign, written as a self-contained block in `js/anime_journeys.js`.
 - Added eight card fights: a repeatable Armstrong spar, Barry the Chopper, Lust (opens the train), Zampano, Scar, Kimblee (opens the circle), Father and the Truth boss. FMA has no fighter art, so each borrows a class or monster sprite.
+- The desert oasis draws blue water (`waterBiome: 'coast'`), not the ember biome's lava.
 - The desert uses the existing Ancient Egypt props: area scenery can name `egypt_pyramid`, `egypt_pillar` or `egypt_vase`, and the 2D view now draws them as the 3D view already did. No new tile art.
 - `tools/test_fma_campaign.js` walks every map from its spawn; `tools/test_fma_campaign_browser.cjs` checks the portal, 2D and 3D drawing, the gate and the Truth battle.
 
