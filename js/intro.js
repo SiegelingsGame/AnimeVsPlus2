@@ -22,6 +22,46 @@
     return previous;
   }
 
+  // Some iPhone Home Screen launches report a viewport that starts below the status bar.
+  // Godot: draw to the full display and only inset the controls. No WebKit bridge needed.
+  function fitHomeScreen(wrap, vid, replay, finish) {
+    if (root.navigator.standalone !== true) return;
+    function resize() {
+      const gap = screen.height - innerHeight;
+      const upright = innerWidth <= 760 && innerHeight > innerWidth && screen.width === innerWidth;
+      // Ignore split views and keyboards. Anchor the picture at the bottom on rotation.
+      if (upright && gap > 0 && gap <= 90) {
+        wrap.style.setProperty('--intro-gap', gap + 'px');
+        wrap.style.height = screen.height + 'px';
+      } else {
+        wrap.style.removeProperty('--intro-gap');
+        wrap.style.removeProperty('height');
+      }
+    }
+    resize();
+    root.addEventListener('resize', resize);
+
+    // Only the system player can cover a status bar reserved outside the web view.
+    // Theatre already exposes this action through its native video controls.
+    if (!replay && typeof vid.webkitEnterFullscreen === 'function') {
+      const expand = document.createElement('button');
+      expand.type = 'button';
+      expand.className = 'intro-expand';
+      expand.textContent = 'Full screen';
+      expand.hidden = true;
+      wrap.appendChild(expand);
+      vid.addEventListener('loadedmetadata', () => {
+        expand.hidden = vid.webkitSupportsFullscreen === false;
+      }, { once: true });
+      expand.addEventListener('click', () => {
+        try { vid.webkitEnterFullscreen(); }
+        catch { expand.hidden = true; } // Inline playback and Skip remain available.
+      });
+      vid.addEventListener('webkitendfullscreen', () => finish());
+    }
+    return () => root.removeEventListener('resize', resize);
+  }
+
   // Godot: a modal VideoStreamPlayer. Load just the selected stream and release it on exit.
   function play(done, replay) {
     if (busy) return;
@@ -40,13 +80,17 @@
     document.body.appendChild(wrap);
     const vid = wrap.querySelector('video');
     vid.muted = !!AU && AU.mode !== 'all';
-    let finished = false, hintTimer;
+    let finished = false, hintTimer, releaseScreen;
     const guard = setTimeout(() => finish(true), 8000);
     function finish(failed = false) {
       if (finished) return;
       finished = true;
       clearTimeout(guard);
       clearTimeout(hintTimer);
+      releaseScreen?.();
+      if (vid.webkitDisplayingFullscreen) {
+        try { vid.webkitExitFullscreen(); } catch { /* iOS may already be dismissing it. */ }
+      }
       vid.pause();
       vid.removeAttribute('src');
       vid.load();
@@ -75,6 +119,7 @@
     }
 
     wrap.showModal();
+    if (clip === portrait) releaseScreen = fitHomeScreen(wrap, vid, replay, finish);
     vid.src = `assets/video/${clip.id}.mp4`;
     vid.play().catch(error => {
       if (finished) return;
