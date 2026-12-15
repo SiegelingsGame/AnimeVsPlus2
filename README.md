@@ -450,6 +450,10 @@ Choose **Teleport to Hunter Association** at Willowmere’s Universe Portal. The
 
 The Statue of God shrugs off physical, fire, ice, ranged and wind hits, so bring other elements. The Association Quartermaster by the dungeon entrance and the Architect's guaranteed Ultimate Move Arm help parties that lack them; both work once the Move Arms shop update (PR #98) is in the game. Solo Leveling fighters have no sprites yet, so the foes use stand-in sprites.
 
+### Fullmetal Alchemist
+
+Choose **Teleport to Central City** at Willowmere’s Universe Portal. Start on the avenue below Central Command, where Major Armstrong offers a repeatable sparring match in the training yard. Defeat Barry the Chopper on the west street and Lust by the station to open the train east. In the Xerxes Ruins, Zampano and Scar roam the desert, and Kimblee holds the old transmutation circle among the ruins. Beat Kimblee to step through to the Gate of Truth, then defeat Father before facing Truth at the Gate. The recovery attendants are in Central City and at the desert rail camp, and the portal home is in Central City. Fullmetal Alchemist fighters have no sprites yet, so the foes use stand-in sprites.
+
 ### Digital World
 
 Choose **Teleport to Digital World** at Willowmere’s Universe Portal. Talk to the Partner Guide in Boot Village and choose Agumon or Gabumon in the conversation. The Boot Clinic restores the party. Follow Packet Woods to Cache Cavern, then cross the Signal Causeway to Stackworks.
