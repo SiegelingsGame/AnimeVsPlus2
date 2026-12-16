@@ -4971,7 +4971,7 @@
       const slot = D.SLOT_LABEL[a.action];
       if (a.locked) return `<button class="ah-move locked" disabled><span class="ah-tag" aria-hidden="true"></span><span class="ah-slot">${slot}</span><span class="ah-name">🔒 Locked</span><span class="ah-sub">Unlocks Lv ${D.SLOT_UNLOCK[a.action]}</span></button>`;
       const m = a.move;
-      const { ap, wind } = E.movePower(B, u, m);
+      const { ap, wind, atCap } = E.movePower(B, u, m);
       const armed = u.arm?.move?.id === m.id && m.armLevel;
       const armLabel = armed ? ` · Arm Lv ${m.armLevel}` : '';
       if (m.type) {
@@ -4979,9 +4979,10 @@
         // On the battle card, keep Destruction on one line and leave its signature name in the tooltip.
         const compact = m.type === 'DESTRUCTION';
         const name = compact ? 'Destruction' : m.name;
-        const heading = compact ? slot : slot + ' · ' + m.type;
-        const tip = compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
-        return `<button class="ah-move enh ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name">${en.emoji} ${esc(name)}</span>${apNum(ap)}</button>`;
+        // Wave needs one header line so its MAX row never crowds the move name on short phones.
+        const heading = compact || m.type === 'WAVE' ? slot : slot + ' · ' + m.type;
+        const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
+        return `<button class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name">${en.emoji} ${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
       }
       // No multiplier chips on the buttons: weakness shows on the foe card while targeting, the rest in the tooltip.
       const matchup = E.moveMatchup(u, preview, m);

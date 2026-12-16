@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-16 (portal campaigns #105–109).
+Last updated: 2026-12-15 (Wave charge, PR #112).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -79,6 +79,9 @@ Last updated: 2026-12-16 (portal campaigns #105–109).
   - The Party passes only usable equipped moves from `E.equippedMove`. Their named previews use shared weapon styles and battle FX in the same room, then return to the sprite loop. No battle runs.
   - The room is torn down through `setView({destroy})`.
 
+## Wave charge
+- Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
+
 ## Known pre-existing issues
 - 2026-12-15: `test_landing_settings_browser.cjs` (Sound option clipped) and `test_mha_campaign_browser.cjs` (`cave_door` service door in the Nomu Factory has no art) fail on main since #103 and #94.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
@@ -104,6 +107,7 @@ Last updated: 2026-12-16 (portal campaigns #105–109).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
 - 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
 - 2026-12-16 PR #106 (merged via /gamedeploy): God of War campaign: Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
 - 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.

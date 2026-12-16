@@ -85,11 +85,11 @@ check('WITHER so your ATK beats their DEF', { enhancer: 'WITHER' }, {}, (B, u, t
 check('foe is about to focus: with 20 stamina, Basic (hit twice) instead of the enhancer', {}, {}, (B, u, t) => {
   u.stamina = 25; t.stamina = 5; t.hp = 99999;
 }, { action: 'basic', why: 'doubleTurn' });
-check('WAVE on its full-power turn (every 10th round)', { enhancer: 'WAVE' }, {}, (B, u, t) => {
-  B.round = 10; t.hp = 99999; t.stamina = 20;
-}, { action: 'enhancer', why: 'enh:WAVE' });
-check('no weak WAVE on a late off-turn', { enhancer: 'WAVE' }, {}, (B, u, t) => {
+check('WAVE at full charge, even on an off round', { enhancer: 'WAVE' }, {}, (B, u, t) => {
   B.round = 27; t.hp = 99999; t.stamina = 20;
+}, { action: 'enhancer', why: 'enh:WAVE' });
+check('no weak WAVE even on the tenth round', { enhancer: 'WAVE' }, {}, (B, u, t) => {
+  B.round = 10; u.waveDecay = 4; t.hp = 99999; t.stamina = 20;
 }, { why: 'special' });
 check('BLAST once it has ramped to its cap', { enhancer: 'BLAST' }, {}, (B, u, t) => {
   B.round = 30; t.hp = 99999; t.stamina = 20;

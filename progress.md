@@ -1,3 +1,11 @@
+Latest request (2026-12-15, Wave): Ship per-fighter Wave decay and Focus recharge with the move's scaled AP as its cap.
+Implementation:
+- Halve Wave with each non-Focus owner turn; Focus restores one step. Use the same power for AI, preview and damage. The card shows gold MAX at full charge.
+- Godot impact: serializable battle-local state and pure preview. Save version unchanged.
+Verification:
+- 35 Node checks including simulator, arcade style, and Wave HUD on both emulated iPhone layouts.
+Notes for next change: Wave no longer resets on round ten; Creation still does. Keep the half-step counter separate from rounded AP.
+
 Latest request (2026-12-15, portal release #105–109): Merge and deploy the five requested campaigns.
 Implementation:
 - Keep God of War and integrate Slime, Death Note, Overlord and YuYu Hakusho, each with three maps, regional Arms and commissions. Consolidate the cache tags and regional coverage assertions.
