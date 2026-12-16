@@ -673,3 +673,11 @@ tools/build_subclass_sprites.js, tools/subclass_sprites.js  animated subclass sp
 ### Slime, Death Note, Overlord and YuYu Hakusho
 
 Use Willowmere’s Universe Portal to travel to **Tempest**, **Kira Task Force HQ**, **E-Rantel**, or **Sarayashiki**. Each route has three areas, guarded exits, regional Arms shops, and local commissions for titles and summons. God of War still starts at **The Aegean Shore**.
+
+### Chainsaw Man
+
+Start at **Public Safety HQ** from Willowmere’s Universe Portal. Handle the hotel case, follow the Tokyo lockdown calls, then enter Hell and the Shore. The Darkness Devil is a repeatable optional raid. Each area has a regional Arms shop and title/summon commission.
+
+### Scenario and raid field operations
+
+At **Willowmere → Universe Portal**, choose a verse and select **Field operations**, or visit a Field Liaison inside that universe’s Arms shop. Fight the marked opponents in order, recover at camp, and open the next chapter. The first cleared chapter unlocks the optional raid gate. Reenter through the Portal or Liaison to resume your first uncleared chapter. This also preserves the authored world, Tales, Dungeon, and Domain options. See [source and authoring notes](docs/WORLD_OPERATIONS.md).

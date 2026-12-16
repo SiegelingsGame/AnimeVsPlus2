@@ -3331,6 +3331,14 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'world_operations': {
+        const route = window.AVWorldOperations?.routes.get(o.universe);
+        if (!route) return;
+        return exp.choose(route.title, [route.biography, `${route.scenarios} scenario battles and ${route.raidTargets} raid targets.`], [
+          { label: 'Travel to the operations camp', next: () => exp.warpTo(operationWarp(o.universe)) },
+          { label: 'Stay here' },
+        ]);
+      }
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'region_service_survey': {
@@ -3769,11 +3777,14 @@
     ['Digimon', { name: DW.name, icon: 'cd_Agumon', detail: 'Choose a partner and restore the network', warp: { to: DW.id, ...DW.home } }],
     ...AJ.campaigns.map(c => [c.universe, { name: c.universe === 'Bleach' ? c.name : AJ.scenes.get(AJ.id(c.start)).name, icon: c.icon, detail: c.detail.replace(/^Bleach · /, ''), warp: AJ.warp(c.start) }]),
   ]);
-  const portalNames = { Pokemon: 'Pokémon', 'League Of Legends': 'League of Legends', 'Attack On Titan': 'Attack on Titan', '7ds': 'Seven Deadly Sins' };
+  const portalNames = { Pokemon: 'Pokémon', 'League Of Legends': 'League of Legends', 'Attack On Titan': 'Attack on Titan', Chainsawman: 'Chainsaw Man', '7ds': 'Seven Deadly Sins' };
   const portalName = universe => portalNames[universe] || universe;
   const portalTrials = P.entries.filter(entry => !portalWorlds.has(entry.name)).map(entry => entry.name);
   let lastPortalUniverse = null;
 
+  // Existing battle-clear IDs also let an operations camp resume without a new save field.
+  const operationWarp = universe => AJ.warp(window.AVWorldOperations.resume(universe,
+    (area, fight) => journeyCleared(AJ.id(area), fight)));
   function universePortal(exp) {
     const returning = [PK.id, CF.id, SH.id, WM.id, DW.id].includes(exp.map.id) || AJ.scenes.has(exp.map.id);
     const hero = char(S.heroId), progress = S.universeProgress;
@@ -3819,7 +3830,10 @@
       const living = conscious().length > 0;
       const unlocked = !!progress.unlocked[selected];
       const trialStatus = (eligible, fallback) => eligible && !living ? 'Restore your party to enter.' : fallback;
+      const operations = window.AVWorldOperations?.routes.get(selected);
       const rows = [teleportAction(destination)];
+      if (operations) rows.push(action(operations.title, `Walkable scenario battles and raid targets · ${operations.chapters} areas`,
+        'Field operations', 'id="portal-world-operations"', pxIcon('ui_scroll', 34)));
       const scaledRange = kind => {
         const run = P.startRun(progress, selected, kind, partyTop()), total = entry.towers[kind].length;
         const first = P.floorFor(run), last = P.floorFor({ ...run, floor: total });
@@ -3848,6 +3862,7 @@
         ${entry ? `<footer class="portal-footer"><span><b>${fmt(progress.essence[selected] || 0)}</b> ${esc(portalName(selected))} Essence</span>
           <button type="button" class="btn ghost" id="manage-traits">Manage Traits</button></footer>` : ''}`;
       if (destination) on('#portal-teleport', 'click', () => teleport(destination.warp), panel);
+      if (operations) on('#portal-world-operations', 'click', () => teleport(operationWarp(selected)), panel);
       on('#enter-domain', 'click', () => {
         if (canFight && conscious().length) teleport({ to: `domain:${entry.id}`, dir: 'up' });
       }, panel);
@@ -4464,11 +4479,14 @@
     if (spec.type === 'animeJourney') {
       const f = journeyFight(spec.mapId, spec.fight), level = zoneLv(f.level, f.boss);
       // a campaign fight may set its own hpMult (e.g. Gilgamesh, a lower-tier card than the other final bosses)
-      const enemy = E.makeEnemy(f, level, {
+      // Some verses share card names (e.g. King). Field Operations bind the exact catalog universe.
+      const template = f.cardUniverse ? { ...f, card: window.AVWorldOperations.card(f.cardUniverse, f.card) } : f;
+      const enemy = E.makeEnemy(template, level, {
         isBoss: !!f.boss, hpMult: f.hpMult || (f.boss ? 0.8 : 0.55),
         gear: { title: null, arm: null, pet: null },
       });
-      return { title: AJ.fightLabel(f), enemies: [enemy], level, boss: !!f.boss, flee: true };
+      return { title: AJ.fightLabel(f), enemies: [enemy], level, boss: !!f.boss,
+        mechanics: f.mechanics?.filter(key => D.MECHANICS[key]), flee: true };
     }
     if (spec.type === 'digital') {
       const f = DW.fights[spec.fight], level = zoneLv(f.level, f.boss);
@@ -5703,7 +5721,7 @@
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
-      animeJourney: journey && AJ.scenes.get(AJ.id(journey.campaign.start)).name,
+      animeJourney: journey && (journey.retryHere ? journey.name : AJ.scenes.get(AJ.id(journey.campaign.start)).name),
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
     if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
     if (win && spec.type === 'digital') {
