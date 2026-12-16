@@ -79,6 +79,9 @@ Last updated: 2026-12-16 (portal campaigns #105–109).
   - The Party passes only usable equipped moves from `E.equippedMove`. Their named previews use shared weapon styles and battle FX in the same room, then return to the sprite loop. No battle runs.
   - The room is torn down through `setView({destroy})`.
 
+## Wave charge
+- Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
+
 ## Known pre-existing issues
 - 2026-12-15: `test_landing_settings_browser.cjs` (Sound option clipped) and `test_mha_campaign_browser.cjs` (`cave_door` service door in the Nomu Factory has no art) fail on main since #103 and #94.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.

@@ -578,7 +578,7 @@
       // bleedHits / sleepHits: BLEED and SLEEP hits taken from anyone (the status lives on the target, so allies share it)
       burn: 0, poison: 0, rest: 0, sleepDmg: 0, bleedHits: 0, sleepHits: 0, lightStored: 0, shock: 0, reap: 0, waterBuff: 0, apBuff: 0,
       counters: {}, blocking: 0, blockDisabled: false, lastTurnAction: null, frozen: false, stunned: false, recover: false,
-      focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
+      waveDecay: 0, focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
       dead: false, stats: { dealt: 0, taken: 0, healed: 0 },
@@ -893,7 +893,9 @@
     }
     B.current = u.uid;
     B.turn++;
+    const priorFocus = u.focusCount;
     const skipped = startOfTurn(B, u);
+    if (skipped && !u.dead && u.focusCount === priorFocus) decayWave(u);
     checkEnd(B);
     return { unit: u, skipped: skipped || u.dead };
   }
@@ -997,6 +999,7 @@
     }
     const before = effectSnapshot(u), logStart = B.log.length;
     u.focusCount++;
+    u.waveDecay = Math.max(0, (u.waveDecay || 0) - 1);
     u.stamina = D.FOCUS_RECOVERY;
     refreshSummon(u);
     if (u.mana) { u.apBuff += Math.round(u.mana * gearScale(u) * 0.2); }
@@ -1235,7 +1238,14 @@
   }
 
   /** Perform an action. Returns {ok, msg}. On ok the turn is over. */
-  function act(B, u, action, targetUid) { return withStatEvents(B, () => actInner(B, u, action, targetUid)); }
+  function act(B, u, action, targetUid) {
+    return withStatEvents(B, () => {
+      const priorFocus = u.focusCount;
+      const result = actInner(B, u, action, targetUid);
+      if (result.ok && !result.keepTurn && action !== 'summon' && u.focusCount === priorFocus) decayWave(u);
+      return result;
+    });
+  }
   function actInner(B, u, action, targetUid) {
     if (B.over) return { ok: false, msg: 'Battle is over.' };
     const entry = actionList(B, u).find(a => a.action === action);
@@ -1432,12 +1442,22 @@
     return hook(B, 'attackAp', u, ap);
   }
 
+  function decayWave(u) {
+    if (u.moves.enhancer?.type === 'WAVE' || u.summon?.type === 'WAVE') u.waveDecay = (u.waveDecay || 0) + 1;
+  }
+
+  // Store half-steps, not rounded damage, so a Focus can fully undo a turn's decay.
+  function wavePower(u, m) {
+    return m.ap > 0 ? Math.max(1, Math.floor(m.ap * 0.5 ** (u.waveDecay || 0))) : 0;
+  }
+
   // Scale the enhancer before applying target-dependent effects. The crit roll
   // changes the input, not the rules for the ramp or cap.
   function enhancerPower(B, u, m, ap = m.ap) {
     const round = Math.max(1, B.round);
     if (m.type === 'DESTRUCTION' || m.type === 'BLAST') return Math.min(ap * round, 300 + 60 * u.level);
-    if (m.type === 'WAVE' || m.type === 'CREATION') return B.round % 10 === 0 ? ap : ap / (1 + 0.15 * (round - 1));
+    if (m.type === 'WAVE') return wavePower(u, m);
+    if (m.type === 'CREATION') return B.round % 10 === 0 ? ap : ap / (1 + 0.15 * (round - 1));
     return ap;
   }
 
@@ -1445,7 +1465,9 @@
    * Wind is added after engagement, so keep it separate rather than treating it as attack AP. */
   function movePower(B, u, m) {
     const ap = m.type ? enhancerPower(B, u, m) : m.element === 'DRACONIC' ? draconicAp(u, m) : attackPower(B, u, m);
-    return { ap, wind: m.element === 'WIND' ? B.wind || 0 : 0 };
+    const power = { ap, wind: m.element === 'WIND' ? B.wind || 0 : 0 };
+    if (m.type === 'WAVE') power.atCap = !u.waveDecay;
+    return power;
   }
 
   function attack(B, u, slot, t, cost) {
@@ -1795,7 +1817,7 @@
     const type = m.type;
     (u.stats.enh ||= {})[type] = (u.stats.enh[type] || 0) + 1; // counted toward class mastery after the battle
     let ap = m.ap;
-    const crit = chance(0.05);
+    const crit = chance(0.05) && (type !== 'WAVE' || wavePower(u, m) < m.ap);
     if (crit) ap *= 2;
     u.stamina -= cost;
     const E = ENHANCERS[type];
@@ -1838,7 +1860,10 @@
         t.atk = Math.max(25, t.atk - a); t.def = Math.max(25, t.def - a); t.apBuff -= a;
         msg = `${t.name} trembles [-${a} ATK/DEF/AP]`; break;
       }
-      case 'WAVE': { const v = enhancerPower(B, u, m, ap); const d = dealRaw(B, u, t, v, 'wave'); msg = `hits ${t.name} for ${fmt(d)}`; break; }
+      case 'WAVE': {
+        const v = Math.min(Math.floor(m.ap), wavePower(u, m) * (crit ? 2 : 1));
+        const d = dealRaw(B, u, t, v, 'wave'); msg = `hits ${t.name} for ${fmt(d)}`; break;
+      }
       case 'BLAST': { const v = enhancerPower(B, u, m, ap); const d = dealRaw(B, u, t, v, 'blast'); msg = `blasts ${t.name} for ${fmt(d)}`; break; }
       case 'CREATION': {
         const v = Math.round(enhancerPower(B, u, m, ap));
@@ -1945,7 +1970,7 @@
     const maxBy = (list, f) => list.slice().sort((a, b) => f(b) - f(a))[0];
     const allies = alliesOf(B, u);
     const hurt = allies.filter(a => a.hp / a.maxHp < A.healAllyBelow).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-    const fullTurn = B.round === 1 || B.round % 10 === 0;  // WAVE / CREATION hit at full power
+    const fullTurn = B.round === 1 || B.round % 10 === 0;  // CREATION hits at full power
     const ramped = ap * r >= 300 + 60 * u.level;            // BLAST / DESTRUCTION reached their cap
     // The enhancer replaces this turn's attack, so it has to be worth more than that hit.
     const bestHit = Math.max(estimateHit(B, u, target, 'basic'), estimateHit(B, u, target, u.stamina >= COST.special ? 'special' : 'basic'));
@@ -1988,8 +2013,8 @@
         return low && low.hp / low.maxHp < A.healAllyBelow && hpPct > low.hp / low.maxHp + 0.25 ? low.uid : null;
       }
       case 'WAVE': {
-        const v = fullTurn ? ap : ap / (1 + 0.15 * (r - 1));
-        if (fullTurn || v >= bestHit) return target.uid;   // full power on round 1 and every 10th round
+        const v = wavePower(u, m);
+        if (!u.waveDecay || v >= bestHit) return target.uid;
         const kill = foes.find(f => f.hp <= v);              // a decayed wave can still finish someone
         return kill ? kill.uid : null;
       }

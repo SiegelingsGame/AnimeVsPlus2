@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
+  try {
+    for (const [device, cap] of [['iPhone 13', 500],['iPhone SE', 740]]) {
+      const page = await browser.newPage({ ...devices[device], reducedMotion: 'reduce' });
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
+      await page.route('**/js/game.js*', route => {
+        const src = fs.readFileSync(path.join(__dirname,'../js/game.js'),'utf8');
+        const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.startWaveFixture = cap => {
+          E.seed(1);
+          S = newState(E.createCharacter({name:'Mira', cls:'MAGE', element:'FIRE', level:5, enhancer:'WAVE', isHero:true}));
+          S.settings.cutscenes = 'off'; S.settings.speed = 8;
+          const site = window.AVWillowmere.quests['road-watch'].objectives[0];
+          const foe = E.makeEnemy(site.enemies[0], site.level, {hpMult:20});
+          foe.spd = 1;
+          foe.atk = 25;
+          startBattle({type:'questFight', biome:'forest'}, {title:site.label, level:site.level, enemies:[foe]});
+          BT.B.units[0].moves.enhancer.ap = cap;
+          BT.B.units[0].stamina = 40;
+        };
+        window.waveFixtureState = () => {
+          const [hero, foe] = BT.B.units;
+          return { focus:hero.focusCount, hits:hero.stats.enh?.WAVE || 0, damage:foe.stats.taken };
+        };
+        window.seedWaveFixture = () => E.seed(1);
+        })();`);
+        assert.notEqual(body,src);
+        return route.fulfill({contentType:'text/javascript',body});
+      });
+      await page.goto(URL,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(() => window.startWaveFixture);
+      await page.evaluate(cap => startWaveFixture(cap), cap);
+      const wave = page.locator('#actions [data-act="enhancer"]');
+      const read = async (n, max) => {
+        await page.waitForFunction(n => document.querySelector('#actions [data-act="enhancer"] .ah-ap b')?.textContent === String(n), n);
+        assert.equal(await wave.evaluate(el => el.classList.contains('wave-max')), max);
+        assert.equal((await wave.getAttribute('aria-label')).includes('maximum'), max);
+        if (max) assert.equal(await wave.locator('.ah-el').textContent(),'MAX');
+        return wave.locator('.ah-ap b').evaluate(el => getComputedStyle(el).color);
+      };
+      const maxColor = await read(cap,true);
+      await page.evaluate(() => seedWaveFixture());
+      await wave.click();
+      assert.notEqual(await read(cap/2,false),maxColor);
+      assert.deepEqual(await page.evaluate(() => waveFixtureState()),{focus:0,hits:1,damage:cap});
+      await page.evaluate(() => seedWaveFixture());
+      await wave.click();
+      await page.waitForFunction(() => waveFixtureState().focus === 1);
+      await read(cap/2,false);
+      assert.deepEqual(await page.evaluate(() => waveFixtureState()),{focus:1,hits:2,damage:cap+cap/2});
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+    console.log('Wave HUD: two mobile layouts, live AP, gold maximum cue, two real casts and Focus.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode=1; });

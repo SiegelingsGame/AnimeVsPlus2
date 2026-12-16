@@ -80,7 +80,7 @@ console.log('Round order: 150 seeded Northern Road duels, live Speed changes, Fo
   const before=poacher.maxHp;
   assert.ok(E.act(B,roc,'enhancer',poacher.uid).ok);
   assert.equal(before-poacher.maxHp,155,'the displayed non-critical power matches Destruction');
-  assert.equal(E.movePower(B,roc,{type:'WAVE',ap:48}).ap,30);
+  assert.equal(E.movePower(B,roc,{type:'WAVE',ap:48}).ap,48);
   B.round=10;
   assert.equal(E.movePower(B,roc,{type:'CREATION',ap:48}).ap,48);
 }

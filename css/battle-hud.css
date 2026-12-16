@@ -190,6 +190,8 @@
 .ahud .ah-ap { grid-column: 1 / -1; display: flex; align-items: center; gap: 3px; min-width: 0; }
 .ahud .ah-ap-ico { flex: none; width: 15px; height: 15px; fill: var(--elc, #b9a8d6); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .ahud .enh .ah-ap-ico { fill: var(--arc-mint); }
+.ahud .ah-move.wave-max .ah-ap-ico { fill: var(--arc-yellow); }
+.ahud .ah-move.wave-max .ah-ap b, .ahud .ah-move.wave-max .ah-ap .ah-el { color: #775000; }
 .ahud .ah-ap b { font: 21px/17px 'Bebas Neue', sans-serif; letter-spacing: .03em; color: var(--ink); }
 /* Free Sneak Attack: the whole card goes black and the element tag spells SNEAK. */
 .ahud .ah-move.sneak { padding-left: 24px; background: linear-gradient(135deg, #24133f, #0f0820 70%); color: #fff; }
@@ -338,7 +340,7 @@
   .ahud .ah-move { align-content: center; row-gap: 2px; }
   .ahud .ah-move .ah-slot { display: none; }
   .ahud .ah-move .ah-cost { top: auto; bottom: 4px; }
-  .ahud .ah-move .ah-el { display: none; }
+  .ahud .ah-move:not(.wave-max) .ah-el { display: none; }
   /* Card height follows the room left in the column (40-48 px), so taller party cards never push into the deck. */
   .ahud .ah-stage { container-type: size; --tac-h: 30px; }
   .ahud .ah-move { height: clamp(40px, calc((100cqh - var(--ah-dock-h) - var(--tac-h) - 36px) / 2), 48px); }

@@ -337,7 +337,7 @@ Enemies and auto-battle fighters follow the same rule-based AI (`aiChoose` in `j
 - **DRAIN** a foe's incoming Ultimate away (this outranks blocking), drain up to 80 stamina for your own Ultimate, or drain a foe with more stamina than you.
 - **STAM** up to 80 for an Ultimate.
 - **FLOG** a foe with higher ATK; **WITHER** so your ATK beats their DEF.
-- **WAVE** on its full-power turns (round 1 and every 10th) or when it still beats an attack; **BLAST** and **DESTRUCTION** once ramped to their cap.
+- **WAVE** at full charge or when it still beats an attack. Wave power halves after each of its owner's non-Focus turns; Focus restores one step, up to the equipped move's scaled AP (gold **MAX** on the battle card). Use Wave at 500, for example, and it drops to 250; Focus at 250 restores 500. **CREATION** keeps its own 10th-round rule; **BLAST** and **DESTRUCTION** once ramped to their cap.
 - **HLT/CREATION** on hurt allies, **LIFE** when hurt.
 - Stat enhancers (ATK, DEF, RAGE, BRACE, BZRK, CRYSTAL, GROWTH, STANCE, CONFUSE, FEAR) are scored by simulating the stat change. The AI estimates the damage gained and prevented over the next 3 turns, less any HP cost, and uses one only when that beats the hit it replaces.
 
