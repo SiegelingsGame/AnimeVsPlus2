@@ -1,3 +1,10 @@
+Latest request (2026-12-15, portal release #105–109): Merge and deploy the five requested campaigns.
+Implementation:
+- Keep God of War and integrate Slime, Death Note, Overlord and YuYu Hakusho, each with three maps, regional Arms and commissions. Consolidate the cache tags and regional coverage assertions.
+- Godot impact: authored TileMaps and service records only, with no save migration.
+Verification:
+- See the combined release entry in docs/DEPLOY_LOG.md.
+
 Latest request (2026-12-15, God of War campaign): Build the God of War portal campaign map as a draft PR.
 Implementation:
 - Three areas in one self-contained block in js/anime_journeys.js: The Aegean Shore (portal, recovery, Athena, Kratos spar, Medusa guards the mountain gate), The Mountain Path (recovery, Hephaestus, optional Ares and Cronos, Hades guards the stair) and Mount Olympus (Poseidon, then the Zeus boss). No new art: card fights borrow sc_ and en_ sprites; Greek columns and urns reuse the Ancient Egypt pillar and vase props.

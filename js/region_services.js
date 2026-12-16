@@ -8,6 +8,18 @@
   };
   // Each destination (including field/dungeon maps) has a room and its own commission.
   const campaigns = {
+    tempest: ['Tempest Smithy', 'Answer Gabiru’s Challenge', 'Oni King', 'Lesser Element', 'gabiru'],
+    jura: ['Jura Forest Outpost', 'Stop the Orc Lord', 'Orc King', 'Sylphide', 'geld'],
+    walpurgis: ['Walpurgis Antechamber', 'Survive Walpurgis', 'True Demon Lord', 'Charybdis', 'milim'],
+    taskforcehq: ['Task Force Equipment Room', 'Catch the Third Kira', 'Kira Task Force', 'Ryuk Lite', 'higuchi'],
+    kantonight: ['Sakura TV Prop Room', 'Corner Kira at the Warehouse', 'Disciple Of L', null, 'light', 'Halle Lidne'],
+    shinigamirealm: ['Shinigami Bone Trader', 'Outlast the God of Death', 'God of Shinigami Realm', 'Ryuk', 'ryuk'],
+    erantel: ['E-Rantel Guild Supply', 'Stop the Cemetery Cult', 'Controller of Undead Armies', 'Variable Talisman', 'khajiit'],
+    nazarick: ['Tomb Requisition Room', 'Clear the Bloodfallen Hall', 'Guardian of the Dark Realm', 'Pestonya Shortcake Wanko', 'shalltear'],
+    throneroom: ['Treasury Antechamber', 'Face the Supreme One', 'Sorcerer King', 'Ulbert Alain Odle', 'ainz'],
+    sarayashiki: ['Sarayashiki Corner Shop', 'Pass Genkai’s Trial', 'Spirit Detective', 'Pu', 'rando'],
+    mazecastle: ['Maze Castle Gatehouse Stores', 'Break the Four Saint Beasts', 'Spirit Wave User', 'Demon World insects', 'suzaku'],
+    hangingneck: ['Hotel Fighters’ Lounge', 'Win the Dark Tournament', 'Dark Tournament Champion', 'Koenma', 'toguro'],
     shibuya: ['Station Supply', 'Check the Evacuation Notice', 'Mizunoto', 'Kasugai Crow'],
     train: ['Conductor’s Supply Car', 'Clear the Sleeping Train', 'Demon Slayer', 'Nezuko Companion', 'enmu'],
     infinity: ['Hidden Wisteria Room', 'Break the Castle Guard', 'Hashira', 'Nezuko Companion', 'akaza'],

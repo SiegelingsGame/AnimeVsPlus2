@@ -669,3 +669,7 @@ tools/simulate.js AI-vs-AI balance simulator: node tools/simulate.js [levelBonus
 tools/test_ai.js  battle AI scenario tests (one case per tactic)
 tools/build_subclass_sprites.js, tools/subclass_sprites.js  animated subclass sprites (atlas sc_* keys)
 ```
+
+### Slime, Death Note, Overlord and YuYu Hakusho
+
+Use Willowmere’s Universe Portal to travel to **Tempest**, **Kira Task Force HQ**, **E-Rantel**, or **Sarayashiki**. Each route has three areas, guarded exits, regional Arms shops, and local commissions for titles and summons. God of War still starts at **The Aegean Shore**.

@@ -1025,6 +1025,337 @@
   });
   // ── end God of War campaign ──
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
+  // ── That Time I Got Reincarnated as a Slime campaign: Tempest → The Forest of Jura → The Walpurgis Council ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Slime has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*) or a
+  // monster sprite (en_*) through `sprite`; Rimuru, the guide, is the drawn blue slime (mon_slime_blue).
+  campaigns.push({ start: 'tempest', name: 'Tempest', universe: 'That Time I Got Reincarnated as a Slime', icon: 'o_crystal',
+    detail: 'Tempest · The Forest of Jura · The Walpurgis Council' });
+  grouped.push(['tempest', 'jura', 'walpurgis']);
+  Object.assign(areas, {
+    tempest: {
+      name: 'Tempest', size: [37, 30], spawn: [12, 23], look: 'wood', biome: 'grove', base: 'GROUND',
+      floor: [['PLAZA', 10, 11, 26, 19], ['ROAD', 17, 8, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 23, 15, 26], ['WATER', 29, 2, 30, 27], ['BRIDGE', 29, 15, 30, 17], ['CLIFF', 3, 3, 4, 6], ['CLIFF', 32, 3, 33, 8]],
+      houses: [[13, 3, 10, 4, 'Rimuru’s Residence', 'wanoHouse', 36], [5, 7, 5, 3, 'Kaijin’s Smithy', 'timber', 24],
+        [23, 7, 5, 3, 'Shuna’s Weaving Hall', 'wanoHouse', 22], [5, 19, 4, 3, 'Tempest Hot Spring', 'wanoHouse', 22],
+        [22, 21, 5, 3, 'Goblin Quarter', 'timber', 22]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Rimuru Tempest', 'mon_slime_blue',
+        'Welcome to Tempest! Gabiru is waiting at the east bridge to prove himself. Get past him and the road leads into the Forest of Jura, where Clayman’s schemes are stirring up trouble.'],
+      scenery: [['t_fountain', 14, 13], ['t_statue', 22, 13], ['t_banner', 16, 9], ['t_banner', 20, 9],
+        ...[[16, 10], [20, 10], [16, 20], [20, 20], [16, 25], [20, 25]].map(([x, y]) => ['t_lantern', x, y]),
+        ['t_stall', 24, 18], ['t_stall', 12, 18], ['f_barrel', 10, 8], ['f_anvil', 11, 9], ['t_bench', 13, 19], ['f_crate', 27, 24],
+        ['map_outskirts_a', 6, 4], ['map_outskirts_b', 27, 4], ['map_outskirts_a', 33, 22], ['map_outskirts_c', 6, 13],
+        ['map_outskirts_a', 25, 27], ['map_outskirts_b', 3, 27], ['map_outskirts_e', 33, 12], ['t_reed', 28, 10], ['t_reed', 28, 22]],
+      links: [[33, 16, 'Take the road into the Forest of Jura', 'jura', 'lm_gate', 'lm_tower', 'gabiru']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Benimaru', title: 'Sparring with Benimaru', level: 2, repeat: true, sprite: 'cls_SWORDSMAN' },
+        { key: 'gabiru', x: 26, y: 19, card: 'Gabiru', level: 2, sprite: 'en_Sand Viper',
+          victory: 'Gabiru admits defeat with a flourish. The east bridge into the forest is open.' },
+      ],
+      labels: [[18, 1, 'Rimuru’s Residence'], [18, 12, 'Central Square'], [9, 22, 'Hot Spring Lane'], [29, 13, 'East Bridge']],
+    },
+    jura: {
+      name: 'The Forest of Jura', size: [39, 29], spawn: [5, 22], look: 'wood', biome: 'grove', base: 'GROUND',
+      floor: [['PLAZA', 3, 19, 8, 25], ['ROAD', 4, 21, 20, 23], ['ROAD', 18, 9, 20, 23], ['ROAD', 18, 9, 33, 11],
+        ['PLAZA', 28, 4, 35, 12], ['CLIFF', 7, 5, 13, 10], ['WATER', 23, 15, 27, 20], ['CLIFF', 30, 17, 35, 23]],
+      houses: [[29, 4, 5, 3, 'Orc Encampment', 'timber', 22]],
+      // Geld's Full Body Armorize repels PHYSICAL, RECKLESS and SWORD hits, so the camp sells Move Arms in other elements
+      // (owner's rule for Zagred: "the character should use arms or learn different moves"). No ENERGY, PSYCHIC or TIME:
+      // Milim absorbs or ignores those.
+      armory: { at: [8, 24], name: 'Kaijin', sprite: 'npc_blacksmith', title: 'Kaijin’s Field Forge',
+        line: 'Geld’s armor throws punches and sword cuts straight back at you. Take a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'That Time I Got Reincarnated as a Slime', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'special', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'ELECTRIC', 'LIFE', 'DEATH', 'DARK', 'WIND', 'WATER', 'EARTH', 'NATURE', 'ROT', 'LIGHT'] },
+      medic: [6, 24], guide: [7, 21, 'Treyni', 'cls_HEALER',
+        'The Orc Lord’s army has trampled half my forest. Stop Geld, then catch the masked spy who has been feeding Clayman our secrets.'],
+      scenery: [['lm_campfire', 4, 20], ['f_crate', 3, 24], ['t_mushroom', 14, 19], ['t_mushroom', 9, 26], ['t_fern', 15, 25],
+        ['t_stump', 22, 25], ['t_log', 11, 18], ['t_reed', 22, 15], ['t_reed', 28, 20], ['t_lily', 25, 17],
+        ['map_outskirts_a', 12, 15], ['map_outskirts_b', 24, 4], ['map_outskirts_a', 33, 26], ['map_outskirts_c', 5, 4],
+        ['map_outskirts_a', 15, 4], ['map_outskirts_b', 3, 13], ['map_outskirts_e', 26, 24], ['map_outskirts_a', 36, 15],
+        ['map_outskirts_c', 14, 13], ['map_outskirts_b', 22, 6], ['t_torch', 28, 7], ['t_torch', 35, 7], ['t_torch', 28, 12], ['o_skull', 31, 9]],
+      links: [[4, 23, 'Return to Tempest', 'tempest', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [34, 8, 'Travel to the Walpurgis Council', 'walpurgis', 'lm_portal', 'lm_tower', 'laplace']],
+      fights: [
+        { key: 'frey', x: 12, y: 22, card: 'Frey', level: 3, sprite: 'en_Harpy' },
+        { key: 'geld', x: 19, y: 15, card: 'Geld', title: 'Geld, the Orc Lord', level: 4, sprite: 'en_Thornback Boar' },
+        { key: 'laplace', x: 26, y: 10, card: 'Laplace', level: 5, requires: 'geld', sprite: 'en_Plague Doctor',
+          victory: 'Laplace drops a forged invitation and vanishes in a puff of smoke. It names the Walpurgis Council.' },
+      ],
+      labels: [[5, 18, 'Treyni’s Glade'], [19, 7, 'Orc Trail'], [25, 14, 'Sealed Lake'], [31, 2, 'Orc Encampment']],
+    },
+    walpurgis: {
+      name: 'The Walpurgis Council', roomFloor: 'stone', size: [33, 30], spawn: [16, 25], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 12, 22, 20, 27], ['FLOOR', 15, 16, 17, 22], ['FLOOR', 7, 10, 25, 16], ['FLOOR', 12, 3, 20, 10],
+        ['PLAZA', 14, 4, 18, 8], ['CLIFF', 7, 10, 9, 11], ['CLIFF', 23, 10, 25, 11], ['CLIFF', 12, 3, 13, 4], ['CLIFF', 19, 3, 20, 4]],
+      scenery: [
+        ...[[13, 23], [19, 23], [10, 14], [22, 14], [13, 9], [19, 9]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[14, 26], [18, 26], [11, 12], [21, 12], [14, 6], [18, 6]].map(([x, y]) => ['t_torch', x, y]),
+        ...[[8, 13], [8, 15], [24, 13], [24, 15]].map(([x, y]) => ['f_chair', x, y]),
+        ['t_statue', 12, 15], ['t_statue', 20, 15], ['t_banner', 15, 4], ['t_banner', 17, 4]],
+      links: [[16, 27, 'Return to the Forest of Jura', 'jura', 'lm_portal', 'lm_portal', null, [32, 9]]],
+      fights: [
+        { key: 'clayman', x: 16, y: 12, card: 'Clayman', level: 6, sprite: 'en_Director Null',
+          victory: 'Clayman’s puppet strings snap. Milim stands up from her seat, and she is grinning.' },
+        { key: 'milim', x: 16, y: 5, card: 'Milim Nava', level: 7, boss: true, requires: 'clayman', sprite: 'en_Aurelion, Dragon of Eternity',
+          victory: 'Milim laughs, dusts herself off and calls you her best friend. Walpurgis ends with one fewer Demon Lord and a party back in Tempest.' },
+      ],
+      labels: [[16, 21, 'Council Stair'], [16, 17, 'Hall of Demon Lords'], [16, 2, 'Milim’s Seat']],
+    },
+  });
+  // ── end Slime campaign ──
+
+  // ── Death Note campaign: Kira Task Force HQ → Kanto at Night → The Shinigami Realm (Ryuk) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaign
+  // blocks in any order. Death Note has no cd_ fighter art yet, so card fights borrow a class sprite (cls_*) or a
+  // monster sprite (en_*) through `sprite`. Godot: one more campaign Resource with three TileMaps.
+  campaigns.push({ start: 'taskforcehq', name: 'Death Note', universe: 'Death Note', icon: 'lm_haunted', detail: 'Task Force HQ · Kanto at Night · The Shinigami Realm' });
+  grouped.push(['taskforcehq', 'kantonight', 'shinigamirealm']);
+  Object.assign(areas, {
+    taskforcehq: {
+      name: 'Kira Task Force HQ', size: [37, 30], spawn: [18, 26], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 3, 26, 10], ['ROAD', 17, 8, 19, 27], ['ROAD', 3, 15, 33, 17], ['PLAZA', 4, 19, 13, 25],
+        ['PLAZA', 23, 19, 33, 25], ['ROAD', 19, 23, 23, 24]],
+      houses: [[11, 3, 15, 4, 'Kira Investigation Headquarters', 'concrete', 44], [4, 9, 5, 4, 'National Police Agency', 'concrete', 30],
+        [28, 9, 5, 4, 'To-Oh University', 'marble', 28], [5, 19, 4, 3, 'Yagami Residence', 'timber', 22], [28, 19, 5, 2, 'Yotsuba Car Park Office', 'concrete', 20]],
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'L', 'npc_detective',
+        'The Yotsuba executive Higuchi is our third Kira, and he is making a run for his car in the east lot. Stop him and the police car can take you into the city.'],
+      scenery: [
+        ...[[3, 4], [7, 4], [29, 4], [33, 5], [3, 13], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27], [25, 27]]
+          .map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 18, 12], ['t_statue', 12, 9], ['t_statue', 24, 9], ['t_banner', 14, 8], ['t_banner', 22, 8],
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['o_car', 25, 22], ['o_car', 32, 24], ['o_police', 26, 25], ['t_bench', 5, 24], ['t_signpost', 22, 18]],
+      links: [[33, 16, 'Ride the police car into the city', 'kantonight', 'o_police', 'lm_gate', 'higuchi']],
+      fights: [
+        { key: 'spar', x: 11, y: 22, card: 'Matsuda Touta', title: 'Drills with Matsuda', level: 2, repeat: true, sprite: 'cls_RANGER' },
+        { key: 'higuchi', x: 30, y: 22, card: 'Higuchi Kyosuke', level: 2, sprite: 'en_Director Null',
+          victory: 'Higuchi is in handcuffs and his notebook is in an evidence bag. The police car is ready to take you into the city.' },
+      ],
+      labels: [[18, 2, 'Kira Investigation HQ'], [6, 8, 'National Police Agency'], [30, 8, 'To-Oh University'], [8, 18, 'Yagami Street'],
+        [28, 18, 'East Car Park'], [32, 14, 'Expressway']],
+    },
+    kantonight: {
+      name: 'Kanto at Night', size: [39, 30], spawn: [6, 22], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 3, 18, 9, 25], ['ROAD', 4, 21, 33, 23], ['ROAD', 18, 7, 20, 23], ['ROAD', 20, 7, 26, 9],
+        ['PLAZA', 26, 3, 35, 12], ['PLAZA', 9, 10, 16, 16], ['ROAD', 16, 13, 18, 14], ['PLAZA', 26, 24, 34, 26]],
+      houses: [[10, 10, 6, 3, 'Sakura TV', 'concrete', 32], [28, 3, 6, 3, 'Yellow Box Warehouse', 'gothic', 28],
+        [23, 16, 5, 3, 'Yotsuba Group Tower', 'concrete', 40], [4, 10, 4, 3, 'Teru Mikami’s Apartment', 'concrete', 26],
+        [28, 24, 5, 2, 'Aoyama Club', 'neon', 22]],
+      medic: [6, 25], guide: [8, 21, 'Soichiro Yagami', 'npc_police',
+        'Kira’s spokeswoman is broadcasting from Sakura TV, and the man who does his killing is on the avenue. Get past them both and meet Kira at the Yellow Box Warehouse.'],
+      scenery: [['hueco_moon', 35, 16], ['anime_neon', 12, 17], ['anime_neon', 22, 19], ['anime_neon', 31, 20], ['anime_neon', 9, 8],
+        ['t_lamp', 10, 20], ['t_lamp', 16, 20], ['t_lamp', 24, 20], ['t_lamp', 30, 20], ['t_lamp', 17, 10], ['t_lamp', 21, 12],
+        ['o_car', 14, 24], ['o_car', 27, 21], ['o_police', 4, 19], ['o_police', 25, 11], ['f_crate', 34, 4], ['f_crate', 27, 4],
+        ['f_barrel', 35, 11], ['o_rubble', 33, 26], ['t_bench', 13, 16]],
+      links: [[3, 23, 'Drive back to Task Force HQ', 'taskforcehq', 'o_police', 'lm_gate', null, [31, 16]],
+        [34, 9, 'Follow Ryuk into the Shinigami Realm', 'shinigamirealm', 'lm_portal', 'lm_portal', 'light']],
+      fights: [
+        { key: 'takada', x: 14, y: 14, card: 'Kiyomi Takada', level: 3, sprite: 'en_Psi Agent' },
+        { key: 'mikami', x: 24, y: 22, card: 'Teru Mikami', level: 4, sprite: 'cls_ASSASSIN' },
+        { key: 'light', x: 30, y: 9, card: 'Light Yagami', level: 5, requires: 'mikami', sprite: 'cls_TACTICIAN',
+          victory: 'Light’s plan falls apart in the warehouse. Ryuk laughs, and a crack into the Shinigami Realm opens behind the crates.' },
+      ],
+      labels: [[13, 8, 'Sakura TV'], [25, 14, 'Yotsuba Group'], [31, 1, 'Yellow Box Warehouse'], [6, 16, 'Police Lot'], [30, 27, 'Aoyama'],
+        [11, 20, 'Main Avenue']],
+    },
+    shinigamirealm: {
+      name: 'The Shinigami Realm', size: [33, 29], spawn: [16, 24], look: 'dunes', biome: 'abyss', base: 'GROUND',
+      floor: [['PLAZA', 13, 21, 19, 26], ['ROAD', 15, 8, 17, 21], ['PLAZA', 8, 12, 24, 17], ['PLAZA', 11, 5, 21, 8],
+        ['CLIFF', 8, 12, 9, 13], ['CLIFF', 23, 12, 24, 13], ['CLIFF', 4, 20, 8, 25], ['CLIFF', 24, 19, 28, 24]],
+      houses: [[13, 2, 7, 3, 'Throne of the Shinigami King', 'gothic', 44]],
+      scenery: [
+        ...[[5, 6], [27, 6], [4, 15], [28, 15], [10, 22], [22, 26], [6, 27], [27, 27]].map(([x, y]) => ['map_abyss_e', x, y]),
+        ['o_skull', 13, 21], ['o_skull', 19, 21], ['o_bone', 14, 26], ['o_bone', 18, 26], ['o_skeleton', 10, 16], ['o_skeleton', 22, 16],
+        ['o_bone', 20, 13], ['o_skull', 11, 13], ['o_pillar', 11, 5], ['o_pillar', 21, 5], ['o_rune', 14, 9], ['o_rune', 18, 9],
+        ['t_torch', 12, 7], ['t_torch', 20, 7], ['o_rubble', 7, 9], ['o_rubble', 25, 9]],
+      links: [[16, 26, 'Climb back to the human world', 'kantonight', 'lm_portal', 'lm_portal', null, [33, 10]]],
+      // Ryuk ignores PHYSICAL, DARK, DEATH, POISON, PSYCHIC, RECKLESS and TIME and heals from BLEED and LIFE, so fist
+      // parties need other elements (Alex's rule for Zagred: use arms or learn other moves). This trader sells Move Arms
+      // only in elements Ryuk takes in full. No armDrop here: every Death Note foe's Ultimate is DEATH, which Ryuk ignores.
+      armory: { at: [19, 23], name: 'Shinigami Bone Trader', sprite: 'npc_merchant', title: 'Shinigami Arms Bazaar',
+        line: 'Ryuk laughs off punches and anything with death or darkness in it. Buy a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'Death Note', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'EARTH', 'LIGHT', 'ICE', 'ELECTRIC', 'SWORD', 'GUN', 'RANGED', 'GRAVITY'] },
+      fights: [
+        { key: 'sidoh', x: 10, y: 15, card: 'Sidoh', level: 5, sprite: 'en_Harpy' },
+        { key: 'rem', x: 22, y: 14, card: 'Rem', level: 6, sprite: 'en_Bone Colossus',
+          victory: 'Rem lowers her notebook and steps aside. Ryuk is waiting by the throne.' },
+        { key: 'ryuk', x: 16, y: 6, card: 'Ryuk', level: 7, boss: true, requires: 'rem', sprite: 'en_Chrono Wraith',
+          victory: 'Ryuk tosses you an apple and laughs. “Humans really are interesting.” The notebook stays in the Shinigami Realm.' },
+      ],
+      labels: [[16, 19, 'Bone Path'], [16, 11, 'Gamblers’ Ring'], [16, 1, 'Dream World']],
+    },
+  });
+  // ── end Death Note campaign ──
+
+  // ── Overlord campaign: E-Rantel → The Great Tomb of Nazarick → The Throne Room of Nazarick ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. Overlord has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*),
+  // a subclass sprite (sc_*) or a monster sprite (en_*) through `sprite`.
+  campaigns.push({ start: 'erantel', name: 'Overlord', universe: 'Overlord', icon: 'o_skull',
+    detail: 'E-Rantel · The Great Tomb of Nazarick · The Throne Room' });
+  grouped.push(['erantel', 'nazarick', 'throneroom']);
+  Object.assign(areas, {
+    erantel: {
+      name: 'E-Rantel', size: [37, 30], spawn: [12, 23], look: 'field', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 2, 26, 9], ['ROAD', 17, 9, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 19, 14, 25], ['PLAZA', 22, 19, 32, 25], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[12, 3, 13, 4, 'Adventurers’ Guild', 'timber', 34], [5, 11, 5, 3, 'Bareare Apothecary', 'timber', 24],
+        [24, 11, 5, 3, 'Shining Golden Pavilion', 'marble', 26], [5, 19, 4, 3, 'Temple Infirmary', 'marble', 24],
+        [27, 20, 5, 3, 'Cemetery Chapel', 'gothic', 24]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Nfirea Bareare', 'npc_scholar',
+        'Zurrernorn cultists are raising the dead in the cemetery. Stop Khajiit, then get past Clementine at the gate. The road east leads to an old tomb nobody comes back from.'],
+      scenery: [['t_fountain', 18, 13], ['t_banner', 13, 9], ['t_banner', 23, 9], ['sign_guild', 14, 8],
+        ...[[16, 10], [20, 10], [16, 14], [20, 14], [16, 20], [20, 20], [16, 24], [20, 24]].map(([x, y]) => ['t_lamp', x, y]),
+        ['t_bench', 12, 20], ['f_crate', 23, 20], ['f_barrel', 31, 19], ['t_statue', 24, 24], ['o_skull', 30, 25], ['o_bone', 26, 25],
+        ['map_outskirts_a', 5, 5], ['map_outskirts_a', 30, 5], ['t_lamp', 8, 14], ['t_lamp', 28, 14]],
+      links: [[33, 16, 'Take the east road to the Great Tomb of Nazarick', 'nazarick', 'lm_gate', 'lm_tower', 'clementine']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Brain Unglaus', title: 'Sparring with Brain Unglaus', level: 2, repeat: true, sprite: 'sc_swordsaint' },
+        { key: 'khajiit', x: 29, y: 24, card: 'Khajiit Dale Badantel', level: 2, sprite: 'en_Flame Cultist',
+          victory: 'Khajiit’s Death Pearl goes dark and the cemetery dead fall still.' },
+        { key: 'clementine', x: 29, y: 16, card: 'Clementine', level: 3, requires: 'khajiit', sprite: 'sc_shadowblade',
+          victory: 'Clementine runs from the gate. The east road to the tomb is open.' },
+      ],
+      labels: [[18, 1, 'Adventurers’ Guild'], [18, 12, 'Central Plaza'], [9, 18, 'West Square'], [27, 26, 'E-Rantel Cemetery'], [32, 14, 'East Gate']],
+    },
+    nazarick: {
+      name: 'The Great Tomb of Nazarick', roomFloor: 'stone', size: [39, 29], spawn: [5, 23], look: 'palace', biome: 'crypt', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 3, 19, 9, 26], ['FLOOR', 4, 21, 21, 23], ['FLOOR', 17, 8, 21, 23], ['FLOOR', 9, 4, 21, 12],
+        ['FLOOR', 21, 19, 24, 21], ['FLOOR', 24, 15, 34, 25], ['FLOOR', 21, 8, 30, 11], ['FLOOR', 27, 3, 36, 12],
+        ['PLAZA', 30, 4, 35, 8], ['CLIFF', 9, 4, 10, 5], ['CLIFF', 33, 24, 34, 25]],
+      medic: [6, 25], guide: [7, 21, 'Evileye', 'cls_MAGE',
+        'This is no ruin. Every floor has a guardian, and every guardian answers to one master. Get past the vampire who keeps these upper floors and we can reach his throne.'],
+      scenery: [
+        ...[[4, 20], [8, 20], [16, 21], [22, 21], [16, 13], [22, 13], [28, 13], [35, 13]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[3, 22], [9, 22], [17, 7], [21, 7], [27, 4], [36, 4]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_skeleton', 11, 11], ['o_skull', 12, 5], ['o_bone', 14, 11], ['o_rune', 19, 5], ['o_skull', 5, 26],
+        ['o_crystal', 25, 16], ['o_crystal', 33, 16], ['o_crystal', 25, 24], ['o_crystal', 31, 24], ['o_statue', 29, 20],
+        ['t_banner', 31, 3], ['t_banner', 34, 3], ['o_rune', 32, 9]],
+      links: [[4, 24, 'Return to E-Rantel', 'erantel', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [35, 6, 'Descend to the Throne Room', 'throneroom', 'lm_portal', 'lm_tower', 'shalltear']],
+      fights: [
+        { key: 'entoma', x: 13, y: 8, card: 'Entoma Vasilissa Zeta', level: 3, sprite: 'sc_venomist' },
+        // Cocytus always drops his Ultimate (an ICE Move Arm), which the throne room's guardians cannot absorb or resist.
+        { key: 'cocytus', x: 30, y: 20, card: 'Cocytus', level: 4, requires: 'entoma', sprite: 'en_Yeti Brute', armDrop: 'ultimate',
+          victory: 'Cocytus lowers his halberd and steps aside, as a warrior should.' },
+        { key: 'shalltear', x: 31, y: 9, card: 'Shalltear Bloodfallen', level: 5, requires: 'cocytus', sprite: 'sc_bloodknight',
+          victory: 'Shalltear fades into a cloud of bats. The stairs down to the throne room are open.' },
+      ],
+      labels: [[6, 18, 'Tomb Entrance'], [15, 3, 'Hive of the Pleiades'], [29, 26, 'Glacier of Cocytus'], [31, 2, 'Bloodfallen Hall']],
+    },
+    throneroom: {
+      name: 'Throne Room of Nazarick', roomFloor: 'stone', size: [37, 31], spawn: [18, 26], look: 'palace', biome: 'crypt', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 13, 22, 23, 28], ['FLOOR', 16, 14, 20, 23], ['FLOOR', 8, 13, 28, 18], ['FLOOR', 12, 4, 24, 12],
+        ['PLAZA', 15, 5, 21, 9], ['CLIFF', 8, 13, 10, 14], ['CLIFF', 26, 13, 28, 14], ['CLIFF', 12, 4, 14, 6], ['CLIFF', 22, 4, 24, 6]],
+      scenery: [
+        ...[[14, 24], [22, 24], [16, 20], [20, 20], [11, 16], [25, 16], [14, 11], [22, 11]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[15, 23], [21, 23], [12, 14], [24, 14], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
+        ...[[16, 4], [17, 4], [19, 4], [20, 4]].map(([x, y]) => ['t_banner', x, y]), ['o_crystal', 9, 16], ['o_crystal', 27, 16]],
+      links: [[18, 28, 'Climb back to the upper floors', 'nazarick', 'lm_portal', 'lm_portal', null, [33, 6]]],
+      // Ainz resists PHYSICAL, SWORD and RANGED and absorbs DEATH, and the optional Albedo absorbs PHYSICAL and EARTH, so fist and
+      // sword parties do better with other elements (the same answer as Black Clover's Shadow Palace). Pandora’s Actor sells
+      // Move Arms in elements neither of them absorbs, resists or is immune to; Cocytus already dropped an ICE Ultimate.
+      armory: { at: [15, 26], name: 'Pandora’s Actor', sprite: 'sc_strategist', title: 'Treasury of Nazarick',
+        line: 'Lady Albedo drinks in blows, and the Supreme One shrugs them off. Wear an Arm of fire, wind, water, ice, lightning or light in Gear → Arms. Use it enough and you keep the move for good.',
+        universe: 'Overlord', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'WIND', 'WATER', 'ICE', 'ELECTRIC', 'LIGHT'] },
+      fights: [
+        { key: 'demiurge', x: 18, y: 16, card: 'Demiurge', level: 6, sprite: 'en_Ignis, Ash Tyrant',
+          victory: 'Demiurge adjusts his glasses and bows. “Do go on. His Majesty is expecting you.” The way to the throne is open.' },
+        // Optional: Albedo absorbs PHYSICAL and EARTH (a sim wall for fist and sword parties), so she stands beside the throne
+        // as a side challenge instead of a gate. The armory and Cocytus's ICE drop are the way through her.
+        { key: 'albedo', x: 21, y: 8, card: 'Albedo', title: 'Overseer of the Guardians', level: 6, requires: 'demiurge', sprite: 'en_Grave Knight',
+          victory: 'Albedo kneels, furious, and lets the Supreme One’s guests pass.' },
+        { key: 'ainz', x: 18, y: 6, card: 'Ainz Ooal Gown', level: 7, boss: true, requires: 'demiurge', sprite: 'en_Chrono Wraith',
+          victory: 'The Sorcerer King sets down his staff and laughs. “Splendid. Few have ever reached this room, and fewer leave it.” Nazarick lets you go.' },
+      ],
+      labels: [[18, 29, 'Lemegeton Hall'], [18, 19, 'Demiurge’s Watch'], [18, 3, 'Throne of the Supreme One']],
+    },
+  });
+  // ── end Overlord campaign ──
+
+  // ── YuYu Hakusho campaign: Sarayashiki → Maze Castle → Hanging Neck Island (Dark Tournament) ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. YuYu Hakusho has no cd_ fighter art yet, so its card fights borrow a class sprite (cls_*)
+  // or a monster sprite (en_*) through `sprite`.
+  campaigns.push({ start: 'sarayashiki', name: 'YuYu Hakusho', universe: 'YuYu Hakusho', icon: 'lm_gate',
+    detail: 'Sarayashiki · Maze Castle · Hanging Neck Island' });
+  grouped.push(['sarayashiki', 'mazecastle', 'hangingneck']);
+  Object.assign(areas, {
+    sarayashiki: {
+      name: 'Sarayashiki', size: [37, 30], spawn: [12, 23], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 2, 26, 9], ['ROAD', 17, 9, 19, 27], ['ROAD', 4, 15, 33, 17],
+        ['PLAZA', 4, 19, 14, 25], ['PLAZA', 22, 19, 32, 25], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[12, 3, 13, 4, 'Sarayashiki Junior High', 'concrete', 34], [5, 11, 5, 3, 'Urameshi Apartment', 'concrete', 24],
+        [24, 11, 5, 3, 'Game Center', 'neon', 24], [5, 19, 4, 3, 'Sarayashiki Clinic', 'concrete', 22],
+        [27, 20, 5, 3, 'Genkai’s Temple', 'wanoHouse', 26]],
+      portal: [11, 25], medic: [10, 22], guide: [14, 23, 'Botan', 'npc_girl',
+        'Koenma has a case for you, Spirit Detective. Pass Genkai’s trial at the temple and the gate to the Maze Castle opens.'],
+      scenery: [
+        ...[[4, 4], [7, 7], [29, 4], [32, 7], [3, 13], [33, 13], [3, 26], [33, 26]].map(([x, y]) => ['wano_blossom', x, y]),
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['anime_neon', 23, 14], ['anime_neon', 29, 14], ['t_fountain', 11, 7], ['t_bench', 12, 20], ['t_bench', 23, 24],
+        ['anime_torii', 25, 21], ['t_lantern', 31, 24], ['t_signpost', 32, 18], ['f_crate', 31, 19], ['t_banner', 13, 8], ['t_banner', 23, 8]],
+      links: [[33, 16, 'Cross into the Maze Castle', 'mazecastle', 'lm_gate', 'lm_tower', 'rando']],
+      fights: [
+        { key: 'spar', x: 9, y: 16, card: 'Kuwabara', title: 'Sparring with Kuwabara', level: 2, repeat: true, sprite: 'cls_SWORDSMAN' },
+        { key: 'rando', x: 29, y: 24, card: 'Rando', level: 3, sprite: 'en_Psi Agent',
+          victory: 'Rando’s stolen techniques are spent. Genkai nods, and the gate to the Maze Castle opens.' },
+      ],
+      labels: [[18, 1, 'Sarayashiki Junior High'], [9, 18, 'Town Square'], [27, 18, 'Temple Steps'], [32, 14, 'Spirit Gate']],
+    },
+    mazecastle: {
+      name: 'Maze Castle', roomFloor: 'stone', size: [37, 33], spawn: [18, 29], look: 'palace', biome: 'ruins', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 14, 26, 22, 31], ['FLOOR', 17, 21, 19, 26], ['FLOOR', 4, 16, 32, 21], ['FLOOR', 17, 11, 19, 16],
+        ['FLOOR', 8, 6, 28, 11], ['FLOOR', 15, 2, 21, 6], ['PLAZA', 16, 3, 20, 5],
+        ['CLIFF', 4, 16, 6, 16], ['CLIFF', 30, 16, 32, 16], ['CLIFF', 8, 6, 10, 7], ['CLIFF', 26, 6, 28, 7]],
+      medic: [16, 28], guide: [20, 28, 'Kurama', 'cls_ASSASSIN',
+        'The Four Saint Beasts hold the castle, one hall above the next. Beat Genbu, then Byakko, then Seiryu, and Suzaku waits at the top.'],
+      scenery: [
+        ...[[15, 27], [21, 27], [8, 19], [28, 19], [11, 9], [25, 9], [16, 4], [20, 4]].map(([x, y]) => ['o_pillar', x, y]),
+        ...[[15, 30], [21, 30], [12, 17], [24, 17], [14, 8], [22, 8]].map(([x, y]) => ['t_torch', x, y]),
+        ['o_rune', 18, 18], ['o_crystal', 5, 20], ['o_crystal', 31, 20], ['t_banner', 17, 10], ['t_banner', 19, 10], ['o_skull', 9, 10], ['o_skull', 27, 10]],
+      links: [[18, 31, 'Return to Sarayashiki', 'sarayashiki', 'lm_portal', 'lm_portal', null, [32, 16]],
+        [18, 3, 'Step through Koenma’s portal to Hanging Neck Island', 'hangingneck', 'lm_portal', 'lm_tower', 'suzaku']],
+      fights: [
+        { key: 'genbu', x: 7, y: 18, card: 'Genbu', level: 3, sprite: 'en_Magma Golem' },
+        { key: 'byakko', x: 29, y: 18, card: 'Byakko', level: 4, requires: 'genbu', sprite: 'en_Cinder Hound' },
+        { key: 'seiryu', x: 18, y: 8, card: 'Seiryu', level: 4, requires: 'byakko', sprite: 'en_Wyrmling' },
+        { key: 'suzaku', x: 18, y: 5, card: 'Suzaku', level: 5, requires: 'seiryu', sprite: 'en_Volt Runner',
+          victory: 'Suzaku falls, and the Saint Beasts are beaten. Koenma opens a portal to the Dark Tournament.' },
+      ],
+      labels: [[18, 32, 'Castle Gate'], [18, 22, 'Hall of Genbu and Byakko'], [18, 12, 'Hall of Seiryu'], [18, 1, 'Suzaku’s Tower']],
+    },
+    hangingneck: {
+      name: 'Hanging Neck Island', size: [39, 31], spawn: [7, 23], look: 'field', biome: 'coast', base: 'GROUND',
+      floor: [['WATER', 2, 27, 36, 28], ['PLAZA', 3, 20, 11, 26], ['ROAD', 11, 22, 20, 23], ['ROAD', 18, 12, 20, 23],
+        ['PLAZA', 13, 2, 34, 12], ['FLOOR', 20, 5, 28, 10], ['CLIFF', 13, 2, 15, 3], ['CLIFF', 32, 2, 34, 3],
+        ['CLIFF', 24, 15, 28, 20], ['CLIFF', 30, 17, 35, 23], ['CLIFF', 3, 8, 8, 12]],
+      houses: [[4, 13, 6, 3, 'Hotel Hanging Neck', 'marble', 30], [21, 2, 7, 2, 'Dark Tournament Stadium', 'marble', 40]],
+      medic: [9, 24], guide: [8, 21, 'Koenma', 'npc_child',
+        'Team Urameshi fights in the stadium up the hill. Win through Rinku and Jin, beat Karasu, and the Toguro brothers are all that is left.'],
+      scenery: [
+        ...[[3, 4], [10, 4], [3, 17], [12, 18], [22, 13], [31, 13], [35, 9], [14, 25], [23, 25], [34, 25]].map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['lm_campfire', 4, 25], ['f_crate', 3, 21], ['f_barrel', 10, 20], ['o_boulder', 16, 19], ['o_boulder', 29, 24],
+        ['t_banner', 19, 4], ['t_banner', 29, 4], ['t_torch', 19, 7], ['t_torch', 29, 7], ['t_torch', 19, 10], ['t_torch', 29, 10],
+        ['o_pillar', 17, 11], ['o_pillar', 31, 11], ['t_signpost', 17, 21]],
+      links: [[5, 22, 'Return through Koenma’s portal to the Maze Castle', 'mazecastle', 'lm_portal', 'lm_portal', null, [18, 4]]],
+      fights: [
+        { key: 'rinku', x: 14, y: 22, card: 'Rinku', level: 4, sprite: 'cls_RANGER' },
+        { key: 'jin', x: 19, y: 16, card: 'Jin', level: 5, sprite: 'cls_MAGE' },
+        { key: 'karasu', x: 24, y: 9, card: 'Karasu', level: 6, requires: 'jin', sprite: 'en_Plague Doctor',
+          victory: 'Karasu’s bombs go quiet. Younger Toguro steps into the ring.' },
+        { key: 'toguro', x: 24, y: 6, card: 'Younger Brother Toguro', level: 7, boss: true, requires: 'karasu', sprite: 'en_Yeti Brute',
+          victory: 'Toguro’s 120% falls short. Team Urameshi wins the Dark Tournament.' },
+      ],
+      labels: [[7, 19, 'Island Dock'], [7, 12, 'Hotel Hanging Neck'], [19, 14, 'Forest Path'], [24, 1, 'Dark Tournament Stadium']],
+    },
+  });
+  // ── end YuYu Hakusho campaign ──
+
+
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
@@ -1054,7 +1385,7 @@
       areaLabels: a.labels.map(([x, y, name]) => ({ x, y, name })),
       journeyLegend: a.journeyLegend || ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'],
       fieldEncounters: Object.fromEntries((a.ambushes || []).map(f => [key(f.x,f.y),f])),
-      music: { storm: 'city', ruins: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
+      music: { storm: 'city', ruins: 'grave', abyss: 'grave', rift: 'rift', volcanic: 'volcanic', hueco: 'rift', cave: 'cave' }[a.biome] || 'forest',
     });
     if (a.atlasColors) m.atlasColors = a.atlasColors;
     if (a.atlasParent) m.atlasParent = { id:id(a.atlasParent.key), x:a.atlasParent.x, y:a.atlasParent.y };
