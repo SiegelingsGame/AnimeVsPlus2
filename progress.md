@@ -1,3 +1,19 @@
+Latest request (2026-12-15, world scenarios and raids): Build Chainsaw Man and use the verses’ scenario and raid battles in the world.
+Implementation:
+- Preserve the authored Chainsaw Man story, and offer optional playable Field Operations from Willowmere or local Arms-shop Field Liaisons across all 27 current portal universes.
+- Chapters follow imported Crown Tales order and add catalog-tagged Scenario opponents. Use tagged Raid targets and known bosses where available; new briefings, maps, and fallback raid lineups are adaptations. Optional raid travel unlocks after the first chapter.
+- Persist cleared fights and resume using standard v20 journey state. Recovery and loss restart at the current operations camp, and exact universe/name lookup avoids cross-verse name collisions. Godot impact: plain map/encounter data; no new save migration.
+Verification:
+- Node tests cover the authored Chainsaw Man route, all operation walks/links/locks, same-verse combat data and local liaison placement. Browser tests cover Willowmere, the local liaison, raid unlock and saved resume.
+Notes for next change: Import only verified, sanitized Scenario rows if the original export becomes available; do not claim card tags reproduce wave groups, drops, or unlock conditions.
+
+Latest request (2026-12-15, Chainsaw Man adventure): Build a Chainsaw Man portal campaign with in-world scenarios and raids.
+Implementation:
+- Public Safety HQ → Tokyo Lockdown → Hell and the Shore. Ten battles use imported Chainsawman cards, including a repeatable optional Darkness Devil raid. Three regional arms shops and title/summon commissions.
+- The old Discord code queried its Scenario/Raid database at runtime; original rows were not available. This is an authored adaptation, not an exact row port.
+- Godot impact: map, link, fight and service records only; no save change.
+Verification: combined regional service and catalog checks passed.
+
 Latest request (2026-12-15, portal release #105–109): Merge and deploy the five requested campaigns.
 Implementation:
 - Keep God of War and integrate Slime, Death Note, Overlord and YuYu Hakusho, each with three maps, regional Arms and commissions. Consolidate the cache tags and regional coverage assertions.

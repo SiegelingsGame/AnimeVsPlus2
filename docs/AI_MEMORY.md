@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-16 (portal campaigns #105–109).
+Last updated: 2026-12-16 (Chainsaw Man and world scenarios/raids).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -47,6 +47,7 @@ Last updated: 2026-12-16 (portal campaigns #105–109).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+- **Field Operations**: all 27 current portal verses have a world battle route sourced from ordered Tales and catalog tags, not verified legacy Scenario rows. Start at Willowmere or a local Field Liaison. Chapters use existing journey victory IDs and include an optional raid shortcut after chapter one. Keep the precise card universe as well as the name.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
 - **Intros** (`js/intro.js`): New Game chooses one clip by viewport orientation. Theatre in Settings uses the same list, with WebP stills requested on open and an MP4 only on selection. The `portrait-clip` class identifies the actual clip. CSS fills matching orientations and keeps mismatched replays fully visible. Landscape framing favors the top to preserve title lettering. On iPhone Home Screen launches, measure the missing height only for Portrait. Chromium can check the layout and mock the native player, but only iOS can verify status bar coverage. Keep matching filenames in `assets/video/` and update the displayed duration when replacing a clip. Run `tools/test_intro_browser.cjs` with real media for this flow.
 - **Souls world** (`js/souls_journey.js`, `js/souls_overworld.js`): the 50 ordered Dark Souls III scenario fights use the imported Discord Tales catalog, not the original database-only Scenario/Raid rows. Route through Firelink after Cinder into the walkable Lands Between atlas; raids return to their atlas pins. `guardSet` counts boss clears (e.g. two Great Runes for Leyndell, both Mohg/Radahn for Shadow). `fieldEncounters` are optional walked tile triggers cleared via existing encounter flags, separate from scenario fights. Firelink’s independent Bloodborne level is Yharnam. `rematch` retains a raid boss prop while still storing clear credit. Save v20 is unchanged.
@@ -104,6 +105,8 @@ Last updated: 2026-12-16 (portal campaigns #105–109).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-16: Chainsaw Man has an authored three-area story; the supplemental Field Operations system adds catalog-based scenario/raid routes to 27 verses. See docs/WORLD_OPERATIONS.md.
+- 2026-12-16: Chainsawman uses exact legacy catalog spelling; Public Safety HQ → Tokyo Lockdown → Hell and the Shore. Legacy Scenario/Raid database rows are unavailable; authored sequence uses imported cards, not a claimed exact port.
 - 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
 - 2026-12-16 PR #106 (merged via /gamedeploy): God of War campaign: Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
 - 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.

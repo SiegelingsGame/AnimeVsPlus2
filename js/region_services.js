@@ -8,6 +8,9 @@
   };
   // Each destination (including field/dungeon maps) has a room and its own commission.
   const campaigns = {
+    division4: ['Special Division 4 Armory', 'Close the Hotel Case', 'Special Division 4', 'Pochita', 'eternity'],
+    tokyolockdown: ['Lockdown Equipment Store', 'Break the Doll Contract', 'Public Safety Devil Hunters', 'Kobenis Car', 'santa'],
+    hellshore: ['Stitched Door Exchange', 'Break the Final Contract', 'Control Devil', 'Cosmo', 'makima'],
     tempest: ['Tempest Smithy', 'Answer Gabiru’s Challenge', 'Oni King', 'Lesser Element', 'gabiru'],
     jura: ['Jura Forest Outpost', 'Stop the Orc Lord', 'Orc King', 'Sylphide', 'geld'],
     walpurgis: ['Walpurgis Antechamber', 'Survive Walpurgis', 'True Demon Lord', 'Charybdis', 'milim'],
@@ -200,6 +203,10 @@
       { x: 4, y: 4, id: r.room + ':merchant', name: 'Arms Merchant', key: 'npc_blacksmith', shop: 'regionalArms', lines: [], wander: 0 },
       { x: 9, y: 6, id: r.room + ':quest', name: 'Regional Steward', key: 'npc_scholar', act: 'region_service_quest', lines: [], wander: 0 },
     );
+    if (root.AVWorldOperations?.routes.has(r.universe)) m.npcs.push({
+      x: 3, y: 8, id: r.room + ':operations', name: 'Field Liaison', key: 'npc_guard',
+      act: 'world_operations', universe: r.universe, lines: [], wander: 0,
+    });
     return m;
   }
 

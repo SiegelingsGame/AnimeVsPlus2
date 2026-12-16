@@ -1356,7 +1356,74 @@
   // ── end YuYu Hakusho campaign ──
 
 
+  // Chainsawman: authored route using legacy acquisition tags, not the Discord database's encounter rows.
+  campaigns.push({ start: 'division4', name: 'Chainsaw Man', universe: 'Chainsawman', icon: 'o_skull',
+    detail: 'Public Safety HQ · Tokyo Lockdown · Hell and the Shore' });
+  grouped.push(['division4', 'tokyolockdown', 'hellshore']);
+  Object.assign(areas, {
+    division4: {
+      name: 'Public Safety HQ', size: [31, 25], spawn: [15, 20], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['ROAD', 14, 2, 16, 22], ['ROAD', 3, 10, 27, 12], ['PLAZA', 6, 16, 24, 22]],
+      houses: [[6, 3, 6, 5, 'Public Safety', 'concrete', 34], [20, 3, 5, 5, 'Case Archive', 'concrete', 27],
+        [3, 15, 5, 4, 'Training Annex', 'concrete', 24], [22, 15, 5, 4, 'Blood Bank', 'concrete', 23]],
+      portal: [14, 21], medic: [12, 19],
+      guide: [17, 19, 'Kishibe', 'npc_guard', 'A club full of zombies was the easy part. Clear the hotel next. If the hall starts repeating, follow the broken clocks.'],
+      scenery: [['t_lamp', 12, 10], ['t_lamp', 18, 10], ['t_bench', 20, 21], ['f_crate', 3, 13], ['t_lamp', 8, 20]],
+      links: [[27, 11, 'Enter the Tokyo lockdown', 'tokyolockdown', 'lm_gate', 'lm_tower', 'eternity']],
+      fights: [
+        { key: 'aki', x: 6, y: 14, card: 'Aki', title: 'Kishibe’s Training Drill: Aki', level: 2, repeat: true, sprite: 'cls_SUMMONER' },
+        { key: 'zombie', x: 9, y: 11, card: 'Zombie Devil', level: 2, sprite: 'en_Bone Colossus',
+          victory: 'A hotel key falls from the case file. The page calls it the eighth floor, though every bell says the same hour.' },
+        { key: 'eternity', x: 22, y: 11, card: 'Eternity Devil', level: 3, requires: 'zombie', sprite: 'en_Harpy',
+          victory: 'The lobby clock finally ticks. Outside, the Special Division evacuation siren is already sounding.' }
+      ],
+      labels: [[15, 1, 'Public Safety HQ'], [9, 9, 'Warehouse Case'], [22, 9, 'Hotel Case']],
+    },
+    tokyolockdown: {
+      name: 'Tokyo Lockdown', size: [33, 27], spawn: [5, 21], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['ROAD', 5, 20, 27, 22], ['ROAD', 15, 5, 17, 21], ['PLAZA', 20, 4, 29, 10], ['PLAZA', 3, 18, 11, 23]],
+      houses: [[4, 4, 7, 5, 'Station Entrance', 'concrete', 29], [22, 14, 5, 4, 'Crossroads Cafe', 'neon', 27],
+        [8, 12, 4, 4, 'Evacuation Shelter', 'concrete', 23]], medic: [7, 22],
+      guide: [7, 19, 'Himeno', 'npc_girl', 'Katana Devil cut us off from the station. Reze is on the river road. Find the one pulling the strings before they move the surviving hunters.'],
+      scenery: [['anime_neon', 22, 12], ['t_lamp', 12, 20], ['t_lamp', 18, 20], ['t_signpost', 16, 3],
+        ['f_crate', 9, 17], ['f_barrel', 20, 20], ['t_lamp', 27, 13]],
+      links: [[3, 21, 'Return to Public Safety HQ', 'division4', 'lm_portal', 'lm_portal', null, [26, 11]],
+        [29, 7, 'Follow the contract into Hell', 'hellshore', 'lm_portal', 'lm_cave', 'santa']],
+      fights: [
+        { key: 'katana', x: 13, y: 21, card: 'Katana Devil', level: 4, sprite: 'cls_SWORDSMAN',
+          victory: 'The line is clear. At the cafe, Denji’s untouched coffee is still warm.' },
+        { key: 'reze', x: 25, y: 21, card: 'Reze', level: 5, requires: 'katana', sprite: 'cls_ASSASSIN',
+          victory: 'Reze drops the contract. Its final signature reads Santa Claus.' },
+        { key: 'santa', x: 25, y: 7, card: 'Santa Claus', level: 6, requires: 'reze', sprite: 'en_Psi Agent',
+          victory: 'The dolls fall still. The last door opens on a field with no sun.' }
+      ],
+      labels: [[5, 17, 'Evacuation Shelter'], [16, 23, 'Station Road'], [26, 23, 'Cafe Crossing'], [25, 3, 'Doll Crossing']],
+    },
+    hellshore: {
+      name: 'Hell and the Shore', size: [35, 27], spawn: [6, 20], look: 'palace', biome: 'abyss', base: 'VOID', outdoor: false,
+      floor: [['FLOOR', 3, 17, 12, 24], ['FLOOR', 12, 19, 25, 22], ['FLOOR', 17, 6, 20, 19], ['FLOOR', 13, 4, 28, 9],
+        ['FLOOR', 25, 18, 31, 23], ['PLAZA', 23, 5, 27, 8]],
+      medic: [5, 22], guide: [8, 22, 'Kobeni', 'npc_girl', 'The stitched door leads home. The Darkness Devil is waking off the lower path; leave it alone unless you mean to challenge it. Makima is waiting on the shore.'],
+      scenery: [['o_rune', 11, 20], ['t_torch', 15, 21], ['o_pillar', 20, 7], ['t_torch', 22, 8], ['o_skull', 28, 20], ['o_rune', 30, 22]],
+      links: [[4, 20, 'Return to Tokyo Lockdown', 'tokyolockdown', 'lm_portal', 'lm_portal', null, [28, 7]]],
+      fights: [
+        { key: 'helldevil', x: 14, y: 20, card: 'Hell Devil', title: 'Hell Gate Raid: Hell Devil', level: 6, sprite: 'en_Bone Colossus',
+          victory: 'The Hell Gate tears open. On the other side, a trail of bullet casings leads to the shore.' },
+        { key: 'darkness', x: 29, y: 21, card: 'Darkness Devil', title: 'Optional Raid: Darkness Devil', level: 9, requires: 'helldevil', repeat: true, sprite: 'en_Chrono Wraith' },
+        { key: 'gun', x: 18, y: 13, card: 'Gun Devil', title: 'Shoreline Raid: Gun Devil', level: 7, requires: 'helldevil', sprite: 'cls_RANGER',
+          victory: 'The shoreline falls quiet. Makima calls the battle a success. It is the first time she has told you what to feel.' },
+        { key: 'makima', x: 25, y: 7, card: 'Makima', title: 'Final Contract: Makima', level: 8, boss: true, requires: 'gun', sprite: 'cls_MAGE',
+          mechanics: root.AVUniverseProgression?.byName.get('Chainsawman')?.boss?.tactics || [],
+          victory: 'Makima’s contract breaks. The recovered case files name the hunters who never made it home. Bring their names back to Public Safety.' }
+      ],
+      labels: [[6, 16, 'Stitched Door'], [15, 18, 'Hell Gate'], [27, 17, 'Darkness Devil Raid'], [23, 3, 'Shore of the Final Contract']],
+    },
+  });
+
+  const operations = root.AVWorldOperations;
+  if (operations) Object.assign(areas, operations.areas);
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
+  for (const [key, campaign] of operations?.campaignByArea || []) scenes.set(id(key), { ...areas[key], key, campaign });
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
