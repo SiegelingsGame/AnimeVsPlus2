@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-16 · PR #106 · God of War campaign map
+**Shipped**
+- Teleport to The Aegean Shore at the Universe Portal: the Aegean Shore (Athena, repeatable Kratos spar, Medusa guards the mountain gate), the Mountain Path (Hephaestus, optional Ares and Cronos, Hades guards the stair) and Mount Olympus (Poseidon, then Zeus as boss).
+- Each map has a regional Arms shop and a steward commission (Blessed + Brok, Hades Born + Sindri, God Slayer + Fenrir). Greek columns and urns reuse the Ancient Egypt pillar and vase props.
+- **Compatibility** Save v20 unchanged; data only. `anime_journeys.js` and `region_services.js` use godofwar1. All God of War foes use stand-in sc_/en_ sprites.
+- **Checks** All Node suites and the simulator pass after merging Persona. Browser run on the merged branch: 37 of 39 pass including the God of War test; landing settings (Sound option clipped) and MHA nomufactory (cave_door without art) fail the same way on main.
+- **Reflection** Ares absorbs physical and Cronos is immune to it, so both sit off the guarded route; Fate and Persona landed while this was open and touched the same doc lines.
+- **Watch** Zeus sim: 48 to 95% party wins in 4 to 8 rounds (a fists party does best; a magic party at Lv5 worst). Medusa, Hades and Poseidon end in one round. Nobody hand-played it.
+- **Next time** Swap in God of War sprites when art lands; fix the two shared browser failures.
+
 ## 2026-12-15 · PR #101 · Persona campaign map
 **Shipped**
 - Teleport to Iwatodai at the Universe Portal: Iwatodai (Akihiko training bout; the Magician Shadow opens Tartarus), Tartarus (floor blocks joined by shifting stairs; Maya, Strega guards the climb, an optional Reaper) and the Tartarus Summit (Thanatos, then Nyx as boss).

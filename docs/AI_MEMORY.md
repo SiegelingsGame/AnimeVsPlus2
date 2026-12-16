@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-15 (God of War campaign, draft PR; after Fate and Persona).
+Last updated: 2026-12-16 (God of War campaign, PR #106).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -104,15 +104,13 @@ Last updated: 2026-12-15 (God of War campaign, draft PR; after Fate and Persona)
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-16 PR #106 (merged via /gamedeploy): God of War campaign: Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
 - 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.
 - 2026-12-15 PR #104 (merged via /gamedeploy): Fate campaign: Fuyuki City, Ryuudou Temple, The Vaults of Babylon (Rin lesson to Gilgamesh) as a self-contained block after Solo Leveling, regional services for all three maps; per-fight `hpMult`; `test_fate_campaign.js`, `test_fate_campaign_browser.cjs`.
 - 2026-12-15 PR #102 (merged via /gamedeploy): Soul Eater campaign (Death City, Witch-Hunt Road, Kishin's Chamber; Black Star spar to Asura), stand-in sprites, regional services for all three maps; `test_soul_eater_campaign.js`, `test_soul_eater_campaign_browser.cjs`.
-- 2026-12-15 God of War campaign (draft PR): Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
 - 2026-12-15 Fullmetal Alchemist campaign (Central City, Xerxes Ruins, The Gate of Truth; Armstrong spar to Truth), card fights with borrowed sprites, `egypt_*` scenery in the desert; `test_fma_campaign.js`, `test_fma_campaign_browser.cjs`.
 - 2026-12-15 Solo Leveling campaign (#99): Hunter Association → Double Dungeon → Cartenon Temple (Yoo Jinho rank check to the Statue of God), stand-in sprites; Double Dungeon `armory` and Architect `armDrop` use the shop and reward hooks from PR #98; `test_solo_leveling_campaign.js`, `test_solo_leveling_campaign_browser.cjs`.
 - 2026-12-15 PR (claude/boss-tuning): Black Bull Armory + Langris Ultimate drop for Zagred; Dark Zeref as his card. `test_black_clover_campaign.js` simulates a fist party bare vs with an arm.
 - 2026-12-15 PR #97: iPhone Home Screen height correction for Portrait and a native full-screen option. Verify behind the clock on real iOS.
 - 2026-12-14 PR #96: Edge-to-edge openings in both orientations. The intro test covers rotation and the player bounds. Check high title lettering when changing the landscape crop.
 - 2026-12-14 PR #95: Portrait or shuffled landscape openings, on-demand Settings Theatre and real-media playback tests. Replays leave the shuffle order alone.
-- 2026-12-14 PR #89 (merged via /gamedeploy): My Hero Academia campaign: U.A. High Campus → City Streets (Dabi) → Nomu Factory (Nomu, then All For One) in `js/anime_journeys.js`, written as a self-contained block that pushes into `campaigns`, `grouped` and `areas`, so several new campaigns can merge side by side. A journey fight's `sprite` field is stand-in art for a card without one, on the map and in battle. `test_mha_campaign.js`, `test_mha_campaign_browser.cjs`.
-- 2026-12-14 PR #88 (merged via /gamedeploy): Fairy Tail campaign (Magnolia, Magnolia Woods, The Alvarez Throne; Natsu brawl to Dark Zeref) as a self-contained block; `test_fairy_tail_campaign.js`, `test_fairy_tail_campaign_browser.cjs`.
