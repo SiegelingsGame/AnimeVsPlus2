@@ -4813,7 +4813,7 @@
         });
       }, delay(u.side === 'enemy' ? 650 : 400));
     } else {
-      BT.waiting = true; BT.pending = null;
+      BT.waiting = true; BT.pending = null; BT.waveSpent = null;
       renderBattle();
     }
   }
@@ -4864,6 +4864,7 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const res = E.act(B, u, action, target);
     if (!res.ok) return toast(res.msg);
+    BT.waveSpent = res.waveSpent || null;
     if (res.armTrained) save();
     if (BT.practice) {
       window.AVCombatTutorial.complete(BT.practice, action);
@@ -4961,7 +4962,11 @@
     const acting = (who, line) => `<div class="ah-acting ${who ? who.side : ''}">${who ? `<div class="ah-acting-face">${pxIcon(spriteForUnit(who), 48, who.side === 'enemy' ? 'transform:scaleX(-1);' : '')}</div>` : ''}<div class="ah-acting-copy"><small>${who ? (who.side === 'enemy' ? 'Enemy turn' : S.settings.auto ? 'Auto battle' : 'Ally turn') : 'Battle'}</small><b>${line}</b></div></div>`;
     if (B.over) return acting(null, B.winner === 'party' ? 'Victory!' : 'Battle over');
     if (!u) return acting(null, 'Get ready…');
-    if (u.side === 'enemy' || !BT.waiting) return acting(u, `${esc(u.name)} is acting…`);
+    if (u.side === 'enemy' || !BT.waiting) {
+      // Show the spend immediately, even if low stamina triggers an automatic Focus next.
+      const wave = BT.waveSpent;
+      return acting(u, wave ? `Wave charge: ${fmt(wave.from)} → ${fmt(wave.to)} AP` : `${esc(u.name)} is acting…`);
+    }
     const list = E.actionList(B, u);
     const foes = E.foesOf(B, u);
     const preview = foes.find(f => f.uid === BT.hoverUid) || foes.find(f => f.uid === BT.inspectUid) || foes[0];
