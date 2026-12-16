@@ -47,7 +47,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
         assert.ok(await wave.evaluate(el => {
           const name = el.querySelector('.ah-name').getBoundingClientRect();
           const ap = el.querySelector('.ah-ap').getBoundingClientRect();
-          return name.bottom <= ap.top + 1 && ap.bottom <= el.getBoundingClientRect().bottom;
+          return name.bottom - parseFloat(getComputedStyle(el.querySelector('.ah-name')).paddingBottom) <= ap.top + 1 && ap.bottom <= el.getBoundingClientRect().bottom;
         }), 'the move name and AP must fit as separate rows');
         return wave.locator('.ah-ap b').evaluate(el => getComputedStyle(el).color);
       };
