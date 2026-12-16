@@ -1241,8 +1241,16 @@
   function act(B, u, action, targetUid) {
     return withStatEvents(B, () => {
       const priorFocus = u.focusCount;
+      const wave = u.moves[action]?.type === 'WAVE' ? u.moves[action] : null;
+      const spent = wave ? wavePower(u, wave) : 0;
       const result = actInner(B, u, action, targetUid);
-      if (result.ok && !result.keepTurn && action !== 'summon' && u.focusCount === priorFocus) decayWave(u);
+      if (result.ok && !result.keepTurn && action !== 'summon' && u.focusCount === priorFocus) {
+        decayWave(u);
+        if (wave) {
+          result.waveSpent = { from: spent, to: wavePower(u, wave) };
+          log(B, `🌊 ${u.name}'s Wave charge: ${fmt(spent)} → ${fmt(result.waveSpent.to)} AP.`, 'enh');
+        }
+      }
       return result;
     });
   }
@@ -1443,7 +1451,8 @@
   }
 
   function decayWave(u) {
-    if (u.moves.enhancer?.type === 'WAVE' || u.summon?.type === 'WAVE') u.waveDecay = (u.waveDecay || 0) + 1;
+    // Mastered Move Arms can equip an enhancer outside the Enhancer slot.
+    if (D.SLOT_ORDER.some(slot => u.moves[slot]?.type === 'WAVE') || u.summon?.type === 'WAVE') u.waveDecay = (u.waveDecay || 0) + 1;
   }
 
   // Store half-steps, not rounded damage, so a Focus can fully undo a turn's decay.
