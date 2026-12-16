@@ -47,6 +47,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
         return wave.locator('.ah-ap b').evaluate(el => getComputedStyle(el).color);
       };
       const maxColor = await read(cap,true);
+      if (process.env.WAVE_SCREENSHOTS) await page.screenshot({
+        path: path.join(process.env.WAVE_SCREENSHOTS, device.replaceAll(' ', '-') + '-wave-max.png'),
+      });
       await page.evaluate(() => seedWaveFixture());
       await wave.click();
       assert.notEqual(await read(cap/2,false),maxColor);

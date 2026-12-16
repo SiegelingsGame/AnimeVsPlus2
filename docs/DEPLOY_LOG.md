@@ -7,6 +7,14 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-15 · PR #112 · Wave charge and Focus recovery
+- **Shipped:** Wave halves after a fighter's non-Focus turn. Focus restores one step up to the move's scaled AP. Gold MAX marks a fully charged Wave.
+- **Compatibility:** Save v20 unchanged; wave1 cache tag on engine, data and HUD. Creation, Blast and Destruction keep their pacing.
+- **Checks:** 35 Node checks including the simulator, arcade style, and Wave battles on emulated iPhone 13 and SE. No full playthrough or physical iPhone check.
+- **Reflect:** Keeping half-steps instead of rounded damage makes Focus reversible.
+- **Watch:** Long fights reward timing Focus over repeated Waves. Review AI choices in long raids before retuning.
+
+
 ## 2026-12-16 · Portal campaigns #105–109
 - **Shipped:** Tempest, Kira Task Force HQ, E-Rantel and Sarayashiki each open a three-map campaign with regional services; The Aegean Shore from #106 remains available.
 - **Compatibility:** Save v20 unchanged. Cache tag portal105109a on both campaign scripts. Godot: map/service records only; existing combat and save contract.
