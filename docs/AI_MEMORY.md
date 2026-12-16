@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-16 (portal campaigns #105–109).
+Last updated: 2026-12-16 (Chainsaw Man campaign).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -104,6 +104,7 @@ Last updated: 2026-12-16 (portal campaigns #105–109).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-16: Chainsawman uses exact legacy catalog spelling; Public Safety HQ → Tokyo Lockdown → Hell and the Shore. Legacy Scenario/Raid database rows are unavailable; authored sequence uses imported cards, not a claimed exact port.
 - 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
 - 2026-12-16 PR #106 (merged via /gamedeploy): God of War campaign: Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
 - 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.

@@ -8,6 +8,9 @@
   };
   // Each destination (including field/dungeon maps) has a room and its own commission.
   const campaigns = {
+    division4: ['Special Division 4 Armory', 'Close the Hotel Case', 'Special Division 4', 'Pochita', 'eternity'],
+    tokyolockdown: ['Lockdown Equipment Store', 'Break the Doll Contract', 'Public Safety Devil Hunters', 'Kobenis Car', 'santa'],
+    hellshore: ['Stitched Door Exchange', 'Break the Final Contract', 'Control Devil', 'Cosmo', 'makima'],
     tempest: ['Tempest Smithy', 'Answer Gabiru’s Challenge', 'Oni King', 'Lesser Element', 'gabiru'],
     jura: ['Jura Forest Outpost', 'Stop the Orc Lord', 'Orc King', 'Sylphide', 'geld'],
     walpurgis: ['Walpurgis Antechamber', 'Survive Walpurgis', 'True Demon Lord', 'Charybdis', 'milim'],

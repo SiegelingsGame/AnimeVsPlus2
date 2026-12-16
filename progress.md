@@ -1,3 +1,10 @@
+Latest request (2026-12-15, Chainsaw Man adventure): Build a Chainsaw Man portal campaign with in-world scenarios and raids.
+Implementation:
+- Public Safety HQ → Tokyo Lockdown → Hell and the Shore. Ten battles use imported Chainsawman cards, including a repeatable optional Darkness Devil raid. Three regional arms shops and title/summon commissions.
+- The old Discord code queried its Scenario/Raid database at runtime; original rows were not available. This is an authored adaptation, not an exact row port.
+- Godot impact: map, link, fight and service records only; no save change.
+Verification: combined regional service and catalog checks passed.
+
 Latest request (2026-12-15, portal release #105–109): Merge and deploy the five requested campaigns.
 Implementation:
 - Keep God of War and integrate Slime, Death Note, Overlord and YuYu Hakusho, each with three maps, regional Arms and commissions. Consolidate the cache tags and regional coverage assertions.
