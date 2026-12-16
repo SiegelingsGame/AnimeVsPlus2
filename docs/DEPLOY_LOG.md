@@ -7,6 +7,13 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-16 · Portal campaigns #105–109
+- **Shipped:** Tempest, Kira Task Force HQ, E-Rantel and Sarayashiki each open a three-map campaign with regional services; The Aegean Shore from #106 remains available.
+- **Compatibility:** Save v20 unchanged. Cache tag portal105109a on both campaign scripts. Godot: map/service records only; existing combat and save contract.
+- **Checks:** Combined preflight and new mobile campaign journey suites.
+- **Reflect:** Campaign blocks are independent, but parallel branches shared tags and the regional test count. Consolidate both before deploying.
+- **Watch:** The new fighters reuse existing sprites. Boss difficulty was not tuned in this release.
+
 ## 2026-12-16 · PR #106 · God of War campaign map
 **Shipped**
 - Teleport to The Aegean Shore at the Universe Portal: the Aegean Shore (Athena, repeatable Kratos spar, Medusa guards the mountain gate), the Mountain Path (Hephaestus, optional Ares and Cronos, Hades guards the stair) and Mount Olympus (Poseidon, then Zeus as boss).
