@@ -44,6 +44,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
         assert.equal(await wave.evaluate(el => el.classList.contains('wave-max')), max);
         assert.equal((await wave.getAttribute('aria-label')).includes('maximum'), max);
         if (max) assert.equal(await wave.locator('.ah-el').textContent(),'MAX');
+        assert.ok(await wave.evaluate(el => {
+          const name = el.querySelector('.ah-name').getBoundingClientRect();
+          const ap = el.querySelector('.ah-ap').getBoundingClientRect();
+          return name.bottom <= ap.top + 1 && ap.bottom <= el.getBoundingClientRect().bottom;
+        }), 'the move name and AP must fit as separate rows');
         return wave.locator('.ah-ap b').evaluate(el => getComputedStyle(el).color);
       };
       const maxColor = await read(cap,true);

@@ -4979,7 +4979,8 @@
         // On the battle card, keep Destruction on one line and leave its signature name in the tooltip.
         const compact = m.type === 'DESTRUCTION';
         const name = compact ? 'Destruction' : m.name;
-        const heading = compact ? slot : slot + ' · ' + m.type;
+        // Wave needs one header line so its MAX row never crowds the move name on short phones.
+        const heading = compact || m.type === 'WAVE' ? slot : slot + ' · ' + m.type;
         const tip = m.type === 'WAVE' ? `${en.desc} Power ${fmt(ap)} of ${fmt(m.ap)}${atCap ? ' (maximum)' : ''}.` : compact ? `${m.name} · ${en.desc} Power ${fmt(ap)}.` : armed ? m.type : `${en.desc} Power ${fmt(ap)}.`;
         return `<button class="ah-move enh ${atCap ? 'wave-max' : ''} ${BT.pending === a.action ? 'pending' : ''}" data-act="${a.action}" ${a.enabled ? '' : 'disabled'} title="${esc(tip)}" aria-label="${esc(name)}, enhancer, ${a.cost} stamina, power ${fmt(ap)}${atCap ? ', maximum' : ''}"><span class="ah-tag" aria-hidden="true"></span><span class="ah-cost">${a.cost}</span><span class="ah-slot">${esc(heading)}${armLabel}</span><span class="ah-name">${en.emoji} ${esc(name)}</span>${apNum(ap, atCap ? 'MAX' : '')}</button>`;
       }
