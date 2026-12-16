@@ -56,6 +56,9 @@
     fuyuki: ['Miyama Tool Shop', 'Drive Lancer from the Steps', 'Fate Master', 'Lesser Grail', 'lancer'],
     ryuudou: ['Temple Storehouse', 'Break the Caster’s Bounded Field', 'Caster Class', 'Greater Grail', 'medea'],
     babylon: ['Treasury Annex', 'Win the Holy Grail War', 'Fate Victor', 'Moon Cell Holy Grail', 'gilgamesh'],
+    aegean: ['Spartan Armory', 'Break Medusa’s Gaze', 'Blessed', 'Brok', 'medusa'],
+    mountainpath: ['Hephaestus’ Forge Stock', 'Drive Hades Below', 'Hades Born', 'Sindri', 'hades'],
+    olympus: ['Olympian Treasury', 'Topple the King of the Gods', 'God Slayer', 'Fenrir', 'zeus'],
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {

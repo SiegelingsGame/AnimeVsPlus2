@@ -952,6 +952,78 @@
     },
   });
   // ── end Soul Eater campaign ──
+  // ── God of War campaign: The Aegean Shore → The Mountain Path → Mount Olympus ──
+  // Self-contained: it pushes its own campaign and area group together, so it merges beside other campaigns
+  // in any order. God of War has no cd_ fighter art yet, so its card fights borrow a sub-class sprite (sc_*)
+  // or a monster sprite (en_*) through `sprite`. Ares and Cronos shrug off plain blows, so both sit off the
+  // main road as optional fights; Hades holds the stair and Poseidon guards Zeus.
+  campaigns.push({ start: 'aegean', name: 'God of War', universe: 'God Of War', icon: 'o_statue', detail: 'The Aegean Shore · The Mountain Path · Mount Olympus' });
+  grouped.push(['aegean', 'mountainpath', 'olympus']);
+  Object.assign(areas, {
+    aegean: {
+      name: 'The Aegean Shore', size: [37, 30], spawn: [10, 21], look: 'sea', biome: 'coast', base: 'GROUND',
+      floor: [['PLAZA', 10, 3, 26, 9], ['ROAD', 17, 9, 19, 19], ['ROAD', 4, 17, 34, 19], ['PLAZA', 4, 20, 13, 23],
+        ['WATER', 2, 24, 34, 27], ['BRIDGE', 8, 24, 9, 26], ['BRIDGE', 32, 24, 33, 26], ['CLIFF', 3, 3, 8, 8], ['CLIFF', 28, 3, 33, 8]],
+      houses: [[13, 3, 11, 4, 'Temple of Athena', 'marble', 40], [4, 11, 5, 3, 'Oracle’s House', 'sandstone', 24],
+        [27, 11, 5, 3, 'Spartan Barracks', 'timber', 24], [26, 20, 5, 3, 'Fishermen’s Market', 'timber', 22]],
+      portal: [5, 22], medic: [7, 21], guide: [12, 21, 'Athena', 'cls_HEALER',
+        'Medusa has turned the mountain road to stone. Break her gaze, then climb to Olympus. Zeus will not let you in without a fight.'],
+      scenery: [['egypt_pillar', 11, 4], ['egypt_pillar', 25, 4], ['egypt_pillar', 11, 8], ['egypt_pillar', 25, 8],
+        ['t_statue', 15, 8], ['t_statue', 21, 8], ['t_torch', 16, 10], ['t_torch', 20, 10], ['t_torch', 16, 16], ['t_torch', 20, 16],
+        ['egypt_vase', 13, 23], ['egypt_vase', 4, 23], ['egypt_vase', 9, 14], ['f_crate', 31, 23], ['f_crate', 25, 22],
+        ['o_statue', 32, 15], ['o_boulder', 33, 13], ['o_boulder', 24, 13], ['map_outskirts_a', 3, 13], ['map_outskirts_a', 14, 13],
+        ['map_outskirts_e', 22, 23], ['map_outskirts_e', 33, 10]],
+      links: [[34, 18, 'Take the mountain path to Olympus', 'mountainpath', 'lm_gate', 'lm_tower', 'medusa']],
+      fights: [
+        { key: 'spar', x: 6, y: 18, card: 'God Of War', title: 'Sparring with Kratos', level: 2, repeat: true, sprite: 'sc_ravager' },
+        { key: 'medusa', x: 30, y: 15, card: 'Medusa', level: 3, sprite: 'en_Sand Viper',
+          victory: 'Medusa’s gaze breaks. The stone travellers on the road wake up, and the mountain gate is open.' },
+      ],
+      labels: [[18, 1, 'Temple of Athena'], [18, 12, 'Temple Steps'], [8, 19, 'Harbor Road'], [30, 10, 'Gorgon’s Rocks'], [33, 16, 'Mountain Gate']],
+    },
+    mountainpath: {
+      name: 'The Mountain Path', size: [39, 31], spawn: [5, 25], look: 'field', biome: 'highlands', base: 'GROUND',
+      floor: [['PLAZA', 3, 23, 9, 27], ['ROAD', 4, 24, 24, 26], ['ROAD', 22, 16, 24, 26], ['ROAD', 10, 16, 24, 18],
+        ['ROAD', 10, 8, 12, 18], ['ROAD', 10, 8, 30, 10], ['PLAZA', 28, 3, 35, 11],
+        ['CLIFF', 3, 12, 8, 20], ['CLIFF', 14, 11, 20, 14], ['CLIFF', 14, 20, 20, 22], ['CLIFF', 27, 13, 35, 19]],
+      houses: [[4, 3, 5, 3, 'Hephaestus’ Forge', 'sandstone', 24]],
+      medic: [7, 24], guide: [8, 25, 'Hephaestus', 'cls_TANK',
+        'Ares and Cronos both shrug off plain blows. Bring magic or fire for them, or just walk past. Hades holds the stair to Olympus.'],
+      scenery: [['lm_campfire', 5, 23], ['f_crate', 3, 27], ['o_boulder', 13, 21], ['o_boulder', 26, 21], ['o_boulder', 21, 6],
+        ['map_frost_a', 15, 5], ['map_frost_a', 20, 4], ['map_frost_b', 34, 23], ['map_frost_a', 30, 27], ['map_frost_c', 13, 28],
+        ['map_frost_a', 3, 10], ['map_frost_b', 25, 3], ['egypt_pillar', 26, 12], ['egypt_pillar', 13, 6], ['o_rubble', 25, 6],
+        ['t_torch', 29, 7], ['t_torch', 29, 11], ['t_torch', 31, 4], ['t_torch', 35, 4], ['o_statue', 32, 9], ['o_rune', 6, 9]],
+      links: [[3, 26, 'Return to the Aegean shore', 'aegean', 'lm_portal', 'lm_portal', null, [32, 18]],
+        [33, 4, 'Climb the stair to Mount Olympus', 'olympus', 'lm_gate', 'lm_tower', 'hades']],
+      fights: [
+        { key: 'cronos', x: 30, y: 24, card: 'Cronos', level: 4, sprite: 'en_Bone Colossus',
+          victory: 'Cronos sinks back into the rock. The titan will sleep a while longer.' },
+        { key: 'ares', x: 6, y: 7, card: 'Ares', level: 5, sprite: 'en_Ignis, Ash Tyrant',
+          victory: 'Ares falls, and his altar fire goes out.' },
+        { key: 'hades', x: 26, y: 9, card: 'Hades', level: 5, sprite: 'sc_nightmare',
+          victory: 'Hades drops his chains and sinks back to the Underworld. The stair to Olympus is open.' },
+      ],
+      labels: [[6, 22, 'Trailhead Camp'], [23, 15, 'Switchbacks'], [6, 10, 'Ares’ Altar'], [31, 22, 'Titan’s Hollow'], [32, 2, 'Olympus Stair']],
+    },
+    olympus: {
+      name: 'Mount Olympus', size: [33, 29], spawn: [16, 24], look: 'dunes', biome: 'frost', base: 'GROUND',
+      floor: [['PLAZA', 15, 6, 17, 25], ['PLAZA', 10, 12, 22, 18], ['PLAZA', 11, 4, 21, 8]],
+      houses: [[12, 2, 9, 3, 'Pantheon of Zeus', 'marble', 46]],
+      scenery: [['egypt_pillar', 11, 6], ['egypt_pillar', 21, 6], ['egypt_pillar', 10, 12], ['egypt_pillar', 22, 12],
+        ['egypt_pillar', 10, 18], ['egypt_pillar', 22, 18], ['egypt_pillar', 14, 21], ['egypt_pillar', 18, 21],
+        ['t_statue', 13, 15], ['t_statue', 19, 15], ['t_torch', 14, 9], ['t_torch', 18, 9], ['t_torch', 14, 24], ['t_torch', 18, 24],
+        ['o_statue', 6, 8], ['o_statue', 26, 8], ['o_statue', 6, 22], ['o_statue', 26, 22], ['egypt_vase', 12, 8], ['egypt_vase', 20, 8]],
+      links: [[16, 26, 'Descend the mountain path', 'mountainpath', 'lm_portal', 'lm_portal', null, [31, 7]]],
+      fights: [
+        { key: 'poseidon', x: 16, y: 15, card: 'Poseidon', level: 6, sprite: 'sc_tidecaller',
+          victory: 'Poseidon’s tide breaks against the marble. Only the King of the Gods is left.' },
+        { key: 'zeus', x: 16, y: 7, card: 'Zeus', level: 7, boss: true, requires: 'poseidon', sprite: 'en_Volt Runner',
+          victory: 'Zeus falls from his throne, and the storm over Olympus goes quiet.' },
+      ],
+      labels: [[16, 27, 'Gates of Olympus'], [16, 11, 'Court of the Gods'], [16, 1, 'Pantheon of Zeus']],
+    },
+  });
+  // ── end God of War campaign ──
   // Each group starts at its campaign's start area, so the order of `grouped` and `campaigns` need not match.
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
