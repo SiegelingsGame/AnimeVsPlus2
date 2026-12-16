@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Nozarashi',
+    'Ice Punch',
+    'Great Waterfall Technique',
+    'Frozen Leap',
+    'Protection Energy',
+    'Healing Light'
+  ],
+  arcanaNames: [
+    'Bara Bara Ho',
+    'Grappling throw',
+    'Big Bang Crash',
+    'Piercing Water Pillar',
+    'Deep Breath',
+    'X-Burner'
+  ]
+}

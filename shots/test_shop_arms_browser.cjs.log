@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Calibrum',
+    'Gigantesco Mano',
+    'Grape-Pinky Combo Mineta-Bounce',
+    'Heilig Pfeil',
+    'Ice Age',
+    'Terror'
+  ],
+  arcanaNames: [
+    'Water Stream Rock Smashing Fist',
+    'Multi-Cell Sperm',
+    'MH5',
+    'Glotonería',
+    'Overgrow',
+    'Dimension Sword'
+  ]
+}
