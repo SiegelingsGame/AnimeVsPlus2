@@ -30,7 +30,7 @@ jobs:
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
             mkdir -p output; : > output/results.txt
-            for f in tools/test_move_arms_browser.cjs tools/test_region_services_browser.cjs; do
+            for f in tools/test_souls_journey_browser.cjs tools/test_scenario_missions_browser.cjs; do
               if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
             done
             echo "== $d"; cat output/results.txt
@@ -40,5 +40,5 @@ jobs:
         run: |
           cd scratch
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots/rerun && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log shots/rerun/ || true
+          mkdir -p shots/rerun && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/missions-souls-*.png shots/rerun/ || true
           git add shots && git commit -qm "Browser test results" && git push -q || true
