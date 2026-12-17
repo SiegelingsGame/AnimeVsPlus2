@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-15 (Wave charge, PR #112).
+Last updated: 2026-12-17 (Chainsaw Man campaign, PR #114).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -83,6 +83,7 @@ Last updated: 2026-12-15 (Wave charge, PR #112).
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
 - 2026-12-15: `test_landing_settings_browser.cjs` (Sound option clipped) and `test_mha_campaign_browser.cjs` (`cave_door` service door in the Nomu Factory has no art) fail on main since #103 and #94.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
 - Phone browser tests must dismiss the install-as-app guide before tapping: `page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'))`. Otherwise `#installGuide` opens after 1.2 s on a touch viewport and catches the clicks.
