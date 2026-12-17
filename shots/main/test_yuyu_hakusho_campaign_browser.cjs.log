@@ -1,0 +1,19 @@
+Portal teleport reached Sarayashiki.
+sarayashiki 2d: drawn → output/yuyu-sarayashiki-2d.png
+mazecastle 2d: drawn → output/yuyu-mazecastle-2d.png
+hangingneck 2d: drawn → output/yuyu-hangingneck-2d.png
+sarayashiki centered: drawn → output/yuyu-sarayashiki-3d.png
+mazecastle centered: drawn → output/yuyu-mazecastle-3d.png
+hangingneck centered: drawn → output/yuyu-hangingneck-3d.png
+The portal to Hanging Neck Island is guarded by Suzaku and shut on a new save.
+fight spar: Sparring with Kuwabara (Kuwabara, cls_SWORDSMAN)
+fight rando: Rando (Rando, en_Psi Agent)
+fight genbu: Genbu (Genbu, en_Magma Golem)
+fight byakko: Byakko (Byakko, en_Cinder Hound)
+fight seiryu: Seiryu (Seiryu, en_Wyrmling)
+fight suzaku: Suzaku (Suzaku, en_Volt Runner)
+fight rinku: Rinku (Rinku, cls_RANGER)
+fight jin: Jin (Jin, cls_MAGE)
+fight karasu: Karasu (Karasu, en_Plague Doctor)
+fight toguro: Younger Brother Toguro (Younger Brother Toguro, en_Yeti Brute, boss)
+YuYu Hakusho campaign check passed: portal, 3 maps in 2D and 3D, island portal gate, 10 fights, Toguro battle.

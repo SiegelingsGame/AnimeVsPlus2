@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Titan Punch',
+    'Black Bug',
+    'Fist Of Flowing Water',
+    'Soryu Style',
+    'Hydro Pump',
+    'Stance Swap'
+  ],
+  arcanaNames: [
+    'Concussive Blows',
+    'Cursed Rope Whip',
+    'Melee Explosion',
+    'Corpse-Hunting Briar Tree',
+    'Growth Spurt',
+    'Fireball Fisticuffs'
+  ]
+}

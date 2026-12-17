@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Nail Scratch',
+    'Smother',
+    'Surf',
+    'Stripe Barrage',
+    'Thousand Lash Bug',
+    'Diamond Body'
+  ],
+  arcanaNames: [
+    'Okama Kenpo',
+    'Gorilla Mode',
+    'Burst Fire',
+    'Blaziken!',
+    'Guard Steal',
+    'Frost Dragon'
+  ]
+}

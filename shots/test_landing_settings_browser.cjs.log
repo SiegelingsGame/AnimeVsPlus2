@@ -1,0 +1,18 @@
+iPhone 13: Guild Hall framing, portrait rotation, 11 visible settings tiles, saved settings and Theatre verified
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'clipped option: sound'
++ ]
+- []
+
+    at checkSettingsLayout (/home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_landing_settings_browser.cjs:63:10)
+    at async /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_landing_settings_browser.cjs:106:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

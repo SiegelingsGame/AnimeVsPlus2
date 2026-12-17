@@ -1,0 +1,49 @@
+screenshot → output/missions-portal.png
+screenshot → output/missions-board-jjk.png
+Portal opened the Jujutsu Kaisen Mission Board.
+screenshot → output/missions-briefing.png
+screenshot → output/missions-battle.png
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Round 1 won/. Input:
+
+'1\n' +
+  'Battle results\n' +
+  '2\n' +
+  'Party XP\n' +
+  '3\n' +
+  'Summary\n' +
+  'Battle summary\n' +
+  '\n' +
+  '+888 XP per party member\n' +
+  '\n' +
+  'Loot\n' +
+  'Notes\n' +
+  '🪙\n' +
+  'Gold\n' +
+  '+242\n' +
+  '✨\n' +
+  'Essence\n' +
+  '+12\n' +
+  '✦\n' +
+  'Healing Herb\n' +
+  '×1\n' +
+  'Pause mission\n' +
+  'Next round'
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_scenario_missions_browser.cjs:96:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '1\n' +
+    'Battle results\n' +
+    '2\n' +
+    'Party XP\n' +
+    '3\n' +
+    'Summary\n' +
+    'Battle summary\n' +
+    '\n' +
+    '+888 XP per party member\n' +
+    '\n' +
+    '...',
+  expected: /Round 1 won/,
+  operator: 'match',
+  diff: 'simple'
+}

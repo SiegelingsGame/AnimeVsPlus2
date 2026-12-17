@@ -1,0 +1,17 @@
+Portal teleport reached the Kira Task Force HQ.
+taskforcehq 2d: drawn → output/death-note-taskforcehq-2d.png
+kantonight 2d: drawn → output/death-note-kantonight-2d.png
+shinigamirealm 2d: drawn → output/death-note-shinigamirealm-2d.png
+taskforcehq centered: drawn → output/death-note-taskforcehq-3d.png
+kantonight centered: drawn → output/death-note-kantonight-3d.png
+shinigamirealm centered: drawn → output/death-note-shinigamirealm-3d.png
+The Shinigami Realm is guarded by Light and shut on a new save.
+fight spar: Drills with Matsuda (Matsuda Touta, cls_RANGER)
+fight higuchi: Higuchi Kyosuke (Higuchi Kyosuke, en_Director Null)
+fight takada: Kiyomi Takada (Kiyomi Takada, en_Psi Agent)
+fight mikami: Teru Mikami (Teru Mikami, cls_ASSASSIN)
+fight light: Light Yagami (Light Yagami, cls_TACTICIAN)
+fight sidoh: Sidoh (Sidoh, en_Harpy)
+fight rem: Rem (Rem, en_Bone Colossus)
+fight ryuk: Ryuk (Ryuk, en_Chrono Wraith, boss)
+Death Note campaign check passed: portal, 3 maps in 2D and 3D, realm gate, 8 fights, Ryuk battle.
