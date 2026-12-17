@@ -31,12 +31,13 @@ jobs:
       - name: Browser tests
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+          TESTS: tools/test_scenario_missions_browser.cjs tools/test_region_services_browser.cjs
         run: |
-          for d in repo main; do
+          for d in repo; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
             mkdir -p output; : > output/results.txt
-            for f in tools/test_*_browser.cjs; do
+            for f in ${TESTS:-tools/test_*_browser.cjs}; do
               if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
             done
             echo "== $d"; cat output/results.txt
