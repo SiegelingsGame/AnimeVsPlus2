@@ -1,0 +1,4 @@
+PASS tools/test_scenario_missions_browser.cjs
+PASS tools/test_souls_journey_browser.cjs
+PASS tools/test_region_services_browser.cjs
+FAIL tools/test_anime_journeys_browser.cjs
