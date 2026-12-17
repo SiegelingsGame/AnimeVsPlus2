@@ -853,6 +853,51 @@
     },
   ];
 
+  // ---------- Universe Mission Boards (js/missions.js, data from js/scenario_data.js) ----------
+  // Each portal universe's scenarios become chapters of `chapterSize` missions, ordered by the export's enemy level;
+  // a chapter opens when the one before it is cleared, and its raids close it. A mission is 1–3 rounds of at most
+  // `maxFoes` enemies (rounds = ceil(foes / 2)); a raid is the boss's escorts, then the boss alone with its tactics.
+  // Base level climbs levelStep per mission from levelMin (cap levelMax; raids + raidBonus), then follows the
+  // party like the rest of the world (E.zoneLevel). A raid boss fights `raidBoss.levels` above that with the atk/def
+  // multipliers (E.applyFormat), like the portal's 3v1 Empowered foe. hpMult by enemies in the round; first clears pay gold and the
+  // universe's own Essence, raids raidMult times as much plus a sure Move Arm from the boss.
+  const MISSIONS = {
+    chapterSize: 5, maxFoes: 6, levelMin: 6, levelStep: 0.8, levelMax: 40, raidBonus: 4,
+    hpMult: [0.7, 0.7, 0.5, 0.42], bossHp: 0.95, raidBossHp: 1.3, raidBoss: { levels: 1, atk: 1.08, def: 1.05 },
+    gold: { base: 80, perLevel: 8 }, essence: { base: 4, perChapter: 1 }, raidMult: 2, repeatShare: 0.25,
+    gearDrops: 1,
+    // Each universe's board is themed to its story: the board's name, the NPC who runs it, the words for a
+    // chapter, a mission and a raid, an emblem, and colours (header gradient from → to, accent for raids and tags).
+    // Universes not listed fall back to `defaultTheme`.
+    defaultTheme: { board: 'Mission Board', captain: 'Mission Captain', tagline: 'Missions and raids from across this world.', chapter: 'Chapter', mission: 'Mission', raid: 'Raid', emblem: '⚔️', colors: ['#2a1650', '#4b2a86', '#ff3d7f'] },
+    themes: {
+      '7ds': { board: 'Boar Hat Bounty Board', captain: 'Boar Hat Barkeep', tagline: 'Wanted posters for the Sins, pinned behind the Boar Hat bar.', chapter: 'Bounty Arc', mission: 'Bounty', raid: 'Holy War', emblem: '🐗', colors: ['#5a1414', '#a3341f', '#e8b230'] },
+      'Attack On Titan': { board: 'Survey Corps Expedition Orders', captain: 'Survey Corps Officer', tagline: 'Orders for the next expedition beyond the walls.', chapter: 'Expedition', mission: 'Sortie', raid: 'Titan Assault', emblem: '🪽', colors: ['#2f3b23', '#5c6b3a', '#c9a15a'] },
+      'Black Clover': { board: 'Magic Knights Mission Board', captain: 'Magic Knight Squire', tagline: 'Earn stars for your squad in the Clover Kingdom.', chapter: 'Squad Rank', mission: 'Mission', raid: 'Devil Raid', emblem: '🍀', colors: ['#111a14', '#24402c', '#7fd36b'] },
+      Bleach: { board: 'Gotei 13 Hell Butterfly Orders', captain: 'Gotei 13 Lieutenant', tagline: 'Orders arrive by Hell Butterfly from Soul Society.', chapter: 'Division Order', mission: 'Assignment', raid: 'Hollow Incursion', emblem: '🦋', colors: ['#121212', '#3b3b46', '#f08a24'] },
+      Chainsawman: { board: 'Public Safety Devil Hunt Files', captain: 'Public Safety Handler', tagline: 'Devil extermination contracts for Special Division 4.', chapter: 'Case File', mission: 'Hunt', raid: 'Devil Outbreak', emblem: '🪚', colors: ['#1c1515', '#5a1a1a', '#ff5a36'] },
+      'Death Note': { board: 'Task Force Case Files', captain: 'Task Force Liaison', tagline: 'Leads in the Kira investigation, sorted by the task force.', chapter: 'Case', mission: 'Lead', raid: 'Shinigami Encounter', emblem: '📓', colors: ['#0d0d0f', '#2a2a33', '#d22f3c'] },
+      'Demon Slayer': { board: 'Demon Slayer Corps Crow Orders', captain: 'Corps Kakushi', tagline: 'Your Kasugai crow calls out where the next demon hides.', chapter: 'Hunt', mission: 'Order', raid: 'Twelve Kizuki Raid', emblem: '🗡️', colors: ['#0f2a24', '#1f5a4a', '#e2574c'] },
+      'Dragon Ball Z': { board: 'Capsule Corp Battle Log', captain: 'Capsule Corp Scout', tagline: 'Power levels are rising. Gather the Z Fighters.', chapter: 'Saga', mission: 'Battle', raid: 'Saga Finale', emblem: '🐉', colors: ['#14305e', '#2b5fae', '#ff9a1f'] },
+      'Fairy Tail': { board: 'Fairy Tail Request Board', captain: 'Guild Barmaid', tagline: 'Pick a job request off the guild hall board.', chapter: 'Job Rank', mission: 'Request', raid: 'S-Class Quest', emblem: '🧚', colors: ['#1d2a55', '#3a4f9a', '#ff7a3d'] },
+      'Full Metal Alchemist': { board: 'State Alchemist Field Orders', captain: 'Central Command Liaison', tagline: 'Orders from Central for the dogs of the military.', chapter: 'Assignment', mission: 'Order', raid: 'Homunculus Raid', emblem: '⚗️', colors: ['#1b2440', '#34477a', '#d8342c'] },
+      'Jujutsu Kaisen': { board: 'Jujutsu High Assignment Board', captain: 'Auxiliary Manager', tagline: 'Curse exorcisms graded and assigned by Jujutsu High.', chapter: 'Grade', mission: 'Assignment', raid: 'Special Grade Raid', emblem: '⛩️', colors: ['#16102b', '#3a2370', '#8c5cff'] },
+      'League Of Legends': { board: 'Runeterra Contract Board', captain: 'Institute Summoner', tagline: 'Contracts posted across the regions of Runeterra.', chapter: 'Region', mission: 'Contract', raid: 'Baron Raid', emblem: '💠', colors: ['#0b1d2e', '#1d4466', '#c8aa6e'] },
+      'My Hero Academia': { board: 'Hero Agency Dispatch Board', captain: 'Agency Sidekick', tagline: 'Villain sightings dispatched to U.A. heroes in training.', chapter: 'Work Study', mission: 'Dispatch', raid: 'League of Villains Raid', emblem: '🦸', colors: ['#0f2f5c', '#1f5bb0', '#e23b3b'] },
+      Naruto: { board: 'Hokage Mission Desk', captain: 'Mission Desk Chunin', tagline: 'D to S rank missions handed out in the Hidden Leaf.', chapter: 'Rank', mission: 'Mission', raid: 'Akatsuki Raid', emblem: '🍃', colors: ['#2d3a1c', '#4f6b2a', '#ff8a1f'] },
+      'One Piece': { board: 'Wanted Poster Board', captain: 'Bounty Broker', tagline: 'Wanted posters pinned up in every port on the Grand Line.', chapter: 'Arc', mission: 'Bounty', raid: 'Emperor Raid', emblem: '🏴‍☠️', colors: ['#4a2d14', '#8a5a2b', '#e8c25a'] },
+      'One Punch Man': { board: 'Hero Association Threat Board', captain: 'Association Clerk', tagline: 'Monster sightings ranked from Wolf to Dragon.', chapter: 'Threat Level', mission: 'Call', raid: 'Dragon-level Threat', emblem: '👊', colors: ['#3a2a0a', '#8a6a14', '#e8342c'] },
+      Overlord: { board: 'Adventurers Guild Postings', captain: 'Guild Receptionist', tagline: 'Requests in E-Rantel, sorted by adventurer plate.', chapter: 'Plate Rank', mission: 'Request', raid: 'Floor Guardian Raid', emblem: '💀', colors: ['#1a1026', '#3d2457', '#d4af37'] },
+      Persona: { board: 'Velvet Room Requests', captain: 'Velvet Room Attendant', tagline: 'Requests from the room between dream and reality.', chapter: 'Moon', mission: 'Request', raid: 'Full Moon Shadow', emblem: '🗝️', colors: ['#0d1b4a', '#1c3a8f', '#4fc3ff'] },
+      Pokemon: { board: 'Pokémon League Challenge Board', captain: 'League Official', tagline: 'Trainer battles across Kanto, Johto, Hoenn and Sinnoh.', chapter: 'Badge', mission: 'Battle', raid: 'Champion Battle', emblem: '🔴', colors: ['#7a1414', '#c8282a', '#ffd23f'] },
+      'Solo Leveling': { board: 'Hunter Association Gate Board', captain: 'Association Gate Officer', tagline: 'Gates ranked E to S. Clear them before they break.', chapter: 'Gate Rank', mission: 'Gate', raid: 'Red Gate', emblem: '🌀', colors: ['#070b1f', '#1a2a66', '#5aa8ff'] },
+      'Soul Eater': { board: 'DWMA Extracurricular Board', captain: 'DWMA Instructor', tagline: "Collect kishin egg souls for Lord Death's academy.", chapter: 'Class', mission: 'Assignment', raid: 'Kishin Raid', emblem: '🌙', colors: ['#141414', '#2e2e2e', '#f2c230'] },
+      Souls: { board: 'Bonfire Pilgrimage', captain: 'Firekeeper', tagline: 'Kindle each bonfire, and link the fire.', chapter: 'Bonfire', mission: 'Trial', raid: 'Lord of Cinder', emblem: '🔥', colors: ['#1a1410', '#3d2a1c', '#ff8a3d'] },
+      'That Time I Got Reincarnated as a Slime': { board: 'Tempest Federation Notices', captain: 'Tempest Guard', tagline: 'Requests posted by the Jura Tempest Federation.', chapter: 'Notice', mission: 'Request', raid: 'Demon Lord Raid', emblem: '💧', colors: ['#0b2a3a', '#1c5a78', '#5ad0e8'] },
+      'YuYu Hakusho': { board: 'Spirit World Case Files', captain: 'Spirit World Guide', tagline: 'Cases from Koenma for the Spirit Detective.', chapter: 'Case File', mission: 'Case', raid: 'Tournament Bout', emblem: '🔮', colors: ['#0e2a33', '#1d5566', '#3fd1b0'] },
+    },
+  };
+
   // Boss mechanics (from tactics.txt in the Discord version).
   const MECHANICS = {
     ENRAGE: { name: 'Enrage', desc: 'Below 60% health, gains a large ATK & DEF boost.' },
@@ -1169,7 +1214,7 @@
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
+    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);

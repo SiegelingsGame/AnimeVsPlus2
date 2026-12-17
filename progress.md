@@ -1,3 +1,21 @@
+Latest request (2026-12-17, Souls quests): "Truly when you enter a universe there should be a point the point is the scenarios you go through them as quest in the universe. Use souls as a starting point. Reference dark souls, bloodborne and Elden ring lore to build out a mini verse based on that scenario mapping"
+
+- Added `js/scenario_quests.js`: all 45 Souls scenarios placed as quests in four story arcs (Dark Souls III Lothric 17, Bloodborne Yharnam 7, Elden Ring Lands Between 15, Shadow of the Erdtree 6), each with a giver from the games' lore in the area where it happens, a story line and a level.
+- `js/missions.js`: a universe with quests gets a quest-log board (`questBoard`): arcs are chapters, open side by side, each quest needs the previous one in its arc, `nextQuest` names what follows. Export misspellings fixed for the log (Byrgenwerth, Hoarah Loux, Remembrance).
+- `js/anime_journeys.js` `build()` places the givers (NPC `act: 'scenario_quest'`, map marker); `js/game.js` `questGiver` shows the giver's story, foes, tactics and the 🛡️ tip with Begin / Resume / Replay; the board shows 📍 place · giver instead of Start; results name the next giver.
+- Tests: new `tools/test_scenario_quests.js`; `test_anime_journeys.js` loads the quests so every giver must be reachable; the mission browser test talks to the Hollow Pilgrim, clears Cemetery of Ash, reads the quest log and visits Yharnam's hunters.
+- Godot impact: one more JSON Resource; `Missions.gd` reads arcs, the journey builder adds one NPC per quest. No save change (same `mission:` keys).
+
+Latest request (2026-12-17, Mission Boards): Use the Scenario/Raid export as storyboards for mini quests and raid fights in each universe.
+Implementation:
+- `tools/build_scenario_missions.py` turns `data/scenarios/PCGPROD_SCENARIO_HOUSE_HALL.json` into `js/scenario_data.js`: 775 missions and 24 raids in 24 portal universes, with enemies matched to cards, tactics mapped to boss mechanics, drops matched to arms, titles and summons, and no image URLs.
+- `js/missions.js` (pure) builds chapters, rounds, unlocks, levels and rewards. The Universe Portal has a Mission Board row and each service room has a Mission Captain. Mission rounds reuse preBattle/endBattle; a raid boss fights alone with a level, attack and defense boost.
+- Godot impact: one pure module, generated data and one board scene. Progress uses namespaced `ws.keys`; save version unchanged.
+Verification:
+- tools/test_scenario_missions.js (data, unlocks, every enemy builds, optional `--sim`), the other tools/test_*.js and simulate.js. tools/test_scenario_missions_browser.cjs covers the board, a two-round mission, a raid boss briefing and the service room NPC.
+- AI sim at mission level (40 runs): ordinary missions near 100%; raid bosses 20–100% (Ryuk 20%, Veldora 60%, the rest higher).
+Notes for next change: Houses/Halls, Crown Rift scenarios and the DEVASTATING BLOW and PROVOKED tactics are unused. Seven enemy names have no card and are skipped. codex/chainsaw-world-operations was not merged; its hand-written scenarios overlap with these boards.
+
 Latest request (2026-12-17, Chainsaw Man campaign): Build the Chainsaw Man portal campaign map as a draft PR.
 Implementation:
 - Three areas in one self-contained block in js/anime_journeys.js: Public Safety Tokyo HQ (portal, recovery, Denji, Power spar, Zombie Devil guards the van), Tokyo at Night (recovery, Aki, Eternity Devil, Katana Devil, Reze guards Hell’s door) and Hell (Power, Santa Claus, optional Darkness Devil, Gun Devil, Makima boss). Layouts reuse the Death Note maps; no new art.

@@ -203,6 +203,10 @@
       { x: 4, y: 4, id: r.room + ':merchant', name: 'Arms Merchant', key: 'npc_blacksmith', shop: 'regionalArms', lines: [], wander: 0 },
       { x: 9, y: 6, id: r.room + ':quest', name: 'Regional Steward', key: 'npc_scholar', act: 'region_service_quest', lines: [], wander: 0 },
     );
+    // The universe's Mission Board (js/missions.js), run by an NPC named for the universe's story.
+    if (root.AVMissions && root.AVMissions.board(r.universe)) {
+      m.npcs.push({ x: 8, y: 8, id: r.room + ':missions', name: root.AVMissions.theme(r.universe).captain, key: 'npc_captain', act: 'scenario_missions', universe: r.universe, lines: [], wander: 0 });
+    }
     return m;
   }
 
