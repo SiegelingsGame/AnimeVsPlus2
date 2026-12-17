@@ -683,3 +683,7 @@ tools/build_subclass_sprites.js, tools/subclass_sprites.js  animated subclass sp
 ### Slime, Death Note, Overlord and YuYu Hakusho
 
 Use Willowmere’s Universe Portal to travel to **Tempest**, **Kira Task Force HQ**, **E-Rantel**, or **Sarayashiki**. Each route has three areas, guarded exits, regional Arms shops, and local commissions for titles and summons. God of War still starts at **The Aegean Shore**.
+
+### Chainsaw Man
+
+Pick **Chainsaw Man** in the Universe Portal to land at **Public Safety Tokyo HQ** (spar with Power, then the Zombie Devil opens the van into the city). **Tokyo at Night** holds the Eternity Devil, the Katana Devil and Reze, who guards Hell’s door. In **Hell**, beat Santa Claus and the Gun Devil (it drops an ultimate Arm) to reach the **Makima** boss; the Darkness Devil is optional. Hell’s Contract Stall sells Chainsaw Man Arms at half price, so fists-only parties can buy an element before Santa and Makima.

@@ -7,6 +7,14 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-17 · PR #114 · Chainsaw Man campaign map
+- **Shipped:** The portal's Chainsaw Man option opens Public Safety Tokyo HQ, Tokyo at Night and Hell: a Power spar through Reze to the Makima boss, an optional Darkness Devil, and Hell's half-price Arms stall.
+- **Compatibility:** Save v20 unchanged. chainsaw1 cache tag on anime_journeys.js, region_services.js and game.js. Regional services cover 27 universes. Godot: map, fight and service records only.
+- **Checks:** 35 Node checks and the simulator. 43 of 45 browser tests pass on GitHub Actions; landing settings and the MHA factory door fail on main too. Not seen on a real phone or the live site.
+- **Reflect:** Makima's immunities made her too hard at the usual boss HP; a per-fight hpMult of 0.65 put her near Ryuk (about 4 in 10 wins at level 5, mixed party).
+- **Watch:** Fists-only parties lose to Santa, Darkness and Makima until they buy an Arm. An older Codex Chainsaw Man branch (codex/chainsaw-man-story) now duplicates this campaign and should not merge as is.
+- **Next time:** Real sprites for Power, Aki and the devils; League of Legends is the last portal map.
+
 ## 2026-12-15 · PR #112 · Wave charge and Focus recovery
 - **Shipped:** Wave halves after a fighter's non-Focus turn. Focus restores one step up to the move's scaled AP. Gold MAX marks a fully charged Wave.
 - **Compatibility:** Save v20 unchanged; wave1 cache tag on engine, data and HUD. Creation, Blast and Destruction keep their pacing.
