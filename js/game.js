@@ -3944,9 +3944,13 @@
   const questArea = m => (AJ && AJ.scenes.get(AJ.id(m.place.scene || m.place.area))?.name) || m.place.area;
   /** The region map a scene is entered from (Lands Between, Realm of Shadow), if it has one. */
   const questRegion = m => { const a = AJ && AJ.scenes.get(AJ.id(m.place.scene || m.place.area)); return a?.atlasParent && AJ.scenes.get(AJ.id(a.atlasParent.key))?.name; };
+  /** A scenario played as a scene lists the foes standing on that map, not board rounds. */
+  const questScene = m => m.place && AJ && AJ.scenes.get(AJ.id(m.place.scene || m.place.area));
   const missionInfo = (m, won) => {
-    const foes = [...new Set(m.rounds.flatMap(r => r.foes))], walls = missionWalls(m);
-    return `<p>${esc(missionLabel(m))} · Foes Lv ${zoneLv(m.level, m.raid)}${won ? ` · Round ${won + 1} next` : ''}</p>
+    const scene = questScene(m);
+    const foes = scene ? [...new Set(scene.fights.map(AJ.fightLabel))] : [...new Set(m.rounds.flatMap(r => r.foes))], walls = missionWalls(m);
+    const label = scene ? `Scene · ${scene.fights.length} foe${scene.fights.length > 1 ? 's' : ''} on the map` : missionLabel(m);
+    return `<p>${esc(label)} · Foes Lv ${zoneLv(m.level, m.raid)}${won && !scene ? ` · Round ${won + 1} next` : ''}</p>
           <p class="mission-foes">${foes.map(esc).join(', ')}</p>
           ${m.tactics?.length ? `<p class="mission-tactics">Tactics: ${m.tactics.map(k => esc(D.MECHANICS[k].name)).join(', ')}</p>` : ''}
           ${walls.length ? `<p class="mission-tip">🛡️ ${walls.map(esc).join(', ')} shrug${walls.length > 1 ? '' : 's'} off physical hits. Bring Move Arms or other elements.</p>` : ''}`;
