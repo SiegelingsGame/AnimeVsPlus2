@@ -464,7 +464,7 @@ Choose **Teleport to Central City** at Willowmere’s Universe Portal. Start on 
 
 ### Souls · Scenarios and Raids
 
-At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and the Kiln. Ariandel and The Ringed City continue the route after the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
+At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and Gwyn at the Kiln, then Ariandel and The Ringed City, and return to the Kiln for the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
 
 **Field encounters:** 14 optional side paths can trigger Hollow ambushes or Red Phantom invasions. You can decline the challenge or walk around the trigger; a victory permanently clears that encounter on the save without changing scenario gates.
 
@@ -484,16 +484,18 @@ Missions come in chapters of five. Clear every mission in a chapter to open the 
 
 A first clear pays gold, universe Essence and, where the scenario lists one, a Move Arm, title or summon from its drops; replays pay a quarter. Foes that shrug off physical hits are marked 🛡️ on the board, so bring Move Arms or elemental moves (owner's rule). Enemy levels follow the game's own scale (Lv 6 rising to about Lv 40, raids +4) instead of the bot's 0–9999 numbers.
 
-#### Souls quests in the world
+#### Souls scenarios are scenes you play through
 
-In **Souls** the scenarios are quests you find inside the Souls maps, not board entries. Each one waits with a giver from the games' own stories, standing in the place it happens, and opens once the quest before it in its story is done. Talk to the giver to hear what is going on and begin the trial; a win names the next giver and where to find them. The **Bonfire Pilgrimage** board becomes the quest log, with a 📍 for every quest.
+In **Souls** every scenario is a place you step into, not a board entry or a quest someone hands you. Arrive and someone from that story greets you with a line from the lore; every foe of the scenario is already standing on the map. Beat them in any order. The scenario's final foe (Iudex Gundyr, Father Gascoigne, Godrick and so on) waits until every other foe there is down, and the road to the next scene opens only once the map is clear. Clearing a scene finishes its scenario: first clears pay gold and Souls Essence, and the **Bonfire Pilgrimage** board is the quest log, with a 📍 on the scene to head for next.
 
-- **Age of Fire · Lothric** (Dark Souls III, 17 quests): from the Hollow Pilgrim at the Cemetery of Ash, past Greirat on the High Wall, Hawkwood and Patches on the Road of Sacrifices, Siegward at the Profaned Capital and Emma in Lothric Castle, to the Fire Keeper and Solaire at the Kiln.
-- **Night of the Hunt · Yharnam** (Bloodborne, 7 quests): Gilbert, Djura, Eileen the Crow, Arianna, Master Willem, the Doll and Simon the Harrowed, each in their part of Yharnam.
-- **The Shattering · Lands Between** (Elden Ring, 15 quests): one Remembrance per demigod, from Gostoc at Stormveil to Goldmask at the Erdtree.
-- **Realm of Shadow** (Shadow of the Erdtree, 6 quests): Freyja, Ansbach, Ymir and Igon at Shadow Keep, Thiollier and Leda at Enir-Ilim.
+- **Age of Fire · Lothric** (Dark Souls III, 17 scenes): Cemetery of Ash → Firelink Shrine → High Wall → Undead Settlement → Farron Keep → Cathedral of the Deep → … → Archdragon Peak → Dawn of Sunlight (Gwyn, at the Kiln) → Ariandel → Ringed City → back to the Kiln of the First Flame for the Soul of Cinder, the last fight of the age.
+- **Night of the Hunt · Yharnam** (Bloodborne, 7 scenes): Central Yharnam through Mensis and the Hunter's Nightmare, ending in the Hunter's Dream with Gehrman and the Moon Presence; open from Firelink from the start.
+- **The Shattering · Lands Between** (Elden Ring, 15 scenes): each Remembrance is a scene behind its spot on the atlas, and places you visit twice follow the game (Placidusax before Maliketh at Farum Azula, and Maliketh opens the Erdtree); the Great Rune gates still apply (any two runes open Leyndell) and every raid boss can be replayed.
+- **Realm of Shadow** (Shadow of the Erdtree, 6 scenes): Shadow Keep's four scenes through Messmer open the road to Enir-Ilim.
 
-Placements and lines live in `js/scenario_quests.js`; any other universe can be given quests the same way.
+Old saves carry over: a place whose old final fight was won counts all its scenes as cleared.
+
+Scenes, voices and arrival lines live in `js/scenario_quests.js` and `js/souls_journey.js`; any other universe can be given scenes the same way.
 
 `tools/build_scenario_missions.py` regenerates `js/scenario_data.js` from `data/scenarios/PCGPROD_SCENARIO_HOUSE_HALL.json`. Kanto, Johto, Hoenn and Sinnoh Region scenarios share the Pokémon board; Crown Rift scenarios and Houses/Halls are not used yet.
 

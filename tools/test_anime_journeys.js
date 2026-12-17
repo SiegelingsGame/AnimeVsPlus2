@@ -6,7 +6,7 @@
  * Usage: node tools/test_anime_journeys.js */
 const path = require('path'), assert = require('assert');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'world', 'scenario_quests', 'souls_overworld', 'souls_journey', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'world', 'scenario_data', 'scenario_quests', 'souls_overworld', 'souls_journey', 'anime_journeys']) require(path.join(__dirname, '../js/' + f + '.js'));
 const W = AVWorld, AJ = AVAnimeJourneys, K = W.K;
 const sprites = require(path.join(__dirname, '../assets/sprites.json')).frames;
 const cards = new Set(AVVS.cards.map(c => c.n));
@@ -51,7 +51,7 @@ for (const [id, scene] of AJ.scenes) {
     assert(walkable(t, blockedSet(t), tx, ty), `${id}: link "${name}" arrives on a walkable tile ${tx},${ty} in ${target}`);
     if (requires?.of) {
       assert(requires.count >= 1 && requires.count <= requires.of.length, `${id}: sensible gate count`);
-      for (const g of requires.of) assert(AJ.scenes.get(AJ.id(g.area))?.fights.some(f => f.key === g.key), `${id}: compound gate names a real fight`);
+      for (const g of requires.of) assert(typeof g === 'string' ? scene.fights.some(f => f.key === g) : AJ.scenes.get(AJ.id(g.area))?.fights.some(f => f.key === g.key), `${id}: compound gate names a real fight`);
     } else if (typeof requires === 'string') assert(scene.fights.some(f => f.key === requires), `${id}: link "${name}" guard ${requires} is a fight here`);
     else if (requires) assert(AJ.scenes.get(AJ.id(requires.area))?.fights.some(f => f.key === requires.key), `${id}: link "${name}" guard is a real fight`);
     checks++;
@@ -63,7 +63,7 @@ for (const [id, scene] of AJ.scenes) {
       if (f.sprite) assert(sprites[f.sprite] || f.sprite.startsWith('cls_'), `${id}: fight ${f.key} has a sprite (${f.sprite})`);
       else assert(sprites[`cd_${f.card}`], `${id}: fight ${f.key} has a sprite (cd_${f.card})`);
     }
-    if (f.requires) assert(scene.fights.some(g => g.key === f.requires), `${id}: ${f.key} requires a fight here (${f.requires})`);
+    for (const r of [].concat(f.requires || [])) assert(scene.fights.some(g => g.key === r), `${id}: ${f.key} requires a fight here (${r})`);
     checks++;
   }
   if (scene.guide && scene.guide[3].startsWith('cd_')) assert(sprites[scene.guide[3]], `${id}: guide sprite ${scene.guide[3]} exists`);

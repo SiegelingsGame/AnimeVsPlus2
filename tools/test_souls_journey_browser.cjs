@@ -26,6 +26,9 @@ const out = path.join(root,'output');
             S.roster[0].level=25; S.gold=1200; S.settings.viewMode='2d'; S.settings.cutscenes='off';
             enterWorld(true); universePortal(soulsExplorer);
           },
+          hush() { for (const s of AVSoulsJourney.keys) S.ws.keys['scene-intro:'+AJ.id(s)]=1; },
+          dialog() { return soulsExplorer.dialog ? [soulsExplorer.dialog.name,...soulsExplorer.dialog.lines].join(' ') : ''; },
+          clear(key) { const mapId=AJ.id('souls_'+key); for (const f of AJ.scenes.get(mapId).fights) S.ws.gone[AJ.uid(mapId,f.key)]=true; save(); },
           enter(key, mode='2d') {
             const {to:map,...spawn}=AJ.warp('souls_'+key);
             S.world={map,...spawn}; S.settings.viewMode=mode; enterWorld(true);
@@ -53,7 +56,8 @@ const out = path.join(root,'output');
             BT={B,spec,enc,timer:null,ended:false}; endBattle();
             const saved=load();
             closeModal(); enterWorld(true);
-            return {world:saved.world,gone:saved.ws.gone,foe:enc.enemies[0].name};
+            const mission=AVSoulsJourney.scenario('souls_'+key)?.mission;
+            return {world:saved.world,gone:saved.ws.gone,foe:enc.enemies[0].name,done:!!mission&&MS.isDone(saved.ws.keys,mission)};
           },
           walkField() {
             const f = Object.values(soulsExplorer.map.fieldEncounters)[0];
@@ -62,7 +66,7 @@ const out = path.join(root,'output');
           },
           skipDialogue() { while(soulsExplorer.dialog) soulsExplorer.advanceDialog(); },
           startBoss() {
-            const mapId=soulsExplorer.map.id,fight='fight3',spec={type:'animeJourney',mapId,fight,ri:0,biome:soulsExplorer.map.biome};
+            const mapId=soulsExplorer.map.id,fight='boss',spec={type:'animeJourney',mapId,fight,ri:0,biome:soulsExplorer.map.biome};
             startBattle(spec,buildEncounter(spec));
           }
         }; titleScreen();
@@ -78,8 +82,14 @@ const out = path.join(root,'output');
       assert.equal(await page.locator('#portal-teleport').getAttribute('aria-label'),'Teleport to Cemetery of Ash');
       await page.locator('#portal-teleport').click();
       await waitMap('cemetery');
-      assert.match(await page.evaluate(()=>soulsTest.open('shrine')),/Iudex Gundyr/);
-      assert.match(await page.evaluate(()=>soulsTest.tryFight('fight2')),/Undead/);
+      // Arriving in a scenario scene: its lore voice greets you once and tells you to clear the map.
+      await page.waitForFunction(()=>soulsExplorer.dialog);
+      assert.match(await page.evaluate(()=>soulsTest.dialog()),/Defeat every foe in Cemetery of Ash and the road ahead opens/);
+      await page.waitForTimeout(1500);
+      await page.screenshot({path:path.join(out,'souls-scene-arrival-'+slug+'.png')});
+      await page.evaluate(()=>{soulsTest.skipDialogue();soulsTest.hush();});
+      assert.match(await page.evaluate(()=>soulsTest.open('shrine')),/Defeat every foe in Cemetery of Ash to open this road \(3 left\)/);
+      assert.match(await page.evaluate(()=>soulsTest.tryFight('boss')),/Iudex Gundyr waits until every other foe here is beaten\. 2 still stand/);
       const hollow = await page.evaluate(()=>soulsTest.walkField());
       await page.locator('.xdialog .xname').filter({hasText:/^Hollow Ambush · Hollow Wanderer$/}).waitFor();
       await page.evaluate(()=>soulsTest.skipDialogue());
@@ -92,29 +102,33 @@ const out = path.join(root,'output');
       await page.evaluate(()=>soulsTest.walkField());
       await page.waitForFunction(([x,y])=>soulsExplorer.p.x===x&&soulsExplorer.p.y===y,hollow);
       assert(await page.locator('.xdialog').isHidden(), 'a won ambush cannot retrigger');
-      await page.evaluate(()=>soulsTest.result('cemetery','fight1',true));
-      const victory=await page.evaluate(()=>soulsTest.result('cemetery','fight2',true));
-      assert(victory.gone['journey:anime:souls_cemetery:fight2']);
+      await page.evaluate(()=>soulsTest.result('cemetery','foe1',true));
+      const half=await page.evaluate(()=>soulsTest.result('cemetery','foe2',true));
+      assert(!half.done,'the scenario is not done while Gundyr stands');
+      await waitMap('cemetery');
+      assert.match(await page.evaluate(()=>soulsTest.open('shrine')),/\(1 left\)/);
+      const victory=await page.evaluate(()=>soulsTest.result('cemetery','boss',true));
+      assert(victory.gone['journey:anime:souls_cemetery:boss'] && victory.done,'beating every foe finishes the Cemetery of Ash scenario');
       await waitMap('cemetery');
       assert.equal(await page.evaluate(()=>soulsTest.open('shrine')),'');
       await waitMap('shrine');
-      assert.match(await page.evaluate(()=>soulsTest.open('lands')),/Soul Of Cinder/);
+      assert.match(await page.evaluate(()=>soulsTest.open('lands')),/Soul Of Cinder/i);
       assert.equal(await page.evaluate(()=>soulsTest.open('yharnam')),'');
       await waitMap('yharnam');
-      assert.match(await page.evaluate(()=>soulsTest.tryFight('amelia')),/Father Gascoigne/);
-      await page.evaluate(()=>soulsTest.result('yharnam','gascoigne',true));
-      await waitMap('yharnam');
-      assert.equal(await page.evaluate(()=>soulsTest.tryFight('amelia')),'');
-      await page.locator('.modal h2').filter({hasText:/^Vicar Amelia$/}).waitFor();
-      await page.locator('.modal #x').click();
+      assert.match(await page.evaluate(()=>soulsTest.open('yharnam_2')),/Defeat every foe in Central Yharnam to open this road \(7 left\)/);
+      assert.match(await page.evaluate(()=>soulsTest.tryFight('boss')),/6 still stand/);
+      await page.evaluate(()=>soulsTest.clear('yharnam'));
+      assert.equal(await page.evaluate(()=>soulsTest.open('yharnam_2')),'');
+      await waitMap('yharnam_2');
       assert.equal(await page.evaluate(()=>soulsTest.open('shrine')),'');
       await waitMap('shrine');
-      await page.evaluate(()=>soulsTest.enter('kiln'));
-      const failed=await page.evaluate(()=>soulsTest.result('kiln','fight1',false));
-      assert.deepEqual(failed.world,{map:'journey:anime:souls_kiln',x:14,y:23,dir:'up'});
-      const linked=await page.evaluate(()=>soulsTest.result('kiln','fight1',true));
-      assert(linked.gone['journey:anime:souls_kiln:fight1']);
-      await waitMap('kiln');
+      // The Soul of Cinder waits at your return to the Kiln, after Gwyn, Ariandel and the Ringed City.
+      await page.evaluate(()=>soulsTest.enter('cinder'));
+      const failed=await page.evaluate(()=>soulsTest.result('cinder','boss',false));
+      assert.equal(failed.world.map,'journey:anime:souls_cinder','a loss sends you back to the Kiln checkpoint');
+      const linked=await page.evaluate(()=>soulsTest.result('cinder','boss',true));
+      assert(linked.gone['journey:anime:souls_cinder:boss']);
+      await waitMap('cinder');
       assert.equal(await page.evaluate(()=>soulsTest.open('shrine')),'');
       await waitMap('shrine');
       assert.equal(await page.evaluate(()=>soulsTest.open('lands')),'');
@@ -134,17 +148,17 @@ const out = path.join(root,'output');
       await page.locator('.xmap-caption').filter({hasText:/^Lands Between$/}).waitFor();
       await page.evaluate(()=>soulsExplorer.toggleMap(false));
       await page.screenshot({path:path.join(out,'souls-stormveil-'+slug+'.png')});
-      const raid=await page.evaluate(()=>soulsTest.result('stormveil','fight3',true));
+      const raid=await page.evaluate(()=>soulsTest.result('stormveil','boss',true));
       assert.equal(raid.foe,'Godrick the Grafted');
-      assert(raid.gone['journey:anime:souls_stormveil:fight3']);
-      assert(await page.evaluate(()=>soulsExplorer.objs.some(o=>o.fight==='fight3')),'cleared raid boss stays for rematches');
+      assert(raid.gone['journey:anime:souls_stormveil:boss']);
+      assert(await page.evaluate(()=>soulsExplorer.objs.some(o=>o.fight==='boss')),'cleared raid boss stays for rematches');
       assert.equal(await page.evaluate(()=>soulsTest.open('lands')),'');
       await waitMap('lands');
       assert.deepEqual(await page.evaluate(()=>[soulsExplorer.p.x,soulsExplorer.p.y]),[20,33],'raid exit returns beside Stormveil, on the atlas');
       assert.match(await page.evaluate(()=>soulsTest.open('leyndell')),/two Great Runes/);
       assert.equal(await page.evaluate(()=>soulsTest.open('raya')),'');
       await waitMap('raya');
-      await page.evaluate(()=>soulsTest.result('raya','fight2',true));
+      await page.evaluate(()=>soulsTest.result('raya','boss',true));
       await waitMap('raya');
       assert.equal(await page.evaluate(()=>soulsTest.open('lands')),'');
       await waitMap('lands');
@@ -166,7 +180,7 @@ const out = path.join(root,'output');
       await page.getByText('Godrick the Grafted',{exact:false}).first().waitFor();
       assert.deepEqual(errors,[]);
       await page.close();
-      console.log(device+': portal, ambush persistence, phantom invasion, Yharnam, atlas, rune gates, checkpoint, rematch and 3D passed.');
+      console.log(device+': portal, scene arrival, boss-last and clear-to-advance, ambush persistence, phantom invasion, Yharnam, atlas, rune gates, checkpoint, rematch and 3D passed.');
     }
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

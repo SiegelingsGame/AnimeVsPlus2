@@ -548,6 +548,7 @@
       this.updateBattleWarning();
       if (!(initial && this.o.quiet)) this.banner(m.kind === 'world' ? (this.areaName || root.AVData.REGIONS[this.region].name) : m.name, m.kind === 'world' ? root.AVData.REGIONS[this.region].name : m.kind === 'town' ? 'Town' : m.kind === 'cave' ? 'Underground' : '');
       this.o.onMove && this.o.onMove(this.state());
+      this.o.onArrive?.(m, this);
     }
     state() {
       const state = { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };

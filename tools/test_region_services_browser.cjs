@@ -93,7 +93,7 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       await page.evaluate(() => regionTest.resume());
       await waitMap('services:' + SHIBUYA);
       earned = await snap();
-      assert(earned.titles.includes('Mizunoto') && earned.pets.includes('Kasugai Crow') && earned.v===20);
+      assert(earned.titles.includes('Mizunoto') && earned.pets.includes('Kasugai Crow') && earned.v===21);
       assert.equal(earned.moves.at(-1).universe,'Demon Slayer');
       await page.evaluate(() => regionTest.walk('steward'));
       await page.getByText('Commission complete.', {exact:true}).waitFor();

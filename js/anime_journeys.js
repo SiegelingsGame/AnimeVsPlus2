@@ -1461,7 +1461,7 @@
     if (o.guardSet) {
       const { of, count, hint } = o.guardSet;
       const earned = of.filter(g => cleared(g.mapId,g.key)).length;
-      return earned >= count ? null : { hint, remaining: count-earned };
+      return earned >= count ? null : { hint: hint.replace('{left}', count-earned), remaining: count-earned };
     }
     return o.guard && !cleared(o.guard.mapId,o.guard.key) ? o.guard : null;
   };
@@ -1503,11 +1503,9 @@
       const [x, y, name, sprite, line] = a.guide;
       npc(x, y, name, sprite, { lines: [line] });
     }
-    // Scenario quest givers (js/scenario_quests.js): each one starts a Mission Board scenario where it happens.
-    for (const q of root.AVScenarioQuests?.at(a.key) || []) {
-      npc(q.x, q.y, q.giver, q.sprite, { act: 'scenario_quest', quest: q.id, universe: q.universe, lines: [q.line] });
-      site(q.x, q.y, q.giver, 'sign_guild', 'quest');
-    }
+    // A scenario scene (js/souls_journey.js): which Mission Board scenario this map plays, and the line that greets you.
+    if (a.mission) m.scenario = { id: a.mission, universe: a.campaign.universe, title: a.name };
+    if (a.intro) m.sceneIntro = a.intro;
     if (a.armory) {
       const { at: [x, y], name, sprite, line, title } = a.armory;
       npc(x, y, name, sprite, { act: 'journey_armory', lines: [line] });
