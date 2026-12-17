@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+21 !== 20
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_move_arms_browser.cjs:67:12 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 21,
+  expected: 20,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

@@ -1,0 +1,30 @@
+Portal teleport reached Loguetown.
+loguetown 2d: drawn → output/one-piece-loguetown-2d.png
+merry 2d: drawn → output/one-piece-merry-2d.png
+wano 2d: drawn → output/one-piece-wano-2d.png
+onigashima 2d: drawn → output/one-piece-onigashima-2d.png
+loguetown centered: drawn → output/one-piece-loguetown-3d.png
+merry centered: drawn → output/one-piece-merry-3d.png
+wano centered: drawn → output/one-piece-wano-3d.png
+onigashima centered: drawn → output/one-piece-onigashima-3d.png
+loguetown pier 2d: drawn → output/one-piece-boat-loguetown-pier-2d.png
+merry bow-helm 2d: drawn → output/one-piece-boat-merry-bow-helm-2d.png
+merry stern-helm 2d: drawn → output/one-piece-boat-merry-stern-helm-2d.png
+wano landing 2d: drawn → output/one-piece-boat-wano-landing-2d.png
+wano ferry 2d: drawn → output/one-piece-boat-wano-ferry-2d.png
+onigashima dock 2d: drawn → output/one-piece-boat-onigashima-dock-2d.png
+loguetown pier centered: drawn → output/one-piece-boat-loguetown-pier-3d.png
+merry bow-helm centered: drawn → output/one-piece-boat-merry-bow-helm-3d.png
+merry stern-helm centered: drawn → output/one-piece-boat-merry-stern-helm-3d.png
+wano landing centered: drawn → output/one-piece-boat-wano-landing-3d.png
+wano ferry centered: drawn → output/one-piece-boat-wano-ferry-3d.png
+onigashima dock centered: drawn → output/one-piece-boat-onigashima-dock-3d.png
+fight buggy: Buggy (Buggy)
+fight krieg: Don Krieg (Don Krieg)
+fight arlong: Aarlong (Aarlong)
+fight orochi: Kurozumi Orochi (Kurozumi Orochi)
+fight queen: Queen (Queen)
+fight jack: Jack (Jack)
+fight king: King (King)
+fight kaido: Kaido (Kaido, boss)
+One Piece campaign check passed: portal, 4 maps and 6 boat crossings in 2D and 3D, 8 fights, Kaido battle.

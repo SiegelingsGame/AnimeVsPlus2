@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Beautiful Strike',
+    'Sludge',
+    'Destructor Swipe',
+    'Hydrification Technique',
+    'Attack Titan Transformation',
+    'Warrior Spirit'
+  ],
+  arcanaNames: [
+    'Concussive Blows',
+    'Frost Blade',
+    'Protect',
+    'Iron Fist Beatdown',
+    'Time Bomb',
+    'Smash Tackle'
+  ]
+}

@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(earned.titles.includes('Mizunoto') && earned.pets.includes('Kasugai Crow') && earned.v===20)
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_region_services_browser.cjs:96:7 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
