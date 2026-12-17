@@ -44,6 +44,10 @@ const OUT = path.join(__dirname, '..', 'output');
           return r.room;
         },
         npcs() { return window.__exp.map.npcs.map(n => n.name); },
+        go(area, x, y) { S.world = { map: AJ.id(area), x, y, dir: 'right' }; enterWorld(true); return AJ.id(area); },
+        givers() { return window.__exp.map.npcs.filter(n => n.act === 'scenario_quest').map(n => n.name); },
+        talk(quest) { const n = window.__exp.map.npcs.find(n => n.quest === quest); interactObject(n, window.__exp, true); return !!n; },
+        quest(universe, title) { const m = MS.board(universe).missions.find(m => m.title === title); return m && { id: m.id, rounds: m.rounds.length }; },
         raidBoss(universe, id) { closeModal(); const m = MS.board(universe).byId.get(id); preBattle(missionSpec(m, m.rounds.length - 1)); },
       };
       })();`);
@@ -146,8 +150,56 @@ const OUT = path.join(__dirname, '..', 'output');
     await page.waitForTimeout(1200);
     assert.ok((await page.evaluate(() => missions.npcs())).includes('Task Force Liaison'), 'the Task Force Liaison runs the Death Note board');
     await shot(page, 'service-room');
+
+    // 5. Souls quests live in the world: a giver at the Cemetery of Ash starts the first trial, the win points at the
+    //    next giver, the board reads as a quest log, and Yharnam has its own hunters' quests.
+    await page.evaluate(() => missions.start('Souls'));
+    const cemetery = await page.evaluate(() => missions.go('souls_cemetery', 17, 23));
+    await page.waitForFunction(id => window.__exp?.map?.id === id, cemetery);
+    await page.waitForTimeout(1200);
+    assert.ok((await page.evaluate(() => missions.givers())).includes('Hollow Pilgrim'), 'the Hollow Pilgrim waits at the Cemetery of Ash');
+    await shot(page, 'souls-cemetery');
+    const ash = await page.evaluate(() => missions.quest('Souls', 'Cemetery of Ash'));
+    await page.evaluate(id => missions.talk(id), ash.id);
+    await page.locator('.quest-giver').waitFor();
+    const prompt = await page.locator('.quest-giver').innerText();
+    assert.match(prompt, /Cemetery of Ash/);
+    assert.match(prompt, /Hollow Pilgrim/);
+    assert.match(prompt, /Iudex Gundyr/);
+    await shot(page, 'souls-quest-prompt');
+    await page.locator('#quest-begin').click();
+    await page.locator('#go').waitFor();
+    await page.locator('#go').click();
+    await page.waitForTimeout(2000);
+    for (let r = 1; r < ash.rounds; r++) { await finish(); await page.locator('#x').click(); await page.waitForTimeout(1500); }
+    summary = await finish();
+    assert.match(summary, /Trial complete · Cemetery of Ash/);
+    assert.match(summary, /Next: High Wall of Lothric\. Greirat the Thief waits in High Wall of Lothric/);
+    await shot(page, 'souls-quest-complete');
+    await page.locator('#x').click();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => missions.board('Souls', 1));
+    await page.locator('.mission-board').waitFor();
+    const journal = await page.locator('.mission-board').innerText();
+    assert.match(journal, /Age of Fire · Lothric/);
+    assert.match(journal, /📍 High Wall of Lothric · Greirat the Thief/);
+    assert.equal(await page.locator('[data-mission]').count(), 0, 'Souls quests start in the world, not from the board');
+    await shot(page, 'souls-journal');
+    await page.locator('#missions-close').click();
+    const yharnam = await page.evaluate(() => missions.go('souls_yharnam', 20, 24));
+    await page.waitForFunction(id => window.__exp?.map?.id === id, yharnam);
+    await page.waitForTimeout(1200);
+    const hunters = await page.evaluate(() => missions.givers());
+    for (const n of ['Gilbert', 'Djura', 'Eileen the Crow', 'The Doll']) assert.ok(hunters.includes(n), `${n} is in Yharnam`);
+    const central = await page.evaluate(() => missions.quest('Souls', 'Central Yharnam'));
+    await page.evaluate(id => missions.talk(id), central.id);
+    await page.locator('.quest-giver').waitFor();
+    assert.match(await page.locator('.quest-giver').innerText(), /Night of the Hunt · Yharnam[\s\S]*Gilbert/);
+    await shot(page, 'souls-yharnam');
+    await page.locator('#quest-later').click();
+    console.log('Souls quests: Hollow Pilgrim → Cemetery of Ash cleared → Greirat next; quest log; Yharnam hunters.');
     assert.deepEqual(errors, []);
-    console.log('Mission Board check passed: portal, board, two-round mission, raid briefing, service room.');
+    console.log('Mission Board check passed: portal, board, two-round mission, raid briefing, service room, Souls quests.');
   } finally {
     await browser.close();
   }

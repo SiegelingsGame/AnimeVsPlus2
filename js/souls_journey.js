@@ -5,8 +5,8 @@
   const campaign = { start: key('cemetery'), name: 'Souls', universe: 'Souls', icon: 'lm_campfire',
     detail: 'Dark Souls III Scenarios · Lands Between Raids · Bloodborne' };
 
-  // Match the Souls route in the imported Discord Tales catalog. The live Scenario/Raid records
-  // were database-backed and are not asserted to match these groups or the new raid branches.
+  // Match the Souls route in the imported Discord Tales catalog. The scenario export's Souls scenarios are
+  // played as quests in these areas: js/scenario_quests.js places each giver (Dark Souls III, Bloodborne, Elden Ring).
   // key, label, terrain, atlas row, battle biome, level, ordered foes, named shop, title, summon
   const scenarios = [
     ['cemetery', 'Cemetery of Ash', 'grave', 'wood', 'ruins', 2, ['Undead', 'Iudex Gundyr'], 'Ashkeeper’s Stores', 'Unkindled Ash', 'Ashen Estus Flask'],

@@ -5,7 +5,7 @@
  * Usage: node tools/test_scenario_missions.js [--sim N]  (--sim runs N AI battles per sampled raid boss round) */
 const path = require('path'), assert = require('assert'), fs = require('fs');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'scenario_data', 'missions']) require(path.join(__dirname, '../js/' + f + '.js'));
+for (const f of ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'scenario_data', 'scenario_quests', 'missions']) require(path.join(__dirname, '../js/' + f + '.js'));
 const D = AVData, E = AVEngine, M = AVMissions, P = AVUniverseProgression, T = D.MISSIONS;
 
 const raw = fs.readFileSync(path.join(__dirname, '../js/scenario_data.js'), 'utf8');
@@ -23,7 +23,9 @@ for (const u of universes) {
   let prevLevel = 0;
   for (const c of b.chapters) {
     assert(c.missions.length, `${u} chapter ${c.number} has missions`);
-    assert(c.missions.filter(m => !m.raid).length <= T.chapterSize, `${u} chapter ${c.number} size`);
+    // Quest boards (js/scenario_quests.js) group by story arc instead, and levels climb within each arc.
+    if (b.quests) prevLevel = 0;
+    else assert(c.missions.filter(m => !m.raid).length <= T.chapterSize, `${u} chapter ${c.number} size`);
     for (const m of c.missions) {
       missions++; if (m.raid) raids++;
       assert(!ids.has(m.id), `${u} ${m.id} unique`); ids.add(m.id);

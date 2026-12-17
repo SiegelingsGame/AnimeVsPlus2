@@ -42,12 +42,51 @@
   }
 
   const boards = new Map();
+  /** A universe with scenario quests (js/scenario_quests.js): its board is a quest log. Each story arc is a chapter,
+   *  each scenario waits with a giver in an area (`place`), and it opens once the one before it in its arc is done. */
+  function questBoard(universe, raw, arcs) {
+    const byId = new Map(raw.map(m => [m.id, m])), used = new Set(), chapters = [], missions = [];
+    for (const arc of arcs) {
+      const ch = { number: chapters.length + 1, name: arc.name, game: arc.game, intro: arc.intro, missions: [] };
+      let before = null;
+      for (const [id, area, giver, sprite, line, level, at] of arc.quests) {
+        const m = byId.get(id);
+        if (!m || used.has(id)) continue;
+        used.add(id);
+        const mission = { ...m, universe, chapter: ch.number, arc: arc.id, level: Math.min(T.levelMax + T.raidBonus, level || T.levelMin),
+          rounds: rounds(universe, m), requires: before ? [before] : [], place: { area, giver, sprite, line, at: at || null } };
+        ch.missions.push(mission);
+        missions.push(mission);
+        before = id;
+      }
+      if (ch.missions.length) chapters.push(ch);
+    }
+    // Scenarios no arc places stay on the board as plain missions in a closing chapter.
+    const rest = raw.filter(m => !used.has(m.id));
+    if (rest.length) {
+      const ch = { number: chapters.length + 1, missions: [] };
+      rest.forEach((m, i) => {
+        const level = Math.min(T.levelMax, Math.round(T.levelMin + (missions.length + i) * T.levelStep)) + (m.raid ? T.raidBonus : 0);
+        const mission = { ...m, universe, chapter: ch.number, level, rounds: rounds(universe, m) };
+        ch.missions.push(mission);
+        missions.push(mission);
+      });
+      chapters.push(ch);
+    }
+    return { universe, quests: true, chapters, missions, byId: new Map(missions.map(m => [m.id, m])) };
+  }
   /** The universe's board: { universe, chapters: [{ number, missions }], missions } with each mission's rounds,
    *  base level, chapter and requirements worked out once. */
   function board(universe) {
     if (boards.has(universe)) return boards.get(universe);
     const raw = SRC.universes[universe];
     if (!raw || !raw.length) return null;
+    const quests = root.AVScenarioQuests?.universes?.[universe];
+    if (quests) {
+      const b = questBoard(universe, raw.map(m => quests.titles?.[m.id] ? { ...m, title: quests.titles[m.id] } : m), quests.arcs);
+      boards.set(universe, b);
+      return b;
+    }
     const plain = raw.filter(m => !m.raid), raids = raw.filter(m => m.raid);
     const chapters = [];
     for (let i = 0; i < plain.length; i += T.chapterSize) chapters.push({ number: chapters.length + 1, missions: plain.slice(i, i + T.chapterSize) });
@@ -81,7 +120,8 @@
   const roundsWon = (keys, m) => Math.min(m.rounds.length - 1, Math.max(0, keys[progressKey(m.id)] || 0));
   const chapterDone = (keys, ch) => ch.missions.every(m => isDone(keys, m.id));
   function chapterOpen(keys, b, number) {
-    return number === 1 || chapterDone(keys, b.chapters[number - 2]);
+    // Quest arcs run side by side: the world itself gates where you can go.
+    return b.quests || number === 1 || chapterDone(keys, b.chapters[number - 2]);
   }
   /** 'done' | 'open' | 'locked', with why it is locked. */
   function status(keys, m) {
@@ -90,6 +130,7 @@
     const th = theme(m.universe);
     if (!chapterOpen(keys, b, m.chapter)) return { state: 'locked', why: `Clear ${th.chapter} ${m.chapter - 1} first` };
     const missing = (m.requires || []).filter(id => !isDone(keys, id) && b.byId.has(id));
+    if (missing.length && m.place) return { state: 'locked', why: `Finish “${b.byId.get(missing[0]).title}” first` };
     if (missing.length) return { state: 'locked', why: m.raid ? `Clear every other ${th.mission.toLowerCase()} in this ${th.chapter.toLowerCase()} first` : `Clear “${b.byId.get(missing[0]).title}” first` };
     return { state: 'open' };
   }
@@ -98,7 +139,7 @@
     if (!b) return null;
     const done = b.missions.filter(m => isDone(keys, m.id)).length;
     const chapter = b.chapters.find(c => !chapterDone(keys, c)) || b.chapters[b.chapters.length - 1];
-    return { done, total: b.missions.length, raids: b.missions.filter(m => m.raid).length, chapter: chapter.number, chapters: b.chapters.length };
+    return { done, total: b.missions.length, quests: !!b.quests, raids: b.missions.filter(m => m.raid).length, chapter: chapter.number, chapters: b.chapters.length };
   }
   /** First-clear reward: gold and Essence of the mission's universe (raids pay raidMult times as much). Repeats pay repeatShare. */
   function reward(m, first) {
@@ -117,6 +158,11 @@
     delete keys[progressKey(m.id)];
     return { roundsLeft: 0, completed: true, first };
   }
+  /** The next quest in a finished quest's arc, or null (only on quest boards). */
+  function nextQuest(m) {
+    const ch = m.place && board(m.universe).chapters[m.chapter - 1];
+    return ch ? ch.missions[ch.missions.indexOf(m) + 1] || null : null;
+  }
   const hpMult = (m, r) => (r.boss && m.raid ? T.raidBossHp : r.boss && r.foes.length === 1 ? T.bossHp : T.hpMult[Math.min(r.foes.length, T.hpMult.length - 1)]);
   /** Level and stat boost for a raid's boss round (AVData.MISSIONS.raidBoss); null for every other round. */
   const raidBoost = (m, r) => (m.raid && r.boss ? T.raidBoss : null);
@@ -128,5 +174,5 @@
   }
 
   root.AVMissions = { card, rounds, board, universes, status, summary, reward, winRound, roundsWon, isDone, chapterOpen,
-    hpMult, raidBoost, blocksPhysical, theme, progressKey, doneKey, skipped: SRC.skipped, source: SRC.source };
+    hpMult, raidBoost, blocksPhysical, theme, nextQuest, progressKey, doneKey, skipped: SRC.skipped, source: SRC.source };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -484,6 +484,17 @@ Missions come in chapters of five. Clear every mission in a chapter to open the 
 
 A first clear pays gold, universe Essence and, where the scenario lists one, a Move Arm, title or summon from its drops; replays pay a quarter. Foes that shrug off physical hits are marked 🛡️ on the board, so bring Move Arms or elemental moves (owner's rule). Enemy levels follow the game's own scale (Lv 6 rising to about Lv 40, raids +4) instead of the bot's 0–9999 numbers.
 
+#### Souls quests in the world
+
+In **Souls** the scenarios are quests you find inside the Souls maps, not board entries. Each one waits with a giver from the games' own stories, standing in the place it happens, and opens once the quest before it in its story is done. Talk to the giver to hear what is going on and begin the trial; a win names the next giver and where to find them. The **Bonfire Pilgrimage** board becomes the quest log, with a 📍 for every quest.
+
+- **Age of Fire · Lothric** (Dark Souls III, 17 quests): from the Hollow Pilgrim at the Cemetery of Ash, past Greirat on the High Wall, Hawkwood and Patches on the Road of Sacrifices, Siegward at the Profaned Capital and Emma in Lothric Castle, to the Fire Keeper and Solaire at the Kiln.
+- **Night of the Hunt · Yharnam** (Bloodborne, 7 quests): Gilbert, Djura, Eileen the Crow, Arianna, Master Willem, the Doll and Simon the Harrowed, each in their part of Yharnam.
+- **The Shattering · Lands Between** (Elden Ring, 15 quests): one Remembrance per demigod, from Gostoc at Stormveil to Goldmask at the Erdtree.
+- **Realm of Shadow** (Shadow of the Erdtree, 6 quests): Freyja, Ansbach, Ymir and Igon at Shadow Keep, Thiollier and Leda at Enir-Ilim.
+
+Placements and lines live in `js/scenario_quests.js`; any other universe can be given quests the same way.
+
 `tools/build_scenario_missions.py` regenerates `js/scenario_data.js` from `data/scenarios/PCGPROD_SCENARIO_HOUSE_HALL.json`. Kanto, Johto, Hoenn and Sinnoh Region scenarios share the Pokémon board; Crown Rift scenarios and Houses/Halls are not used yet.
 
 ### Regional Arms shops and commissions
