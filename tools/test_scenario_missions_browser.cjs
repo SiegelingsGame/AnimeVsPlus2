@@ -65,9 +65,23 @@ const OUT = path.join(__dirname, '..', 'output');
     await open.click();
     await page.locator('.mission-board').waitFor();
     const boardText = await page.locator('.mission-board').innerText();
-    assert.match(boardText, /Jujutsu Kaisen Missions/);
-    assert.match(boardText, /Chapter 1 of \d+/);
+    assert.match(boardText, /Jujutsu High Assignment Board/);
+    assert.match(boardText, /Grade 1 of \d+/);
+    assert.doesNotMatch(boardText, /database/i);
     await shot(page, 'board-jjk');
+    // Every board is themed to its story: its own name, NPC and colours.
+    for (const [u, name, slug] of [['One Piece', 'Wanted Poster Board', 'one-piece'], ['Death Note', 'Task Force Case Files', 'death-note'], ['Demon Slayer', 'Demon Slayer Corps Crow Orders', 'demon-slayer']]) {
+      await page.locator('#missions-close').click();
+      await page.evaluate(x => missions.board(x, 1), u);
+      await page.locator('.mission-board').waitFor();
+      const text = await page.locator('.mission-board').innerText();
+      assert.match(text, new RegExp(name));
+      assert.doesNotMatch(text, /database/i);
+      await shot(page, 'board-' + slug);
+    }
+    await page.locator('#missions-close').click();
+    await page.evaluate(() => missions.board('Jujutsu Kaisen', 1));
+    await page.locator('.mission-board').waitFor();
     console.log('Portal opened the Jujutsu Kaisen Mission Board.');
 
     // 2. A two-round mission: round 1, "Next round", round 2, mission complete with gold and universe Essence.
@@ -101,7 +115,7 @@ const OUT = path.join(__dirname, '..', 'output');
     await page.locator('#x').click();
     await page.waitForTimeout(2000);
     summary = await finish();
-    assert.match(summary, /Mission complete/);
+    assert.match(summary, /Assignment complete/);
     await shot(page, 'mission-complete');
     const after = await page.evaluate(id => missions.state('Jujutsu Kaisen', id), two.id);
     assert.ok(after.done && after.essence > before.essence && after.gold > before.gold, 'first clear pays gold and Essence');
@@ -130,7 +144,7 @@ const OUT = path.join(__dirname, '..', 'output');
     const room = await page.evaluate(() => missions.room('Death Note'));
     await page.waitForFunction(id => window.__exp?.map?.id === id, room);
     await page.waitForTimeout(1200);
-    assert.ok((await page.evaluate(() => missions.npcs())).includes('Mission Captain'), 'Mission Captain stands in the service room');
+    assert.ok((await page.evaluate(() => missions.npcs())).includes('Task Force Liaison'), 'the Task Force Liaison runs the Death Note board');
     await shot(page, 'service-room');
     assert.deepEqual(errors, []);
     console.log('Mission Board check passed: portal, board, two-round mission, raid briefing, service room.');

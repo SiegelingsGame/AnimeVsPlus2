@@ -117,3 +117,16 @@ if (simAt > 0) {
     console.log(`${u.padEnd(40)} ${m.title.slice(0, 34).padEnd(34)} Lv ${String(m.level).padStart(2)} party Lv ${lv}: ${out.join(' · ')}`);
   }
 }
+
+// Every board is themed to its universe's story (board name, NPC, words, emblem, colours) and none is generic.
+{
+  const names = new Set();
+  for (const u of M.universes()) {
+    const th = M.theme(u);
+    assert.ok(T.themes[u], `${u} has its own board theme`);
+    for (const k of ['board', 'captain', 'tagline', 'chapter', 'mission', 'raid', 'emblem']) assert.ok(th[k] && typeof th[k] === 'string', `${u} theme ${k}`);
+    assert.ok(!/database/i.test(Object.values(th).join(' ')), `${u} theme names no database`);
+    assert.ok(th.colors.length === 3 && th.colors.every(c => /^#[0-9a-f]{6}$/i.test(c)), `${u} theme colours`);
+    assert.ok(!names.has(th.board), `${u} board name is unique`); names.add(th.board);
+  }
+}

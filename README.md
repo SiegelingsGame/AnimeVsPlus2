@@ -478,7 +478,7 @@ The Discord bot loaded its actual Scenario/Raid lists from its database. The web
 
 ### Mission Boards · scenario quests and raids
 
-From **Lv 6**, open a universe in the **Universe Portal** and choose **Mission Board**, or talk to the **Mission Captain** inside that universe's regional service room. Each board turns the Discord bot's exported Scenario and Raid list into short quests for that universe: 775 missions and 24 raids across 24 portal universes.
+From **Lv 6**, open a universe in the **Universe Portal** and choose its board, or talk to the board's keeper inside that universe's regional service room. Each board turns the Discord bot's exported Scenario and Raid list into short quests for that universe: 775 missions and 24 raids across 24 portal universes. Every board is themed to its story, with its own name, keeper, colours and words for its chapters, missions and raids: the **Jujutsu High Assignment Board** grades curse exorcisms, the **Wanted Poster Board** hangs bounties in One Piece ports, and the Death Note **Task Force Case Files** sort leads on Kira (themes are `MISSIONS.themes` in `js/data.js`).
 
 Missions come in chapters of five. Clear every mission in a chapter to open the next. A mission is one to three rounds, using the scenario's own enemy line-up, and its last round brings the leader with its listed tactics. Rounds you win count even if you lose a later round, so **Pause mission** and **Resume** later. Raids sit at the end of a chapter: clear the chapter's other missions, beat the escorts, then face the raid boss alone with a level, attack and defense boost.
 

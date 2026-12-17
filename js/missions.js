@@ -87,9 +87,10 @@
   function status(keys, m) {
     const b = board(m.universe);
     if (isDone(keys, m.id)) return { state: 'done' };
-    if (!chapterOpen(keys, b, m.chapter)) return { state: 'locked', why: `Clear chapter ${m.chapter - 1} first` };
+    const th = theme(m.universe);
+    if (!chapterOpen(keys, b, m.chapter)) return { state: 'locked', why: `Clear ${th.chapter} ${m.chapter - 1} first` };
     const missing = (m.requires || []).filter(id => !isDone(keys, id) && b.byId.has(id));
-    if (missing.length) return { state: 'locked', why: m.raid ? 'Clear the other missions in this chapter first' : `Clear “${b.byId.get(missing[0]).title}” first` };
+    if (missing.length) return { state: 'locked', why: m.raid ? `Clear every other ${th.mission.toLowerCase()} in this ${th.chapter.toLowerCase()} first` : `Clear “${b.byId.get(missing[0]).title}” first` };
     return { state: 'open' };
   }
   function summary(keys, universe) {
@@ -119,11 +120,13 @@
   const hpMult = (m, r) => (r.boss && m.raid ? T.raidBossHp : r.boss && r.foes.length === 1 ? T.bossHp : T.hpMult[Math.min(r.foes.length, T.hpMult.length - 1)]);
   /** Level and stat boost for a raid's boss round (AVData.MISSIONS.raidBoss); null for every other round. */
   const raidBoost = (m, r) => (m.raid && r.boss ? T.raidBoss : null);
+  /** The board's story theme for a universe (name, NPC, chapter/mission/raid words, emblem, colours). */
+  const theme = universe => ({ ...T.defaultTheme, ...(T.themes[universe] || {}) });
   /** Does this foe shrug off physical hits (absorbs, immune to or repels PHYSICAL)? Alex's rule: bring Move Arms. */
   function blocksPhysical(c) {
     return !!c && ['ab', 'im', 'rp'].some(k => (c[k] || []).includes('PHYSICAL'));
   }
 
   root.AVMissions = { card, rounds, board, universes, status, summary, reward, winRound, roundsWon, isDone, chapterOpen,
-    hpMult, raidBoost, blocksPhysical, progressKey, doneKey, skipped: SRC.skipped, source: SRC.source };
+    hpMult, raidBoost, blocksPhysical, theme, progressKey, doneKey, skipped: SRC.skipped, source: SRC.source };
 })(typeof window !== 'undefined' ? window : globalThis);

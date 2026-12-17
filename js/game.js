@@ -3844,9 +3844,9 @@
       const missions = MS && MS.summary(S.ws.keys, selected);
       if (missions) {
         const canMission = level >= P.PORTAL_LEVEL;
-        const missionDetail = canMission ? `${missions.done} / ${missions.total} cleared · Chapter ${missions.chapter} of ${missions.chapters}${missions.raids ? ` · ${missions.raids} raid${missions.raids > 1 ? 's' : ''}` : ''}`
-          : `Scenarios and raids from the ANIME VS+ database · Opens at Lv ${P.PORTAL_LEVEL}`;
-        rows.push(action('Mission Board', missionDetail, 'Open Board', `id="portal-missions" ${canMission ? '' : 'disabled'}`));
+        const missionDetail = canMission ? `${missions.done} / ${missions.total} cleared · ${esc(MS.theme(selected).chapter)} ${missions.chapter} of ${missions.chapters}${missions.raids ? ` · ${missions.raids} raid${missions.raids > 1 ? 's' : ''}` : ''}`
+          : `${MS.theme(selected).tagline} Opens at Lv ${P.PORTAL_LEVEL}`;
+        rows.push(action(`${MS.theme(selected).emblem} ${MS.theme(selected).board}`, missionDetail, 'Open Board', `id="portal-missions" ${canMission ? '' : 'disabled'}`));
       }
       panel.innerHTML = `
         ${active ? `<div class="portal-run"><div><b>${esc(portalName(active.universe.name))} ${esc(active.mode.name)}</b>
@@ -3910,13 +3910,13 @@
   // Progress lives in S.ws.keys (MS.progressKey / MS.doneKey), so no save migration was needed.
   const missionOf = spec => MS && MS.board(spec.universe)?.byId.get(spec.id);
   const missionSpec = (m, round) => ({ type: 'mission', universe: m.universe, id: m.id, round, ri: 5, biome: P.byName.get(m.universe)?.biome });
-  const missionLabel = m => `${m.raid ? 'Raid' : 'Mission'} · ${m.rounds.length} round${m.rounds.length > 1 ? 's' : ''}`;
+  const missionLabel = m => `${m.raid ? MS.theme(m.universe).raid : MS.theme(m.universe).mission} · ${m.rounds.length} round${m.rounds.length > 1 ? 's' : ''}`;
   /** Foes in a mission that shrug off physical hits (Alex's rule: bring Move Arms or moves of other elements). */
   const missionWalls = m => [...new Set(m.rounds.flatMap(r => r.foes))].filter(n => MS.blocksPhysical(MS.card(m.universe, n)));
   function missionBoard(universe, chapterNo, icon = 'npc_captain') {
     const b = MS && MS.board(universe);
     if (!b) return toast('No missions for this universe yet.');
-    const keys = S.ws.keys, sum = MS.summary(keys, universe);
+    const keys = S.ws.keys, sum = MS.summary(keys, universe), th = MS.theme(universe);
     const ch = Math.max(1, Math.min(b.chapters.length, chapterNo || sum.chapter));
     const chapter = b.chapters[ch - 1], open = MS.chapterOpen(keys, b, ch);
     const row = m => {
@@ -3924,8 +3924,8 @@
       const foes = [...new Set(m.rounds.flatMap(r => r.foes))];
       const walls = missionWalls(m);
       return `<article class="mission-row ${st.state}${m.raid ? ' raid' : ''}" data-mission-row="${esc(m.id)}">
-        <span class="mission-icon" aria-hidden="true">${done ? '✅' : locked ? '🔒' : m.raid ? '👑' : '⚔️'}</span>
-        <div><h3>${esc(m.title)}${m.raid ? ' <span class="tag mission-raid">Raid</span>' : ''}${m.destiny ? ' <span class="tag">Destiny</span>' : ''}</h3>
+        <span class="mission-icon" aria-hidden="true">${done ? '✅' : locked ? '🔒' : m.raid ? '👑' : esc(th.emblem)}</span>
+        <div><h3>${esc(m.title)}${m.raid ? ` <span class="tag mission-raid">${esc(th.raid)}</span>` : ''}${m.destiny ? ' <span class="tag">Destiny</span>' : ''}</h3>
           <p>${esc(missionLabel(m))} · Foes Lv ${zoneLv(m.level, m.raid)}${won ? ` · Round ${won + 1} next` : ''}</p>
           <p class="mission-foes">${foes.map(esc).join(', ')}</p>
           ${m.tactics?.length ? `<p class="mission-tactics">Tactics: ${m.tactics.map(k => esc(D.MECHANICS[k].name)).join(', ')}</p>` : ''}
@@ -3934,15 +3934,18 @@
         <button type="button" class="btn ${done ? 'ghost' : 'primary'}" data-mission="${esc(m.id)}" ${locked ? 'disabled' : ''}>${done ? 'Replay' : won ? 'Resume' : 'Start'}</button>
       </article>`;
     };
-    modal(`<section class="mission-board"><div class="shop-head">${pxIcon(icon, 48)}<div><h2 id="mission-title" tabindex="-1">${esc(portalName(universe))} Missions</h2>
-      <p class="muted">${sum.done} / ${sum.total} cleared · Scenarios and raids from the ANIME VS+ database</p></div></div>
+    const [from, to, accent] = th.colors;
+    modal(`<section class="mission-board" style="--mb-from:${from};--mb-to:${to};--mb-accent:${accent}">
+      <header class="mission-head">${pxIcon(icon, 48)}<div><p class="mission-world">${esc(th.emblem)} ${esc(portalName(universe))}</p>
+        <h2 id="mission-title" tabindex="-1">${esc(th.board)}</h2>
+        <p class="mission-tagline">${esc(th.tagline)}</p><p class="mission-count">${sum.done} / ${sum.total} cleared · ${esc(th.captain)}</p></div></header>
       <nav class="mission-pager" aria-label="Chapters">
         <button type="button" class="btn ghost" id="mission-prev" ${ch > 1 ? '' : 'disabled'} aria-label="Previous chapter">‹</button>
-        <b>Chapter ${ch} of ${b.chapters.length}</b>${open ? '' : ' <span class="tag">Locked</span>'}
+        <b>${esc(th.chapter)} ${ch} of ${b.chapters.length}</b>${open ? '' : ' <span class="tag">Locked</span>'}
         <button type="button" class="btn ghost" id="mission-next" ${ch < b.chapters.length ? '' : 'disabled'} aria-label="Next chapter">›</button>
       </nav>
       <div class="mission-list">${chapter.missions.map(row).join('')}</div>
-      <p class="muted small">Clear every mission in a chapter to open the next. Raids close a chapter. First clears pay gold and ${esc(portalName(universe))} Essence.</p>
+      <p class="muted small">Clear every ${esc(th.mission.toLowerCase())} in a ${esc(th.chapter.toLowerCase())} to open the next. A ${esc(th.raid)} closes each ${esc(th.chapter.toLowerCase())}. First clears pay gold and ${esc(portalName(universe))} Essence.</p>
       <div class="row"><span class="spacer"></span><button type="button" class="btn" id="missions-close">Close</button></div></section>`, panel => {
       panel.classList.add('mission-board-modal');
       on('#missions-close', 'click', closeModal, panel);
@@ -4579,7 +4582,7 @@
       if (boost) E.applyFormat(enemies[lead], { atk: boost.atk, def: boost.def });
       const walls = missionWalls({ ...m, rounds: [round] });
       return {
-        title: `${m.title} · ${m.rounds.length > 1 ? `Round ${spec.round + 1} of ${m.rounds.length}` : m.raid ? 'Raid' : 'Mission'}`,
+        title: `${m.title} · ${m.rounds.length > 1 ? `Round ${spec.round + 1} of ${m.rounds.length}` : m.raid ? MS.theme(m.universe).raid : MS.theme(m.universe).mission}`,
         enemies, level, boss: lead >= 0, mechanics, flee: true,
         desc: m.raid ? `${portalName(m.universe)} raid · ${m.title}` : null,
         tip: walls.length ? `🛡️ ${walls.join(', ')} ${walls.length > 1 ? 'shrug' : 'shrugs'} off physical hits. Bring Move Arms or moves of other elements.` : null,
@@ -5808,11 +5811,11 @@
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
       animeJourney: journey && AJ.scenes.get(AJ.id(journey.campaign.start)).name,
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
-    if (!win && mission) notes.push(`Your party regroups at the Mission Board.${MS.roundsWon(S.ws.keys, mission) ? ' Rounds you already won still count.' : ''}`);
+    if (!win && mission) notes.push(`Your party regroups at the ${esc(MS.theme(mission.universe).board)}.${MS.roundsWon(S.ws.keys, mission) ? ' Rounds you already won still count.' : ''}`);
     else if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
     if (missionResult && !missionResult.completed) notes.push(`⚔️ Round ${spec.round + 1} won. ${missionResult.roundsLeft} round${missionResult.roundsLeft > 1 ? 's' : ''} to go: ${esc(mission.rounds[spec.round + 1].foes.join(', '))}.`);
-    if (missionResult?.completed) notes.push(`${mission.raid ? '👑 Raid' : '📜 Mission'} complete · ${esc(mission.title)}${missionResult.first ? '' : ' (replay)'}.`);
-    if (missionResult?.opened) notes.push(`📜 Chapter ${missionResult.opened.number} of the ${esc(portalName(mission.universe))} Mission Board is open.`);
+    if (missionResult?.completed) notes.push(`${mission.raid ? `👑 ${esc(MS.theme(mission.universe).raid)}` : `${MS.theme(mission.universe).emblem} ${esc(MS.theme(mission.universe).mission)}`} complete · ${esc(mission.title)}${missionResult.first ? '' : ' (replay)'}.`);
+    if (missionResult?.opened) notes.push(`📜 ${esc(MS.theme(mission.universe).chapter)} ${missionResult.opened.number} of the ${esc(MS.theme(mission.universe).board)} is open.`);
     if (win && spec.type === 'digital') {
       const f = DW.fights[spec.fight];
       if (f.relay) notes.push(digitalAccess() ? 'Both relays restored. The Core Airlock is open.' : `${f.name} restored. One relay remains.`);
