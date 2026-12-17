@@ -1,2 +1,1 @@
-PASS tools/test_souls_journey_browser.cjs
 PASS tools/test_scenario_missions_browser.cjs
