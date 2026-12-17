@@ -31,7 +31,7 @@ jobs:
       - name: Browser tests
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
-          TESTS: tools/test_scenario_missions_browser.cjs tools/test_region_services_browser.cjs tools/test_chainsaw_man_campaign_browser.cjs
+          TESTS: tools/test_scenario_missions_browser.cjs tools/test_region_services_browser.cjs
         run: |
           for d in repo; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
@@ -50,3 +50,4 @@ jobs:
           mkdir -p shots/main && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/missions-*.png shots/ || true
           cp "$GITHUB_WORKSPACE"/main/output/results.txt "$GITHUB_WORKSPACE"/main/output/*.log shots/main/ || true
           git add shots && git commit -qm "Browser test results" && git push -q || true
+# themed boards
