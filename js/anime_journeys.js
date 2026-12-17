@@ -1355,6 +1355,100 @@
   });
   // ── end YuYu Hakusho campaign ──
 
+  // ── Chainsaw Man campaign: Public Safety Tokyo HQ → Tokyo at Night → Hell (Makima) ──
+  // Self-contained: it pushes its own campaign, area group and areas together, so it merges beside other campaign
+  // blocks in any order. The card universe is 'Chainsawman'. Denji, Reze and Makima have cd_ fighter art; the other
+  // card fights borrow a class sprite (cls_*) or a monster sprite (en_*) through `sprite`. Godot: one more campaign
+  // Resource with three TileMaps.
+  campaigns.push({ start: 'publicsafety', name: 'Chainsaw Man', universe: 'Chainsawman', icon: 'cd_Denji', detail: 'Public Safety HQ · Tokyo at Night · Hell' });
+  grouped.push(['publicsafety', 'tokyonight', 'csmhell']);
+  Object.assign(areas, {
+    publicsafety: {
+      name: 'Public Safety Tokyo HQ', size: [37, 30], spawn: [18, 26], look: 'city', biome: 'meadow', base: 'GROUND',
+      floor: [['PLAZA', 10, 3, 26, 10], ['ROAD', 17, 8, 19, 27], ['ROAD', 3, 15, 33, 17], ['PLAZA', 4, 19, 13, 25],
+        ['PLAZA', 23, 19, 33, 25], ['ROAD', 19, 23, 23, 24]],
+      houses: [[11, 3, 15, 4, 'Public Safety Devil Extermination HQ', 'concrete', 44], [4, 9, 5, 4, 'Special Division 4 Office', 'concrete', 30],
+        [28, 9, 5, 4, 'Aki’s Apartment', 'concrete', 28], [5, 19, 4, 3, 'Denji’s Old Shack', 'timber', 22], [28, 19, 5, 2, 'Yakuza Warehouse', 'concrete', 20]],
+      portal: [15, 26], medic: [21, 26], guide: [16, 24, 'Denji', 'cd_Denji',
+        'Makima says I get a real breakfast if we finish this job. The Zombie Devil is holed up by the warehouse in the east lot. Beat it and the Public Safety van takes us into the city.'],
+      scenery: [
+        ...[[3, 4], [7, 4], [29, 4], [33, 5], [3, 13], [33, 12], [10, 13], [24, 13], [3, 27], [33, 27], [12, 27], [25, 27]]
+          .map(([x, y]) => ['map_outskirts_a', x, y]),
+        ['t_fountain', 18, 12], ['t_statue', 12, 9], ['t_statue', 24, 9], ['t_banner', 14, 8], ['t_banner', 22, 8],
+        ['t_lamp', 16, 14], ['t_lamp', 20, 14], ['t_lamp', 16, 18], ['t_lamp', 20, 18], ['t_lamp', 8, 14], ['t_lamp', 28, 14],
+        ['o_car', 25, 22], ['o_car', 32, 24], ['o_police', 26, 25], ['t_bench', 5, 24], ['t_signpost', 22, 18],
+        ['f_crate', 31, 21], ['f_barrel', 24, 20], ['o_skull', 29, 24]],
+      links: [[33, 16, 'Take the Public Safety van into the city', 'tokyonight', 'o_police', 'lm_gate', 'zombie']],
+      fights: [
+        { key: 'spar', x: 11, y: 22, card: 'Power', title: 'Sparring with Power', level: 2, repeat: true, sprite: 'cls_FIGHTER' },
+        { key: 'zombie', x: 30, y: 22, card: 'Zombie Devil', level: 2, sprite: 'en_Grave Knight',
+          victory: 'The Zombie Devil falls apart in the warehouse lot. The Public Safety van is ready to take you into the city.' },
+      ],
+      labels: [[18, 2, 'Public Safety HQ'], [6, 8, 'Division 4'], [30, 8, 'Aki’s Apartment'], [8, 18, 'Back Alley'],
+        [28, 18, 'Warehouse Lot'], [32, 14, 'Expressway']],
+    },
+    tokyonight: {
+      name: 'Tokyo at Night', size: [39, 30], spawn: [6, 22], look: 'city', biome: 'storm', base: 'GROUND',
+      floor: [['PLAZA', 3, 18, 9, 25], ['ROAD', 4, 21, 33, 23], ['ROAD', 18, 7, 20, 23], ['ROAD', 20, 7, 26, 9],
+        ['PLAZA', 26, 3, 35, 12], ['PLAZA', 9, 10, 16, 16], ['ROAD', 16, 13, 18, 14], ['PLAZA', 26, 24, 34, 26]],
+      houses: [[10, 10, 6, 3, 'The Eighth-Floor Hotel', 'concrete', 32], [28, 3, 6, 3, 'Reze’s Café', 'timber', 24],
+        [23, 16, 5, 3, 'Public Safety Tokyo Branch', 'concrete', 40], [4, 10, 4, 3, 'Yakuza Hideout', 'concrete', 26],
+        [28, 24, 5, 2, 'Summer Festival Stalls', 'neon', 22]],
+      medic: [6, 25], guide: [8, 21, 'Aki Hayakawa', 'cls_SWORDSMAN',
+        'The Eternity Devil has the hotel sealed, and the Katana Devil’s yakuza are out on the avenue. Reze is waiting by the café. Get past all three and Makima will see us.'],
+      scenery: [['hueco_moon', 35, 16], ['anime_neon', 12, 17], ['anime_neon', 22, 19], ['anime_neon', 31, 20], ['anime_neon', 9, 8],
+        ['t_lamp', 10, 20], ['t_lamp', 16, 20], ['t_lamp', 24, 20], ['t_lamp', 30, 20], ['t_lamp', 17, 10], ['t_lamp', 21, 12],
+        ['o_car', 14, 24], ['o_car', 27, 21], ['o_police', 4, 19], ['o_police', 25, 11], ['f_crate', 34, 4], ['f_crate', 27, 4],
+        ['f_barrel', 35, 11], ['o_rubble', 33, 26], ['t_bench', 13, 16], ['t_lantern', 29, 26], ['t_lantern', 32, 26]],
+      links: [[3, 23, 'Drive back to Public Safety HQ', 'publicsafety', 'o_police', 'lm_gate', null, [31, 16]],
+        [34, 9, 'Answer Makima’s summons and step through Hell’s door', 'csmhell', 'lm_portal', 'lm_portal', 'reze']],
+      fights: [
+        { key: 'eternity', x: 14, y: 14, card: 'Eternity Devil', level: 3, sprite: 'en_Bone Colossus' },
+        { key: 'katana', x: 24, y: 22, card: 'Katana Devil', level: 4, sprite: 'cls_SWORDSMAN' },
+        { key: 'reze', x: 30, y: 9, card: 'Reze', level: 5, requires: 'katana', sprite: 'cd_Reze',
+          victory: 'Reze’s last blast fades over the café roof. A door to Hell opens in the alley, and Makima’s voice comes through it.' },
+      ],
+      labels: [[13, 8, 'The Eighth-Floor Hotel'], [25, 14, 'Tokyo Branch'], [31, 1, 'Reze’s Café'], [6, 16, 'Yakuza Hideout'],
+        [30, 27, 'Festival'], [11, 20, 'Main Avenue']],
+    },
+    csmhell: {
+      name: 'Hell', size: [33, 29], spawn: [16, 24], look: 'hell', biome: 'abyss', base: 'GROUND',
+      floor: [['PLAZA', 13, 21, 19, 26], ['ROAD', 15, 8, 17, 21], ['PLAZA', 8, 12, 24, 17], ['PLAZA', 11, 5, 21, 8],
+        ['CLIFF', 8, 12, 9, 13], ['CLIFF', 23, 12, 24, 13], ['CLIFF', 4, 20, 8, 25], ['CLIFF', 24, 19, 28, 24]],
+      houses: [[13, 2, 7, 3, 'The Control Devil’s Gate', 'gothic', 44]],
+      guide: [14, 23, 'Power', 'cls_FIGHTER',
+        'This place smells like the Darkness Devil. Leave it alone if you are smart! Santa Claus is up the path, the Gun Devil is past her, and Makima is at the gate. Punches do nothing to Makima, so buy something better from the stall.'],
+      scenery: [
+        ...[[5, 6], [27, 6], [4, 15], [28, 15], [10, 22], [22, 26], [6, 27], [27, 27]].map(([x, y]) => ['map_abyss_e', x, y]),
+        ['o_skull', 13, 21], ['o_skull', 19, 21], ['o_bone', 14, 26], ['o_bone', 18, 26], ['o_skeleton', 10, 16], ['o_skeleton', 22, 16],
+        ['o_bone', 20, 13], ['o_skull', 11, 13], ['o_pillar', 11, 5], ['o_pillar', 21, 5], ['o_rune', 14, 9], ['o_rune', 18, 9],
+        ['t_torch', 12, 7], ['t_torch', 20, 7], ['o_rubble', 7, 9], ['o_rubble', 25, 9]],
+      links: [[16, 26, 'Climb back out to Tokyo', 'tokyonight', 'lm_portal', 'lm_portal', null, [33, 10]]],
+      // Makima ignores PHYSICAL, DEATH, GRAVITY, LIFE, POISON, RANGED and TIME, resists BLEED and reflects PSYCHIC, so
+      // fist parties need other elements (Alex's rule for Zagred: use arms or learn other moves). This stall sells Move
+      // Arms only in elements she takes in full, and the Gun Devil drops its GUN Ultimate as a Move Arm.
+      armory: { at: [19, 23], name: 'Devil Contract Broker', sprite: 'npc_merchant', title: 'Hell’s Contract Stall',
+        line: 'Makima shrugs off punches, poison, bullets and anything that touches life or death. Buy a Move Arm in another element and wear it in Gear → Arms. Use it enough and you keep the move.',
+        universe: 'Chainsawman', priceMult: 0.5, slots: ['ultimate', 'ultimate', 'ultimate', 'special', 'special', 'basic'],
+        elements: ['FIRE', 'ICE', 'WATER', 'EARTH', 'ELECTRIC', 'WIND', 'LIGHT', 'DARK', 'ENERGY', 'SWORD', 'GUN'] },
+      fights: [
+        { key: 'santa', x: 10, y: 15, card: 'Santa Claus', level: 5, sprite: 'en_Morrigan, Queen of Ends' },
+        { key: 'darkness', x: 13, y: 6, card: 'Darkness Devil', title: 'The Darkness Devil (optional)', level: 6, sprite: 'en_Shade Stalker',
+          victory: 'The Darkness Devil sinks back into the dark. Nothing else in Hell will bother you now.' },
+        { key: 'gun', x: 22, y: 14, card: 'Gun Devil', level: 6, requires: 'santa', sprite: 'en_Syndicate Gunner', armDrop: 'ultimate',
+          victory: 'The Gun Devil comes apart in a hail of spent shells. One of its guns is yours now. Makima is waiting at the gate.' },
+        // Makima is a tier 10 card that shrugs off physical and most elements, so at the
+        // usual 0.8 boss HP she beat a level 5 mixed party 7 times in 10 in AI-vs-AI runs.
+        // hpMult 0.65 (read by buildEncounter, like Gilgamesh) puts her near Ryuk: about
+        // 4 wins in 10 at level 5 mixed, 8 in 10 for magic, fists need a bought arm.
+        { key: 'makima', x: 16, y: 6, card: 'Makima', level: 7, boss: true, requires: 'gun', sprite: 'cd_Makima', hpMult: 0.65,
+          victory: 'Makima falls, and the hold she had on everyone breaks. Pochita’s roar echoes through Hell, and Denji finally gets his breakfast.' },
+      ],
+      labels: [[16, 19, 'Hell’s Door'], [16, 11, 'Field of Doors'], [16, 1, 'The Control Devil’s Gate']],
+    },
+  });
+  // ── end Chainsaw Man campaign ──
+
 
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)

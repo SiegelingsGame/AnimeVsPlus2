@@ -1,3 +1,13 @@
+Latest request (2026-12-17, Chainsaw Man campaign): Build the Chainsaw Man portal campaign map as a draft PR.
+Implementation:
+- Three areas in one self-contained block in js/anime_journeys.js: Public Safety Tokyo HQ (portal, recovery, Denji, Power spar, Zombie Devil guards the van), Tokyo at Night (recovery, Aki, Eternity Devil, Katana Devil, Reze guards Hell’s door) and Hell (Power, Santa Claus, optional Darkness Devil, Gun Devil, Makima boss). Layouts reuse the Death Note maps; no new art.
+- Hell’s Contract Stall sells half-price Chainsaw Man Arms in elements Makima does not block, and the Gun Devil drops an ultimate Arm, per the owner’s rule that physical-proof bosses need Arms or other moves.
+- Regional services for all three maps in js/region_services.js (Pochita, Kobenis Car, Cosmo summons). The portal list shows “Chainsaw Man” for the `Chainsawman` card universe.
+- Godot impact: authored TileMaps, fight records and service rows only; no save migration.
+Verification:
+- All Node checks incl. test_chainsaw_man_campaign.js; AI-vs-AI boss sim against recent bosses (in the PR). Browser test run on GitHub Actions.
+Notes for next change: League of Legends is the last portal universe without a map.
+
 Latest request (2026-12-15, Wave): Ship per-fighter Wave decay and Focus recharge with the move's scaled AP as its cap.
 Implementation:
 - Halve Wave with each non-Focus owner turn; Focus restores one step. Use the same power for AI, preview and damage. The card shows gold MAX at full charge.
