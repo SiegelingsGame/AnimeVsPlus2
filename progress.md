@@ -1,3 +1,13 @@
+Latest request (2026-12-17, Mission Boards): Use the Scenario/Raid export as storyboards for mini quests and raid fights in each universe.
+Implementation:
+- `tools/build_scenario_missions.py` turns `data/scenarios/PCGPROD_SCENARIO_HOUSE_HALL.json` into `js/scenario_data.js`: 775 missions and 24 raids in 24 portal universes, with enemies matched to cards, tactics mapped to boss mechanics, drops matched to arms, titles and summons, and no image URLs.
+- `js/missions.js` (pure) builds chapters, rounds, unlocks, levels and rewards. The Universe Portal has a Mission Board row and each service room has a Mission Captain. Mission rounds reuse preBattle/endBattle; a raid boss fights alone with a level, attack and defense boost.
+- Godot impact: one pure module, generated data and one board scene. Progress uses namespaced `ws.keys`; save version unchanged.
+Verification:
+- tools/test_scenario_missions.js (data, unlocks, every enemy builds, optional `--sim`), the other tools/test_*.js and simulate.js. tools/test_scenario_missions_browser.cjs covers the board, a two-round mission, a raid boss briefing and the service room NPC.
+- AI sim at mission level (40 runs): ordinary missions near 100%; raid bosses 20–100% (Ryuk 20%, Veldora 60%, the rest higher).
+Notes for next change: Houses/Halls, Crown Rift scenarios and the DEVASTATING BLOW and PROVOKED tactics are unused. Seven enemy names have no card and are skipped. codex/chainsaw-world-operations was not merged; its hand-written scenarios overlap with these boards.
+
 Latest request (2026-12-15, Wave): Ship per-fighter Wave decay and Focus recharge with the move's scaled AP as its cap.
 Implementation:
 - Halve Wave with each non-Focus owner turn; Focus restores one step. Use the same power for AI, preview and damage. The card shows gold MAX at full charge.

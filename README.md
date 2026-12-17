@@ -476,6 +476,16 @@ Bonfires, graces and the Hunter’s Dream lamp restore the party. Defeat sends y
 
 The Discord bot loaded its actual Scenario/Raid lists from its database. The web game's imported Tales list supplies the verified fight order; this campaign's map groupings and raid branches are an original adaptation, not an exact export of those database lists.
 
+### Mission Boards · scenario quests and raids
+
+From **Lv 6**, open a universe in the **Universe Portal** and choose **Mission Board**, or talk to the **Mission Captain** inside that universe's regional service room. Each board turns the Discord bot's exported Scenario and Raid list into short quests for that universe: 775 missions and 24 raids across 24 portal universes.
+
+Missions come in chapters of five. Clear every mission in a chapter to open the next. A mission is one to three rounds, using the scenario's own enemy line-up, and its last round brings the leader with its listed tactics. Rounds you win count even if you lose a later round, so **Pause mission** and **Resume** later. Raids sit at the end of a chapter: clear the chapter's other missions, beat the escorts, then face the raid boss alone with a level, attack and defense boost.
+
+A first clear pays gold, universe Essence and, where the scenario lists one, a Move Arm, title or summon from its drops; replays pay a quarter. Foes that shrug off physical hits are marked 🛡️ on the board, so bring Move Arms or elemental moves (owner's rule). Enemy levels follow the game's own scale (Lv 6 rising to about Lv 40, raids +4) instead of the bot's 0–9999 numbers.
+
+`tools/build_scenario_missions.py` regenerates `js/scenario_data.js` from `data/scenarios/PCGPROD_SCENARIO_HOUSE_HALL.json`. Kanto, Johto, Hoenn and Sinnoh Region scenarios share the Pokémon board; Crown Rift scenarios and Houses/Halls are not used yet.
+
 ### Regional Arms shops and commissions
 
 Look for the shop marker (⌂) in portal exploration areas. Walk into the marked storefront or interact with the field supply door. Every shop stocks Move Arms from its own universe, with protection Arms where available. Buy with gold, then equip the Arms from **Gear → Arms**.

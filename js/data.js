@@ -853,6 +853,21 @@
     },
   ];
 
+  // ---------- Universe Mission Boards (js/missions.js, data from js/scenario_data.js) ----------
+  // Each portal universe's scenarios become chapters of `chapterSize` missions, ordered by the export's enemy level;
+  // a chapter opens when the one before it is cleared, and its raids close it. A mission is 1–3 rounds of at most
+  // `maxFoes` enemies (rounds = ceil(foes / 2)); a raid is the boss's escorts, then the boss alone with its tactics.
+  // Base level climbs levelStep per mission from levelMin (cap levelMax; raids + raidBonus), then follows the
+  // party like the rest of the world (E.zoneLevel). A raid boss fights `raidBoss.levels` above that with the atk/def
+  // multipliers (E.applyFormat), like the portal's 3v1 Empowered foe. hpMult by enemies in the round; first clears pay gold and the
+  // universe's own Essence, raids raidMult times as much plus a sure Move Arm from the boss.
+  const MISSIONS = {
+    chapterSize: 5, maxFoes: 6, levelMin: 6, levelStep: 0.8, levelMax: 40, raidBonus: 4,
+    hpMult: [0.7, 0.7, 0.5, 0.42], bossHp: 0.95, raidBossHp: 1.3, raidBoss: { levels: 1, atk: 1.08, def: 1.05 },
+    gold: { base: 80, perLevel: 8 }, essence: { base: 4, perChapter: 1 }, raidMult: 2, repeatShare: 0.25,
+    gearDrops: 1,
+  };
+
   // Boss mechanics (from tactics.txt in the Discord version).
   const MECHANICS = {
     ENRAGE: { name: 'Enrage', desc: 'Below 60% health, gains a large ATK & DEF boost.' },
@@ -1169,7 +1184,7 @@
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
-    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, FX, SUMMON_LOOKS,
+    baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
   root.AVData = NAMES;
 })(typeof window !== 'undefined' ? window : globalThis);
