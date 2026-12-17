@@ -17,41 +17,6 @@ screenshot → output/missions-souls-cemetery.png
 screenshot → output/missions-souls-quest-prompt.png
 screenshot → output/missions-souls-quest-complete.png
 screenshot → output/missions-souls-journal.png
-AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Night of the Hunt · Yharnam[\s\S]*Gilbert/. Input:
-
-'🔥 NIGHT OF THE HUNT · YHARNAM\n' +
-  '\n' +
-  'Central Yharnam\n' +
-  '\n' +
-  'Gilbert · Yharnam · Night of the Hunt\n' +
-  '\n' +
-  'Hunters are mad tonight. The Cleric Beast stalks the bridge and Father Gascoigne no longer knows man from beast. Please be careful out there.\n' +
-  '🔥\n' +
-  '\n' +
-  'Trial · 3 rounds · Foes Lv 40\n' +
-  '\n' +
-  'Hunter, Insight Hunter, Ranged Hunter, Priest, Cleric Beast, Father Gascoigne\n' +
-  '\n' +
-  '🛡️ Father Gascoigne shrugs off physical hits. Bring Move Arms or other elements.\n' +
-  '\n' +
-  'Later\n' +
-  'Begin'
-
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_scenario_missions_browser.cjs:197:12 {
-  generatedMessage: true,
-  code: 'ERR_ASSERTION',
-  actual: '🔥 NIGHT OF THE HUNT · YHARNAM\n' +
-    '\n' +
-    'Central Yharnam\n' +
-    '\n' +
-    'Gilbert · Yharnam · Night of the Hunt\n' +
-    '\n' +
-    'Hunters are mad tonight. The Cleric Beast stalks the bridge and Father Gascoigne no longer knows man from beast. Please be careful out there.\n' +
-    '🔥\n' +
-    '\n' +
-    'Trial · 3 rounds · Foes Lv 40\n' +
-    '...',
-  expected: /Night of the Hunt · Yharnam[\s\S]*Gilbert/,
-  operator: 'match',
-  diff: 'simple'
-}
+screenshot → output/missions-souls-yharnam.png
+Souls quests: Hollow Pilgrim → Cemetery of Ash cleared → Greirat next; quest log; Yharnam hunters.
+Mission Board check passed: portal, board, two-round mission, raid briefing, service room, Souls quests.
