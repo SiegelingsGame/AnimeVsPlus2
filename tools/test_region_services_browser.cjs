@@ -125,6 +125,9 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       const leave = async () => { await page.evaluate(() => regionalExplorer.walkTo(6,10)); await waitMap(CEMETERY); };
       await page.evaluate(map => regionTest.setNear(map, m=>({x:m.spawn.x,y:m.spawn.y,dir:'down'})), CEMETERY);
       await waitMap(CEMETERY);
+      // The Cemetery of Ash is now a Souls scene: its arrival line shows once, so read it first, as a player would.
+      await page.waitForFunction(() => !!regionalExplorer.dialog, null, {timeout: 5000}).catch(() => {});
+      while (await page.evaluate(() => !!regionalExplorer.dialog)) { await page.locator('.xa').click(); await page.waitForTimeout(250); }
       await page.keyboard.down('ArrowDown'); await page.waitForTimeout(900); await page.keyboard.up('ArrowDown');
       await page.waitForFunction(() => { const {x,y} = regionalExplorer.map.serviceDoor; return regionalExplorer.p.x === x && regionalExplorer.p.y === y && !regionalExplorer.p.mv; });
       await prompt.waitFor();
