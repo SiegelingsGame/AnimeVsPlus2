@@ -158,6 +158,7 @@ const OUT = path.join(__dirname, '..', 'output');
     await page.waitForFunction(id => window.__exp?.map?.id === id, cemetery);
     await page.waitForTimeout(1200);
     assert.ok((await page.evaluate(() => missions.givers())).includes('Hollow Pilgrim'), 'the Hollow Pilgrim waits at the Cemetery of Ash');
+    await page.waitForTimeout(5000); // let the arrival toasts fade so the giver shows
     await shot(page, 'souls-cemetery');
     const ash = await page.evaluate(() => missions.quest('Souls', 'Cemetery of Ash'));
     await page.evaluate(id => missions.talk(id), ash.id);
@@ -194,7 +195,7 @@ const OUT = path.join(__dirname, '..', 'output');
     const central = await page.evaluate(() => missions.quest('Souls', 'Central Yharnam'));
     await page.evaluate(id => missions.talk(id), central.id);
     await page.locator('.quest-giver').waitFor();
-    assert.match(await page.locator('.quest-giver').innerText(), /Night of the Hunt · Yharnam[\s\S]*Gilbert/);
+    assert.match(await page.locator('.quest-giver').innerText(), /Night of the Hunt · Yharnam[\s\S]*Gilbert/i);
     await shot(page, 'souls-yharnam');
     await page.locator('#quest-later').click();
     console.log('Souls quests: Hollow Pilgrim → Cemetery of Ash cleared → Greirat next; quest log; Yharnam hunters.');

@@ -3974,7 +3974,7 @@
         <p class="mission-tagline">${esc(th.tagline)}</p><p class="mission-count">${sum.done} / ${sum.total} cleared · ${esc(th.captain)}</p></div></header>
       <nav class="mission-pager" aria-label="Chapters">
         <button type="button" class="btn ghost" id="mission-prev" ${ch > 1 ? '' : 'disabled'} aria-label="Previous chapter">‹</button>
-        <b>${chapter.name ? `${esc(chapter.name)} <small>${ch} of ${b.chapters.length}</small>` : `${esc(th.chapter)} ${ch} of ${b.chapters.length}`}</b>${open ? '' : ' <span class="tag">Locked</span>'}
+        <b>${chapter.name ? `${esc(chapter.name)} <small>${ch} / ${b.chapters.length}</small>` : `${esc(th.chapter)} ${ch} of ${b.chapters.length}`}</b>${open ? '' : ' <span class="tag">Locked</span>'}
         <button type="button" class="btn ghost" id="mission-next" ${ch < b.chapters.length ? '' : 'disabled'} aria-label="Next chapter">›</button>
       </nav>
       ${chapter.intro ? `<p class="mission-arc">${chapter.game ? `<b>${esc(chapter.game)}.</b> ` : ''}${esc(chapter.intro)}</p>` : ''}
