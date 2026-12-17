@@ -89,6 +89,8 @@ const OUT = path.join(__dirname, '..', 'output');
         if (await next.isVisible().catch(() => false)) await next.click(); else await page.waitForTimeout(400);
       }
       await page.locator('#x').waitFor();
+      // Mission notes sit behind the summary's Notes tab.
+      await page.locator('[data-summary-group="Notes"]').click();
       return page.locator('.battle-results').innerText();
     };
     let summary = await finish();
