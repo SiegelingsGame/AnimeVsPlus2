@@ -1,2 +1,3 @@
 PASS tools/test_scenario_missions_browser.cjs
 PASS tools/test_region_services_browser.cjs
+PASS tools/test_chainsaw_man_campaign_browser.cjs
