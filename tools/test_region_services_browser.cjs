@@ -119,6 +119,7 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       assert(fair.titles.includes('Salamander') && fair.pets.includes('Happy'));
       // Souls Cemetery of Ash: walking onto the passable Ashkeeper's Stores door with the stick/keys shows an
       // Enter prompt; the prompt, the A button and a tap on the door under you all open the shop.
+      await page.locator('#regional-close').click();
       const onDoor = () => page.evaluate(map => regionTest.setNear(map, m=>({x:m.serviceDoor.x,y:m.serviceDoor.y,dir:'down'})), CEMETERY);
       const prompt = page.locator('.xladder');
       const leave = async () => { await page.evaluate(() => regionalExplorer.walkTo(6,10)); await waitMap(CEMETERY); };
@@ -128,7 +129,7 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       await page.waitForFunction(() => { const {x,y} = regionalExplorer.map.serviceDoor; return regionalExplorer.p.x === x && regionalExplorer.p.y === y && !regionalExplorer.p.mv; });
       await prompt.waitFor();
       assert.equal(await prompt.innerText(), 'Enter Ashkeeper’s Stores');
-      if (device === 'iPhone 13') { const out = path.join(__dirname, '..', 'output'); fs.mkdirSync(out, {recursive:true}); await page.screenshot({path: path.join(out, 'souls-ashkeeper-prompt.png')}); }
+      if (device === 'iPhone 13') { await page.waitForTimeout(5000); const out = path.join(__dirname, '..', 'output'); fs.mkdirSync(out, {recursive:true}); await page.screenshot({path: path.join(out, 'souls-ashkeeper-prompt.png')}); }
       await prompt.click();
       await waitMap('services:' + CEMETERY);
       await leave();
