@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: scratch }
       - uses: actions/checkout@v4
-        with: { path: repo, ref: claude/souls-scenes }
+        with: { path: repo, ref: claude/service-door-touch }
       - uses: actions/checkout@v4
         with: { path: main, ref: main }
       - uses: actions/setup-node@v4
@@ -30,7 +30,7 @@ jobs:
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
             mkdir -p output; : > output/results.txt
-            for f in tools/test_scenario_missions_browser.cjs tools/test_souls_journey_browser.cjs tools/test_region_services_browser.cjs tools/test_anime_journeys_browser.cjs; do
+            for f in tools/test_scenario_missions_browser.cjs tools/test_souls_journey_browser.cjs tools/test_region_services_browser.cjs; do
               if timeout 600 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
             done
             echo "== $d"; cat output/results.txt
@@ -40,5 +40,5 @@ jobs:
         run: |
           cd scratch
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots/order && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*souls*.png shots/order/ || true
+          mkdir -p shots/door116 && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*souls*.png shots/door116/ || true
           git add shots && git commit -qm "Browser test results" && git push -q || true
