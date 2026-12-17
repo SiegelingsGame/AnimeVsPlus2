@@ -207,7 +207,9 @@
   hunts.forEach((s, i) => {
     const sid = sceneId('yharnam', i + 1), k = key(sid), level = 11 + Math.round(i * 4 / Math.max(1, hunts.length - 1));
     const cast = s.foes.length > huntStations.length + 1 ? [...s.foes.slice(0, huntStations.length), s.foes.at(-1)] : s.foes;
-    const a = areas[k] = { ...X.hunt, sid, name: s.title, links: [firelink()], fights: sceneFights(cast, level, huntStations, huntBoss),
+    // One Yharnam layout, renamed for each scene so the HUD and map labels name the scenario, not the old districts.
+    const a = areas[k] = { ...X.hunt, sid, name: s.title, districts: X.hunt.districts.map(([, ...d]) => [s.title, ...d]),
+      labels: [[19,24,s.title]], links: [firelink()], fights: sceneFights(cast, level, huntStations, huntBoss),
       guide: [...X.hunt.guide.slice(0, 4), 'Every beast and hunter here must fall before the night moves on. The lamp brings you back to Firelink.'],
       ...scenario(s, hunts, i) };
     if (i) a.links.push(link(8,28,'Back to ' + hunts[i-1].title, sceneId('yharnam', i), null, 'lm_haunted'));
