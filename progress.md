@@ -1,3 +1,9 @@
+Latest request (2026-12-17, Ashkeeper’s Stores): Alex could not open the Ashkeeper’s Stores in Souls · Cemetery of Ash on iPhone.
+- Cause: field service doors (`cave_door`, `act: 'region_service_door'`) are passable so they never block a route, but they only opened from the next tile while facing them. Walking onto the door with the stick left the player standing on it, and then A, a tap on the door and the prompt all did nothing. Not caused by the Souls quests; the door was in the same place before PR #115.
+- `js/explore.js`: `nearbyService()` finds a service door or survey cache under or beside the player; the `.xladder` prompt shows **Enter {shop}** / **Search the Survey Cache**; A while standing on one uses it; tapping the door you stand on uses it.
+- Test: `tools/test_region_services_browser.cjs` walks onto the Cemetery of Ash door with the arrow key, checks the prompt and opens the shop by the prompt, the A button and a tap.
+- Godot impact: the interact prompt should also check the player's own tile for passable service objects.
+
 Latest request (2026-12-17, Souls quests): "Truly when you enter a universe there should be a point the point is the scenarios you go through them as quest in the universe. Use souls as a starting point. Reference dark souls, bloodborne and Elden ring lore to build out a mini verse based on that scenario mapping"
 
 - Added `js/scenario_quests.js`: all 45 Souls scenarios placed as quests in four story arcs (Dark Souls III Lothric 17, Bloodborne Yharnam 7, Elden Ring Lands Between 15, Shadow of the Erdtree 6), each with a giver from the games' lore in the area where it happens, a story line and a level.

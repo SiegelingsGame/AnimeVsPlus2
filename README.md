@@ -499,7 +499,7 @@ Placements and lines live in `js/scenario_quests.js`; any other universe can be 
 
 ### Regional Arms shops and commissions
 
-Look for the shop marker (⌂) in portal exploration areas. Walk into the marked storefront or interact with the field supply door. Every shop stocks Move Arms from its own universe, with protection Arms where available. Buy with gold, then equip the Arms from **Gear → Arms**.
+Look for the shop marker (⌂) in portal exploration areas. Walk into the marked storefront or use the field supply door. A field door is passable, so you can stand on it or beside it: an **Enter** button appears (tap it, press A or Space, or tap the door). Every shop stocks Move Arms from its own universe, with protection Arms where available. Buy with gold, then equip the Arms from **Gear → Arms**.
 
 Talk to the **Regional Steward** inside. Each commission asks for a local victory, an existing regional milestone, or a survey of a marked supply cache. Return to the steward to claim the listed **title and summon** once. Existing wins count toward non-repeatable objectives; repeatable sparring bouts can be fought again. Already-owned rewards are not duplicated. Commissions do not block the route or change the normal rewards for those battles.
 
