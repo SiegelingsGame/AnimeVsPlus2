@@ -1,0 +1,16 @@
+Portal teleport reached Death City.
+deathcity 2d: drawn → output/soul-eater-deathcity-2d.png
+witchroad 2d: drawn → output/soul-eater-witchroad-2d.png
+kishin 2d: drawn → output/soul-eater-kishin-2d.png
+deathcity centered: drawn → output/soul-eater-deathcity-3d.png
+witchroad centered: drawn → output/soul-eater-witchroad-3d.png
+kishin centered: drawn → output/soul-eater-kishin-3d.png
+The Kishin’s Chamber is guarded by Mosquito and shut on a new save.
+fight spar: Sparring with Black Star (Black Star, cls_ASSASSIN)
+fight ripper: The Ripper (The Ripper, en_Shade Stalker)
+fight eruka: Eruka Frog (Eruka Frog, cls_SUMMONER)
+fight free: Free (Free, en_Frost Wolf)
+fight mosquito: Mosquito (Mosquito, en_Harpy)
+fight medusa: Medusa Gorgon (Medusa Gorgon, en_Morrigan, Queen of Ends)
+fight asura: Asura (Asura, en_Star Eater, boss)
+Soul Eater campaign check passed: portal, 3 maps in 2D and 3D, chamber gate, 7 fights, Asura battle.

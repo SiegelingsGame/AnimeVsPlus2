@@ -1,0 +1,18 @@
+Portal teleport reached Public Safety Tokyo HQ.
+publicsafety 2d: drawn → output/chainsaw-man-publicsafety-2d.png
+tokyonight 2d: drawn → output/chainsaw-man-tokyonight-2d.png
+csmhell 2d: drawn → output/chainsaw-man-csmhell-2d.png
+publicsafety centered: drawn → output/chainsaw-man-publicsafety-3d.png
+tokyonight centered: drawn → output/chainsaw-man-tokyonight-3d.png
+csmhell centered: drawn → output/chainsaw-man-csmhell-3d.png
+The door into Hell is guarded by Reze and shut on a new save.
+fight spar: Sparring with Power (Power, cls_FIGHTER)
+fight zombie: Zombie Devil (Zombie Devil, en_Grave Knight)
+fight eternity: Eternity Devil (Eternity Devil, en_Bone Colossus)
+fight katana: Katana Devil (Katana Devil, cls_SWORDSMAN)
+fight reze: Reze (Reze, cd_Reze)
+fight santa: Santa Claus (Santa Claus, en_Morrigan, Queen of Ends)
+fight darkness: The Darkness Devil (optional) (Darkness Devil, en_Shade Stalker)
+fight gun: Gun Devil (Gun Devil, en_Syndicate Gunner)
+fight makima: Makima (Makima, cd_Makima, boss)
+Chainsaw Man campaign check passed: portal, 3 maps in 2D and 3D, Hell gate, 9 fights, Makima battle.

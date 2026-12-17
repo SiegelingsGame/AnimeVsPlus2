@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Chain deliverance',
+    'Heat Up',
+    'Tenth Form Constant Flux Breathing',
+    'Rock Tomb',
+    'Rage Combo',
+    'Time Bomb'
+  ],
+  arcanaNames: [
+    'Chōhigezutsuki',
+    'Full-Body Armament',
+    'Fire Release: Great Fireball Technique',
+    'Absolute Zero',
+    'Destruction',
+    'Toxic Gas'
+  ]
+}

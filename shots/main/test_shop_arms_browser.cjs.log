@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Climatact Combo',
+    'High Speed Rush',
+    'Flame Arrow Volley',
+    'Geppo',
+    'Mabufudyne',
+    'Power Steal'
+  ],
+  arcanaNames: [
+    'Fire Punch',
+    'Shield of Ainz Ooal Gown',
+    'Aldos Gun',
+    'Harpe',
+    'Charged Blast',
+    'Poison Devil Contract'
+  ]
+}
