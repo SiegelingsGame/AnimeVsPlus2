@@ -1,12 +1,2 @@
-locator.waitFor: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('.xladder') to be visible
-    60 × locator resolved to hidden <button hidden="" type="button" class="btn primary xladder">Enter Ashkeeper’s Stores</button>
-
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_region_services_browser.cjs:130:20 {
-  log: [
-    "  - waiting for locator('.xladder') to be visible",
-    '    60 × locator resolved to hidden <button hidden="" type="button" class="btn primary xladder">Enter Ashkeeper’s Stores</button>'
-  ],
-  name: 'TimeoutError'
-}
+iPhone 13: shop purchase, survey, title + summon, reload, 3D supply room, repeatable battle credit and the Ashkeeper’s Stores door passed.
+iPhone SE: shop purchase, survey, title + summon, reload, 3D supply room, repeatable battle credit and the Ashkeeper’s Stores door passed.
