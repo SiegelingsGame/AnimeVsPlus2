@@ -24,9 +24,11 @@
     ['garden', 'Consumed King’s Garden & Untended Graves', 'grave', 'menos', 'rift', 11, ['Black Knight', 'Silver Knight', 'Oceiros The Consumed King', 'Undead', 'Champion Gundyr'], 'Untended Cache', 'Ashen Knight', 'Phantom Garrison'],
     ['archives', 'Lothric Castle & Grand Archives', 'hall', 'palace', 'ruins', 12, ['Dragonslayer Armour', 'Silver Knight', 'Lothric Twin Princes'], 'Archives Quartermaster', 'Trained Knight', 'Phantom Knight'],
     ['archdragon', 'Archdragon Peak', 'peak', 'sky', 'highlands', 13, ['Winged Knight', 'Ancient Wyvern', 'Nameless King'], 'Peak Waystation', 'Ashen Wanderer', 'Phantom Wanderer'],
-    ['kiln', 'Kiln of the First Flame', 'ash', 'hell', 'volcanic', 14, ['Soul Of Cinder'], 'Last Flame Forge', 'Soul Of Cinder', 'Estus Flask +7'],
+    // The Kiln comes twice, in Dark Souls order: Gwyn's age first, then you return for the Soul of Cinder.
+    ['kiln', 'Kiln of the First Flame', 'ash', 'hell', 'volcanic', 14, ['Lord Gwyn'], 'Sunlight Altar Stores', 'The First Flame', 'Estus Flask +7'],
     ['ariandel', 'Painted World of Ariandel', 'grave', 'sky', 'highlands', 15, ['Rekindled', 'Champion Gravetender & Wolf', 'Sister Friede', 'Ariandel and Friede', 'Black Flame Friede'], 'Painted Refuge', 'Rekindled', 'Phantom Berserker'],
     ['ringed', 'The Ringed City', 'ash', 'dunes', 'rift', 16, ['Ringed Knight', 'Demon Prince', 'Dark Eater Midir', 'Slave Knight Gael'], 'Ringed City Salvage', 'Dark Soul', 'Estus Flask +7'],
+    ['cinder', 'Kiln of the First Flame', 'ash', 'hell', 'volcanic', 17, ['Soul Of Cinder'], 'Last Flame Forge', 'Soul Of Cinder', 'Estus Flask +7'],
   ];
 
   // Authored raid set, separate from the story route. The final boss of each raid stays for rematches.
@@ -157,12 +159,13 @@
   });
   // Firelink and the final DLC bonfire are safe exits, not shortcuts that bypass gates.
   const X = root.AVSoulsExpeditions;
-  areas[key('shrine')].guide[4] = 'The Hunt leads to Yharnam. Follow the High Wall route to the First Flame; defeating the Soul of Cinder opens the Lands Between.';
+  areas[key('shrine')].guide[4] = 'The Hunt leads to Yharnam. Follow the High Wall route to the First Flame, then return to the Kiln after the Ringed City; defeating the Soul of Cinder opens the Lands Between.';
   areas[key('shrine')].links.push(
-    link(6,6,'Lands Between · First Step','lands',X.gate('kiln'),'lm_portal'),
+    link(6,6,'Lands Between · First Step','lands',X.gate('cinder'),'lm_portal'),
     link(23,23,'Bloodborne · Hunter’s Dream','yharnam',null,'lm_haunted'));
   areas[key('kiln')].links.push(link(23,23,'Return to Firelink Shrine','shrine',X.gate('kiln'),'lm_campfire'));
   areas[key('ringed')].links.push(link(23,23,'Return to Firelink Shrine','shrine',X.gate('ringed'),'lm_campfire'));
+  areas[key('cinder')].links.push(link(23,23,'Return to Firelink Shrine','shrine',X.gate('cinder'),'lm_campfire'));
 
   for (const [id,[x,y,card,level]] of Object.entries(X.ambushes)) {
     const phantom = card === 'Red Phantoms';
@@ -222,14 +225,16 @@
   /** Saves from before the scenes: a place whose old final fight was won counts every scene there as cleared.
    *  `gone` is S.ws.gone, `uid(areaKey, fightKey)` its key. Returns the scene keys it cleared. */
   const legacy = [
-    ...[...story, ...raids].filter(r => r[6].length).map(r => [r[0], 'fight' + r[6].length]),
+    ...[...story, ...raids].filter(r => r[6].length && r[0] !== 'cinder').map(r => [r[0], 'fight' + r[6].length]),
     ['yharnam','moon'],
   ];
+  // Before the scenes the Kiln was one place whose only fight was the Soul of Cinder: that win clears both visits.
+  const legacyPlaces = { kiln: ['kiln', 'cinder'] };
   function migrate(gone, uid) {
     const out = [];
     for (const [place, fight] of legacy) {
       if (!gone[uid(key(place), fight)]) continue;
-      for (const s of scenes.filter(s => s.place === place)) {
+      for (const s of scenes.filter(s => (legacyPlaces[place] || [place]).includes(s.place))) {
         for (const f of areas[s.key].fights) gone[uid(s.key, f.key)] = true;
         out.push(s.key);
       }

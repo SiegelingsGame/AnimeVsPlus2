@@ -19,7 +19,7 @@
     ['haligtree',54,5,53,5,'Miquella’s Haligtree',gate('leyndell'),'hueco_tree'],
     ['mohgwyn',48,9,48,10,'Waygate to Mohgwyn Palace',gate('leyndell'),'lm_portal'],
     ['farum',56,16,55,16,'Cross to Farum Azula',gate('mountains'),'lm_portal'],
-    ['erdtree',36,14,36,15,'The Erdtree · Ashen Capital',gate('farum'),'lm_gate'],
+    ['erdtree',36,14,36,15,'The Erdtree · Ashen Capital',gate('farum',2),'lm_gate'],
   ];
   const shadowStations = [
     ['shadowkeep',17,10,17,11,'Shadow Keep',null,'lm_keep'],

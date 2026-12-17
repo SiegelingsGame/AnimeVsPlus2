@@ -464,7 +464,7 @@ Choose **Teleport to Central City** at Willowmere’s Universe Portal. Start on 
 
 ### Souls · Scenarios and Raids
 
-At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and the Kiln. Ariandel and The Ringed City continue the route after the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
+At **Willowmere → Universe Portal**, select **Souls → Teleport to Cemetery of Ash**. Start with Gundyr and carry the route through Firelink, Lothric, Irithyll, Anor Londo and Gwyn at the Kiln, then Ariandel and The Ringed City, and return to the Kiln for the Soul of Cinder. The 50 fights preserve the imported bot's Dark Souls III **Tales** order, adapted into explorable scenarios. The original Souls Tale, Dungeon and Lord Gwyn portal fight are unchanged.
 
 **Field encounters:** 14 optional side paths can trigger Hollow ambushes or Red Phantom invasions. You can decline the challenge or walk around the trigger; a victory permanently clears that encounter on the save without changing scenario gates.
 
@@ -488,9 +488,9 @@ A first clear pays gold, universe Essence and, where the scenario lists one, a M
 
 In **Souls** every scenario is a place you step into, not a board entry or a quest someone hands you. Arrive and someone from that story greets you with a line from the lore; every foe of the scenario is already standing on the map. Beat them in any order. The scenario's final foe (Iudex Gundyr, Father Gascoigne, Godrick and so on) waits until every other foe there is down, and the road to the next scene opens only once the map is clear. Clearing a scene finishes its scenario: first clears pay gold and Souls Essence, and the **Bonfire Pilgrimage** board is the quest log, with a 📍 on the scene to head for next.
 
-- **Age of Fire · Lothric** (Dark Souls III, 17 scenes): Cemetery of Ash → Firelink Shrine → High Wall → Undead Settlement → Farron Keep → Cathedral of the Deep → … → Kiln of the First Flame (Soul of Cinder) → Dawn of Sunlight (Gwyn) → Ariandel → Ringed City.
-- **Night of the Hunt · Yharnam** (Bloodborne, 7 scenes): Central Yharnam to the Hunter's Nightmare, open from Firelink from the start.
-- **The Shattering · Lands Between** (Elden Ring, 15 scenes): each Remembrance is a scene behind its spot on the atlas; the Great Rune gates still apply (any two runes open Leyndell) and every raid boss can be replayed.
+- **Age of Fire · Lothric** (Dark Souls III, 17 scenes): Cemetery of Ash → Firelink Shrine → High Wall → Undead Settlement → Farron Keep → Cathedral of the Deep → … → Archdragon Peak → Dawn of Sunlight (Gwyn, at the Kiln) → Ariandel → Ringed City → back to the Kiln of the First Flame for the Soul of Cinder, the last fight of the age.
+- **Night of the Hunt · Yharnam** (Bloodborne, 7 scenes): Central Yharnam through Mensis and the Hunter's Nightmare, ending in the Hunter's Dream with Gehrman and the Moon Presence; open from Firelink from the start.
+- **The Shattering · Lands Between** (Elden Ring, 15 scenes): each Remembrance is a scene behind its spot on the atlas, and places you visit twice follow the game (Placidusax before Maliketh at Farum Azula, and Maliketh opens the Erdtree); the Great Rune gates still apply (any two runes open Leyndell) and every raid boss can be replayed.
 - **Realm of Shadow** (Shadow of the Erdtree, 6 scenes): Shadow Keep's four scenes through Messmer open the road to Enir-Ilim.
 
 Old saves carry over: a place whose old final fight was won counts all its scenes as cleared.

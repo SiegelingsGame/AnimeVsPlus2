@@ -45,8 +45,19 @@ for (const id of S.keys) {
     assert.deepEqual([...l[6].of].sort(), a.fights.map(f=>f.key).sort(), a.name+' road onward needs every foe');
 }
 
-// Story order: Cemetery → Firelink → … → Ringed City, each road opening only once the scene is clear.
+// Story order: Cemetery → Firelink → … → Kiln (Gwyn) → Ariandel → Ringed City → back to the Kiln (Soul of Cinder),
+// each road opening only once the scene is clear.
 const story = S.keys.slice(0, S.keys.indexOf(k('lands')));
+assert.deepEqual(story.slice(-4), [k('kiln'),k('ariandel'),k('ringed'),k('cinder')], 'Gwyn first, the Soul of Cinder last');
+assert.equal(map('kiln').fights.at(-1).card, 'Lord Gwyn');
+assert.equal(map('cinder').fights.at(-1).card, 'Soul Of Cinder');
+assert.equal(map('kiln').name, 'Dawn of Sunlight');
+assert.equal(map('cinder').name, 'Kiln of the First Flame', 'you come back to the Kiln for the Soul of Cinder');
+// Revisited places keep the games' order: Farum Azula's dragon before Maliketh, the Nightmare before the Dream's end.
+assert.equal(map('farum').fights.at(-1).card, 'Dragon Lord Placidusax');
+assert.equal(map('farum_2').fights.at(-1).card, 'Malekith, The Black Blade');
+assert.equal(map('yharnam_6').name, 'Hunter’s Nightmare');
+assert.equal(map('yharnam_7').fights.at(-1).card, 'Moon Presence');
 for (let i=0;i<story.length;i++) {
   const a = J.scenes.get(J.id(story[i])), next = story[i+1] && J.scenes.get(J.id(story[i+1]));
   assert(a.retryHere && a.bonfire, a.name+' local checkpoint');
@@ -65,6 +76,8 @@ assert(links(shrine).includes(k('wall')) && links(shrine).includes(k('yharnam'))
 cleared.clear();
 assert(!links(shrine).includes(k('lands')));
 cleared.add(k('kiln')+':boss');
+assert(!links(shrine).includes(k('lands')), 'Gwyn alone does not open the Lands Between');
+cleared.add(k('cinder')+':boss');
 assert(links(shrine).includes(k('lands')), 'the Soul of Cinder opens the Lands Between');
 assert(links(shrine).includes(k('yharnam')), 'the Hunt never needs Cinder');
 const atlas = map('lands'), lands = W.getMap(J.id(atlas.key));
@@ -79,7 +92,8 @@ assert(!available('mountains') && !available('haligtree') && !available('mohgwyn
 win('leyndell'); assert(available('mountains') && available('haligtree') && available('mohgwyn'));
 assert(!available('farum') && !available('erdtree'));
 win('mountains'); assert(available('farum'));
-win('farum'); assert(available('erdtree'));
+win('farum'); assert(!available('erdtree'), 'Placidusax alone does not open the Erdtree');
+cleared.add(k('farum_2')+':boss'); assert(available('erdtree'), 'Maliketh opens the Erdtree');
 const mohgLast = J.scenes.get(J.id(S.keys.filter(x=>x.startsWith(k('mohgwyn'))).at(-1)));
 win('mohgwyn'); assert(!links(mohgLast).includes(k('shadow')),'Mohg alone does not open the DLC');
 win('caelid'); assert(links(mohgLast).includes(k('shadow')),'Mohg and Radahn open the DLC');
@@ -106,6 +120,8 @@ const migrated = S.migrate(gone,(area,fight)=>J.uid(J.id(area),fight));
 assert(migrated.includes(k('sacrifices')) && migrated.includes(k('sacrifices_2')) && migrated.includes(k('yharnam_7')));
 assert(map('sacrifices_2').fights.every(f=>gone[J.uid(J.id(k('sacrifices_2')),f.key)]), 'every foe of a migrated scene counts as beaten');
 assert(!migrated.includes(k('cemetery')), 'unfinished places stay unfinished');
+const kilnSave = { [J.uid(J.id(k('kiln')),'fight1')]: true };
+assert.deepEqual(S.migrate(kilnSave,(area,fight)=>J.uid(J.id(area),fight)).sort(), [k('cinder'),k('kiln')], 'an old Soul of Cinder win clears both Kiln visits');
 
 // Every scene: rest, services, valid foes and sprites, and side ambushes that never block the way.
 const sprites = require('../assets/sprites.json').frames;
