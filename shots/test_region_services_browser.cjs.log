@@ -1,0 +1,56 @@
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.xladder')
+    - locator resolved to <button type="button" class="btn primary xladder">Enter Ashkeeper’s Stores</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <p class="muted small">Rewards go to Gear. A reward you already own is n…</p> from <div id="modal-root">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <p class="muted small">Rewards go to Gear. A reward you already own is n…</p> from <div id="modal-root">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    44 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <p class="muted small">Rewards go to Gear. A reward you already own is n…</p> from <div id="modal-root">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_region_services_browser.cjs:132:20 {
+  log: [
+    "  - waiting for locator('.xladder')",
+    '    - locator resolved to <button type="button" class="btn primary xladder">Enter Ashkeeper’s Stores</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <p class="muted small">Rewards go to Gear. A reward you already own is n…</p> from <div id="modal-root">…</div> subtree intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <p class="muted small">Rewards go to Gear. A reward you already own is n…</p> from <div id="modal-root">…</div> subtree intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    44 × waiting for element to be visible, enabled and stable',
+    '       - element is visible, enabled and stable',
+    '       - scrolling into view if needed',
+    '       - done scrolling',
+    '       - <p class="muted small">Rewards go to Gear. A reward you already own is n…</p> from <div id="modal-root">…</div> subtree intercepts pointer events',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}

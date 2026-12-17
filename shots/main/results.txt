@@ -1,0 +1,2 @@
+FAIL tools/test_region_services_browser.cjs
+PASS tools/test_souls_journey_browser.cjs
