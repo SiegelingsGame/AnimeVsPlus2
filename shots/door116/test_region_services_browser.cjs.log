@@ -1,0 +1,12 @@
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.xladder') to be visible
+    60 × locator resolved to hidden <button hidden="" type="button" class="btn primary xladder">Enter Ashkeeper’s Stores</button>
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_region_services_browser.cjs:130:20 {
+  log: [
+    "  - waiting for locator('.xladder') to be visible",
+    '    60 × locator resolved to hidden <button hidden="" type="button" class="btn primary xladder">Enter Ashkeeper’s Stores</button>'
+  ],
+  name: 'TimeoutError'
+}
