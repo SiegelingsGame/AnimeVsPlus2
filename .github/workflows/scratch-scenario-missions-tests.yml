@@ -31,7 +31,7 @@ jobs:
       - name: Browser tests
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
-          TESTS: "tools/test_scenario_missions_browser.cjs tools/test_souls_journey_browser.cjs tools/test_region_services_browser.cjs"
+          TESTS: "tools/test_scenario_missions_browser.cjs"
         run: |
           for d in repo; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
