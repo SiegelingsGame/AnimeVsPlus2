@@ -64,7 +64,7 @@ const hook = `
     };
     await openGear();
     let saved = await read();
-    assert.equal(saved.v, 20);
+    assert.equal(saved.v, 21);
     assert.equal(saved.scrolls, undefined);
     assert.equal(saved.moveArms.length, 2);
     const legacy = saved.moveArms.find(m => m.name === 'Legacy Ember');

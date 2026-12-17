@@ -46,7 +46,13 @@ const OUT = path.join(__dirname, '..', 'output');
         npcs() { return window.__exp.map.npcs.map(n => n.name); },
         go(area, x, y) { S.world = { map: AJ.id(area), x, y, dir: 'right' }; enterWorld(true); return AJ.id(area); },
         givers() { return window.__exp.map.npcs.filter(n => n.act === 'scenario_quest').map(n => n.name); },
-        talk(quest) { const n = window.__exp.map.npcs.find(n => n.quest === quest); interactObject(n, window.__exp, true); return !!n; },
+        arrive(area) { const { to, ...spot } = AJ.warp(area); S.world = { map: to, ...spot }; enterWorld(true); return to; },
+        dialog() { return window.__exp.dialog ? [window.__exp.dialog.name, ...window.__exp.dialog.lines].join(' ') : ''; },
+        hush() { while (window.__exp.dialog) window.__exp.finishDialog(); },
+        foes() { return window.__exp.map.objs.filter(o => o.act === 'anime_journey_battle').map(o => o.name); },
+        touch(fight) { this.hush(); interactObject(window.__exp.map.objs.find(o => o.fight === fight), window.__exp, true); const t = this.dialog(); this.hush(); return t; },
+        road(area) { this.hush(); interactObject(window.__exp.map.objs.find(o => o.target?.to === AJ.id(area)), window.__exp, true); const t = this.dialog(); this.hush(); return t; },
+        beat(area, fights) { for (const f of fights) S.ws.gone[AJ.uid(AJ.id(area), f)] = true; },
         quest(universe, title) { const m = MS.board(universe).missions.find(m => m.title === title); return m && { id: m.id, rounds: m.rounds.length }; },
         raidBoss(universe, id) { closeModal(); const m = MS.board(universe).byId.get(id); preBattle(missionSpec(m, m.rounds.length - 1)); },
       };
@@ -151,56 +157,66 @@ const OUT = path.join(__dirname, '..', 'output');
     assert.ok((await page.evaluate(() => missions.npcs())).includes('Task Force Liaison'), 'the Task Force Liaison runs the Death Note board');
     await shot(page, 'service-room');
 
-    // 5. Souls quests live in the world: a giver at the Cemetery of Ash starts the first trial, the win points at the
-    //    next giver, the board reads as a quest log, and Yharnam has its own hunters' quests.
+    // 5. Souls scenarios are places you stand in: arriving at the Cemetery of Ash greets you once, every foe is on
+    //    the map, Iudex Gundyr waits for the rest, the road opens only once all of them fall, and the board is a
+    //    quest log that points at each scene. Nobody hands out the fights.
     await page.evaluate(() => missions.start('Souls'));
-    const cemetery = await page.evaluate(() => missions.go('souls_cemetery', 17, 23));
+    const cemetery = await page.evaluate(() => missions.arrive('souls_cemetery'));
     await page.waitForFunction(id => window.__exp?.map?.id === id, cemetery);
-    await page.waitForTimeout(1200);
-    assert.ok((await page.evaluate(() => missions.givers())).includes('Hollow Pilgrim'), 'the Hollow Pilgrim waits at the Cemetery of Ash');
-    await page.waitForTimeout(5000); // let the arrival toasts fade so the giver shows
-    await shot(page, 'souls-cemetery');
+    await page.waitForFunction(() => window.__exp?.dialog);
+    assert.match(await page.evaluate(() => missions.dialog()), /Defeat every foe in Cemetery of Ash and the road ahead opens/);
+    await page.waitForTimeout(1800);
+    await shot(page, 'souls-scene-arrival');
+    await page.evaluate(() => missions.hush());
+    assert.deepEqual(await page.evaluate(() => missions.givers()), [], 'nobody stands around offering the fights');
+    const foes = await page.evaluate(() => missions.foes());
+    assert.equal(foes.length, 3, 'all three Cemetery foes are on the map');
+    assert.match(foes.join(' '), /Iudex Gundyr/);
+    assert.match(await page.evaluate(() => missions.touch('boss')), /waits until every other foe here is beaten\. 2 still stand/);
+    assert.match(await page.evaluate(() => missions.road('souls_shrine')), /Defeat every foe in Cemetery of Ash to open this road \(3 left\)/);
+    await page.waitForTimeout(4500); // let the arrival toasts fade
+    await shot(page, 'souls-scene');
+    await page.evaluate(() => missions.beat('souls_cemetery', ['foe1', 'foe2']));
+    assert.match(await page.evaluate(() => missions.road('souls_shrine')), /\(1 left\)/);
     const ash = await page.evaluate(() => missions.quest('Souls', 'Cemetery of Ash'));
-    await page.evaluate(id => missions.talk(id), ash.id);
-    await page.locator('.quest-giver').waitFor();
-    const prompt = await page.locator('.quest-giver').innerText();
-    assert.match(prompt, /Cemetery of Ash/);
-    assert.match(prompt, /Hollow Pilgrim/);
-    assert.match(prompt, /Iudex Gundyr/);
-    await shot(page, 'souls-quest-prompt');
-    await page.locator('#quest-begin').click();
+    const beforeAsh = await page.evaluate(id => missions.state('Souls', id), ash.id);
+    await page.evaluate(() => missions.touch('boss'));
     await page.locator('#go').waitFor();
     await page.locator('#go').click();
     await page.waitForTimeout(2000);
-    for (let r = 1; r < ash.rounds; r++) { await finish(); await page.locator('#x').click(); await page.waitForTimeout(1500); }
-    summary = await finish();
-    assert.match(summary, /Trial complete · Cemetery of Ash/);
-    assert.match(summary, /Next: High Wall of Lothric\. Greirat the Thief waits in High Wall of Lothric/);
-    await shot(page, 'souls-quest-complete');
+    await page.evaluate(() => missions.win());
+    for (let i = 0; i < 12 && !(await page.locator('#x').isVisible().catch(() => false)); i++) {
+      const next = page.locator('#result-next');
+      if (await next.isVisible().catch(() => false)) await next.click(); else await page.waitForTimeout(400);
+    }
+    await page.locator('#x').waitFor();
+    await shot(page, 'souls-scene-cleared');
+    const afterAsh = await page.evaluate(id => missions.state('Souls', id), ash.id);
+    assert.ok(afterAsh.done && afterAsh.gold > beforeAsh.gold && afterAsh.essence > beforeAsh.essence, 'clearing the scene finishes the scenario and pays gold and Essence');
     await page.locator('#x').click();
-    await page.waitForTimeout(800);
+    await page.waitForFunction(id => window.__exp?.map?.id === id && !window.__exp.paused, cemetery);
+    assert.equal(await page.evaluate(() => missions.road('souls_shrine')), '', 'the road opens once every foe is beaten');
+    await page.waitForFunction(() => window.__exp?.map?.id === 'journey:anime:souls_shrine');
     await page.evaluate(() => missions.board('Souls', 1));
     await page.locator('.mission-board').waitFor();
     const journal = await page.locator('.mission-board').innerText();
     assert.match(journal, /Age of Fire · Lothric/);
-    assert.match(journal, /📍 High Wall of Lothric · Greirat the Thief/);
-    assert.equal(await page.locator('[data-mission]').count(), 0, 'Souls quests start in the world, not from the board');
+    assert.match(journal, /📍 High Wall of Lothric/);
+    assert.equal(await page.locator('[data-mission]').count(), 0, 'Souls scenarios are played in the world, not from the board');
     await shot(page, 'souls-journal');
     await page.locator('#missions-close').click();
-    const yharnam = await page.evaluate(() => missions.go('souls_yharnam', 20, 24));
+    const yharnam = await page.evaluate(() => missions.arrive('souls_yharnam'));
     await page.waitForFunction(id => window.__exp?.map?.id === id, yharnam);
-    await page.waitForTimeout(1200);
-    const hunters = await page.evaluate(() => missions.givers());
-    for (const n of ['Gilbert', 'Djura', 'Eileen the Crow', 'The Doll']) assert.ok(hunters.includes(n), `${n} is in Yharnam`);
-    const central = await page.evaluate(() => missions.quest('Souls', 'Central Yharnam'));
-    await page.evaluate(id => missions.talk(id), central.id);
-    await page.locator('.quest-giver').waitFor();
-    assert.match(await page.locator('.quest-giver').innerText(), /Night of the Hunt · Yharnam[\s\S]*Gilbert/i);
+    await page.waitForFunction(() => window.__exp?.dialog);
+    assert.match(await page.evaluate(() => missions.dialog()), /Defeat every foe in Central Yharnam/);
+    await page.evaluate(() => missions.hush());
+    assert.equal((await page.evaluate(() => missions.foes())).length, 7, 'Central Yharnam fields all seven foes');
+    assert.match(await page.evaluate(() => missions.road('souls_yharnam_2')), /\(7 left\)/);
+    await page.waitForTimeout(4500);
     await shot(page, 'souls-yharnam');
-    await page.locator('#quest-later').click();
-    console.log('Souls quests: Hollow Pilgrim → Cemetery of Ash cleared → Greirat next; quest log; Yharnam hunters.');
+    console.log(`Souls scenes: arrival line, ${foes.length} Cemetery foes on the map, Gundyr last, road opened, quest log, Central Yharnam with 7 foes.`);
     assert.deepEqual(errors, []);
-    console.log('Mission Board check passed: portal, board, two-round mission, raid briefing, service room, Souls quests.');
+    console.log('Mission Board check passed: portal, board, two-round mission, raid briefing, service room, Souls scenes.');
   } finally {
     await browser.close();
   }

@@ -42,19 +42,20 @@
   }
 
   const boards = new Map();
-  /** A universe with scenario quests (js/scenario_quests.js): its board is a quest log. Each story arc is a chapter,
-   *  each scenario waits with a giver in an area (`place`), and it opens once the one before it in its arc is done. */
+  /** A universe with scenario scenes (js/scenario_quests.js): its board is a quest log. Each story arc is a chapter,
+   *  and each scenario is a scene map in the world (`place.scene`) that you clear by beating every foe on it. */
   function questBoard(universe, raw, arcs) {
     const byId = new Map(raw.map(m => [m.id, m])), used = new Set(), chapters = [], missions = [];
     for (const arc of arcs) {
       const ch = { number: chapters.length + 1, name: arc.name, game: arc.game, intro: arc.intro, missions: [] };
       let before = null;
-      for (const [id, area, giver, sprite, line, level, at] of arc.quests) {
+      for (const [id, area, voice, line, level] of arc.quests) {
         const m = byId.get(id);
         if (!m || used.has(id)) continue;
         used.add(id);
         const mission = { ...m, universe, chapter: ch.number, arc: arc.id, level: Math.min(T.levelMax + T.raidBonus, level || T.levelMin),
-          rounds: rounds(universe, m), requires: before ? [before] : [], place: { area, giver, sprite, line, at: at || null } };
+          rounds: rounds(universe, m), requires: before ? [before] : [],
+          place: { area, scene: root.AVScenarioQuests?.at(area).find(q => q.id === id)?.scene || area, voice, line } };
         ch.missions.push(mission);
         missions.push(mission);
         before = id;
