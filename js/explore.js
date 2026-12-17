@@ -133,6 +133,7 @@
 
   // ---------------------------------------------------------------- explorer
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const SERVICE_ACTS = new Set(['region_service_door', 'region_service_survey']);
   const TOWN_PROMPT_RADIUS = 2.5;
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = root.AVData.ENCOUNTERS.grace, WILD_WARNING_STEPS = 3;
@@ -308,8 +309,8 @@
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xladder').addEventListener('click', () => {
-        const target = this.nearbyLadder() || this.nearbyPortal();
-        if (target) this.interact(target);
+        const target = this.nearbyLadder() || this.nearbyPortal() || this.nearbyService();
+        if (target) this.interact({ x: target.x, y: target.y });
       });
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) snd.innerHTML = `<i>${root.AVAudio.icon()}</i><span>Sound<small>${root.AVAudio.label()} · tap to change</small></span>`; else snd.style.display = 'none'; };
@@ -1074,13 +1075,13 @@
     /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. */
     walkTo(tx, ty, inspect = false) {
       const target = { x: tx, y: ty };
+      // Service doors and survey props are deliberately passable so they never cut off a route.
+      const service = !!this.serviceAt(tx, ty);
       if (tx === this.p.x && ty === this.p.y) {
-        if (inspect) this.interact(target);
+        if (inspect || service) this.interact(target);
         return;
       }
       const l = this.ladderAt(tx, ty);
-      // Service doors and survey props are deliberately passable so they never cut off a route.
-      const service = this.objs.some(o => o.x === tx && o.y === ty && ['region_service_door', 'region_service_survey'].includes(o.act));
       const interactTarget = inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
@@ -1120,13 +1121,22 @@
       if (this.portal && Math.abs(this.portal.x - this.p.x) + Math.abs(this.portal.y - this.p.y) === 1) return this.portal;
       return null;
     }
+    serviceAt(x, y) { return this.objs.find(o => o.x === x && o.y === y && SERVICE_ACTS.has(o.act)); }
+    /** Service doors and survey caches are passable, so a player can stand on one or beside it; both count. */
+    nearbyService() {
+      const tile = this.facingTile(), { x, y } = this.p;
+      return this.serviceAt(x, y) || this.serviceAt(tile.x, tile.y)
+        || [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => this.serviceAt(x + dx, y + dy)).find(Boolean) || null;
+    }
     updateLadderPrompt() {
       const canInteract = !this.o.demo && !this.paused && !this.dialog && !this.switchingView && !this.p.mv;
       const button = this.$('.xladder'), l = canInteract && this.nearbyLadder();
       const portal = canInteract && this.nearbyPortal();
-      button.hidden = !l && !portal;
+      const service = canInteract && !l && !portal && this.nearbyService();
+      button.hidden = !l && !portal && !service;
       if (l) button.textContent = this.ladderKnown(l) ? `Climb ${l.climb} · ${l.name}` : this.viewMode === 'first' ? 'Inspect survey hatch' : 'Survey hatch · Inspect in first person';
       else if (portal) button.textContent = 'Use Universe Portal';
+      else if (service) button.textContent = service.act === 'region_service_door' ? `Enter ${service.name}` : `Search the ${service.name}`;
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1158,7 +1168,8 @@
       if (!target && this.o.onQuestSite?.(this.p.x, this.p.y, this)) return;
       const g = this.gateAt(x, y);
       if (g && !this.o.gateOpen(g)) { this.say(g.type === 'door' ? 'Locked Door' : 'Sealed Pass', [this.o.gateText(g)]); return; }
-      const act = this.objs.find(o => o.x === x && o.y === y && o.act);
+      // A (or Space) while standing on a passable service door or cache uses it.
+      const act = this.objs.find(o => o.x === x && o.y === y && o.act) || (!target && this.serviceAt(this.p.x, this.p.y));
       if (act) { this.o.onObject(act, this, false); return; }
       if (this.tile(x, y) === K.WATER) { this.o.onFish(this); return; }
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);

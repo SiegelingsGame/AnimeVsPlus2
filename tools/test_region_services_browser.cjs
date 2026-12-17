@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
-const SHIBUYA = 'journey:anime:shibuya', TRAIN = 'journey:anime:train', MAGNOLIA = 'journey:anime:magnolia';
+const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuya', TRAIN = 'journey:anime:train', MAGNOLIA = 'journey:anime:magnolia';
 
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
@@ -117,9 +117,35 @@ const SHIBUYA = 'journey:anime:shibuya', TRAIN = 'journey:anime:train', MAGNOLIA
       await page.locator('#regional-claim').click();
       const fair = await snap();
       assert(fair.titles.includes('Salamander') && fair.pets.includes('Happy'));
+      // Souls Cemetery of Ash: walking onto the passable Ashkeeper's Stores door with the stick/keys shows an
+      // Enter prompt; the prompt, the A button and a tap on the door under you all open the shop.
+      await page.locator('#regional-close').click();
+      const onDoor = () => page.evaluate(map => regionTest.setNear(map, m=>({x:m.serviceDoor.x,y:m.serviceDoor.y,dir:'down'})), CEMETERY);
+      const prompt = page.locator('.xladder');
+      const leave = async () => { await page.evaluate(() => regionalExplorer.walkTo(6,10)); await waitMap(CEMETERY); };
+      await page.evaluate(map => regionTest.setNear(map, m=>({x:m.spawn.x,y:m.spawn.y,dir:'down'})), CEMETERY);
+      await waitMap(CEMETERY);
+      // The Cemetery of Ash is now a Souls scene: its arrival line shows once, so read it first, as a player would.
+      await page.waitForFunction(() => !!regionalExplorer.dialog, null, {timeout: 5000}).catch(() => {});
+      while (await page.evaluate(() => !!regionalExplorer.dialog)) { await page.locator('.xa').click(); await page.waitForTimeout(250); }
+      await page.keyboard.down('ArrowDown'); await page.waitForTimeout(900); await page.keyboard.up('ArrowDown');
+      await page.waitForFunction(() => { const {x,y} = regionalExplorer.map.serviceDoor; return regionalExplorer.p.x === x && regionalExplorer.p.y === y && !regionalExplorer.p.mv; });
+      await prompt.waitFor();
+      assert.equal(await prompt.innerText(), 'Enter Ashkeeper’s Stores');
+      if (device === 'iPhone 13') { await page.waitForTimeout(5000); const out = path.join(__dirname, '..', 'output'); fs.mkdirSync(out, {recursive:true}); await page.screenshot({path: path.join(out, 'souls-ashkeeper-prompt.png')}); }
+      await prompt.click();
+      await waitMap('services:' + CEMETERY);
+      await leave();
+      await onDoor(); await waitMap(CEMETERY);
+      await page.locator('.xa').click();
+      await waitMap('services:' + CEMETERY);
+      await leave();
+      await onDoor(); await waitMap(CEMETERY);
+      await page.evaluate(() => { const {x,y} = regionalExplorer.map.serviceDoor; regionalExplorer.walkTo(x,y); });
+      await waitMap('services:' + CEMETERY);
       assert.deepEqual(errors,[]);
       await context.close();
-      console.log(device + ': shop purchase, survey, title + summon, reload, 3D supply room and repeatable battle credit passed.');
+      console.log(device + ': shop purchase, survey, title + summon, reload, 3D supply room, repeatable battle credit and the Ashkeeper’s Stores door passed.');
     }
   } finally { await browser.close(); }
 })().catch(error=>{ console.error(error); process.exitCode=1; });

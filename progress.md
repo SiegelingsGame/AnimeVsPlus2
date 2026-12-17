@@ -1,3 +1,8 @@
+Latest request (2026-12-17, Ashkeeper’s Stores): Alex could not open the Ashkeeper’s Stores in Souls · Cemetery of Ash on iPhone.
+- Cause: field service doors (`cave_door`, `act: 'region_service_door'`) are passable so they never block a route, but they only opened from the next tile while facing them. Walking onto the door with the stick left the player standing on it, and then A, a tap on the door and the prompt all did nothing. Not caused by the Souls quests; the door was in the same place before PR #115.
+- `js/explore.js`: `nearbyService()` finds a service door or survey cache under or beside the player; the `.xladder` prompt shows **Enter {shop}** / **Search the Survey Cache**; A while standing on one uses it; tapping the door you stand on uses it.
+- Test: `tools/test_region_services_browser.cjs` walks onto the Cemetery of Ash door with the arrow key, checks the prompt and opens the shop by the prompt, the A button and a tap.
+- Godot impact: the interact prompt should also check the player's own tile for passable service objects.
 Follow-up (2026-12-17, owner): "Yeah the boss waits until the others are gone, kiln should be two scenes first Gwen then come back for soul. Try to follow the dark souls order and souls game order as much as possible for reused or revisited areas".
 Latest request (2026-12-17, Souls scenes): "I want the entire design to be the scenario you pop into the world and you are in it. Defeat everybody on the map and progress to the next scene" (no givers offering fights).
 Implementation:
@@ -7,7 +12,7 @@ Implementation:
 - Godot impact: Souls scenes become data-built maps (same builder); one new map hook (`on_arrive`); save v21 migration for Souls clears.
 Verification:
 - All tools/test_*.js and simulate.js pass; test_souls_journey.js rewritten (every scenario a scene, boss last, clear-to-advance, rune gates, raid returns, migration); test_anime_journeys.js checks every foe and road is reachable on every scene. Browser tests updated for arrival, boss-last and road opening (run on GitHub Actions).
-Notes for next change: index.html `explore.js` tag also changes in PR 116, so whichever merges second needs a one-line rebase. Grand Archives has no scenario and keeps its own foes.
+Notes for next change: PR 116 was rebased on this (explore.js tag `servicedoor2` carries both changes). Grand Archives has no scenario and keeps its own foes.
 
 Latest request (2026-12-17, Souls quests): "Truly when you enter a universe there should be a point the point is the scenarios you go through them as quest in the universe. Use souls as a starting point. Reference dark souls, bloodborne and Elden ring lore to build out a mini verse based on that scenario mapping"
 
