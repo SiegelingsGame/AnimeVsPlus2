@@ -3,7 +3,8 @@
 (function (root) {
   'use strict';
   const key = id => 'souls_' + id;
-  const gate = (area, fight) => ({ area: key(area), key: 'fight' + fight });
+  // A gate opens once a scene's boss falls. Scene 1 is the place's own map; scene 2 and on are `place_2`, `place_3`…
+  const gate = (area, scene = 1) => ({ area: key(scene > 1 ? `${area}_${scene}` : area), key: 'boss' });
   const group = (count, of, hint) => ({ count, of, hint });
   // id, entrance x/y, return x/y, name, gate, map sprite.
   const stations = [
@@ -12,13 +13,13 @@
     ['caelid',42,38,41,38,'Redmane Festival',null,'lm_keep'],
     ['volcano',11,15,12,15,'Volcano Manor',null,'lm_haunted'],
     ['leyndell',34,17,34,18,'Leyndell, Royal Capital',
-      group(2,[gate('stormveil',3),gate('raya',2),gate('caelid',2),gate('volcano',2)],
+      group(2,[gate('stormveil'),gate('raya'),gate('caelid'),gate('volcano')],
         'Bring any two Great Runes: Godrick, Rennala, Radahn or Rykard.'),'lm_castle'],
-    ['mountains',53,11,53,12,'Forge of the Giants',gate('leyndell',2),'lm_campfire'],
-    ['haligtree',54,5,53,5,'Miquella’s Haligtree',gate('leyndell',2),'hueco_tree'],
-    ['mohgwyn',48,9,48,10,'Waygate to Mohgwyn Palace',gate('leyndell',2),'lm_portal'],
-    ['farum',56,16,55,16,'Cross to Farum Azula',gate('mountains',1),'lm_portal'],
-    ['erdtree',36,14,36,15,'The Erdtree · Ashen Capital',gate('farum',1),'lm_gate'],
+    ['mountains',53,11,53,12,'Forge of the Giants',gate('leyndell'),'lm_campfire'],
+    ['haligtree',54,5,53,5,'Miquella’s Haligtree',gate('leyndell'),'hueco_tree'],
+    ['mohgwyn',48,9,48,10,'Waygate to Mohgwyn Palace',gate('leyndell'),'lm_portal'],
+    ['farum',56,16,55,16,'Cross to Farum Azula',gate('mountains'),'lm_portal'],
+    ['erdtree',36,14,36,15,'The Erdtree · Ashen Capital',gate('farum'),'lm_gate'],
   ];
   const shadowStations = [
     ['shadowkeep',17,10,17,11,'Shadow Keep',null,'lm_keep'],
@@ -70,7 +71,7 @@
     atlasColors:{land:'#897d69',sea:'#3a4248','Gravesite Plain':'#939078','Scadu Altus':'#b5a178'},
     labels:[[19,25,'Gravesite Plain'],[23,13,'Scadu Altus'],[19,6,'Shadow Keep'],[8,6,'Enir-Ilim']],
     scenery:[['hueco_tree',13,21],['hueco_tree',23,20],['o_rubble',23,14],['t_torch',15,10],['o_pillar',13,8]],
-    guide:[21,23,'Grace Keeper','npc_scholar','Follow Scadu Altus to Shadow Keep. Messmer stands between you and the road to Enir-Ilim.'],
+    guide:[21,23,'Grace Keeper','npc_scholar','Follow Scadu Altus to Shadow Keep. Clear Shadow Keep through Messmer to open the road to Enir-Ilim.'],
     fights:[],
   };
 

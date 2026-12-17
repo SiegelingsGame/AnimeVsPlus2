@@ -1,13 +1,16 @@
-/* Souls exploration. All locations, route guards, foes and commissions are tile/data records for both engines. */
+/* Souls exploration. All locations, route guards, foes and commissions are tile/data records for both engines.
+ * Every Souls scenario in the scenario export is a scene: a map you are dropped into with all of its foes on the field.
+ * Beat every foe there (the last one, the scene's boss, waits for the rest) and the road to the next scene opens. */
 (function (root) {
   'use strict';
   const key = id => 'souls_' + id;
   const campaign = { start: key('cemetery'), name: 'Souls', universe: 'Souls', icon: 'lm_campfire',
     detail: 'Dark Souls III Scenarios · Lands Between Raids · Bloodborne' };
 
-  // Match the Souls route in the imported Discord Tales catalog. The scenario export's Souls scenarios are
-  // played as quests in these areas: js/scenario_quests.js places each giver (Dark Souls III, Bloodborne, Elden Ring).
-  // key, label, terrain, atlas row, battle biome, level, ordered foes, named shop, title, summon
+  // Match the Souls route in the imported Discord Tales catalog. Each place below is a terrain, a level and a shop;
+  // its scenes come from the scenario export (js/scenario_data.js) in the order js/scenario_quests.js gives.
+  // A place with no scenario (Grand Archives) keeps the foes listed here as its one scene.
+  // key, label, terrain, atlas row, battle biome, level, foes without a scenario, named shop, title, summon
   const scenarios = [
     ['cemetery', 'Cemetery of Ash', 'grave', 'wood', 'ruins', 2, ['Undead', 'Iudex Gundyr'], 'Ashkeeper’s Stores', 'Unkindled Ash', 'Ashen Estus Flask'],
     ['wall', 'High Wall of Lothric', 'wall', 'palace', 'ruins', 3, ['White Phantoms', 'Lothric Knight', 'Vordt Of The Boreal Valley'], 'High Wall Armory', 'Lothric', 'Phantom Knight'],
@@ -55,13 +58,16 @@
     peak: { fill: [['CLIFF', 2, 2, 26, 26], ['GROUND', 4, 19, 24, 25], ['GROUND', 9, 5, 19, 21], ['PLAZA', 5, 3, 23, 8]], props: [['o_rubble',7,7],['o_pillar',21,6],['t_torch',10,13],['o_rubble',23,22]] },
     ash: { fill: [['GROUND', 3, 3, 25, 25], ['CLIFF', 4, 8, 7, 17], ['CLIFF', 21, 8, 24, 17]], props: [['o_rubble',9,8],['o_pillar',23,6],['o_rubble',8,18],['t_torch',19,17],['f_crate',24,22]] },
   };
-  const stations = [[12,20],[17,18],[12,15],[17,13],[13,10],[15,7]];
-  const bossCards = new Set(['Iudex Gundyr','Vordt Of The Boreal Valley','Curse Rotted Greatwood','Crystal Sage','Abyss Watchers',
-    'Deacons Of The Deep','High Lord Wolnir','Old Demon King','Pontiff Sulyvahn','Yhorm The Giant','Aldrich Devourer Of Gods',
-    'Dancer Of The Boreal Valley','Oceiros The Consumed King','Champion Gundyr','Dragonslayer Armour','Lothric Twin Princes',
-    'Ancient Wyvern','Nameless King','Soul Of Cinder','Champion Gravetender & Wolf','Sister Friede','Ariandel and Friede',
-    'Black Flame Friede','Demon Prince','Dark Eater Midir','Slave Knight Gael']);
-  const raidBoss = n => !['Mounted Tarnished','Glintstone Tarnished','Tarnished Archer','Tarnished Perfumer','Bloody Finger Tarnished'].includes(n);
+  // Foe stations on the shared spine of every 29x28 scene, nearest the bonfire first. They sit off the middle
+  // columns, so a fought or unfought foe never closes the road; the scene's boss stands at the top of the plaza.
+  const stations = [[12,20],[17,20],[12,17],[17,17],[12,14],[17,14],[12,11],[17,11],[11,8],[18,8],[11,5]];
+  const bossStation = [15,7];
+  // The Yharnam scenes reuse the Night of the Hunt map: foes through the Ward, the boss below the Moonlit Garden.
+  const huntStations = [[18,23],[14,21],[24,21],[13,17],[23,17],[10,13],[28,13],[19,11]];
+  const huntBoss = [19,6];
+  // Rank-and-file foes. Every other foe in a scene counts as a boss (bigger sprite, more health).
+  const minion = /^(Undead|Skeletons|Red Phantoms|White Phantoms|Darkwraith|Hollow [A-Za-z]+|(Lothric|Black|Silver|Winged|Pontiff|Ringed) Knight|Fire Witch|Sulyvahns Beast|(Insight |Ranged |Mad |Old )?Hunter|Priest|[A-Za-z ]*Tarnished)$/;
+  const raidBoss = n => !minion.test(n);
   const cards = () => root.AVVS?.cards || [];
   const sprite = (n, boss) => {
     if (n === 'The Greater Will') return 'en_Star Eater';
@@ -75,48 +81,88 @@
     return boss && cls === 'MONSTROSITY' ? 'en_Bone Colossus' : 'cls_' + cls;
   };
 
-  const areas = {}, services = {};
+  // The scenario export's Souls scenarios, by area (js/scenario_quests.js). Without that data each place is one scene.
+  const Q = root.AVScenarioQuests, quests = Q?.universes?.Souls;
+  const exported = new Map((root.AVScenarioData?.universes?.Souls || []).map(m => [m.id, m]));
+  const sceneRows = id => (Q?.at(key(id)) || []).map(q => {
+    const m = exported.get(q.id);
+    return m && { mission: q.id, title: quests.titles?.[q.id] || m.title, foes: m.enemies.slice(), voice: q.voice, line: q.line };
+  }).filter(Boolean);
+  const sceneId = (id, n) => n > 1 ? `${id}_${n}` : id;
+
+  const areas = {}, services = {}, scenes = [];
   const link = (x, y, label, dest, requires, icon = 'lm_gate') => [x, y, label, key(dest), icon, icon, requires];
-  function create(row, kind, back, forward) {
-    const [id,name,layout,look,biome,level,foes,shop,title,summon] = row;
-    const k = key(id), raid = kind === 'Raid';
-    const terrain = layouts[layout], last = foes.length - 1;
-    const fights = foes.map((card,i) => {
-      const boss = raid ? raidBoss(card) : bossCards.has(card);
-      const [x,y] = i === last && foes.length < 6 ? stations[5] : stations[i];
+  /** The road out of a scene opens once every foe on it is down. */
+  const cleared = a => a.fights.length ? { count: a.fights.length, of: a.fights.map(f => f.key),
+    hint: `Defeat every foe in ${a.name} to open this road ({left} left).` } : null;
+  /** Foes of one scene on its stations. The last foe is the scene's boss and waits until the others are beaten. */
+  function sceneFights(list, level, at, bossAt, rematch) {
+    const last = list.length - 1;
+    return list.map((card, i) => {
+      const final = i === last, boss = final || raidBoss(card);
+      const [x, y] = final ? bossAt : at[i];
       // The bot's Greater Will card supplies the Elden Beast move kit.
-      return { key: 'fight' + (i+1), card, x, y, level, boss, sprite: sprite(card,boss),
-        ...(card === 'The Greater Will' ? {name:'Elden Beast', title:'Elden Beast'} : {}),
-        ...(i ? { requires: 'fight' + i } : {}), ...(raid && i === last ? { rematch:true } : {}) };
+      return { key: final ? 'boss' : 'foe' + (i + 1), card, x, y, level, boss, sprite: sprite(card, boss),
+        ...(card === 'The Greater Will' ? { name: 'Elden Beast', title: 'Elden Beast' } : {}),
+        ...(final && last ? { requires: list.slice(0, last).map((_, j) => 'foe' + (j + 1)) } : {}),
+        ...(final && rematch ? { rematch: true } : {}) };
     });
-    const links = [];
-    if (back) links.push(link(6,23,'Return to ' + back[1],back[0]));
-    if (forward) links.push(link(21,5,'Continue to ' + forward[1],forward[0],fights.at(-1)?.key));
-    areas[k] = {
-      name, size:[29,28], spawn:[14,23], look, biome, base:'VOID', soulKind:kind, retryHere:true,
-      outdoor:!['crypt','hall'].includes(layout), ...(['crypt','hall'].includes(layout) ? {roomFloor:'stone'} : {}),
-      floor:[...terrain.fill, ['ROAD',9,20,19,24], ['ROAD',9,5,19,20], ['PLAZA',10,4,22,8],
-        ['FLOOR',5,22,23,24], ['FLOOR',5,5,7,7]],
-      scenery:terrain.props, links, fights, bonfire:[11,23], labels:[[13,24,raid?'Site of Grace':kind === 'Hub'?'Firelink Shrine':'Bonfire'],[15,4,raid?'Raid Arena':name]],
-      guide:[16,23,raid?'Grace Keeper':'Firelink Wayfarer','npc_scholar',raid
-        ? 'Clear the guardians in order. The last boss can be challenged again. The waygate returns to the regional map.'
-        : 'Rest at the bonfire, then face the guardians in order. The next route opens with the last victory.'],
-    };
-    if (id === 'cemetery' || id === 'shrine') areas[k].portal = [9,22];
-    services[k] = [shop, last < 0 ? 'Read the Firelink Dispatch' : (raid ? 'Clear the Raid: ' : 'Clear the Scenario: ') + name, title, summon, fights.at(-1)?.key];
-    return areas[k];
+  }
+  const scenario = (s, plays, i) => s.mission ? { mission: s.mission, place: plays.place, scene: i + 1,
+    ...(s.line ? { intro: { voice: s.voice, line: s.line } } : {}) } : { place: plays.place, scene: i + 1 };
+  /** One place: its scenes in order, chained by local roads. Returns the scene areas. */
+  function create(row, kind) {
+    const [id,name,layout,look,biome,level,foes,shop,title,summon] = row;
+    const raid = kind === 'Raid', terrain = layouts[layout];
+    const rows = sceneRows(id), plays = rows.length ? rows : [{ title: name, foes }];
+    plays.place = id;
+    // Raids keep their Tarnished escort on the field beside the Remembrance's own foes.
+    const escorts = raid ? foes.filter(n => !raidBoss(n)) : [];
+    const made = plays.map((s, i) => {
+      const sid = sceneId(id, i + 1), k = key(sid);
+      const list = [...escorts.filter(n => !s.foes.includes(n)), ...s.foes];
+      const cast = list.length > stations.length + 1 ? [...list.slice(0, stations.length), list.at(-1)] : list;
+      const fights = sceneFights(cast, level, stations, bossStation, raid);
+      const a = areas[k] = {
+        sid, name: s.title, size:[29,28], spawn:[14,23], look, biome, base:'VOID', soulKind:kind, retryHere:true,
+        outdoor:!['crypt','hall'].includes(layout), ...(['crypt','hall'].includes(layout) ? {roomFloor:'stone'} : {}),
+        floor:[...terrain.fill, ['ROAD',9,20,19,24], ['ROAD',9,5,19,20], ['PLAZA',10,4,22,8],
+          ['FLOOR',5,22,23,24], ['FLOOR',5,5,7,7]],
+        scenery:terrain.props, links:[], fights, bonfire:[11,23],
+        labels:[[13,24,raid?'Site of Grace':kind === 'Hub'?'Firelink Shrine':'Bonfire'],[15,4,raid?'Raid Arena':s.title]],
+        guide:[16,23,raid?'Grace Keeper':'Firelink Wayfarer','npc_scholar',fights.length ? (raid
+          ? 'Every foe in this arena must fall. The last one can be challenged again. The waygate returns to the regional map.'
+          : 'Rest at the bonfire. Every foe in this place must fall before the road ahead opens.')
+          : 'Rest at the bonfire. The road ahead is open.'],
+        ...scenario(s, plays, i),
+      };
+      if (i && raid) a.links.push(link(23,23,'Back to ' + plays[i-1].title, sceneId(id, i), null, 'lm_portal'));
+      else if (i) a.links.push(link(6,23,'Back to ' + plays[i-1].title, sceneId(id, i)));
+      services[k] = [shop, !fights.length ? 'Read the Firelink Dispatch' : (raid ? 'Clear the Raid: ' : 'Clear the Scenario: ') + s.title,
+        title, summon, fights.length ? 'boss' : undefined];
+      scenes.push({ key: k, place: id, n: i + 1, mission: s.mission || null, title: s.title });
+      return a;
+    });
+    made.forEach((a, i) => { if (made[i+1]) a.links.push(link(21,5,'Continue to ' + made[i+1].name, made[i+1].sid, cleared(a))); });
+    if (id === 'cemetery' || id === 'shrine') made[0].portal = [9,22];
+    return made;
   }
   const shrine = ['shrine','Firelink Shrine','hall','palace','ruins',2,[],'Shrine Handmaid','Ashen One','Estus Flask'];
   const story = [scenarios[0],shrine,...scenarios.slice(1)];
-  story.forEach((row,i)=>create(row,row===shrine?'Hub':'Scenario',story[i-1],story[i+1]));
+  const placed = story.map(row => create(row, row === shrine ? 'Hub' : 'Scenario'));
+  placed.forEach((made, i) => {
+    const before = placed[i-1]?.at(-1), after = placed[i+1]?.[0];
+    if (before) made[0].links.unshift(link(6,23,'Return to ' + before.name, before.sid));
+    if (after) made.at(-1).links.push(link(21,5,'Continue to ' + after.name, after.sid, cleared(made.at(-1))));
+  });
   // Firelink and the final DLC bonfire are safe exits, not shortcuts that bypass gates.
   const X = root.AVSoulsExpeditions;
   areas[key('shrine')].guide[4] = 'The Hunt leads to Yharnam. Follow the High Wall route to the First Flame; defeating the Soul of Cinder opens the Lands Between.';
   areas[key('shrine')].links.push(
-    link(6,6,'Lands Between · First Step','lands',X.gate('kiln',1),'lm_portal'),
+    link(6,6,'Lands Between · First Step','lands',X.gate('kiln'),'lm_portal'),
     link(23,23,'Bloodborne · Hunter’s Dream','yharnam',null,'lm_haunted'));
-  areas[key('kiln')].links.push(link(23,23,'Return to Firelink Shrine','shrine','fight1','lm_campfire'));
-  areas[key('ringed')].links.push(link(23,23,'Return to Firelink Shrine','shrine','fight4','lm_campfire'));
+  areas[key('kiln')].links.push(link(23,23,'Return to Firelink Shrine','shrine',X.gate('kiln'),'lm_campfire'));
+  areas[key('ringed')].links.push(link(23,23,'Return to Firelink Shrine','shrine',X.gate('ringed'),'lm_campfire'));
 
   for (const [id,[x,y,card,level]] of Object.entries(X.ambushes)) {
     const phantom = card === 'Red Phantoms';
@@ -125,26 +171,70 @@
       warning: phantom ? 'A red phantom crosses into your world.' : card + ' springs out from cover.' }];
   }
 
+  const raidKeys = [];
   function attachAtlas(id, atlas, stations, back, commission) {
-    areas[key(id)] = { ...atlas, atlasParent: { key:key(id), x:atlas.spawn[0], y:atlas.spawn[1] }, links: [back], journeyLegend: ['👑 You', '◉ Raid entrance', '✚ Rest'] };
+    areas[key(id)] = { ...atlas, sid: id, atlasParent: { key:key(id), x:atlas.spawn[0], y:atlas.spawn[1] }, links: [back], journeyLegend: ['👑 You', '◉ Raid entrance', '✚ Rest'] };
     services[key(id)] = commission;
     for (const [sub,x,y,rx,ry,name,requires,icon] of stations) {
       areas[key(id)].links.push(link(x,y,name,sub,requires,icon));
-      // The route back goes to the entrance on the overworld, not back to Firelink or the previous raid.
+      // Each scene's way back goes to the entrance on the overworld, not back to Firelink or the previous raid.
       const raid = raids.find(r => r[0] === sub);
-      const room = create(raid,'Raid',null,null);
-      room.atlasParent = { key:key(id), x,y };
-      room.links.push([...link(6,23,'Return to ' + atlas.name,id,null,'lm_portal'),[rx,ry]]);
+      for (const room of create(raid,'Raid')) {
+        room.atlasParent = { key:key(id), x,y };
+        room.links.unshift([...link(6,23,'Return to ' + atlas.name,id,null,'lm_portal'),[rx,ry]]);
+        raidKeys.push(key(room.sid));
+      }
     }
   }
   attachAtlas('lands',X.lands,X.stations,link(29,42,'Return to Firelink Shrine','shrine',null,'lm_campfire'),
     ['Limgrave Provisioner','Survey the First Step','Ashen Archer','Estus Flask']);
+  const landsRaids = raidKeys.splice(0);
   attachAtlas('shadow',X.shadow,X.shadowStations,link(22,24,'Return to Mohgwyn Palace','mohgwyn',null,'lm_portal'),
     ['Gravesite Supply','Survey Gravesite Plain','Trained Sorcerer','Ashen Estus Flask']);
-  areas[key('mohgwyn')].links.push(link(21,5,'Touch the Withered Arm · Realm of Shadow','shadow',
-    X.group(2,[X.gate('mohgwyn',2),X.gate('caelid',2)],'Defeat both Mohg and Starscourge Radahn to enter the Realm of Shadow.'),'lm_portal'));
+  const mohg = Object.values(areas).filter(a => a.place === 'mohgwyn').at(-1);
+  mohg.links.push(link(21,5,'Touch the Withered Arm · Realm of Shadow','shadow',
+    X.group(2,[X.gate('mohgwyn'),X.gate('caelid')],'Defeat both Mohg and Starscourge Radahn to enter the Realm of Shadow.'),'lm_portal'));
 
-  areas[key('yharnam')] = { ...X.hunt, links:[link(23,28,'Return to Firelink Shrine','shrine',null,'lm_campfire')] };
-  services[key('yharnam')] = ['Dream Bath Messengers','End the Night of the Hunt',"Hunter's Dream",'Phantom Wanderer','moon'];
-  root.AVSoulsJourney = { campaign, areas, keys:[...story.map(r=>key(r[0])),key('lands'),...raids.map(r=>key(r[0])),key('shadow'),key('yharnam')], scenarios, raids, services };
+  // Yharnam: one Night of the Hunt map per Bloodborne scenario, from Central Yharnam to the Hunter's Nightmare.
+  const hunts = sceneRows('yharnam'), huntKeys = [];
+  const firelink = () => link(23,28,'Return to Firelink Shrine','shrine',null,'lm_campfire');
+  if (!hunts.length) {
+    areas[key('yharnam')] = { ...X.hunt, sid:'yharnam', links:[firelink()] };
+    services[key('yharnam')] = ['Dream Bath Messengers','End the Night of the Hunt',"Hunter's Dream",'Phantom Wanderer','moon'];
+    huntKeys.push(key('yharnam'));
+  }
+  hunts.place = 'yharnam';
+  hunts.forEach((s, i) => {
+    const sid = sceneId('yharnam', i + 1), k = key(sid), level = 11 + Math.round(i * 4 / Math.max(1, hunts.length - 1));
+    const cast = s.foes.length > huntStations.length + 1 ? [...s.foes.slice(0, huntStations.length), s.foes.at(-1)] : s.foes;
+    const a = areas[k] = { ...X.hunt, sid, name: s.title, links: [firelink()], fights: sceneFights(cast, level, huntStations, huntBoss),
+      guide: [...X.hunt.guide.slice(0, 4), 'Every beast and hunter here must fall before the night moves on. The lamp brings you back to Firelink.'],
+      ...scenario(s, hunts, i) };
+    if (i) a.links.push(link(8,28,'Back to ' + hunts[i-1].title, sceneId('yharnam', i), null, 'lm_haunted'));
+    services[k] = ['Dream Bath Messengers','Hunt: ' + s.title,"Hunter's Dream",'Phantom Wanderer','boss'];
+    scenes.push({ key: k, place: 'yharnam', n: i + 1, mission: s.mission, title: s.title });
+    huntKeys.push(k);
+  });
+  huntKeys.forEach((k, i) => { if (huntKeys[i+1]) areas[k].links.push(link(23,5,'Continue to ' + areas[huntKeys[i+1]].name, areas[huntKeys[i+1]].sid, cleared(areas[k]), 'lm_haunted')); });
+
+  /** Saves from before the scenes: a place whose old final fight was won counts every scene there as cleared.
+   *  `gone` is S.ws.gone, `uid(areaKey, fightKey)` its key. Returns the scene keys it cleared. */
+  const legacy = [
+    ...[...story, ...raids].filter(r => r[6].length).map(r => [r[0], 'fight' + r[6].length]),
+    ['yharnam','moon'],
+  ];
+  function migrate(gone, uid) {
+    const out = [];
+    for (const [place, fight] of legacy) {
+      if (!gone[uid(key(place), fight)]) continue;
+      for (const s of scenes.filter(s => s.place === place)) {
+        for (const f of areas[s.key].fights) gone[uid(s.key, f.key)] = true;
+        out.push(s.key);
+      }
+    }
+    return out;
+  }
+  root.AVSoulsJourney = { campaign, areas, scenario: k => scenes.find(s => s.key === k) || null, scenes,
+    keys:[...placed.flat().map(a=>key(a.sid)),key('lands'),...landsRaids,key('shadow'),...raidKeys,...huntKeys],
+    scenarios, raids, services, migrate };
 })(typeof window !== 'undefined' ? window : globalThis);

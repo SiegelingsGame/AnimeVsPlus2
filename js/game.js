@@ -431,7 +431,7 @@
 
   function newState(hero) {
     return {
-      v: 20, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 21, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
@@ -582,6 +582,16 @@
     E.registerPets(st.cardSummons);
     st.affinityLog = st.affinityLog && typeof st.affinityLog === 'object' && !Array.isArray(st.affinityLog) ? st.affinityLog : {};
     if (st.v < 20) st.v = 20;
+    // v21: Souls scenarios became scene maps (js/souls_journey.js). A place whose old final fight was won keeps every
+    // scene there cleared, with its scenario marked done on the Bonfire Pilgrimage.
+    if (st.v < 21) {
+      const SJ = window.AVSoulsJourney;
+      for (const k of SJ?.migrate?.(st.ws.gone, (area, fight) => AJ.uid(AJ.id(area), fight)) || []) {
+        const id = SJ.scenario(k)?.mission;
+        if (id) st.ws.keys[MS.doneKey(id)] ||= 1;
+      }
+      st.v = 21;
+    }
     settleLearnedArms(st);
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
@@ -2840,6 +2850,13 @@
     return scene?.fights?.find(entry => entry.key === key) || scene?.ambushes?.find(entry => entry.key === key);
   };
   const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
+  /** A scenario scene whose every foe is now beaten, the first time: its Mission Board scenario. Else null. */
+  function clearedScenario(mapId) {
+    const scene = AJ.scenes.get(mapId), id = scene?.mission;
+    const m = id && MS && MS.board(scene.campaign.universe)?.byId.get(id);
+    if (!m || MS.isDone(S.ws.keys, id) || !scene.fights.every(f => journeyCleared(mapId, f.key))) return null;
+    return m;
+  }
 
   function questMarkers(map) {
     const journey = AJ.scenes.get(map.id);
@@ -3201,6 +3218,15 @@
       gateText: g => g.lock === DW.gateLock
         ? `Restore both network relays to open the Core Airlock. ${digitalRelays()} of ${DW.relayIds.length} restored.`
         : g.type === 'door' ? `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.` : 'The pass is open.',
+      // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
+      onArrive: (m, exp) => {
+        const intro = m.sceneIntro, seen = 'scene-intro:' + m.id;
+        if (!intro || S.ws.keys[seen]) return;
+        S.ws.keys[seen] = 1; save();
+        setTimeout(() => {
+          if (exp.map === m && !exp.dialog) exp.say(intro.voice, [intro.line, `Defeat every foe in ${m.name} and the road ahead opens.`]);
+        }, 700);
+      },
       onMove: st => {
         S.world = st; save();
         if (tutorialExplorer && lesson?.phase === 'move' && Math.hypot(st.x - lesson.x, st.y - lesson.y) >= 2) {
@@ -3335,7 +3361,6 @@
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);
-      case 'scenario_quest': return questGiver(o);
       case 'region_service_survey': {
         const r = RS.records.get(exp.map.id);
         if (!r || r.target) return;
@@ -3359,9 +3384,10 @@
       case 'anime_journey_battle': {
         const mapId = exp.map.id;
         const f = journeyFight(mapId, o.fight);
-        if (f.requires && !journeyCleared(mapId, f.requires)) {
-          return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(mapId, f.requires))} before this challenge.`]);
-        }
+        // `requires` is one fight key, or (scenario scenes) every other foe on the map.
+        const waiting = [].concat(f.requires || []).filter(k => !journeyCleared(mapId, k));
+        if (waiting.length === 1) return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(mapId, waiting[0]))} before this challenge.`]);
+        if (waiting.length) return exp.say(o.name, [`${AJ.fightLabel(f)} waits until every other foe here is beaten. ${waiting.length} still stand.`]);
         return preBattle({ type: 'animeJourney', mapId, fight: f.key, ri: 0, biome: exp.map.biome === 'hueco' ? 'ruins' : exp.map.biome });
       }
       case 'journey_armory': return exp.say(o.name, o.lines, () => openJourneyArmory(exp));
@@ -3914,8 +3940,10 @@
   const missionLabel = m => `${m.raid ? MS.theme(m.universe).raid : MS.theme(m.universe).mission} · ${m.rounds.length} round${m.rounds.length > 1 ? 's' : ''}`;
   /** Foes in a mission that shrug off physical hits (Alex's rule: bring Move Arms or moves of other elements). */
   const missionWalls = m => [...new Set(m.rounds.flatMap(r => r.foes))].filter(n => MS.blocksPhysical(MS.card(m.universe, n)));
-  /** Where a scenario quest waits (js/scenario_quests.js): its area's name, for the quest log and notes. */
-  const questArea = m => (AJ && AJ.scenes.get(AJ.id(m.place.area))?.name) || m.place.area;
+  /** The scene a scenario is played in (js/scenario_quests.js, js/souls_journey.js), for the quest log. */
+  const questArea = m => (AJ && AJ.scenes.get(AJ.id(m.place.scene || m.place.area))?.name) || m.place.area;
+  /** The region map a scene is entered from (Lands Between, Realm of Shadow), if it has one. */
+  const questRegion = m => { const a = AJ && AJ.scenes.get(AJ.id(m.place.scene || m.place.area)); return a?.atlasParent && AJ.scenes.get(AJ.id(a.atlasParent.key))?.name; };
   const missionInfo = (m, won) => {
     const foes = [...new Set(m.rounds.flatMap(r => r.foes))], walls = missionWalls(m);
     return `<p>${esc(missionLabel(m))} · Foes Lv ${zoneLv(m.level, m.raid)}${won ? ` · Round ${won + 1} next` : ''}</p>
@@ -3923,32 +3951,6 @@
           ${m.tactics?.length ? `<p class="mission-tactics">Tactics: ${m.tactics.map(k => esc(D.MECHANICS[k].name)).join(', ')}</p>` : ''}
           ${walls.length ? `<p class="mission-tip">🛡️ ${walls.map(esc).join(', ')} shrug${walls.length > 1 ? '' : 's'} off physical hits. Bring Move Arms or other elements.</p>` : ''}`;
   };
-  /** A scenario quest giver in the world: their story, the fight ahead, and Begin / Resume / Replay. */
-  function questGiver(o) {
-    const b = MS && MS.board(o.universe), m = b?.byId.get(o.quest);
-    if (!m) return toast('This quest is not ready yet.');
-    const keys = S.ws.keys, st = MS.status(keys, m), won = MS.roundsWon(keys, m), th = MS.theme(m.universe);
-    const done = st.state === 'done', locked = st.state === 'locked', arc = b.chapters[m.chapter - 1];
-    const [from, to, accent] = th.colors;
-    modal(`<section class="mission-board quest-giver" style="--mb-from:${from};--mb-to:${to};--mb-accent:${accent}">
-      <header class="mission-head">${pxIcon(o.key || m.place.sprite, 48)}<div><p class="mission-world">${esc(th.emblem)} ${esc(arc.name || portalName(m.universe))}</p>
-        <h2 id="quest-title" tabindex="-1">${esc(m.title)}</h2><p class="mission-tagline">${esc(m.place.giver)} · ${esc(questArea(m))}</p></div></header>
-      <blockquote class="quest-line">${esc(m.place.line)}</blockquote>
-      <article class="mission-row ${st.state}" data-quest-row="${esc(m.id)}"><span class="mission-icon" aria-hidden="true">${done ? '✅' : locked ? '🔒' : esc(th.emblem)}</span>
-        <div>${missionInfo(m, won)}${locked ? `<p class="mission-lock">${esc(st.why)}</p>` : ''}${done ? '<p class="small muted">Cleared. A replay pays a quarter of the gold.</p>' : ''}</div></article>
-      <div class="row"><span class="spacer"></span><button type="button" class="btn ghost" id="quest-later">Later</button>
-        ${locked ? '' : `<button type="button" class="btn primary" id="quest-begin">${done ? 'Replay' : won ? 'Resume' : 'Begin'}</button>`}</div></section>`, panel => {
-      panel.classList.add('mission-board-modal');
-      on('#quest-later', 'click', closeModal, panel);
-      on('#quest-begin', 'click', () => {
-        if (MS.status(S.ws.keys, m).state === 'locked') return;
-        if (!conscious().length) return toast('Your party is knocked out. Rest at a bonfire first.');
-        closeModal();
-        preBattle(missionSpec(m, MS.roundsWon(S.ws.keys, m)));
-      }, panel);
-      panel.querySelector('#quest-title')?.focus({ preventScroll: true });
-    });
-  }
   function missionBoard(universe, chapterNo, icon = 'npc_captain') {
     const b = MS && MS.board(universe);
     if (!b) return toast('No missions for this universe yet.');
@@ -3961,7 +3963,7 @@
         <span class="mission-icon" aria-hidden="true">${done ? '✅' : locked ? '🔒' : m.raid ? '👑' : esc(th.emblem)}</span>
         <div><h3>${esc(m.title)}${m.raid ? ` <span class="tag mission-raid">${esc(th.raid)}</span>` : ''}${m.destiny ? ' <span class="tag">Destiny</span>' : ''}</h3>
           ${missionInfo(m, won)}
-          ${m.place ? `<p class="mission-place">📍 ${esc(questArea(m))} · ${esc(m.place.giver)}</p>` : ''}
+          ${m.place ? `<p class="mission-place">📍 ${esc(questArea(m))}${questRegion(m) ? ` · ${esc(questRegion(m))}` : ''}</p>` : ''}
           ${locked ? `<p class="mission-lock">${esc(st.why)}</p>` : ''}</div>
         ${m.place ? `<span class="tag mission-where">${done ? 'Cleared' : locked ? 'Later' : 'In the world'}</span>`
           : `<button type="button" class="btn ${done ? 'ghost' : 'primary'}" data-mission="${esc(m.id)}" ${locked ? 'disabled' : ''}>${done ? 'Replay' : won ? 'Resume' : 'Start'}</button>`}
@@ -3979,7 +3981,7 @@
       </nav>
       ${chapter.intro ? `<p class="mission-arc">${chapter.game ? `<b>${esc(chapter.game)}.</b> ` : ''}${esc(chapter.intro)}</p>` : ''}
       <div class="mission-list">${chapter.missions.map(row).join('')}</div>
-      <p class="muted small">${b.quests ? `Every ${esc(th.mission.toLowerCase())} waits with someone in ${esc(portalName(universe))}. Find them where the 📍 says and finish each story in order. First clears pay gold and ${esc(portalName(universe))} Essence.` : `Clear every ${esc(th.mission.toLowerCase())} in a ${esc(th.chapter.toLowerCase())} to open the next. A ${esc(th.raid)} closes each ${esc(th.chapter.toLowerCase())}. First clears pay gold and ${esc(portalName(universe))} Essence.`}</p>
+      <p class="muted small">${b.quests ? `Every ${esc(th.mission.toLowerCase())} is a place in ${esc(portalName(universe))}. Travel to where the 📍 says, defeat every foe there, and the road to the next opens. First clears pay gold and ${esc(portalName(universe))} Essence.` : `Clear every ${esc(th.mission.toLowerCase())} in a ${esc(th.chapter.toLowerCase())} to open the next. A ${esc(th.raid)} closes each ${esc(th.chapter.toLowerCase())}. First clears pay gold and ${esc(portalName(universe))} Essence.`}</p>
       <div class="row"><span class="spacer"></span><button type="button" class="btn" id="missions-close">Close</button></div></section>`, panel => {
       panel.classList.add('mission-board-modal');
       on('#missions-close', 'click', closeModal, panel);
@@ -5696,6 +5698,15 @@
     }
     const mission = spec.type === 'mission' ? missionOf(spec) : null;
     let missionResult = null, missionReward = null;
+    // A scenario scene (js/souls_journey.js) is cleared once every foe on its map is down: its scenario counts as done.
+    const sceneDone = win && journey ? clearedScenario(spec.mapId) : null;
+    let sceneReward = null;
+    if (sceneDone) {
+      S.ws.keys[MS.doneKey(sceneDone.id)] = 1;
+      sceneReward = MS.reward(sceneDone, true);
+      S.gold += sceneReward.gold;
+      if (sceneReward.essence) progress.essence[sceneDone.universe] = (progress.essence[sceneDone.universe] || 0) + sceneReward.essence;
+    }
     const missionGear = [];
     if (win && mission) {
       const chapterWasOpen = MS.board(mission.universe).chapters.map((c, i) => MS.chapterOpen(S.ws.keys, MS.board(mission.universe), i + 1));
@@ -5832,6 +5843,8 @@
       ...(essenceChange ? [{ title: 'Essence', detail: money(essenceChange), icon: '✨' }] : []),
       ...(floor ? [{ title: `${floor.universe.name} Essence`, detail: `+${fmt(floor.essence)}`, icon: '💠' }] : []),
       ...(missionReward?.essence ? [{ title: `${portalName(mission.universe)} Essence`, detail: `+${fmt(missionReward.essence)}`, icon: '💠' }] : []),
+      ...(sceneDone ? [{ title: sceneDone.title, detail: 'Scenario cleared · the road ahead is open', icon: '🔥' }] : []),
+      ...(sceneReward?.essence ? [{ title: `${portalName(sceneDone.universe)} Essence`, detail: `+${fmt(sceneReward.essence)}`, icon: '💠' }] : []),
       ...missionGear.map(gear => ({ title: gear.rec.n, detail: `Scenario reward · ${gear.kind === 'pets' ? 'Summon' : gear.kind === 'arms' ? 'Arm' : 'Title'}${gear.isNew ? '' : ' · Duplicate'}`, icon: '🎁' })),
       ...(traitAward ? [{ title: traitOf(traitAward.universe).name, detail: traitAward.equipped ? 'Universe trait equipped' : 'Universe trait unlocked', icon: '✴️' }] : []),
       ...itemDrops.map(item => ({ title: ITEMS[item.id].name, detail: `×${item.count}`, icon: '✦' })),

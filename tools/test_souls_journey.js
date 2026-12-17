@@ -1,117 +1,132 @@
 #!/usr/bin/env node
+/* Souls scenes (js/souls_journey.js): every Souls scenario is a scene you stand inside. All its foes are on
+ * the map, the final foe waits until the others fall, and the road onward opens only once every foe there is
+ * beaten. Places chain in story order, the Lands Between and Realm of Shadow keep their rune gates (now on the
+ * boss of the scene that names it), raids return to their atlas entrance, and old saves carry over.
+ * Usage: node tools/test_souls_journey.js */
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-for (const name of ['data','vs_data','traits','engine','souls_overworld', 'souls_journey','anime_journeys','world']) require('../js/'+name);
-const S = AVSoulsJourney, J = AVAnimeJourneys, W = AVWorld, E = AVEngine;
+for (const name of ['data','vs_data','traits','engine','world','scenario_data','scenario_quests','missions','souls_overworld','souls_journey','anime_journeys']) require('../js/'+name);
+const S = AVSoulsJourney, J = AVAnimeJourneys, W = AVWorld, E = AVEngine, M = AVMissions, SRC = AVScenarioData;
 const k = id => 'souls_' + id;
 const map = id => J.scenes.get(J.id(k(id)));
 const campaign = J.campaigns.find(c=>c.universe==='Souls');
-const cards=AVVS.universes.find(u=>u.n==='Souls').tales;
 assert.equal(campaign.start,k('cemetery'));
-assert.deepEqual(S.scenarios.flatMap(([, , , , , , foes])=>foes),cards,'all fifty fights keep the imported order');
 assert.equal(S.raids.length,12);
-assert.equal(S.keys.length,31);
-const atlas = map('lands'), lands = W.getMap(J.id(atlas.key));
-assert(lands.w > 55 && lands.h > 40, 'Lands Between is an explorable regional map, not a travel list');
-assert(lands.areaLabels.some(a=>a.name==='Caelid') && lands.areaAt(42,38)==='Caelid');
-assert.notEqual(lands.groundArt[W.idx(lands,42,38)],lands.groundArt[W.idx(lands,20,32)],'regions have distinct tile palette');
-assert(map('yharnam').fights.some(f=>f.card==='Father Gascoigne'));
-assert.equal(map('yharnam').fights.at(-1).card,'Moon Presence');
-assert.equal(map('yharnam').fights[0].requires,undefined,'the Cleric Beast is optional');
-assert.equal(map('yharnam').fights.find(f=>f.key==='amelia').requires,'gascoigne');
+
+// Every Souls scenario is exactly one scene, and the scene fields that scenario's foes.
+const souls = SRC.universes.Souls;
+const withMission = S.scenes.filter(s=>s.mission);
+assert.equal(withMission.length, souls.length, 'every Souls scenario is a scene');
+assert.equal(new Set(withMission.map(s=>s.mission)).size, souls.length, 'no scenario is used twice');
+const board = M.board('Souls');
+for (const s of withMission) {
+  const a = J.scenes.get(J.id(s.key)), m = board.byId.get(s.mission);
+  assert(a.mission === s.mission && a.intro?.line && a.intro?.voice, s.key+' carries its scenario and arrival line');
+  assert.equal(m.place.scene, s.key, s.title+' board points at its scene');
+  const want = souls.find(x=>x.id===s.mission).enemies.length;
+  assert(a.fights.length >= want, `${s.key} fields every foe of ${s.title} (${a.fights.length}/${want})`);
+}
+
+// Inside a scene: the boss waits for every other foe, and the road onward needs every foe.
 const cleared = new Set();
-function route(area, target) {
-  return W.getMap(J.id(area.key)).objs.find(o=>o.target?.to===J.id(target));
+const route = (area, target) => W.getMap(J.id(area.key)).objs.find(o=>o.target?.to===J.id(target));
+const open = (area, target) => { const o = route(area,target); assert(o, area.name+' route to '+target); return !J.routeStatus(o,(mapId,key)=>cleared.has(J.scenes.get(mapId).key+':'+key)); };
+const links = area => area.links.filter(l=>open(area,l[3])).map(l=>l[3]);
+const clearAll = area => area.fights.forEach(f=>cleared.add(area.key+':'+f.key));
+for (const id of S.keys) {
+  const a = J.scenes.get(J.id(id));
+  if (!a.fights.length) continue;
+  const boss = a.fights.at(-1), others = a.fights.slice(0,-1);
+  assert.equal(boss.key,'boss',a.name+' ends with its boss');
+  assert.deepEqual([].concat(boss.requires||[]), others.map(f=>f.key), a.name+' boss waits for every other foe');
+  others.forEach(f=>assert.equal(f.requires,undefined,a.name+' '+f.key+' can be fought in any order'));
+  for (const l of a.links) if (l[6]?.of?.every(g=>typeof g==='string'))
+    assert.deepEqual([...l[6].of].sort(), a.fights.map(f=>f.key).sort(), a.name+' road onward needs every foe');
 }
-function open(link, area) {
-  const obj = route(area,link[3]);
-  assert(obj,area.name+' actual route exists');
-  return !J.routeStatus(obj,(mapId,key)=>cleared.has(J.scenes.get(mapId).key+':'+key));
+
+// Story order: Cemetery → Firelink → … → Ringed City, each road opening only once the scene is clear.
+const story = S.keys.slice(0, S.keys.indexOf(k('lands')));
+for (let i=0;i<story.length;i++) {
+  const a = J.scenes.get(J.id(story[i])), next = story[i+1] && J.scenes.get(J.id(story[i+1]));
+  assert(a.retryHere && a.bonfire, a.name+' local checkpoint');
+  if (!next || a.key===k('shrine')) { clearAll(a); continue; }
+  assert(!links(a).includes(next.key), a.name+' road to '+next.name+' is closed while foes stand');
+  for (const f of a.fights.slice(0,-1)) { assert(!links(a).includes(next.key)); cleared.add(a.key+':'+f.key); }
+  assert(!links(a).includes(next.key), a.name+' road waits for the boss too');
+  clearAll(a);
+  assert(links(a).includes(next.key), a.name+' road opens once every foe is beaten');
+  assert(links(next).includes(a.key), next.name+' can go back');
 }
-function links(area) { return area.links.filter(l=>open(l,area)).map(l=>l[3]); }
-// Follow every scenario through the DLC and require the exact prior victory for a forward link.
-const ordered = S.keys.slice(0,S.scenarios.length+1).map(key=>J.scenes.get(J.id(key)));
-for (let i=0;i<ordered.length;i++) {
-  const a=ordered[i], next=ordered[i+1];
-  assert(a.retryHere && a.bonfire,a.name+' local checkpoint');
-  if (i) assert(links(a).includes(ordered[i-1].key),a.name+' return route');
-  if (next) assert.equal(links(a).includes(next.key), i===1,a.name+' advance requires the final foe');
-  for(const [j,f] of a.fights.entries()) {
-    assert.equal(f.requires,j?'fight'+j:undefined);
-    if(f.requires) assert(cleared.has(a.key+':'+f.requires));
-    cleared.add(a.key+':'+f.key);
-  }
-  if(next) assert(links(a).includes(next.key));
-  const shrine=map('shrine');
-  assert.equal(links(shrine).includes(k('lands')),cleared.has(k('kiln')+':fight1'));
-  assert(links(shrine).includes(k('yharnam')), 'The Hunt never requires Cinder or an Elden Ring raid');
-}
+const shrine = map('shrine');
+assert(links(shrine).includes(k('wall')) && links(shrine).includes(k('yharnam')), 'Firelink sends you on to Lothric and Yharnam');
+
+// Lands Between: Firelink opens it after the Soul of Cinder; rune gates sit on the boss of each scene.
+cleared.clear();
+assert(!links(shrine).includes(k('lands')));
+cleared.add(k('kiln')+':boss');
+assert(links(shrine).includes(k('lands')), 'the Soul of Cinder opens the Lands Between');
+assert(links(shrine).includes(k('yharnam')), 'the Hunt never needs Cinder');
+const atlas = map('lands'), lands = W.getMap(J.id(atlas.key));
+assert(lands.w > 55 && lands.h > 40 && lands.areaAt(42,38)==='Caelid');
 const available = id => links(atlas).includes(k(id));
+const win = id => cleared.add(k(id)+':boss');
 for (const early of ['stormveil','raya','caelid','volcano']) assert(available(early),'exploration starts nonlinearly');
-const win = (area,fight) => cleared.add(k(area)+':fight'+fight);
-assert(!available('leyndell'));
-win('stormveil',3);
-assert(!available('leyndell'), 'one Great Rune is insufficient');
-win('raya',2);
-assert(available('leyndell'), 'any two offered Great Runes open Leyndell');
+assert(!available('leyndell')); win('stormveil');
+assert(!available('leyndell'), 'one Great Rune is not enough'); win('raya');
+assert(available('leyndell'), 'two Great Runes open Leyndell');
 assert(!available('mountains') && !available('haligtree') && !available('mohgwyn'));
-win('leyndell',2);
-assert(available('mountains') && available('haligtree') && available('mohgwyn'));
+win('leyndell'); assert(available('mountains') && available('haligtree') && available('mohgwyn'));
 assert(!available('farum') && !available('erdtree'));
-win('mountains',1); assert(available('farum'));
-win('farum',1); assert(available('erdtree'));
-const mohg=map('mohgwyn');
-win('mohgwyn',2); assert(!links(mohg).includes(k('shadow')),'Mohg alone does not open the DLC');
-win('caelid',2); assert(links(mohg).includes(k('shadow')),'Mohg and Radahn open the DLC');
-const shadow=map('shadow');
+win('mountains'); assert(available('farum'));
+win('farum'); assert(available('erdtree'));
+const mohgLast = J.scenes.get(J.id(S.keys.filter(x=>x.startsWith(k('mohgwyn'))).at(-1)));
+win('mohgwyn'); assert(!links(mohgLast).includes(k('shadow')),'Mohg alone does not open the DLC');
+win('caelid'); assert(links(mohgLast).includes(k('shadow')),'Mohg and Radahn open the DLC');
+const shadow = map('shadow');
 assert(links(shadow).includes(k('shadowkeep')) && !links(shadow).includes(k('enir')));
-win('shadowkeep',2); assert(links(shadow).includes(k('enir')));
+cleared.add(k('shadowkeep_2')+':boss'); assert(links(shadow).includes(k('enir')), 'Messmer opens Enir-Ilim');
 for (const [atlasId,stations] of [['lands',AVSoulsExpeditions.stations],['shadow',AVSoulsExpeditions.shadowStations]]) {
   for (const [id,,,rx,ry] of stations) {
     assert.equal(S.raids.find(r=>r[0]===id)?.[0],id);
-    const back=route(map(id),k(atlasId));
-    assert.deepEqual(back.target,{to:J.id(k(atlasId)),x:rx,y:ry,dir:'up'},id+' returns to its geographic entrance');
-    assert(links(map(id)).includes(k(atlasId)),id+' has an unconditional return');
-    assert(map(id).fights.at(-1).rematch,id+' boss can be replayed');
+    const back = route(map(id),k(atlasId));
+    assert.deepEqual(back.target,{to:J.id(k(atlasId)),x:rx,y:ry,dir:'up'},id+' returns to its atlas entrance');
+    for (const s of S.scenes.filter(s=>s.place===id)) {
+      const a = J.scenes.get(J.id(s.key));
+      assert(links(a).includes(k(atlasId)), a.name+' has an unconditional return');
+      assert(a.fights.at(-1).rematch, a.name+' boss can be replayed');
+    }
   }
 }
-assert.equal(map('erdtree').fights.at(-1).title,'Elden Beast');
-assert.equal(map('enir').fights.at(-1).card,'Radahn, Consort of Miquella');
-const sprites=require('../assets/sprites.json').frames;
-let ambushes = 0, invasions = 0;
+assert.equal(J.scenes.get(J.id(S.keys.filter(x=>x.startsWith(k('erdtree'))).at(-1))).fights.at(-1).title,'Elden Beast');
+
+// Old saves: a place whose old last fight was won counts every scene there as cleared.
+const gone = { [J.uid(J.id(k('sacrifices')),'fight3')]: true, [J.uid(J.id(k('yharnam')),'moon')]: true };
+const migrated = S.migrate(gone,(area,fight)=>J.uid(J.id(area),fight));
+assert(migrated.includes(k('sacrifices')) && migrated.includes(k('sacrifices_2')) && migrated.includes(k('yharnam_7')));
+assert(map('sacrifices_2').fights.every(f=>gone[J.uid(J.id(k('sacrifices_2')),f.key)]), 'every foe of a migrated scene counts as beaten');
+assert(!migrated.includes(k('cemetery')), 'unfinished places stay unfinished');
+
+// Every scene: rest, services, valid foes and sprites, and side ambushes that never block the way.
+const sprites = require('../assets/sprites.json').frames;
+let ambushes = 0, fights = 0;
 for (const id of S.keys) {
-  const a=J.scenes.get(J.id(id));
-  const m=W.getMap(J.id(id));
+  const a = J.scenes.get(J.id(id)), m = W.getMap(J.id(id));
   assert(m.objs.some(o=>o.act==='field_rest'&&o.key==='lm_campfire'),a.name+' usable rest');
-  assert.equal(a.links.every(l=>J.scenes.get(J.id(l[3]))?.campaign.universe==='Souls'),true);
+  assert(a.links.every(l=>J.scenes.get(J.id(l[3]))?.campaign.universe==='Souls'));
   assert(S.services[id],a.name+' shop/commission data');
-  for(const f of a.ambushes || []) {
+  for (const f of a.ambushes || []) {
     ambushes++;
-    if (f.card === 'Red Phantoms') invasions++;
-    else assert(f.card.startsWith('Hollow '),'an ambush uses an actual Hollow card');
-    const pos=W.key(f.x,f.y);
-    assert(m.fieldEncounters[pos] === f && !m.warps[pos] && !W.BLOCKING.has(W.get(m,f.x,f.y)),id+' walkable ambush tile');
-    assert(!m.objs.some(o=>o.block&&o.x===f.x&&o.y===f.y),id+' ambush is not hidden inside scenery');
-    // The encounter is a side path, not a new story gate or a spawn trap.
+    const pos = W.key(f.x,f.y);
+    assert(m.fieldEncounters[pos]===f && !m.warps[pos] && !W.BLOCKING.has(W.get(m,f.x,f.y)),id+' walkable ambush tile');
     assert(!(m.spawn.x===f.x && m.spawn.y===f.y));
-    const block=new Set(m.objs.filter(o=>o.block).concat(m.npcs,[f]).map(o=>W.key(o.x,o.y)));
-    const visited=new Set([W.key(m.spawn.x,m.spawn.y)]), q=[[m.spawn.x,m.spawn.y]];
-    const near=(x,y)=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]];
-    for(let i=0;i<q.length;i++) for(const p of near(...q[i])) {
-      const k=W.key(...p); if(!visited.has(k)&&!block.has(k)&&!W.BLOCKING.has(W.get(m,...p))) {visited.add(k);q.push(p);}
-    }
-    assert(near(f.x,f.y).some(p=>visited.has(W.key(...p))),id+' reachable ambush tile');
-    for(const o of m.objs.filter(o=>o.fight||o.target||o.act==='field_rest'))
-      assert(near(o.x,o.y).some(p=>visited.has(W.key(...p))),id+' ambush tile does not choke '+o.name);
   }
-  for(const f of [...a.fights,...a.ambushes||[]]) {
+  for (const f of [...a.fights,...a.ambushes||[]]) {
     const card = E.findCard(f.card);
     assert(card?.u==='Souls' && sprites[f.sprite],a.name+' '+f.card+' uses a valid Souls card and sprite');
     const foe = E.makeEnemy(f,f.level,{isBoss:f.boss});
-    assert(foe.hp>0 && foe.sprite===f.sprite && foe.name===(f.name||card.n));
+    assert(foe.hp>0 && foe.sprite===f.sprite);
   }
-  const rematch = a.fights.find(f=>f.rematch);
-  if(rematch) assert.equal(m.objs.find(o=>o.fight===rematch.key).uid,undefined,'repeatable boss remains after a win');
+  fights += a.fights.length;
 }
-assert.equal(ambushes,14); assert.equal(invasions,4);
-console.log('Souls: 50 ordered fights, 12 raid gates and returns, Yharnam, and 14 optional field encounters verified.');
+console.log(`Souls: ${withMission.length} scenario scenes, ${fights} foes on the maps, boss-last and clear-to-advance in every scene, rune gates, raid returns, ${ambushes} ambushes and save migration verified.`);

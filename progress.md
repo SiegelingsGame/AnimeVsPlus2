@@ -1,3 +1,13 @@
+Latest request (2026-12-17, Souls scenes): "I want the entire design to be the scenario you pop into the world and you are in it. Defeat everybody on the map and progress to the next scene" (no givers offering fights).
+Implementation:
+- `js/souls_journey.js` builds one scene map per Souls scenario (47 scenes incl. Firelink and the two atlases; places with several scenarios get `area_2`, `area_3`…). Every foe of the scenario is on the map; the last (`boss`) requires every other foe; the onward link is a `guardSet` over every fight ("Defeat every foe in X to open this road (N left)"). Kiln is now Soul of Cinder, then Dawn of Sunlight (Gwyn). Yharnam is seven scenes. Raid scenes keep rematch bosses and the atlas return; rune gates now name a scene's `boss`.
+- `js/scenario_quests.js` drops givers, sprites and tiles: rows are `[id, area, voice, line, level]` and `at(area)` gives the scene key. `js/missions.js` points each quest at its scene.
+- `js/game.js`: arrival line once per scene (`onArrive`, new hook in `js/explore.js`), boss-waits message, clearing a scene marks the scenario done and pays its first-clear reward, quest log shows 📍 scene · region; `questGiver` removed. Save v21 migrates old Souls clears (`AVSoulsJourney.migrate`).
+- Godot impact: Souls scenes become data-built maps (same builder); one new map hook (`on_arrive`); save v21 migration for Souls clears.
+Verification:
+- All tools/test_*.js and simulate.js pass; test_souls_journey.js rewritten (every scenario a scene, boss last, clear-to-advance, rune gates, raid returns, migration); test_anime_journeys.js checks every foe and road is reachable on every scene. Browser tests updated for arrival, boss-last and road opening (run on GitHub Actions).
+Notes for next change: index.html `explore.js` tag also changes in PR 116, so whichever merges second needs a one-line rebase. Grand Archives has no scenario and keeps its own foes.
+
 Latest request (2026-12-17, Souls quests): "Truly when you enter a universe there should be a point the point is the scenarios you go through them as quest in the universe. Use souls as a starting point. Reference dark souls, bloodborne and Elden ring lore to build out a mini verse based on that scenario mapping"
 
 - Added `js/scenario_quests.js`: all 45 Souls scenarios placed as quests in four story arcs (Dark Souls III Lothric 17, Bloodborne Yharnam 7, Elden Ring Lands Between 15, Shadow of the Erdtree 6), each with a giver from the games' lore in the area where it happens, a story line and a level.
