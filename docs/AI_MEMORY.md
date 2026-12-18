@@ -38,7 +38,7 @@ Last updated: 2026-12-18 (portrait openings, PR #118).
 ## Conventions that bite if you forget them
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
-  - The current version is **v20**. The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
+  - The current version is **v21** (Souls scene clears, PR 117). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
