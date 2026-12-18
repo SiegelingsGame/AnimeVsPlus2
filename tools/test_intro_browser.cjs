@@ -69,7 +69,9 @@ async function testHomeScreen(browser) {
       const player = page.locator('.intro-vid');
       const playing = () => page.waitForFunction(() => document.querySelector('.intro-vid')?.currentTime > 0);
       await playing();
-      assert.deepEqual([...videos], ['portrait.mp4']);
+      assert.equal(videos.size, 1);
+      const firstTall = [...videos][0];
+      assert.ok(firstTall.endsWith('-portrait.mp4'));
       assert.equal(await player.evaluate(v => v.videoHeight > v.videoWidth && !v.controls), true);
       const upright = page.viewportSize();
       assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), 'cover');
@@ -78,7 +80,7 @@ async function testHomeScreen(browser) {
       const landscape = { width: upright.height, height: upright.width };
       await page.setViewportSize(landscape);
       assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), 'contain');
-      assert.ok(await player.evaluate(v => v.src.endsWith('/portrait.mp4') && getComputedStyle(v).transform === 'none'));
+      assert.ok(await player.evaluate(v => v.src.endsWith('-portrait.mp4') && getComputedStyle(v).transform === 'none'));
       await page.setViewportSize(upright);
       await page.tap('.intro-skip');
       await page.tap('#settings-path');
@@ -86,24 +88,25 @@ async function testHomeScreen(browser) {
       assert.equal(posters.size, 0);
       assert.equal(videos.size, 1);
       await page.tap('#open-theatre');
-      await page.waitForFunction(() => [...document.querySelectorAll('[data-film] img')].filter(img => img.naturalWidth).length === 7);
-      assert.equal(posters.size, 7);
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-film] img')].filter(img => img.naturalWidth).length === 11);
+      assert.equal(posters.size, 11);
       assert.equal(videos.size, 1);
       assert.equal(await player.count(), 0);
       await page.screenshot({ animations: 'disabled', path: out + '/' + model + '.png' });
       const ids = await page.evaluate(() => AVIntro.clips.map(c => c.id));
-      assert.equal(ids.length, 7);
+      assert.equal(ids.length, 11);
+      const tall = id => id.endsWith('-portrait');
       const clips = model === 'iPhone SE' ? ids : ids.slice(0, 1);
       for (const [i, id] of clips.entries()) {
         await page.tap('[data-film="' + i + '"]');
         await playing();
         assert.equal(await player.evaluate(v => v.controls && v.src.split('/').pop()), id + '.mp4');
-        assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), id === 'portrait' ? 'cover' : 'contain');
+        assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), tall(id) ? 'cover' : 'contain');
         await page.setViewportSize(landscape);
-        assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), id === 'portrait' ? 'contain' : 'cover');
+        assert.equal(await player.evaluate(v => getComputedStyle(v).objectFit), tall(id) ? 'contain' : 'cover');
         assert.deepEqual(await player.boundingBox(), { x: 0, y: 0, ...landscape });
         await page.setViewportSize(upright);
-        assert.equal(videos.size, Math.min(i + 2, 7));
+        assert.ok(videos.has(id + '.mp4'));
         if (i === 0) {
           assert.equal(await page.evaluate(() => AVAudio.nowPlaying()), null);
           await page.keyboard.press('Escape');
@@ -141,10 +144,26 @@ async function testHomeScreen(browser) {
         }
         return picks;
       }, first);
-      const wide = new Set(ids.filter(id => id !== 'portrait').map(id => id + '.mp4'));
+      const wide = new Set(ids.filter(id => !tall(id)).map(id => id + '.mp4'));
       assert.deepEqual(new Set(rotation.slice(0, 6)), wide);
       assert.deepEqual(new Set(rotation.slice(6)), wide);
       assert.ok(rotation.every((id, i) => id !== rotation[i - 1]));
+      // Upright screens shuffle the five vertical cuts the same way.
+      await page.setViewportSize(upright);
+      const uprightRotation = await page.evaluate(first => {
+        const picks = [first];
+        while (picks.length < 10) {
+          AVIntro.play(() => {});
+          picks.push(document.querySelector('.intro-vid').src.split('/').pop());
+          document.querySelector('.intro-skip').click();
+        }
+        return picks;
+      }, firstTall);
+      const vertical = new Set(ids.filter(tall).map(id => id + '.mp4'));
+      assert.equal(vertical.size, 5);
+      assert.deepEqual(new Set(uprightRotation.slice(0, 5)), vertical);
+      assert.deepEqual(new Set(uprightRotation.slice(5)), vertical);
+      assert.ok(uprightRotation.every((id, i) => id !== uprightRotation[i - 1]));
       await page.route('**/assets/video/*.mp4', route => route.abort());
       // Start with a fresh player after the shuffle test and verify a real failed request.
       await page.reload();

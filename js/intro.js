@@ -1,7 +1,6 @@
-/* One opening per New Game. Theatre replays never consume the shuffled queue. */
+/* One opening per New Game. Theatre replays never consume the shuffled queues. */
 (function (root) {
   'use strict';
-  const portrait = { id: 'portrait', title: 'Portrait', time: '0:51' };
   const landscape = [
     { id: 'fighter-vs-strategist', title: 'Fighter vs Strategist', time: '1:00' },
     { id: 'healer-vs-monstrosity', title: 'Healer vs Monstrosity', time: '1:10' },
@@ -10,11 +9,21 @@
     { id: 'swordsman-vs-ranger', title: 'Swordsman vs Ranger', time: '1:01' },
     { id: 'boss-fight', title: 'Boss Fight', time: '0:51' },
   ];
-  let queue = [], previous, busy = false;
+  // Vertical cuts of five of the openings. Upright screens shuffle these instead.
+  const portrait = [
+    { id: 'fighter-vs-strategist-portrait', title: 'Fighter vs Strategist', time: '1:00', portrait: true },
+    { id: 'healer-vs-monstrosity-portrait', title: 'Healer vs Monstrosity', time: '1:10', portrait: true },
+    { id: 'tank-vs-assassin-portrait', title: 'Tank vs Assassin', time: '1:14', portrait: true },
+    { id: 'mage-vs-summoner-portrait', title: 'Mage vs Summoner', time: '1:10', portrait: true },
+    { id: 'boss-fight-portrait', title: 'Boss Fight', time: '0:51', portrait: true },
+  ];
+  const queues = { wide: [], tall: [] };
+  let previous, busy = false;
 
   function nextIntro() {
-    if (innerHeight > innerWidth) return portrait;
-    if (!queue.length) queue = landscape.slice();
+    const tall = innerHeight > innerWidth;
+    const queue = queues[tall ? 'tall' : 'wide'];
+    if (!queue.length) queue.push(...(tall ? portrait : landscape));
     // Draw without replacement, excluding the last opener at the start of a fresh round.
     const choices = queue.filter(clip => clip !== previous);
     previous = choices[Math.floor(Math.random() * choices.length)];
@@ -72,7 +81,7 @@
     else AU?.stopMusic();
     const wrap = document.createElement('dialog');
     wrap.className = 'intro-video';
-    wrap.classList.toggle('portrait-clip', clip === portrait);
+    wrap.classList.toggle('portrait-clip', !!clip.portrait);
     wrap.setAttribute('aria-label', clip.title);
     wrap.innerHTML = `<video class="intro-vid" playsinline webkit-playsinline ${replay ? 'controls' : ''}></video>
       ${replay ? '' : '<div class="intro-hint">Double-tap to skip</div>'}
@@ -119,7 +128,7 @@
     }
 
     wrap.showModal();
-    if (clip === portrait) releaseScreen = fitHomeScreen(wrap, vid, replay, finish);
+    if (clip.portrait) releaseScreen = fitHomeScreen(wrap, vid, replay, finish);
     vid.src = `assets/video/${clip.id}.mp4`;
     vid.play().catch(error => {
       if (finished) return;
@@ -129,5 +138,5 @@
     });
   }
 
-  root.AVIntro = { play, clips: [...landscape, portrait] };
+  root.AVIntro = { play, clips: [...landscape, ...portrait] };
 })(window);

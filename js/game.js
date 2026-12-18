@@ -988,7 +988,7 @@
     const rows = intro.clips.map((clip, i) => `
       <button type="button" class="btn" data-film="${i}">
         <img src="assets/video/${clip.id}.webp" alt="">
-        <span>${clip.title}</span><small>${clip.time}</small>
+        <span>${clip.title}${clip.portrait ? '<em>Portrait</em>' : ''}</span><small>${clip.time}</small>
       </button>`).join('');
     modal(`<div class="row"><h2 id="theatre-title">Theatre</h2><span class="spacer"></span>
         <button class="btn" id="theatre-close">Close ✕</button></div>

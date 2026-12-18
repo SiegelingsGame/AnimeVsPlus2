@@ -2077,6 +2077,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   padding: 5px 10px 5px 5px; text-align: left; line-height: 1.15; }
 .theatre-list .btn:is(:hover, :focus-visible) { background: var(--arc-yellow); }
 .theatre-list img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
+.theatre-list em { display: block; margin-top: 2px; font: 700 10px/1 system-ui, sans-serif; font-style: normal;
+  letter-spacing: .08em; text-transform: uppercase; color: #60407c; }
 .theatre-list small { font-variant-numeric: tabular-nums; color: #60407c; }
 @media (max-width: 410px), (max-height: 650px) {
   .theatre-list .btn { grid-template-columns: 58px 1fr auto; font-size: 13px; gap: 7px; }
