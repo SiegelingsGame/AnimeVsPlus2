@@ -1,77 +1,24 @@
-# Temporary: runs the browser tests on claude/portrait-openings (after the settings test fix) and main. Screenshot rerun. Delete this branch after.
-name: Scratch portrait openings browser tests
+# Temporary: checks the live site serves the portrait openings after PR 118. Delete this branch after.
+name: Scratch portrait openings live check
 on:
   push:
     branches: [claude/scratch-portrait-openings-tests]
 permissions:
   contents: write
 jobs:
-  browser:
+  live:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with: { path: scratch }
-      - uses: actions/checkout@v4
-        with: { path: repo, ref: claude/portrait-openings }
-      - uses: actions/checkout@v4
-        with: { path: main, ref: main }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Install Playwright
+      - name: Live check
         run: |
-          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
-          npx playwright install --with-deps chromium >/dev/null
-      - name: Browser tests
-        env:
-          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
-        run: |
-          for d in ; do
-            cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
-            pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
-            mkdir -p output; : > output/results.txt
-            for f in tools/test_intro_browser.cjs tools/test_arcade_style_browser.cjs tools/test_landing_settings_browser.cjs; do
-              if timeout 900 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
-            done
-            echo "== $d"; cat output/results.txt
+          SITE=https://siegelingsgame.github.io/AnimeVsPlus2
+          mkdir -p shots/live; out=shots/live/results.txt; : > $out
+          curl -s "$SITE/index.html?nc=$RANDOM" | grep -oE '(js|css)/[a-z0-9_]+\.(js|css)\?v=portraits1' >> $out || echo "NO portraits1 tags" >> $out
+          curl -s "$SITE/js/intro.js?v=portraits1" | grep -c -- '-portrait' | sed 's/^/portrait ids in intro.js: /' >> $out
+          for f in fighter-vs-strategist healer-vs-monstrosity tank-vs-assassin mage-vs-summoner boss-fight; do
+            for ext in mp4 webp; do echo "$f-portrait.$ext $(curl -s -o /dev/null -w '%{http_code} %{size_download}' "$SITE/assets/video/$f-portrait.$ext")" >> $out; done
           done
-      - name: Theatre phone screenshots
-        env:
-          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
-        run: |
-          cd "$GITHUB_WORKSPACE/repo"
-          pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
-          cat > /tmp/shots.cjs <<'JS'
-          const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE);
-          (async () => {
-            const b = await chromium.launch({ args: ['--disable-webgl'] });
-            for (const model of ['iPhone SE', 'iPhone 13']) {
-              const p = await b.newPage({ ...devices[model] });
-              await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-              await p.goto('http://127.0.0.1:8765');
-              await p.tap('[data-m=new]'); await p.tap('.intro-skip');
-              await p.tap('#settings-path'); await p.tap('#open-theatre');
-              await p.waitForFunction(() => [...document.querySelectorAll('[data-film] img')].every(i => i.naturalWidth));
-              const tag = model.replace(' ', '-');
-              await p.screenshot({ path: `output/theatre-${tag}-top.png` });
-              await p.evaluate(() => { const m = document.querySelector('.modal.theatre'); m.scrollTop = m.scrollHeight; });
-              await p.screenshot({ path: `output/theatre-${tag}-bottom.png` });
-              await p.tap('[data-film="7"]');
-              await p.waitForFunction(() => document.querySelector('.intro-vid')?.currentTime > 1);
-              await p.screenshot({ path: `output/theatre-${tag}-playing.png` });
-              await p.close();
-            }
-            await b.close();
-          })().catch(e => { console.error(e); process.exit(1); });
-          JS
-          node /tmp/shots.cjs
-      - name: Save results
-        if: always()
-        run: |
-          cd scratch
+          cat $out
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots/repo shots/main
-          mkdir -p shots/theatre && cp "$GITHUB_WORKSPACE"/repo/output/theatre-*.png shots/theatre/ || true
-          cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*.png "$GITHUB_WORKSPACE"/repo/output/intro/*.png shots/repo/ || true
-          cp "$GITHUB_WORKSPACE"/main/output/results.txt "$GITHUB_WORKSPACE"/main/output/*.log shots/main/ || true
-          git add shots && git commit -qm "Browser test results" && git push -q || true
+          git add shots && git commit -qm "Live check results" && git push -q || true
