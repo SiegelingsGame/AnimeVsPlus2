@@ -26,7 +26,7 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
         run: |
-          for d in none; do
+          for d in ; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
             mkdir -p output; : > output/results.txt
