@@ -1,4 +1,4 @@
-# Temporary: runs the browser tests on claude/portrait-openings (after the settings test fix) and main. Delete this branch after.
+# Temporary: runs the browser tests on claude/portrait-openings (after the settings test fix) and main. Screenshot rerun. Delete this branch after.
 name: Scratch portrait openings browser tests
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
         run: |
-          for d in repo main; do
+          for d in none; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
             mkdir -p output; : > output/results.txt
@@ -49,6 +49,7 @@ jobs:
               const p = await b.newPage({ ...devices[model] });
               await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
               await p.goto('http://127.0.0.1:8765');
+              await p.tap('[data-m=new]'); await p.tap('.intro-skip');
               await p.tap('#settings-path'); await p.tap('#open-theatre');
               await p.waitForFunction(() => [...document.querySelectorAll('[data-film] img')].every(i => i.naturalWidth));
               const tag = model.replace(' ', '-');
@@ -70,6 +71,7 @@ jobs:
           cd scratch
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p shots/repo shots/main
+          mkdir -p shots/theatre && cp "$GITHUB_WORKSPACE"/repo/output/theatre-*.png shots/theatre/ || true
           cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*.png "$GITHUB_WORKSPACE"/repo/output/intro/*.png shots/repo/ || true
           cp "$GITHUB_WORKSPACE"/main/output/results.txt "$GITHUB_WORKSPACE"/main/output/*.log shots/main/ || true
           git add shots && git commit -qm "Browser test results" && git push -q || true
