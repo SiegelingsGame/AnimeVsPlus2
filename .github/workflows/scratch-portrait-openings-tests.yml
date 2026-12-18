@@ -1,4 +1,4 @@
-# Temporary: runs the browser tests on claude/portrait-openings (and main, for comparison). Delete this branch after.
+# Temporary: runs the browser tests on claude/portrait-openings (after the settings test fix) and main. Delete this branch after.
 name: Scratch portrait openings browser tests
 on:
   push:
