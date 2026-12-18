@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-17 (Chainsaw Man campaign, PR #114).
+Last updated: 2026-12-18 (portrait openings, PR #118).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -112,6 +112,7 @@ Last updated: 2026-12-17 (Chainsaw Man campaign, PR #114).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
 - 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
 - 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
 - 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
@@ -121,7 +122,3 @@ Last updated: 2026-12-17 (Chainsaw Man campaign, PR #114).
 - 2026-12-15 PR #102 (merged via /gamedeploy): Soul Eater campaign (Death City, Witch-Hunt Road, Kishin's Chamber; Black Star spar to Asura), stand-in sprites, regional services for all three maps; `test_soul_eater_campaign.js`, `test_soul_eater_campaign_browser.cjs`.
 - 2026-12-15 Fullmetal Alchemist campaign (Central City, Xerxes Ruins, The Gate of Truth; Armstrong spar to Truth), card fights with borrowed sprites, `egypt_*` scenery in the desert; `test_fma_campaign.js`, `test_fma_campaign_browser.cjs`.
 - 2026-12-15 Solo Leveling campaign (#99): Hunter Association → Double Dungeon → Cartenon Temple (Yoo Jinho rank check to the Statue of God), stand-in sprites; Double Dungeon `armory` and Architect `armDrop` use the shop and reward hooks from PR #98; `test_solo_leveling_campaign.js`, `test_solo_leveling_campaign_browser.cjs`.
-- 2026-12-15 PR (claude/boss-tuning): Black Bull Armory + Langris Ultimate drop for Zagred; Dark Zeref as his card. `test_black_clover_campaign.js` simulates a fist party bare vs with an arm.
-- 2026-12-15 PR #97: iPhone Home Screen height correction for Portrait and a native full-screen option. Verify behind the clock on real iOS.
-- 2026-12-14 PR #96: Edge-to-edge openings in both orientations. The intro test covers rotation and the player bounds. Check high title lettering when changing the landscape crop.
-- 2026-12-14 PR #95: Portrait or shuffled landscape openings, on-demand Settings Theatre and real-media playback tests. Replays leave the shuffle order alone.
