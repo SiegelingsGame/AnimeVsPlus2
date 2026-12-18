@@ -1,0 +1,14 @@
+css/style.css?v=portraits1
+js/intro.js?v=portraits1
+js/game.js?v=portraits1
+portrait ids in intro.js: 5
+fighter-vs-strategist-portrait.mp4 200 11244527
+fighter-vs-strategist-portrait.webp 200 3728
+healer-vs-monstrosity-portrait.mp4 200 12548126
+healer-vs-monstrosity-portrait.webp 200 2926
+tank-vs-assassin-portrait.mp4 200 11720465
+tank-vs-assassin-portrait.webp 200 4310
+mage-vs-summoner-portrait.mp4 200 11980904
+mage-vs-summoner-portrait.webp 200 4018
+boss-fight-portrait.mp4 200 12564924
+boss-fight-portrait.webp 200 5948
