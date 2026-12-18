@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-18 · PR #118 · Portrait cuts of four more openings
+- **Shipped:** Upright phones now shuffle five portrait openings (Fighter vs Strategist, Healer vs Monstrosity, Tank vs Assassin, Mage vs Summoner, Boss Fight), each once per round. Theatre lists all 11 videos with a Portrait tag on the vertical cuts.
+- **Compatibility:** Save v20/v21 untouched. portraits1 cache tag on style.css, intro.js and game.js. `portrait.mp4`/`.webp` renamed to `boss-fight-portrait`. New clips are 360×640, 30 fps, 24 kHz mono, faststart (11 to 12.5 MB each, from 19 to 24 MB uploads).
+- **Checks:** `test_intro_browser.cjs` (now covers the upright shuffle and 11 Theatre rows) and the arcade style test passed in GitHub Actions on iPhone SE and 13 sizes. `test_landing_settings_browser.cjs` still fails on the known Sound option clip, on main too. Theatre screenshots checked on both phones.
+- **Reflect:**
+  - Matching uploads by exact running time was reliable; stills confirmed the old Portrait clip was Boss Fight.
+  - Risk: the Theatre list now scrolls on small phones; thumbnails are early frames, not chosen by the owner.
+- **Next time:** Swordsman vs Ranger has no portrait cut yet. Not tried on a real iPhone.
+
 ## 2026-12-17 · PR #114 · Chainsaw Man campaign map
 - **Shipped:** The portal's Chainsaw Man option opens Public Safety Tokyo HQ, Tokyo at Night and Hell: a Power spar through Reze to the Makima boss, an optional Darkness Devil, and Hell's half-price Arms stall.
 - **Compatibility:** Save v20 unchanged. chainsaw1 cache tag on anime_journeys.js, region_services.js and game.js. Regional services cover 27 universes. Godot: map, fight and service records only.

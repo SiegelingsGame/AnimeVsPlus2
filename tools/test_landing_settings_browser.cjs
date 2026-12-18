@@ -111,7 +111,7 @@ async function checkSettingsLayout(page) {
     assert.equal(await page.evaluate(()=>titleQa.saved().dialogueCamera),false);
     await page.tap('#open-theatre');
     await page.locator('.theatre-list').waitFor();
-    assert.equal(await page.locator('[data-film]').count(),7);
+    assert.equal(await page.locator('[data-film]').count(),11);
     await page.tap('#theatre-close');
     await page.tap('#done');
     await page.tap('#settings-path');

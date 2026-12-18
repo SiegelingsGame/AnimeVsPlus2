@@ -1,3 +1,12 @@
+Latest request (2026-12-18, portrait openings): "Add these portrait versions to the new game video selection and the theatre" (four vertical MP4s).
+Implementation:
+- Matched each upload to its wide opening by exact running time; re-encoded to the existing portrait spec (360×640, 30 fps, 24 kHz mono, faststart) with 192×108 WebP stills. Renamed `portrait.*` to `boss-fight-portrait.*`.
+- `js/intro.js`: a `portrait` list of five clips (`portrait: true`) with its own shuffle queue; upright screens draw from it without replacement. `js/game.js` Theatre shows a Portrait tag. Cache tag portraits1.
+- Godot impact: two clip lists by orientation; no save or gameplay change.
+Verification:
+- `test_intro_browser.cjs` (11 Theatre rows, five-clip upright shuffle) and the arcade style test passed in Actions on iPhone SE and 13; `test_landing_settings_browser.cjs` fails on the pre-existing Sound clip (also on main).
+Notes for next change: a new portrait cut is a new row in `portrait` in `js/intro.js` plus `<id>.mp4`/`.webp`; update the 11-row counts in `test_intro_browser.cjs` and `test_landing_settings_browser.cjs`.
+
 Latest request (2026-12-17, Ashkeeper’s Stores): Alex could not open the Ashkeeper’s Stores in Souls · Cemetery of Ash on iPhone.
 - Cause: field service doors (`cave_door`, `act: 'region_service_door'`) are passable so they never block a route, but they only opened from the next tile while facing them. Walking onto the door with the stick left the player standing on it, and then A, a tap on the door and the prompt all did nothing. Not caused by the Souls quests; the door was in the same place before PR #115.
 - `js/explore.js`: `nearbyService()` finds a service door or survey cache under or beside the player; the `.xladder` prompt shows **Enter {shop}** / **Search the Survey Cache**; A while standing on one uses it; tapping the door you stand on uses it.
