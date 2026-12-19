@@ -88,7 +88,8 @@ Last updated: 2026-12-18 (portrait openings, PR #118).
 
 ## Known pre-existing issues
 - 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
-- 2026-12-15: `test_landing_settings_browser.cjs` (Sound option clipped) and `test_mha_campaign_browser.cjs` (`cave_door` service door in the Nomu Factory has no art) fail on main since #103 and #94.
+- `cave_door` has no atlas frame on purpose: the 2D Explorer draws it as a doorway, and 3D swaps it for `lm_cave` on maps with `mapSites` (every map with a regional service). A prop-art check must allow for that (see `test_mha_campaign_browser.cjs`).
+- Settings selects are tight in iPhone SE landscape (4 columns, about 73px of text room): keep option labels about 10 characters or less, or `test_landing_settings_browser.cjs` reports a clipped option.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
 - Phone browser tests must dismiss the install-as-app guide before tapping: `page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'))`. Otherwise `#installGuide` opens after 1.2 s on a touch viewport and catches the clicks.
 - Tests that press New Game set `window.AVIntro = null` first to skip the opening music video. Create Your Vs Fighter now asks for a look first (`#look-class`), and the creator has 3 steps (Class, Element, Starting trait).
@@ -102,7 +103,6 @@ Last updated: 2026-12-18 (portrait openings, PR #118).
 - In Codex Cloud, use system Chromium via the tests’ PLAYWRIGHT_MODULE option if Playwright has no bundled browser. Python’s simple HTTP server lacks byte ranges, so test seeking separately.
 - Two Pages pipelines publish `main`: the repo's "Deploy to GitHub Pages" workflow and GitHub's own "pages build and deployment". The workflow sometimes fails with "Deployment failed, try again later" while the other one publishes fine (this happened on PR #70). Judge a deploy by the live `?v=` tags (`verify_live.sh`), not by one workflow's status.
 - Unseeded tests can be flaky. `test_move_trees.js` failed about 5% of runs on main until it was seeded (`E.seed(1)`) in PR #70. Seed any test that rolls dice. The preflight reruns failures and reports flaky ones as WARN.
-- 2026-12-15: two browser tests fail on main after #94 and #103 (found on PR #102's run, confirmed on main 3b24526 for PR #104): `test_landing_settings_browser.cjs` reports the sound option clipped, and `test_mha_campaign_browser.cjs` finds the Nomu Factory's regional service door (`cave_door`) has no art in that fixture.
 - After PR #67 (learned affinities) battles got harder in the sim: Director Null 47→35% win, Aurelion 100→90%. This was left unchanged on purpose.
 
 ## How the owner likes to work
@@ -112,6 +112,7 @@ Last updated: 2026-12-18 (portrait openings, PR #118).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
 - 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
 - 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
 - 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
