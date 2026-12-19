@@ -1,0 +1,87 @@
+# Temporary: runs the browser tests on claude/fix-sound-option-and-factory-door, and the two known failures on main. Delete this branch after.
+name: Scratch sound option and service door browser tests
+on:
+  push:
+    branches: [claude/scratch-sound-door-tests]
+permissions:
+  contents: write
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: scratch }
+      - uses: actions/checkout@v4
+        with: { path: repo, ref: claude/fix-sound-option-and-factory-door }
+      - uses: actions/checkout@v4
+        with: { path: main, ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Browser tests
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: |
+          run_tests() {
+            d="$1"; shift
+            cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
+            pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
+            mkdir -p output; : > output/results.txt
+            for f in "$@"; do
+              if timeout 900 node "$f" > "output/$(basename $f).log" 2>&1; then echo "PASS $f" >> output/results.txt; else echo "FAIL $f" >> output/results.txt; fi
+            done
+            echo "== $d"; cat output/results.txt
+          }
+          run_tests main tools/test_landing_settings_browser.cjs tools/test_mha_campaign_browser.cjs
+          cd "$GITHUB_WORKSPACE/repo" && run_tests repo $(ls tools/test_*.cjs)
+      - name: Sound option widths
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+        run: |
+          cat > /tmp/widths.cjs <<'JS'
+          const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE);
+          (async () => {
+            const b = await chromium.launch();
+            for (const model of ['iPhone SE', 'iPhone 13']) {
+              const p = await b.newPage({ ...devices[model], deviceScaleFactor: 1 });
+              await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+              const cdp = await p.context().newCDPSession(p);
+              await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 47, bottom: 21, left: 47 } });
+              const v = p.viewportSize(); await p.setViewportSize({ width: v.height, height: v.width });
+              await p.goto('http://127.0.0.1:8765');
+              await p.waitForTimeout(1500);
+              await p.tap('[data-m=new]'); await p.tap('.intro-skip').catch(() => {});
+              await p.tap('#settings-path');
+              await p.waitForTimeout(800);
+              const rows = await p.evaluate(() => [...document.querySelectorAll('.settings-grid select')].map(e => {
+                const css = getComputedStyle(e), m = document.createElement('canvas').getContext('2d');
+                m.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+                const widest = Math.max(...[...e.options].map(o => m.measureText(o.text).width));
+                return `${e.dataset.setting}: widest ${widest.toFixed(1)} of ${(e.clientWidth - parseFloat(css.paddingLeft) - 21).toFixed(1)}`;
+              }));
+              console.log(`${model} landscape (${process.argv[2]}):\n  ` + rows.join('\n  '));
+              await p.screenshot({ path: `output/settings-${model.replace(' ', '-')}-landscape-${process.argv[2]}.png` });
+              await p.close();
+            }
+            await b.close();
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          for d in main repo; do
+            cd "$GITHUB_WORKSPACE/$d"
+            pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
+            node /tmp/widths.cjs "$d" || true
+          done
+      - name: Save results
+        if: always()
+        run: |
+          cd scratch
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p shots/repo shots/main
+          cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log shots/repo/ || true
+          cp "$GITHUB_WORKSPACE"/repo/output/mha-nomufactory-*.png "$GITHUB_WORKSPACE"/repo/output/settings-*.png "$GITHUB_WORKSPACE"/repo/output/*settings-landscape.png shots/repo/ || true
+          cp "$GITHUB_WORKSPACE"/main/output/results.txt "$GITHUB_WORKSPACE"/main/output/*.log "$GITHUB_WORKSPACE"/main/output/settings-*.png shots/main/ || true
+          git add shots && git commit -qm "Browser test results" && git push -q || true
