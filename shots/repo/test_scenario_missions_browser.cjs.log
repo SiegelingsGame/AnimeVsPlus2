@@ -1,0 +1,22 @@
+screenshot → output/missions-portal.png
+screenshot → output/missions-board-jjk.png
+screenshot → output/missions-board-one-piece.png
+screenshot → output/missions-board-death-note.png
+screenshot → output/missions-board-demon-slayer.png
+Portal opened the Jujutsu Kaisen Mission Board.
+screenshot → output/missions-briefing.png
+screenshot → output/missions-battle.png
+screenshot → output/missions-round-won.png
+screenshot → output/missions-mission-complete.png
+Mission "Sorcerer Showdown: Shadow Surge" played over 2 rounds; Essence 0 → 4.
+screenshot → output/missions-board-raid.png
+screenshot → output/missions-raid-boss.png
+Raid "Twilight Clash" boss briefing shown with the physical-hits tip.
+screenshot → output/missions-service-room.png
+screenshot → output/missions-souls-scene-arrival.png
+screenshot → output/missions-souls-scene.png
+screenshot → output/missions-souls-scene-cleared.png
+screenshot → output/missions-souls-journal.png
+screenshot → output/missions-souls-yharnam.png
+Souls scenes: arrival line, 3 Cemetery foes on the map, Gundyr last, road opened, quest log, Central Yharnam with 7 foes.
+Mission Board check passed: portal, board, two-round mission, raid briefing, service room, Souls scenes.

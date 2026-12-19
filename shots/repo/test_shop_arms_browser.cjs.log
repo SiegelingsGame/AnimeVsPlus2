@@ -1,0 +1,18 @@
+ok: dojo + arcana named arms {
+  dojoNames: [
+    'Giga Storm',
+    'Armstrong Punch',
+    'Flame Alchemy',
+    'Water Release: Tearing Torrent',
+    'Hydro Pump',
+    'Diamond Body'
+  ],
+  arcanaNames: [
+    'Ice Spike',
+    'Tanktop Punch',
+    'Sando no Jutsu',
+    'Flashfire Fist - Jet Kindling',
+    'Shock Wave',
+    'Killin Moves'
+  ]
+}

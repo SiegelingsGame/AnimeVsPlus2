@@ -1,0 +1,17 @@
+Portal teleport reached Central City.
+centralcity 2d: drawn → output/fma-centralcity-2d.png
+xerxes 2d: drawn → output/fma-xerxes-2d.png
+truthgate 2d: drawn → output/fma-truthgate-2d.png
+centralcity centered: drawn → output/fma-centralcity-3d.png
+xerxes centered: drawn → output/fma-xerxes-3d.png
+truthgate centered: drawn → output/fma-truthgate-3d.png
+The train east is guarded by Lust and shut on a new save.
+fight spar: Sparring with Major Armstrong (Alex Louis Armstrong, cls_TANK)
+fight barry: Barry the Chopper (Barry the Chopper, en_Grave Knight)
+fight lust: Lust (Lust, en_Morrigan, Queen of Ends)
+fight zampano: Zampano (Zampano, en_Thornback Boar)
+fight scar: Scar (Scar, en_Bandit King Gorran)
+fight kimblee: Solf J. Kimblee (Solf J. Kimblee, en_Flame Cultist)
+fight father: Father (Father, en_Star Eater)
+fight truth: Truth (Truth, en_Seraph Sentinel, boss)
+FMA campaign check passed: portal, 3 maps in 2D and 3D, desert props, the train gate, 8 fights, Truth battle.
