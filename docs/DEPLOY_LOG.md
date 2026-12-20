@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-20 · PR #119 · Sound option fits; MHA service door test fixed
+- **Shipped:** Settings → Sound now reads "FX only" instead of "Effects only", so it fits its box on small phones held sideways. The two browser tests that had failed on main since Dec 15 pass again.
+- **Compatibility:** Save v21 untouched (the saved value is still `sfx`). fxonly1 cache tag on game.js. No data or tuning tables touched.
+- **Checks:** GitHub Actions on the scratch branch: both tests fail on main and pass here; 47 of 48 browser tests pass. `test_boombox_scratch_touch.cjs` did not run there (it requires `playwright` directly, not PLAYWRIGHT_MODULE).
+- **Reflect:**
+  - The Nomu Factory door was never missing in game: `cave_door` is drawn by the 2D Explorer and swapped to `lm_cave` in 3D. Only the test's art check was wrong.
+  - Risk: SE landscape selects have about 73px of text room; "Auto battle" uses all of it and "Music + FX" 71px. Longer labels will clip.
+- **Next time:** let `test_boombox_scratch_touch.cjs` honour PLAYWRIGHT_MODULE like the other browser tests.
+
 ## 2026-12-18 · PR #118 · Portrait cuts of four more openings
 - **Shipped:** Upright phones now shuffle five portrait openings (Fighter vs Strategist, Healer vs Monstrosity, Tank vs Assassin, Mage vs Summoner, Boss Fight), each once per round. Theatre lists all 11 videos with a Portrait tag on the vertical cuts.
 - **Compatibility:** Save v20/v21 untouched. portraits1 cache tag on style.css, intro.js and game.js. `portrait.mp4`/`.webp` renamed to `boss-fight-portrait`. New clips are 360×640, 30 fps, 24 kHz mono, faststart (11 to 12.5 MB each, from 19 to 24 MB uploads).
