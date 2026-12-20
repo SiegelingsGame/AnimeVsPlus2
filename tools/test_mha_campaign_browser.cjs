@@ -78,7 +78,12 @@ const AREAS = ['uahigh', 'herostreets', 'nomufactory'];
         await page.evaluate(([k, m]) => mha.enter(k, m), [key, mode]);
         await page.waitForFunction(id => window.__exp?.map?.id === id, await page.evaluate(k => AVAnimeJourneys.id(k), key));
         await page.waitForTimeout(1500);
-        const missing = await page.evaluate(() => window.__exp.map.objs.map(o => o.key).filter(k => !window.AVRender.has(k)));
+        // A regional service door (`cave_door`) has no atlas frame: the 2D Explorer draws it as a doorway itself,
+        // and the 3D view shows the `lm_cave` sprite on maps with map sites (every map with a service room).
+        const missing = await page.evaluate(() => {
+          const m = window.__exp.map, R = window.AVRender;
+          return m.objs.map(o => o.key).filter(k => k === 'cave_door' ? !(m.mapSites && R.has('lm_cave')) : !R.has(k));
+        });
         const file = path.join(OUT, `mha-${key}-${mode === '2d' ? '2d' : '3d'}.png`);
         await page.screenshot({ path: file });
         assert.deepEqual(errors, [], `${key} (${mode}) drew without page errors`);
@@ -99,6 +104,23 @@ const AREAS = ['uahigh', 'herostreets', 'nomufactory'];
         assert.deepEqual(errors, [], `${key} ${spot} (${mode}) drew without page errors`);
         console.log(`${key} ${spot} ${mode}: drawn → ${path.relative(process.cwd(), file)}`);
       }
+    }
+
+    // 3b. Stand in front of the Nomu Factory's regional service door in 2D and 3D.
+    for (const mode of ['2d', 'centered']) {
+      await page.evaluate(m => mha.enter('nomufactory', m), mode);
+      await page.waitForFunction(id => window.__exp?.map?.id === id, await page.evaluate(() => AVAnimeJourneys.id('nomufactory')));
+      const door = await page.evaluate(() => {
+        const m = window.__exp.map, d = m.serviceDoor;
+        return d && { x: d.x, y: d.y, back: d.back, prop: m.objs.some(o => o.key === 'cave_door' && o.x === d.x && o.y === d.y) };
+      });
+      assert.ok(door && door.prop, 'The Nomu Factory has a regional service door prop');
+      await page.evaluate(([m, at]) => mha.enter('nomufactory', m, at), [mode, [door.back.x, door.back.y]]);
+      await page.waitForTimeout(1500);
+      const file = path.join(OUT, `mha-nomufactory-service-door-${mode === '2d' ? '2d' : '3d'}.png`);
+      await page.screenshot({ path: file });
+      assert.deepEqual(errors, [], `nomufactory service door (${mode}) drew without page errors`);
+      console.log(`nomufactory service door ${mode} at ${door.x},${door.y}: drawn → ${path.relative(process.cwd(), file)}`);
     }
 
     // 4. Each fight builds its foe; the two cards without art use their stand-ins; All For One is the boss.

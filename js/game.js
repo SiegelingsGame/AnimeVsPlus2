@@ -1023,7 +1023,7 @@
         ${choice('auto', 'Battle control', [[false, 'Manual'], [true, 'Auto battle']], prefs.auto)}
         ${choice('showFoeCards', 'Enemy cards', [[true, 'Show'], [false, 'Hide']], prefs.showFoeCards === true, 'When hidden, tap foes in the arena to target or scan.')}
         ${choice('speed', 'Battle pace', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}
-        ${choice('sound', 'Sound', [['all', 'Music + FX'], ['sfx', 'Effects only'], ['off', 'Mute']], AU.mode)}
+        ${choice('sound', 'Sound', [['all', 'Music + FX'], ['sfx', 'FX only'], ['off', 'Mute']], AU.mode)}
         ${choice('dialogueBeeps', 'Dialogue beeps', toggles, prefs.dialogueBeeps)}
         ${choice('dialogueCamera', 'Dialogue camera', toggles, prefs.dialogueCamera)}
         ${choice('effects', 'Effects intensity', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full', 'Reduced cuts flashes, camera shake and other battle effects.')}

@@ -1,3 +1,11 @@
+Latest request (2026-12-19, two failing browser tests): fix the Settings sound option and the My Hero Academia factory door that the browser tests have flagged since Dec 15.
+Implementation:
+- Sound: in iPhone SE landscape the Settings grid has 4 columns and each select has about 73px for its text; "Effects only" needed 79px. Renamed it "FX only" (matches "Music + FX"); `js/game.js`, cache tag fxonly1. Saved value is still `sfx`.
+- Factory door: the door did have a picture. `cave_door` (the regional service door) is drawn by the 2D Explorer itself and shown as `lm_cave` in 3D on maps with map sites, so `AVRender.has('cave_door')` is false by design. `test_mha_campaign_browser.cjs` now checks it that way and takes 2D/3D shots in front of the Nomu Factory service door.
+- Godot impact: none; one label and a test.
+Verification:
+- GitHub Actions (scratch branch): on main both tests still fail; on this branch 47 of 48 browser tests pass, including landing settings and MHA. `test_boombox_scratch_touch.cjs` could not run there (it requires `playwright` directly and ignores PLAYWRIGHT_MODULE). `test_anime_journeys.js` and `test_region_services.js` pass locally.
+
 Latest request (2026-12-18, portrait openings): "Add these portrait versions to the new game video selection and the theatre" (four vertical MP4s).
 Implementation:
 - Matched each upload to its wide opening by exact running time; re-encoded to the existing portrait spec (360×640, 30 fps, 24 kHz mono, faststart) with 192×108 WebP stills. Renamed `portrait.*` to `boss-fight-portrait.*`.
