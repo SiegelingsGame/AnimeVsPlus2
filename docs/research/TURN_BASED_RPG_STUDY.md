@@ -328,3 +328,25 @@ I accepted all six findings. Three choices kept the fixes small.
 - **Conversation.** Adding a chat menu would cost a tap every time someone asks for help. Single-job speakers give their reaction as the first lines of their existing offer, reminder or report. The bell, crane and clocks read the existing completion flags on examination.
 
 The Node checks cover the two competing clue cases and post-quest descriptions. The mobile checks measure all six World labels after the minimap finishes expanding, try Ember dialogue before and after a hand-in, and use a waystone with a prior road position. The pre-existing toast overlap is recorded above and left alone.
+
+### Round 2 · Sakura’s review · 2026-12-22 · `ba166da` · 97/100
+
+**Pass.** The directions now agreed on both routes that led me astray in round 1. I could see the crane from the Harbor gate and hear Qasim acknowledge the win before offering me work. Two presentation issues remain.
+
+| Area | Score | Evidence and deductions |
+|---|---:|---|
+| Towns look and feel different | 19/20 | The brighter Harbor street separates the player from the pavement. The quay, crane and glowing Gloamhaven bell read clearly in the single-fighter gate views. **−1** At 375×667 with three long party labels, the HUD covers part of the crane and leaves the bell squeezed between the party and goal chip. See `375x667-centered-gate-fullparty.png` and `375x667-bell-fullparty.png`. |
+| Quests and writing | 20/20 | I examined the bell and east clock before completion, after completion and after reloading. The rope now shows use and the hands agree. The new lines in `js/town_life.js` match both endings. |
+| Finding your way (chip, map, waystones) | 13/15 | The World star marked Neon Harbor (232,177) for the crane log, then the power line (236,171). It marked the second open *Nine Wells* clue at (152,261). The crown moved from Sunscar to Neon Harbor and stayed there after a page reload. **−2** With Road Ambush selected in Willowmere, the fixed upper-left offset puts the crown over much of the star on both portrait sizes. See `390x844-main-goal.png`, `375x667-main-goal.png` and `.xmap-player.beside-goal` in `css/style.css`. |
+| Reactions and story beats | 15/15 | After I cleared Ember in the fixture, the Gatekeeper and Qasim both acknowledged the win and offered their jobs. After I reported back, Qasim told me to stop counting at eight. The single-job path in `js/game.js` now delivers the lines. The 13 beat checks still pass. |
+| Mobile layout and paper-arcade look | 10/10 | All six names are legible and separate on the World map at every size, including `844x390-centered-map.png`. The full-party chip, paper picker, dialogue replies and waystone controls remained usable. The two overlaps are scored above. |
+| Correctness, old saves, tests | 15/15 | The 38 Node checks and three-size towns run passed. The ten jobs paid and saved, and the v21 reload retained completed and partial jobs. See `output/node2/migration.log` and `output/retry2/test_towns_browser.cjs.log`. |
+| `CLAUDE.md` portability rules | 5/5 | The journal and reaction lookups remain pure. The camera, lighting and label placement are renderer work, with port notes in `docs/GODOT_PORT.md`. |
+
+**Play and hard gates.** I replayed 390×844, 375×667 and 844×390 in 2D and centered 3D using touch-enabled Chromium. In each combination I walked from the gate, accepted and followed Raz’s job, opened the map, used A on the log and traveled to Willowmere. I separately tested the Sunscar–Harbor waystone with a prior overworld position, reloaded the saved game and checked the second well with both clues open. I inspected all 36 gate images in `output/retry2/shots/`. My screenshot filenames above are under `output/sakura2/`.
+
+The fixture supplied positions and quest progress. The ten-job regression simulated battle wins. I found no blocked quest or lost progress and no changes to the FAB controls, hub pages or combat system. The pre-existing toast overlap remains as documented in round 1. This review used browser emulation, with no physical-phone run.
+
+**Review screenshots.** Compare the [World map](towns/map.jpg), [Rimehold](towns/town2.jpg), [Neon Harbor](towns/town3.jpg) and [Gloamhaven](towns/town4.jpg) with the three remaining 375×667 cases. See the [opening goal](towns/375x667-main-goal.png), [crane with three party members](towns/375x667-centered-gate-fullparty.png) and [bell with three party members](towns/375x667-bell-fullparty.png).
+
+**Final verification.** All 38 Node tests, all 47 browser tests and the separate touch test passed. The towns test initially measured the map during its opening transition. It now waits for that transition and checks the same bounds. The LPC movement and Move Arms tests passed in isolation after parallel loading failures. The unseeded simulation completed. A second run with seed 120 matched main at `2603e55` byte for byte.

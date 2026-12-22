@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-20 (Sound option and MHA service door test, PR #119).
+Last updated: 2026-12-22 (towns and quests, draft PR #120).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -114,7 +114,7 @@ Last updated: 2026-12-20 (Sound option and MHA service door test, PR #119).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-22 (working tree, not yet a PR): six distinct towns, goal chip and picker, waystones, reactions, story beats, ten town quests, save v22; study and review log in `docs/research/TURN_BASED_RPG_STUDY.md`; `test_towns.js`, `test_towns_browser.cjs`.
+- 2026-12-22 [draft PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 story beats, goal chip and waystones. Save v22 preserves old quest coordinates and moves blocked spawns to reachable ground. Use `AVJournal.worldTarget(goal, here)` for the same clue as the chip, `reactionFor` before single-job offers and `examineFor` for landmark changes. Sakura scored 89/100 then 97/100. See [the study](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) and `tools/test_towns{.js,_browser.cjs}`. The crown can overlap the opening star and a full party crowds two landmarks at 375 px. Stacked portrait toasts already cover Bag and part of Menu on main. This PR leaves FAB controls and combat unchanged.
 - 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
 - 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
 - 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
