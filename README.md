@@ -599,7 +599,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Secret merchants:** the 🧙 Hermit Wizard and 🕴️ Black Market Dealer are hidden in Oasis City, North Pole, Winter Forest, Eerie Graveyard and deep in the Crystal Caverns. They sell XP tomes, Arcane Ultimate Move Arms, forbidden SOULCHAIN/GAMBLE enhancers, mercenary recruits and a slot machine, mostly for gems.
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a Move Arm. They line the Ethereal Plane, the mines and the vault.
-- **Story battles** are placed on the adventure maps (5 per region). **Sealed passes** on the hub links open as each region's boss falls. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
+- **Story battles** are placed on the adventure maps (5 per region). You can visit the six regions in any order. Defeat all six bosses to complete the story. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
 - **Movement:** free, omni-directional movement in any direction (not tile by tile).
   - **Touch:** a floating thumbstick appears wherever your thumb lands on the left half of the screen. Push further to go faster.
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).

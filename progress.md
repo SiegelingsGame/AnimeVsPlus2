@@ -1,4 +1,9 @@
-Latest request (2026-12-22, draft PR #120) — Continue the towns branch through the independent 95/100 review gate. Keep the FAB menus and battle system unchanged. No merge or deployment without the owner’s instruction.
+Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.
+- **Implementation** — Add the deploy log and correct the old sealed-pass claim in the map guide. The reviewed game files are unchanged.
+- **Verification** — Sakura passed the build at 97/100. The full test results and device limitations are recorded below. Run the release preflight against main and verify the live Pages tags against the merge commit.
+- **Notes for next change** — Check the opening map and both 3D gates with three long party names on a small phone. Keep the map bounds assertion after the opening transition.
+
+Latest request (2026-12-22, PR #120) — Continue the towns branch through the independent 95/100 review gate. Keep the FAB menus and battle system unchanged.
 
 - **Round 1 · 89/100.** Sasuke checked P1–P6, corrected revisited-site directions and out-of-order dialogue, and exercised all ten jobs and all six towns in both views. Sakura found inconsistent map markers, colliding labels, two obscured gate views, missed reactions and stale landmark text.
 - **Round 2 · 97/100.** Naruto ranked the six issues. Sasuke aligned the star and chip, refreshed the crown after waystone trips, separated town labels, lit the crane and bell, adjusted the entrance camera, restored single-job greetings and updated completed landmarks. Sakura replayed the routes on `ba166da`. [Study and review evidence](docs/research/TURN_BASED_RPG_STUDY.md#8-sakuras-review). P7–P13 remain deferred.
