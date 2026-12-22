@@ -102,8 +102,13 @@
     return { x: best.x, y: best.y, label: best.label, via: best.via, distance, ...(distance ? bearing(best.x - here.x, best.y - here.y) : { arrow: '•', compass: '' }) };
   }
   /** Where the goal is on the overworld map, for drawing its marker. */
-  function worldTarget(goal) {
+  function worldTarget(goal, here) {
     if (!goal) return null;
+    // The chip chooses the nearest open clue on this map. Project that same clue
+    // to its town on the atlas, even when a second clue lies on the road.
+    const way = here && route(goal, here);
+    if (way && here.map === 'world') return { x: way.x, y: way.y };
+    if (way && !way.via) return worldSpot(here.map);
     const t = goal.targets.find(t => t.map === 'world') || goal.targets[0];
     return t.map === 'world' ? { x: t.x, y: t.y } : worldSpot(t.map);
   }

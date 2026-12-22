@@ -3069,6 +3069,8 @@
   function discussQuest(npc, exp, id, quest, back) {
     const [offer, reminder, thanks] = quest.dialogue;
     const state = S.quests[id], reward = quest.reward || { gold: quest.gold };
+    // A single job goes straight to the offer. Let the speaker acknowledge recent events first.
+    const greeting = back ? [] : TL.reactionFor(npc, S) || [];
     const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
     if (questReady(id, quest)) {
       const next = () => {
@@ -3089,17 +3091,17 @@
         toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
         exp.say(npc.name, [thanks], recruit ? () => enterWorld(true) : undefined);
       };
-      exp.choose(npc.name, ['You’re back. Let’s hear your report.'], [
+      exp.choose(npc.name, [...greeting, 'You’re back. Let’s hear your report.'], [
         { label: 'Report back', detail: willowmereReward(reward), next }, ...otherTopic, { label: 'I’ll come back later' },
       ]);
     } else if (state) {
-      const lines = [id === 0 && S.ws.discovered?.['woodlands-hatch']
+      const lines = [...greeting, id === 0 && S.ws.discovered?.['woodlands-hatch']
         ? 'Look for fresh cuts among the old trail marks. Check the survey line near the supply hatch, too.'
         : reminder];
       if (back) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
       else exp.say(npc.name, lines);
     } else {
-      exp.choose(npc.name, [offer], [{
+      exp.choose(npc.name, [...greeting, offer], [{
         label: 'I’ll help', detail: willowmereReward(reward),
         next: () => {
           if (S.quests[id]) return;
@@ -3344,7 +3346,7 @@
       }, questNpcMark, onQuestNpc: questNpc,
       linesFor: npc => TL.linesFor(npc, S),
       goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
-      goalOnWorld: () => J.worldTarget(J.followed(S)),
+      goalOnWorld: here => J.worldTarget(J.followed(S), here),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
       onFieldEncounter: (f, exp) => {
@@ -3505,7 +3507,7 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'waystone': return waystone(exp);
-      case 'examine': return exp.say(o.name, TL.examine[o.examine]);
+      case 'examine': return exp.say(o.name, TL.examineFor(o.examine, S));
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);

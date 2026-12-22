@@ -65,6 +65,13 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       });
       const reply = async text => { await read(); await page.locator('.xreplies button', { hasText: text }).first().click(); };
       const line = () => page.evaluate(() => __AVX.dialog && `${__AVX.dialog.name}: ${__AVX.dialog.lines.join(' ')}`);
+      // The canvas expands from minimap width over 200 ms. Wait for the actual CSS
+      // transition before measuring pins and labels against the expanded canvas.
+      const expandedMap = async () => {
+        const canvas = page.locator('.xmap.is-open .xmini');
+        await canvas.waitFor();
+        await canvas.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+      };
       const boxes = selectors => page.evaluate(list => Object.fromEntries(list.map(s => {
         const el = document.querySelector(s), r = el.getBoundingClientRect();
         return [s, r.width && getComputedStyle(el).display !== 'none' ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null];
@@ -94,6 +101,21 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
         assert(at['.xgoal'].l >= 0 && at['.xgoal'].r <= width && at['.xgoal'].b <= height && at['.xgoal'].b - at['.xgoal'].t >= 44);
       }
       await shot('chip-party-of-three');
+      await page.locator('.xgoal').click();
+      await page.locator('.goal-map').click();
+      await expandedMap();
+      await page.locator('.xmap.is-open .xmap-poi-town b').first().waitFor();
+      const labels = await page.locator('.xmap-poi-town b').evaluateAll(nodes => nodes.map(el => {
+        const r = el.getBoundingClientRect();
+        return { name: el.textContent, l: r.left, t: r.top, r: r.right, b: r.bottom };
+      }));
+      assert.equal(labels.length, 6);
+      for (const [i, a] of labels.entries()) {
+        assert(a.l >= 0 && a.t >= 0 && a.r <= width && a.b <= height, `${size}: ${a.name} fits`);
+        for (const b of labels.slice(i + 1)) assert(!overlap(a, b), `${size}: ${a.name} overlaps ${b.name}`);
+      }
+      await shot('atlas');
+      await page.locator('.xmap-close').click();
       if (width > height) { // landscape: the chip, a scene and the picker fit
         await page.locator('.xgoal').click();
         const box = await boxes(['.goal-modal', '.goal-map', '.goal-close']);
@@ -122,7 +144,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       await page.locator('.xgoal').click();
       await page.locator('.goal-map').click();
       const flag = page.locator('.xmap-goal');
-      await page.locator('.xmap.is-open .xmini').waitFor();
+      await expandedMap();
       await flag.waitFor();
       // Measure in the same frame, including when the picker closes during a resize.
       const [map, pin] = await page.evaluate(() => ['.xmini', '.xmap-goal'].map(s => document.querySelector(s).getBoundingClientRect().toJSON()));
@@ -142,8 +164,9 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       assert(await page.locator('.xgoal').isVisible());
 
       // ---- quest: offer, a wrong answer, the right one, the reward
-      await start('town:1');
-      await talk('Trader Qasim'); await shot('quest-offer'); await reply('I’ll help'); await read();
+      await start('town:1', { progress: { ember: 5 } });
+      await talk('Gatekeeper'); assert.match(await line(), /caravans sleep in/); await reply('Maybe later');
+      await talk('Trader Qasim'); assert.match(await line(), /shade cloths/); await shot('quest-offer'); await reply('I’ll help'); await read();
       assert(await page.evaluate(() => !!townTest.state().quests['nine-wells']));
       await talk('Old Sefu'); assert.doesNotMatch(await line(), /ninth one\?/); await read(); // too early: just talk
       await page.evaluate(() => { __AVX.dialog && __AVX.finishDialog(); townTest.complete('nine-wells', 0); townTest.complete('nine-wells', 1); });
@@ -158,6 +181,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       if (await page.locator('.xreplies').isVisible()) { await page.locator('.xreplies button').first().click(); await read(); }
       const paid = await page.evaluate(() => ({ gold: townTest.state().gold, done: townTest.state().quests['nine-wells'].done, follow: townTest.state().follow }));
       assert.deepEqual(paid, { gold: gold + 130, done: true, follow: null });
+      await talk('Trader Qasim'); assert.match(await line(), /count to eight/); await read();
       await talk('Guard Rhea'); assert.match(await line(), /Qasim told me|What did you want/);
 
       // Run the ten linked quests in one save. Jump between sites and simulate wins, but use the
@@ -229,13 +253,19 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
 
       // ---- waystone: only visited towns, arrives beside the stone, first visit plays its scene once
       await start('town:1');
-      await page.evaluate(() => { townTest.state().ws.visited.push('town:1', 'town:4'); });
+      await page.evaluate(() => {
+        __AVX.load('world', ...AVWorld.overworld().pois[1].town, 'up', true);
+        __AVX.load('town:1', 15, 23, 'up', true);
+        townTest.state().ws.visited.push('town:1', 'town:4');
+      });
+      assert.deepEqual(await page.evaluate(() => __AVX.worldMapPosition()), { x: 137, y: 262 });
       const stone = await page.evaluate(() => __AVX.map.waystone.arrive); await stand(stone.x, stone.y);
       await page.waitForFunction(() => /Waystone/.test(document.querySelector('.xladder:not([hidden])')?.textContent || ''));
       await page.locator('.xladder').click(); await shot('waystone');
       assert.equal(await page.locator('[data-town]:not([disabled])').count(), 2);
       await page.locator('[data-town="4"]').click();
       await page.waitForFunction(() => __AVX.map.id === 'town:4' && __AVX.dialog, null, { timeout: 8000 });
+      assert.deepEqual(await page.evaluate(() => __AVX.worldMapPosition()), await page.evaluate(() => AVJournal.worldSpot('town:4')));
       assert.deepEqual(await page.evaluate(() => { const a = __AVX.map.waystone.arrive; return [__AVX.p.x - a.x, __AVX.p.y - a.y]; }), [0, 0]);
       await page.waitForTimeout(700); await shot('beat');
       const scene = await boxes(['.xdialog', '.xskip', '.xa', '.xmenu', '.xset']);

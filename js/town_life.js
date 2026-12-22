@@ -118,10 +118,11 @@
   };
   for (const [map, home] of Object.entries(residents)) reactions.push(row(`${map}res`, cleared(home.region), ...home.after));
 
-  /** What an NPC says now. `fallback` is the lines on the map data. */
+  function reactionFor(npc, state) {
+    return reactions.find(r => r.npc === npc.id && holds(r.when, state))?.lines;
+  }
   function linesFor(npc, state) {
-    const match = reactions.find(r => r.npc === npc.id && holds(r.when, state));
-    return (match ? match.lines : npc.lines || []).slice();
+    return (reactionFor(npc, state) || npc.lines || []).slice();
   }
 
   /* Story beats: at most four lines, once each. `arrive` plays on the first walk into a town, `after` on the first
@@ -242,5 +243,16 @@
     '5:clockEast': ['The east clock ticks briskly. It is exactly one hour ahead of its twin.'],
   };
 
-  root.AVTownLife = { reactions, residents, linesFor, holds, beats, beatKey, nextBeat, beatLines, why, examine };
+  const changes = {
+    '4:landmark': { quest: 'still-here', lines: ['The dust is gone from the rope. Three rings and one more, and a whole hillside answers.'] },
+    '5:clockWest': { quest: 'the-hour-between', lines: ['Both clocks strike together. A little jar of buttons sits on the ledge below the dial.'] },
+    '5:clockEast': { quest: 'the-hour-between', lines: ['The hands agree with the west clock. Someone has chalked a single neat tick beside today’s date.'] },
+    '3:landmark': { quest: 'tide-at-the-door', lines: ['A new brass plate is bolted to the crane. BLUE · TIDE DUTY · TWO TO FOUR. There’s a cup of coffee beside it.'] },
+  };
+  function examineFor(key, state) {
+    const change = changes[key];
+    return change && holds(change, state) ? change.lines : examine[key];
+  }
+
+  root.AVTownLife = { reactions, residents, linesFor, reactionFor, holds, beats, beatKey, nextBeat, beatLines, why, examine, examineFor };
 })(typeof window !== 'undefined' ? window : globalThis);

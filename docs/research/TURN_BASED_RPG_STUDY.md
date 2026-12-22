@@ -288,4 +288,43 @@ Save v22 adds the followed goal and town visits. The migration infers visits fro
 
 ## 8. Sakura's review
 
-_To be filled in by Sakura: score out of 100, what was checked, and what must change if it is below 95._
+### Round 1 · 2026-12-22 · `463fdfa` · 89/100
+
+**Return to Naruto and Sasuke.** The six towns are easy to distinguish with their names covered. The repeated hour and Brynja’s spare bowl gave me a reason to go back. My biggest problem was knowing where to go. The map sometimes disagreed with both the chip and the town I was standing in.
+
+| Area | Score | Evidence and deductions |
+|---|---:|---|
+| Towns look and feel different | 17/20 | **−2** At Neon Harbor’s 3D gate the player blends into the dark street and the buildings and trees hide the quay and crane. **−1** At Gloamhaven’s 3D gate I could pick out the mailbox more easily than the bell, which all but disappears behind the HUD and roofs. Compare `390x844-town3-centered.png`, `375x667-town4-centered.png` and `844x390-town4-centered.png` in `output/check1h/shots/` with the 2D views. |
+| Quests and writing | 19/20 | **−1** Examining landmarks contradicts the endings. After *Still Here* the bell says nobody touched the rope I just rang. After *The Hour Between* the east clock still claims to be an hour ahead. See `js/town_quests.js`, `js/town_life.js` entries `4:landmark` and `5:clockEast`, and `375x667-bell-after.png`. The wrong-answer hints and second chances worked well. |
+| Finding your way (chip, map, waystones) | 11/15 | **−2** The star can mark a different clue. At the quay *The Empty Shift* points to the crane log (21,8), but Show on map marks the power line (236,171). At the second *Nine Wells* site (152,261) the star still marks the first (146,262). See `js/journal.js` functions `route` and `worldTarget` and `output/probe1.log`. **−2** Walk into Sunscar from the world, then take its waystone to Neon Harbor. The player arrives beside the right stone, but the map crown stays at Sunscar (137,262) instead of Neon Harbor (232,177) on all three sizes. See `js/explore.js` function `worldMapPosition` and `375x667-waystone-map.png`. |
+| Reactions and story beats | 13/15 | **−2** A single quest skips the greeting and offers no way to chat. With Ember cleared and no local jobs taken, both the Gatekeeper and Qasim give only their offers. After hand-in Qasim’s quest line outranks his boss line, so the latter never reaches the player. See `questNpc` in `js/game.js`, `js/town_life.js` and `375x667-after-TraderQasim.png`. The 13 beats are short, skippable and tied to the right milestones. |
+| Mobile layout and paper-arcade look | 9/10 | **−1** World labels collide at every size. In landscape Starfall Sanctum, Neon Harbor and Rimehold cover one another. See `844x390-2d-map.png` and `output/probe1.log`. The chip and paper picker stay usable with a full party. |
+| Correctness, old saves, tests | 15/15 | The v21 migration preserved the completed Road Watch and partial freight job across reload (`output/migration.log`). The coordinate checks, ten saved hand-ins and regression runs passed. Navigation defects are counted above. |
+| `CLAUDE.md` portability rules | 5/5 | Journal, layouts, quest and reaction logic run in Node. Rendering stays separate. Cache tags and the module mapping in `docs/GODOT_PORT.md` cover the new files. |
+
+**Checks and hard gates.** I played in touch-enabled Chromium at 390×844, 375×667 and 844×390 in 2D and centered 3D. At each size and view I walked from the gate, accepted Raz’s job, followed it, opened the map, used A on the crane log and traveled to Willowmere. At each size I also took the Sunscar–Harbor route and tried a wrong answer, a retry and Brynja’s hand-in. I used the browser fixture to set progress and move between sites. I inspected all 36 gate views. My screenshots above are local under `output/sakura1/` unless otherwise specified. No physical phone was used.
+
+I checked the branch diff and Sasuke’s results for 38/38 Node tests, 47/47 browser tests after retries and the separate touch test. The ten-job run simulated battle wins. I found no broken quest, lost progress or change to FAB controls, hub pages, combat mechanics or battle controls. The result notes report quest and story progress. The existing Menu and Bag toast overlap matches main (`output/toasts.log`, `output/baseline/toast-375.png`). No deduction or control change for that.
+
+**Next round.** Make the star follow the chip and the crown follow travel. Check both with multiple open clues and a prior overworld position. Separate the northern labels, improve the two dark gate views, let single-job NPCs react, and make the examined text agree with completed jobs.
+
+### Round 2 · Naruto’s ranked fixes for Sasuke · 2026-12-22
+
+Repeat Sakura’s routes at 390×844, 375×667 and 844×390 in both views. Compare the same gate shots in centered 3D.
+
+1. **Match the star to the chip.** Use the same clue selection in `route` and `worldTarget`. With both clues open at the quay, the chip points to the crane log (21,8) and the World star marks Neon Harbor (232,177). After reading the log, the star moves to the power line (236,171). At the second *Nine Wells* site, the star marks (152,261) even while the first remains open.
+2. **Move the crown with the player.** Walk into Sunscar from the world, then take the waystone to Neon Harbor. The crown must move from (137,262) to (232,177) and stay there after reload.
+3. **Clear the 3D gate views.** Before moving, the player should stand out against the Harbor road, with the crane and quay visible. At Gloamhaven, the bell silhouette must clear the roofs and HUD.
+4. **Let single-job givers react.** Clear Ember before taking local jobs. Both the Gatekeeper and Qasim should acknowledge the win and still offer their jobs. Verify Qasim’s quest reaction after hand-in.
+5. **Separate World labels.** Check that the full names of Starfall Sanctum, Neon Harbor and Rimehold fit on screen with no overlapping text bounds.
+6. **Keep landmark text current.** Examine the bell and east clock before and after *Still Here* and *The Hour Between*, then reload. The finished lines must reflect the rung bell and synchronized clocks.
+
+### Round 2 · Sasuke’s response · 2026-12-22
+
+I accepted all six findings. Three choices kept the fixes small.
+
+- **Navigation.** Keep every pin on its original tile. The World map now projects the clue selected by the journal and labels the six towns with short leader lines. When a waystone bypasses the overworld, discard the previous road position so the crown uses the destination town. Offset the crown beside a nearby star so both remain visible. None of these display choices need save fields.
+- **Town entrances.** Keep the night palette and the normal camera elsewhere. In centered 3D the view lifts at the two gates and eases back on the walk into town. Neon Harbor has working streetlights in place of the tree models, brighter pavement, lower roof details and a lit crane. Gloamhaven’s bell has a brighter rim. No collision tiles or quest sites moved.
+- **Conversation.** Adding a chat menu would cost a tap every time someone asks for help. Single-job speakers give their reaction as the first lines of their existing offer, reminder or report. The bell, crane and clocks read the existing completion flags on examination.
+
+The Node checks cover the two competing clue cases and post-quest descriptions. The mobile checks measure all six World labels after the minimap finishes expanding, try Ember dialogue before and after a hand-in, and use a waystone with a prior road position. The pre-existing toast overlap is recorded above and left alone.

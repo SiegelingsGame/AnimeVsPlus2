@@ -160,4 +160,20 @@ assert.equal(boss.kind, 'boss');
 assert.equal(J.followed(state({ progress: everyRegion })), null, 'nothing left to follow');
 assert.equal(J.route(null, { map: 'world', x: 1, y: 1 }), null);
 for (let ri = 0; ri < 6; ri++) assert.deepEqual(J.worldSpot(`town:${ri}`), { x: world.pois[ri].town[0], y: world.pois[ri].town[1] });
+// The World pin projects the exact clue selected by the chip, including a clue inside town.
+const shift = state({ quests: { 'the-empty-shift': { visited: [], done: false } }, follow: 'quest:the-empty-shift' });
+const quay = { map: 'town:3', x: 21, y: 9 };
+assert.equal(J.route(J.followed(shift), quay).label, 'Crane log');
+assert.deepEqual(J.worldTarget(J.followed(shift), quay), { x: 232, y: 177 });
+shift.quests['the-empty-shift'].visited.push(0);
+assert.deepEqual(J.worldTarget(J.followed(shift), quay), { x: 236, y: 171 });
+const wells = state({ quests: { 'nine-wells': { visited: [], done: false } }, follow: 'quest:nine-wells' });
+assert.deepEqual(J.worldTarget(J.followed(wells), { map: 'world', x: 152, y: 261 }), { x: 152, y: 261 });
+for (const [key, job, line] of [['4:landmark', 'still-here', /Three rings/], ['5:clockWest', 'the-hour-between', /strike together/],
+  ['5:clockEast', 'the-hour-between', /hands agree/], ['3:landmark', 'tide-at-the-door', /TIDE DUTY/]]) {
+  const s = state({ quests: { [job]: { done: false } } });
+  assert.deepEqual(TL.examineFor(key, s), TL.examine[key]);
+  s.quests[job].done = true;
+  assert.match(TL.examineFor(key, JSON.parse(JSON.stringify(s)))[0], line);
+}
 console.log(`Towns test passed: 6 layouts, ${reacts} people who react, ${TL.beats.length} beats, ${ids.length} quests`);

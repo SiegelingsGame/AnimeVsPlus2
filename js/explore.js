@@ -556,6 +556,8 @@
       this.npcs = m.npcs.filter(n => !(n.uid && this.o.isGone && this.o.isGone(n.uid))).map(n => ({ ...n, key: dress(n), px: n.x, py: n.y, mv: null, dir: 'down', next: performance.now() + 1000 + Math.random() * 3000 }));
       const sp = (x != null && y != null) ? { x, y } : m.spawn;
       if (m.kind === 'world') this.lastWorldPosition = { x: sp.x, y: sp.y };
+      // Waystones can move between towns without a step on the overworld.
+      if (/^town:\d+$/.test(id)) this.lastWorldPosition = null; // use this region's town pin
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
       this.dismissedTown = dismissedTown;
@@ -868,7 +870,9 @@
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
-        const addPoi = (x, y, kind, sprite, title) => {
+        const atlas = mode === 'world' && m.kind === 'world';
+        layer.classList.toggle('town-atlas', atlas);
+        const addPoi = (x, y, kind, sprite, title, labelOffset) => {
           if (!visible(x, y) || !META.frames[sprite]) return;
           const badge = document.createElement('span'), art = document.createElement('i');
           const frame = META.frames[sprite];
@@ -885,6 +889,15 @@
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
           if (this.mapExpanded && !(overview && m.mapSites) && (mode === 'local' || kind === 'town' || kind === 'village' && mode === 'region')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
+          if (atlas && labelOffset) {
+            // Godot: Label and Line2D offsets from the atlas pin. Keep the pin at its real tile.
+            const [dx, dy] = labelOffset;
+            badge.style.setProperty('--dx', dx + 'px');
+            badge.style.setProperty('--dy', dy + 'px');
+            badge.style.setProperty('--leader', Math.hypot(dx, dy) + 'px');
+            badge.style.setProperty('--angle', Math.atan2(dy, dx) + 'rad');
+            badge.classList.toggle('label-left', dx < 0);
+          }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -897,7 +910,8 @@
         if (m.mapSites) {
           for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
         } else if (mode === 'world') {
-          m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
+          const labels = [[39, 12], [-25, 13], [34, 0], [-37, -5], [-30, 31], [14, -40]];
+          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', labels[ri]));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
           const seen = new Set();
           for (const b of m.buildings || []) {
@@ -972,7 +986,7 @@
       }
       // The followed goal: a badge above the location icons, held at the map's edge when it is out of view.
       const flag = this.$('.xmap-goal'), goalSpot = overview || !m.pois?.length && m !== this.map ? null
-        : m.kind === 'world' ? this.o.goalOnWorld?.() : m === this.map ? this.goalAt || (this.mapExpanded && this.o.goal?.(this.state())) : null;
+        : m.kind === 'world' ? this.o.goalOnWorld?.(this.state()) : m === this.map ? this.goalAt || (this.mapExpanded && this.o.goal?.(this.state())) : null;
       flag.hidden = !goalSpot;
       if (goalSpot) {
         const gx = (goalSpot.x - view.x + 0.5) / view.w, gy = (goalSpot.y - view.y + 0.5) / view.h, pad = this.mapExpanded ? 0.035 : 0.09;
@@ -982,6 +996,10 @@
         flag.firstElementChild.textContent = away ? ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(Math.atan2(gy - clamp(gy), gx - clamp(gx)) / (Math.PI / 4)) + 8) % 8] : '★';
       }
       const player = this.$('.xmap-player'); player.hidden = false;
+      // At atlas scale, nearby objectives can otherwise hide the crown completely.
+      const together = this.mapExpanded && mode === 'world' && goalSpot &&
+        Math.hypot(goalSpot.x - anchor.x, goalSpot.y - anchor.y) * cssScale < 26;
+      player.classList.toggle('beside-goal', !!together);
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {

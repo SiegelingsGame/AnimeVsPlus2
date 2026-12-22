@@ -3346,3 +3346,19 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .goal-picker footer { padding: 10px 14px 14px; border-top: 2px solid var(--paper-3); }
 .goal-map { width: 100%; min-height: 46px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-pink); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
 .goal-row:not(:disabled):active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+/* World-scale town callouts. Keep the village and shop pins available underneath. */
+.xmap.is-open .town-atlas .xmap-poi { width: 16px; height: 16px; }
+.xmap.is-open .town-atlas .xmap-poi i { transform: scale(.8); }
+.xmap.is-open .town-atlas .xmap-poi-town { z-index: 2; }
+.xmap.is-open .town-atlas .xmap-poi-town::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: var(--leader); height: 1px;
+  background: #fff1b0; box-shadow: 0 1px 1px #111529; transform-origin: left; transform: rotate(var(--angle)); pointer-events: none;
+}
+.xmap.is-open .town-atlas .xmap-poi-town b {
+  top: calc(50% + var(--dy)); left: calc(50% + var(--dx)); transform: translateY(-50%);
+  background: #17192f; color: #fff7df; border: 1px solid #ffe09b; padding: 2px 5px; line-height: 1.2; pointer-events: auto;
+}
+.xmap.is-open .town-atlas .label-left b { transform: translate(-100%, -50%); }
+.xmap.is-open .xmap-player.beside-goal { z-index: 4; width: 18px; height: 18px; margin: -12px 0 0 -12px; }
+.xmap.is-open .xmap-player.beside-goal svg { width: 14px; height: 14px; }

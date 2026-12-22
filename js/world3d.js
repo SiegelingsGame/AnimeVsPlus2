@@ -389,7 +389,10 @@
     build(m) {
       if (this.scene) this.dispose();
       const biome = m.biomeAt(this.ex.p.x, this.ex.p.y);
-      const L = this.L = LOOK[biome] || LOOK.outskirts;
+      // Town lighting stays local to the quay. The rest of Stormspire keeps its night palette.
+      const L = this.L = m.id === 'town:3'
+        ? { ...LOOK.storm, hemiS: '#b6ceff', hemiG: '#675684', hemiI: 0.96, sun: '#b1caff', sunI: 0.7, night: 0.62 }
+        : LOOK[biome] || LOOK.outskirts;
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
       this.warningRings = [];
@@ -475,6 +478,10 @@
       const treeSpots = [];
       for (const o of m.objs) {
         if (!o.key || o.key === 'none') continue;
+        // Stormspire uses the same atlas key for a streetlight and dense border scenery.
+        if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
+          this.addLamp(o.x + 0.5, o.y + 0.5, '#8ceaff'); continue;
+        }
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
         if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
@@ -1478,6 +1485,14 @@
       // Godot: use a higher Camera3D orbit to keep streets visible behind village gates.
       if (mode === 'centered' && this.ex.map.kind === 'journey' && !indoors) {
         return { pos: target.clone().add(V3(0, 8, portrait ? 10 : 9)), look: target, fov };
+      }
+      // Godot: ease the entrance Camera3D into the usual follow pose as the party leaves the gate.
+      const harbor = this.ex.map.id === 'town:3';
+      if (mode === 'centered' && !this.ex.o.demo && (harbor || this.ex.map.id === 'town:4') && target.z > 13) {
+        const t = smooth(target.z, 13, 22), dx = harbor ? -5.6 : -1.1;
+        const off = portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11);
+        return { pos: target.clone().add(off.lerp(V3(dx, 7.6, 15), t)),
+          look: target.clone().add(V3(0, 2.55 * t, 0)), fov: lerp(fov, portrait ? 47 : 42, t) };
       }
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
