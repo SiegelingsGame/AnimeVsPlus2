@@ -14,6 +14,8 @@
   const RS = window.AVRegionServices;
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
+  const TL = window.AVTownLife;
+  const J = window.AVJournal;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
@@ -431,11 +433,11 @@
 
   function newState(hero) {
     return {
-      v: 21, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
-      progress: {}, quests: {}, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
+      v: 22, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
-      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0 },
+      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0, visited: ['town:0'] },
       gear: { titles: ['Starter'], arms: ['Stock'], pets: [], talismans: [] }, chickMode: 'heal', abyss: 0, rifts: {}, universeProgress: P.restore(),
     };
   }
@@ -592,6 +594,19 @@
       }
       st.v = 21;
     }
+    // v22: the followed goal (`follow`, null = main story) and the towns a waystone can reach (`ws.visited`).
+    // Towns the save shows signs of having been in count as visited, and their arrival scenes as already seen.
+    if (st.v < 22) {
+      st.follow = null;
+      const been = new Set([0, st.lastInn]), here = /^(?:town|int):(\d+)(?::\w+)?$/.exec(st.world?.map || '');
+      if (here) been.add(+here[1]);
+      D.REGIONS.forEach((r, ri) => { if (st.progress?.[r.id] || st.quests?.[ri]) been.add(ri); });
+      st.ws.visited = [...been].sort().map(ri => `town:${ri}`);
+      for (const ri of been) st.ws.keys[TL.beatKey(`arrive:${ri}`)] = 1;
+      st.v = 22;
+    }
+    st.follow ??= null;
+    st.ws.visited = Array.isArray(st.ws.visited) ? st.ws.visited : ['town:0'];
     settleLearnedArms(st);
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
@@ -1618,6 +1633,7 @@
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       S = newState(hero); save();
+      openingDue = true;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else enterWorld(false);
     }
@@ -2858,6 +2874,38 @@
     return m;
   }
 
+  /** The quest step this townsperson is waiting to talk about: [quest id, quest, step index], or null. */
+  function talkStep(npc) {
+    if (!/^t\d/.test(npc.id || '')) return null;
+    for (const [id, quest] of WQ.entries) {
+      const i = S.quests[id] ? quest.objectives.findIndex((o, n) => o.npc === npc.id && WQ.open(quest, S.quests[id], n)) : -1;
+      if (i >= 0) return [id, quest, i];
+    }
+    return null;
+  }
+  /** What to tell the player after a quest step: hand it in, or the next step. */
+  function questNext(id) {
+    const quest = WQ.quests[id], giver = WQ.givers[quest.giver], state = S.quests[id];
+    if (WQ.ready(quest, state)) return `Report back to ${esc(giver.name)} in ${esc(WD.getMap(giver.map || 'town:0').name)}.`;
+    const next = quest.objectives.filter((_, i) => WQ.open(quest, state, i));
+    return next.length ? `Next: ${esc(next.map(o => o.label).join(' / '))}.` : '';
+  }
+  /** A `talk` step: the townsperson may ask what the player worked out. A wrong answer gets a hint and another try. */
+  function talkAbout(npc, exp, [id, quest, index]) {
+    const step = quest.objectives[index];
+    const finish = reply => {
+      if (!completeWillowmereObjective(id, index)) return;
+      save(); exp.updateHud();
+      const next = () => toast(questNext(id));
+      if (reply) exp.say(npc.name, [reply], next); else next();
+    };
+    const ask = (lines, choices) => exp.choose(npc.name, lines, [
+      ...choices.map(choice => ({ label: choice.label, next: () => choice.right ? finish(choice.reply) : ask([choice.reply], choices.filter(c => c !== choice)) })),
+      { label: 'Let me think about it' },
+    ]);
+    if (step.ask) ask(step.lines, step.ask); else exp.say(npc.name, step.lines, () => finish());
+  }
+
   function questMarkers(map) {
     const journey = AJ.scenes.get(map.id);
     if (journey) return (journey.fights || []).filter(f => !journeyCleared(map.id, f.key)).map(f => ({
@@ -2895,6 +2943,7 @@
     return [...markers, ...local];
   }
   function questNpcMark(npc) {
+    if (talkStep(npc)) return '…';
     if (npc.quest == null) return null;
     if (typeof npc.quest === 'string') {
       const choices = willowmereOffers(npc.quest);
@@ -2930,7 +2979,7 @@
     if (site.index === -1) return !state && WQ.available(quest, S.quests);
     if (!state) return false;
     if (quest.objectives[site.index].kind === 'shop' && state.visited.includes(site.index)) return true;
-    return !state.done && !state.visited.includes(site.index);
+    return WQ.open(quest, state, site.index);
   }
   function willowmereMarkers(map) {
     const markers = [];
@@ -2945,12 +2994,14 @@
         const giver = WQ.givers[quest.giver], state = S.quests[id];
         const ready = WQ.ready(quest, state);
         const available = giver.map && !state && !quest.start && WQ.available(quest, S.quests);
-        if (!ready && !available) continue;
+        // a step inside the giver's town: someone to talk to, or a place to look at
+        const inside = giver.region && !ready && quest.objectives.find((o, i) => (o.kind === 'talk' || o.x != null) && WQ.open(quest, state, i));
+        if (!ready && !available && !inside) continue;
         const destination = giver.map || 'town:0';
         if (contacts.has(destination) && !ready) continue;
         const place = WD.getMap(destination);
         const [x, y] = place.worldPosition ? [place.worldPosition.x, place.worldPosition.y] : map.pois[place.region].town;
-        contacts.set(destination, { x, y, kind: 'side', label: ready ? `Report back in ${place.name}` : `New quest from ${giver.name}` });
+        contacts.set(destination, { x, y, kind: 'side', label: ready ? `Report back in ${place.name}` : inside ? inside.label : `New quest from ${giver.name}` });
       }
       markers.push(...contacts.values());
     }
@@ -2966,15 +3017,16 @@
     if (!state) return `Available from ${giver.name} in ${place}`;
     if (state.done) return 'Complete';
     if (WQ.ready(quest, state)) return `Return to ${giver.name} in ${place}`;
-    return quest.objectives.filter((_, i) => !state.visited.includes(i)).map(point =>
+    return quest.objectives.filter((_, i) => WQ.open(quest, state, i)).map(point =>
       `${point.label} · ${questSiteLocation(point, giver)}`).join(' / ');
   }
   function questSiteLocation(point, giver) {
-    return point.distance != null || point.world ? 'Overworld' : WD.getMap(giver.map || 'town:0').name;
+    return point.distance != null || point.world || point.at ? 'Overworld' : WD.getMap(giver.map || 'town:0').name;
   }
   function willowmereReward(reward) {
     const lines = [];
     if (reward.gold) lines.push(`${fmt(reward.gold)} gold`);
+    for (const [item, count] of Object.entries(reward.items || {})) lines.push(`${ITEMS[item].name}${count > 1 ? ` ×${count}` : ''}`);
     for (const [kind, label] of Object.entries(QUEST_REWARD_LABELS)) {
       if (reward[kind]) lines.push(`${label} · ${reward[kind]}`);
     }
@@ -2987,7 +3039,10 @@
     return !!state && !state.done && state.visited.length === quest.points.length;
   }
   function questNpc(npc, exp) {
+    const step = talkStep(npc);
+    if (step) { talkAbout(npc, exp, step); return true; }
     const id = npc.quest;
+    if (id == null) return false;
     const localQuest = typeof id === 'number' ? WD.overworld().sideQuests[id] : null;
     const topics = localQuest
       ? (localQuest.points.length && !S.quests[id]?.done ? [[id, localQuest]] : [])
@@ -3005,21 +3060,26 @@
       label: quest.name, detail: detail(key, quest),
       next: () => discussQuest(npc, exp, key, quest, () => questNpc(npc, exp)),
     }));
-    exp.choose(npc.name, [npc.lines[0], 'What did you want to talk about?'], [
-      ...replies, { label: 'Just passing through', next: () => exp.say(npc.name, npc.lines.slice(1)) },
+    const chat = TL.linesFor(npc, S);
+    exp.choose(npc.name, [chat[0], 'What did you want to talk about?'], [
+      ...replies, { label: 'Just passing through', next: () => exp.say(npc.name, chat.slice(1)) },
     ]);
     return true;
   }
   function discussQuest(npc, exp, id, quest, back) {
     const [offer, reminder, thanks] = quest.dialogue;
     const state = S.quests[id], reward = quest.reward || { gold: quest.gold };
+    // A single job goes straight to the offer. Let the speaker acknowledge recent events first.
+    const greeting = back ? [] : TL.reactionFor(npc, S) || [];
     const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
     if (questReady(id, quest)) {
       const next = () => {
         if (!questReady(id, quest)) return;
         state.done = true;
         if (reward.gold) grantGold(reward.gold);
+        for (const [item, count] of Object.entries(reward.items || {})) grantItem(item, count);
         for (const kind of Object.keys(QUEST_REWARD_LABELS)) grantGear(kind, reward[kind]);
+        if (S.follow === (typeof id === 'string' ? `quest:${id}` : `scout:${id}`)) S.follow = null;
         const recruit = reward.recruit && grantRecruit(reward.recruit);
         save();
         exp.updateHud();
@@ -3031,17 +3091,17 @@
         toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
         exp.say(npc.name, [thanks], recruit ? () => enterWorld(true) : undefined);
       };
-      exp.choose(npc.name, ['You’re back. Let’s hear your report.'], [
+      exp.choose(npc.name, [...greeting, 'You’re back. Let’s hear your report.'], [
         { label: 'Report back', detail: willowmereReward(reward), next }, ...otherTopic, { label: 'I’ll come back later' },
       ]);
     } else if (state) {
-      const lines = [id === 0 && S.ws.discovered?.['woodlands-hatch']
+      const lines = [...greeting, id === 0 && S.ws.discovered?.['woodlands-hatch']
         ? 'Look for fresh cuts among the old trail marks. Check the survey line near the supply hatch, too.'
         : reminder];
       if (back) exp.choose(npc.name, lines, [...otherTopic, { label: 'I’ll keep looking' }]);
       else exp.say(npc.name, lines);
     } else {
-      exp.choose(npc.name, [offer], [{
+      exp.choose(npc.name, [...greeting, offer], [{
         label: 'I’ll help', detail: willowmereReward(reward),
         next: () => {
           if (S.quests[id]) return;
@@ -3065,12 +3125,13 @@
     return true;
   }
   function reachWillowmereSite(x, y, exp, combatOnly = false) {
-    const site = exp.map.willowmereSites?.find(p => p.x === x && p.y === y);
-    if (!site || !willowmereSiteVisible(site)) return false;
+    // two quests can share a place, so look for the one that is open there
+    const site = exp.map.willowmereSites?.find(p => p.x === x && p.y === y && willowmereSiteVisible(p));
+    if (!site) return false;
     const { id, index } = site, quest = WQ.quests[id];
     const point = index === -1 ? quest.start : quest.objectives[index];
     if (point.kind === 'fight') {
-      preBattle({ type: 'willowmere', id, index, ri: 0, biome: exp.map.biomeAt(x, y) });
+      preBattle({ type: 'willowmere', id, index, ri: WQ.givers[quest.giver].region || 0, biome: exp.map.biomeAt(x, y) });
       return true;
     }
     if (combatOnly) return false;
@@ -3088,7 +3149,7 @@
     if (point.kind === 'cache') lines.push(`Found ${grantItem(point.item, point.count)}.`);
     save();
     exp.say(point.label, lines, () => {
-      if (WQ.ready(quest, S.quests[id])) toast(`Report back to ${esc(WQ.givers[quest.giver].name)}.`);
+      if (WQ.ready(quest, S.quests[id]) || quest.objectives.some(o => o.after?.includes(index))) toast(questNext(id));
       if (point.kind === 'shop') openWillowmereShop(point);
     });
     return true;
@@ -3162,12 +3223,93 @@
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span>`);
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
   }
+  // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
+  const GOAL_ICONS = { main: '◆', boss: '♛', side: '⚑' };
+  let openingDue = false; // a new game's first scene, waiting for the tutorial to finish
+  /** What the HUD chip shows, or null to hide it (portal worlds, or nothing left to follow). */
+  function goalChip(here) {
+    const goal = J.followed(S), way = J.route(goal, here);
+    if (!way) return null;
+    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' ? way.label : goal.where,
+      distance: way.distance, arrow: way.arrow, compass: way.compass, x: way.x, y: way.y };
+  }
+  function goalPicker(exp) {
+    const list = J.goals(S), current = J.followed(S), story = storyObjective();
+    const here = exp.state();
+    const rows = list.map(goal => {
+      const on = goal.id === current.id, way = J.route(goal, here);
+      return `<button type="button" class="goal-row${on ? ' on' : ''}" data-goal="${esc(goal.id)}" aria-pressed="${on}">
+        <i class="goal-ico goal-${goal.kind}${goal.ready ? ' goal-ready' : ''}" aria-hidden="true">${goal.ready ? '?' : GOAL_ICONS[goal.kind]}</i>
+        <span><b>${esc(goal.name)}</b><small>${goal.kind === 'side' ? '' : 'Main story · '}${esc(goal.where)}</small><em>${esc(goal.step)}</em></span>
+        <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
+    }).join('');
+    modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
+      <p class="goal-why">${esc(TL.why[story ? story.region.id : 'finished'])}</p>
+      <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
+      ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
+      <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
+      panel.classList.add('goal-modal');
+      on('.goal-close', 'click', closeModal, panel);
+      on('.goal-row', 'click', row => {
+        S.follow = row.dataset.goal === 'main' ? null : row.dataset.goal;
+        save(); closeModal(); exp.updateHud();
+      }, panel);
+      on('.goal-map', 'click', () => { closeModal(); exp.showGoalOnMap(); }, panel);
+      panel.querySelector('.goal-row.on')?.focus({ preventScroll: true });
+    });
+  }
+  /** Play a story beat and remember it. Marked before it shows, so a reload in the middle never replays it. */
+  function playBeat(exp, beat) {
+    S.ws.keys[TL.beatKey(beat.id)] = 1;
+    save();
+    exp.say(beat.voice, TL.beatLines(beat, S), () => {
+      const more = TL.nextBeat(exp.map.id, S);
+      if (more) setTimeout(() => { if (VIEW === exp && !exp.dialog) playBeat(exp, more); }, 500);
+    }, null, { skip: true });
+  }
+  /** First visits: remember the town for its waystone, then play its scene. Reloads and menu closes don't count as arriving. */
+  function arriveInTown(m, exp, { initial, from }) {
+    if (!/^town:\d$/.test(m.id)) return;
+    if (!S.ws.visited.includes(m.id)) { S.ws.visited.push(m.id); save(); }
+    const beat = TL.nextBeat(m.id, S);
+    if (initial || !beat || beat.id === 'arrive:0' && from !== 'world') return;
+    // Godot: an AnimationPlayer call after the fade
+    setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
+  }
+  function playOpening(exp) {
+    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || VIEW !== exp) return;
+    openingDue = false;
+    const beat = TL.nextBeat('town:0', S);
+    if (beat) playBeat(exp, beat);
+  }
+  function waystone(exp) {
+    const here = exp.map.id, open = S.ws.visited;
+    modal(`<div class="goal-picker"><header><h2>Waystone</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
+      <p class="goal-why">${open.length > 1 ? 'The stone is warm. It remembers every town you have walked into.' : 'The stone is cold. Walk into another town and it will remember the way back.'}</p>
+      <div class="goal-list" role="group" aria-label="Towns">${WD.TOWNS.map((t, ri) => {
+        const id = `town:${ri}`, known = open.includes(id);
+        return `<button type="button" class="goal-row${id === here ? ' on' : ''}" data-town="${ri}" ${id === here || !known ? 'disabled' : ''}>
+          <i class="goal-ico" aria-hidden="true">${known ? D.REGIONS[ri].emoji : '?'}</i><span><b>${known ? esc(t.name) : 'Not visited yet'}</b><small>${esc(D.REGIONS[ri].name)}</small></span>
+          <span class="goal-way">${id === here ? '<strong>You are here</strong>' : known ? 'Travel' : ''}</span></button>`;
+      }).join('')}</div></div>`, panel => {
+      panel.classList.add('goal-modal');
+      on('.goal-close', 'click', closeModal, panel);
+      on('[data-town]', 'click', row => {
+        const id = `town:${row.dataset.town}`, { arrive } = WD.getMap(id).waystone;
+        closeModal(); AU.sfx('item');
+        exp.warpTo({ to: id, x: arrive.x, y: arrive.y, dir: 'down' });
+      }, panel);
+    });
+  }
+
   function enterWorld(quiet, tutorial = false) {
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
+    // Town layouts can change between versions: never load inside a wall.
+    Object.assign(S.world, WD.safeSpot(WD.getMap(S.world.map), S.world.x, S.world.y));
     let tutorialExplorer = null;
     const tutorialPlace = S.world.map === 'town:0' ? 'Willowmere' : S.world.map === 'world' ? WD.overworld().areaAt(S.world.x, S.world.y) : 'this area';
     const tutorialGuide = `${tutorialPlace} Guide`;
@@ -3182,7 +3324,7 @@
       onDialogue: name => {
         if (lesson?.phase === 'talk' && name !== tutorialGuide) {
           lesson.phase = 'done'; tutorialTip(`Tutorial complete · Explore ${tutorialPlace} and follow the roads to your next battle.`);
-          setTimeout(() => host.querySelector('.xtutorial')?.remove(), 6500);
+          setTimeout(() => { host.querySelector('.xtutorial')?.remove(); if (VIEW === tutorialExplorer) tutorialExplorer.updateGoal(); }, 6500);
         }
       },
       viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
@@ -3202,6 +3344,9 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: questNpc,
+      linesFor: npc => TL.linesFor(npc, S),
+      goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
+      goalOnWorld: here => J.worldTarget(J.followed(S), here),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
       onFieldEncounter: (f, exp) => {
@@ -3217,9 +3362,10 @@
       gateOpen,
       gateText: g => g.lock === DW.gateLock
         ? `Restore both network relays to open the Core Airlock. ${digitalRelays()} of ${DW.relayIds.length} restored.`
-        : g.type === 'door' ? `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.` : 'The pass is open.',
+        : g.type === 'door' ? `The door to the ${g.name} is locked tight. Somewhere in the Ancient Ruin, a key must be hidden.` : 'The way is open.',
       // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
-      onArrive: (m, exp) => {
+      onArrive: (m, exp, arrival) => {
+        arriveInTown(m, exp, arrival);
         const intro = m.sceneIntro, seen = 'scene-intro:' + m.id;
         if (!intro || S.ws.keys[seen]) return;
         S.ws.keys[seen] = 1; save();
@@ -3229,6 +3375,7 @@
       },
       onMove: st => {
         S.world = st; save();
+        if (openingDue && lesson?.phase === 'done') setTimeout(() => playOpening(tutorialExplorer), 400);
         if (tutorialExplorer && lesson?.phase === 'move' && Math.hypot(st.x - lesson.x, st.y - lesson.y) >= 2) {
           lesson.phase = 'prompt';
           tutorialExplorer.say(tutorialGuide, ['Nice. Now face a villager or nearby object and press Space, Enter, or the A button to interact.'], () => { lesson.phase = 'talk'; tutorialTip('STEP 2 / 2 · Talk to a villager or inspect an object.'); });
@@ -3304,6 +3451,7 @@
     });
     tutorialExplorer = ex;
     setView(ex);
+    if (!lesson) setTimeout(() => playOpening(ex), 1200);
     if (lesson) {
       ex.$('.xw').insertAdjacentHTML('beforeend', '<div class="xtutorial" role="status"></div>');
       tutorialTip(`STEP 1 / 2 · Move around ${tutorialPlace} with WASD, arrow keys, or the touch stick.`);
@@ -3358,6 +3506,8 @@
         exp.sparkle(o.x, o.y, '#79efd8');
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
+      case 'waystone': return waystone(exp);
+      case 'examine': return exp.say(o.name, TL.examineFor(o.examine, S));
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);
@@ -5830,7 +5980,7 @@
       if (st.recruit) recruit = grantRecruit(st.recruit);
       if (st.boss && spec.si === r.stages.length - 1) {
         regionClear = r;
-        if (spec.ri === D.REGIONS.length - 1) S.finished = true;
+        if (!storyObjective()) S.finished = true;
       }
     }
     const chickAward = unlockChick(S);
@@ -5889,9 +6039,9 @@
       : `✴️ ${esc(traitAward.universe)} trait earned. Equip it in Gear from level ${P.EQUIP_LEVEL} with ${P.ESSENCE_COST} matching Essence.`);
     if (win && spec.type === 'abyss') notes.push(`🗼 Abyss floor ${spec.f} cleared${S.abyss === RIFT_FLOOR && spec.f === RIFT_FLOOR - 1 ? ' · Crown Rifts are now open' : ''}.`);
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
-    if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${S.finished ? 'You have conquered the multiverse!' : `The pass to ${esc(D.REGIONS[D.REGIONS.indexOf(regionClear) + 1].name)} is open.`}`);
+    if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);
     for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}.</b> The class can choose it at level 2 and train it at the Dojo.`);
-    if (questObjectiveDone) notes.push(`Quest objective complete · Report to ${esc(WQ.givers[WQ.quests[spec.id].giver].name)} in Willowmere.`);
+    if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
     for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. It is now in Moves › Learned.`);
     for (const e of affinity) {
       const el = `${ELEMENTS[e.el].emoji} ${e.el}`;

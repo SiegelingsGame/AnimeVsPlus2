@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-22 · PR #120 · Six towns with local stories and waystone travel
+- **Shipped** — Explore six distinct towns in 2D and 3D. Follow ten new jobs, ask residents about local events and revisit places changed by your choices.
+- Follow a clue from the goal chip to the World map. Use waystones to return to visited towns and skip any of the 13 short scenes.
+- **Compatibility** — Save v22 adds the followed goal and town visits. Old quest tiles stay fixed. A blocked save position moves to reachable ground. All 12 changed scripts and styles have new cache tags. Town and quest data changed. Seed 120 produced identical simulation output on this branch and main.
+- **Checks** — 38 Node and 47 browser tests passed, plus the boombox touch test. The map measurement waited for expansion on retry. LPC movement and Move Arms passed individually after parallel loading failures. A v21 save retained completed and partial quests after reload. Three Chromium layouts were checked. No physical phone run.
+- **Reflection** — Playing the same route in both views exposed a stale crown after waystone trips. Separating map labels helped, but keeping the opening star clear of the crown on portrait screens still needs work.
+- **Watch** — A full party crowds the Harbor crane and Gloamhaven bell at 375 px. Stacked toasts already obscured Bag and part of Menu on main.
+- **Next time** — Test marker spacing in every direction around the player and check both gates with long party names on a phone.
+
 ## 2026-12-20 · PR #119 · Sound option fits; MHA service door test fixed
 - **Shipped:** Settings → Sound now reads "FX only" instead of "Effects only", so it fits its box on small phones held sideways. The two browser tests that had failed on main since Dec 15 pass again.
 - **Compatibility:** Save v21 untouched (the saved value is still `sfx`). fxonly1 cache tag on game.js. No data or tuning tables touched.

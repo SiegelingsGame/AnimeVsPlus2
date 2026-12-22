@@ -1,3 +1,18 @@
+Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.
+- **Implementation** — Add the deploy log and correct the old sealed-pass claim in the map guide. The reviewed game files are unchanged.
+- **Verification** — Sakura passed the build at 97/100. The full test results and device limitations are recorded below. Run the release preflight against main and verify the live Pages tags against the merge commit.
+- **Notes for next change** — Check the opening map and both 3D gates with three long party names on a small phone. Keep the map bounds assertion after the opening transition.
+
+Latest request (2026-12-22, PR #120) — Continue the towns branch through the independent 95/100 review gate. Keep the FAB menus and battle system unchanged.
+
+- **Round 1 · 89/100.** Sasuke checked P1–P6, corrected revisited-site directions and out-of-order dialogue, and exercised all ten jobs and all six towns in both views. Sakura found inconsistent map markers, colliding labels, two obscured gate views, missed reactions and stale landmark text.
+- **Round 2 · 97/100.** Naruto ranked the six issues. Sasuke aligned the star and chip, refreshed the crown after waystone trips, separated town labels, lit the crane and bell, adjusted the entrance camera, restored single-job greetings and updated completed landmarks. Sakura replayed the routes on `ba166da`. [Study and review evidence](docs/research/TURN_BASED_RPG_STUDY.md#8-sakuras-review). P7–P13 remain deferred.
+- **Saves.** A v21 save generated on main at `2603e55` kept its party, items, gold, progress, completed Road Watch and partial Harbor freight job on v22. The blocked position moved to reachable ground. Following the freight job survived another reload.
+- **Verification.** 38/38 Node tests, 47/47 browser tests after retries and the separate boombox touch test passed. The towns fixture now measures the expanded map after its CSS transition. LPC movement and Move Arms failed during parallel loading and passed in isolation. The unseeded simulation completed. `node tools/simulate.js 1 20 120` matched main byte for byte. All 12 changed JS and CSS files have updated cache tags.
+- **Coverage.** Touch-enabled Chromium at 390×844, 375×667 and 844×390, including all 36 town and view combinations. The quest fixture jumps between sites and simulates five wins, then checks dialogue, choices, rewards and saved completion. No physical phone test.
+- **Remaining issues.** On portrait layouts the crown can cover part of the opening Road Ambush star. At 375 px the full-party HUD crowds the Harbor crane and Gloamhaven bell. Three stacked toasts obscure Bag and part of Menu on both portrait layouts on main and the branch. That existing behavior was left alone.
+- **Godot impact** — Reuse the four pure modules. Rebuild the town art, map labels, lighting and entrance camera as described in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-19, two failing browser tests): fix the Settings sound option and the My Hero Academia factory door that the browser tests have flagged since Dec 15.
 Implementation:
 - Sound: in iPhone SE landscape the Settings grid has 4 columns and each select has about 73px for its text; "Effects only" needed 79px. Renamed it "FX only" (matches "Music + FX"); `js/game.js`, cache tag fxonly1. Saved value is still `sfx`.

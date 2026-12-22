@@ -26,6 +26,14 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 
 ## 3D exploration (HD-2D)
 
+Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
+
+- **Goal chip:** the button under your party shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest, read why the current region matters, or show the goal on the map (★). When several clues are open, the star follows the same clue as the chip. For a clue inside a town, look for the star at that town on the World map.
+- **Waystones:** every main town has one. Touch it to travel, free, to any town you have already walked into.
+- **People notice:** townsfolk change what they say once you beat a region's boss or finish their quests. Signs, stalls and landmarks can be read.
+- **Story scenes:** a short scene plays the first time you walk into a town and when you come back after beating its boss, with one more once all six bosses are down. **Skip** ends a scene.
+- **Town quests:** each of the five towns past Willowmere has two linked quests. Someone marked **…** has a question for you; a wrong answer gets a hint, and you can try again.
+
 Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games. Gameplay is unchanged: movement, collision, NPCs, doors and shops still run in `js/explore.js`; only the drawing differs.
 - **Ground:** cobblestone plazas and streets (generated irregular stones), and grass with curbs.
 - **Buildings:** timber-frame walls with beams, braces and lit windows, pitched shingle roofs with gables, chimneys and hanging shop signs.
@@ -591,7 +599,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Secret merchants:** the 🧙 Hermit Wizard and 🕴️ Black Market Dealer are hidden in Oasis City, North Pole, Winter Forest, Eerie Graveyard and deep in the Crystal Caverns. They sell XP tomes, Arcane Ultimate Move Arms, forbidden SOULCHAIN/GAMBLE enhancers, mercenary recruits and a slot machine, mostly for gems.
 - **Hidden stashes:** a hammer breaks cracked 🧱 walls (look around the city), and a detective drops hints.
 - **⚔️ Rivals:** the remaining 🆚/⚔️ combat points are optional elite fights that drop gems, gold and a Move Arm. They line the Ethereal Plane, the mines and the vault.
-- **Story battles** are placed on the adventure maps (5 per region). **Sealed passes** on the hub links open as each region's boss falls. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
+- **Story battles** are placed on the adventure maps (5 per region). You can visit the six regions in any order. Defeat all six bosses to complete the story. Towns (Willowmere, Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall Sanctum) sit inside their areas, with their inns, shops, Arcana, Dojo and Guild Hall. Houses on the map can be entered.
 - **Movement:** free, omni-directional movement in any direction (not tile by tile).
   - **Touch:** a floating thumbstick appears wherever your thumb lands on the left half of the screen. Push further to go faster.
   - **Keyboard:** WASD or arrow keys, including diagonals (Shift to run).
