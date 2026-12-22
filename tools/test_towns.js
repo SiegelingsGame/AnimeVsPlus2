@@ -70,8 +70,25 @@ for (let ri = 0; ri < 6; ri++) for (const n of W.getMap(`town:${ri}`).npcs) {
   assert(before.length && after.length);
   if (JSON.stringify(before) !== JSON.stringify(after)) reacts++;
 }
-assert(reacts >= 30, `people react to a cleared story (${reacts})`);
+assert(reacts >= 36, `people react to a cleared story (${reacts})`);
+const speakers = new Set();
+const houseNames = new Set(), houseLines = new Set();
+for (let ri = 0; ri < 6; ri++) {
+  for (const n of W.town(ri).npcs) speakers.add(n.id);
+  for (const h of [0, 1]) {
+    const id = `int:${ri}:house${h}`, n = W.getMap(id).npcs.find(n => n.id === id + 'res');
+    assert(n && n.name === TL.residents[id].name && !houseNames.has(n.name), id);
+    speakers.add(n.id); houseNames.add(n.name);
+    const after = TL.linesFor(n, state({ progress: everyRegion }));
+    assert.notDeepEqual(after, n.lines);
+    for (const line of [...n.lines, ...after]) {
+      assert(!houseLines.has(line), id);
+      houseLines.add(line);
+    }
+  }
+}
 for (const row of TL.reactions) {
+  assert(speakers.has(row.npc), row.npc);
   if (row.when.cleared) assert(D.REGIONS.some(r => r.id === row.when.cleared), row.npc);
   if (row.when.quest) assert(WQ.quests[row.when.quest], `${row.npc}: ${row.when.quest}`);
 }
@@ -93,7 +110,7 @@ for (let ri = 0; ri < 6; ri++) {
 }
 for (const beat of TL.beats) {
   const lines = TL.beatLines(beat, state());
-  assert(lines.length >= 2 && lines.length <= 5, beat.id);
+  assert(lines.length >= 2 && lines.length <= 4, beat.id);
   assert(W.getMap(beat.map).npcs.some(n => n.name === beat.voice), `${beat.voice} is in ${beat.map}`);
 }
 const ending = TL.beats.find(b => b.id === 'ending');

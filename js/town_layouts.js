@@ -116,10 +116,10 @@
       landmark: { key: 'tp_hearth', name: 'Town Hearth', x: 12, y: 12, dx: 0.5, scale: 3, blocks: [[12, 12], [13, 12]], light: '#ff9a3a', examine: 'landmark' },
       waystone: { x: 14, y: 16, arrive: [15, 16] },
       props: [
-        [8, 11, 't_bench', 1, 1], [16, 13, 't_bench', 1, 1], [10, 13, 'tp_woodpile', 1.2, 1], 
+        [8, 11, 't_bench', 1, 1], [16, 13, 't_bench', 1, 1], [10, 13, 'tp_woodpile', 1.2, 1],
         [6, 11, 't_stall', 1.4, 1, 'stall'], [18, 13, 'tp_fishrack', 1.5, 1, 'stall2'],
         [17, 21, 't_signpost', 1.2, 1, 'signpost'], [9, 22, 't_mailbox', 1, 1, 'mailbox'],
-        [12, 8, 't_lamp', 1.4, 1], [21, 8, 't_lamp', 1.4, 1], [14, 17, 't_lamp', 1.4, 1], [17, 17, 't_lamp', 1.4, 1], 
+        [12, 8, 't_lamp', 1.4, 1], [21, 8, 't_lamp', 1.4, 1], [14, 17, 't_lamp', 1.4, 1], [17, 17, 't_lamp', 1.4, 1],
         [25, 9, 'tp_icehole', 1.2, 1], [28, 15, 'tp_icehole', 1.2, 1], [27, 14, 'o_backpack', 0.9, 1], [24, 9, 'f_stool', 0.8, 1],
         [23, 16, 't_lantern', 1, 1], [29, 11, 't_boat', 1.5, 1], [21, 14, 't_log', 1, 1], [20, 17, 'tp_woodpile', 1.2, 1],
         [2, 5, 'map_frost_a', 2.2, 1], [4, 4, 'map_frost_a', 2, 1], [27, 3, 'map_frost_a', 2.2, 1], [29, 4, 'map_frost_a', 2, 1], [25, 3, 'map_frost_a', 2, 1],

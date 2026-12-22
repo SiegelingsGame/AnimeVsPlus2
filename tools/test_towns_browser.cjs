@@ -31,6 +31,14 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
           load(old) { S = migrate(old); enterWorld(true); },
           fresh: () => JSON.parse(JSON.stringify(newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })))),
           complete: completeWillowmereObjective,
+          winQuestFight(id, index) {
+            const q = WQ.quests[id], ri = WQ.givers[q.giver].region;
+            const spec = { type: 'willowmere', id, index, ri }, enc = buildEncounter(spec);
+            const B = E.newBattle(partyChars().map(c => E.makeUnit(c, 'party')), enc.enemies);
+            B.winner = 'party'; B.over = true;
+            closeModal(); BT = { B, spec, enc }; endBattle(); closeModal();
+            S.world = { map: 'town:' + ri, ...WD.getMap('town:' + ri).spawn, dir: 'up' }; enterWorld(true);
+          },
         }; titleScreen();\n})();`);
         assert.notEqual(body, source, 'fixture installed');
         return route.fulfill({ contentType: 'text/javascript', body });
@@ -66,6 +74,16 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       await page.goto(URL, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.townTest);
 
+      const drawTowns = async () => {
+        for (const view of ['2d', 'centered']) for (let i = 0; i < 6; i++) {
+          await start(`town:${i}`, { view });
+          await page.waitForTimeout(view === '2d' ? 500 : 1500);
+          assert.equal(await page.evaluate(() => __AVX.viewMode), view);
+          if (view === 'centered') assert(await page.evaluate(() => !!__AVX.v3?.scene), '3D renderer active');
+          await shot(`town${i}-${view}`);
+        }
+      };
+
       // ---- the chip stays clear of the rest of the HUD, with one fighter and with three
       for (const party of [1, 3]) {
         await start('world', { party, quests: { 'one-hour-apart': { visited: [], done: false } }, follow: 'quest:one-hour-apart', x: 257, y: 323 });
@@ -81,8 +99,11 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
         const box = await boxes(['.goal-modal', '.goal-map', '.goal-close']);
         for (const [s, r] of Object.entries(box)) assert(r && r.t >= 0 && r.b <= height, `${size}: ${s} is on screen`);
         await page.locator('.goal-close').click();
-        await start('town:4'); await page.evaluate(() => townTest.opening());
-        assert.deepEqual(errors, []); await context.close(); continue;
+        await start('town:0'); await page.evaluate(() => townTest.opening());
+        assert.match(await line(), /^Guard Holt/); await shot('beat');
+        await page.locator('.xskip').click();
+        await drawTowns();
+        assert.deepEqual(errors, []); await context.close(); console.log(`${size} passed`); continue;
       }
 
       // ---- picker: follow a quest, then see it on the World map
@@ -96,10 +117,17 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       await page.locator('[data-goal="quest:nine-wells"]').click();
       assert.equal(await page.locator('.xgoal b').innerText(), 'Nine Wells');
       assert.equal(await page.evaluate(() => townTest.state().follow), 'quest:nine-wells');
+      await page.evaluate(() => townTest.load(JSON.parse(localStorage.getItem('animevs_adventure_save_v1'))));
+      assert.equal(await page.locator('.xgoal b').innerText(), 'Nine Wells', 'follow survives reloading the save');
       await page.locator('.xgoal').click();
       await page.locator('.goal-map').click();
-      const flag = page.locator('.xmap-goal'), map = await page.locator('.xmini').boundingBox(), pin = await flag.boundingBox();
-      assert(pin && pin.x >= map.x - 1 && pin.x + pin.width <= map.x + map.width + 1 && pin.y >= map.y - 1, 'goal badge is on the map');
+      const flag = page.locator('.xmap-goal');
+      await page.locator('.xmap.is-open .xmini').waitFor();
+      await flag.waitFor();
+      // Measure in the same frame, including when the picker closes during a resize.
+      const [map, pin] = await page.evaluate(() => ['.xmini', '.xmap-goal'].map(s => document.querySelector(s).getBoundingClientRect().toJSON()));
+      assert(pin.width && pin.left >= map.left - 1 && pin.right <= map.right + 1 && pin.top >= map.top - 1 && pin.bottom <= map.bottom + 1,
+        `goal badge is on the map: ${JSON.stringify({ map, pin })}`);
       assert.equal(await flag.evaluate(el => el.matches('.is-away')), false);
       assert.match(await page.locator('.xmap-key').innerText(), /Your goal[\s\S]*Main story[\s\S]*Boss/);
       await shot('world-map');
@@ -131,6 +159,73 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       const paid = await page.evaluate(() => ({ gold: townTest.state().gold, done: townTest.state().quests['nine-wells'].done, follow: townTest.state().follow }));
       assert.deepEqual(paid, { gold: gold + 130, done: true, follow: null });
       await talk('Guard Rhea'); assert.match(await line(), /Qasim told me|What did you want/);
+
+      // Run the ten linked quests in one save. Jump between sites and simulate wins, but use the
+      // game's interactions, choices, progress, rewards and save writes all the way through.
+      if (width === 390) {
+        await start('town:1');
+        const finished = await page.evaluate(() => {
+          const s = townTest.state(), done = [];
+          const check = (ok, where) => { if (!ok) throw Error(where); };
+          const move = (map, x, y) => {
+            if (__AVX.map.id !== map) __AVX.load(map, x, y, 'up', true);
+            Object.assign(__AVX.p, { x, y, px: x, py: y, mv: null });
+          };
+          const visit = (map, x, y) => {
+            move(map, x, y + 1);
+            __AVX.interact({ x, y });
+          };
+          const respond = label => {
+            const d = __AVX.dialog;
+            const choice = d?.choices?.find(c => c.label === label);
+            check(choice, 'Missing reply ' + label + ' from ' + d?.name);
+            __AVX.finishDialog(choice.next);
+          };
+          const readLines = () => {
+            while (__AVX.dialog) {
+              const d = __AVX.dialog;
+              check(!d.choices, 'Unexpected question from ' + d.name);
+              d.shown = d.lines[d.i].length;
+              __AVX.advanceDialog();
+            }
+          };
+          for (const [id, quest] of AVTownQuests.entries) {
+            const giver = AVWillowmere.givers[quest.giver], town = AVWorld.getMap(giver.map);
+            const speak = npc => {
+              const n = town.npcs.find(person => person.id === npc);
+              visit(town.id, n.x, n.y);
+            };
+            speak(giver.npc); respond('I’ll help'); readLines();
+            s.follow = 'quest:' + id;
+            const st = s.quests[id];
+            for (const [i, step] of quest.objectives.entries()) {
+              const target = AVJournal.followed(s).targets.find(t => t.label === step.label);
+              check(target, id + ' missing goal ' + i);
+              if (step.kind === 'talk') {
+                speak(step.npc);
+                respond(step.ask.find(c => c.right).label);
+              } else {
+                visit(target.map, target.x, target.y);
+                if (step.kind === 'fight') {
+                  check(document.querySelector('.modal h2')?.textContent === step.label, id + ' fight did not start');
+                  townTest.winQuestFight(id, i);
+                }
+              }
+              readLines();
+              check(st.visited.includes(i), id + ' missed ' + i);
+            }
+            const gold = s.gold, inventory = { ...s.items };
+            speak(giver.npc); respond('Report back'); readLines();
+            check(s.follow === null && st.done && s.gold === gold + quest.reward.gold, id + ' hand-in');
+            for (const [item, n] of Object.entries(quest.reward.items || {}))
+              check(s.items[item] === (inventory[item] || 0) + n, id + ' reward ' + item);
+            done.push(id);
+          }
+          const saved = JSON.parse(localStorage.getItem('animevs_adventure_save_v1'));
+          return done.filter(id => saved.quests[id]?.done);
+        });
+        assert.equal(finished.length, 10, 'all ten town quests paid and saved');
+      }
 
       // ---- waystone: only visited towns, arrives beside the stone, first visit plays its scene once
       await start('town:1');
@@ -173,9 +268,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       assert.deepEqual(loaded, { v: 22, follow: null, visited: ['town:0', 'town:1', 'town:3'], keys: ['beat:arrive:0', 'beat:arrive:1', 'beat:arrive:3'], open: true });
 
       // ---- every town draws in both views
-      for (const view of ['2d', 'centered']) for (let i = 0; i < 6; i++) {
-        await start(`town:${i}`, { view }); await page.waitForTimeout(view === '2d' ? 500 : 1500); await shot(`town${i}-${view}`);
-      }
+      await drawTowns();
       assert.deepEqual(errors, []);
       await context.close();
       console.log(`${size} passed`);

@@ -17,7 +17,7 @@ const out = path.join(root,'output');
       await page.addInitScript(()=>localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
       await page.route('**/js/game.js*',route=>{
         const source=fs.readFileSync(path.join(root,'js/game.js'),'utf8');
-        const ex=source.replace('const ex = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,','const ex = window.soulsExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
+        const ex=source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{\r?\n      state: S\.world, quiet,/,'const ex = window.soulsExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
         assert.notEqual(ex,source,'Explorer hook installed');
         const body=ex.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/,`  window.soulsTest = {
           start() {

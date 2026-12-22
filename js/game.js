@@ -3021,7 +3021,7 @@
       `${point.label} · ${questSiteLocation(point, giver)}`).join(' / ');
   }
   function questSiteLocation(point, giver) {
-    return point.distance != null || point.world ? 'Overworld' : WD.getMap(giver.map || 'town:0').name;
+    return point.distance != null || point.world || point.at ? 'Overworld' : WD.getMap(giver.map || 'town:0').name;
   }
   function willowmereReward(reward) {
     const lines = [];

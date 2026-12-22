@@ -16,7 +16,7 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const explorer = source.replace('const ex = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,', 'const ex = window.regionalExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
+        const explorer = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{\r?\n      state: S\.world, quiet,/, 'const ex = window.regionalExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
         assert.notEqual(explorer, source, 'real Explorer hook installed');
         const body = explorer.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.regionTest = {
           start(map) {

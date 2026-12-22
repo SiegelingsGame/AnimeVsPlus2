@@ -273,6 +273,18 @@ One bug the study missed: after a quest fight the results screen always says "Re
 - Neon Harbor's Freight Routes quest keeps its three tiles, so a player halfway through it loses nothing.
 - Fights in the new quests use each region's own level and foes. No battle code changes.
 
+### 7.4 What was built
+
+P1–P6 are in this draft. The chip follows the main story or an open job. It shows grid distance and direction to a target or the nearest exit. Its own paper picker includes the regional stakes and **Show on map**. The star appears on the full World map so a distant objective is visible. The hub, its Quests page, the thumb controls and the battle interface keep their existing layouts.
+
+Willowmere keeps its gate, tutorial, portal and quest tiles. The other five towns have new street plans, paving, architecture and landmarks in both views. A waystone in each town remembers visits. Signs, stalls, mailboxes and landmarks can be examined. The 30 townspeople, six gatekeepers and twelve house residents have new lines. Reactions use ordered conditions. For example, Bram stops warning about Gorran after the boss falls, even if the player also finished the boar job.
+
+Each new pair of quests follows a local mystery, from the ninth well to the repeated hour. All ten use ordered steps and a question with a hint on a wrong answer. Five include a fight using the existing encounter system. The first visit and first return after a boss have short skippable scenes. The ending checks all six regions because any boss can be beaten first. The old pass text and fixed Willowmere hand-in message are gone.
+
+Save v22 adds the followed goal and town visits. The migration infers visits from Willowmere, the last inn, current town or town interior, regional progress and scouting jobs. A displaced player moves to reachable ground. The site lists in `tools/test_towns.js` protect existing saves, including the freight tags in Neon Harbor.
+
+**Cuts and checks.** No quests were cut. The hub changes proposed in P1 and P5 were dropped to respect the menu boundary. P7–P13 remain separate work. The landmarks use original drawing instructions and 3D parts because the existing small props could not show those silhouettes. The port will need textures and matching scenes. The browser check jumps between sites and simulates wins, then checks actual dialogue, rewards and saved completion for all ten jobs. It covers all six towns in both views at 390×844, 375×667 and 844×390. This is Chromium emulation, with no physical-phone run.
+
 
 ## 8. Sakura's review
 
