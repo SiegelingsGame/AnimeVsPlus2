@@ -1,0 +1,331 @@
+# Open world and world map rebuild
+
+Shared memory file for the A→B→C loop. **Naruto** (A) wrote sections 1–8. **Sasuke** (B) pushes back and then builds. **Sakura** (C) scores, and needs 95/100.
+
+Written 2026-12-22 against `415b96e`. Line numbers refer to that commit.
+
+**Out of bounds:** FAB menus, hub pages, the battle system.
+**Originality:** the reference games supply craft lessons only. Siegelings is the owner's own game, so its techniques may be adapted, but our places, shapes and landmarks are our own.
+
+## 1. The short version
+
+- **The problem.** Our world is a 9×10 grid of 55-tile squares, and it looks like one. Biomes change on straight lines, a cliff wall boxes each core square, 64% of the map's edge is land that just stops, and there are 163 inland pools. The World map prints all of that at one flat pixel per tile on a navy panel.
+- **The decision: reshape, do not regenerate.** Keep today's generator and its random sequence. Add one pure pass at the end that moves coast, ridges, rivers, trails and ground colour *around* every fixed point.
+- **It was tried.** A scratch prototype changed 54.5% of tiles. All 708 fixed points that could be reached before could still be reached, and the walk between any two towns changed by 4 steps at most.
+- **It is not finished.** The prototype still shows some box walls, takes about 7 s to run, and buries 53,016 tiles where an old save could be standing. Section 7 sets a target for each.
+- **Most important rule for the builder.** Do not change `tileBiome` to blend borders. It sets wild level floors. Blend in a new, look-only layer.
+- **Build set for one pull request:** P1–P8.
+
+![Proposed geography](world/proposed-geography.jpg)
+
+*Drawn by script from the prototype's tiles, with real town coordinates. Pink diamonds are the proposed landmarks. Labels were placed by hand.*
+
+## 2. What makes the Siegelings Adventure world work
+
+Paths are under `siegelingtcg/src/main/resources/static/js/`.
+
+| What it does | Where | For us |
+|---|---|---|
+| Paints the ground as one seam-free wash. The grid is "a mask, not a set of visible tiles". | `campaign-adventure-map.js:72` | **Adapt.** Add a broad, slow colour wash over our pixel tiles. Keep the tiles. |
+| Three colours and one quiet pattern per land | `campaign-adventure-map.js:72` | **Take.** One palette row per look, shared by 2D, 3D and the map |
+| Region borders follow a wave, not a line | `campaign-adventure-map.js:334` | **Take**, with noise in place of a sine |
+| Roads come from the walk grid, and both renderers share the same pins | `campaign-adventure-map.js:196` | **Take.** This is why its map always matches its ground |
+| Sunken water bed, moving translucent surface, bank walls, road kerbs | `campaign-world3d.js:1158` | **Take.** Our towns already have `addTownWater` (`js/world3d.js:1217`) |
+| Solid low-poly trees that cast sun shadows | `campaign-world3d.js:3017` | **Take**, through our own `addTrees` (`js/world3d.js:1262`) |
+| Warm key light with a soft fog range | `campaign-world3d.js:1050` | **Take the idea**, and fade between moods |
+| Small map drawn from the same grid, cleared as you walk, with a "Discovered" banner | `campaign-hd-map.js:158`, `:210` | **Take** |
+| Ink outline and paper grain as a post effect | `campaign-world3d.js:842` | **Later.** It costs a full-screen pass, and our sprites already carry outlines |
+| Smooth painted ground with no pixels | `campaign-world3d.js:2265` | **Leave.** It would clash with our pixel sprites |
+| Pop-up book plates and their places | region docs | **Leave.** Those are that game's identity |
+
+The main lesson is not a texture. It is that **one set of world facts feeds every view**, and nothing in any view shows the grid.
+
+## 3. Lessons from the games
+
+- **[P]** I opened the page and read it through a fetch tool that summarises.
+- **[S]** I only saw a search summary. Treat it as weaker.
+- **[G]** General knowledge, not checked.
+
+| Game or source | Lesson | What we do |
+|---|---|---|
+| Octopath Traveler II | Two lands split by sea, with a personality per region **[S]** ([interview](https://inkl.com/news/octopath-traveler-2-interview-lifting-off-the-ground-was-necessary)). Pixel sprites sit in lit 3D scenes with strong depth **[G]**. | Sea between places; one light mood per region |
+| Chrono Trigger | No enemies stand on its world map, and enemy levels follow the main path **[P]** ([Game Developer](https://gamedeveloper.com/design/four-key-design-decisions-to-i-chrono-trigger-i-s-sense-of-freedom)). The overworld reads as simple, bold shapes **[G]**. | Bold readable shapes on the World map |
+| Final Fantasy Resonance | Exploring "almost always feels rewarding", thanks to nooks and crannies **[P]** ([RPGFan](https://www.rpgfan.com/review/final-fantasy-resonance/)) | A dead-end trail must end at something |
+| Fire Emblem Fortune's Weave | "A huge world map to explore between battles", but the reviewer found the map slow to use and wanted to pin things **[P, first part]** ([Nintendo Life](https://www.nintendolife.com/reviews/nintendo-switch-2/fire-emblem-fortunes-weave)) | The map opens quickly and on the goal |
+| Zelda: Breath of the Wild | Hills hide and then reveal; tall things pull the player **[P]** ([Nintendo Life](https://www.nintendolife.com/news/2017/10/zelda_breath_of_the_wilds_ingenious_design_is_all_about_triangles_apparently)) | Ridges with passes, one tall landmark per region |
+| Level design essay (after Kevin Lynch) | Paths, edges, districts, nodes, landmarks. "Few come to a random dead end." **[P]** ([Game Developer](https://gamedeveloper.com/design/realism-and-legibility-in-open-world-level-design)) | Rivers and ridges as edges; plants and colour as districts |
+| Red Blob Games | Lower the ground toward the map edge to get an island; pick a biome from height and moisture **[P]** ([noise](https://www.redblobgames.com/maps/terrain-from-noise/)). Rivers run downhill to the sea **[S]** ([polygons](https://www.redblobgames.com/maps/polygon-map-generation/)). | The method for the coast and rivers |
+
+## 4. Our world today
+
+Measured in Node on `AVWorld.overworld()`: 495×550 = 272,250 tiles. Screens were taken in headless Chromium at 390×844 and 375×667.
+
+![Tiles today](world/before/01-world-tiles.jpg)
+
+| Finding | Evidence | Cause |
+|---|---|---|
+| **No coast** | 64% of the map's edge tiles are land. 34% of the map is water, split over 186 bodies: 163 inland, 28 of 4 tiles or fewer. | `expandCardinal` makes random lakes only, `js/world.js:744` |
+| **Straight borders** | 88 dead-straight biome runs of 10+ tiles. Borders fall on the 55-tile grid about four times as often as chance (7.2% against 1.8%). | The warp is only 2.2 tiles, and is cancelled between areas, `js/world.js:327` |
+| **Box walls** | 40% of cliff edges lie within 2 tiles of a grid line | A straight 4-tile wall seals each area, `js/world.js:555` |
+| **Speckle** | 294 of 674 biome patches have 8 tiles or fewer | Per-tile noise |
+| **Aimless roads** | One width everywhere. 41 of 119 road ends have nothing within 3 tiles. | `layRoads`, `js/world.js:496` |
+| **Empty outer ring** | 22% of its walkable land is over 20 tiles from anything, against 10% in the core | One house or shop per square, `js/world.js:901` |
+| **Hard tile edges in 2D** | Snow meets asphalt in a bare staircase | `drawTile` has no edge art, `js/explore.js:1720` |
+| **Flat 3D ground** | Small hills in the data are ignored; roads and water are flat rectangles | `terrainTop`, `js/world3d.js:585` |
+| **Near-black trees in 3D** | Billboards take poor light and cast no shadow. One fills the screen at Willowmere's gate. | `buildChunk`, `js/world3d.js:881` |
+| **Light snaps** | Sky, fog and sun all change on one step | `render`, `js/world3d.js:1562` |
+| **The map screen breaks our style rule** | A dark navy panel, the picture using about 55% of the height, stacked badges, "Damp Woodla…" cut off, grid lines on Region | `css/style.css:1523`, `js/explore.js:727`, `:827` |
+| **Desert water is lava** | Water in the `ember` look is painted orange in both views | `js/world3d.js:847`, `PAL.ember` in `js/explore.js:63` |
+
+3D cost today is 72–399 draw calls and 25,000–49,000 triangles, with 1–3.2 ms of JavaScript per frame. That is headless software rendering, so **it says nothing about phone GPU speed**.
+
+![Map screens at 390×844](world/before/02-map-screens-390x844.jpg)
+![Map screens at 375×667](world/before/03-map-screens-375x667.jpg)
+![2D borders](world/before/04-2d-hard-borders.jpg)
+![3D gate and desert](world/before/05-3d-gate-and-ember.jpg)
+![3D outer ring](world/before/06-3d-outer-ring.jpg)
+
+I moved the player by script for these shots, so the place name at the top left is wrong in some of them. That is not a game bug.
+
+## 5. The new world: geography bible
+
+### Why the land is the way it is
+
+1. **Wet wind comes off the eastern ocean.** The Azure Littoral is humid lagoon and marsh.
+2. **It climbs the Frostpeak Range and drops its rain as snow.** This is the snow line, and the source of the Skymelt.
+3. **What crosses is dry.** The Ember Wastes round Sunscar lie in the rain shadow.
+4. **The Harrowspine crosses the north.** This volcanic mountain chain runs from Cloudbreak Heights, past Cinder Crown, down to the frost range. Starfall Sanctum sits high under it.
+5. **The western sea waters the Wildwood March**, so green returns beyond the desert.
+6. **The south is low, cold and foggy.** Two gulfs nearly cut it off, which leaves Gloamhaven on a dark neck of land leading to the Gravewind Reach.
+
+### Water
+
+| Name | Course |
+|---|---|
+| **Willowrun** | South past Willowmere's woods, round the graveyard's west side, into Ferrier's Gulf |
+| **Skymelt** | From the snow by Rimehold, south into Mourning Bay |
+| **Emberwash** and **Lantern Run** | Two desert rivers with thin green banks, into Ferrier's Gulf |
+| **Bramblewater** | From Cloudbreak down the Wildwood to the western sea |
+| **Ashen Beck** | A slow stream through the southern moor |
+| **Glasswater**, **Rime Sound** | A mountain lake north of Rimehold; a cold inlet from the east |
+| **Ferrier's Gulf**, **Mourning Bay** | The two southern gulfs. The Tideglass ferry isle and the Cinderfen isle stand in them. |
+
+Neon Harbor has no water beside it today. Its area is walled streets, so bring Glasswater to its east wall as a harbour basin that can be seen but not walked.
+
+### Regions, palette and light
+
+| Region | Ground, accent | Light | Skyline landmark |
+|---|---|---|---|
+| Verdant Outskirts | leaf green, cream road | soft morning gold | **Heron Arch**: a broken river arch with nests on top |
+| Ember Wastes | sand, rust | hard white-gold, short haze | **Sundial Spire**: a leaning rock needle whose shadow crosses the road |
+| Frostpeak Range | blue-white, slate | pale, long blue shadows | **Old Whitetooth**: a split peak |
+| Neon Harbor | wet slate, cyan and pink | dusk, lit signs | **Signal Mast**: a tall blinking tower |
+| Gloamhaven and the Abyss | plum, bone | low violet fog, lamps | **Hollow Crown**: a ring of dead giant trees |
+| Starfall Sanctum | indigo, lilac stone | starlight | **Hung Stones**: slabs floating above the plateau |
+
+The outer lands use the nearest mood, softened. Each landmark stands on a free tile beside the road and is not a new quest.
+
+### How borders blend
+
+- Bend each border by up to 17 tiles in the core and 30 outside, using smooth noise.
+- Put an in-between ground on each hard change: **snow → upland heath → green**, **sand → dry meadow → green**, **plum → grey moor → green**, **land → beach → sea**.
+- Mix the last 2–3 tiles as a dither, so pixel art stays pixel art.
+- Remove patches smaller than 12 tiles.
+- Neon Harbor keeps a crisp city edge, because a city wall is a real edge.
+
+### Roads
+
+| Class | Width | Use |
+|---|---|---|
+| **High road** | 3 tiles, edge stones | Willowmere to each region; Neon Harbor to Starfall |
+| **Road** | 2 tiles | Town to stages, villages and passages |
+| **Trail** | 1 tile, broken edge | Outer lands. It ends at a house, cave, view or cache. |
+
+### What you see between towns
+
+Steps are for the prototype; today's figure is in brackets.
+
+| Walk | Steps | What the player sees |
+|---|---|---|
+| Willowmere – Gloamhaven | 68 (68) | Trees thin, colour drains, Mourning Bay glints to the east |
+| Willowmere – Rimehold | 227 (227) | Woods, heath, first snow, the Skymelt bridge, Old Whitetooth ahead |
+| Willowmere – Neon Harbor | 195 (195) | Up the Willowrun past Heron Arch, dry meadow, then the Signal Mast over the wall |
+| Willowmere – Sunscar | 255 (259) | The same river road, then west through the pass into open sand |
+| Willowmere – Starfall | 214 (214) | Through Neon Harbor's streets and up to the plateau |
+| Neon Harbor – Starfall | 43 (43) | City lights fall behind, stars and floating stones above |
+| Sunscar – Neon Harbor | 206 (210) | Desert, the Emberwash bridge, green banks, city wall |
+| Sunscar – Starfall | 225 (229) | As above, then the climb |
+| Sunscar – Rimehold | 356 (360) | The whole climate story in one walk: sand, meadow, heath, snow |
+| Sunscar – Gloamhaven | 295 (299) | Sand to river to woods to fog |
+| Rimehold – Neon Harbor | 296 (296) | Downhill along the Skymelt, across the woods, into the city |
+| Rimehold – Gloamhaven | 273 (273) | Snow to woods, then along the edge of the bay |
+| Rimehold – Starfall | 315 (315) | Snow, woods, city, stars |
+| Neon Harbor – Gloamhaven | 235 (235) | The length of the Willowrun |
+| Gloamhaven – Starfall | 254 (254) | The full south-to-north road |
+
+## 6. The World map screen
+
+**One rule:** the map is painted from the same tile, look and road arrays that the ground uses. Only names and their preferred positions are typed by hand, in data.
+
+**Paint order**
+1. Sea in three printed bands, with a cream shore and an ink coastline.
+2. Land in flat paper colours from the shared look table, with soft relief shading.
+3. Small mountain and tree stamps, spaced apart and kept off roads and labels.
+4. Rivers, then roads by class with an ink casing. Trails are thin and dashed.
+5. Fog of undiscovered land as blank paper with a faint coast.
+6. Live markers on top, as today: goal star, crown, stages, contacts, caves.
+
+**Layout, phone first**
+- Paper card, thick ink outline, hard shadow and yellow tabs, from the existing `--paper`, `--ink` and `--arc-*` tokens.
+- A title ribbon with the continent or region name replaces "World · 495×550 tiles".
+- The map fills the width. At 390×844 the leftover height goes to a "Next goal" strip and a key that folds away. At 375×667 the key starts folded.
+- World shows towns, the goal, the player and the current stage only. Region and Local add the rest. That removes the badge pile.
+
+**Labels**
+- Try a short list of positions for each label, in priority order: goal, towns, regions, villages, water.
+- Drop a low-priority label before letting it overlap. Never cut a name with "…".
+
+**Discovery**
+- Save one bit per 11×11-tile cell: 45×50 = 2,250 cells, about 380 characters as text.
+- Walking clears nearby cells. A first visit to a named place shows "Discovered: Heron Arch".
+- An old save starts with every visited or cleared place already open, so nobody loses a map. The current goal always shows.
+
+**Must keep** for `tools/test_towns_browser.cjs`: `.xmap-poi-town b`, `.xmap.is-open .xmini`, `.xmap-close`, `.xgoal`, `.goal-map`, and six town labels that fit without overlap at 390×844, 375×667 and 844×390.
+
+## 7. Proposals
+
+### Regenerate or reshape?
+
+| | Regenerate | **Reshape (recommended)** |
+|---|---|---|
+| Fixed coordinates | All must be moved or re-pinned | None move |
+| Saved object ids | Many contain coordinates, so chests refill or vanish | Unchanged for kept objects |
+| Old saves | Need a migration for each position | Need a safe-tile check only |
+| Freedom of shape | Total | Limited near towns, stages and roads |
+
+Prototype results, measured the same way as section 4:
+
+| | Today | Prototype |
+|---|---|---|
+| Land on the map edge | 64% | **0%** |
+| Straight biome runs of 10+ tiles | 88 | **57** |
+| Cliff edges within 2 tiles of a grid line | 40% | **24%** |
+| Fixed points cut off | – | **0** (43 before the repair step) |
+| Largest change in any town-to-town walk | – | **4 steps** |
+| Inland pools | 163 | 197 (**worse**, needs the clean-up step) |
+| Road ends with nothing near | 41 | 60 (**worse**, needs the clean-up step) |
+| Old walkable tiles now blocked | – | 53,016 of 153,891 |
+
+![Prototype tiles](world/prototype-tiles.jpg)
+![Prototype in the game](world/prototype-3d.jpg)
+
+*The prototype loaded into the real game. The trees are lit by pointing the billboard normals up, a small change. The right panel shows the lava problem: a desert river drawn orange.*
+
+### Ranked list
+
+Effort: S under 150 lines, M 150–400, L over 400. These are estimates.
+
+**P1. Geography pass** · L · risk high
+- Problem: no coast, box walls, no rivers.
+- Design: new pure `js/world_geography.js`, with ridges, seas, isles and rivers as data tables. It runs last in `expandCardinal()` with its own seeds. Order: protect fixed points, sea, ridges, rivers, trails, clean-up, reachability repair.
+- Files: `js/world_geography.js`, `js/world.js`, `index.html`.
+- Accept when: 0% land on the map edge; at most 20 inland water bodies, none under 12 tiles; at most 15% of cliff edges within 2 tiles of a grid line; every point reachable before is reachable after; town walks within 10%; two runs give identical arrays.
+
+**P2. Safe loading for old saves** · S · risk high if skipped
+- Problem: `safeSpot` returns early for any map that is not a town (`js/world.js:1354`), so an old save can load inside a mountain or the sea.
+- Design: handle `world` with a typed-array search to the nearest reachable tile. `enterWorld` already calls it (`js/game.js:3312`). A player on a ferry isle must stay on that isle.
+- Accept when: every one of the 153,891 old reachable tiles, plus the isles, loads on an open tile connected to a town or a passage; tiles still open do not move.
+
+**P3. Look layer** · M · risk medium
+- Problem: straight, bare colour changes.
+- Design: a new `tileLook` array and `lookAt(x, y)` for renderers and the map. **`tileBiome` and `tileRegion` stay byte-identical.** `biomeAt` feeds `BIOME_DIFFICULTY` (`js/explore.js:460`, `js/game.js:4816`), where `highlands` means level 12 and `crypt` level 23. Blending with it would put level-23 fights beside Willowmere. Water gets its own look, so rivers stay blue in the desert.
+- Accept when: `tileBiome` and `tileRegion` hash the same as before; at most 15 straight look runs of 10+ tiles outside Neon Harbor; no look patch under 12 tiles; no lava outside `volcanic`.
+
+**P4. Edge art shared by 2D and 3D** · M · risk medium
+- Design: a pure function returns the neighbour mask and blend for a tile. 2D draws dithered fringes, shore foam and cliff rims. 3D uses the same answer for banks and kerbs. Add the slow colour wash.
+- Files: `js/world_geography.js`, `js/explore.js`, `js/world3d.js`.
+- Accept when: every land-to-water and look-to-look edge in ten fixed screenshots has a fringe; 2D frame time grows by at most 15%.
+
+**P5. The 3D open world gets the towns' quality** · L · risk medium
+- Design: lit billboards with contact shadows; low-poly trees near the camera through `addTrees`; sunken, moving water; stepped cliff heights; edge stones on high roads; foreground props that block the player fade out.
+- Files: `js/world3d.js`.
+- Accept when: typical scenes stay at or under 350 draw calls and 120,000 triangles; the player is visible at all six town gates; no page errors after 30 minutes of walking.
+
+**P6. Light that travels** · S · risk low
+- Design: fade sky, fog and sun over about 1.5 s from an average of nearby looks.
+- Accept when: no colour channel jumps more than 8 of 255 between frames on the Sunscar–Rimehold walk.
+
+**P7. Road classes** · M · risk medium
+- Design: a pure `roadClass` array. High roads widen only onto free ground. Loose ends are joined or removed.
+- Accept when: at least 85% of each walk from Willowmere to another town is on road; no road end is more than 3 tiles from something.
+- Watch: `K.ROAD` lowers the wild encounter rate, so compare encounters per walk before and after.
+
+**P8. Illustrated paper map** · L · risk medium
+- Design: section 6, without fog. A pure `mapModel()` returns shapes and labels; `js/explore.js` paints and caches it.
+- Files: `js/world_geography.js`, `js/explore.js`, `css/style.css`.
+- Accept when: `test_towns_browser.cjs` passes unchanged; no two visible labels overlap in World, Region or Local at both phone sizes; no name is cut; no navy panel; a second opening paints in under 50 ms.
+
+**P9. Fog and discovery** · M · risk medium. Needs a new saved field and a v23 migration. Accept when: an old v22 save opens with every visited place shown, and saving twice gives the same data.
+
+**P10. Region landmarks** · M · risk low. Six tall pieces, visible in both views and on the map. New art goes through `tools/build_assets.py`. Accept when: each is visible from its high road and blocks no path.
+
+**P11. Fill the outer ring** · M · risk medium. Trails end at small original scenes. Accept when: at most 12% of outer land is over 20 tiles from anything, and no existing object id changes.
+
+**P12. Neon Harbor's harbour** · S · risk low. A basin by the east wall. Accept when: water shows from inside the city, and all five stages stay reachable.
+
+**P13. Ink outline and paper grain in 3D** · M · risk high on phones. Try only after a real-phone test.
+
+### Recommended build set: P1–P8, in this order
+
+| Step | Do | Check before moving on |
+|---|---|---|
+| 0 | Save a baseline of arrays, distances and points. Write `tools/test_world_geography.js`. | The test passes on today's world where it should |
+| 1 | P2 safe loading | No change on today's world |
+| 2 | P3 look layer, look only | `tileBiome` hash is equal; browser looks right |
+| 3 | P1 coast and ridges, then rivers | Reachability and distances after **each** part |
+| 4 | P7 roads | Encounters per walk within 10% |
+| 5 | P4 edge art, P6 light | Fixed screenshots in 2D and 3D |
+| 6 | P5 3D quality | Draw-call and triangle limits |
+| 7 | P8 paper map | Town map browser test |
+
+If the pull request grows too large, cut low-poly trees from P5 first. Do not cut P2 or the look layer.
+
+**Load time needs care.** World generation takes about 0.9 s in Node today. The prototype adds about 7 s, and I did not profile it. The target is under 0.6 s added. If that fails, save the finished arrays as a compressed data file built by a tool, which also suits Godot.
+
+## 8. Compatibility
+
+**These world coordinates must not move**
+
+| What | Where |
+|---|---|
+| Towns | Willowmere 257,322; Sunscar 137,262; Rimehold 292,187; Neon Harbor 232,177; Gloamhaven 237,357; Starfall 237,157 |
+| Region gates (3 tiles each) | 247,164; 232,219; 219,247; 275,267; 247,330 |
+| Passages | 177,177 ↔ 152,152; 317,177 ↔ 342,152; 132,247 ↔ 137,392; 267,427 ↔ 342,402 |
+| Caves | 247,284; 302,244; 177,229; 247,38; 247,533. Survey hatch 259,303. |
+| Villages | Copperwell 211,249; Pinewatch 282,268; Switchback 229,228; Lantern End 249,324; Skyrest 244,177 |
+| Story fights | All 30 in `STAGE_AT`, `js/world.js:204` |
+| Quest sites and scouting points | `m.willowmereSites`, `m.sideQuests`, and `world:{x,y}` in `js/willowmere_quests.js` |
+| Outer joins | 247,82; 412,247; 247,467; 82,247 |
+
+**Rules found in the code**
+- **Order matters.** Quest sites are found by a search from the town gate during core generation, before `expandCardinal`. Reshaping earlier would move them. Run the pass last.
+- **Random sequence.** Do not draw from the generator's random stream.
+- **Object ids are save data.** `S.ws.gone` and `S.ws.mined` hold ids such as `world:loot#…` and `t:world:x:y`. Tree ids use coordinates from before the outer ring was added. Removing a decorative object is safe. Renumbering is not.
+- **Objects follow their ground.** Move or drop animals, wild spots and decoration that end up in water or rock. Never drop one with `keep`.
+- **Gates.** `regionUnlocked()` returns true today, so ridges are scenery. Keep each gate the only gap in its ridge anyway.
+- **Goal distance** is counted in straight steps, not along the path (`js/journal.js`). It will not notice a detour, so the distance test must.
+- **Last Abyss fight (262,432).** An existing skeleton stands on that tile and blocks it until searched. This is not caused by the rebuild. Check that it is intended.
+- **Saves.** P1–P8 need no version change. P9 does.
+- **Godot.** Geography, looks, edges, road classes and the map model are pure data. Edge drawing, water and light fading are presentation, so add them to `docs/GODOT_PORT.md`.
+
+**Tests that touch the world:** `test_towns.js` (pins sites and scouting points), `test_towns_browser.cjs`, `test_region_services.js`, `test_scenario_quests.js`, `test_souls_journey.js`, and the `*_campaign.js` set. Run them before starting, so that old failures are known.
+
+**Not checked:** real-phone speed, the 844×390 map layout, how the new shapes affect the feel of the wild encounter rate, and whether each kept animal still stands on good ground.
+
+## 9. Sasuke's push-back
+
+*(empty)*
+
+## 10. Sakura's review
+
+*(empty)*
