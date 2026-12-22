@@ -324,7 +324,31 @@ If the pull request grows too large, cut low-poly trees from P5 first. Do not cu
 
 ## 9. Sasuke's push-back
 
-*(empty)*
+Written before any code. I checked each claim in the code and re-measured the world for three city hours.
+
+**What holds.** Reshape instead of regenerate; `tileBiome` and `tileRegion` stay untouched; one set of facts feeds every view; safe loading comes first.
+
+**What I found that the plan missed**
+- **The world is not one world.** `gridOf('city')` picks a city by the clock, so there are three. The arrays are the same in all three, but one car, one wall and one NPC differ. The pass may not read those objects, and the test must run at three hours.
+- **Tests and tools load `world.js` without knowing about a new file.** `world.js` must find the geography module itself in Node, or the old tests would quietly check the old world.
+- **A lilac or grey box is not a tile problem only.** `K.PLAZA` has no wild fights at all. Turning plaza into ground to round off Starfall adds fights, so paved routes and everything near them stay.
+- **The prototype map still shows the grid.** The coast is a rounded square, the outer roads follow cell centres at right angles, some run into the sea, and the snow and desert keep cliff columns at fixed x.
+
+| | Verdict | Why, and what changes |
+|---|---|---|
+| **P1** | **Accept, new method** | Pushing old walls about with noise leaves them where they were. Instead, remove the free wall tiles and lay each ridge again as a *seam*: the cheapest path between its two ends through noise, forbidden near anything fixed. It keeps a region sealed and cannot be straight. The coast comes from named bays, inlets, capes and islets in a data table, not from distance to the edge. |
+| **P2** | **Accept** | Goes in first. Also keep a player on a ferry isle on that isle. |
+| **P3** | **Accept, stronger** | Do not warp the noisy tile biomes. Take the look from each area's *main* biome through warped borders, so speckle cannot appear. Ruins take the look of the land round them. |
+| **P4** | **Accept, changed for 3D** | Separate fringe sprites per look would multiply draw calls. Paint each 16x16 chunk's ground once, with the same painter 2D uses, onto one texture. 2D and 3D then match by construction, and draw calls fall. |
+| **P5** | **Accept** | One merged low-poly tree per type with vertex colours (about 60 triangles), not `addTrees` (344). Trees in forests can then all be solid. |
+| **P6** | **Accept** | As planned. |
+| **P7** | **Accept, changed** | The outer road network is a short data table, not "every neighbour pair". That is what makes inlets possible and removes needless crossings. Lay roads on eight directions with a wandering cost. Each end must be a place. |
+| **P8** | **Accept** | New presentation file, not more code in `explore.js`. The corner minimap uses the same colours at low detail. No fog. |
+| **P9, P11, P13** | **Defer** | P9 changes saves. P11 needs written content. P13 needs a real phone. |
+| **P10** | **Accept, after P8** | Built like the town landmarks: one part list for 3D, one drawing for 2D. |
+| **P12** | **Defer** | Neon Harbor is walled streets; water beside a wall cannot be seen from inside without changing its layout. |
+
+**Acceptance changes.** "At most 15% of cliff edges within 2 tiles of a grid line" is close to chance (about 9%), and Neon Harbor's city wall is a real square edge, so it is measured outside the city. "Inland water" counts bodies that do not reach the map edge.
 
 ## 10. Sakura's review
 
