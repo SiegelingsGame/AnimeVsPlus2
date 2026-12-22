@@ -432,7 +432,8 @@
           mesh.receiveShadow = true; S.add(mesh);
         });
       };
-      const plaza = tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
+      const Art = root.AVTownArt;
+      const plaza = Art?.pavingFor(m, K.PLAZA) ? [] : tilesOf(K.PLAZA).concat(tilesOf(K.ROAD)), grass = tilesOf(K.GROUND).concat(tilesOf(K.TALL));
       // each 2x2-pixel-tile texture is UV-scaled to one tile: use half of it per tile for 16px density
       const half = t => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -448,6 +449,15 @@
       const cob = [0, 1, 2, 3].map(i => half(cobbleTex(L, 11 + i)));
       const gr = [0, 1, 2].map(i => half(grassTex(L, 31 + i)));
       groundSet(plaza, cob); groundSet(grass, gr);
+      // a town with its own paving (js/town_layouts.js): plaza, second surface and boardwalk each get their pattern
+      const pave = kind => [0, 1, 2, 3].map(i => { const t = canvasTex(PX, PX, (g, w, h) => Art.paving(g, w, h, Art.pavingFor(m, kind), i)); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy()); return t; });
+      const paved = new Map();
+      if (m.paving) for (const kind of [K.PLAZA, K.ROAD, K.BRIDGE]) {
+        const list = tilesOf(kind);
+        if (!list.length || !Art?.pavingFor(m, kind)) continue;
+        paved.set(kind, pave(kind)); groundSet(list, paved.get(kind)); plaza.push(...list);
+      }
+      this.addTownWater(m, tilesOf(K.WATER), L);
       // random offsets per instance would need per-instance UVs; variants + 2x2 textures hide repetition well enough
       // outer ground beyond the map edge
       const outer = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: col(L.grass[3]) }));
@@ -458,8 +468,8 @@
       for (const [x, y] of plaza) for (const [dx, dy, rot] of [[0, -1, 0], [0, 1, 0], [-1, 0, 1], [1, 0, 1]]) { const t = W.get(m, x + dx, y + dy); if (t === K.GROUND || t === K.TALL) curbs.push([x + 0.5 + dx * 0.46, y + 0.5 + dy * 0.46, rot]); }
       if (curbs.length) { const cm = new THREE.InstancedMesh(curbG, curbM, curbs.length); const q = new THREE.Quaternion(); curbs.forEach(([x, z, r], i) => { q.setFromAxisAngle(V3(0, 1, 0), r ? Math.PI / 2 : 0); m4.compose(V3(x, 0.03, z), q, V3(1, 1, 1)); cm.setMatrixAt(i, m4); }); cm.receiveShadow = true; S.add(cm); }
       // ---- buildings
-      this.buildings = []; this.cutouts = []; this.lampLights = [];
-      for (const b of m.buildings) this.addBuilding(b, theme, L, rnd);
+      this.buildings = []; this.cutouts = []; this.lampLights = []; this.flames = []; this.orbits = [];
+      for (const b of m.buildings) this.addBuilding(b, W.THEMES[b.theme] || theme, L, rnd);
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
       const treeSpots = [];
@@ -468,21 +478,23 @@
         if (trees.includes(o.key)) { treeSpots.push([o.x + 0.5, o.y + 0.5, o.scale || 2]); continue; }
         if (o.key === 't_lamp' || o.key === 't_torch' || o.key === 't_lantern') { this.addLamp(o.x + 0.5, o.y + 0.5, LIGHT_OF(o)); continue; }
         if (o.key === 't_fountain') { this.addFountain(o.x + 1, o.y + 0.5, L); continue; }
-        this.addCutout(o.key, o.x + 0.5, o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
+        if (Art?.models[o.key]) { this.addLandmark(Art.models[o.key], o.x + 0.5 + (o.dx || 0), o.y + 0.5, o.light); continue; }
+        this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
       // Forest beyond the map edge, with an opening for the exit road.
       for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
+        if (x >= m.w && this.seaEast) continue;
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
         if (rnd() < 0.62) treeSpots.push([x + 0.5 + (rnd() - 0.5) * 0.5, y + 0.5 + (rnd() - 0.5) * 0.5, 2 + rnd() * 0.6]);
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
       for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
-      groundSet(road, cob);
+      groundSet(road, paved.get(K.PLAZA) || cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
-      this.addFences(m, L, rnd);
+      if (!m.paving) this.addFences(m, L, rnd);
       // ---- characters (player, party followers, NPCs) as shadow-casting cut-outs
       this.actors = new Map();
       // drifting dust motes / fireflies
@@ -1193,6 +1205,53 @@
       this.spray = { pts: new THREE.Points(g, new THREE.PointsMaterial({ color: col('#cfeaff'), size: 0.06, transparent: true, opacity: 0.85, depthWrite: false })), x, z, seeds: [...Array(60)].map(() => [Math.random() * 6.28, Math.random()]) };
       S.add(this.spray.pts);
     }
+    /** Town water: a lit surface just below the paving, carried past the map edge when the town ends in open sea.
+     *  Godot: a water plane with a scrolling-normal shader. */
+    addTownWater(m, list, L) {
+      this.seaEast = list.some(([x]) => x === m.w - 1);
+      if (!list.length) return;
+      const tex = canvasTex(PX * 2, PX * 2, (g, w, h) => {
+        const r = rng(91);
+        g.fillStyle = L.night > 0.5 ? '#17305c' : '#2f7fb0'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 26; i++) { g.fillStyle = ['#1f4a7e', '#122448', '#2a6a9c', '#4fb4d8'][i % 13 === 0 ? 3 : i % 3]; g.fillRect(Math.floor(r() * w), Math.floor(r() * h), 3 + Math.floor(r() * 5), 1); }
+      });
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      // one quad per tile, textured by map position so the surface runs on across tiles
+      const quads = list.map(([x, y]) => [x, y, x + 1, y + 1]);
+      if (this.seaEast) quads.push([m.w, -30, m.w + 40, m.h + 30]);
+      const pos = [], uv = [], index = [];
+      quads.forEach(([ax, ay, bx, by], i) => {
+        for (const [x, y] of [[ax, ay], [bx, ay], [ax, by], [bx, by]]) { pos.push(x, -0.012, y); uv.push(x / 2, -y / 2); }
+        index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, emissive: col('#0e2a50'), emissiveIntensity: 0.6 }));
+      mesh.receiveShadow = true; this.scene.add(mesh);
+      this.townWater = tex;
+    }
+    /** A town landmark built from the part list in js/town_props.js. */
+    addLandmark(parts, x, z, light) {
+      const group = new THREE.Group(); group.position.set(x, 0, z);
+      const shapes = {
+        box: d => new THREE.BoxGeometry(...d), cyl: ([a, b, h, n]) => new THREE.CylinderGeometry(a, b, h, n), ball: r => new THREE.SphereGeometry(r, 14, 10),
+        cone: ([r, h, n]) => new THREE.ConeGeometry(r, h, n), ring: ([r, t]) => new THREE.TorusGeometry(r, t, 6, 40),
+      };
+      const laid = cobbleTex({ stone: ['#ffffff', '#e4e4e4', '#d2d2d2', '#f0f0f0'], mortar: '#7c7c7c' }, 41);
+      laid.wrapS = laid.wrapT = THREE.RepeatWrapping; laid.repeat.set(2, 1);
+      for (const [shape, dims, color, px, py, pz, opt = {}] of parts) {
+        const mat = new THREE.MeshLambertMaterial({ color: col(color), flatShading: shape === 'cone' });
+        if (opt.stone) mat.map = laid;
+        if (opt.glow) { mat.emissive = col(color); mat.emissiveIntensity = opt.glow; }
+        const mesh = new THREE.Mesh(shapes[shape](dims), mat);
+        mesh.position.set(px, py, pz); mesh.rotation.set(opt.rx || 0, opt.ry || 0, opt.rz || 0);
+        mesh.castShadow = !opt.flame; mesh.receiveShadow = !opt.glow; group.add(mesh);
+        if (opt.flame) this.flames.push(mesh);
+        if (opt.orbit) this.orbits.push({ mesh, r: Math.hypot(px, pz), speed: opt.orbit });
+      }
+      this.scene.add(group);
+      if (light) { const pl = new THREE.PointLight(col(light), this.L.lampI * 0.7, 6, 1.7); pl.position.set(x, 1.8, z + 0.6); this.scene.add(pl); }
+    }
     addTrees(spots, L, rnd) {
       if (!spots.length) return;
       const S = this.scene;
@@ -1577,6 +1636,9 @@
         for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
         mp.needsUpdate = true;
       }
+      this.flames?.forEach((f, i) => { const s = 1 + Math.sin(now / 110 + i * 2) * 0.12; f.scale.set(2 - s, s, 2 - s); });
+      this.orbits?.forEach((o, i) => { const a = now / 4200 * o.speed + i * 2; o.mesh.position.x = Math.cos(a) * o.r; o.mesh.position.z = Math.sin(a) * o.r; });
+      if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
       // render → post
@@ -1614,7 +1676,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.spray = null; this.water = null; this.club = null;
+      this.scene = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
     destroy() { this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
   }

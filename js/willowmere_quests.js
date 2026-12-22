@@ -1,4 +1,5 @@
-/* Side quest chains. Willowmere’s nearby sites use walking distance from the town gate. */
+/* Side quest chains. Willowmere’s nearby sites use walking distance from the town gate.
+ * The other main towns' quests join these tables from js/town_quests.js. */
 (function (root) {
   'use strict';
 
@@ -251,5 +252,9 @@
   const available = (quest, states) => quest.requires.every(id => states[id]?.done);
   const ready = (quest, state) => !!state && !state.done && quest.objectives.every((_, i) => state.visited.includes(i));
 
-  root.AVWillowmere = { givers, quests, entries, available, ready };
+  /** A step can wait for earlier ones (`after`, used by js/town_quests.js). Willowmere's steps are all open at once. */
+  const open = (quest, state, i) => !!state && !state.done && !state.visited.includes(i) &&
+    (quest.objectives[i].after || []).every(step => state.visited.includes(step));
+
+  root.AVWillowmere = { givers, quests, entries, available, ready, open };
 })(typeof window !== 'undefined' ? window : globalThis);

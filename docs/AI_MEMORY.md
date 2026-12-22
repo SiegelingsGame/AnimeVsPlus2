@@ -38,7 +38,7 @@ Last updated: 2026-12-20 (Sound option and MHA service door test, PR #119).
 ## Conventions that bite if you forget them
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
-  - The current version is **v21** (Souls scene clears, PR 117). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
+  - The current version is **v22** (`follow`, `ws.visited`, story-beat keys `beat:<id>` in `ws.keys`). The new-save `v:` in `js/game.js` must equal the last `st.v = N` step in `migrate()`.
   - When merging main, put your migration *after* main's highest step and renumber.
 - **RNG:** game logic uses the engine RNG (`rand`, `randInt`, `chance`, `pick`, `random`), never `Math.random()`.
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
@@ -83,6 +83,8 @@ Last updated: 2026-12-20 (Sound option and MHA service door test, PR #119).
   - The Party passes only usable equipped moves from `E.equippedMove`. Their named previews use shared weapon styles and battle FX in the same room, then return to the sprite loop. No battle runs.
   - The room is torn down through `setView({destroy})`.
 
+- **Six towns** (`js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js`, `js/town_props.js`): layouts, dialogue and quests are data. Willowmere's grid stays in `js/world.js`; its quest sites and every older world site must keep their coordinates (`tools/test_towns.js` has the list). New towns need `town_layouts` loaded before `world.js`, also in Node. Regions are open in any order, so never write "the next region is open". The six-town change leaves the FAB menus, hub pages and battle system alone at the owner's request.
+
 ## Wave charge
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
@@ -112,6 +114,7 @@ Last updated: 2026-12-20 (Sound option and MHA service door test, PR #119).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-22 (working tree, not yet a PR): six distinct towns, goal chip and picker, waystones, reactions, story beats, ten town quests, save v22; study and review log in `docs/research/TURN_BASED_RPG_STUDY.md`; `test_towns.js`, `test_towns_browser.cjs`.
 - 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
 - 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
 - 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.

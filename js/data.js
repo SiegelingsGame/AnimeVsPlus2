@@ -679,7 +679,9 @@
       { icon: '🗺️', name: 'Map', desc: 'Tap the minimap to open it full screen.', pills: [['World · Region · Local'], ['🟡 next story fight', 'info'], ['🩷 region boss', 'down'], ['🔵 side quest', 'info'], ['👑 you']] },
       { icon: '⚠️', name: 'Encounters', desc: 'Your party aura warns you before a fight.', pills: [['⚪ → 🟡 → 🔴 = closer'], ['🔴 wild: 4 s to reach safe ground', 'down'], ['🌾 tall grass: more fights', 'down']] },
       { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['2D'], ['3D'], ['1st person'], ['V to switch', 'info']] },
-      { icon: '🚧', name: 'Sealed passes', desc: 'Each hub pass opens when that region\'s boss falls.', pills: [['beat the boss → next region', 'up']] },
+      { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
+      { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
+      { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
       { icon: '🕳️', name: 'Caves', desc: 'Cave doors lead to large dark caverns.', pills: [['torch-lit'], ['tougher foes', 'down'], ['🔑 Desert Vault key: Ancient Ruin', 'info']] },
     ],
     towns: [
@@ -687,9 +689,9 @@
       { icon: '🧙', name: 'Secret merchants', tag: 'Hermit Wizard · Black Market', desc: 'Hidden in far corners and deep caves. They mostly take gems.', pills: [['XP tomes', 'up'], ['Arcane Ultimate Move Arms', 'up'], ['SOULCHAIN · GAMBLE', 'info'], ['mercenaries', 'info'], ['🎰 slot machine'], ['💎 gems', 'down']] },
     ],
     quests: [
-      { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss and opens the next pass.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
+      { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
       { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, visit both blue waypoints, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
-      { icon: '📜', name: 'Town jobs', tag: 'Willowmere: 20 quests', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
+      { icon: '📜', name: 'Town jobs', tag: 'every main town', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups, and people remember what you did. Someone marked … has a question for you.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
       { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['🦾 Move Arm', 'up']] },
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],

@@ -3279,3 +3279,70 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   margin: 0 0 10px; padding: 10px 12px; border-left: 4px solid var(--mb-accent); border-radius: 8px;
   background: var(--paper-2); color: var(--ink); font-style: italic; line-height: 1.4;
 }
+
+/* ---------------- Goal chip, goal / waystone picker and story-scene skip, in paper-arcade ----------------
+   Godot: a HUD Button (chip) and a PopupPanel with an ItemList (picker). */
+.xgoal {
+  position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); max-width: min(270px, calc(100vw - 144px)); min-height: 44px;
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 6px; text-align: left; line-height: 1.1;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--arc-text); box-shadow: 0 3px 0 var(--ink);
+}
+.xgoal[hidden] { display: none; }
+.xgoal:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xgoal:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
+.xgoal > i, .goal-ico {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px;
+  background: var(--arc-yellow); color: var(--ink); font-style: normal; font-weight: 900; font-size: 15px;
+}
+.xgoal[data-kind="boss"] > i, .goal-boss { background: var(--arc-pink); color: #fff; }
+.xgoal[data-kind="side"] > i, .goal-side { background: #9fd8ff; }
+.xgoal[data-kind="ready"] > i, .goal-ready { background: var(--arc-mint); color: var(--ink); }
+.xgoal-text { min-width: 0; display: grid; gap: 1px; }
+.xgoal-text b, .xgoal-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xgoal-text b { font-size: 13px; font-weight: 900; }
+.xgoal-text small { font-size: 11px; font-weight: 700; color: var(--arc-muted); }
+.xgoal em { flex: none; display: grid; justify-items: center; min-width: 30px; padding-left: 7px; border-left: 2px dashed var(--paper-3); font-style: normal; }
+.xgoal em strong { font-size: 19px; line-height: 1; color: #d6246e; }
+.xgoal em small { font-size: 11px; font-weight: 900; }
+.xw.demo .xgoal { display: none; }
+@media (orientation: landscape) and (max-height: 560px) { .xgoal { max-width: 230px; } }
+
+.xmap-goal {
+  position: absolute; z-index: 3; width: 26px; height: 26px; display: grid; place-items: center; transform: translate(-50%, -50%);
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--arc-pink); color: #fff; box-shadow: 0 0 0 2px #fff, 0 2px 6px #000a; pointer-events: none;
+}
+.xmap-goal[hidden] { display: none; }
+.xmap-goal i { font-style: normal; font-weight: 900; font-size: 15px; line-height: 1; }
+.xmap-goal.is-away { background: var(--arc-yellow); color: var(--ink); }
+.xmap:not(.is-open) .xmap-goal { width: 18px; height: 18px; }
+.xmap:not(.is-open) .xmap-goal i { font-size: 11px; }
+@media (prefers-reduced-motion: no-preference) { .xmap.is-open .xmap-goal:not(.is-away) { animation: goalPulse 1.4s ease-in-out infinite; } }
+@keyframes goalPulse { 50% { transform: translate(-50%, -50%) scale(1.18); } }
+
+.xskip {
+  position: absolute; right: 12px; top: -30px; min-height: 40px; padding: 4px 14px; border: 2px solid var(--ink); border-radius: 999px;
+  background: var(--arc-yellow); color: var(--ink); font-size: 13px; font-weight: 900; box-shadow: 0 3px 0 var(--ink);
+}
+.xskip[hidden] { display: none; }
+
+.modal.goal-modal { width: min(460px, calc(100vw - 24px)); padding: 0; overflow: hidden; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 8px 0 var(--ink), 0 22px 50px rgba(0,0,0,.45); }
+.goal-picker { display: flex; flex-direction: column; max-height: min(80vh, 80dvh); }
+.goal-picker header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 4px; }
+.goal-picker h2 { margin: 0; font: 400 32px/1 'Bebas Neue', sans-serif; letter-spacing: 1px; color: var(--ink); text-shadow: 3px 3px 0 var(--arc-yellow); }
+.goal-close { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-size: 18px; font-weight: 900; box-shadow: 0 3px 0 var(--ink); }
+.goal-why { margin: 0; padding: 4px 14px 10px; font-size: 14px; line-height: 1.35; }
+.goal-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 9px; padding: 4px 14px 12px; }
+.goal-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--arc-text); box-shadow: 0 3px 0 var(--ink); }
+.goal-row.on { background: #fff3b8; }
+.goal-row:disabled { opacity: 1; background: var(--paper-3); color: var(--arc-muted); box-shadow: none; cursor: default; }
+.goal-row.on:disabled { background: #fff3b8; color: var(--arc-text); }
+.goal-row > span:not(.goal-way) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.goal-row b { font-size: 15px; font-weight: 900; }
+.goal-row small { font-size: 12px; font-weight: 700; color: var(--arc-muted); }
+.goal-row em { font-style: normal; font-size: 12px; }
+.goal-way { flex: none; display: grid; justify-items: end; gap: 2px; font-size: 13px; font-weight: 900; }
+.goal-way strong { padding: 2px 8px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); color: var(--ink); font-size: 11px; }
+.goal-empty { margin: 0; padding: 0 14px 12px; font-size: 13px; color: var(--arc-muted); }
+.goal-picker footer { padding: 10px 14px 14px; border-top: 2px solid var(--paper-3); }
+.goal-map { width: 100%; min-height: 46px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-pink); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
+.goal-row:not(:disabled):active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
