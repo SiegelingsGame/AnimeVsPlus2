@@ -19,7 +19,7 @@ const out = path.join(root,'output');
         const source=fs.readFileSync(path.join(root,'js/game.js'),'utf8');
         const ex=source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{\r?\n      state: S\.world, quiet,/,'const ex = window.soulsExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
         assert.notEqual(ex,source,'Explorer hook installed');
-        const body=ex.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/,`  window.soulsTest = {
+        const body=ex.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/,`  window.soulsTest = { explore: m => window.AVMapMemory.see(S, m, m.w / 2, m.h / 2, 999),
           start() {
             E.seed(10);
             S = newState(E.createCharacter({name:'Ash Scout',cls:'FIGHTER',element:'FIRE',isHero:true}));
@@ -136,6 +136,8 @@ const out = path.join(root,'output');
       assert.match(await page.evaluate(()=>soulsTest.open('leyndell')),/two Great Runes/);
       await page.evaluate(()=>soulsExplorer.toggleMap(true));
       await page.locator('.xmap-caption').filter({hasText:/^Lands Between$/}).waitFor();
+      assert.equal(await page.locator('.xmap-area-labels').getByText('Caelid',{exact:true}).count(),0,'a place nobody has walked to is not named yet');
+      await page.evaluate(()=>{ const ex=soulsExplorer,m=ex.map; soulsTest.explore(m); ex.drawMinimap([]); });
       await page.locator('.xmap-area-labels').getByText('Caelid',{exact:true}).waitFor();
       assert.match(await page.locator('.xmap-poi-tower i').first().evaluate(el=>getComputedStyle(el).backgroundImage),/\/AnimeVsPlus2\/assets\/sprites\.png|\/assets\/sprites\.png/);
       await page.waitForFunction(()=>!document.querySelector('#toast-root .toast'),null,{timeout:6500});

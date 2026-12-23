@@ -110,6 +110,33 @@
   /** Ground without glyphs for the corner map, two pixels a tile. */
   function base(m) { const f = read(m); return f.base ||= wash(m, { x: 0, y: 0, w: m.w, h: m.h }, 2); }
 
+  // ---------------------------------------------------------------- the unseen part
+  const fogs = new Map(), ragged = GEO.noise(9401, 1);
+  /** Blank parchment over what the player has not seen (reader: AVMapMemory.reader), with a torn, inked edge. Transparent elsewhere.
+   *  Works for any map, open or in the corner. Godot: one ImageTexture over the sheet, redrawn when the reader changes. */
+  function fog(m, reader, view, width, height) {
+    const key = width > 200 ? 'open' : 'corner', old = fogs.get(key), stamp = `${m.id}:${view.x},${view.y},${view.w}:${width}x${height}`;
+    if (old && old.stamp === stamp && old.reader === reader) return old.c;
+    const w = Math.min(width, 440), h = Math.max(1, Math.round(height * w / width)), c = old?.c || document.createElement('canvas'); c.width = width; c.height = height;
+    const small = document.createElement('canvas'); small.width = w; small.height = h; const q = small.getContext('2d'), img = q.createImageData(w, h), out = new Uint32Array(img.data.buffer), blank = new Uint8Array(w * h);
+    const { cell, wide, high, seen, veil } = reader, at = (x, y) => seen[Math.max(0, Math.min(high - 1, y)) * wide + Math.max(0, Math.min(wide - 1, x))], tile = view.w / w;
+    for (let y = 0, p = 0; y < h; y++) {
+      const v = (view.y + (y + 0.5) * tile) / cell - 0.5, yi = Math.floor(v), b = v - yi;
+      for (let x = 0; x < w; x++, p++) {
+        const u = (view.x + (x + 0.5) * tile) / cell - 0.5, xi = Math.floor(u), a = u - xi, s0 = at(xi, yi), s1 = at(xi + 1, yi), s2 = at(xi, yi + 1), s3 = at(xi + 1, yi + 1), sum = s0 + s1 + s2 + s3;
+        blank[p] = sum === 4 ? 0 : !sum ? 1 : s0 * (1 - a) * (1 - b) + s1 * a * (1 - b) + s2 * (1 - a) * b + s3 * a * b + (ragged(u * 1.7, v * 1.7) - 0.5) * 0.5 < 0.5 ? 1 : 0;
+      }
+    }
+    const pack = ([r, g, b], alpha) => (Math.round(alpha * 255) << 24 | b << 16 | g << 8 | r) >>> 0, paper = pack(rgb('#f1e2bf'), veil), fibre = pack(rgb('#e3cf9f'), veil), rim = pack(rgb('#c9ab74'), Math.max(veil, 0.9)), ink = pack(rgb(INK), 1);
+    for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) {
+      if (!blank[p]) continue; const open = (dx, dy) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < w && Y < h && !blank[Y * w + X]; };
+      const X = Math.round(view.x / tile) + x, Y = Math.round(view.y / tile) + y;   // the grain belongs to the map, so it does not crawl as you walk
+      out[p] = open(1, 0) || open(-1, 0) || open(0, 1) || open(0, -1) ? ink : open(2, 0) || open(-2, 0) || open(0, 2) || open(0, -2) || open(3, 0) || open(0, 3) ? rim : GEO.speck(X >> 2, Y, 5) > 0.93 ? fibre : paper;
+    }
+    q.putImageData(img, 0, 0); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, width, height);
+    fogs.set(key, { stamp, reader, c }); return c;
+  }
+
   // ---------------------------------------------------------------- names
   /** The names a view can show, most important first. */
   function names(m, mode, view) {
@@ -207,5 +234,5 @@
       if (!best) return null; boxes.push(best.box); return [best.x - q.x, best.y - q.y, flat];
     });
   }
-  root.AVWorldMap = { sheet, base, names, part, beside, nudge, pinNames, layout };
+  root.AVWorldMap = { sheet, base, fog, names, part, beside, nudge, pinNames, layout };
 })(window);

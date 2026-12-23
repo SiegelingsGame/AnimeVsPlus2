@@ -296,7 +296,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
         const s = townTest.state();
         return { v: s.v, follow: s.follow, visited: s.ws.visited, keys: Object.keys(s.ws.keys).sort(), open: AVWorld.reachable(__AVX.map).has(`${__AVX.p.x},${__AVX.p.y}`) };
       });
-      assert.deepEqual(loaded, { v: 22, follow: null, visited: ['town:0', 'town:1', 'town:3'], keys: ['beat:arrive:0', 'beat:arrive:1', 'beat:arrive:3'], open: true });
+      assert.deepEqual(loaded, { v: 23, follow: null, visited: ['town:0', 'town:1', 'town:3'], keys: ['beat:arrive:0', 'beat:arrive:1', 'beat:arrive:3'], open: true });
 
       // ---- every town draws in both views
       await drawTowns();
