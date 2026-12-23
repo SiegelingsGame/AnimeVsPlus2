@@ -99,7 +99,8 @@
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
   function toast(msg) {
-    if (document.querySelector('.result-story')) { setTimeout(() => toast(msg), 500); return; } // never over a foe's last words: wait for the next page
+    // Never over a foe's last words, or the buttons of the panel before a fight: wait until they are gone.
+    if (document.querySelector('.result-story, .modal.prebattle')) { setTimeout(() => toast(msg), 500); return; }
     const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg;
     $toast.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
@@ -4971,7 +4972,9 @@
         <div class="format-fighters">${fighters.map(c => `<span class="chip">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)}</span>`).join('')}</div></article>`}
     </div>`;
   }
-  const formatButtons = only => `<button type="button" class="btn primary" data-format="duel">Duel</button>${only ? '' : `
+  /** The Duel button names the chosen fighter, because the picker can be scrolled out of sight. */
+  const duelLabel = () => { const c = char(UI.duelFighter); return c ? `Duel · <span class="duel-name">${esc(c.name)}</span>` : 'Duel'; };
+  const formatButtons = only => `<button type="button" class="btn primary" data-format="duel">${duelLabel()}</button>${only ? '' : `
     <button type="button" class="btn primary" data-format="team" ${conscious().length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button>`}`;
   /** The panel before a fight. What there is to read scrolls; the buttons stay in a footer that is always on the screen. */
   function preBattle(spec) {
@@ -5002,6 +5005,7 @@
       on('[data-duelist]', 'click', b => {
         UI.duelFighter = b.dataset.duelist;
         m.querySelectorAll('[data-duelist]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+        m.querySelector('[data-format="duel"]').innerHTML = duelLabel();
       }, m);
       on('[data-format]', 'click', b => {
         let chosen = { ...spec, format: b.dataset.format, fighter: b.dataset.format === 'duel' ? UI.duelFighter : null };

@@ -624,16 +624,16 @@
       thanks: 'Four hundred. I counted them twice, and I paid for the two that had been chewed. They’ve gone over. An old man asked who had done it, and I put your name in the book. Then I billed Olympus for the crossing. They will not pay. I wanted them to have it in writing.',
       steps: [
         clue('Graves by the harbour road', 'aegean', 10, 15, 'Every grave’s been dug with great care, a single coin taken, and the earth patted flat again. The pat mark is a paw, about the size of a door. Next to every grave, driven in hard, is a bronze peg with a tag on it: “LEVY DUE. OLYMPUS.”'),
-        talk('phaidra', 'Ask Phaidra who is in the hollow', 'Old Brock. Big as a hill, and older than their temple. When the slide came he dug for nine days. He dug my brothers out. And THEN Olympus sends a bailiff, to tax the dead for the coins in their mouths! So who do you think has those coins?', [
+        talk('phaidra', 'Ask Phaidra who is in the hollow', 'Old Mattock. Big as a hill, and older than their temple. When the slide came he dug for nine days. He dug my brothers out. And THEN Olympus sends a bailiff, to tax the dead for the coins in their mouths! So who do you think has those coins?', [
           no('The bailiff', 'He’d have left a receipt. They love a receipt.'),
-          yes('Brock. He’s hiding them from Olympus', 'Every last one. But he can’t tell you from a tax man, so he’ll swing. The digging paw first, then the rest of him. Stand your ground and he’ll see it. And if the bailiff turns up while you’re there… hit him once from me. No. Twice.'),
+          yes('Mattock. He’s hiding them from Olympus', 'Every last one. But he can’t tell you from a tax man, so he’ll swing. The digging paw first, then the rest of him. Stand your ground and he’ll see it. And if the bailiff turns up while you’re there… hit him once from me. No. Twice.'),
           no('Grave robbers', 'Up here? They’d have to get past the goats.'),
-        ], 'Brock the badger dug the living out of the slide. Now he is keeping the coins of the dead away from the gods who caused it.'),
+        ], 'Mattock the badger dug the living out of the slide. Now he is keeping the coins of the dead away from the gods who caused it.'),
         fight('The hill that got up', 'mountainpath', 28, 20, 5, [
           [foe('The Digging Paw', 'TANK', 'EARTH', 1.2, 'mon_golem_brown')],
-          [foe('Old Brock of the Hollow', 'MONSTROSITY', 'EARTH', 1.6, 'w_badger')],
+          [foe('Old Mattock of the Hollow', 'MONSTROSITY', 'EARTH', 1.6, 'w_badger')],
           [foe('The Bailiff of Olympus', 'SWORDSMAN', 'LIGHT', 2.9, 'en_Seraph Sentinel')]], { mechanics: ['DAMAGE_CHECK'],
-          between: ['The digging paw folds up under itself. There’s a second paw, and it has been holding something this whole time. A very long way up, a head turns to look at you.', 'Brock stops. He has seen how you’re standing: in front of the coins, not behind them. Then the sky goes white, and somebody in very clean armour steps out of it with a ledger. “Levy,” he says. He doesn’t look down.'],
+          between: ['The digging paw folds up under itself. There’s a second paw, and it has been holding something this whole time. A very long way up, a head turns to look at you.', 'Mattock stops. He has seen how you’re standing: in front of the coins, not behind them. Then the sky goes white, and somebody in very clean armour steps out of it with a ledger. “Levy,” he says. He doesn’t look down.'],
           intro: 'A paw the size of a door comes down where you were standing. He isn’t robbing the dead. He’s guarding them, and he thinks you’re from the temple.',
           won: '“The gods will hear of this,” says the bailiff, from under a paw the size of a door. “GOOD!” shouts Phaidra, from the path. “Tell them it was the GOATHERD!”' }),
         cache('Four hundred coins', 'mountainpath', 31, 20, 'They’re sorted by family. He has stacked them and stacked them. On the largest stack someone small once left a clay goat, and he’s built a little wall round that. He pushes the first pile over to you with his nose, and then he lies down, slow as weather, and sleeps.', 'potion', 2),
@@ -1059,7 +1059,7 @@
     // No giver and nobody to report to: it starts and ends at a stone.
     { universe: 'Souls', id: 'the-unlit-name', name: 'The Unlit Name',
       arrive: null,
-      start: { kind: 'clue', label: 'A headstone with no name', ...at('souls_cemetery', 16, 15),
+      start: { kind: 'clue', label: 'A nameless stone', ...at('souls_cemetery', 17, 15),
         lore: 'Unnamed Headstone. The face has been left smooth. Three small holes are cut in the top, each the width of a taper. Two hold old wax. Whoever was meant to light the third has not come back.' },
       closing: 'You remember a name that is not on any stone.',
       steps: [
@@ -1068,7 +1068,7 @@
         fight('The Keeper of Tapers', 'souls_wall', 19, 13, 4, [[foe('Keeper of Tapers', 'SWORDSMAN', 'DARK', 3.4, 'foe_chrono_wraith')]], { mechanics: ['DEATH_BLOW'],
           intro: 'It lifts the taper. It has done this before.',
           won: 'The Keeper kneels, as if to light something low down. There is nothing there. It stays kneeling.' }),
-        clue('The third taper', 'souls_cemetery', 16, 15, 'The third taper takes the flame without a sound.', { ask: { lines: ['The stone. Two flames, and a third hole, the width of the wax in your hand.'], choices: [
+        clue('The third taper', 'souls_cemetery', 17, 15, 'The third taper takes the flame without a sound.', { ask: { lines: ['The stone. Two flames, and a third hole, the width of the wax in your hand.'], choices: [
           pick('light', 'Light it', 'The third taper takes the flame without a sound. For a moment there is a name on the stone. By the time you have read it, it is yours to remember, and the stone is smooth again.'),
           pick('leave', 'Set it down, unlit', 'You set it in its place, and do not light it. Some would call that cruel. But the two old flames lean in, and the third catches by itself. It was never yours to do.'),
         ] } }),

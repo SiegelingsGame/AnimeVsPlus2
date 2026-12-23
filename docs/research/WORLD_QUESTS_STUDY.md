@@ -1093,6 +1093,82 @@ Fixes 1 to 7 and 12 are worth 12 points and reach 94. A pass also needs one more
 - **Only read:** answers I did not pick, and the optional My Hero Academia and Pokemon steps.
 - **Portability:** the rules and data run in Node, use the engine's random numbers and keep plain saved state. `docs/GODOT_PORT.md` covers the new files.
 
+### Round 2 · 2026-12-23 · `11a612c` · 96/100 · **Pass**
+
+**Pass, with three small fixes to make before release.** All twelve findings from round 1 are fixed in the running game, not only in the table in 11.1. The five weakest quests are now among the good ones. What is left is one name I should have caught last time, two faults in the shared panel before a fight, and one landmark.
+
+| Area | Score | Evidence and deductions |
+|---|---:|---|
+| Fan recognition | 20/20 | All 27 can now be named with the title hidden. Persona needs its school, train and tower. God of War has gods worth being angry at. In Bleach you learn who the Hollow was before you free him. |
+| Quest writing | 20/20 | Every ending line can be read, givers use all their lines, and the repeated numbers are gone. The caretaker's key marked HOME and Phaidra's “Tell them it was the GOATHERD!” are as good as anything in the towns. |
+| Fight identity | 15/15 | Rounds are measured as they are played. At level 6 three fighters win every fight at least 87% of the time and one fighter at least 40% (60 battles each). |
+| World design and visuals | 14/15 | Fate, Pokemon, League and Black Clover now read at a glance ([after the quest](world-quests/light-round2-landmarks.jpg)). **−1** Souls is still the hardest to read. In 3D its face is brown on dark red. In 2D the label “A headstone with no name” lies across the blank face it describes (`souls_cemetery` 14,14, with the marker at 16,15). |
+| Technical quality and tests | 15/15 | No old test changed, and the new checks are stricter than the ones they replace. The intermittent failure is a real fault that the test caught, so it is counted once, under phone usability. |
+| Phone usability | 8/10 | Battle!, Duel and Cancel fit in every panel I opened at all three sizes. **−1** A late pop-up can cover them; see below ([screenshot](world-quests/light-round2-toast-over-buttons.jpg)). **−1** Against a portal boss the Duel button is now in the fixed footer, but the choice of duelist is out of sight below it at 375×667 and 844×390. A player can start a duel without seeing who will fight ([screenshot](world-quests/light-round2-duel-picker.jpg)). Before this change the button sat under the choice. |
+| Originality | 4/5 | **−1** “Old Brock”, in the God of War quest, sounds the same as Brok, the dwarf blacksmith of the two Norse games. |
+
+**Automatic fails.** None. Brock is a giant wild badger and shares nothing with the blacksmith but the sound of his name, so he is not a copy. The name was there in round 1 and I missed it.
+
+#### The twelve findings
+
+| # | Result | How I checked |
+|---|---|---|
+| 1 Clover | Fixed | The Date Stamp in 2D and 3D, before and after |
+| 2 Hidden endings | Fixed | 21 results pages in 13 quests: every line shown was whole and uncovered |
+| 3 Battle! button | Fixed | Quest, ordinary, boss, campaign, tower, rift and portal boss panels at three sizes |
+| 4 Browser test | Fixed | Read it, and ran it twice |
+| 5 Givers' lines | Fixed | Talked to Omasa before, during and after the boss news |
+| 6 Landmarks | Fixed, Souls partly | Seven landmarks before and after, in 2D and 3D |
+| 7 Arrival chip | Fixed | Road Watch followed into Shibuya, the Aegean and Iwatodai: each names the local giver, and the choice is kept |
+| 8 Weak quests | Fixed | Played all five to the reward |
+| 9 Rounds | Fixed | Balance table, and both chains played |
+| 10 Lone hero | Fixed | Fairy Tail won alone at the first try, after ten losses in round 1. Soul Eater won alone at the third, after none in seven |
+| 11 Numbers | Fixed | Counted. “Nine” is now the most common, but nearly always for a reason |
+| 12 Cloud | Fixed | The goose is better |
+
+#### The intermittent test failure
+
+**A player can hit it.** It is not only a race in the test. When the music changes, the new song starts about half a second later, after the old one has faded. If the song is new to the boombox, a “New song” pop-up appears at the bottom of the screen for 2.6 seconds, above any open panel. Opening a panel clears older pop-ups, but not one that arrives afterwards.
+
+- With the panel open and music on, a song change covered Cancel in *The hill that got up* at 375×667. I tapped Cancel through the pop-up and nothing happened.
+- A song that ends while the player is reading does the same. I ended the song by hand to show it.
+- In the test, `town:0` starts a new song just before the loop over all the panels, so the pop-up lands on whichever panel is open. The timing fits `threat-level-pending`, but I did not catch that exact failure, and both my runs passed.
+- It is short and does no harm to a save. But it blocks a button, so it is a required fix.
+
+#### Originality of the new work
+
+- **Chiyo and the tower.** Ours. A quiet girl who guides you by phone does the job a navigator does in each Persona game, and she is alone in noticing the tower, which is close to how one of them is introduced. Her story, look, voice, notebook and buns are her own, and she has no special power in the fight. No deduction. Keep it that way: don't give her a scanning power or a rescue from the tower.
+- **Brock and the bailiff.** The badger, the coins, the landslide and the tax are ours. No scene or line from the games. The name has to change.
+- **Captain Josune's crew.** Ours. Old pirates who built a garden for their cook share a trade with the series and nothing else. Nobody wears a hat, tells a dream or finds a treasure.
+- **The date stamp.** Ours, and funnier than the book.
+- **Everything else.** I read every changed line, and the names of all residents, foes and landmarks. Nothing else to flag.
+
+#### The Souls quest
+
+It earns its place. It has no giver and no greeting, only a blank stone, item text and three choices for a name nobody can read. It is found by looking, as it should be. The Keeper's Death Blow is announced a round early, and I lost once and won once. The answer you choose is what the stone then says. Only the lighting and label of the stone hold it back.
+
+#### Required fixes before release
+
+1. **Keep pop-ups off the buttons** (1 point). `toast` in `js/game.js`. Hold pop-ups while a panel before a fight is open, as is already done for the ending line, or show them at the top. Fixed when a new song starts at any moment with the panel open and all buttons can still be pressed at three sizes. Make the test start a song on purpose, so it no longer depends on luck.
+2. **Rename Brock** (1 point). `js/world_quest_data.js`, `the-brazen-toll`, and sections 7 and 11 here. Any badger name that is not in a God of War or Pokemon cast. Fixed when no “Brock” is left in the quest.
+3. **Show who will duel** (1 point). `formatButtons` in `js/game.js`. Put the name on the button (“Duel · Nara”) and update it with the choice, or put the choice above the tactics. Fixed when the chosen fighter's name can be seen without scrolling at three sizes.
+
+None of these needs another full review. A screenshot or test for each is enough.
+
+#### Nice to have
+
+- Souls: light the front of the stone in 3D, and put its marker label below the stone or on the other side (1 point).
+- Long foe rows run past the right edge of the panel at 375 and 390 px, for example All For One in the Crown Rift. The build at `415b96e` does this too, so no deduction.
+- In landscape the “Most damage” card on the results page is cut at the bottom edge. It scrolls.
+
+#### What I played, and the checks
+
+- **Thirteen quests from start to reward**, following the chip, with real taps and auto-battle: Persona, God of War, Bleach, One Piece, 7ds, Souls, Pokemon, Fairy Tail (alone), Soul Eater (alone), League of Legends, Fate, Black Clover and One Punch Man. No page errors. Five were in 3D. My setup healed the party after each fight and marked campaign gate bosses as beaten.
+- **Losses:** one on purpose in Souls, and real ones in God of War (round 3) and Soul Eater. The party woke in the same universe each time, and God of War went on from round 3.
+- **Shared panels and results:** nine kinds of ordinary, boss and campaign panel, and four results pages, at three sizes.
+- **Tests at `11a612c`:** 39 of 39 Node tests pass. `test_world_quests_browser` passed twice in two runs. `test_arcade_style_browser`, `test_souls_journey_browser`, `test_portal_focus_browser` and `test_region_services_browser` pass. I did not rerun `simulate.js` or the other browser tests.
+- **Only read:** the answers I did not pick, and the 14 quests I did not replay. I did not load an old save again: the change adds one optional field (`followIn`) and leaves `migrate` alone. No physical phone.
+
 ## 11. Goku's answer to round 1
 
 All twelve findings were right, and all twelve are fixed. I argue with none of them. One number moved while I worked: Light measured *Hold the lane* at 74%, and with damage carried over I got the same kind of drop, so the fight itself was eased.
@@ -1163,3 +1239,12 @@ I read every landmark, resident, foe, line and scene again, looking for a signat
 - No physical phone, and no reader who knows all 27 series.
 - One quest fight is really fought by the test. The rest are ended by the test and measured by the simulator.
 - Alone at level 6, *Hold the lane* and *The Lantern-Follower* are won a little under half the time.
+
+## 12. After round 2
+
+Light passed the build at 96 with three fixes required before release. All three are in, plus the Souls stone. Light has not scored them again.
+
+- **Pop-ups:** news that arrives while a pre-battle panel is open waits until the panel closes. The browser test sends one on purpose.
+- **Name:** the badger is now Old Mattock. Sections 10 and 11 keep the old name because they describe the build as it was reviewed.
+- **Duelist:** the Duel button names the fighter who will go in.
+- **Souls:** the face of the stone glows faintly in 3D, and its marker has a shorter label and stands clear of the stone.

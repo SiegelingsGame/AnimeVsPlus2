@@ -3176,6 +3176,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   linear-gradient(#fbf7ff 30%, #fbf7ff00) top / 100% 26px no-repeat local, linear-gradient(#fbf7ff00, #fbf7ff 70%) bottom / 100% 26px no-repeat local,
   linear-gradient(#2a0f4a55, #2a0f4a00) top / 100% 9px no-repeat scroll, linear-gradient(#2a0f4a00, #2a0f4a66) bottom / 100% 11px no-repeat scroll; }
 .prebattle-body h2 { margin-top: 0; }
+.duel-name { display: inline-block; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .prebattle-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 10px 16px 14px; background: var(--paper-3); border-top: 3px solid var(--ink); }
 @media (orientation: landscape) and (max-height: 520px) {
   .modal-bg:has(> .modal.prebattle) { padding: 8px 16px 12px; }

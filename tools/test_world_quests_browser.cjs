@@ -37,7 +37,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           battle: () => BT && !BT.B.over && { title: BT.enc.title, party: BT.B.units.filter(u => u.side === 'party').length },
           /** Open the panel before a quest fight, or before any other fight. */
           pre(id, index, quest) { S.quests[id] = quest; this.panel({ type: 'willowmere', id, index, ri: 0, biome: 'plains' }); },
-          panel(spec) { closeModal(); this.heal(); preBattle(spec); }, close: () => closeModal(),
+          panel(spec) { closeModal(); this.heal(); preBattle(spec); }, close: () => closeModal(), toast, name: id => char(id).name,
           auto(on) { S.settings.auto = on; S.settings.speed = 4; },
           /** End the battle on screen with this result, as if it had been played. */
           end(won) { const { B } = BT; if (!won) for (const u of B.units?.filter(u => u.side === 'party') || []) u.hp = 0; B.winner = won ? 'party' : 'enemy'; B.over = true; endBattle(); },
@@ -171,7 +171,15 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         const open = await page.evaluate(spec => { const s = AVAnimeJourneys.scenes.get(spec.mapId)?.fights; if (s) spec.fight = s[s.length - 1].key; questTest.panel(spec); return !!document.querySelector('.modal'); }, spec);
         assert.ok(open && await seen(BUTTONS), `${size}: the ${name} fight's buttons are on the screen`); await shot(`panel-${name}`);
       }
-      await page.evaluate(() => questTest.close());
+      // ---- news that arrives while the panel is open waits; the Duel button says who goes in
+      const duel = all.find(([id]) => id === 'table-nine');
+      await page.evaluate(a => questTest.pre(...a), duel);
+      await page.evaluate(() => questTest.toast('Late news')); await page.waitForTimeout(700);
+      assert.ok(!await page.locator('#toast-root .toast').count() && await seen(BUTTONS), `${size}: late news stays off the buttons`);
+      for (const name of await page.evaluate(() => [...document.querySelectorAll('[data-duelist]')].map(b => { b.click(); return questTest.name(b.dataset.duelist); })).then(all => all.slice(-1)))
+        assert.equal(await page.locator('[data-format="duel"]').textContent(), `Duel · ${name}`, `${size}: the button names the duelist`);
+      assert.ok(await seen(BUTTONS), `${size}: the named Duel button fits`); await shot('panel-duel');
+      await page.evaluate(() => questTest.close()); await page.waitForSelector('#toast-root .toast', { timeout: 3000 });
 
       // ---- three rounds really fought, each ending with its own line
       if (height === 390) {
