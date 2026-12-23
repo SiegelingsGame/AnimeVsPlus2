@@ -923,7 +923,7 @@ The plan's structure is right: one quest per universe, a few residents, a landma
 
 | # | Verdict | What the build does, and why |
 |---|---|---|
-| 1 Step order | **Overruled.** 20 of 27 quests ran clue, clue, talk, fight, (cache). By the fourth universe a player would be ticking boxes. | 20 quests now have another shape: see 9.2. Seven keep the plain one, because a plain detective order is right for a tavern debt or a lent book. |
+| 1 Step order | **Overruled.** 20 of 27 quests ran clue, clue, talk, fight, (cache). By the fourth universe a player would be ticking boxes. | 21 quests now have another shape: see 9.2. Six keep the plain one, because a plain detective order is right for a tavern debt or a lent book. |
 | 2 Questions | **Overruled in part.** One right answer and two jokes is fine once. | Some questions now have no wrong answer: the choice is kept and changes the fight, the reward or the words later (One Punch Man, Fate, Soul Eater, Chainsaw Man, Digimon, Slime, League, Souls). One question is asked of an object, not a person (Death Note). |
 | 3 Lone boss fights | **Accepted for some.** Swapping in more bodies does not make a fight feel like its series. | Changed where the theme asks for it: two-stage fights (Demon Slayer, Dragon Ball Z), three meetings with one creature (Digimon), an unfair warm-up (Overlord), bouts with a fresh fighter each time (YuYu Hakusho). |
 | 4 Element claims | **Accepted, and made real.** A clue that says “bring lightning” has to show up in the affinity display or it is a lie. | A step can carry `knows`. Finishing it writes the weakness into the same affinity log that fighting does, and the pre-battle card says “You worked it out”. A test checks every claim against the element chart. |
@@ -945,10 +945,10 @@ F fight, C clue, K cache, T talk, `*` a choice that is remembered, `?` optional.
 | Ends on a talk | Bleach C C F T, Solo Leveling C K F T, Fairy Tail C T F T, Naruto C C F T, Attack on Titan C K F T |
 | An answer or a side job changes the fight | One Punch Man C T* F C, My Hero Academia T C C C? F, Fate C C C T* F, Soul Eater C T* F C, Chainsaw Man C T* F K |
 | No fight, or an optional one | Death Note C C C T T*, Slime K T* T F? C |
-| Ends on a decision | League of Legends C T F C*, Souls K C F C* |
-| Several bouts, a fighter each | YuYu Hakusho C T F(3) C |
+| Ends on a decision | League of Legends C T F(3) C*, Souls K C F C* |
+| One fight in three rounds | YuYu Hakusho C T F(3) C (a duel each round), God of War C T F(3) K |
 | A rest at the end, one clue optional | Pokemon C C C? T F C |
-| Plain | 7ds, One Piece, Black Clover, JJK, Persona, FMA, God of War |
+| Plain | 7ds, One Piece, Black Clover, JJK, Persona, FMA |
 
 ### 9.3 What else I changed
 
