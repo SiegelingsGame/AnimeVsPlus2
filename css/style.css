@@ -3347,18 +3347,48 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .goal-map { width: 100%; min-height: 46px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-pink); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
 .goal-row:not(:disabled):active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 
-/* World-scale town callouts. Keep the village and shop pins available underneath. */
-.xmap.is-open .town-atlas .xmap-poi { width: 16px; height: 16px; }
-.xmap.is-open .town-atlas .xmap-poi i { transform: scale(.8); }
-.xmap.is-open .town-atlas .xmap-poi-town { z-index: 2; }
-.xmap.is-open .town-atlas .xmap-poi-town::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: var(--leader); height: 1px;
-  background: #fff1b0; box-shadow: 0 1px 1px #111529; transform-origin: left; transform: rotate(var(--angle)); pointer-events: none;
-}
-.xmap.is-open .town-atlas .xmap-poi-town b {
-  top: calc(50% + var(--dy)); left: calc(50% + var(--dx)); transform: translateY(-50%);
-  background: #17192f; color: #fff7df; border: 1px solid #ffe09b; padding: 2px 5px; line-height: 1.2; pointer-events: auto;
-}
-.xmap.is-open .town-atlas .label-left b { transform: translate(-100%, -50%); }
 .xmap.is-open .xmap-player.beside-goal { z-index: 4; width: 18px; height: 18px; margin: -12px 0 0 -12px; }
 .xmap.is-open .xmap-player.beside-goal svg { width: 14px; height: 14px; }
+
+/* The map: a paper sheet. Names are placed by js/world_map_art.js `layout`, which hands each pin --dx/--dy. */
+.xmini { border: 2px solid var(--ink); background: var(--paper-2); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
+.xmap.is-paper .xmini { image-rendering: auto; }
+.xw .xmap.is-open { padding: 12px; gap: 9px; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); }
+.xmap.is-open .xmini { transition: none; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); }
+.xmap-controls button { min-height: 40px; padding: 5px 13px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.xmap-controls button.active { border-color: var(--ink); background: var(--arc-yellow); color: var(--ink); }
+.xmap-controls .xmap-close { width: 40px; padding: 0; background: var(--arc-pink); color: #fff; }
+.xmap-caption { align-self: flex-start; max-width: 100%; padding: 3px 16px 1px 12px; background: var(--ink); color: #fff; font: 400 23px/1.15 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 0 var(--arc-pink); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); }
+.xmap-next { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-yellow); color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.xmap-next[hidden] { display: none; }
+.xmap-next span { flex: 1; min-width: 0; display: grid; }
+.xmap-next b { font-size: 14px; line-height: 1.2; } .xmap-next small { font-size: 12px; line-height: 1.25; }
+.xmap-next i { font-style: normal; font-size: 18px; } .xmap-next em { font-style: normal; font-weight: 900; font-size: 16px; white-space: nowrap; }
+.xmap.is-open .xmap-key { gap: 5px 11px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--arc-text); }
+.xmap-key[hidden] { display: none !important; }
+.xmap-key span:first-child { color: #c2185f; }
+.xmap-key i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); font-style: normal; font-size: 11px; }
+.xmap.is-open .xmap-image { aspect-ratio: var(--map-ar, 1); }
+@media not all and (orientation: landscape) and (max-height: 560px) {
+  .xw .xmap.is-open { bottom: auto; max-height: calc(100% - 26px); }
+  .xmap.is-open .xmap-stage { flex: 0 1 calc((100vw - 50px) / var(--map-ar, 1)); }
+}
+.xmap.is-open .xmap-poi { border: 2px solid var(--ink); background: #fff8e2; box-shadow: 0 2px 0 var(--ink); }
+.xmap.is-open .town-atlas .xmap-poi { width: 17px; height: 17px; } .xmap.is-open .town-atlas .xmap-poi i { transform: scale(.78); }
+.xmap.is-open .town-atlas .xmap-poi-town { z-index: 2; width: 21px; height: 21px; background: var(--arc-yellow); }
+.xmap.is-open .xmap-poi b { top: calc(50% + var(--dy, 20px)); left: calc(50% + var(--dx, 0px)); transform: translate(-50%, -50%); padding: 2px 6px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font-size: 11px; line-height: 1.2; }
+.xmap.is-open .xmap-poi-town b { background: var(--arc-yellow); font-size: 12px; }
+.xmap.is-open .xmap-poi::before { content: ''; position: absolute; left: 50%; top: 50%; z-index: -1; width: var(--leader, 0); height: 2px; background: var(--ink); transform-origin: left; transform: rotate(var(--angle, 0rad)); pointer-events: none; }
+.xmap-area-label { background: #fffffff0; color: var(--ink); border: 1.5px solid var(--ink); text-shadow: none; }
+.xmap-name { position: absolute; transform: translate(-50%, -50%); color: var(--ink); font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap; text-shadow: 1px 0 #fff8e2, -1px 0 #fff8e2, 0 1px #fff8e2, 0 -1px #fff8e2, 0 0 4px #fff8e2; }
+.xmap-name.is-land { white-space: pre; text-align: center; font: 400 18px/.95 'Bebas Neue', Impact, sans-serif; letter-spacing: .09em; }
+.xmap-name.is-district { font: 400 15px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .06em; }
+.xmap-name:is(.is-water, .is-river) { color: #14506e; font-style: italic; }
+.xmap-name.is-mark { color: #a3154f; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .xw .xmap.is-open { display: grid; grid-template: auto auto auto 1fr / 1fr minmax(230px, 34%); column-gap: 14px; justify-items: stretch; }
+  .xmap.is-open .xmap-stage { grid-column: 1; grid-row: 1 / 5; min-height: 0; }
+  .xmap.is-open > :is(.xmap-controls, .xmap-caption, .xmap-next, .xmap-key) { grid-column: 2; }
+  .xmap.is-open .xmap-caption { justify-self: start; font-size: 20px; }
+  .xmap.is-open .xmap-key { align-self: end; max-height: 100%; overflow: auto; font-size: 11px; pointer-events: auto; }
+}

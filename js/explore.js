@@ -174,6 +174,7 @@
               <button type="button" class="xmap-close" aria-label="Close map">×</button>
             </div>
             <div class="xmap-caption" hidden></div>
+            <div class="xmap-next" hidden><i></i><span><b></b><small></small></span><em></em></div>
             <div class="xmap-stage"><div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div>
             <div class="xmap-key" hidden><span>★ Your goal</span><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
@@ -497,7 +498,12 @@
     /** The goal chip under the party: what is followed, how far and which way (`goal` option, from js/journal.js).
      *  Godot: a HUD Button that re-reads the Journal autoload when the player's tile changes. */
     updateGoal() {
-      const chip = this.$('.xgoal'), goal = this.o.demo || this.dialog || this.mapExpanded ? null : this.o.goal?.(this.state());
+      const chip = this.$('.xgoal'), next = this.$('.xmap-next'), follow = this.o.demo || this.dialog ? null : this.o.goal?.(this.state()), goal = this.mapExpanded ? null : follow;
+      next.hidden = !this.mapExpanded || !follow;
+      if (!next.hidden) {
+        next.querySelector('i').textContent = follow.icon; next.querySelector('b').textContent = `Next: ${follow.name}`; next.querySelector('small').textContent = follow.step;
+        next.querySelector('em').textContent = follow.distance ? `${follow.arrow} ${follow.distance}` : 'here';
+      }
       chip.hidden = !goal;
       this.goalAt = goal ? { x: goal.x, y: goal.y } : null;
       if (!goal) return;
@@ -734,6 +740,7 @@
       this.mapBase(this.map);
     }
     mapBase(m) {
+      if (m.tileLook && root.AVWorldMap) return root.AVWorldMap.base(m);
       if (this.mapBases.has(m.id)) return this.mapBases.get(m.id);
       if (m.mapSites) return this.expeditionMapBase(m);
       const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
@@ -830,6 +837,36 @@
       const w = Math.min(size, m.w), h = Math.min(size, m.h);
       return { x: Math.max(0, Math.min(m.w - w, Math.round(anchor.x - w / 2))), y: Math.max(0, Math.min(m.h - h, Math.round(anchor.y - h / 2))), w, h };
     }
+    /** Put every name on the open map where it covers nothing. Names without room stay on their pin's title.
+     *  Godot: the same AVWorldMap.layout result as Label offsets, with a Line2D leader. */
+    placeMapNames(m, mode, view, width) {
+      const scale = width / view.w, height = view.h * scale, layer = this.$('.xmap-pois'), lands = this.$('.xmap-area-labels'), items = [], taken = [];
+      const at = (x, y) => [(x - view.x + 0.5) * scale, (y - view.y + 0.5) * scale], pad = { is: r => (x, y) => { const [px, py] = at(x, y); taken.push([px - r, py - r, px + r, py + r]); } };
+      const goal = m.kind === 'world' ? this.o.goalOnWorld?.(this.state()) : null, me = m === this.map ? this.p : this.worldMapPosition();
+      if (goal) pad.is(13)(goal.x, goal.y);
+      pad.is(12)(me.x, me.y);
+      for (const badge of layer.children) {
+        const r = badge.offsetWidth / 2, x = parseFloat(badge.style.left) / 100 * width, y = parseFloat(badge.style.top) / 100 * height, name = badge.querySelector('b');
+        taken.push(badge.classList.contains('xmap-poi-contact') ? [x - r, y - r - 7, x + r + 7, y + r] : [x - r, y - r, x + r, y + r]);
+        if (name) items.push({ el: name, badge, x, y, w: name.offsetWidth, h: name.offsetHeight, pin: r + 2, must: badge.classList.contains('xmap-poi-town') });
+      }
+      if (m.tileLook) {
+        lands.replaceChildren();
+        for (const q of root.AVWorldMap.names(m, mode, view)) {
+          const el = document.createElement('span'); el.className = `xmap-name is-${q.kind}`; el.textContent = q.kind === 'land' ? q.name.replace(' ', '\n') : q.name; lands.appendChild(el);
+          const [x, y] = at(q.x, q.y); items.push({ el, x, y, w: el.offsetWidth, h: el.offsetHeight });
+        }
+      }
+      items.sort((a, b) => !!b.must - !!a.must);
+      root.AVWorldMap.layout(items, taken, width, height).forEach((spot, i) => {
+        const { el, badge, x, y, pin } = items[i];
+        if (!spot) { el.remove(); return; }
+        if (!badge) { el.style.left = `${(x + spot[0]) / width * 100}%`; el.style.top = `${(y + spot[1]) / height * 100}%`; return; }
+        const long = Math.hypot(...spot), near = Math.abs(spot[1]) < items[i].h / 2 + pin + 4 && Math.abs(spot[0]) < items[i].w / 2 + pin + 4;
+        badge.style.setProperty('--dx', `${spot[0]}px`); badge.style.setProperty('--dy', `${spot[1]}px`);
+        badge.style.setProperty('--leader', near ? '0px' : `${long}px`); badge.style.setProperty('--angle', `${Math.atan2(spot[1], spot[0])}rad`);
+      });
+    }
     drawMinimap(markers) {
       const mode = this.mapExpanded ? this.mapMode : 'local';
       const parent = mode === 'world' ? this.map.atlasParent : null;
@@ -837,19 +874,25 @@
       const overview = (mode === 'region' || parent) && m.areaLabels;
       const anchor = m === this.map ? this.p : parent || this.worldMapPosition();
       const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
-      const pixelScale = overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
+      const paper = !!(m.tileLook && root.AVWorldMap), sheetScale = paper && this.mapExpanded ? { world: 2, region: 6, local: 16 }[mode] : 0;
+      const pixelScale = sheetScale || paper && 2 || (overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1);
+      this.$('.xmap').classList.toggle('is-paper', paper);
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
       c.style.aspectRatio = `${view.w} / ${view.h}`;
-      this.$('.xmap-image').style.setProperty('--map-ar', String(view.w / view.h));
+      this.$('.xmap-stage').style.setProperty('--map-ar', String(view.w / view.h));
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      const base = this.mapBase(m), detail = base.width / m.w;
-      g.drawImage(base, view.x * detail, view.y * detail, view.w * detail, view.h * detail, 0, 0, c.width, c.height);
+      if (sheetScale) g.drawImage(root.AVWorldMap.sheet(m, view, sheetScale), 0, 0);
+      else {
+        const base = this.mapBase(m), detail = base.width / m.w;
+        g.drawImage(base, view.x * detail, view.y * detail, view.w * detail, view.h * detail, 0, 0, c.width, c.height);
+      }
       g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
       const visible = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h;
-      const cssScale = (c.clientWidth || 150) / view.w;
+      const stage = this.$('.xmap-stage');
+      const mapWidth = this.mapExpanded ? Math.min(stage.clientWidth, stage.clientHeight * view.w / view.h) : c.clientWidth || 150, cssScale = mapWidth / view.w;
       const mark = (x, y, color, size = 2) => { if (!visible(x, y)) return; const s = mode === 'local' ? Math.min(size, 12 / cssScale) : size; g.fillStyle = color; g.fillRect(x - view.x - s / 2, y - view.y - s / 2, s, s); };
-      const labels = this.$('.xmap-area-labels'), labelKey = mode === 'region' || overview ? `${m.id}:${view.x},${view.y}` : '';
+      const labels = this.$('.xmap-area-labels'), labelKey = !sheetScale && (mode === 'region' || overview) ? `${m.id}:${view.x},${view.y}` : '';
       if (labelKey !== this.mapLabelViewKey) {
         this.mapLabelViewKey = labelKey; labels.replaceChildren();
         const addLabel = (x, y, name) => {
@@ -860,25 +903,17 @@
           labels.appendChild(label);
         };
         if (overview) for (const { x, y, name } of m.areaLabels) addLabel(x, y, name);
-        else if (mode === 'region') for (let y = Math.floor(view.y / W.AREA_TILES) * W.AREA_TILES + 27; y < view.y + view.h; y += W.AREA_TILES)
-          for (let x = Math.floor(view.x / W.AREA_TILES) * W.AREA_TILES + 27; x < view.x + view.w; x += W.AREA_TILES)
-            if (visible(x, y)) addLabel(x, y - 10, m.areaAt(x, y));
-      }
-      if (mode === 'region' && !overview) {
-        g.strokeStyle = '#fff5'; g.lineWidth = 0.5;
-        for (let x = Math.ceil(view.x / W.AREA_TILES) * W.AREA_TILES; x < view.x + view.w; x += W.AREA_TILES) { g.beginPath(); g.moveTo(x - view.x, 0); g.lineTo(x - view.x, view.h); g.stroke(); }
-        for (let y = Math.ceil(view.y / W.AREA_TILES) * W.AREA_TILES; y < view.y + view.h; y += W.AREA_TILES) { g.beginPath(); g.moveTo(0, y - view.y); g.lineTo(view.w, y - view.y); g.stroke(); }
       }
       const mapMarkers = m === this.map ? markers : (this.o.questMarkers?.(m) || []);
       const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
       // Quest flags on location badges stay above the atlas icon at any map scale.
-      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${JSON.stringify([...contacts])}`;
+      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${Math.round(mapWidth)}:${JSON.stringify([...contacts])}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
         const atlas = mode === 'world' && m.kind === 'world';
         layer.classList.toggle('town-atlas', atlas);
-        const addPoi = (x, y, kind, sprite, title, labelOffset) => {
+        const addPoi = (x, y, kind, sprite, title) => {
           if (!visible(x, y) || !META.frames[sprite]) return;
           const badge = document.createElement('span'), art = document.createElement('i');
           const frame = META.frames[sprite];
@@ -895,15 +930,6 @@
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
           if (this.mapExpanded && !(overview && m.mapSites) && (mode === 'local' || kind === 'town' || kind === 'village' && mode === 'region')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
-          if (atlas && labelOffset) {
-            // Godot: Label and Line2D offsets from the atlas pin. Keep the pin at its real tile.
-            const [dx, dy] = labelOffset;
-            badge.style.setProperty('--dx', dx + 'px');
-            badge.style.setProperty('--dy', dy + 'px');
-            badge.style.setProperty('--leader', Math.hypot(dx, dy) + 'px');
-            badge.style.setProperty('--angle', Math.atan2(dy, dx) + 'rad');
-            badge.classList.toggle('label-left', dx < 0);
-          }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -916,8 +942,7 @@
         if (m.mapSites) {
           for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
         } else if (mode === 'world') {
-          const labels = [[39, 12], [-25, 13], [34, 0], [-37, -5], [-30, 31], [14, -40]];
-          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', labels[ri]));
+          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
           const seen = new Set();
           for (const b of m.buildings || []) {
@@ -930,7 +955,7 @@
         } else if (mode === 'region') {
           m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
-          for (const b of m.buildings || []) if (b.type !== 'tower') buildingIcon(b);
+          for (const b of m.buildings || []) if (!['tower', 'house', 'owhouse'].includes(b.type)) buildingIcon(b);
         } else {
           for (const b of m.buildings || []) buildingIcon(b);
           for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
@@ -944,6 +969,7 @@
             exits.add(exit); addPoi(x, Math.max(1, Math.min(m.h - 2, y)), 'exit', 't_signpost', m.exitNorth ? 'North Gate · World Exit' : 'World Exit');
           }
         }
+        if (this.mapExpanded && root.AVWorldMap) this.placeMapNames(m, mode, view, mapWidth);
       }
       if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
@@ -963,7 +989,7 @@
         for (const b of m.buildings || []) mark(b.door.x, b.door.y, b.type === 'shop' ? '#ffd05d' : b.type === 'ruin' ? '#c49bff' : '#fff0d0', mode === 'local' ? 2 : 1);
         for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) mark(l.x, l.y, '#d9b8ff', 2);
         if (mode === 'local') {
-          for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
+          if (!sheetScale) for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
           for (const n of this.npcs) {
             if (n.encounter) continue;
             const quest = this.o.questNpcMark?.(n);
@@ -1009,7 +1035,7 @@
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
-        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
+        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
         const legend = `${m.id}:${mode}`;
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
@@ -1027,16 +1053,16 @@
             return;
           }
           if (m.kind === 'sanctuary') {
-            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span style="color:#ffcb68">● Wild Pokémon</span><span style="color:#77ffaf">● Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
+            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span><i style="color:#ffcb68">●</i> Wild Pokémon</span><span><i style="color:#77ffaf">●</i> Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
             return;
           }
           const locations = ['👑 You', mode === 'local' ? '↥ Exit / ladder' : '♜ Town', '🛍 Shop'];
-          if (mode !== 'world') locations.push('⌂ House / inn');
+          if (mode !== 'world') locations.push(mode === 'local' ? '⌂ House / inn' : '⌂ Inn');
           if (mode !== 'local') locations.push('✦ Cave / ruins');
           if (this.o.goal) locations.unshift('★ Your goal');
           const objectives = [['main', 'Main story'], ['boss', 'Boss'], ['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']];
           this.$('.xmap-key').innerHTML = locations.map(label => `<span>${label}</span>`).join('') +
-            objectives.map(([kind, label]) => `<span style="color:${MARKER_STYLES[kind][1]}">${MARKER_STYLES[kind][0]} ${label}</span>`).join('');
+            objectives.map(([kind, label]) => `<span><i style="color:${MARKER_STYLES[kind][1]}">${MARKER_STYLES[kind][0]}</i> ${label}</span>`).join('');
         }
       }
     }

@@ -91,7 +91,6 @@
     { id: 'saltgrass-run', name: 'Saltgrass Run', at: [424, 164], line: [[404, 96], [428, 122], [420, 164], [432, 190], [438, 214]], w: [0.9, 2.2] },
     { id: 'mangrove-reach', name: 'Mangrove Reach', at: [440, 300], line: [[396, 268], [424, 280], [436, 302], [448, 326]], w: [0.9, 2.4] },
   ];
-  const SPILL = [[288, 150], [283, 158]];
 
   /** Outer roads as links between area centres [col, row]. cls 2 = road (two tiles), 1 = trail (one tile). `via` bends one. */
   const ROADS = [
@@ -127,8 +126,8 @@
   ];
   /** Names of the lands for the World map: [x, y] is where the label would like to sit. */
   const LANDS = [
-    { name: 'Harrowspine', at: [186, 62], big: true }, { name: 'Ember Wastes', at: [168, 288], big: true }, { name: 'Frostpeak Range', at: [312, 288], big: true },
-    { name: 'Wildwood March', at: [58, 218], big: true }, { name: 'Azure Littoral', at: [440, 246], big: true }, { name: 'Gravewind Reach', at: [250, 498], big: true },
+    { name: 'Harrowspine', at: [160, 40], big: true }, { name: 'Ember Wastes', at: [140, 352], big: true }, { name: 'Frostpeak Range', at: [312, 288], big: true },
+    { name: 'Wildwood March', at: [70, 118], big: true }, { name: 'Azure Littoral', at: [440, 190], big: true }, { name: 'Gravewind Reach', at: [250, 498], big: true },
     { name: 'Cloudbreak Heights', at: [60, 40] }, { name: 'Glassfire Verge', at: [436, 52] }, { name: 'Mirewood Fen', at: [66, 462] }, { name: 'Saltgrave Shore', at: [434, 470] },
     { name: 'Tideglass Isle', at: [137, 412] }, { name: 'Cinderfen', at: [357, 412] },
   ];
@@ -619,7 +618,7 @@
       const A = inCore(x, y) ? 44 : 64, X = x + (lx(x, y) - 0.5) * A + (sx(x, y) - 0.5) * 9 + (tiny(x, y) - 0.5) * 7, Y = y + (ly(x, y) - 0.5) * A + (sy(x, y) - 0.5) * 9 + (tiny2(x, y) - 0.5) * 7;
       let v = grid[clamp(Math.floor(Y / CELL), 0, ROWS - 1)][clamp(Math.floor(X / CELL), 0, COLS - 1)];
       if (v === L.storm) v = x < 220 ? L.ember : x >= 275 ? L.frost : y < 165 ? L.rift : L.outskirts;
-      for (const [a, b, r, n] of LOOK_SPOTS) if (Math.hypot(x - a, y - b) < r * (0.8 + sx(x, y) * 0.4) + (tiny(x, y) - 0.5) * 4) v = L[n];
+      for (const [a, b, r, n] of LOOK_SPOTS) if (Math.abs(x - a) < r * 1.2 + 2 && Math.abs(y - b) < r * 1.2 + 2 && Math.hypot(x - a, y - b) < r * (0.8 + sx(x, y) * 0.4) + (tiny(x, y) - 0.5) * 4) v = L[n];
       if (v === L.abyss && y < 327 + sx(x, y) * 6) v = L.outskirts;   // the Hollow ends at its ridge
       const p = patch(x, y) + (tiny2(x, y) - 0.5) * 0.12;   // broad clearings and copses inside a land
       if (p > 0.72) v = v === L.outskirts ? L.meadow : v === L.grove ? L.outskirts : v === L.meadow ? L.grove : v === L.highlands ? L.heath : v === L.crypt ? L.moor : v;

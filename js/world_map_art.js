@@ -1,0 +1,137 @@
+/* ANIME VS+ Adventure — the open world drawn as a paper map, and the layout of names on every map.
+ * The sheet is drawn from the same tiles the player walks on, so it can't disagree with the world. Names come from
+ * AVWorldGeography.mapModel. js/explore.js puts pins, the goal and the player on top.
+ * Godot: draw the sheet once into an ImageTexture for a TextureRect; names are Labels placed by the same `layout`. */
+(function (root) {
+  'use strict';
+  const GEO = root.AVWorldGeography, W = root.AVWorld, Ground = root.AVWorldGround;
+  if (!GEO || !W || !Ground) return;
+  const K = W.K, INK = '#2a0f4a', PAPER = '#fbf1d9';
+  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return p.map((v, i) => Math.round(v + (q[i] - v) * k)); };
+  const css = c => `rgb(${c.join()})`;
+
+  // ---------------------------------------------------------------- what each tile is on paper
+  const WET = 250, TOWN = 249, HOUSE = 248, BRIDGE = 247, GATE = 246, NONE = 245;
+  const facts = new WeakMap();
+  /** Once per map: a colour class and the distance to land for each tile, and the inks. */
+  function read(m) {
+    if (facts.has(m)) return facts.get(m);
+    const n = m.w * m.h, kind = new Uint8Array(n), off = new Float32Array(n), inks = [];
+    GEO.LOOKS.forEach((name, i) => {
+      const c = Ground.COLORS[name] || Ground.COLORS.outskirts;
+      inks[i * 4] = mix(c.g[0], PAPER, 0.3); inks[i * 4 + 1] = mix(c.rock[0], PAPER, 0.22); inks[i * 4 + 2] = mix(c.tall[1], PAPER, 0.24); inks[i * 4 + 3] = mix(c.road[0], PAPER, 0.4);
+    });
+    inks[WET] = rgb('#9fd6dc'); inks[TOWN] = rgb('#d9cdea'); inks[HOUSE] = rgb('#8f7fae'); inks[BRIDGE] = rgb('#b98755'); inks[GATE] = rgb('#ff4fa7'); inks[NONE] = rgb('#5a4a72');
+    for (let i = 0; i < n; i++) {
+      const t = m.tiles[i], look = (m.tileLook[i] || 0) * 4;
+      kind[i] = t === K.WATER ? WET : t === K.VOID ? NONE : t === K.CLIFF ? look + 1 : t === K.FOREST ? look + 2 : t === K.ROAD || m.tileRoad[i] ? look + 3 : t === K.PLAZA || t === K.FLOOR ? TOWN : t === K.BLDG || t === K.WALL ? HOUSE : t === K.BRIDGE ? BRIDGE : t === K.GATE ? GATE : look;
+      off[i] = t === K.WATER || t === K.BRIDGE ? 99 : 0;
+    }
+    // two sweeps give each water tile its distance to land
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const i = y * m.w + x; if (!off[i]) continue; if (x) off[i] = Math.min(off[i], off[i - 1] + 1); if (y) { off[i] = Math.min(off[i], off[i - m.w] + 1); if (x) off[i] = Math.min(off[i], off[i - m.w - 1] + 1.4); if (x < m.w - 1) off[i] = Math.min(off[i], off[i - m.w + 1] + 1.4); } }
+    for (let y = m.h - 1; y >= 0; y--) for (let x = m.w - 1; x >= 0; x--) { const i = y * m.w + x; if (!off[i]) continue; if (x < m.w - 1) off[i] = Math.min(off[i], off[i + 1] + 1); if (y < m.h - 1) { off[i] = Math.min(off[i], off[i + m.w] + 1); if (x) off[i] = Math.min(off[i], off[i + m.w - 1] + 1.4); if (x < m.w - 1) off[i] = Math.min(off[i], off[i + m.w + 1] + 1.4); } }
+    const trees = new Uint8Array(n); for (const o of m.objs) if (o.tree) trees[o.y * m.w + o.x] = 1;
+    const f = { kind, off, inks, trees, sheets: new Map() }; facts.set(m, f); return f;
+  }
+
+  // ---------------------------------------------------------------- the sheet
+  /** Flat inked ground for a window of the world, `s` pixels per tile. Borders are rounded by weighing the four nearest tiles. */
+  function wash(m, view, s) {
+    const { kind, off, inks } = read(m), w = view.w * s, h = view.h * s, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h), out = new Uint32Array(img.data.buffer), wet = new Uint8Array(w * h);
+    const pack = q => (255 << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0, flat = new Uint32Array(256); inks.forEach((q, i) => { flat[i] = pack(q); });
+    const SEA = ['#a9dce0', '#93cdd8', '#7fbdce'].map(x => pack(rgb(x))), LINE = pack(rgb('#6aa9bd')), COAST = pack(rgb(INK)), SURF = pack(rgb('#d9f1ee'));
+    const xs = new Int32Array(w), us = new Float32Array(w);
+    for (let x = 0; x < w; x++) { const t = view.x + (x + 0.5) / s - 0.5; xs[x] = Math.floor(t); us[x] = t - xs[x]; }
+    const at = (x, y) => (y < 0 ? 0 : y >= m.h ? m.h - 1 : y) * m.w + (x < 0 ? 0 : x >= m.w ? m.w - 1 : x);
+    for (let y = 0; y < h; y++) {
+      const ty = view.y + (y + 0.5) / s - 0.5, yi = Math.floor(ty), v = ty - yi;
+      for (let x = 0; x < w; x++) {
+        const xi = xs[x], u = us[x], p = y * w + x, i0 = at(xi, yi), i1 = at(xi + 1, yi), i2 = at(xi, yi + 1), i3 = at(xi + 1, yi + 1);
+        const a = kind[i0], b = kind[i1], d = kind[i2], e = kind[i3], wa = (1 - u) * (1 - v), wb = u * (1 - v), wd = (1 - u) * v, we = u * v;
+        if (a === b && b === d && d === e && a !== WET) { out[p] = flat[a]; continue; }
+        const sea = (a === WET ? wa : 0) + (b === WET ? wb : 0) + (d === WET ? wd : 0) + (e === WET ? we : 0);
+        if (sea > 0.5) {
+          wet[p] = 1; const q = off[i0] * wa + off[i1] * wb + off[i2] * wd + off[i3] * we;
+          out[p] = Math.abs(q - 3.2) < 0.55 / s || Math.abs(q - 5.6) < 0.5 / s ? LINE : q < 1.1 ? SURF : SEA[q < 3.2 ? 0 : q < 9 ? 1 : 2]; continue;
+        }
+        let best = -1, pick = 0; const K4 = [a, b, d, e], W4 = [wa, wb, wd, we];
+        for (let j = 0; j < 4; j++) { if (K4[j] === WET) continue; let sum = 0; for (let k = 0; k < 4; k++) if (K4[k] === K4[j]) sum += W4[k]; if (sum > best) { best = sum; pick = K4[j]; } }
+        out[p] = flat[pick];
+      }
+    }
+    const thick = s > 5 ? 2 : 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x; if (wet[p]) continue; if ((x >= thick && wet[p - thick]) || (x < w - thick && wet[p + thick]) || (y >= thick && wet[p - thick * w]) || (y < h - thick && wet[p + thick * w])) out[p] = COAST; }
+    g.putImageData(img, 0, 0); return c;
+  }
+
+  function peak(g, x, y, r, col, snow) {
+    const ink = Math.max(1, r * 0.13); g.lineJoin = 'round';
+    g.fillStyle = css(mix(css2hex(col), '#ffffff', 0.22)); g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - r * 0.1, y - r * 1.35); g.lineTo(x + r, y); g.closePath(); g.fill();
+    g.fillStyle = css(mix(css2hex(col), INK, 0.3)); g.beginPath(); g.moveTo(x - r * 0.1, y - r * 1.35); g.lineTo(x + r, y); g.lineTo(x + r * 0.15, y); g.lineTo(x + r * 0.22, y - r * 0.6); g.closePath(); g.fill();
+    if (snow) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - r * 0.1, y - r * 1.35); g.lineTo(x - r * 0.45, y - r * 0.82); g.lineTo(x - r * 0.12, y - r * 0.92); g.lineTo(x + r * 0.28, y - r * 0.8); g.closePath(); g.fill(); }
+    g.strokeStyle = INK; g.lineWidth = ink; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - r * 0.1, y - r * 1.35); g.lineTo(x + r, y); g.stroke();
+  }
+  const css2hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  function tree(g, x, y, r, col, pine) {
+    g.fillStyle = INK; g.fillRect(x - r * 0.14, y - r * 0.5, Math.max(1, r * 0.28), r * 0.5);
+    g.lineWidth = Math.max(1, r * 0.2); g.strokeStyle = INK; g.fillStyle = css(col); g.beginPath();
+    if (pine) { g.moveTo(x - r * 0.65, y - r * 0.4); g.lineTo(x, y - r * 1.9); g.lineTo(x + r * 0.65, y - r * 0.4); g.closePath(); } else g.arc(x, y - r * 1.1, r * 0.72, 0, 7);
+    g.stroke(); g.fill(); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x - r * 0.35, y - r * 1.45, r * 0.32, r * 0.32);
+  }
+  /** Peaks, trees and road lines over the wash. One glyph stands for a block of tiles; close up, for each tree. */
+  function glyphs(g, m, view, s) {
+    const { kind, inks, trees } = read(m), near = GEO.noise(77, 1), step = s < 4 ? 7 : s < 9 ? 4 : 3, copse = s < 4 ? 5 : s < 9 ? 3 : 1, frost = GEO.LOOKS.indexOf('frost'), X = x => (x - view.x + 0.5) * s, Y = y => (y - view.y + 0.5) * s;
+    // high roads and trails: a cream line on ink
+    g.lineJoin = g.lineCap = 'round';
+    for (const [color, wide] of [[INK, 2.6], ['#ffeec2', 1.3]]) { g.strokeStyle = color; g.lineWidth = wide * (s < 4 ? 1.15 : s < 9 ? 2 : 3.4); for (const { line } of GEO.mapModel(m).highRoads) { g.beginPath(); line.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.stroke(); } }
+    const all = [];
+    const scan = (size, fn) => { for (let y = Math.floor(view.y / size) * size; y < view.y + view.h; y += size) for (let x = Math.floor(view.x / size) * size; x < view.x + view.w; x += size) fn(x, y); };
+    const count = (x, y, size, test) => { let n = 0, last = -1; for (let j = y; j < y + size; j++) for (let i = x; i < x + size; i++) { if (i < 0 || j < 0 || i >= m.w || j >= m.h) continue; const t = j * m.w + i; if (test(t)) { n++; last = t; } } return [n / size / size, last]; };
+    scan(step, (x, y) => {
+      const [share, i] = count(x, y, step, t => kind[t] < 200 && (kind[t] & 3) === 1); if (share < 0.42) return;
+      const r = near(x + 3.5, y + 1.5); all.push([y + step * 0.95, () => peak(g, X(x + step * (0.35 + r * 0.3)), Y(y + step * 0.9), step * s * (0.4 + r * 0.22), inks[kind[i]], kind[i] >> 2 === frost || share > 0.9 && r > 0.6)]);
+    });
+    scan(copse, (x, y) => {
+      const [share, i] = count(x, y, copse, t => trees[t] || kind[t] < 200 && (kind[t] & 3) === 2 && (copse > 1 || t % 3 === 0)); if (share < (copse > 3 ? 0.36 : copse > 1 ? 0.3 : 0.5)) return;
+      const r = near(x + 9.5, y + 4.5), look = m.tileLook[i], name = GEO.LOOKS[look]; all.push([y + copse * 0.8, () => tree(g, X(x + copse * (0.3 + r * 0.4)), Y(y + copse * 0.8), Math.max(2.6, copse * s * (copse > 1 ? 0.34 : 0.6)), inks[look * 4 + 2], ['frost', 'grove', 'highlands', 'abyss', 'crypt'].includes(name))]);
+    });
+    all.sort((a, b) => a[0] - b[0]); for (const [, draw] of all) draw();
+    const size = s < 4 ? 58 : s < 9 ? 84 : 6 * s;
+    for (const l of m.landmarks) { const art = root.AVCustom?.source(l.key); if (art) g.drawImage(art, X(l.x) - size / 2, Y(l.y) - size * 0.94, size, size); }
+  }
+  /** A finished sheet for a window. The World sheet is kept; the last few closer ones too. */
+  function sheet(m, view, s) {
+    const { sheets } = read(m), key = `${view.x},${view.y},${view.w}:${s}`; let c = sheets.get(key);
+    if (!c) { c = wash(m, view, s); glyphs(c.getContext('2d'), m, view, s); sheets.set(key, c); const close = [...sheets.keys()].filter(k => !k.startsWith(`0,0,${m.w}:`)); if (close.length > 3) sheets.delete(close[0]); }
+    return c;
+  }
+  /** Ground without glyphs for the corner map, two pixels a tile. */
+  function base(m) { const f = read(m); return f.base ||= wash(m, { x: 0, y: 0, w: m.w, h: m.h }, 2); }
+
+  // ---------------------------------------------------------------- names
+  /** The names a view can show, most important first. */
+  function names(m, mode, view) {
+    const inside = q => q.x > view.x && q.x < view.x + view.w && q.y > view.y && q.y < view.y + view.h, list = GEO.mapModel(m).labels.filter(q => mode === 'world' || q.kind !== 'land').map(q => ({ ...q }));
+    if (mode === 'region') { const size = W.AREA_TILES; for (let y = Math.floor(view.y / size) * size + 27; y < view.y + view.h; y += size) for (let x = Math.floor(view.x / size) * size + 27; x < view.x + view.w; x += size) { const name = m.areaAt(x, y); if (name && !list.some(q => q.name === name)) list.push({ name, x, y, kind: 'district' }); } }
+    if (mode === 'region') for (const l of m.landmarks) list.push({ name: l.name, x: l.x, y: l.y + 4, kind: 'mark' });
+    const order = { land: 0, mark: 1, district: 2, water: 3, river: 4 }; return list.filter(inside).sort((a, b) => order[a.kind] - order[b.kind]);
+  }
+  /** Give each name a free place near its spot. items: { x, y, w, h, must, pin } in pixels; returns [dx, dy] of the centre, or null
+   *  when it would cover something. `must` names always get their least crowded place. Pure, so any renderer can use it. */
+  function layout(items, taken, width, height) {
+    const boxes = [...taken], cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    return items.map(q => {
+      let best = null, cost = Infinity; const gap = q.pin || 0, steps = q.pin ? (q.must ? [1, 1.8, 2.8, 4, 5.5, 7] : [1, 1.5]) : [0, 1, 2, 3];
+      for (const far of steps) for (const [ux, uy] of !far ? [[0, 0]] : [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        const reach = q.pin ? gap * far : far * q.h * 0.9, dx = ux * (q.w / 2 * (q.pin ? 1 : 0.4) + reach), dy = uy * (q.h / 2 * (q.pin ? 1 : 0) + reach);
+        const x = Math.max(q.w / 2 + 3, Math.min(width - q.w / 2 - 3, q.x + dx)), y = Math.max(q.h / 2 + 3, Math.min(height - q.h / 2 - 3, q.y + dy)), box = [x - q.w / 2 - 1.5, y - q.h / 2 - 1.5, x + q.w / 2 + 1.5, y + q.h / 2 + 1.5];
+        let hit = 0; for (const b of boxes) hit += cover(box, b); const total = hit * 100 + Math.hypot(x - q.x, y - q.y); if (total < cost - 0.01) { cost = total; best = { x, y, box, hit }; }
+      }
+      if (!best || best.hit > 0 && !q.must) return null;
+      boxes.push(best.box); return [best.x - q.x, best.y - q.y];
+    });
+  }
+  root.AVWorldMap = { sheet, base, names, layout };
+})(window);
