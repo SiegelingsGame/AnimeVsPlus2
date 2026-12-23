@@ -1,4 +1,4 @@
-Latest request (2026-12-23, open items) — Fix the open items, add a map that reveals itself in the portal worlds, and sort out the conflict with PR #121.
+Latest request (2026-12-23, open items) — Fix the open items, add a map that reveals itself in the portal worlds, and sort out the conflict with PR #121. Released in PR #124.
 - **Implementation** — `js/map_memory.js` (pure) records what has been seen; `AVWorldMap.fog` paints blank paper over the rest, in the open world and all portal maps. In 3D, rock between the party and the camera sinks out of the view (222,250 and Old Whitetooth). PR #121 is merged into this branch; only notes and cache tags clashed.
 - **Saves** — v23 adds `ws.mapSeen`. Older saves keep the towns they visited and places where they already took something.
 - **Verification** — `tools/test_map_memory.js` and `tools/test_map_reveal_browser.cjs` are new; `tools/test_world_rock_browser.cjs` checks the view past rock and fails on the released version. All 41 Node and 53 browser tests pass. No physical phone run.

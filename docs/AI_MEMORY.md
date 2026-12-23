@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-23 (world quests, PR #121; revealing maps).
+Last updated: 2026-12-23 (PR #124: maps that fill in, world quests).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -127,9 +127,10 @@ Last updated: 2026-12-23 (world quests, PR #121; revealing maps).
 - The flow is to work on the requested feature branch → open a draft PR → the owner says **"merge and deploy"** → run `/gamedeploy`, or follow its SKILL.md by hand in other tools.
 - Commit and PR notes use the `change-notes` format (`.claude/skills/change-notes/SKILL.md`) with a **Godot impact** line.
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
+- Portal worlds other than Souls are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-23 Maps that fill in, open 3D views beside rock, and PR #121 (world quests) merged into the same branch. `drawMinimap` now has two tests: `inView` (inside the window) and `visible` (also explored).
+- 2026-12-23 [PR #124](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/124) (merged via /gamedeploy): maps that fill in, open 3D views beside rock, and PR #121 (world quests) in the same release. `drawMinimap` now has two tests: `inView` (inside the window) and `visible` (also explored).
 - 2026-12-23 [PR #123](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/123) (merged via /gamedeploy), follow-up to PR #122: no dark line on snow over old paving, boulders keep their feet (`drawFeet` redraws them after the nearer rock rows), and a moved player badge on the World map points at the true spot. See section 17 of `docs/research/OPEN_WORLD_REBUILD.md`.
 - 2026-12-23 World quests (branch `claude/sweet-archimedes-65dwtr`): 27 quests, 27 landmarks with three looks, portal town paving, goal chip in portal worlds. `test_move_tree_browser.cjs` times out in about one run in three on main as well (waiting for `#hub-level-choice`).
 - 2026-12-23 Open world rebuild ([PR #122](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/122), merged via /gamedeploy, review 80 → 90 → 96): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 16 is the latest).
@@ -139,6 +140,3 @@ Last updated: 2026-12-23 (world quests, PR #121; revealing maps).
 - 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
 - 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
 - 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
-- 2026-12-16 PR #106 (merged via /gamedeploy): God of War campaign: Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
-- 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.
-- 2026-12-15 PR #104 (merged via /gamedeploy): Fate campaign: Fuyuki City, Ryuudou Temple, The Vaults of Babylon (Rin lesson to Gilgamesh) as a self-contained block after Solo Leveling, regional services for all three maps; per-fight `hpMult`; `test_fate_campaign.js`, `test_fate_campaign_browser.cjs`.
