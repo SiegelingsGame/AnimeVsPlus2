@@ -94,7 +94,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       // ---- the chip stays clear of the rest of the HUD, with one fighter and with three
       for (const party of [1, 3]) {
         await start('world', { party, quests: { 'one-hour-apart': { visited: [], done: false } }, follow: 'quest:one-hour-apart', x: 257, y: 323 });
-        const hud = ['.xloc', '.xparty', '.xgold', '.xmini', '.xa', '.xview', '.xbag', '.xmenu', '.xset', '.xstick-base', '.xladder', '.xtown'];
+        const hud = ['.xloc', '.xparty', '.xgold', '.xmini', '.xa', '.xview', '.xbag', '.xmenu', '.xset', '.xstick-base', '.xplace'];
+        await page.waitForFunction(() => !document.querySelector('.xplace').hidden);
         const at = await boxes(['.xgoal', ...hud]);
         assert(at['.xgoal'], `${size}: chip shows`);
         for (const s of hud) assert(!overlap(at['.xgoal'], at[s]), `${size}, party of ${party}: chip overlaps ${s}`);
@@ -260,8 +261,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       });
       assert.deepEqual(await page.evaluate(() => __AVX.worldMapPosition()), { x: 137, y: 262 });
       const stone = await page.evaluate(() => __AVX.map.waystone.arrive); await stand(stone.x, stone.y);
-      await page.waitForFunction(() => /Waystone/.test(document.querySelector('.xladder:not([hidden])')?.textContent || ''));
-      await page.locator('.xladder').click(); await shot('waystone');
+      await page.waitForFunction(() => /Waystone/.test(document.querySelector('.xplace:not([hidden])')?.textContent || ''));
+      await page.locator('.xplace').click(); await shot('waystone');
       assert.equal(await page.locator('[data-town]:not([disabled])').count(), 2);
       await page.locator('[data-town="4"]').click();
       await page.waitForFunction(() => __AVX.map.id === 'town:4' && __AVX.dialog, null, { timeout: 8000 });

@@ -143,7 +143,7 @@
   // ---------------------------------------------------------------- explorer
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const SERVICE_ACTS = new Set(['region_service_door', 'region_service_survey']);
-  const TOWN_PROMPT_RADIUS = 2.5;
+  const TOWN_PROMPT_RADIUS = 2.5, BANNER_MS = 3200;   // BANNER_MS: the length of `banner` in css/style.css
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = root.AVData.ENCOUNTERS.grace, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 1800;
@@ -183,11 +183,10 @@
           </div>
           <div class="xparty" role="button" tabindex="0" aria-label="Party details"></div>
           <button type="button" class="xgoal" hidden><i aria-hidden="true"></i><span class="xgoal-text"><b></b><small></small></span><em aria-hidden="true"><strong></strong><small></small></em></button>
+          <button type="button" class="xplace" hidden><i aria-hidden="true"></i><span class="xplace-text"><b></b><small></small></span><em aria-hidden="true"></em></button>
           <div class="xsheet" hidden><div class="xsheet-card" role="dialog" aria-modal="true" aria-labelledby="xsheet-title"><header class="xsheet-head"><div><small class="xsheet-sub"></small><h2 id="xsheet-title" class="xsheet-title"></h2></div><button type="button" class="xsheet-close" aria-label="Close">×</button></header><div class="xsheet-body"></div><div class="xsheet-actions"></div></div></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Click to walk · Map: World / Region / Local</div>
           <div class="xbanner"></div>
-          <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
-          <button class="btn primary xladder" type="button" hidden></button>
           <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore" aria-hidden="true">▼</div><div class="xreplies" role="group" aria-label="Dialogue replies" hidden></div><button type="button" class="xskip" hidden>Skip ▸▸</button></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <div class="xcluster" role="toolbar" aria-label="Actions">
@@ -224,7 +223,7 @@
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
-      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true, opts.state.dismissedTown);
+      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
       this.last = performance.now();
       const go = () => this.frame();
       if (ready) go(); else waiters.push(go);
@@ -276,7 +275,7 @@
         }
         if (this.paused) return;
         if (k === 'v') { if (!e.repeat) this.changeView(); return; }
-        if (this.nearbyTown != null && (k === 'enter' || k === ' ')) {
+        if (this.nearbyTown != null && (!this.place || this.place.kind === 'town') && (k === 'enter' || k === ' ')) {
           if (e.target?.tagName === 'BUTTON') return;
           if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
         }
@@ -320,10 +319,7 @@
       pop.querySelector('.xs-music').addEventListener('click', () => { this.toggleOptions(false); this.o.onMusic?.(); });
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
-      this.$('.xladder').addEventListener('click', () => {
-        const target = this.nearbyLadder() || this.nearbyPortal() || this.nearbyService();
-        if (target) this.interact({ x: target.x, y: target.y });
-      });
+      this.$('.xplace').addEventListener('click', e => { e.stopPropagation(); this.usePlace(); });
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) snd.innerHTML = `<i>${root.AVAudio.icon()}</i><span>Sound<small>${root.AVAudio.label()} · tap to change</small></span>`; else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
@@ -342,13 +338,6 @@
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xskip').addEventListener('click', e => { e.stopPropagation(); if (this.dialog) this.finishDialog(this.dialog.cb); });
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
-      this.$('.xtown-enter').addEventListener('click', () => this.enterNearbyTown());
-      this.$('.xtown-pass').addEventListener('click', () => {
-        if (this.nearbyTown == null) return;
-        this.dismissedTown = this.nearbyTown;
-        this.updateTownPrompt();
-        this.o.onMove?.(this.state());
-      });
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
       const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
@@ -509,7 +498,7 @@
       }
       chip.hidden = !goal;
       this.goalAt = goal ? { x: goal.x, y: goal.y } : null;
-      if (!goal) return;
+      if (!goal) { this.dockPlace(); return; }
       chip.dataset.kind = goal.ready ? 'ready' : goal.kind;
       chip.querySelector('i').textContent = goal.icon;
       chip.querySelector('b').textContent = goal.name;
@@ -517,9 +506,7 @@
       chip.querySelector('strong').textContent = goal.arrow;
       chip.querySelector('em small').textContent = goal.distance || 'here';
       chip.setAttribute('aria-label', `Goal: ${goal.name}. ${goal.step}. ${goal.distance ? `${goal.distance} steps ${goal.compass}` : 'You are here'}. Change goal`);
-      // sit just under the party plates, whose number changes
-      const party = this.$('.xparty');
-      chip.style.top = `${party.offsetTop + party.offsetHeight + 8}px`;
+      this.dockPlace();
     }
     /** Open the World map on the followed goal. */
     showGoalOnMap() {
@@ -541,7 +528,7 @@
     }
 
     // ------------------------------------------------------------ maps
-    load(id, x, y, dir, initial, dismissedTown = null) {
+    load(id, x, y, dir, initial) {
       const from = this.map?.id || null, m = W.getMap(id);
       if (m.areaLabels) this.mapMode = 'region';
       this.map = m;
@@ -575,9 +562,7 @@
       if (/^town:\d+$/.test(id)) this.lastWorldPosition = null; // use this region's town pin
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
-      this.dismissedTown = dismissedTown;
-      this.nearbyTown = null;
-      this.$('.xtown').hidden = true;
+      this.nearbyTown = null; this.showPlace(null);
       this.trail = [];
       this.path = []; this.pendingInteract = null; this.keys.clear();
       this.cam.x = this.p.px * T + 8 - this.VW / 2; this.cam.y = this.p.py * DP - this.VH / 2;
@@ -597,9 +582,7 @@
       this.o.onArrive?.(m, this, { initial: !!initial, from });
     }
     state() {
-      const state = { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
-      if (this.dismissedTown != null) state.dismissedTown = this.dismissedTown;
-      return state;
+      return { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
     }
     warpTo(w) {
       if (this.wildWarningMs > 0) {
@@ -614,30 +597,23 @@
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
       if (root.AVAudio && !this.o.demo) root.AVAudio.sfx('door');
-      this.fade(() => this.load(id, x, y, dir, false, w.town), w.ladder);
+      this.fade(() => this.load(id, x, y, dir, false), w.ladder);
     }
-    updateTownPrompt() {
+    /** The town whose gate is in reach, if any. */
+    updateNearbyTown() {
       let nearest = null, closest = TOWN_PROMPT_RADIUS;
-      if (this.map.kind === 'world' && !this.o.demo) {
-        this.map.pois.forEach(({ town: [x, y] }, ri) => {
-          const distance = Math.hypot(x - this.p.px, y - this.p.py);
-          if (ri === this.dismissedTown) {
-            if (distance > TOWN_PROMPT_RADIUS) { this.dismissedTown = null; this.o.onMove?.(this.state()); }
-          } else if (distance <= closest) { nearest = ri; closest = distance; }
-        });
-      }
-      if (this.paused || this.dialog) nearest = null;
-      if (nearest === this.nearbyTown) return;
+      if (this.map.kind === 'world' && !this.o.demo && !this.paused && !this.dialog) this.map.pois.forEach(({ town: [x, y] }, ri) => {
+        const distance = Math.hypot(x - this.p.px, y - this.p.py);
+        if (distance <= closest) { nearest = ri; closest = distance; }
+      });
       this.nearbyTown = nearest;
-      this.$('.xtown').hidden = nearest == null;
-      if (nearest != null) this.$('.xtown-enter').textContent = `Enter ${W.TOWNS[nearest].name}`;
     }
     enterNearbyTown() {
-      this.updateTownPrompt();
+      this.updateNearbyTown();
       if (this.nearbyTown == null) return;
       const town = `town:${this.nearbyTown}`;
       this.warpTo({ to: town, dir: W.getMap(town).exitNorth ? 'down' : 'up' });
-      this.updateTownPrompt();
+      this.updatePlace();
     }
     fade(mid, climb) {
       const f = this.$('.xfade'), frame = this.$('.xw'); this.paused = true;
@@ -653,6 +629,7 @@
       const b = this.$('.xbanner');
       b.innerHTML = `<div class="xb-sub">${sub || ''}</div><div class="xb-title">${title}</div><div class="xb-line"></div>`;
       b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+      this.bannerUntil = this.t + BANNER_MS;   // a clock, because animationend may never come
     }
     /** Music slot for a world tile: the area's base biome (AVData.MUSIC.biome), grave regions as fallback. */
     worldMusic(x, y) {
@@ -1208,15 +1185,53 @@
       return this.serviceAt(x, y) || this.serviceAt(tile.x, tile.y)
         || [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => this.serviceAt(x + dx, y + dy)).find(Boolean) || null;
     }
-    updateLadderPrompt() {
-      const canInteract = !this.o.demo && !this.paused && !this.dialog && !this.switchingView && !this.p.mv;
-      const button = this.$('.xladder'), l = canInteract && this.nearbyLadder();
-      const portal = canInteract && this.nearbyPortal();
-      const service = canInteract && !l && !portal && this.nearbyService();
-      button.hidden = !l && !portal && !service;
-      if (l) button.textContent = this.ladderKnown(l) ? `Climb ${l.climb} · ${l.name}` : this.viewMode === 'first' ? 'Inspect survey hatch' : 'Survey hatch · Inspect in first person';
-      else if (portal) button.textContent = portal === this.waystone ? 'Use Waystone' : 'Use Universe Portal';
-      else if (service) button.textContent = service.act === 'region_service_door' ? `Enter ${service.name}` : `Search the ${service.name}`;
+    /** What the player can use from here, or null: something touched (ladder, portal, shop door, cache) before a town in reach. */
+    placeHere() {
+      if (this.o.demo || this.paused || this.dialog || this.switchingView || this.mapExpanded || this.t < this.bannerUntil) return null;
+      const still = !this.p.mv, ladder = still && this.nearbyLadder(), portal = still && !ladder && this.nearbyPortal(), service = still && !ladder && !portal && this.nearbyService();
+      if (ladder && !this.ladderKnown(ladder)) return { kind: 'search', icon: '?', name: 'Survey hatch', note: 'Something is under it', verb: 'Inspect', at: ladder };
+      if (ladder) return { kind: 'ladder', icon: ladder.climb === 'down' ? '↓' : '↑', name: ladder.name, note: `Ladder ${ladder.climb}`, verb: 'Climb', at: ladder };
+      if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Portal', note: 'To other worlds' }), verb: 'Use', at: portal };
+      if (service?.act === 'region_service_door') return { kind: 'door', icon: '⌂', name: service.name, note: 'Shop', verb: 'Enter', at: service };
+      if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
+      if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
+      return null;
+    }
+    updatePlace() { this.updateNearbyTown(); this.showPlace(this.placeHere()); }
+    /** The place chip under the goal chip. Godot: one HUD Button in the same VBox as the goal chip; it reads the player's tile. */
+    showPlace(place) {
+      const key = place && [place.kind, place.name, place.note, place.verb].join('|'); this.place = place;
+      if (key === this.placeKey) return;
+      this.placeKey = key; const chip = this.$('.xplace'); chip.hidden = !place;
+      if (place) {
+        chip.dataset.kind = place.kind; chip.querySelector('i').textContent = place.icon; chip.querySelector('b').textContent = place.name;
+        chip.querySelector('small').textContent = place.note; chip.querySelector('em').textContent = place.verb;
+        chip.setAttribute('aria-label', `${place.verb} ${place.name}. ${place.note}`);
+        if (place.kind === 'town') chip.setAttribute('aria-keyshortcuts', 'Enter'); else chip.removeAttribute('aria-keyshortcuts');
+      }
+      this.dockPlace();
+    }
+    /** Set out both chips. The goal chip sits just under the party plates, whose number changes, and the place chip under it
+     *  while that ends in the top 40% of the screen. Lower down it would near the player, so there the goal chip folds to its
+     *  icon and arrow, and the place chip stands beside it. Next to the minimap, what does not fit goes just below it.
+     *  Godot: a VBoxContainer that turns into an HBoxContainer. */
+    dockPlace() {
+      const chip = this.$('.xplace'), goal = this.$('.xgoal'), screen = this.$('.xw'), party = this.$('.xparty');
+      const start = party.offsetTop + party.offsetHeight + 8;
+      goal.classList.remove('fold'); goal.style.top = `${start}px`; chip.style.left = chip.style.maxWidth = '';
+      if (chip.hidden) return;
+      let top = goal.hidden ? start : start + goal.offsetHeight + 8, left = chip.offsetLeft;
+      const beside = !goal.hidden && top + chip.offsetHeight > screen.clientHeight * 0.4;
+      if (beside) { goal.classList.add('fold'); top = start; left += goal.offsetWidth + 8; chip.style.left = `${left}px`; }
+      const frame = screen.getBoundingClientRect(), map = this.$('.xmini').getBoundingClientRect(), edge = map.left - frame.left - 8, low = map.bottom - frame.top + 8;
+      if (left + chip.offsetWidth > edge && top < low) {
+        if (low - top < 40) { top = low; if (beside) goal.style.top = `${top}px`; } else chip.style.maxWidth = `${edge - left}px`;
+      }
+      chip.style.top = `${top}px`;
+    }
+    usePlace() {
+      const place = this.placeHere(); if (!place) return;
+      if (place.kind === 'town') this.enterNearbyTown(); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1530,8 +1545,7 @@
       if (this.dialog || this.paused) { this.keys.size && this.keys.clear(); }
       // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
       this.movePlayer(dt);
-      this.updateTownPrompt();
-      this.updateLadderPrompt();
+      this.updatePlace();
       // camera
       const f = this.dialogFocus()?.actor || this.camFollow || this.p; // dialogue shots or attract mode
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;

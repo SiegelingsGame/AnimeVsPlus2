@@ -452,11 +452,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .xdialog { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); background: linear-gradient(180deg, rgba(18,20,44,.95), rgba(10,12,28,.95)); border: 2px solid #c9b27a; border-radius: 12px; padding: 14px 18px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.06); cursor: pointer; }
 .xdialog[hidden] { display: none; }
-.xtown { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 22vh, 160px); transform: translateX(-50%); display: flex; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 8px; border: 1px solid #c9b27a; border-radius: 12px; background: #11142a; box-shadow: 0 6px 24px #0008; }
-.xtown[hidden] { display: none; }
-.xtown .btn { min-height: 44px; }
-.xladder { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 20vh, 148px); transform: translateX(-50%); min-height: 44px; max-width: calc(100% - 28px); }
-.xladder[hidden], .xreticle[hidden] { display: none; }
+.xreticle[hidden] { display: none; }
 .xreticle { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%); border: 1px solid #fff9; border-radius: 50%; box-shadow: 0 0 3px #000; pointer-events: none; }
 .xw[data-climb="down"] :is(.xcanvas, .x3d) { transform: translateY(-24px); transition: transform .25s ease-in; }
 .xw[data-climb="up"] :is(.xcanvas, .x3d) { transform: translateY(24px); transition: transform .25s ease-in; }
@@ -1456,13 +1452,11 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Keep prompts and dialogue clear of the cluster. */
 @media (pointer: coarse), (max-width: 760px) {
   .xw .xdialog { bottom: max(218px, calc(env(safe-area-inset-bottom) + 214px)); }
-  .xw .xtown, .xw .xladder { bottom: max(222px, calc(env(safe-area-inset-bottom) + 218px)); }
   .xw .xmini { width: 104px; }
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 560px), (max-width: 980px) and (orientation: landscape) and (max-height: 560px) {
   .xcluster { transform: scale(.82); transform-origin: bottom right; }
   .xw .xdialog { bottom: 14px; }
-  .xw .xtown, .xw .xladder { bottom: 18px; }
   .xsettings { bottom: 14px; right: 190px; }
 }
 @media (pointer: fine) and (min-width: 761px) {
@@ -3398,3 +3392,29 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .world-loading .river { stroke: #4aa9d8; stroke-width: 6; } .world-loading .road { stroke: var(--arc-pink); stroke-dasharray: 5 7; }
 .world-loading b { font: 400 30px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; text-shadow: 2px 2px 0 var(--arc-yellow); }
 .world-loading span { font-size: 14px; font-weight: 700; color: var(--arc-muted); }
+
+/* The place chip: what you can use from here, a card under the goal chip (js/explore.js `showPlace`, `dockPlace`).
+   Godot: a HUD Button with an icon, two Labels and an end piece. */
+.xplace {
+  position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); max-width: min(270px, calc(100vw - 20px)); height: 46px;
+  display: flex; align-items: stretch; gap: 8px; padding: 0 0 0 6px; overflow: hidden; text-align: left; line-height: 1.1;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--arc-text); box-shadow: 0 3px 0 var(--ink);
+}
+.xplace[hidden], .xw.demo .xplace { display: none; }
+.xplace:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xplace:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
+.xplace > i { align-self: center; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px; background: var(--arc-mint); color: var(--ink); font-style: normal; font-weight: 900; font-size: 17px; }
+.xplace[data-kind="portal"] > i { background: #9fd8ff; }
+.xplace[data-kind="search"] > i { background: var(--paper-3); }
+.xplace-text { align-self: center; min-width: 0; display: grid; gap: 1px; }
+.xplace-text b, .xplace-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xplace-text b { font-size: 13px; font-weight: 900; }
+.xplace-text small { font-size: 11px; font-weight: 700; color: var(--arc-muted); }
+.xplace em { flex: none; display: grid; place-items: center; margin-left: auto; padding: 1px 11px 0; border-left: 2px solid var(--ink); background: var(--arc-yellow); color: var(--ink); font: 400 19px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: 1px; }
+@media (prefers-reduced-motion: no-preference) { .xplace { animation: place-in .16s ease-out; } }
+@keyframes place-in { from { opacity: 0; transform: translateX(-14px); } }
+.xgoal.fold .xgoal-text { display: none; }
+.xgoal.fold em { padding-left: 0; border-left: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .xplace { max-width: 236px; } }
+/* On narrow phones a long party name stays on one line, so the chips keep clear of the player. */
+@media (max-width: 400px) { .xw .xpm > div { min-width: 0; } .xw .xpm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
