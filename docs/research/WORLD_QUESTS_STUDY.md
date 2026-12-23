@@ -983,6 +983,8 @@ F fight, C clue, K cache, T talk, `*` a choice that is remembered, `?` optional.
 
 The two three-against-three fights were too hard at first (30% and 7% at their own level) and were cut down. The hardest left at its own level is the crew bout, which is optional. The hardest that is not is The Hush in Persona (57%). The test asks for at least 35% at the quest's own level and 70% at level 15, and checks that Damage Check and Death Blow turn up in at least half the battles that have them.
 
+**Going in alone.** The table assumes three fighters. One fighter alone wins the duels (72–100%) but loses most of the other fights at every level, because foes scale with the party. The fights stay tuned for three, and the panel before a fight now says so when fewer than three are going in.
+
 ### 9.5 Added during the build
 
 - **Paving.** The study said twin street plans should differ in light (S3). Eighteen portal towns now have their own ground, in 2D and 3D, so Britannia and the Clover capital no longer look like one town.

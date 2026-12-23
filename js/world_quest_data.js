@@ -1088,5 +1088,8 @@
     tempest: { plaza: lay('plank', '#4d3524', '#96704a', '#8a6642', '#a27b52', '#7e5c3c') },
   };
 
-  root.AVWorldQuestData = { worlds, paving };
+  // Shown before a quest fight when fewer than three are going in. The fights are tuned for three (tools/world_quest_balance.js).
+  const shortParty = 'This fight is made for a party of three. You can come back with more friends.';
+
+  root.AVWorldQuestData = { worlds, paving, shortParty };
 })(typeof window !== 'undefined' ? window : globalThis);

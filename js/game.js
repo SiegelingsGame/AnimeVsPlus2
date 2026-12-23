@@ -4866,7 +4866,7 @@
         const mechanics = round.last ? step.mechanics || [] : [];
         return {
           title: `${step.label}${round.total > 1 ? ` · Round ${round.number + 1} of ${round.total}` : ''}`, enemies, level, mechanics, flee: true, intro: round.text, only: step.format,
-          tip: WQS.known(quest, state, round.foes).map(weakLine).join(' ') || null,
+          tip: [...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
         };
       }
       return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
