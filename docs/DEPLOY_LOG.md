@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-23 · PR #121 · A quest and landmark for every portal universe
+- **Shipped** — Each of the 27 universes has one original quest, with new people, clues and remembered choices, and a landmark that changes afterwards. Souls has no quest giver. The goal chip and Quests tab work past the portal, and 18 portal towns have their own paving.
+- Every pre-battle panel keeps its buttons on screen in any rotation. Pop-ups wait instead of covering them.
+- **Compatibility** — Save stays v22 with no migration. Existing portal tiles keep their places, and a save standing on something new steps aside. Changed scripts and styles have new cache tags. Battle rules and card data are untouched.
+- **Checks** — With PR #122 merged in, 40 Node and 54 browser tests passed. PR #123 came in afterwards; see the PR for that run. The review scored 82, then 96; the last three fixes were not scored again. No physical phone run.
+- **Reflection** — Playing real fights found what the first tests missed: hidden endings and a button off the screen. An intermittent test failure turned out to be a real pop-up fault.
+- **Watch** — League of Legends and Attack on Titan are hard alone (about 40 to 50% at level 6 in simulation). New names were checked by web search only.
+- **Next time** — Make the portal worlds much larger: most have 3 maps and under 10 fights, against 49 and 155 in Souls. Give each its own buildings. In 3D, near walls fill the lower screen in several towns and a roof hides half of the Digimon folder.
+
 ## 2026-12-23 · PR #123 · Snow line, cut boulders and the map badge fixed
 - **Shipped** — No dark line crosses snow over old paving. Boulders on rock shelves show whole. On the World map your badge stays nearer your true spot, and a pointer shows that spot when the badge has to move.
 - **Compatibility** — Save stays v22. Rules, world data and balance are untouched; `simulate.js 1 20 7` matches main. Cache tag `land4` on the four changed files.
