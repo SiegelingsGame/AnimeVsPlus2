@@ -386,7 +386,7 @@ P1–P8 and P10. Tile meanings that saves and fights depend on (`tileBiome`, `ti
 - **Landmark names** show on Region, not World, where they crowded the towns. In World view, a name that has no free place is left out, except towns and the six regions.
 - **P9, P11, P12, P13** stay deferred for the reasons above.
 
-**Weak spots.** Rock cut down in front of the player can show a thin seam where two 16-tile chunks meet. The town pins of Neon Harbor and Starfall touch on the World map, so their names need lines. Not tested on a physical phone.
+**Weak spots.** Rock cut down in front of the player can show a thin seam where two 16-tile chunks meet. The town pins of Neon Harbor and Starfall touch on the World map, so their names need lines. In 3D the camera looks down, so a landmark's top is often behind the HUD until you stand well back. Not tested on a physical phone.
 
 ![Tiles now](world/after/01-world-tiles.jpg)
 ![Map screens at 390×844](world/after/02-map-screens-390x844.jpg)
