@@ -24,6 +24,8 @@
     'G M E E O F h C C', 'G G T T A h m C m', 'M H O O A K A C C', 'G m K K K K K m C', 'G m K k K k K K C'];
   const LETTER = { H: 'highlands', V: 'volcanic', C: 'coast', G: 'grove', M: 'meadow', E: 'ember', T: 'steppe', R: 'rift', h: 'heath', F: 'frost', S: 'storm', m: 'marsh', O: 'outskirts', A: 'abyss', K: 'crypt', k: 'moor' };
 
+  /** Places whose look is certain whatever the borders do: [x, y, radius, look]. */
+  const LOOK_SPOTS = [[250, 312, 25, 'outskirts'], [137, 262, 16, 'ember'], [292, 187, 22, 'frost'], [237, 360, 20, 'abyss'], [240, 158, 12, 'rift']];
   /** Water cut into the land: lines of [x, y, radius]. `rim` bodies reach the open sea. */
   const BAYS = [
     { id: 'ferriers-gulf', name: 'Ferrier’s Gulf', at: [188, 366], line: [[0, 384, 9], [44, 383, 6], [92, 376, 9], [128, 386, 17], [172, 372, 30], [196, 392, 22], [182, 424, 17], [140, 440, 9], [106, 424, 9], [100, 396, 9]] },
@@ -593,6 +595,12 @@
     }
     if (gone.size) m.objs = m.objs.filter(o => !gone.has(at(o.x, o.y)) || o.keep || o.act);
 
+    // rock steps up from its foot; open ground is level
+    for (let i = 0; i < N; i++) if (m.tileArea[i] !== CITY && T[i] !== K.CLIFF) H[i] = 0;
+    const foot = []; for (let i = 0; i < N; i++) if (T[i] !== K.CLIFF && (T[i + 1] === K.CLIFF || T[i - 1] === K.CLIFF || T[i + w] === K.CLIFF || T[i - w] === K.CLIFF)) foot.push(i);
+    const depth = flood(w, h, foot, i => T[i] === K.CLIFF);
+    for (let i = 0; i < N; i++) if (T[i] === K.CLIFF && m.tileArea[i] !== CITY) H[i] = Math.min(4, Math.max(1, depth[i]) + (depth[i] === 1 && rn2(i % w, (i / w) | 0) > 0.62 ? 1 : 0));
+
     m.tileRoad = cls; m.elevation = E;
     m.lookAt = (x, y) => LOOKS[m.tileLook[at(clamp(x, 0, w - 1), clamp(y, 0, h - 1))]];
     m.geo = { courses, highRoads: spine3, missing, mended };
@@ -611,6 +619,8 @@
       const A = inCore(x, y) ? 44 : 64, X = x + (lx(x, y) - 0.5) * A + (sx(x, y) - 0.5) * 9 + (tiny(x, y) - 0.5) * 7, Y = y + (ly(x, y) - 0.5) * A + (sy(x, y) - 0.5) * 9 + (tiny2(x, y) - 0.5) * 7;
       let v = grid[clamp(Math.floor(Y / CELL), 0, ROWS - 1)][clamp(Math.floor(X / CELL), 0, COLS - 1)];
       if (v === L.storm) v = x < 220 ? L.ember : x >= 275 ? L.frost : y < 165 ? L.rift : L.outskirts;
+      for (const [a, b, r, n] of LOOK_SPOTS) if (Math.hypot(x - a, y - b) < r * (0.8 + sx(x, y) * 0.4) + (tiny(x, y) - 0.5) * 4) v = L[n];
+      if (v === L.abyss && y < 327 + sx(x, y) * 6) v = L.outskirts;   // the Hollow ends at its ridge
       const p = patch(x, y) + (tiny2(x, y) - 0.5) * 0.12;   // broad clearings and copses inside a land
       if (p > 0.72) v = v === L.outskirts ? L.meadow : v === L.grove ? L.outskirts : v === L.meadow ? L.grove : v === L.highlands ? L.heath : v === L.crypt ? L.moor : v;
       look[i] = v;

@@ -73,9 +73,15 @@
   PAL.grove = { ...PAL.outskirts, g: ['#39764a', '#306b40', '#498756', '#285f38'], tall: ['#265d3b', '#1f5134', '#36714a'], road: ['#a49368', '#92815b', '#b4a276'], tint: 'rgba(69,161,93,0.12)' };
   PAL.marsh = { ...PAL.coast, g: ['#627e63', '#56735a', '#728c6d', '#4b6851'], tall: ['#456e59', '#395f4b', '#578068'], water: ['#397d85', '#438e96', '#2e707b'], tint: 'rgba(69,150,142,0.12)' };
   PAL.volcanic = { ...PAL.ember, g: ['#514540', '#453b39', '#62514a', '#393333'], tall: ['#705145', '#60443c', '#8a5d49'], road: ['#a16b49', '#8c5b40', '#bb7b50'], water: ['#ec5b22', '#ff8235', '#ce461f'], tint: 'rgba(255,96,40,0.13)' };
-  PAL.crypt = { ...PAL.abyss, g: ['#4b4b59', '#40414e', '#5a5865', '#373943'], tall: ['#53515e', '#464450', '#65626d'], road: ['#8b8190', '#776e7e', '#a297a4'], tint: 'rgba(149,122,187,0.11)' };
+  PAL.crypt = { ...PAL.abyss, dark: 0.42, g: ['#4b4b59', '#40414e', '#5a5865', '#373943'], tall: ['#53515e', '#464450', '#65626d'], road: ['#8b8190', '#776e7e', '#a297a4'], tint: 'rgba(149,122,187,0.11)' };
   PAL.ruins = { ...PAL.cave, g: ['#77766c', '#68685f', '#8a897c', '#5e6059'], tall: ['#6e725f', '#5f6553', '#828570'], road: ['#a79b83', '#938871', '#b8aa90'], dark: 0.2, tint: 'rgba(204,189,139,0.08)' };
+  // in-between ground that only exists as a look (js/world_geography.js)
+  PAL.heath = { ...PAL.highlands, tint: 'rgba(214,214,190,0.07)' };
+  PAL.steppe = { ...PAL.meadow, tint: 'rgba(255,214,130,0.08)' };
+  PAL.moor = { ...PAL.crypt, dark: 0.28, tint: 'rgba(150,150,170,0.09)' };
+  PAL.beach = { ...PAL.coast, tint: 'rgba(255,238,190,0.07)' };
   PAL.hueco = { ...PAL.rift, dark: 0.22, tint: 'rgba(119,149,200,0.11)', water: ['#132139', '#1a2840', '#141b30'] };
+  const landArt = root.AVWorldGround?.painter(T, DP);
   const FLOORS = { wood: ['#8a5a36', '#7a4e2e', '#9a6a40', '#6e4428'], stone: ['#7a7488', '#6d6779', '#86809a', '#625d6e'], tatami: ['#c8b878', '#b8a868', '#d6c888', '#a89858'] };
 
   const texCache = new Map();
@@ -1338,8 +1344,8 @@
       if (t === K.TALL || t === K.FOREST) return 'tall';
       if (t === K.BRIDGE) return 'wood';
       if (t === K.ROAD || t === K.PLAZA || t === K.GATE || t === K.FLOOR) return 'stone';
-      const b = m.kind === 'world' ? m.biomeAt(x, y) : this.biome;
-      return b === 'ember' ? 'sand' : b === 'frost' ? 'snow' : 'grass';
+      const b = m.kind === 'world' ? m.lookAt(x, y) : this.biome;
+      return b === 'ember' || b === 'beach' ? 'sand' : b === 'frost' ? 'snow' : 'grass';
     }
     /** Is the player's foot box at (px, py) blocked? Tiles already overlapped at (fromX, fromY) never block (no getting stuck). */
     boxBlocked(px, py, fromX, fromY) {
@@ -1531,15 +1537,15 @@
 
     // ------------------------------------------------------------ particles
     updateParticles(dt) {
-      const b = this.map.kind === 'interior' ? 'interior' : this.biome;
-      const rate = { outskirts: 0.02, ember: 0.05, frost: 0.12, storm: this.map.cityTime && this.map.cityTime !== 'night' ? 0 : 0.25, abyss: 0.04, rift: 0.06, interior: 0.02, cave: 0.03 }[b] || 0;
+      const b = this.map.kind === 'interior' ? 'interior' : this.look;
+      const rate = { outskirts: 0.02, ember: 0.05, frost: 0.12, storm: this.map.cityTime && this.map.cityTime !== 'night' ? 0 : 0.25, abyss: 0.04, rift: 0.06, interior: 0.02, cave: 0.03, crypt: 0.03 }[b] || 0;
       if (Math.random() < rate * dt / 16) {
         const P = { x: Math.random() * this.VW, y: -4, life: 6000, size: 1 };
         if (b === 'outskirts') Object.assign(P, { vx: 0.012, vy: 0.012, c: Math.random() < 0.5 ? '#9fdc6a' : '#ffd1e8', sway: 1 });
         if (b === 'ember') Object.assign(P, { y: this.VH + 2, vx: 0.004, vy: -0.02, c: Math.random() < 0.5 ? '#ffb347' : '#ff6a2a', glow: 1 });
         if (b === 'frost') Object.assign(P, { vx: 0.006, vy: 0.022, c: '#ffffff', size: Math.random() < 0.3 ? 2 : 1, sway: 1 });
         if (b === 'storm') Object.assign(P, { vx: -0.03, vy: 0.22, c: 'rgba(170,200,255,.55)', rain: 1, life: 1200 });
-        if (b === 'abyss') Object.assign(P, { y: Math.random() * this.VH, vx: 0.004, vy: -0.004, c: '#c77dff', glow: 1, life: 4000 });
+        if (b === 'abyss' || b === 'crypt') Object.assign(P, { y: Math.random() * this.VH, vx: 0.004, vy: -0.004, c: '#c77dff', glow: 1, life: 4000 });
         if (b === 'rift') Object.assign(P, { y: Math.random() * this.VH, vx: 0, vy: 0.003, c: Math.random() < 0.5 ? '#ffe9a8' : '#9fd0ff', glow: 1, twinkle: 1, life: 3000 });
         if (b === 'cave') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.004, c: 'rgba(255,220,170,.45)', life: 4000 });
         if (b === 'interior') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.001, c: 'rgba(255,230,180,.6)', life: 5000 });
@@ -1677,12 +1683,13 @@
     }
     draw2D(markers) {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
-      g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
+      g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.look].water[2];
       g.fillRect(0, 0, VW, VH);
       const x0 = Math.max(0, Math.floor(this.cam.x / T) - 1), x1 = Math.min(m.w - 1, Math.ceil((this.cam.x + VW) / T) + 1);
       const y0 = Math.max(0, Math.floor(this.cam.y / DP) - 1), y1 = Math.min(m.h - 1, Math.ceil((this.cam.y + VH) / DP) + 4);
       const frame = Math.floor(this.t / 450) % 3;
       const warningAura = this.battleWarningAura();
+      this.easeLight();
       this.lights = []; this.glowTiles = [];
       if (m.club) m.club.lights.forEach(({ x, y }, i) => this.lights.push({
         x: this.sx(x) + T / 2, y: this.sy(y) + DP / 2, r: 35, c: this.clubColor(i + 1), a: (this.clubPulse ?? 0.5) * 0.85,
@@ -1738,8 +1745,10 @@
         if (t === K.FLOOR && y === m.h - 1 && m.warps[W.key(x, y)]) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
         return;
       }
-      const biome = m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
+      const land = m.tileLook && landArt && t !== K.BLDG && t !== K.WALL;
+      const biome = m.tileLook ? m.lookAt(x, y) : m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
       const v = m.variant[W.idx(m, x, y)];
+      if (land && t === K.WATER) { landArt.tile(g, m, x, y, sx, sy, frame); return; }
       if (t === K.WATER) {
         const wb = m.waterBiome || biome;  // a map can draw its water from another biome (Onigashima: sea around a volcanic fortress)
         g.drawImage(groundTex(wb, K.WATER, v % 2, frame), sx, sy);
@@ -1755,7 +1764,8 @@
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
       const art = m.groundArt?.[W.idx(m, x, y)];
       const paved = root.AVTownArt?.pavingFor(m, t);
-      if (paved) {
+      if (land && t !== K.PLAZA && t !== K.FLOOR) landArt.tile(g, m, x, y, sx, top, frame);
+      else if (paved) {
         const n = (x * 7 + y * 13) % 5;
         g.drawImage(tex(`${m.id}|${t}|${n}`, tg => root.AVTownArt.paving(tg, T, DP, paved, n)), sx, top);
       } else if (!root.AVRender.drawGroundArt(g, art, sx, top, T, DP, m.groundArtSet)) {
@@ -1766,10 +1776,10 @@
       if (h > hb) {
         const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0));
         if (!root.AVRender.drawGroundArt(g, m.wallFaces?.[W.idx(m, x, y)], sx, top + DP, T, fh, m.groundArtSet)) {
-          g.drawImage(faceTex(biome, fh, v), sx, top + DP);
+          g.drawImage(land ? landArt.face(biome, v, fh) : faceTex(biome, fh, v), sx, top + DP);
         }
       }
-      else if (hb === -0.5 && h === 0) { g.drawImage(faceTex(biome, 3, v), sx, sy + DP); }
+      else if (hb === -0.5 && h === 0) { g.drawImage(land ? landArt.face(biome, v, 3) : faceTex(biome, 3, v), sx, sy + DP); }
       // edge shading against higher neighbours
       if (this.heightAt(x, y - 1) > h) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx, top, T, 3); }
       if (t === K.CLIFF) {
@@ -1800,6 +1810,18 @@
         g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sx, top + DP + fh - 2, T, 2);
       }
     }
+    /** What the land looks like here. `biome` is the wild-fight table and can differ near a border. */
+    get look() { return this.map.kind === 'world' && this.map.lookAt ? this.map.lookAt(this.p.x, this.p.y) : this.biome; }
+    /** Shade and tint drift over about a second and a half instead of switching at a border.
+     *  Godot: a Tween on CanvasModulate. */
+    easeLight() {
+      const look = this.look, dark = this.darkFor(look), tint = PAL[look].tint.match(/[\d.]+/g).map(Number), e = this.lightEase, now = performance.now();
+      if (!e || e.map !== this.map.id || this.map.kind !== 'world') { this.lightEase = { map: this.map.id, dark, tint, t: now }; return; }
+      const k = 1 - Math.exp(-Math.min(100, now - e.t) / 500); e.t = now;
+      e.dark += (dark - e.dark) * k; e.tint = e.tint.map((v, i) => v + (tint[i] - v) * k);
+    }
+    darkHere() { return this.map.kind === 'world' && this.lightEase?.map === this.map.id ? this.lightEase.dark : this.darkFor(this.biome); }
+    easedTint() { const t = this.lightEase?.tint; return this.map.kind === 'world' && t ? `rgba(${t[0].toFixed(0)},${t[1].toFixed(0)},${t[2].toFixed(0)},${t[3].toFixed(3)})` : PAL[this.biome].tint; }
     darkFor(b) {
       if (this.o.dusk != null) return Math.max(this.o.dusk, (PAL[b] || PAL.outskirts).dark); // attract mode: evening light, lamps glow
       if (b === 'storm' && this.map.cityTime && this.map.cityTime !== 'night') return this.map.cityTime === 'am' ? 0.05 : 0.15;
@@ -1900,7 +1922,7 @@
       if (o.light) {
         this.lights.push({ x, y: base - 10 * o.scale, r: 22 + 10 * o.scale, c: o.light, a: 0.55 });
         // the pool the light throws on the ground around the post (foreshortened: the map is seen from above at an angle)
-        if (this.darkFor(this.biome) > 0.1) this.lights.push({ x, y: base, r: 30 + 14 * o.scale, c: o.light, a: 1, pool: true });
+        if (this.darkHere() > 0.1) this.lights.push({ x, y: base, r: 30 + 14 * o.scale, c: o.light, a: 1, pool: true });
       }
     }
     drawTownMarker(g, o, x, base) {
@@ -1934,7 +1956,7 @@
         const artKey = root.AVSpriteAnim.frame(a.key, moving ? 'walk' : 'idle', this.t, dir);
         spr(g, artKey, px, py - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: dir === 'left' && artKey === a.key });
       }
-      if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
+      if (tall) { g.drawImage(this.map.tileLook && landArt ? landArt.tuft(this.map.lookAt(Math.round(a.x), Math.round(a.y))) : groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (warningAura && (a.player || a.follower)) {
         const { color, scale, opacity } = warningAura;
         g.save(); g.beginPath(); g.ellipse(x, base, 8 * scale, 3.5 * scale, 0, 0, Math.PI * 2);
@@ -1946,7 +1968,7 @@
         if (a.npc.shop || near) this.labels.push({ x, y: base - 21 - Math.abs(Math.sin(this.t / 300)) * 2, text: a.npc.secret ? '?' : a.npc.shop ? '!' : '…', color: a.npc.secret ? '#c77dff' : a.npc.shop ? '#ffcf4a' : '#fff', size: 7, bubble: true, near: true });
         if (near && a.npc.name) this.labels.push({ x, y: base + 7, text: a.npc.name, color: '#fff', size: 4.5, near: true });
       }
-      if (a.player && this.map.kind !== 'interior' && this.darkFor(this.biome) > 0.2) this.lights.push({ x, y: base - 8, r: this.map.kind === 'cave' ? 64 : 40, c: '#ffe9c4', a: 0.3 });
+      if (a.player && this.map.kind !== 'interior' && this.darkHere() > 0.2) this.lights.push({ x, y: base - 8, r: this.map.kind === 'cave' ? 64 : 40, c: '#ffe9c4', a: 0.3 });
     }
     /** Journey-region architecture, built from the theme's `form` (wall surface, roof shape, extras).
      *  Key light comes from the upper left like the region ground sheets: lit faces get the light ramp step,
@@ -1955,7 +1977,7 @@
       const form = th.form, has = k => form.extras?.includes(k), rr = mulberry(b.x * 7919 + b.y * 131 + 7);
       const sx = this.sx(b.x), w = b.w * T, front = this.sy(b.y + b.d), H = b.wallH;
       const roofTop = this.sy(b.y) - H - 6, roofBot = front - H + 2, top = front - H;
-      const night = this.darkFor(this.biome) > 0.1;
+      const night = this.darkHere() > 0.1;
       const px = (c, x, y, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
       // contact + cast shadow (down-right, away from the key)
       px('rgba(0,0,0,.28)', sx + 3, front, w, 4); px('rgba(0,0,0,.28)', sx + w, top + 4, 4, H);
@@ -2105,7 +2127,7 @@
         g.fillStyle = th.window; g.fillRect(xx, wy, 8, 8);
         g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(xx + 1, wy + 1, 2, 3);
         g.fillStyle = th.trim; g.fillRect(xx + 3, wy, 1, 8); g.fillRect(xx, wy + 4, 8, 1);
-        if (this.darkFor(this.biome) > 0.1) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: 0.55 });
+        if (this.darkHere() > 0.1) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: 0.55 });
       }
       // door
       if (!b.noDoor || b.type === 'owhouse') {
@@ -2165,14 +2187,14 @@
     drawGroundGlow(g) {
       if (!this.glowTiles.length) return;
       const set = this.map.groundArtSet, pulse = 0.55 + 0.25 * Math.sin(this.t / 700);
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse * Math.min(1, 0.12 + this.darkFor(this.biome) * 1.2);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse * Math.min(1, 0.12 + this.darkHere() * 1.2);
       for (const { art, sx, top } of this.glowTiles) root.AVRender.drawGroundArt(g, art, sx, top, T, DP, set, true);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
     drawLighting(g) {
       const m = this.map;
-      const dark = m.kind === 'interior' ? 0.3 : this.darkFor(this.biome);
-      const tint = m.kind === 'interior' ? 'rgba(255,190,120,0.08)' : PAL[this.biome].tint;
+      const dark = m.kind === 'interior' ? 0.3 : this.darkHere();
+      const tint = m.kind === 'interior' ? 'rgba(255,190,120,0.08)' : this.easedTint();
       g.fillStyle = tint; g.fillRect(0, 0, this.VW, this.VH);
       if (dark > 0) {
         const L = this.lightG;
