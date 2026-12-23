@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-22 (towns and quests, PR #120).
+Last updated: 2026-12-23 (open world rebuild, PR #122).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -95,6 +95,7 @@ Last updated: 2026-12-22 (towns and quests, PR #120).
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- Open world after PR #122: a dark line shows on snow over buried paving (324,276), boulders on rock shelves are cut at the foot (443,114 and 222,247), and the World map can push the player badge about 40 px off its true place (157,211 in landscape).
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
 - 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
 - `cave_door` has no atlas frame on purpose: the 2D Explorer draws it as a doorway, and 3D swaps it for `lm_cave` on maps with `mapSites` (every map with a regional service). A prop-art check must allow for that (see `test_mha_campaign_browser.cjs`).
@@ -121,7 +122,7 @@ Last updated: 2026-12-22 (towns and quests, PR #120).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-23 Open world rebuild (local, branch claude/vigilant-lamport-npjzds): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 15 is the latest).
+- 2026-12-23 Open world rebuild ([PR #122](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/122), merged via /gamedeploy, review 80 → 90 → 96): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 16 is the latest).
 - 2026-12-22 [PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 scenes, goal chip and waystones. The v22 migration keeps quest coordinates and finds safe spawns. [Sakura’s review](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) went from 89 to 97. All 38 Node tests, 47 browser tests and the touch test passed after retries.
 - 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
 - 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
@@ -131,6 +132,3 @@ Last updated: 2026-12-22 (towns and quests, PR #120).
 - 2026-12-16 PR #106 (merged via /gamedeploy): God of War campaign: Aegean Shore, Mountain Path, Mount Olympus; Kratos spar, Medusa, optional Ares and Cronos (both shrug off physical), Hades, Poseidon, Zeus boss; stand-in sprites, regional services for all three maps; `test_god_of_war_campaign.js`, `test_god_of_war_campaign_browser.cjs`.
 - 2026-12-15 PR #101 (merged via /gamedeploy): Persona campaign (Iwatodai, Tartarus with shifting stairs, Tartarus Summit; Akihiko bout to Nyx), stand-in sprites, `persona_coffin`/`persona_moon` props, regional services for all three maps; `test_persona_campaign.js`, `test_persona_campaign_browser.cjs`.
 - 2026-12-15 PR #104 (merged via /gamedeploy): Fate campaign: Fuyuki City, Ryuudou Temple, The Vaults of Babylon (Rin lesson to Gilgamesh) as a self-contained block after Solo Leveling, regional services for all three maps; per-fight `hpMult`; `test_fate_campaign.js`, `test_fate_campaign_browser.cjs`.
-- 2026-12-15 PR #102 (merged via /gamedeploy): Soul Eater campaign (Death City, Witch-Hunt Road, Kishin's Chamber; Black Star spar to Asura), stand-in sprites, regional services for all three maps; `test_soul_eater_campaign.js`, `test_soul_eater_campaign_browser.cjs`.
-- 2026-12-15 Fullmetal Alchemist campaign (Central City, Xerxes Ruins, The Gate of Truth; Armstrong spar to Truth), card fights with borrowed sprites, `egypt_*` scenery in the desert; `test_fma_campaign.js`, `test_fma_campaign_browser.cjs`.
-- 2026-12-15 Solo Leveling campaign (#99): Hunter Association → Double Dungeon → Cartenon Temple (Yoo Jinho rank check to the Statue of God), stand-in sprites; Double Dungeon `armory` and Architect `armDrop` use the shop and reward hooks from PR #98; `test_solo_leveling_campaign.js`, `test_solo_leveling_campaign_browser.cjs`.
