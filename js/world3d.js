@@ -956,7 +956,7 @@
           const width = key === 'egypt_pillar' ? size * 35 / 83 : key === 'egypt_pyramid' ? size * 138 / 130 : size;
           matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, z);
           mesh.setMatrixAt(i, matrix);
-          if (flat !== 'true' && !hanging) facing.push({ x: o.x + 0.5, y: top, z, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), cut: 1, i });
+          if (flat !== 'true' && !hanging) facing.push({ x: o.x + 0.5, y: top, z, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), low: !!o.block && !o.act && !o.uid, cut: 1, i });
           if (o.act || o.uid) props.set(o, { mesh, i });
           if (land && flat !== 'true') dark.push([o.x + 0.5, top, z, Math.max(0.6, width * 0.8)]);
         });
@@ -1058,17 +1058,17 @@
     }
 
     /** Upright billboards (trees, and large landmarks that are not interactive) shrink out of the line between the camera and the party,
-     *  like the town's 3D trees in cutTrees. Godot: the same fade on the scenery MultiMesh instances. */
+     *  like the town's 3D trees in cutTrees. Low ones (gravestones) only matter to the lower landmark camera. Godot: the same fade on the scenery MultiMesh instances. */
     cutSceneryTrees(target, offset, first) {
-      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4();
+      const smooth = THREE.MathUtils.smoothstep, matrix = new THREE.Matrix4(), low = first ? 0 : this.landmarkView(this.ex.map, this.ex.p);
       for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
         let dirty = false;
         for (const p of batch.facing) {
-          if (!p.tree) continue;
+          if (!p.tree && !(p.low && (low || p.cut < 1))) continue;
           const gap = p.z - target.z, along = gap / (offset.z || 1);
           const across = Math.abs(p.x - target.x - offset.x * along);
           const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.45 * p.size, 1.4 * p.size));
-          const want = first ? 1 : 1 - (batch.solid ? 0.985 : 0.92) * cut;
+          const want = first ? 1 : 1 - (batch.solid ? 0.985 : 0.92) * cut * (p.tree ? 1 : low);
           if (Math.abs(p.cut - want) < 0.002) continue;
           p.cut += (want - p.cut) * 0.24;
           if (batch.solid) Land.place(matrix, p);
@@ -1551,7 +1551,16 @@
       const off = mode === 'offset'
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
         : (indoors ? V3(0, 8.4, portrait ? 7.3 : 7.8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
-      return { pos: target.clone().add(off), look: target, fov };
+      const back = mode === 'centered' && !this.ex.o.demo && !this.ex.dialog ? this.landmarkView(this.ex.map, this.ex.p) : 0;
+      if (!back) return { pos: target.clone().add(off), look: target, fov };
+      off.multiplyScalar(1 + 0.45 * back); off.y *= 1 - 0.3 * back;
+      return { pos: target.clone().add(off), look: target.clone().add(V3(0, 1.9 * back, 0)), fov };
+    }
+    /** 0..1: how far the camera steps back, down and looks up, so the top of a tall landmark north of the party is in view.
+     *  Godot: the same eased weight on the follow Camera3D, or an Area3D south of each landmark. */
+    landmarkView(m, p) {
+      const near = (v, full, none) => { const t = clamp((none - v) / (none - full), 0, 1); return t * t * (3 - 2 * t); };
+      return Math.max(0, ...(m.kind === 'world' && m.landmarks || []).map(l => { const south = p.py - l.y; return south < -1 ? 0 : near(Math.abs(l.x - p.px), 3, 6) * near(south, 7, 12) * near(-south, -1, 1); }));
     }
     beginViewMove(from, to) {
       const flat = from === '2d' || to === '2d';

@@ -6,6 +6,7 @@ const { chromium } = (() => { try { return require('playwright'); } catch { retu
 const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS;
 const SIZES = { '390x844': [390, 844], '375x667': [375, 667], '844x390': [844, 390] };
 // One busy place per kind of land, by tile, and the budget for a phone at each of them.
+const MAST_CALLS = 450; // the Signal Mast stands in the city, where the streets themselves cost most of this
 const PLACES = [['Willowmere', 257, 320], ['desert', 150, 262], ['snow', 311, 258], ['north ridge', 226, 60], ['graveyard', 248, 372], ['rift', 262, 140], ['coast', 440, 300]];
 const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
 
@@ -83,6 +84,24 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
         assert(cost, `${place}: the 3D view runs`);
         assert(cost.calls <= MAX_CALLS && cost.triangles <= MAX_TRIANGLES, `${place}: 3D stays in budget (${JSON.stringify(cost)})`);
         console.log(`  ${place}: ${cost.calls} draw calls, ${cost.triangles} triangles`);
+      }
+      // ---- in 3D the camera steps back at a tall landmark: its top and the player are both on screen
+      if (size !== '375x667') {
+        const marks = await page.evaluate(() => __AVX.map.landmarks.map(({ id, x, y }) => ({ id, x, y })));
+        assert.equal(marks.length, 6); await start(marks[0].x, marks[0].y + 4, 'centered');
+        for (const { id, x, y } of marks) {
+          await page.evaluate(([x, y]) => { const p = __AVX.p; Object.assign(p, { x, y, px: x, py: y, mv: null }); __AVX.path = []; __AVX.party.forEach(f => Object.assign(f, { x, y, px: x, py: y, fx: x, fy: y })); __AVX.v3.camPos = null; }, [x, y + 4]);
+          await page.waitForTimeout(size === '390x844' ? 2000 : 1500);
+          const seen = await page.evaluate(id => {
+            const v = __AVX.v3, l = __AVX.map.landmarks.find(l => l.id === id), info = v.renderer.info, auto = info.autoReset; info.autoReset = false; info.reset(); v.render(); const calls = info.render.calls; info.autoReset = auto;
+            const mark = [...v.chunks.values()].flatMap(c => c.marks).find(m => Math.abs(m.group.position.x - l.x - 0.5) < 1.5 && Math.abs(m.group.position.z - l.y - 0.5) < 1.5), box = new THREE.Box3().setFromObject(mark.group);
+            const on = (x, y, z) => { const q = new THREE.Vector3(x, y, z).project(v.camera); return [q.x, q.y]; };
+            return { calls, top: on(l.x + 0.5, box.max.y, l.y + 0.5), feet: on(__AVX.p.px + 0.5, 0, __AVX.p.py + 0.5) };
+          }, id);
+          assert(seen.top[1] < 1 && seen.feet[1] > -0.6 && Math.abs(seen.top[0]) < 1, `${size} ${id}: its top and the player are in view ${JSON.stringify(seen)}`);
+          if (size === '390x844') { const most = id === 'signal-mast' ? MAST_CALLS : MAX_CALLS; assert(seen.calls <= most, `${id}: ${seen.calls} draw calls, at most ${most}`); }
+          console.log(`  ${id}: ${seen.calls} draw calls`);
+        }
       }
       assert.deepEqual(errors, [], `${size}: no page errors`); console.log(`ok ${size}`); await page.context().close();
     }
