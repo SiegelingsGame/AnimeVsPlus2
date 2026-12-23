@@ -526,7 +526,7 @@
       this.motes = null; this.treeData = null;
       this.land = !!(Land && m.tileLook); this.air = null;
       if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
-      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set();
+      this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set(); this.rocks = new Map();   // rocks: every rock tile on show, see Land.terrain
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
       this.propPlane = new THREE.PlaneGeometry(1, 1); this.propPlane.translate(0, 0.5, 0);
@@ -893,7 +893,7 @@
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4(), roomTiles = [];
-      const land = this.land ? Land.terrain(m, cx, cy) : null;
+      const land = this.land ? Land.terrain(m, cx, cy, this.rocks) : null;
       if (land) { terrain.push(...land.meshes); group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
       else for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
@@ -972,7 +972,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings, billboards, marks };
+      return { group, terrain, walls, props, buildings, billboards, marks, rock: land?.blocks || [] };
     }
 
     /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
@@ -1034,6 +1034,7 @@
       }
       for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
         for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
+        if (chunk.rock.length) Land.forget(this.rocks, chunk.rock);
         this.disposeObjects(chunk.group);
         chunk.group.removeFromParent();
         this.chunks.delete(key);
@@ -1754,7 +1755,7 @@
       for (const material of this.propMaterials?.values() || []) material.dispose();
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
-      this.chunks = this.chunkIndex = null; this.treeData = null;
+      this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }

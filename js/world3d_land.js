@@ -37,17 +37,43 @@
     return false;
   }
   const BANK = 4, FLAT_EDGE = new Set([K.BRIDGE, K.PLAZA, K.BLDG, K.WALL, K.FLOOR, K.GATE]);   // these keep their square edge
+  /** Is this tile split into BANK x BANK pieces? */
+  const isSplit = (m, x, y) => { if (x < 0 || y < 0 || x >= m.w || y >= m.h) return false; const t = m.tiles[y * m.w + x]; return t !== K.VOID && !FLAT_EDGE.has(t) && shore(m, x, y); };
   /** Ground height from the painted wetness: level, then a short slope down to the sea's floor. */
   const bankHeight = (m, u, v) => SEA * Math.max(0, Math.min(1, (Ground.groundAt(m, u, v).wet - 0.42) / 0.18));
 
   const SIDE = [[0, 1, 0, 1, 1, 1], [1, 0, 1, 1, 1, 0], [0, -1, 1, 0, 0, 0], [-1, 0, 0, 0, 0, 1]];   // neighbour, then the edge's two corners
-  /** Meshes for one chunk. Returns the pieces js/world3d.js needs to fade rock that hides the player. */
-  function terrain(m, cx, cy) {
+  /** A corner of cut rock follows the lowest rock at it, so cut rock slopes instead of leaving spikes. */
+  const shareAt = (rocks, u, v) => { let k = 1; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) k = Math.min(k, rocks.get(W.key(u + a, v + b))?.share ?? 1); return k; };
+  /** Move the rock on and round tile (x, y) to its cut height, whichever chunk it is in. Each face is lit by its new slope:
+   *  with the old light, steep faces catch their own shadow in ribs. */
+  function settle(rocks, x, y) {
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const r = rocks.get(W.key(x + a, y + b)); if (!r) continue;
+      const { position, normal } = r.mesh.geometry.attributes, P = position.array, end = r.i + r.count;
+      for (let n = r.i; n < end; n++) { const up = r.home[n * 3 + 1]; if (up > 0) P[n * 3 + 1] = up * shareAt(rocks, r.at[n * 2], r.at[n * 2 + 1]); }
+      for (let n = r.i; n < end; n += 3) {
+        const i = n * 3, ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2];
+        const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, len = Math.hypot(nx, ny, nz) || 1;
+        for (let k = 0; k < 3; k++) normal.setXYZ(n + k, nx / len, ny / len, nz / len);
+      }
+      normal.needsUpdate = position.needsUpdate = true;
+    }
+  }
+  const isCut = r => (r?.share ?? 1) < 1;
+  /** Take a chunk's rock out of the table when the chunk goes. Rock beside it that leaned on a cut tile stands up again. */
+  function forget(rocks, blocks) {
+    for (const r of blocks) rocks.delete(W.key(r.x, r.y));
+    for (const r of blocks) if (isCut(r)) settle(rocks, r.x, r.y);
+  }
+  /** Meshes for one chunk. rocks: every rock tile on show, by tile, so that rock cut in one chunk meets the rock in the next;
+   *  the caller owns it and calls `forget` with `blocks` when it drops the chunk. walls: rock tall enough to hide the player. */
+  function terrain(m, cx, cy, rocks) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = Math.min(m.w, x0 + CHUNK), y1 = Math.min(m.h, y0 + CHUNK), span = CHUNK * PX;
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = span; const g = canvas.getContext('2d');
     const flat = { p: [], u: [], n: [] }, stone = { p: [], u: [], c: [], k: [] }, walls = new Map(), color = new THREE.Color();
     const quad = (o, a, b, c, d, ua, ub, uc, ud) => { for (const [v, t] of [[a, ua], [b, ub], [c, uc], [b, ub], [d, ud], [c, uc]]) { o.p.push(v[0], v[1], v[2]); o.u.push(t[0], t[1]); } };
-    let wet = false;
+    let wet = false; const blocks = [];
     art.prepare(m, x0, y0, x1 - 1, y1 - 1);
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * m.w + x, t = m.tiles[i]; if (t === K.VOID) continue;
@@ -55,8 +81,6 @@
       if (t === K.PLAZA || t === K.BLDG || t === K.WALL || t === K.FLOOR) { paving(g, px, py, look, (x * 7 + y * 13) % 5); art.wear(g, m, x, y, px, py); } else art.tile(g, m, x, y, px, py, 0);
       const U = (a, b) => [(px + a * PX) / span, 1 - (py + b * PX) / span];
       if (t === K.CLIFF) {
-        // ground under the rock, seen where rock is cut down in front of the player
-        quad(flat, [x, -0.03, y], [x, -0.03, y + 1], [x + 1, -0.03, y], [x + 1, -0.03, y + 1], U(0, 0), U(0, 1), U(1, 0), U(1, 1));
         const h = [corner(m, x, y), corner(m, x + 1, y), corner(m, x, y + 1), corner(m, x + 1, y + 1)], from = stone.p.length / 3;
         // the top is split along the flatter diagonal and lit by its own slope
         // a point of the rock: place, then the grid corner it belongs to, which `lower` needs after the drift
@@ -70,21 +94,29 @@
           tri(stone, P, R, S); tri(stone, P, S, Q);
           color.set(shade[2]); for (let k = 0; k < 6; k++) stone.c.push(color.r, color.g, color.b);
         }
-        const peak = Math.max(...h); if (peak > 1.1) walls.set(W.key(x, y), { x, y, top: peak, visibleTop: peak, i: from, count: stone.p.length / 3 - from, land: true });
-        continue;
-      }
-      if (!FLAT_EDGE.has(t) && shore(m, x, y)) {
+        const peak = Math.max(...h), block = { x, y, top: peak, visibleTop: peak, i: from, count: stone.p.length / 3 - from, land: true };
+        blocks.push(block); if (peak > 1.1) walls.set(W.key(x, y), block);
+      }   // rock drifts off its tiles, so the ground below it shows: it is made like any other ground and lies level with it
+      if (isSplit(m, x, y)) {
         const Z = []; for (let b = 0; b <= BANK; b++) for (let a = 0; a <= BANK; a++) Z.push(bankHeight(m, x + a / BANK, y + b / BANK));
         const spot = (a, b) => [x + a / BANK, Z[b * (BANK + 1) + a], y + b / BANK], uv = (a, b) => U(a / BANK, b / BANK);
         for (let b = 0; b < BANK; b++) for (let a = 0; a < BANK; a++) quad(flat, spot(a, b), spot(a, b + 1), spot(a + 1, b), spot(a + 1, b + 1), uv(a, b), uv(a, b + 1), uv(a + 1, b), uv(a + 1, b + 1));
         wet = true; continue;
       }
       const level = t === K.WATER ? SEA : 0; if (level) wet = true;
-      quad(flat, [x, level, y], [x, level, y + 1], [x + 1, level, y], [x + 1, level, y + 1], U(0, 0), U(0, 1), U(1, 0), U(1, 1));
+      const wall = (a, b) => t !== K.WATER && W.get(m, x + a, y + b) === K.WATER, joins = SIDE.map(([a, b]) => isSplit(m, x + a, y + b) && !wall(a, b));
+      if (!joins.some(Boolean)) quad(flat, [x, level, y], [x, level, y + 1], [x + 1, level, y], [x + 1, level, y + 1], U(0, 0), U(0, 1), U(1, 0), U(1, 1));
+      else {   // beside a split tile: take over its points along the shared edge, or hairlines of sky show between the two
+        const rim = [], height = (a, b) => bankHeight(m, x + a, y + b);
+        [[0, 1, 1, 1], [1, 1, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]].forEach(([ax, ay, bx, by], side) => {
+          const n = joins[side] ? BANK : 1, before = joins[(side + 3) % 4]; for (let k = 0; k < n; k++) { const a = ax + (bx - ax) * k / n, b = ay + (by - ay) * k / n; rim.push([a, b, k || joins[side] || before ? height(a, b) : level]); }
+        });
+        rim.forEach(([a, b, up], k) => { const [c, d, to] = rim[(k + 1) % rim.length]; for (const [u, v, h] of [[0.5, 0.5, level], [a, b, up], [c, d, to]]) { flat.p.push(x + u, h, y + v); flat.u.push(...U(u, v)); } });
+      }
       if (t !== K.WATER) for (const [a, b, ax, ay, bx, by] of SIDE) {   // the bank
         const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= m.w || Y >= m.h || m.tiles[Y * m.w + X] !== K.WATER) continue;
         const uv = U(ax ? 0.96 : 0.04, ay ? 0.96 : 0.04), ub = U(bx ? 0.96 : 0.04, by ? 0.96 : 0.04);
-        quad(flat, [x + ax, 0, y + ay], [x + ax, SEA, y + ay], [x + bx, 0, y + by], [x + bx, SEA, y + by], uv, uv, ub, ub);
+        quad(flat, [x + ax, 0, y + ay], [x + ax, SEA - 0.1, y + ay], [x + bx, 0, y + by], [x + bx, SEA - 0.1, y + by], uv, uv, ub, ub);   // a little below the water's floor: no crack
       }
     }
     const meshes = [], add = (o, material) => {
@@ -96,15 +128,13 @@
     if (stone.p.length) {
       const mesh = add(stone, new THREE.MeshLambertMaterial({ map: strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
       const home = Float32Array.from(stone.p);
-      // corners shared by several rocks follow the lowest one, so cut rock slopes down instead of leaving spikes
-      const share = (x, z) => { let k = 1; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) k = Math.min(k, walls.get(W.key(x + a, z + b))?.share ?? 1); return k; };
-      for (const wall of walls.values()) wall.lower = top => {
-        const pos = mesh.geometry.attributes.position; wall.share = top / wall.top;
-        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const near = walls.get(W.key(wall.x + a, wall.y + b)); if (near) for (let n = near.i; n < near.i + near.count; n++) { const y = home[n * 3 + 1]; if (y > 0) pos.setY(n, y * share(stone.k[n * 2], stone.k[n * 2 + 1])); } }
-        pos.needsUpdate = true;
-      };
+      for (const r of blocks) rocks.set(W.key(r.x, r.y), Object.assign(r, { mesh, home, at: stone.k }));
+      for (const wall of walls.values()) wall.lower = top => { wall.share = top / wall.top; settle(rocks, wall.x, wall.y); };
+      // rock next door may be cut already
+      const edge = r => r.x === x0 || r.y === y0 || r.x === x1 - 1 || r.y === y1 - 1;
+      for (const r of blocks) if (edge(r)) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (isCut(rocks.get(W.key(r.x + a, r.y + b)))) settle(rocks, r.x + a, r.y + b);
     }
-    return { meshes, walls, wet };
+    return { meshes, walls, wet, blocks };
   }
   const tri = (o, a, b, c) => { for (const v of [a, b, c]) { o.p.push(v[0], v[1], v[2]); o.k.push(v[3], v[4]); o.u.push((v[0] + v[2]) * 0.5, v[1] * 0.5); } };
   /** Pale layered stone, tinted by each corner's colour. */
@@ -201,5 +231,5 @@
     return { group, update(target, sky) { for (const { l, mesh, mat } of marks) { const dx = l.x - target.x, dz = l.y - target.z, d = Math.hypot(dx, dz); mesh.visible = d > NEAR && d < FAR; if (!mesh.visible) continue; const k = Math.min(1, AT / d); mesh.position.set(target.x + dx * k, 0, target.z + dz * k); mesh.scale.setScalar(GROWN * 1.7 * Math.max(0.55, k)); mat.color.copy(sky).multiplyScalar(0.72); mat.opacity = 0.75 * Math.min(1, (d - NEAR) / 12) * Math.min(1, (FAR - d) / 40); } } };
   }
 
-  root.AVWorld3DLand = { landmark, skyline, terrain, trees, TREES, place, shadows, glints, rockTop, SEA };
+  root.AVWorld3DLand = { landmark, skyline, terrain, forget, trees, TREES, place, shadows, glints, rockTop, SEA };
 })(window);

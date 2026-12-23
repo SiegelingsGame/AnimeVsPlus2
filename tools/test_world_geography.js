@@ -112,6 +112,27 @@ check('the painted ground is the ground you walk on', () => {
   }
   console.log(`    ${(100 * round / corners).toFixed(1)}% of ${corners} outer corners are rounded off`); assert.ok(corners > 5000 && round / corners >= 0.97);
 });
+check('rock and old paving do not end on tile lines', () => {
+  const { rockAt, besideRock, soilOver } = AVWorldGround, city = i => m.tileArea[i] === W.CITY_AREA, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  /** Asks just before and just behind the line between tile (x, y) and its neighbour, 16 times along it. */
+  const along = (x, y, a, b, ask) => { for (let k = 0; k < 16; k++) { const s = (k + 0.5) / 16, spot = d => a ? [x + (a > 0 ? 1 : 0) + a * d, y + s] : [x + s, y + (b > 0 ? 1 : 0) + b * d]; ask(spot(-0.002), spot(0.002)); } };
+  let edge = 0, cut = 0, rim = 0, square = 0, open = 0, over = 0;
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = at(x, y), rock = m.tiles[i] === K.CLIFF;
+    if (rock && !city(i)) {
+      assert.ok(rockAt(m, x + 0.5, y + 0.5), `the middle of rock ${x},${y} is rock`);
+      for (const [a, b] of SIDES) if (m.tiles[at(x + a, y + b)] !== K.CLIFF) along(x, y, a, b, (inside, outside) => { edge++; if (!!rockAt(m, ...inside) !== !!rockAt(m, ...outside)) cut++; });
+    } else if (!rock && besideRock(m, x, y)) {   // someone on an open tile never stands in the rock painted on it
+      open++; for (const [a, b] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) if (rockAt(m, x + 0.5 + a, y + 0.5 + b)) over++;
+    }
+    if (m.tiles[i] === K.PLAZA) {
+      assert.ok(!soilOver(m, x + 0.5, y + 0.5), `the middle of paving ${x},${y} is paving`);
+      for (const [a, b] of SIDES) if ([K.GROUND, K.TALL, K.FOREST].includes(m.tiles[at(x + a, y + b)])) along(x, y, a, b, inside => { rim++; if (!soilOver(m, ...inside)) square++; });
+    }
+  }
+  console.log(`    rock cut on ${(100 * cut / edge).toFixed(1)}% of its edge, paving on ${(100 * square / rim).toFixed(1)}%, over ${open} open tiles`);
+  assert.ok(edge > 50000 && open > 5000); assert.ok(cut <= edge * 0.01); assert.equal(over, 0); assert.ok(rim > 5000 && square <= rim * 0.12);
+});
 check('ground looks have no ruler lines and no scraps', () => {
   const L = m.tileLook, lines = runs(10, i => m.tiles[i] === K.WATER || m.tileArea[i] === 2 ? -1 : L[i]); console.log(`    ${lines} look borders straight for ten tiles or more`); assert.ok(lines <= 5, `${lines} straight borders`);
   G.groups(w, h, i => L[i], list => assert.ok(list.length >= 12 || m.tileArea[list[0]] === 2, `scrap of ${G.LOOKS[L[list[0]]]} at ${list[0] % w},${Math.floor(list[0] / w)}`));

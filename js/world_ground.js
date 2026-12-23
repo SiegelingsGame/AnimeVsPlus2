@@ -41,7 +41,7 @@
 
   // ---------------------------------------------------------------- which ground is it, at any point
   const OTHER = 0, WATERY = 1, PATH = 2, LAND = 3;   // the sorts of tile a border can run between
-  const REACH = 1.5, KEEP = 1.7, CENTRE = 0.3, SHALLOW = -3.5, DEEP = -9;
+  const REACH = 1.5, KEEP = 1.7, CENTRE = 0.3, CREEP = 0.23, SHALLOW = -3.5, DEEP = -9;
   const depthBand = e => e < DEEP ? 2 : e < SHALLOW ? 1 : 0;
   /** One sort per tile, worked out once. A bridge counts as water, so the shore runs on beneath it. */
   function sorts(m) {
@@ -68,6 +68,35 @@
     }
     return { U, V, grain };
   })();
+  const wobble = [GEO.noise(9301, 1), GEO.noise(9302, 1)], reach = new Float32Array(8);
+  const steps = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h && m.tiles[y * m.w + x] === K.CLIFF ? m.height[y * m.w + x] || 1 : 0;
+  /** How high the rock is at a point in tiles: 0 for open ground, else 1 to 4 shelves. It asks the point, not the tile it lies
+   *  in, so rock wanders over tile lines onto the open tiles beside it. The middle of a tile is always the tile. */
+  function rockAt(m, u, v) {
+    const x = Math.floor(u), y = Math.floor(v), U = u + (wobble[0](u * 2.6, v * 2.6) - 0.5) * 0.5, V = v + (wobble[1](u * 2.6, v * 2.6) - 0.5) * 0.5, cx = Math.floor(U), cy = Math.floor(V); let all = 0, top = 0;
+    reach.fill(0);
+    const add = (n, k) => { all += k; reach[n] += k; if (n > top) top = n; };
+    for (let Y = cy - 1; Y <= cy + 1; Y++) for (let X = cx - 1; X <= cx + 1; X++) { const a = U - X - 0.5, b = V - Y - 0.5, d = 1 - (a * a + b * b) / (REACH * REACH); if (d > 0) add(steps(m, X, Y), d * d); }
+    const a = u - x - 0.5, b = v - y - 0.5, near = 1 - 4 * (a * a + b * b); if (near > 0) add(steps(m, x, y), near * 1.2);
+    let sum = reach[top]; while (top > 0 && sum <= all / 2) sum += reach[--top];
+    return top;
+  }
+  const inCity = (m, x, y) => m.tileArea?.[y * m.w + x] === W.CITY_AREA;   // the city's blocks keep square walls
+  /** Is there rock with a wandering edge on or beside this tile? */
+  function besideRock(m, x, y) {
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (steps(m, x + a, y + b) && !inCity(m, x + a, y + b)) return true;
+    return false;
+  }
+  /** Is there open ground beside this paving? Rock and water do not count. */
+  const soil = (m, x, y) => { const i = y * m.w + x; return x >= 0 && y >= 0 && x < m.w && y < m.h && sorts(m)[i] === LAND && m.tiles[i] !== K.CLIFF; };
+  const besideSoil = (m, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (soil(m, x + a, y + b)) return true; return false; };
+  /** Does soil lie over the paving at this point? It creeps over the rim, by the border rule. */
+  function soilOver(m, u, v) {
+    const n = ((v * 16) & 255) * 256 + ((u * 16) & 255), U = u + wander.U[n], V = v + wander.V[n], x = Math.floor(u), y = Math.floor(v), cx = Math.floor(U), cy = Math.floor(V); let all = 0, open = 0;
+    for (let Y = cy - 1; Y <= cy + 1; Y++) for (let X = cx - 1; X <= cx + 1; X++) { const a = U - X - 0.5, b = V - Y - 0.5, d = 1 - (a * a + b * b) / (REACH * REACH); if (d > 0) { all += d * d; if (soil(m, X, Y)) open += d * d; } }
+    const a = u - x - 0.5, b = v - y - 0.5, off = a * a + b * b; if (off < 0.25) all += off < CENTRE * CENTRE ? 9 : (1 - 4 * off) ** 2 * KEEP;   // the middle stays paving
+    return open > CREEP * all;
+  }
   const LOOK_COUNT = GEO.LOOKS.length, landShare = new Float32Array(LOOK_COUNT), pathShare = new Float32Array(LOOK_COUNT), present = new Uint8Array(LOOK_COUNT);
   const here = { wet: 0, path: 0, wood: 0, look: 0, band: 0 };
   /** The ground at a point in tiles: shares of water, path (of the dry part) and wood from 0 to 1, the look that wins
@@ -204,13 +233,21 @@
     }
     // ---- old paving: moss with a ragged edge, long cracks, a few sunk slabs
     const mossy = GEO.noise(9311, 5.5), split = GEO.noise(9312, 4), grit = GEO.noise(9313, 0.5);
+    const SLAB_END = 0x8c34121c;
     function paintWear(m, x, y) {
-      const stone = m.lookAt(x, y) === 'storm' ? ['#5b7f63', '#46654f'] : ['#7d8a5a', '#646f47'], moss = packed(stone[0]), dark = packed(stone[1]);
-      const sunk = GEO.speck(x, y, 91) < 0.07 ? 0x29301018 : 0; let any = sunk > 0; pixels.fill(sunk);
+      const name = m.lookAt(x, y), land = COLORS[name];   // moss where grass grows; sand, snow or ash drifts over other paving
+      const stone = name === 'storm' ? ['#5b7f63', '#46654f'] : land.mark === 'grass' || land.mark === 'star' ? ['#7d8a5a', '#646f47'] : [land.g[0], land.g[1]], moss = packed(stone[0]), dark = packed(stone[1]);
+      const sunk = GEO.speck(x, y, 91) < 0.07 ? 0x29301018 : 0; let any = sunk > 0;
+      const rim = besideSoil(m, x, y), at = (p, q) => soilOver(m, x + (p + 0.5) / w, y + (q + 0.5) / h); pixels.fill(sunk);
       for (let q = 0, o = 0; q < h; q++) for (let p = 0; p < w; p++, o++) {
+        if (rim && at(p, q)) {
+          const look = groundAt(m, x + (p + 0.5) / w, y + (q + 0.5) / h).look; any = true;
+          pixels[o] = at(p, q + 1) && at(p, q - 1) ? pixelsOf(ground(GEO.LOOKS[look], K.GROUND, m.variant[y * m.w + x] & 3))[o] : inks[look].rim; continue;
+        }
+        if (rim && (at(p, q + 1) || at(p + 1, q))) { pixels[o] = SLAB_END; any = true; continue; }
         const X = x + p / w, Y = y + q / h, r = grit(X, Y) - 0.5, a = mossy(X, Y) + r * 0.22;
         if (a > 0.66) { pixels[o] = a < 0.69 || grit(X + 40, Y) > 0.72 ? dark : moss; any = true; }
-        else if (Math.abs(split(X, Y) + r * 0.05 - 0.5) < 0.011) { pixels[o] = 0x8c34121c; any = true; }
+        else if (Math.abs(split(X, Y) + r * 0.05 - 0.5) < 0.011) { pixels[o] = SLAB_END; any = true; }
       }
       return any;
     }
@@ -242,27 +279,22 @@
 
     // ---- 2D rock: one shelf for every step of height. A shelf's rim follows the border rule, so it runs on across tiles,
     // and its face hangs from the rim down to the shelf below
-    const SNOW_ROCK = { top: '#cbd8e5', lit: '#ffffff', edge: '#a9bacd', side: '#7f91a8', dark: '#56677f', line: '#3f4d66' }, wobble = [GEO.noise(9301, 1), GEO.noise(9302, 1)], slant = GEO.noise(9303, 1), crags = new Map();
+    const SNOW_ROCK = { top: '#cbd8e5', lit: '#ffffff', edge: '#a9bacd', side: '#7f91a8', dark: '#56677f', line: '#3f4d66' }, slant = GEO.noise(9303, 1), crags = new Map(), bare = new WeakMap();
     const rockInk = GEO.LOOKS.map(look => { const [top, lit, side, dark] = COLORS[look].rock; return look === 'frost' ? SNOW_ROCK : { top, lit, edge: side, side, dark, line: dark }; });
-    const steps = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h && m.tiles[y * m.w + x] === K.CLIFF ? m.height[y * m.w + x] || 1 : 0;
-    function paintCrag(m, x, y, lift) {
-      const around = []; let high = 1; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = steps(m, x + a, y + b); around.push(n); if (Math.abs(a) < 2 && Math.abs(b) < 2) high = Math.max(high, n); }
+    /** The rock on one tile, or the bit of rock that hangs over an open one. Null if none of it does.
+     *  front: only the part that reaches up from the tile below, which stands before anyone on this tile. */
+    function paintCrag(m, x, y, lift, front) {
+      // which shelf each pixel is on; one pixel to spare on every side
+      const PW = w + 2, shelf = new Uint8Array(PW * (h + 2)), level = (px, py) => shelf[(py + 1) * PW + px + 1]; let high = 0;
+      for (let py = -1; py <= h; py++) for (let px = -1; px <= w; px++) { const n = shelf[(py + 1) * PW + px + 1] = rockAt(m, x + (px + 0.5) / w, y + (py + 0.5) / h); if (n > high && px >= 0 && py >= 0 && px < w && py < h) high = n; }
+      if (!high) return null;
       const c = document.createElement('canvas'); c.width = w; c.height = high * lift + h + 1; c.high = high;
-      const g = c.getContext('2d'), whole = rockInk[m.tileLook[y * m.w + x]], inks = border(m, x, y) === ALIKE ? null : [];   // where looks meet, the rock changes with the ground
+      const g = c.getContext('2d'), whole = rockInk[m.tileLook[y * m.w + x]], inks = border(m, x, y) === ALIKE && sorts(m)[y * m.w + x] === LAND ? null : (px, py) => rockInk[groundAt(m, x + (px + 0.5) / w, y + (py + 0.5) / h).look];   // where looks meet, the rock changes with the ground
       const put = (color, a, b) => { g.fillStyle = color; g.fillRect(a, b, 1, 1); };
-      // for each pixel, how much rock of each height reaches it; one pixel to spare on every side
-      const PW = w + 2, shelf = new Uint8Array(PW * (h + 2)), level = (px, py) => shelf[(py + 1) * PW + px + 1], reach = new Float32Array(high + 1);
-      for (let py = -1; py <= h; py++) for (let px = -1; px <= w; px++) {
-        const u = (px + 0.5) / w, v = (py + 0.5) / h, U = u + (wobble[0]((x + u) * 2.6, (y + v) * 2.6) - 0.5) * 0.5, V = v + (wobble[1]((x + u) * 2.6, (y + v) * 2.6) - 0.5) * 0.5, cx = Math.floor(U), cy = Math.floor(V); let all = 0; reach.fill(0);
-        for (let Y = cy - 1; Y <= cy + 1; Y++) for (let X = cx - 1; X <= cx + 1; X++) { const a = U - X - 0.5, b = V - Y - 0.5, d = 1 - (a * a + b * b) / (REACH * REACH); if (d <= 0) continue; all += d * d; reach[Math.min(high, around[(Y + 2) * 5 + X + 2] || 0)] += d * d; }
-        const a = u - 0.5, b = v - 0.5, near = 1 - 4 * (a * a + b * b); if (near > 0) { all += near * 1.2; reach[around[12]] += near * 1.2; }
-        if (inks && px >= 0 && py >= 0 && px < w && py < h) inks[py * w + px] = rockInk[groundAt(m, x + u, y + v).look];
-        let n = high, sum = reach[high]; while (n > 0 && sum <= all / 2) sum += reach[--n]; shelf[(py + 1) * PW + px + 1] = n;
-      }
       for (let n = 1; n <= high; n++) for (let px = 0; px < w; px++) {
         const base = (high - n) * lift, on = (a, b) => level(a, b) >= n, tilt = slant((x * w + px) / 5, y * 0.7), crack = GEO.speck((x * w + px) >> 2, y, 11) > 0.8 && tilt <= 0.56;
         for (let py = 0; py < h; py++) {
-          if (!on(px, py)) continue; const C = inks ? inks[py * w + px] : whole, r = GEO.speck(x * w + px, y * h + py, 3);
+          if (!on(px, py) || front && (py < h / 2 || !level(px, h - 1))) continue; const C = inks ? inks(px, py) : whole, r = GEO.speck(x * w + px, y * h + py, 3);
           put(!on(px, py + 1) ? C.lit : !on(px, py - 1) || !on(px - 1, py) || !on(px + 1, py) ? C.edge : r < 0.03 ? C.lit : r > 0.985 ? C.edge : C.top, px, base + py);
           if (on(px, py + 1)) continue;
           const end = !on(px - 1, py) || !on(px + 1, py), foot = n === 1 ? lift + 1 : lift;   // only the lowest shelf ends in a line
@@ -271,10 +303,16 @@
       }
       return c;
     }
-    /** Rock standing on tile (x, y), lift pixels a step. sx, sy: where the tile's ground is drawn. */
-    function crag(g, m, x, y, sx, sy, lift) {
-      const key = y * m.w + x; let c = crags.get(key);
-      if (!c) { crags.set(key, c = paintCrag(m, x, y, lift)); if (crags.size > 1500) crags.delete(crags.keys().next().value); }
+    /** Rock on tile (x, y) of the open world, or reaching over it from beside. lift: pixels a step. sx, sy: where the tile's
+     *  ground is drawn. Call it for every tile, straight after its ground. */
+    function crag(g, m, x, y, sx, sy, lift, front = false) {
+      if (front && (steps(m, x, y) || !steps(m, x, y + 1))) return;
+      const key = y * m.w + x + (front ? m.tiles.length : 0); let none = bare.get(m); if (!none) bare.set(m, none = new Uint8Array(m.tiles.length * 2)); if (none[key]) return;
+      let c = crags.get(key);
+      if (!c) {
+        if (!besideRock(m, x, y) || !(c = paintCrag(m, x, y, lift, front))) { none[key] = 1; return; }
+        crags.set(key, c); if (crags.size > 2500) crags.delete(crags.keys().next().value);
+      }
       g.drawImage(c, sx, sy - c.high * lift);
     }
     /** Loose blades that cover the feet of someone standing in tall grass. */
@@ -292,5 +330,5 @@
     return store[i] = f;
   }
 
-  root.AVWorldGround = { COLORS, WATER, FOAM, painter, groundAt };
+  root.AVWorldGround = { COLORS, WATER, FOAM, painter, groundAt, rockAt, besideRock, soilOver };
 })(typeof window !== 'undefined' ? window : globalThis);

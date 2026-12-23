@@ -1740,6 +1740,8 @@
         for (const o of objs) if (o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
         for (const o of objs) if (!o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
         for (const a of acts) this.drawActor(g, a, warningAura);
+        // rock in front of someone hides their feet, instead of showing behind them as if they stood in it
+        if (m.tileLook && landArt) for (const x of new Set(acts.flatMap(a => [Math.floor(a.x), Math.ceil(a.x)]))) if (!W.BLOCKING.has(this.tile(x, y))) landArt.crag(g, m, x, y, this.sx(x), this.sy(y), E, true);
         for (const b of this.rowBld.get(y) || []) this.drawBuilding(g, b);
       }
       // x-ray silhouette so the player is never lost behind tall scenery
@@ -1777,7 +1779,7 @@
       const land = m.tileLook && landArt && t !== K.BLDG && t !== K.WALL;
       const biome = m.tileLook ? m.lookAt(x, y) : m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
       const v = m.variant[W.idx(m, x, y)];
-      if (land && t === K.WATER) { landArt.tile(g, m, x, y, sx, sy, frame); return; }
+      if (land && t === K.WATER) { landArt.tile(g, m, x, y, sx, sy, frame); landArt.crag(g, m, x, y, sx, sy, E); return; }
       if (t === K.WATER) {
         const wb = m.waterBiome || biome;  // a map can draw its water from another biome (Onigashima: sea around a volcanic fortress)
         g.drawImage(groundTex(wb, K.WATER, v % 2, frame), sx, sy);
@@ -1802,6 +1804,7 @@
         g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
       } else if (art && root.AVRender.groundGlowSheet(m.groundArtSet)) this.glowTiles.push({ art, sx, top });
       if (land && t === K.PLAZA) landArt.wear(g, m, x, y, sx, top);
+      if (land && t !== K.CLIFF) landArt.crag(g, m, x, y, sx, sy, E);   // rock beside the tile reaches over its line
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) {
