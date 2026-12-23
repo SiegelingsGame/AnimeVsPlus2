@@ -729,3 +729,75 @@ N1, N2 and N3 are required. They return 6 points (96).
 - **By hand:** 20 places in 2D at 390×844 and in 3D at 375×667, 9 in first person at 375×667, 9 in 3D at 844×390, and maps from six places.
 - **Not done:** a real phone, frame rate on a phone, the old-save files from my first review (the Node and browser save tests cover saves), and first person at 390 and 844 beyond what the browser tests cover.
 - The boxes of the round buttons were compared with main; opening the menu was checked by the browser tests only.
+
+## 14. Naruto's third pass
+
+Written 2026-12-23 against `acb3532`, in build order. Steps 1–4 ran together as a prototype outside the game files. `test_world_map_browser.cjs`, unchanged, passes on it at all three sizes.
+
+![Now and with the third pass](world/third-pass.jpg)
+
+### Step 1. Rock edges in 2D (N1) · `js/world_ground.js`, `js/explore.js`
+
+**Draw the overhang on the open tiles beside rock.** Do not pull the lowest shelf in: a strip that looks open but blocks the player would be a new fault.
+
+- `paintCrag` already works for any tile: it asks each pixel which shelf reaches it, and the answer is the same from both sides of a tile line. Call `landArt.crag` for every open-world tile that is not rock too: ground, road, water, paving, bridge. Draw it straight after the tile's own ground, before props and people.
+- In `crag`, skip a tile with no rock among its eight neighbours, or only the city's square blocks. Return nothing for a picture with no pixel in it (about half of them).
+- In `paintCrag`, take the rock colour from `groundAt` for these tiles, not from the tile's own look.
+- Remember "nothing here" in a byte per tile, not in the picture cache. The prototype put both in the cache and raised its limit to 6,000; with the byte, 2,500 pictures are enough.
+- **Walkable edge:** collision does not change. On 7,730 open tiles beside rock, rock covers 4.2% of the area, never the centre, and stays at least 0.25 tile from it. No rock tile loses its centre.
+- **Cost:** 2D frames at four places are within the noise of HEAD (medians about 9–16 ms, spread 3 ms or more between runs).
+- **Check:** export the per-pixel rule as `rockAt(m, u, v)` and use it in `paintCrag`. A test samples both sides of every tile line round rock: they differ on 0% (prototype) and at most 1%; no open centre is covered. A second test counts painted `crag` pixels on open tiles, so a missing call in `explore.js` fails. Look at 157,309, 60,300, 222,247, 305,240 and 215,417.
+
+### Step 2. The outline of old paving (O1) · `js/world_ground.js`
+
+The overhang cannot do this one: paving is drawn by three different painters. **Let soil creep over the rim instead.** Both sides are walkable, so nothing misleads.
+
+- In `paintWear`, for paving with open ground among its eight neighbours, use the border rule's wander and 3×3 weights. Rock and water do not count as soil. Where soil's share is over **0.27**, paint that ground; draw its rim colour on the line and a dark pixel on the last slab. The middle of a tile stays paving (weight 9 within 0.3 tile).
+- At 0.27 about 8% of the edge still lies on a tile line (17% at 0.34), and soil takes about 5% of the paving.
+- 2D and 3D share the picture. City paving that meets ground gets the same edge.
+
+**The mossy patch in the desert is a real fault, but a small one.** It is a ruin's forecourt, and its moss is woodland green. Use moss only where the look's `mark` is `grass` or `star`, and in the city. Elsewhere use the land's own first two ground colours, so sand, snow or ash drifts over the slabs.
+
+### Step 3. Rock in 3D (N2 and the ribs) · `js/world3d_land.js`, `js/world3d.js`
+
+1. **Slits.** Delete the special ground under rock at −0.03 and let rock tiles fall through to the normal ground code. That puts it level with its neighbours, and beside water it follows the painted bank on both sides. With a pink backdrop, six of ten places showed slits before and none does now. At 305,240 pink also shows as sky above the horizon, the same before and after, so count only below it.
+2. **Ribbed sides: a real fault.** Cut rock keeps the light of its uncut shape, so steep faces catch their own shadow in ribs. Work out the normals again for each face that moves. Both ribbed places are clean.
+3. **Dotted lines across cut rock**, found on the way. Rock is cut per chunk, so neighbours across a chunk line do not quite meet, and low rock never joins in. Keep every rock tile of the map in one table and let `settle(x, y)` move the 3×3 tiles round a cut one, whichever chunk they are in.
+   - The prototype never empties that table. **Remove a chunk's tiles when `js/world3d.js` drops the chunk** (where it clears `cutWalls`), or meshes leak.
+
+**Snow rock filling the lower screen at Old Whitetooth: leave it.** The rock is already cut to 0.28 tile, the player and the landmark are both clear, and without the ribs and dots it reads as a ridge. Another camera change so late risks the landmark views. This is O4, still open.
+
+**Check:** the pink count is zero below the horizon at the ten places here and Sakura's fourteen. After a cut, each moved face's normal matches its corners, and corners shared across a chunk line have one height. Draw calls do not change.
+
+### Step 4. Map names (N3, N4) · `js/world_map_art.js`, `js/explore.js`, `js/world_geography.js`
+
+**Towns are always named.** Try in this order:
+
+1. More room: gaps of 20 and 28 px, finer slides (0.2 and 0.4), and diagonal places that slide 0.15 or 0.3 of the name's width towards the pin, 1.6 px clear of it.
+2. A town's name may cover a ruin, cave, house, tower or shop pin, at a cost of 30 each. **That pin is then removed**, so nothing overlaps.
+3. If a town has no place at all, ask for 1 px nearer its own pin than other towns, not 5.
+4. On World only, if a town is still unnamed, place the names first and then the player's badge beside them.
+
+Also stop the search early when the towns left cannot beat the best result; it ran out of tries before.
+
+**Lands stay home.** Give each big land a list of looks in `LANDS`: Harrowspine volcanic, highlands, heath; Ember Wastes ember, steppe; Frostpeak Range frost; Wildwood March meadow, grove; Azure Littoral coast, marsh, beach; Gravewind Reach crypt, moor. A name needs three of five points along it on those looks and at most 100 tiles from its spot; otherwise it is left out. Hold the search inside the map's sides. Move Ember Wastes' spot to 155,235.
+
+| | Now | Prototype |
+|---|---|---|
+| Views with a town unnamed: 15 places, World and Region, three sizes | 7 of 90 | 0 of 90 |
+| The same, 22 other places at 375×667 and 844×390 | not measured | 0 of 88 |
+| Big land names left out: 15 places, three sizes | 0 of 270 | 3 of 270, all in landscape |
+
+**Check:** in the map test, every town pin in view has its name on World and Region, at three sizes, also from 66,190, 157,211, 240,150, 262,150 and 292,190. Every big land name shown passes the look rule. Keep "all six lands" for the four places already tested, where it still holds.
+
+### Step 5. Landscape draw calls · `tools/test_world_map_browser.cjs`
+
+The Signal Mast costs 481 in landscape on the prototype (478 in section 12). **Limit it to 520.** The other five landmarks cost at most 305 there: **use the 350 they already have in portrait.** Keep 450 for the mast in portrait (323).
+
+### Not verified
+
+- A real phone.
+- The Node tests and the rest of the browser suite on the prototype.
+- Sakura's own fourteen slit places: only four are in the script I had. I added six.
+- Cutting rock while walking across a chunk line for a long time, and the clean-up of the shared table.
+- On World, the player's badge can stand about 25 px from the true spot when rule 4 applies. I saw this at 157,211 in landscape.
