@@ -807,3 +807,84 @@ Known limits: bosses use the game's generic creature sprites, so the Foreman loo
 3. Add its props to `js/area_props.js` (one part list gives the 2D sprite and the 3D model) and its building themes to `AVWorld.THEMES`.
 4. Run `node tools/area_balance.js`, `node tools/test_world_areas.js`, then open every area in both views.
 
+
+## Light's review (Demon Slayer, batch 1)
+
+**Score: 72 / 100. Not passed (95 needed). No automatic fail.**
+
+The writing, the counts and the save rules are good enough to copy. Three things are not, and copying them 25 times would be expensive: a player is not shown the way in or the way on, the fights leave the place they stand in, and the bosses do not look or play like bosses.
+
+How it was judged: played with real automatic battles from the Shibuya portal (one party of 3 from level 10 won all 39 of the area's own fights, sunrise included; a second start at level 6 went as far as the tarn), solved all eleven secrets, and looked at in 2D and 3D at 390x844, 375x667 and 844x390. Node tests: 42 of 42 pass.
+
+| Line | Score | Why |
+| --- | --- | --- |
+| Honest size | 10 / 12 | The counts follow the rule and the words on the area list are honest. 52 is under the plan's own range for a Large world (54–68). |
+| Variety of place | 11 / 14 | The 2D shapes really differ. In 3D, Thousandstep, Moth Hollow and the Saltstair arrive as the same blue-grey or purple-grey rock, and the paper mill is planks floating over black: no walls, so nothing says “mill”. |
+| Fights | 7 / 14 | No repeated line-up and six kinds. But no boss lasts the 4–7 rounds the rubric asks for at its own level (8 to 11 in `area_balance.js`), the last boss falls in one round per phase to a party that did everything, tactics are hidden before round one, the pictures are a smiling slime, a sheet ghost and a flame drop, and Wick-Eater punishes an ordinary party (below). |
+| Pacing | 9 / 12 | Good inside an area. The road has two very long legs, 271 steps from the tarn to Needlefoot and 325 from Shutterhouse to Ichibei's Teacher, of which about 145 and 95 go back over ground already walked. It also sends you to a level 9 fight before the level 8 one. |
+| No filler | 8 / 10 | See the list below. |
+| World feel | 6 / 10 | Names, residents and jokes are the best part, and morning arriving everywhere is a real ending. But nearly every battle happens in daylight on a lawn (only the Saltstair and Snowhorn have a fitting place), and a Demon Slayer fan gets very little that says “this is that world” before the bout posts, which nothing points out. |
+| Secrets and shortcuts | 7 / 8 | All eleven solve and pay in play. One per area, each hinted by somebody who lives there. Three are “touch in order” and two are “count”. A lifted Ferry Lamp still hangs on its post, and nothing on screen says you are carrying it. |
+| Boards and saves | 8 / 8 | All of it held, see “What works”. |
+| Finding your way | 2 / 6 | The entrance cannot be seen, the goal chip points backwards in every new area, and the map cannot be closed on a sideways phone. |
+| Looks and speed | 4 / 6 | 2D and 3D match and the leader was never lost. In 3D bare rock fills up to 40% of an upright phone. |
+
+### Automatic fails
+
+None. Every area can be reached, every fight can be won, no clear was lost, nothing paid twice, and the counts follow the rule. Originality: places, people, foes, props and text read as our own. Mizunoe, Kanoto, Hinoto, Kasugai Crow and Nezuko Companion were already in `js/vs_data.js`; the bout posts use scenario titles that were already there. The closest call is the ending (night until the last boss, then sunrise). It is a common idea told with our own image, a line of light round a lift shaft, so it stands. Do not move it any closer. I checked names against what I know of the series and against the repo, not against a full cast list.
+
+### Required fixes, in order
+
+1. **Fights must happen where they stand.** Beat Nui's mill as far as the Foreman and start the fight: you are in a daylight forest clearing. Wick-Eater, deep in a cave, is fought on a sunny lawn, and so are the Lady of the Ninth Shutter and the Second Breath. Cause: `preBattle` passes only the area's `look` as `biome`. Give each area a battle place and its hour as data (inside, cave, town, night, dawn), and let both battle views read it. Picture: `docs/research/expansion/light-r1-battle-daylight.jpg`.
+2. **The map must close on a sideways phone.** At 844x390, in any Lamp Road area, open the small map. The new Areas button pushes × to x = 857–875, off the 844-wide screen, and a tap outside does not close the map. The only way out is Areas, then Close. At 375x667 the × is squeezed to a sliver. Picture: `light-r1-map-close-button.jpg`. Add it to the browser test at all three sizes.
+3. **The goal chip must not point backwards.** With a new save, walk into any of the 11 areas: the chip says “Omasa, Road to Lanternfold, ← 3”. Until Omasa's quest is taken, that arrow is in every area and always means “leave”. Inside an expansion area the road should come first, unless the player chose to follow something else. The same change is needed in `goals()` for a quest that is open but has nothing in this area.
+4. **Show the way in from Shibuya.** You arrive at (13, 24). The lamp is at (2, 17), 18 steps away, off screen at every size, behind a house, and under fog on the small map. Nobody mentions it, and the words “Lamp Road” only appear when you stand next to it. Put a sign or a person beside the portal, mark the exit on Shibuya's small map from the first visit, and light the lane from the square.
+5. **Announce a boss before you commit.** The Foreman and the One Below the Stair show no tactics on the round 1 panel. Regeneration, Death Blow and Enrage appear only on round 2, when the party is already hurt. Show them on round 1 as “Later in this fight”. `encounter()` in `js/world_areas.js` sets `mechanics` only on the last round.
+6. **Do not let the ending melt.** Winning the 39 fights took the party from level 10 to 45. The level band stops ten levels above a boss's own level, so the One Below the Stair (level 34) met a party of level 43 and lost both of its rounds in one round each. The Lamp That Looks Back, Still Digging, Lead Dog and seven others also fell in one. Cut the XP of area fights, or let the band rise with the party for bosses and for the last three areas. Bosses should last 4–7 rounds for someone who did everything, not only for someone at the listed level.
+7. **Give the bosses bodies.** The six bosses need their own picture, drawn larger than ordinary foes in the world and in battle. The Foreman is the small purple slime, Wick-Eater is the Hollow Lantern you have fought since Lanternfold, and the One Below, “there is a lot of it”, is a man-sized knight. Named foes that contradict their text come next: the Extra Scarecrow is a mushroom, and the boar has two legs and a belt. Picture: `light-r1-foe-pictures.jpg`.
+8. **Balance the road's bosses with a healer and a fire fighter in the party.** `area_balance.js` uses three fixed parties and hides this. With FIRE Fighter, ICE Mage and LIFE Healer (60 battles each), Wick-Eater is won 30% of the time at its level and only 63% at ten levels above; Ichibei's Teacher 48%, Needlefoot 55%. A Tank, Healer, Tank party wins 22% against the Teacher. In play at level 7–8 the Elder Tarnback took 21 to 23 rounds and still won, twice. Aim for 65% or more at level for any sensible party and 4–7 rounds, and add these parties to the tool. The 44% for one fighter alone is acceptable once this is done, because the panel already says when a party is short.
+9. **Straighten the road.** Go Ricebell, Cedarhush, then Mistwater later on the way from Snowhorn, or open a way from the tarn to the wood. Put Shutterhouse where the road passes it or open a lane from it to the ridge. No leg should cross more than about 60 steps of cleared ground.
+10. **Break up the rock and build the mill.** Ricebell, Thousandstep, Moth Hollow and the Saltstair need moss, cracks, ledges, roots or props on the south-side slabs, and one colour of their own each. The mill needs walls or beams at the edge of the floor. Turn down the Snowhorn stone lamps and the salt lamps in 3D: they burn out to flat white. Picture: `light-r1-finding-the-way.jpg`.
+11. **Let the fan find the famous part.** The bout posts are the only fights with the series in them, but the chip and the area list just say “Bout Post”. Use the scenario's own title there, and say on the area card that the post is a story fight.
+12. **Small faults.** Hide the Ferry Lamp and the Hot Stone once lifted and show what is carried. In battle, the “is acting” picture for Reed Walker, Toll Ronin and the Teacher shows torn pieces of another sprite (foes with an `en_` key; probably older than this work). The place title is printed under the goal chip on arrival. In the 2D dawn on Thousandstep, one black line runs down the whole screen (seen once at 390x844). On the area list, Mugen Train and Infinity Castle have fights left but no Go button, and sideways the chart's names are too small to read.
+
+Judged and fine: Shutterhouse fading to a ghost building when it would cover the party. It is the right trade.
+
+### Is it fun to walk, or 50 stations?
+
+It is a place for about two thirds of the way. Lanternfold, Cedarhush, Mistwater, the mill, Shutterhouse and Snowhorn have a reason to exist and a thing to remember. The fights that I would not miss:
+
+- **Reeds, Walking** (Mistwater) and **The Quiet One** (Cedarhush): the same foe, the same joke about not moving.
+- **Two Boars, One Bale**, a few steps from **A Boar in the Beans**. Keep the bale, drop the first boar.
+- **Under the Eaves** (Shutterhouse): two moths on a wall, no result, nothing opened.
+- **What the Sump Kept** (Saltstair): three foes from earlier areas, late, with no effect on the area.
+
+They do not need to be deleted. Give each a result: something opens, someone reacts, or something is left behind. By then the party is also far ahead of the road (fix 6): 19 of the 51 battles I fought ended in their first round, 16 of them from the mill onwards.
+
+### What works, and should be copied
+
+- Counting rule, area list, gate messages, and “🔓 Open now” on the results. A win always says what it changed.
+- Rounds stay won through Rest first, a loss and a full reload. A loss wakes you at the way into the same area. A burning candle survives a reload.
+- A bout post begun in the world and finished from the Mission Board was cleared in both, once. The save from before the areas loads at v23 with its clears and its place.
+- The new map fog works here: areas start blank, fill as you walk, and show won places on the first visit. Go and the goal mark work over blank paper, through locked gates and across several areas.
+- The rules in `CLAUDE.md`: the area modules are pure, content is data, no `Math.random()` in rules, and the paper look is kept. The changed tests were not loosened; they follow renamed buttons and the new save version.
+
+### What must change in the pattern before One Piece and Solo Leveling
+
+1. **An area is not finished until its battle looks like it.** Add a battle place and hour to the area format now, before 25 worlds are written without it.
+2. **A world needs a visible door and a chip that leads in.** Test: a new save, no reading, and the first new area found within a minute.
+3. **Budget boss art per world**: one own picture per boss, one per local foe type that no existing sprite fits.
+4. **Make the rubric's boss length a test**: 4–7 rounds, 65% or more, across at least six parties (healers and one-element parties included), both at the listed level and at the level a party really has after winning everything before it.
+5. **Test the road as a walk**: levels never fall along it, and no leg crosses more than about 60 steps of cleared ground. `area_balance.js` and `test_world_areas.js` check neither.
+6. **Name what the fan came for.** Decide per world which existing names, scenarios and cards stand in the world and make sure the chip, the list and the residents point to them. Everything else stays original.
+7. **Limit a secret kind to twice per world**, and judge 3D at an upright phone size before a map is accepted.
+
+### Optional ideas
+
+- Let Mame's bell ring when you come back to Lanternfold after a boss. The line is already written.
+- Let beaten foes turn up afterwards: the Bell Boys on the fourth bell, the Doorman a little taller.
+- A lamp in Lanternfold for each boss beaten, so the hub shows how far the night has gone.
+
+### Not checked
+
+A real phone: opening an area took 1.1 to 1.5 seconds in 3D and under 0.3 seconds in 2D, but on a server with software drawing, so the 1 second limit is neither met nor failed. First-person view, controller and keyboard play, sound, the full browser suite (run by the coordinator), and every bout post beyond the one in Ricebell. The full run was in 2D at 390x844; the 3D view and the other sizes were looked at place by place, not played end to end. In that run a party member who fainted was healed by the test, not at an inn.
