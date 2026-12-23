@@ -77,7 +77,7 @@
 
   };
   for (const [map, area] of root.AVAnimeJourneys.scenes) {
-    const entry = campaigns[area.key] || root.AVSoulsJourney?.services[area.key];
+    const entry = campaigns[area.key] || root.AVWorldAreas?.byMap.get(map)?.area.services || root.AVSoulsJourney?.services[area.key];
     if (entry) add(map, area.campaign.universe, entry);
   }
 

@@ -1,0 +1,294 @@
+/* Expansion areas: the rules for the new places that hang off a universe's portal maps. Pure (runs in Node).
+ * Content is one data file per world (js/areas_demon_slayer.js) plus drawn ground (js/area_layouts.js).
+ *  - scenes(world) turns areas into the scene records js/anime_journeys.js keeps, so fights, links and saves work as before
+ *  - build(scene, W) makes the map; AVWorld.getMap calls finish(map) last, for the new door on a map that already existed
+ *  - encounter(), winRound() and opens() run a fight: several foes, several rounds, and what it changes in the area
+ *  - touch() and step() run the six kinds of secret
+ *  - exits() is the ready-made graph of all areas, so finding a route never has to build a map
+ * Everything a player has done is in ws.gone (won, opened, taken) and ws.keys (rounds, secrets under way). No new save fields.
+ * Godot: a WorldAreas autoload; an area is a scene with a TileMap, and a bar is a node that frees itself on `opened`. */
+(function (root) {
+  'use strict';
+  const LIGHTS = { nk_lamp: '#ffb765', nk_stonelamp: '#ffcf8a', nk_saltlamp: '#ffb7a0', nk_kiln: '#ff8a4a', nk_wax: '#ffc877', nk_candle: '#ffc877' };
+  const { worlds, hours, hp } = root.AVAreaData, layouts = root.AVAreaLayouts;
+  const id = key => `journey:anime:${key}`, uid = (key, thing) => `${id(key)}:${thing}`;
+  /** Letters of a drawn map -> tile kinds (AVWorld.K). `=` is a road painted on open ground. */
+  const LEGEND = { '#': 'CLIFF', T: 'FOREST', '~': 'WATER', '.': 'GROUND', ',': 'TALL', '=': 'GROUND', ':': 'PLAZA', b: 'BRIDGE', f: 'FLOOR', ' ': 'VOID' };
+  const OPEN = new Set(['GROUND', 'TALL', 'PLAZA', 'BRIDGE', 'FLOOR']);
+  /** How many tiles wide each of our own props is drawn (js/area_props.js); the pictures load later than this file. */
+  const SPAN = () => root.AVAreaProps?.SPAN || {};
+  const byUniverse = new Map(worlds.map(w => [w.universe, w])), byMap = new Map();
+  for (const w of worlds) for (const [key, area] of Object.entries(w.areas)) byMap.set(id(key), { world: w, key, area, rows: layouts[key] });
+  const speck = (x, y, n = 0) => { let h = Math.imul(x + 11, 374761393) ^ Math.imul(y + 7, 668265263) ^ Math.imul(n + 3, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+
+  // ------------------------------------------------------------------ fights
+  /** A foe written as 'type' or 'type:Own Name', as AVEngine.makeEnemy wants it. */
+  function foe(world, text) {
+    const [type, name] = text.split(':');
+    return { ...world.foes[type], type, ...(name && { name }) };
+  }
+  const roundsOf = f => f.rounds || (f.foes ? [f.foes] : []);
+  const KIND = { roam: 'Roaming', guard: 'Guard', pack: 'Pack', duel: 'Challenger', boss: 'Area boss', board: 'Bout post' };
+  const missionOf = (world, f) => root.AVMissions?.board(world.universe)?.byId.get(f.mission);
+  function fightRecord(world, f) {
+    const m = f.mission && missionOf(world, f), lead = f.mission ? null : foe(world, roundsOf(f).at(-1)[0]);
+    return { key: f.key, x: f.at[0], y: f.at[1], area: true, kind: f.kind, main: !!f.main, level: m ? m.level : f.lv, boss: f.kind === 'boss', opens: f.opens,
+      ...(f.mission ? { mission: f.mission, title: `Bout Post: ${m?.title || 'closed'}`, sprite: 'nk_post' } : { title: f.name, name: lead.name, cls: lead.cls, element: lead.element, sprite: lead.sprite }) };
+  }
+
+  // ------------------------------------------------------------------ scenes for js/anime_journeys.js
+  function scenes(world, campaign) {
+    return Object.entries(world.areas).map(([key, a]) => {
+      const rows = layouts[key], first = a.exits[0];
+      return [id(key), {
+        key, name: a.name, campaign, areaMap: true, size: [rows[0].length, rows.length], spawn: first.land, retryHere: true,
+        look: 'field', biome: a.look, outdoor: !a.room, labels: [], fights: a.fights.map(f => fightRecord(world, f)), links: [],
+      }];
+    });
+  }
+
+  // ------------------------------------------------------------------ building a map
+  const TREES = { grove: ['map_outskirts_e', 'map_outskirts_a'], marsh: ['map_outskirts_a', 'map_outskirts_e'], frost: ['map_frost_a', 'map_frost_a'], moor: ['map_outskirts_e', 'map_outskirts_e'], heath: ['map_outskirts_e', 'map_outskirts_a'] };
+  const FLOWERS = { meadow: ['t_tallgrass', 't_lily', 'map_outskirts_c'], grove: ['t_fern', 't_mushroom', 't_fern'], marsh: ['t_reed', 't_fern'], steppe: ['t_tallgrass', 't_tallgrass'], highlands: ['t_tallgrass', 'o_rubble'], heath: ['t_tallgrass'], frost: ['o_rubble'], moor: ['t_mushroom', 'o_rubble'], crypt: ['o_rubble'] };
+  function build(scene, W) {
+    const { world, key, area: a, rows } = byMap.get(id(scene.key)), { K, makeMap, idx, key: at } = W, GEO = root.AVWorldGeography;
+    const [w, h] = scene.size, m = makeMap(id(key), w, h, { kind: 'journey', name: a.name, biome: a.look, outdoor: !a.room });
+    const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h, letter = (x, y) => inside(x, y) ? rows[y][x] : '#';
+    Object.assign(m, { region: 0, areaKey: key, journeyTitle: world.name, spawn: { x: scene.spawn[0], y: scene.spawn[1] }, biomeAt: () => a.look, areaAt: () => a.name, hour: a.hour,
+      areaLabels: a.exits.map(e => ({ x: e.land[0], y: e.land[1], name: e.name })), mapSites: [], routes: [], fieldEncounters: {}, secretTiles: {},
+      journeyLegend: ['👑 You', '◉ Travel', '◆ Battle', '✚ Recovery'], sceneIntro: a.note,
+      music: { frost: 'frost', crypt: 'grave', moor: 'grave', highlands: 'highlands' }[a.look] || (a.hour === 'deep' ? 'grave' : 'forest') });
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { m.tiles[idx(m, x, y)] = K[LEGEND[rows[y][x]]]; m.variant[idx(m, x, y)] = (speck(x, y) * 4) | 0; }
+    const open = (x, y) => inside(x, y) && OPEN.has(LEGEND[rows[y][x]]);
+    if (a.room) {
+      m.roomStyle = 'journey'; m.floorStyle = a.room;
+      m.groundArtSet = 'campaigns'; m.groundArt = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) m.groundArt[i] = m.tiles[i] === K.FLOOR ? 17 + i % 2 : m.tiles[i] === K.WATER ? 21 : m.tiles[i] === K.BRIDGE ? 23 : 0;
+    } else {
+      // The same fields the open world has, so both views paint this ground with the open world's brushes.
+      m.tileLook = new Uint8Array(w * h).fill(GEO.LOOKS.indexOf(a.look)); m.tileRoad = new Uint8Array(w * h); m.elevation = new Float32Array(w * h).fill(0.5);
+      m.lookAt = (x, y) => GEO.LOOKS[m.tileLook[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]];
+      m.geo = { courses: [], highRoads: [] }; m.landmarks = [];
+      const far = (x, y, test, most) => { for (let r = 1; r <= most; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && inside(x + i, y + j) && test(x + i, y + j)) return r; return most; };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = idx(m, x, y), c = letter(x, y);
+        if (c === '=') m.tileRoad[i] = 2;
+        else if (c === '#') { // hills rise away from the path, and slowest to the south of it, where they would hide whoever walks there
+          let south = 0; while (south < 4 && letter(x, y - 1 - south) === '#') south++;
+          m.height[i] = Math.min(4, 1 + Math.floor(south * 0.75), 1 + Math.floor((far(x, y, (p, q) => rows[q][p] !== '#', 4) + speck(x, y, 5)) * 0.8));
+        }
+        else if (c === '~') m.elevation[i] = 0.42 - 0.06 * far(x, y, open, 4);
+      }
+    }
+
+    const used = new Set(), prop = (x, y, sprite, config = {}) => { used.add(at(x, y)); m.objs.push({ x, y, key: sprite, scale: 1.25, block: true, ...config, ...(SPAN()[sprite] && { scale: SPAN()[sprite] }) }); };
+    const site = (x, y, name, icon, kind) => m.mapSites.push({ x, y, name, icon, kind });
+    for (const [x, y, bw, d, name, theme, wallH] of a.houses || []) {
+      m.buildings.push({ x, y, w: bw, d, name, theme, wallH, type: 'owhouse', noDoor: true, door: { x: x + Math.floor(bw / 2), y: y + d - 1 } });
+      for (let j = y; j < y + d; j++) for (let i = x; i < x + bw; i++) used.add(at(i, j));
+    }
+    for (const p of a.people || []) {
+      used.add(at(...p.at));
+      m.npcs.push({ x: p.at[0], y: p.at[1], home: { x: p.at[0], y: p.at[1] }, id: uid(key, `who:${p.name}`), name: p.name, key: p.sprite, lines: p.lines, after: p.after, role: p.role, wander: 0, areaTalk: true });
+    }
+    const lit = s => LIGHTS[s] && { light: a.look === 'frost' ? '#a86f35' : LIGHTS[s] }; // snow throws lamplight back, so it burns lower there
+    for (const [sprite, x, y, scale] of a.props || []) prop(x, y, sprite, { ...(scale && { scale }), ...lit(sprite), ...(TREE.has(sprite) && { tree: true, scale: 1.75 }) });
+    if (a.rest) { prop(...a.rest, 'lm_campfire', { name: 'Warm Embers', act: 'field_rest', light: '#ffb873', scale: 1.3 }); site(...a.rest, 'Warm Embers', 'lm_campfire', 'inn'); }
+    for (const e of a.exits) {
+      const back = landing(world, e.to, key);
+      for (const [x, y] of e.at) { m.warps[at(x, y)] = { to: id(e.to), x: back.x, y: back.y, dir: back.dir }; used.add(at(x, y)); }
+      site(...e.at[0], e.name, 'lm_tower', 'tower'); m.routes.push({ x: e.at[0][0], y: e.at[0][1], name: e.name });
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) used.add(at(e.land[0] + i, e.land[1] + j));
+    }
+    for (const [x, y, tx, ty, name] of a.jumps || []) {
+      prop(x, y, 'nk_drop', { name, block: false }); m.warps[at(x, y)] = { to: id(key), x: tx, y: ty, dir: 'down' }; site(x, y, name, 'lm_tower', 'tower'); used.add(at(tx, ty));
+    }
+    for (const b of a.bars || []) for (const [x, y] of b.at) prop(x, y, b.sprite, { name: b.name, act: 'area_bar', bar: b.key, uid: uid(key, `bar:${b.key}`), scale: 1.4 });
+    for (const f of scene.fights) prop(f.x, f.y, f.sprite, { name: f.title, uid: uid(key, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.mission ? 1.5 : f.boss ? 2.1 : f.kind === 'duel' ? 1.7 : 1.45, ...(f.mission && { light: '#ffe9b0' }) });
+    for (const [n, [item, x, y]] of [...(a.items || []), ...(a.stash || [])].entries()) prop(x, y, root.AVWorld?.ITEMS?.[item] ? 'o_chest' : 'o_sack', { name: 'Something left behind', act: 'area_item', item, uid: uid(key, `item:${n}`), scale: 1 });
+    const s = a.secret;
+    s?.parts.forEach(([name, x, y], n) => {
+      const sprite = s.sprites?.[n] || s.sprite;
+      prop(x, y, sprite, { name, act: 'area_secret', part: n, secretOf: key, block: !s.flat, scale: s.flat ? 1.1 : 1.35, ...lit(sprite) });
+      if (s.kind === 'loop') m.secretTiles[at(x, y)] = n;
+    });
+
+    // Trees on the drawn woods, a few flowers and stones on open ground. Only on tiles nothing else uses.
+    if (!a.room) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = letter(x, y), r = speck(x, y, 1); if (used.has(at(x, y))) continue;
+      const trees = TREES[a.look] || ['map_outskirts_a', 'map_outskirts_e'];
+      if (c === 'T') { if (r < 0.62) m.objs.push({ x, y, key: trees[speck(x, y, 2) < 0.66 ? 0 : 1], scale: 1.5 + speck(x, y, 3) * 0.6, block: true, tree: true, sway: a.look !== 'frost' }); else if (r < 0.8) m.objs.push({ x, y, key: a.look === 'frost' ? 'o_boulder' : 'map_outskirts_b', scale: 1, block: true, tree: true }); }
+      else if (c === '#' && r < 0.05) m.objs.push({ x, y, key: 'o_boulder', scale: 1.4 + speck(x, y, 3) * 0.5, block: true, onCliff: true });
+      else if ((c === '.' || c === ',') && r < 0.055) { const f = FLOWERS[a.look]; m.objs.push({ x, y, key: f[(speck(x, y, 2) * f.length) | 0], scale: 0.9, block: false }); }
+    }
+    return m;
+  }
+  const TREE = new Set(['map_frost_a', 'map_outskirts_a', 'map_outskirts_e']);
+  /** Where you stand after walking from `from` into area `to`. Maps that were already there give their spawn. */
+  function landing(world, to, from) {
+    const area = world.areas[to], e = area?.exits.find(x => x.to === from), door = !area && world.doors.find(d => d.on === to && d.to === from);
+    if (e) return { x: e.land[0], y: e.land[1], dir: e.face };
+    return { x: door.at[0] + 1, y: door.at[1], dir: 'right' };
+  }
+  /** The new doors on maps that were already there. Runs last, so nothing on those maps can move for it. */
+  function finish(m) {
+    for (const w of worlds) for (const d of w.doors) {
+      if (id(d.on) !== m.id || m.objs.some(o => o.areaDoor)) continue;
+      const back = landing(w, d.to, d.on);
+      m.objs.push({ x: d.at[0], y: d.at[1], key: d.sprite, name: d.name, act: 'anime_journey', guard: null, target: { to: id(d.to), x: back.x, y: back.y, dir: back.dir }, light: '#ffb765', scale: 1.5, block: true, areaDoor: true });
+      (m.mapSites ??= []).push({ x: d.at[0], y: d.at[1], name: d.name, icon: 'lm_tower', kind: 'tower' });
+    }
+    return m;
+  }
+
+  // ------------------------------------------------------------------ progress
+  const gone = state => state.ws?.gone || {}, keys = state => state.ws?.keys || {};
+  /** The one answer to "has this fight been won?". A bout post is won wherever its scenario was won, here or on the board. */
+  function cleared(state, mapId, key) {
+    if (gone(state)[`${mapId}:${key}`]) return true;
+    const f = byMap.get(mapId)?.area.fights.find(x => x.key === key);
+    return !!(f?.mission && root.AVMissions.isDone(keys(state), f.mission));
+  }
+  const areaCleared = (state, key, fight) => cleared(state, id(key), fight);
+  /** Every counted fight of a world: [[area, fight]]. The maps that were there before are counted by `before`. */
+  const fightsOf = world => Object.entries(world.areas).flatMap(([key, a]) => a.fights.map(f => [key, f.key]));
+  const wins = (state, world) => fightsOf(world).filter(([a, k]) => areaCleared(state, a, k)).length;
+  /** Is a bar open? By the fight that opens it, by the secret that opens it, or by enough wins on the road. */
+  function barOpen(state, key, barKey) {
+    const { world, area } = byMap.get(id(key)), bar = area.bars.find(b => b.key === barKey);
+    if (bar.need) return wins(state, world) >= bar.need.count;
+    const f = area.fights.find(x => x.opens === barKey);
+    return f ? areaCleared(state, key, f.key) : area.secret?.opens === barKey && solved(state, key);
+  }
+  /** Things on an area map that are no longer there: beaten foes, opened bars, taken items. Null for anything else. */
+  function isGone(state, thing) {
+    const hit = /^(journey:anime:[^:]+):(.+)$/.exec(thing); if (!hit || !byMap.has(hit[1])) return null;
+    const [, mapId, rest] = hit, key = byMap.get(mapId).key;
+    return rest.startsWith('bar:') ? barOpen(state, key, rest.slice(4)) : cleared(state, mapId, rest);
+  }
+  function barLine(state, key, barKey) {
+    const { world, area } = byMap.get(id(key)), bar = area.bars.find(b => b.key === barKey);
+    return bar.need ? [bar.line, bar.need.hint.replace('{left}', bar.need.count - wins(state, world))] : [bar.line];
+  }
+  const dawn = (state, world) => areaCleared(state, world.finale.area, world.finale.key);
+  /** What stands open on a world's road, as lines to tell. The result screen shows the ones a win has added. */
+  const standing = (state, world) => [...Object.entries(world.areas).flatMap(([key, a]) => (a.bars || []).filter(b => barOpen(state, key, b.key)).map(b => `🔓 Open now: ${b.name}, ${a.name}.`)), ...(dawn(state, world) ? [`🌅 It is morning on ${world.name}.`] : [])];
+  /** The light of a map for this save: its own hour, or morning once the world's last boss is down. Null off the areas. */
+  function hourOf(state, mapId) {
+    const hit = byMap.get(mapId); if (!hit) return null;
+    return hours[hit.area.hour !== 'inside' && dawn(state, hit.world) ? 'dawn' : hit.area.hour];
+  }
+
+  // ------------------------------------------------------------------ battles
+  const roundKey = (mapId, key) => `area-rounds:${mapId}:${key}`;
+  const roundsWon = (state, mapId, key) => keys(state)[roundKey(mapId, key)] || 0;
+  /** One round of a fight as plain values. Tactics belong to the last round's lead, and are always shown before the battle. */
+  function encounter(state, mapId, key) {
+    const { world, area } = byMap.get(mapId), f = area.fights.find(x => x.key === key), rounds = roundsOf(f);
+    const n = Math.min(roundsWon(state, mapId, key), rounds.length - 1), last = n === rounds.length - 1, health = hp[f.kind];
+    const foes = rounds[n].map((text, i) => {
+      const table = last || f.kind !== 'boss' ? health : hp.pack, lone = i === 0 ? table[Math.min(rounds[n].length, table.length) - 1] : (table.length > 2 ? table[Math.min(rounds[n].length, table.length) - 1] : 0.5);
+      return { ...foe(world, text), hpMult: lone * (f.hp || 1), mechanics: last && i === 0 ? f.mechanics || [] : [] };
+    });
+    return { fight: f, step: { format: f.format }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], intro: n ? f.between[n - 1] : f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
+  }
+  /** Record a won round. True when the fight is over. */
+  function winRound(state, mapId, key) {
+    const e = encounter(state, mapId, key);
+    if (e.last) { delete state.ws.keys[roundKey(mapId, key)]; state.ws.gone[`${mapId}:${key}`] = true; return true; }
+    state.ws.keys[roundKey(mapId, key)] = e.number + 1;
+    return false;
+  }
+
+  // ------------------------------------------------------------------ secrets
+  /* Six kinds. Parts are touched (or, for a loop, walked over) and the answer is always `reward` once and maybe a bar.
+   *   order  touch every part in order            find   one part is the right one (`right`)
+   *   count  look at things, then tell the last   carry  take the first part to the last one
+   *   loop   walk the parts in order              run    like carry, but only so many `steps` */
+  const secretKey = key => `area-secret:${key}`;
+  const solved = (state, key) => !!gone(state)[uid(key, 'secret')];
+  const finishSecret = (state, key, s) => { delete state.ws.keys[secretKey(key)]; state.ws.gone[uid(key, 'secret')] = true; return { lines: [s.done], solved: true, reward: s.reward, opens: s.opens || null }; };
+  function touch(state, key, part, choice = null) {
+    const s = byMap.get(id(key)).area.secret, store = state.ws.keys, k = secretKey(key), last = s.parts.length - 1;
+    if (solved(state, key)) return { lines: ['Nothing more here. It did what it was for.'] };
+    if (s.kind === 'order' || s.kind === 'loop') {
+      const at = store[k] || 0;
+      if (part === at) { if (at === last) return finishSecret(state, key, s); store[k] = at + 1; return { lines: [s.step], tick: at + 1, of: last + 1 }; }
+      if (s.kind === 'loop' && part === at - 1) return { lines: [] }; // still standing on the last one
+      if (part === 0) { store[k] = 1; return { lines: [s.step], tick: 1, of: last + 1 }; }
+      const lost = at > 0; delete store[k]; return { lines: lost ? [s.wrong] : s.kind === 'loop' ? [] : [s.wrong], lost };
+    }
+    if (s.kind === 'find') return part === s.right ? finishSecret(state, key, s) : { lines: [s.step] };
+    if (s.kind === 'count') {
+      if (part < last) return { lines: [s.step] };
+      if (choice == null) return { lines: [s.ask], choices: s.choices };
+      return choice === s.answer ? finishSecret(state, key, s) : { lines: [s.wrong] };
+    }
+    if (part === 0) { store[k] = s.kind === 'run' ? s.steps : 1; return { lines: [s.step], carrying: true }; }
+    return store[k] ? finishSecret(state, key, s) : { lines: [s.wrong] };
+  }
+  /** One tile walked on an area map. Returns what to say, or null. Steps count, not seconds, so nobody is rushed on a phone. */
+  function step(state, mapId, tiles, x, y) {
+    const hit = byMap.get(mapId), s = hit?.area.secret; if (!s || solved(state, hit.key)) return null;
+    if (s.kind === 'loop') { const part = tiles?.[`${x},${y}`]; if (part == null) return null; const r = touch(state, hit.key, part); return r.lines.length ? r : null; }
+    const k = secretKey(hit.key);
+    if (s.kind !== 'run' || !state.ws.keys[k]) return null;
+    if (--state.ws.keys[k] > 0) return { left: state.ws.keys[k] };
+    delete state.ws.keys[k]; return { lines: [s.out], lost: true };
+  }
+  /** What the player is carrying for a secret on this map: { name, left } or null. */
+  function carrying(state, mapId) {
+    const hit = byMap.get(mapId), s = hit?.area.secret, left = s && keys(state)[secretKey(hit.key)];
+    return left && (s.kind === 'run' || s.kind === 'carry') ? { name: s.parts[0][0], left: s.kind === 'run' ? left : null } : null;
+  }
+
+  // ------------------------------------------------------------------ the graph of areas
+  /** Exits of an area as js/world_quests.js reads them, from data alone. `o` carries the lock in the form routeStatus takes. */
+  const graph = new Map();
+  function exits(mapId) {
+    const hit = byMap.get(mapId); if (!hit) return null;
+    if (!graph.has(mapId)) graph.set(mapId, hit.area.exits.map(e => {
+      const bar = e.bar && hit.area.bars.find(b => b.key === e.bar), back = landing(hit.world, e.to, hit.key), opener = bar && hit.area.fights.find(f => f.opens === bar.key);
+      const o = !bar ? {} : bar.need ? { guardSet: { of: fightsOf(hit.world).map(([a, k]) => ({ mapId: id(a), key: k })), count: bar.need.count, hint: bar.need.hint } } : { guard: { mapId, key: opener.key } };
+      return { x: e.at[0][0], y: e.at[0][1], label: e.name, to: { to: id(e.to), x: back.x, y: back.y }, o };
+    }));
+    return graph.get(mapId);
+  }
+  const neighbours = mapId => { const hit = byMap.get(mapId); return hit ? hit.area.exits.map(e => id(e.to)) : worlds.flatMap(w => w.doors.filter(d => id(d.on) === mapId).map(d => id(d.to))); };
+
+  /** The next stop on a world's long road, for the goal chip: { area, fight } or null when it is all walked. */
+  function nextOnRoad(state, world) {
+    const next = world.road.find(([a, k]) => !areaCleared(state, a, k)); if (!next) return null;
+    const area = world.areas[next[0]];
+    return { mapId: id(next[0]), key: next[1], area: area.name, fight: area.fights.find(f => f.key === next[1]) };
+  }
+
+  // ------------------------------------------------------------------ the area list, and honest counting
+  const seenKey = mapId => `area-seen:${mapId}`;
+  const visit = (state, mapId) => { if (byMap.has(mapId)) state.ws.keys[seenKey(mapId)] = 1; };
+  const visited = (state, mapId) => !!keys(state)[seenKey(mapId)] || Object.keys(gone(state)).some(k => k.startsWith(`${mapId}:`));
+  /** One card per area: { mapId, name, role, at, state: 'here' | 'seen' | 'near' | 'far', won, fights, bosses, secret }. `old` are
+   *  the world's maps from before: [{ mapId, key, name, fights, exits }]. */
+  function list(state, world, here, old = []) {
+    const known = mapId => mapId === here || visited(state, mapId) || !byMap.has(mapId);
+    return [...old.map(o => ({ ...o, area: null })), ...Object.entries(world.areas).map(([key, area]) => ({ mapId: id(key), key, name: area.name, area, fights: area.fights }))].map(({ mapId, key, name, area, fights, exits = [] }) => {
+      const near = neighbours(mapId).some(known), won = fights.filter(f => cleared(state, mapId, f.key)), bosses = fights.filter(f => f.boss || f.kind === 'boss');
+      return { mapId, key, name, role: area?.role || 'first', at: world.chart[key], state: mapId === here ? 'here' : known(mapId) ? 'seen' : near ? 'near' : 'far', won: won.length, fights: fights.length,
+        bosses: bosses.map(f => ({ name: f.name || f.title, won: cleared(state, mapId, f.key) })), secret: area ? solved(state, key) : null, exits: area ? area.exits.map(e => e.to) : [...exits, ...world.doors.filter(d => d.on === key).map(d => d.to)] };
+    });
+  }
+  /** Fights by the counting rule: one placed encounter that is won once, however many foes or rounds it has. */
+  function count(world, old = []) {
+    const fights = fightsOf(world).length + old.reduce((n, o) => n + o.fights.filter(f => !f.repeat && !f.rematch).length, 0);
+    const placed = new Set(Object.values(world.areas).flatMap(a => a.fights.map(f => f.mission)).filter(Boolean));
+    const board = root.AVMissions?.board(world.universe), all = board ? [...board.byId.keys()] : [];
+    return { areas: Object.keys(world.areas).length + old.length, fights, posts: placed.size, boardOnly: all.filter(m => !placed.has(m)).length };
+  }
+  /** Where a Mission Board scenario also stands in the world: { mapId, key, area, x, y } or null. */
+  const placeOf = missionId => { for (const [mapId, { area }] of byMap) { const f = area.fights.find(x => x.mission === missionId); if (f) return { mapId, key: f.key, area: area.name, x: f.at[0], y: f.at[1] }; } return null; };
+
+  root.AVWorldAreas = {
+    worlds, byUniverse, byMap, LEGEND, KIND, id, uid, scenes, build, finish, landing, cleared, isGone, barOpen, barLine, wins, dawn, standing, hourOf, encounter, roundsWon, winRound, roundsOf,
+    solved, touch, step, carrying, exits, neighbours, nextOnRoad, visit, visited, list, count, fightsOf, placeOf,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

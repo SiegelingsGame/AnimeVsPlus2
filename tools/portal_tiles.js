@@ -6,7 +6,7 @@
 const path = require('path'), crypto = require('crypto');
 const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'scenario_data', 'scenario_quests', 'missions', 'adventure_maps',
   'willowmere_quests', 'region_props', 'pokemon_region', 'crystalfront', 'shinobi_region', 'wall_maria', 'digital_world', 'souls_overworld',
-  'souls_journey', 'anime_journeys', 'region_services', 'town_quests', 'town_life', 'town_layouts', 'world_quest_data', 'world_quests'];
+  'souls_journey', 'area_layouts', 'areas_demon_slayer', 'world_geography', 'world_areas', 'anime_journeys', 'region_services', 'town_quests', 'town_life', 'town_layouts', 'world_quest_data', 'world_quests'];
 function load(extra = []) {
   globalThis.window ??= globalThis;
   globalThis.AVCustom ??= { registerSpecies() {} };
@@ -15,11 +15,11 @@ function load(extra = []) {
 }
 function ids() {
   const { AVAnimeJourneys: AJ, AVPokemonRegion: PK, AVCrystalfront: CF, AVShinobi: SH, AVWallMaria: WM, AVDigital: DW } = globalThis;
-  return [...AJ.scenes.keys(), PK.id, `${PK.id}:saltglass`, `${PK.id}:flintroot`, CF.id, ...CF.camps.map(c => CF.caveId(c)), SH.id, WM.id, DW.id, DW.caveId];
+  return [...[...AJ.scenes].filter(([, s]) => !s.areaMap).map(([id]) => id), PK.id, `${PK.id}:saltglass`, `${PK.id}:flintroot`, CF.id, ...CF.camps.map(c => CF.caveId(c)), SH.id, WM.id, DW.id, DW.caveId];
 }
 /** Everything that stood on the map before world quests, one line each. `wq` marks what they added. */
 function lines(m) {
-  const objs = m.objs.filter(o => !o.wq).map(o => `o ${o.x},${o.y} ${o.key} ${o.act === 'examine' && o.wqLook ? '' : o.act || ''} ${!!o.block} ${o.uid || ''}`);
+  const objs = m.objs.filter(o => !o.wq && !o.areaDoor).map(o => `o ${o.x},${o.y} ${o.key} ${o.act === 'examine' && o.wqLook ? '' : o.act || ''} ${!!o.block} ${o.uid || ''}`);
   const npcs = m.npcs.filter(n => !n.wq).map(n => `n ${n.x},${n.y} ${n.id} ${n.name} ${n.key}`);
   const warps = Object.entries(m.warps).map(([k, w]) => `w ${k} ${w.to} ${w.x},${w.y}`);
   return [`m ${m.w}x${m.h} spawn ${m.spawn.x},${m.spawn.y} door ${m.serviceDoor?.x},${m.serviceDoor?.y}`, ...[...objs, ...npcs, ...warps].sort(), `t ${[...m.tiles].join('')}`];

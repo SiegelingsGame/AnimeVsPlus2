@@ -52,15 +52,15 @@
   };
 
   const tint = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
-  /** The model seen from the front, lit from the upper left, with the sprites' dark outline. */
-  function draw(g, parts) {
-    const c = document.createElement('canvas'); c.width = c.height = SIZE; const q = c.getContext('2d'), ox = SIZE / 2, oy = SIZE - 5;
+  /** The model seen from the front, lit from the upper left, with the sprites' dark outline. js/area_props.js draws its smaller props with it too. */
+  function draw(g, parts, size = SIZE, unit = UNIT, foot = 5) {
+    const c = document.createElement('canvas'); c.width = c.height = size; const q = c.getContext('2d'), ox = size / 2, oy = size - foot;
     const poly = (points, fill) => { q.fillStyle = fill; q.beginPath(); points.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](Math.round(x), Math.round(y))); q.closePath(); q.fill(); };
     for (const [shape, d, color, px, py, pz, o = {}] of [...parts].sort((a, b) => a[5] - b[5])) {
-      const turn = -(o.rz || 0), cos = Math.cos(turn), sin = Math.sin(turn), P = (x, y) => [ox + (px + x * cos + y * sin) * UNIT, oy - (py - x * sin + y * cos) * UNIT];
+      const turn = -(o.rz || 0), cos = Math.cos(turn), sin = Math.sin(turn), P = (x, y) => [ox + (px + x * cos + y * sin) * unit, oy - (py - x * sin + y * cos) * unit];
       const lit = o.glow ? [0.45, 0.15, 0, -0.1] : [0.28, 0.06, -0.14, -0.34];
-      if (shape === 'ball') { const [x, y] = P(0, 0), r = d * UNIT; [[0, 0, 1, 2], [-0.12, -0.14, 0.8, 1], [-0.3, -0.34, 0.42, 0]].forEach(([a, b, k, s]) => { q.fillStyle = tint(color, lit[s]); q.beginPath(); q.arc(x + a * r, y + b * r, r * k, 0, 7); q.fill(); }); }
-      else if (shape === 'ring') { const [x, y] = P(0, 0), flat = o.rx ? 0.32 : 0.96; q.strokeStyle = tint(color, lit[1]); q.lineWidth = Math.max(2, d[1] * 2 * UNIT); q.beginPath(); q.ellipse(x, y, d[0] * UNIT * (o.ry ? 0.9 : 1), d[0] * UNIT * flat, turn, 0, 7); q.stroke(); }
+      if (shape === 'ball') { const [x, y] = P(0, 0), r = d * unit; [[0, 0, 1, 2], [-0.12, -0.14, 0.8, 1], [-0.3, -0.34, 0.42, 0]].forEach(([a, b, k, s]) => { q.fillStyle = tint(color, lit[s]); q.beginPath(); q.arc(x + a * r, y + b * r, r * k, 0, 7); q.fill(); }); }
+      else if (shape === 'ring') { const [x, y] = P(0, 0), flat = o.rx ? 0.32 : 0.96; q.strokeStyle = tint(color, lit[1]); q.lineWidth = Math.max(2, d[1] * 2 * unit); q.beginPath(); q.ellipse(x, y, d[0] * unit * (o.ry ? 0.9 : 1), d[0] * unit * flat, turn, 0, 7); q.stroke(); }
       else {
         const [t, b, h] = shape === 'box' ? [d[0] / 2, d[0] / 2, d[1]] : shape === 'cone' ? [0, d[0], d[1]] : [d[0], d[1], d[2]];
         const bands = shape === 'box' && d[0] < 0.2 ? [[-1, 1, 1]] : [[-1, -0.45, 0], [-0.45, 0.25, 1], [0.25, 0.7, 2], [0.7, 1, 3]];
@@ -68,9 +68,9 @@
       }
     }
     // hard pixels and an ink edge, like the other map sprites
-    const im = q.getImageData(0, 0, SIZE, SIZE), a = im.data, on = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && a[(y * SIZE + x) * 4 + 3] > 110, out = g.createImageData(SIZE, SIZE), z = out.data;
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-      const i = (y * SIZE + x) * 4;
+    const im = q.getImageData(0, 0, size, size), a = im.data, on = (x, y) => x >= 0 && y >= 0 && x < size && y < size && a[(y * size + x) * 4 + 3] > 110, out = g.createImageData(size, size), z = out.data;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
       if (on(x, y)) { for (let k = 0; k < 3; k++) z[i + k] = Math.round(a[i + k] / 9) * 9; z[i + 3] = 255; }
       else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) { z[i] = 34; z[i + 1] = 26; z[i + 2] = 44; z[i + 3] = 255; }
     }

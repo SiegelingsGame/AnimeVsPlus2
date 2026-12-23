@@ -1451,6 +1451,8 @@
 
 
   const scenes = new Map(grouped.flatMap(keys => keys.map(key => [id(key), { ...areas[key], key, campaign: campaigns.find(c => c.start === keys[0]) }])));
+  // Expansion areas (js/world_areas.js) are scenes too: same fights, saves and travel, their own maps.
+  for (const w of root.AVWorldAreas?.worlds || []) for (const [mapId, scene] of root.AVWorldAreas.scenes(w, campaigns.find(c => c.universe === w.universe))) scenes.set(mapId, scene);
   const artRows = { city: 0, wood: 12, field: 24, hell: 36, alien: 48, sky: 60, dunes: 84, menos: 96, palace: 108, sea: 120, wano: 132 }; // rows of assets/campaign-tiles.png (tools/build_campaign_rows.py adds sea and wano)
   const uid = (mapId, key) => `${mapId}:${key}`;
   const warp = (target, pos = areas[target].spawn) => ({ to: id(target), x: pos[0], y: pos[1], dir: 'up' });
@@ -1469,6 +1471,7 @@
   function build(mapId, W) {
     const a = scenes.get(mapId);
     if (!a) return null;
+    if (a.areaMap) return root.AVWorldAreas.build(a, W);
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;
     const m = makeMap(mapId, width, height, { kind: 'journey', name: a.name, biome: a.biome, outdoor: a.outdoor });

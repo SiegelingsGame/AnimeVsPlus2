@@ -55,13 +55,23 @@
       step: ready ? `Return to ${giver.name}` : targets.map(t => t.label).join(' · '), targets };
   }
 
+  /** The long road of an expanded world (js/world_areas.js), and any fight there the player asked to be shown. */
+  function areaGoals(state, local) {
+    const AR = root.AVWorldAreas, world = AR?.byUniverse.get(local), out = []; if (!world) return out;
+    const goal = (id, name, mapId, key, step) => { const area = AR.byMap.get(mapId).area, f = area.fights.find(x => x.key === key); return { id, kind: 'side', name, where: area.name, ready: false, step, targets: [{ map: mapId, x: f.at[0], y: f.at[1], label: AR.KIND[f.kind] }] }; };
+    const asked = /^area:(.+)\|(.+)$/.exec(state.follow || '');
+    if (asked && AR.byMap.has(asked[1]) && !AR.cleared(state, asked[1], asked[2])) { const area = AR.byMap.get(asked[1]).area; out.push(goal(state.follow, area.fights.find(f => f.key === asked[2]).name || 'Bout Post', asked[1], asked[2], area.name)); }
+    const next = AR.nextOnRoad(state, world);
+    if (next) out.push(goal(`road:${world.start}`, world.roadName, next.mapId, next.key, `${next.area}: ${next.fight.name}`));
+    return out;
+  }
   /** Every goal that can be followed now: the main story, then quests ready to hand in, then the rest.
    *  In a portal universe (`here`) its own quest comes first, or whoever has one, and the main story waits outside. */
   function goals(state, here) {
     const local = universe(here);
     if (local) {
       const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.id !== 'main');
-      return [root.AVWorldQuests.localGoal(state, here.map), ...rest.filter(inside), ...rest.filter(g => !inside(g))].filter(Boolean);
+      return [root.AVWorldQuests.localGoal(state, here.map), ...rest.filter(inside), ...areaGoals(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
     }
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
