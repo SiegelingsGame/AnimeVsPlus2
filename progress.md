@@ -1086,3 +1086,12 @@ Original prompt: Bring back the universe selector and show Teleport, Tales, Dung
 - Created fighters can equip Unbound and learned boss traits in Gear without spending Essence. The first boss trait still equips immediately. Additional boss traits cost 40 matching Essence to learn from level 20.
 - Save v19 records learned trait names per created fighter and preserves the boss trait equipped in an older save.
 - Verified Unbound and Solo Leveling on mobile, including Focus behavior, zero-Essence swaps, save reload, and the one-time cost for an additional trait. The battle simulation, paper-arcade browser suite, and Move Arms browser suite passed.
+
+Latest request (2026-12-23, bigger portal worlds) — The worlds behind the portal are far too small beside Souls. Expand them, Demon Slayer first.
+
+- **Implementation** — The Lamp Road: 11 new areas and 50 new fights for Demon Slayer (52 with the two that were there), and the shared system every later world will use. See the table in [the plan](docs/research/WORLD_EXPANSION_PLAN.md) for where the build differs from it. Also: near buildings fade when they would fill the lower 3D view, and Digimon's folder shows through the roof in front of it.
+- **Saves** — Still v22. A save made before this work (`tools/fixtures/save_before_areas.json`) loads where it stood, with its clears.
+- **Verification** — `node tools/test_world_areas.js` and `node tools/test_world_areas_browser.cjs` (three phone sizes, 2D and 3D).
+- **Remaining issues** — Bosses use generic sprites. No physical phone test. Light has not reviewed it.
+- **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
+- **Godot impact** — Data and rules port as they are; props and the house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).

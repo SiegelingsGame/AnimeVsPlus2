@@ -778,3 +778,32 @@ Convenience Corner (court, hub, 3); Stairwell District (streets, town, 4); Slaug
 | 6 | Looks and speed | 2D and 3D match; leader never hidden; area opens in under 1 s on a mid-range phone |
 
 **Automatic fail, whatever the score:** an unreachable area or unwinnable fight; a lost clear or double reward; anything that copies a series' plot, text, map, character art or recognizable building; a count that does not follow the rule.
+
+## Goku's push back and what was built (Demon Slayer, batch 1)
+
+Built: the shared system and all of Demon Slayer. Sections above are Luffy's plan as written; where this section disagrees, this section is what the code does. Numbers come from `node tools/test_world_areas.js`: **14 areas (11 new), 52 fights (50 new, 11 of them at bout posts, 72 battle rounds), 28 scenarios on the Mission Board only.**
+
+| Plan | Verdict | What the code does, and why |
+| --- | --- | --- |
+| 52 new fights | **Cut to 50** | 39 fights of our own and 11 bout posts. Nothing was added only to reach the number, and 40% or fewer stand on the main road. A world is walked, not cleared station by station. |
+| Layout shapes generated in the game from baked seeds | **No** | `tools/draw_areas.js` draws each map once with a design-time brush and writes plain text grids to `js/area_layouts.js`. The game and Godot read letters; no generator is shipped, and a map can be fixed by hand. |
+| Old campaign tiles and building kit | **No** | Outdoor areas use the open world's land renderer (soft borders, sloped rock, 3D trees, paper map). Only the paper mill keeps the campaign floor. |
+| No rim | **Added** | Every map has a visible rim of 6 by 8 tiles you cannot walk on. Without it a phone showed open sea round every wood. |
+| Tap signs as exits | **No** | You walk off the edge along the road. Gates are bars in front of the exit. |
+| Drum giant, silk mill with spiders, sunken bathhouse | **Changed** | Too close to scenes from the series. They are a horn (Snowhorn Pass), blank pages (The Old Paper Mill) and a salt mine (The Long Saltstair). |
+| A house madam, “Ume”, “Hisa” | **Changed** | Ume and Hisa are series names, and a madam in a lantern street is the series' own idea. Now Koto, a shutter-maker, and Orie. A bellows hand called Jinbei became Sakuzo. |
+| A board scenario placed where its story happens | **No** | It would stage the scene. Each stands at a plain bout post, and the area round it never mentions it. |
+| Losing sends you to the first map | **No** | You wake at the way into the same area. The first map can be nine areas back. |
+| Shops and stewards in every town | **Three places** | Lanternfold, Kilnbreath and Shutterhouse. Other areas have rest embers. |
+| Always night | **Added** | Each area has its own hour, from dusk to deep night, and morning comes to all of them when the last boss falls. That is the ending. |
+| Level band | **As decided** | `D.ZONE_SCALE.areaBand` (`{ foe: 8, boss: 10 }`); `null` switches it off. Bout posts keep the Mission Board's own levels, so one scenario is never two difficulties. |
+
+Known limits: bosses use the game's generic creature sprites, so the Foreman looks like a large ink slime. Two gates can be met from behind (Moth Hollow from Snowhorn, Shutterhouse from the Saltstair): the way stays shut until its win, but nobody is ever trapped. Names were checked against one long character list and a web search, which proves little when it finds nothing.
+
+### Adding the next world
+
+1. Draw the maps in `tools/draw_areas.js`, run it, and look at them with `node tools/draw_areas.js <area>`.
+2. Write one data file like `js/areas_demon_slayer.js` and add its world to `AVAreaData.worlds`. `js/world_areas.js` needs no change.
+3. Add its props to `js/area_props.js` (one part list gives the 2D sprite and the 3D model) and its building themes to `AVWorld.THEMES`.
+4. Run `node tools/area_balance.js`, `node tools/test_world_areas.js`, then open every area in both views.
+
