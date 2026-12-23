@@ -292,6 +292,8 @@
   }
   /** Draw an atlas key as an animated species everywhere (world, battles, icons) without touching saves or data. */
   function alias(key, id) { ALIAS[key] = id; META.pokemonAnimationFor[key] = id; }
+  /** How many times larger than an ordinary foe a species stands (its spec's `bulk`), in the world and in battle. */
+  const bulkOf = key => EXTRA[key]?.bulk || 1;
   function paintExtra(key) {
     const [id, st, d, i] = key.split('|'), S = EXTRA[id], size = S.size || 16;
     const c = makeCanvas(size), g = c.getContext('2d');
@@ -347,5 +349,5 @@
 
   // js/animated_cast.js replaces npcVariant with its role variants (the palette re-dress stays for anything else)
   root.AVCustom = { has, source, baseOf, isReady, whenReady, dataUrl, npcVariant, variantLook, label, MONSTERS, SPECIES: Object.keys(SPECIES), ANIMALS,
-    registerSpecies, alias, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
+    registerSpecies, alias, bulkOf, drawMonster, PAL, hash, rng, aliasOf: key => ALIAS[key] || null, species: id => EXTRA[id] || null };
 })(window);

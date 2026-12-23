@@ -74,8 +74,13 @@
       // background-size in px keeps the crop pixel-exact at any icon size
       `background-size:${sheetWidth(id) * k}px auto;`;
   }
-  // widest row, exactly as tools/build_lpc.js packs it
-  function sheetWidth(id) { return Math.max(...Object.values(DATA.sheets[id].clips).flatMap(c => [c.left.f * c.left.n, c.right.f * c.right.n])); }
+  // widest row of the whole picture: several of the cast can share one sheet, and one with longer rows makes it wider
+  const widths = new Map();
+  function sheetWidth(id) {
+    const { img } = DATA.sheets[id];
+    if (!widths.has(img)) widths.set(img, Math.max(...Object.values(DATA.sheets).filter(s => s.img === img).flatMap(s => Object.values(s.clips)).flatMap(c => [c.left.f * c.left.n, c.right.f * c.right.n])));
+    return widths.get(img);
+  }
   function label(key) {
     const id = resolve(key); if (!id) return null;
     const s = DATA.sheets[id];
