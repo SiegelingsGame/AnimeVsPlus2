@@ -2242,6 +2242,8 @@
     }
 
     pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
+    /** A landmark changed its look: 2D draws `key` every frame, 3D has to rebuild it. */
+    redrawProp(o) { this.v3?.refreshObject(o); }
     removeObj(o) {
       if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
       this.v3?.removeObject(o);
