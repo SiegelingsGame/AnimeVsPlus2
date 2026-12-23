@@ -6,7 +6,7 @@ const { chromium } = (() => { try { return require('playwright'); } catch { retu
 const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS;
 const SIZES = { '390x844': [390, 844], '375x667': [375, 667], '844x390': [844, 390] };
 // One busy place per kind of land, by tile, and the budget for a phone at each of them.
-const MAST_CALLS = 450; // the Signal Mast stands in the city, where the streets themselves cost most of this
+const MAST_CALLS = { '390x844': 450, '844x390': 520 }; // the Signal Mast stands in the city, where the streets themselves cost most of this
 const PLACES = [['Willowmere', 257, 320], ['desert', 150, 262], ['snow', 311, 258], ['north ridge', 226, 60], ['graveyard', 248, 372], ['rift', 262, 140], ['coast', 440, 300]];
 const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
 
@@ -73,6 +73,32 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
         assert(again <= 50, `${size}: the map reopens at once (${again.toFixed(0)} ms)`);
       }
 
+      // ---- every town in view is named, and no pin pays for it. Crowded places; at the first two names used to go missing
+      for (const [x, y] of [[66, 190], [240, 150], [157, 211], [262, 150], [292, 190], [232, 220]]) {
+        await start(x, y, '2d');
+        for (const mode of ['world', 'region']) {
+          await page.evaluate(m => __AVX.setMapMode(m), mode); await page.waitForTimeout(100);
+          const seen = await page.evaluate(mode => {
+            const ex = __AVX, Art = AVWorldMap, m = ex.map, kinds = () => { const n = {}; for (const el of document.querySelectorAll('.xmap-poi')) { const k = /xmap-poi-(\w+)/.exec(el.className)[1]; n[k] = (n[k] || 0) + 1; } return n; };
+            const box = el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, stage = box(document.querySelector('.xmap-pois')), scale = (stage[2] - stage[0]) / (mode === 'world' ? m.w : 165);
+            const out = { kinds: kinds(), unnamed: [...document.querySelectorAll('.xmap-poi-town')].filter(el => !el.querySelector('b')).map(el => el.title), off: 0, covered: [], lands: [] };
+            const names = [...document.querySelectorAll('.xmap-poi b, .xmap-name')].map(el => [el.textContent.replace('\n', ' '), box(el)]), pins = [...document.querySelectorAll('.xmap-poi, .xmap-goal:not([hidden]), .xmap-player')];
+            for (const [name, a] of names) for (const el of pins) { const b = box(el); if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.6 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.6) out.covered.push(`${name} on ${el.title || el.className}`); }
+            for (const el of document.querySelectorAll('.xmap-poi:not(.xmap-poi-town)')) out.off = Math.max(out.off, Math.hypot(parseFloat(el.style.marginTop) || 0, parseFloat(el.style.marginLeft) || 0));
+            if (mode === 'world') for (const l of AVWorldGeography.mapModel(m).labels.filter(l => l.kind === 'land')) {   // a land's name lies on that land
+              const found = names.find(([name]) => name === l.name); if (!found) continue; const [a, b, c, d] = found[1], Y = Math.round((b + d) / 2 / scale - stage[1] / scale - 0.5);
+              out.lands.push([l.name, [0.1, 0.3, 0.5, 0.7, 0.9].filter(k => l.looks.includes(m.lookAt(Math.round((a + (c - a) * k - stage[0]) / scale - 0.5), Y))).length]);
+            }
+            // the same map without any names: which pins are there to begin with?
+            const real = Art.pinNames; Art.pinNames = items => items.map(() => null); ex.poiKey = null; ex.drawMinimap(ex.o.questMarkers?.(m) || []); out.all = kinds(); Art.pinNames = real; ex.poiKey = null; ex.drawMinimap(ex.o.questMarkers?.(m) || []);
+            return out;
+          }, mode), at = `${size} ${x},${y} ${mode}`;
+          assert.deepEqual(seen.unnamed, [], `${at}: every town in view is named`); assert.deepEqual(seen.kinds, seen.all, `${at}: no pin was taken off for a name`);
+          assert(seen.off <= 36, `${at}: a pin that steps aside stays near its place (${seen.off} px)`); assert.deepEqual(seen.covered, [], `${at}: no name lies on a pin, the goal or the player`);
+          if (mode === 'world') { assert(seen.lands.length >= 5, `${at}: lands are named (${seen.lands.length})`); for (const [name, on] of seen.lands) assert(on >= 3, `${at}: ${name} lies on its land (${on} of 5)`); }
+        }
+      }
+
       if (size === '390x844') for (const view of ['2d', 'centered']) for (const [place, x, y] of PLACES) {
         await start(x, y, view); await page.waitForTimeout(view === '2d' ? 200 : 900);
         if (view === '2d') continue;
@@ -99,7 +125,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
             return { calls, top: on(l.x + 0.5, box.max.y, l.y + 0.5), feet: on(__AVX.p.px + 0.5, 0, __AVX.p.py + 0.5) };
           }, id);
           assert(seen.top[1] < 1 && seen.feet[1] > -0.6 && Math.abs(seen.top[0]) < 1, `${size} ${id}: its top and the player are in view ${JSON.stringify(seen)}`);
-          if (size === '390x844') { const most = id === 'signal-mast' ? MAST_CALLS : MAX_CALLS; assert(seen.calls <= most, `${id}: ${seen.calls} draw calls, at most ${most}`); }
+          { const most = id === 'signal-mast' ? MAST_CALLS[size] : MAX_CALLS; assert(seen.calls <= most, `${id}: ${seen.calls} draw calls, at most ${most}`); }
           console.log(`  ${id}: ${seen.calls} draw calls`);
         }
       }

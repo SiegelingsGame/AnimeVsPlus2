@@ -140,29 +140,40 @@
       set.push(f);
     }
   }
-  const GAPS = [3, 6, 10, 14], EIGHT = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+  /** Move pin { x, y, r } up to `far` px to the nearest place clear of every box in `taken`. False if there is none. */
+  function nudge(pin, taken, far, width, height) {
+    const free = (x, y) => x >= pin.r && y >= pin.r && x <= width - pin.r && y <= height - pin.r && !taken.some(t => touch(t, [x - pin.r, y - pin.r, x + pin.r, y + pin.r]));
+    const { x, y } = pin;
+    for (let d = 0; d <= far; d += 2) for (const [a, b] of d ? RING : [[0, 0]]) if (free(x + a * d, y + b * d)) { pin.x = x + a * d; pin.y = y + b * d; return true; }
+    return false;
+  }
+  const GAPS = [3, 6, 10, 14, 20, 28], EIGHT = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
   /** Names of pins { x, y, r, w, h, must }: each one next to its own pin, so none needs a line. A place is no good if it covers
-   *  something in `taken`, or is not at least 5 px nearer its own pin than any other town's. The towns (must) are solved
-   *  together, the rest one by one. Returns [dx, dy] of the name's centre from its pin, or null. Adds the boxes to `taken`. */
+   *  something in `taken`, or is not clearly (5 px) nearer its own pin than any other town's. The towns (must) are solved
+   *  together, the rest one by one. A town with no clear place may cover boxes that have a `cost`; the caller then moves what
+   *  they stand for. Returns [dx, dy, covered boxes] of the name's centre from its pin, or null. Adds the boxes to `taken`. */
   function pinNames(items, taken, towns, width, height) {
     const away = (box, p) => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.y, 0, p.y - box[3]));
-    const places = q => {
+    const places = (q, clear = 5) => {
       const list = [];
       GAPS.forEach((gap, g) => EIGHT.forEach(([ux, uy], side) => {
-        for (const slide of ux && uy ? [0] : [0, -0.4, 0.4]) {   // a name beside a pin may slide along it a little
-          const x = q.x + ux * (q.w / 2 + q.r + (uy ? -q.r * 0.3 : gap)) + (ux ? 0 : slide * q.w), y = q.y + uy * (q.h / 2 + q.r + (ux ? -2 : gap)) + (uy ? 0 : slide * q.h), box = boxOf(x, y, q.w, q.h, 1.5);
-          if (box[0] < 1 || box[1] < 1 || box[2] > width - 1 || box[3] > height - 1 || taken.some(t => touch(t, box))) continue;
-          const own = away(box, q); if (towns.some(p => (p.x !== q.x || p.y !== q.y) && away(box, p) < own + 5)) continue;
-          list.push({ x, y, box, cost: g * 3 + side * 0.6 + Math.abs(slide) * 2 });
+        const corner = ux && uy, slides = corner ? q.must ? [0, -0.15 * ux, -0.3 * ux] : [0] : q.must ? [0, -0.2, 0.2, -0.4, 0.4] : [0, -0.4, 0.4];
+        for (const slide of slides) {   // a name beside a pin may slide along it a little, one at its corner towards it
+          const x = q.x + ux * (q.w / 2 + q.r + (uy ? -q.r * 0.3 : gap)) + (ux && !uy ? 0 : slide * q.w), y = q.y + uy * (q.h / 2 + q.r + (corner ? slide ? 1.6 : -2 : gap)) + (uy ? 0 : slide * q.h), box = boxOf(x, y, q.w, q.h, 1.5);
+          if (box[0] < 1 || box[1] < 1 || box[2] > width - 1 || box[3] > height - 1) continue;
+          const under = taken.filter(t => touch(t, box)); if (under.some(t => !q.must || !t.cost)) continue;
+          const own = away(box, q); if (towns.some(p => (p.x !== q.x || p.y !== q.y) && away(box, p) < own + clear)) continue;
+          list.push({ x, y, box, under, cost: g * 3 + side * 0.6 + Math.abs(slide) * 2 + under.reduce((sum, t) => sum + t.cost, 0) });
         }
       }));
-      return list.sort((a, b) => a.cost - b.cost).slice(0, 40);
+      return list.length || !q.must || clear < 5 ? list.sort((a, b) => a.cost - b.cost).slice(0, 40) : places(q, 1);
     };
-    const result = items.map(() => null), settle = (i, spot) => { if (spot) { taken.push(spot.box); result[i] = [spot.x - items[i].x, spot.y - items[i].y]; } };
+    const result = items.map(() => null), settle = (i, spot) => { if (spot) { taken.push(spot.box); result[i] = [spot.x - items[i].x, spot.y - items[i].y, spot.under]; } };
     const search = items.map((q, i) => ({ i, spots: q.must ? places(q) : null })).filter(t => t.spots).sort((a, b) => a.spots.length - b.spots.length), pick = [];
+    const least = search.map((_, n) => search.slice(n).reduce((sum, t) => sum + (t.spots.length ? t.spots[0].cost : 200), 0)).concat(0);   // what the towns still open cost at best
     let best = [], low = Infinity, tries = 0;
     const next = (n, cost) => {
-      if (cost >= low || ++tries > 60000) return;
+      if (cost + least[n] >= low || ++tries > 60000) return;
       if (n === search.length) { low = cost; best = [...pick]; return; }
       for (const spot of search[n].spots) if (!pick.some(p => p && touch(p.box, spot.box))) { pick.push(spot); next(n + 1, cost + spot.cost); pick.pop(); }
       pick.push(null); next(n + 1, cost + 200); pick.pop();   // no room: better one name missing than all in a heap
@@ -171,15 +182,17 @@
     items.forEach((q, i) => { if (!q.must) settle(i, places(q)[0]); });
     return result;
   }
-  /** Names of lands and waters { x, y, w, h, wide, flat }: at their spot or the nearest free one. A land is large, so its name
-   *  (wide) may drift further, or lie on one line, flat = [w, h], when that keeps it clearly nearer home. Returns
-   *  [dx, dy, lies flat] or null for each. */
+  /** Names of lands and waters { x, y, w, h, wide, flat, on }: at their spot or the nearest free one. A land is large, so its
+   *  name (wide) may drift further, or lie on one line, flat = [w, h], when that keeps it clearly nearer home. on(x, y, w):
+   *  does a name of this width lie on its land there? If it never does, it is left out. Returns [dx, dy, lies flat] or null. */
   function layout(items, taken, width, height) {
     const boxes = [...taken];
     const nearest = (q, w, h) => {
-      for (let far = 0; far <= (q.wide ? 150 : 26); far += 4) for (const [a, b] of far ? RING : [[0, 0]]) {
-        const x = q.x + a * far * 1.3, y = q.y + b * far, box = boxOf(x, y, w, h, 2);
-        if (box[0] >= 2 && box[1] >= 2 && box[2] <= width - 2 && box[3] <= height - 2 && !boxes.some(t => touch(t, box))) return { x, y, box, far };
+      const step = q.on ? 3 : 4, inside = (v, half, size) => Math.max(half + 4, Math.min(size - half - 4, v));
+      for (let far = 0; far <= (q.wide ? 150 : 26); far += step) for (let n = 0, all = !far ? 1 : q.on ? Math.max(8, Math.round(far * 0.8)) : 16; n < all; n++) {
+        const turn = n / all * Math.PI * 2; let x = q.x + Math.cos(turn) * far * 1.3, y = q.y + Math.sin(turn) * far; if (q.on) x = inside(x, w / 2, width);
+        const box = boxOf(x, y, w, h, 2);
+        if (box[0] >= 2 && box[1] >= 2 && box[2] <= width - 2 && box[3] <= height - 2 && !boxes.some(t => touch(t, box)) && (!q.on || q.on(x, y, w))) return { x, y, box, far };
       }
       return null;
     };
@@ -189,5 +202,5 @@
       if (!best) return null; boxes.push(best.box); return [best.x - q.x, best.y - q.y, flat];
     });
   }
-  root.AVWorldMap = { sheet, base, names, part, beside, pinNames, layout };
+  root.AVWorldMap = { sheet, base, names, part, beside, nudge, pinNames, layout };
 })(window);

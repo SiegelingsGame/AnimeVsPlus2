@@ -126,8 +126,8 @@
   ];
   /** Names of the lands for the World map: [x, y] is where the label would like to sit. */
   const LANDS = [
-    { name: 'Harrowspine', at: [160, 40], big: true }, { name: 'Ember Wastes', at: [160, 300], big: true }, { name: 'Frostpeak Range', at: [312, 288], big: true },
-    { name: 'Wildwood March', at: [58, 170], big: true }, { name: 'Azure Littoral', at: [436, 150], big: true }, { name: 'Gravewind Reach', at: [196, 478], big: true },
+    { name: 'Harrowspine', at: [160, 40], big: true, looks: ['volcanic', 'highlands', 'heath'] }, { name: 'Ember Wastes', at: [155, 235], big: true, looks: ['ember', 'steppe'] }, { name: 'Frostpeak Range', at: [312, 288], big: true, looks: ['frost'] },
+    { name: 'Wildwood March', at: [58, 170], big: true, looks: ['meadow', 'grove'] }, { name: 'Azure Littoral', at: [436, 150], big: true, looks: ['coast', 'marsh', 'beach'] }, { name: 'Gravewind Reach', at: [196, 478], big: true, looks: ['crypt', 'moor'] },
     { name: 'Cloudbreak Heights', at: [60, 40] }, { name: 'Glassfire Verge', at: [436, 52] }, { name: 'Mirewood Fen', at: [66, 462] }, { name: 'Saltgrave Shore', at: [434, 470] },
     { name: 'Tideglass Isle', at: [137, 412] }, { name: 'Cinderfen', at: [357, 412] },
   ];
@@ -774,7 +774,7 @@
     if (m.mapModel) return m.mapModel;
     const water = [...BAYS, ...LAKES, ...RIVERS].filter(b => b.name).map(b => ({ name: b.name, x: b.at[0], y: b.at[1], kind: b.w ? 'river' : 'water' }));
     return m.mapModel = {
-      labels: [...LANDS.map(l => ({ name: l.name, x: l.at[0], y: l.at[1], kind: l.big ? 'land' : 'district' })), ...water],
+      labels: [...LANDS.map(l => ({ name: l.name, x: l.at[0], y: l.at[1], kind: l.big ? 'land' : 'district', looks: l.looks })), ...water],
       rivers: m.geo.courses.map(c => ({ id: c.id, line: smoothLine(c.path, m.w) })),
       highRoads: m.geo.highRoads.map(r => ({ towns: r.towns, line: smoothLine(r.path, m.w, 4) })),
       landmarks: m.landmarks,
