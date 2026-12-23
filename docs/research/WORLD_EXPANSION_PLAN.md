@@ -1097,3 +1097,71 @@ Only measured. The owner decides whether to change them. At level 6, where the p
 - The fastest party (assassin, electric mage, fighter) still beats the Teacher in 3 rounds.
 - `tools/simulate.js` and the mission measurements still assume trained fighters.
 - `tools/test_move_tree_browser.cjs` fails about every other run, also on the commit before this round. Not caused here, not fixed.
+
+## Light's review, round 3 (Demon Slayer, batch 1)
+
+**95 out of 100. Passed.** Nothing is still required, and no automatic fail. One line moves:
+
+| Line | Round 2 | Round 3 | Why |
+| --- | --- | --- | --- |
+| Fights | 12 / 14 | 13 / 14 | The point taken for Ichibei's Teacher comes back: both required items are met. The other stays lost, because the one-round fights early on are unchanged. |
+
+All other lines stand. The health hint is useful but earns nothing: “Finding your way” was already full, and the gaps behind the other lost points were not touched.
+
+### Checked with my own battle runner, not the tool
+
+It makes each fighter as `js/game.js` does, with the tier from `E.classTier()`. In the real game the fighters I looked at were tier 1 as well. All 41 fights, six parties, listed and real level, 60 battles each:
+
+| Training | Results | Under 60% | Under 80% | Lowest |
+| --- | --- | --- | --- | --- |
+| Untrained | 492 | 0 | 12 | 60%, wall, One Below at 24 |
+| Half trained | 492 | 0 | 2 | 75%, wall, Ichibei at 14 |
+| Trained | 492 | 0 | 0 | 85%, usual, Needlefoot at 10 |
+
+Goku counted 8, 1 and 0 under 80% with more battles each. The picture is the same.
+
+### Ichibei's Teacher in the real game
+
+Level 18, class tier 1, full health, automatic battle, a new page for each fight. The wall party won **21 of 24** in 9 to 15 rounds (5 of 20 before). The usual party won **11 of 12** in 4 to 11 rounds.
+
+### The five changed fights
+
+At the real level, half trained, 200 battles: wins, then the middle number of rounds.
+
+| Fight | Usual, before | Usual, after | Wall, before | Wall, after |
+| --- | --- | --- | --- | --- |
+| Lady of the Ninth Shutter, 19 | 100%, 5 | 100%, 4 | 100%, 6 | 100%, 6 |
+| Ichibei, 20 | 81%, 5 | 93%, 5 | 84%, 9 | 87%, 8 |
+| Teacher, 20 | 95%, 5 | 93%, 6 | 56%, 12 | 91%, 10 |
+| Wick-Eater, 23 | 93%, 5 | 95%, 5 | 84%, 9 | 85%, 8 |
+| One Below, 28 | 91%, 4 + 5 | 93%, 3 + 4 | 90%, 7 + 8 | 90%, 6 + 8 |
+
+- None became dull. The One Below is now at the short end for the usual party: **do not cut it again.** The quickest party still beats the Teacher in 3 rounds.
+- Tactics match the panel. Intimidation came in 100 of 100 Teacher fights and halves attack and defence. Stagger needs a critical hit, as the panel says, so it shows in only 23% to 47% of the Lady's fights.
+
+### Parties worn by the road
+
+- Walking from level 6, 30 times: the untrained wall party needs **2.9 tries** at the Teacher on average, half trained 1.3. Every other fight takes 1.6 or fewer for the three parties I walked.
+- The fighters saved from my round 2 walk are an extreme case, with up to five weaknesses on one tank. Untrained, that wall party wins 37% at the Teacher (10% before) and 23% at the One Below (16% before). Half trained: 54% and 71%.
+- So no new wall, and every changed fight is easier for worn parties than it was. This is the weakest spot left. Losing costs a little gold, and rest, training or another fighter all help.
+
+### Hint and tests
+
+- The hint shows at 50% and 30% health and not at 70% or 100%, nor before a fight without tactics. At 390x844, 375x667 and 844x390 the text and the button are both inside the screen.
+- The limits were not loosened. Every old limit is still applied to trained parties, and half trained and untrained limits are new. Leaving duels out of the new worn-party check is fair: the player chooses who fights. Both Node tests pass.
+
+### Live world quests (for the owner, not in this score)
+
+My own run, 300 battles, three fighters. Untrained / half trained / trained:
+
+| Fight | Level 6 | Level 15 | Level 40 |
+| --- | --- | --- | --- |
+| The Night Porter, without listening | 94 / 94 / 95% | 68 / 77 / 91% | **19 / 49 / 83%** |
+| The Night Porter, after listening | 100 / 100 / 100% | 96 / 99 / 100% | 77 / 93 / 100% |
+| The Rehearsed Horror | 100 / 100 / 99% | 93 / 95 / 99% | **53 / 80 / 93%** |
+
+Goku's figures are confirmed.
+
+### Not checked
+
+The whole road again in play, the other four changed fights in the browser as real battles, one or two fighters, a real phone, and the full browser set, which the coordinator was running.

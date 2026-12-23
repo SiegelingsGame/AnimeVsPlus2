@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-23 · PR #125 · Demon Slayer grows to 14 areas and 54 fights
+- **Shipped** — The Lamp Road: 11 new, original areas from Shibuya, with 52 new fights, bosses with their own pictures and battle places, gates, shortcuts and one secret each. 11 of the fights are bout posts, where a Mission Board scenario can be won; it counts in both places and pays its first prize once. The map has an Areas list with Go.
+- Everywhere: notices no longer take taps, the map closes with a tap outside, near walls fade in 3D, seven portraits are cut right, and a boss panel says when the party is under 70% health.
+- **Compatibility** — Save stays v23, no migration. Portal tiles, fights and clears are kept. XP is halved in the new areas only. New foes stop at 8 levels above their listed level, bosses at 10 (`ZONE_SCALE.areaBand`).
+- **Checks** — All Node tests and 57 of 57 browser suites passed. The review scored 72, 94, then 95. No physical phone run.
+- **Reflection** — The first balance tool flattered every fight: it assumed fighters fully trained in their class. Playing one fight for real showed it.
+- **Watch** — An untrained party of two tanks and a healer needs two to three tries at Ichibei's Teacher. Do not make the last boss any lighter. 3D speed on real phones is unmeasured.
+- **Next time** — One Piece and Solo Leveling on the same system. Untrained parties struggle at level 40 with The Night Porter (without listening) and The Rehearsed Horror; the owner decides. Something to meet between the paper mill and Shutterhouse.
+
 ## 2026-12-23 · PR #124 · Maps that fill in as you explore, with the portal quests of PR #121
 - **Shipped** — The open world and every portal world start as blank paper on the map and are drawn in as you walk. Goals, the main story and the six towns stay marked. In 3D, rock no longer fills the lower screen at places like Old Whitetooth.
 - Includes PR #121, described in the next entry. It was merged through this branch.
