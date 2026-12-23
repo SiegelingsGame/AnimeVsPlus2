@@ -6,6 +6,9 @@
   'use strict';
   const D = root.AVData;
   const P = root.AVUniverseProgression;
+  // The shape of the open world (js/world_geography.js). Node tools that load this file alone still get it.
+  if (!root.AVWorldGeography && typeof module === 'object' && typeof require === 'function') require('./world_geography.js');
+  const GEO = root.AVWorldGeography;
 
   // Tile kinds
   const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11, FOREST: 12 };
@@ -473,17 +476,18 @@
   function dijkstra(m, sources, isGoal, cost, limit = 60000) {
     const W = m.w, N = m.w * m.h;
     const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
-    const heap = [];
-    const push = (i, d) => { heap.push([d, i]); let n = heap.length - 1; while (n > 0) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < heap.length && heap[l][0] < heap[s2][0]) s2 = l; if (r < heap.length && heap[r][0] < heap[s2][0]) s2 = r; if (s2 === n) break; [heap[s2], heap[n]] = [heap[n], heap[s2]]; n = s2; } } return top; };
+    const heapD = [], heapI = [];
+    const swap = (a, b) => { const d = heapD[a], i = heapI[a]; heapD[a] = heapD[b]; heapI[a] = heapI[b]; heapD[b] = d; heapI[b] = i; };
+    const push = (i, d) => { let n = heapD.push(d) - 1; heapI.push(i); while (n > 0) { const p = (n - 1) >> 1; if (heapD[p] <= heapD[n]) break; swap(p, n); n = p; } };
+    const drop = () => { const d = heapD.pop(), i = heapI.pop(), size = heapD.length; if (!size) return; heapD[0] = d; heapI[0] = i; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < size && heapD[l] < heapD[s2]) s2 = l; if (r < size && heapD[r] < heapD[s2]) s2 = r; if (s2 === n) break; swap(s2, n); n = s2; } };
     for (const s2 of sources) { dist[s2] = 0; push(s2, 0); }
     let seen = 0;
-    while (heap.length && seen++ < limit) {
-      const [d, i] = pop(); if (d > dist[i]) continue;
+    while (heapD.length && seen++ < limit) {
+      const d = heapD[0], i = heapI[0]; drop(); if (d > dist[i]) continue;
       if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return path.reverse(); }
       const x = i % W, y = (i - x) / W;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
         const j = ny * W + nx, c = cost(j); if (c === Infinity) continue;
         const nd = d + c; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(j, nd); }
       }
@@ -595,7 +599,8 @@
     // seal borders between areas that are not linked, and locked links except at their gate
     const forbidden = new Uint8Array(m.w * m.h);
     const linkedPairs = new Map(linkInfo.map(l => [[l.top, l.bot].sort().join('|'), l]));
-    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); if (rnd() < 0.15) m.objs.push({ x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; sealed.add(i); boulders.delete(i); if (rnd() < 0.15) boulders.set(i, { x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    const sealed = new Set(), boulders = new Map();   // applied once after the loop: filtering the list for every tile was slow
     m.gates = []; m.routes = []; m.passages = [];
     const routeTiles = new Set();
     for (const k of keys) {
@@ -632,7 +637,7 @@
         }
       }
     }
-    m.objs = m.objs.filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
+    m.objs = [...m.objs.filter(o => o.keep || !sealed.has(o.y * m.w + o.x)), ...boulders.values()].filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
     // towns and story battles at their Discord-map cells
     const at = (a, r, c) => [(AREAS[a].col * CELLS + c) * S + 2, (AREAS[a].row * CELLS + r) * S + 2];
     m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
@@ -895,7 +900,8 @@
       if (point.world) m.willowmereSites.push({ id, index, ...point.world });
     });
     pruneDoors(m);
-    return m;
+    // Last: quest sites, ids and the random sequence above are settled, so the land can be reshaped around them.
+    return GEO.shape(m, { K, BLOCKING, OW_DECO });
   }
 
   function populateCardinalArea(m, c, rnd, road) {
@@ -1352,6 +1358,7 @@
   /** Where a saved position should load. Town layouts change between versions, so a spot that is now inside a wall,
    *  a prop or the water moves to the nearest tile that can still walk to the gate. Other maps are left alone. */
   function safeSpot(m, x, y) {
+    if (m.id === 'world') return safeWorldSpot(m, x, y);
     if (m.kind !== 'town' || !Number.isInteger(x) || !Number.isInteger(y)) return { x, y };
     const open = reachable(m);
     if (open.has(key(x, y))) return { x, y };
@@ -1363,6 +1370,28 @@
       if (distance < close) { close = distance; best = { x: tx, y: ty }; }
     }
     return { x: best.x, y: best.y };
+  }
+
+  /** The open world was reshaped once, so an old saved position can be in new sea or rock. A spot that is still open and
+   *  still leads to a town or a ferry stays put; any other goes to the nearest one that does. */
+  function safeWorldSpot(m, x, y) {
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return { x: m.spawn.x, y: m.spawn.y };
+    const w = m.w, h = m.h;
+    if (!m.safeTiles) {
+      const shut = new Uint8Array(w * h); for (const o of m.objs) if (o.block) shut[o.y * w + o.x] = 1;
+      m.safeTiles = GEO.flood(w, h, [m.spawn, ...m.passages.map(p => ({ x: p.x, y: p.y + 1 }))].map(p => p.y * w + p.x), i => !shut[i] && !m.bmask[i] && !BLOCKING.has(m.tiles[i]));
+    }
+    const ok = (a, b) => a >= 0 && b >= 0 && a < w && b < h && m.safeTiles[b * w + a] >= 0;
+    if (ok(x, y)) return { x, y };
+    const taken = (a, b) => !!m.warps[key(a, b)] || !!m.triggers[key(a, b)] || m.npcs.some(n => n.x === a && n.y === b);
+    const cx = Math.max(0, Math.min(w - 1, x)), cy = Math.max(0, Math.min(h - 1, y));
+    for (let r = 0, best = null, close = Infinity; r < Math.max(w, h); r++) {
+      if (r > close) return best;
+      for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a += Math.abs(b) === r ? 1 : Math.max(1, 2 * r)) {
+        const d = Math.hypot(a, b); if (d < close && ok(cx + a, cy + b) && !taken(cx + a, cy + b)) { close = d; best = { x: cx + a, y: cy + b }; }
+      }
+    }
+    return { x: m.spawn.x, y: m.spawn.y };
   }
 
   const CLUB = { type: 'club', name: 'Pulse Club', sign: 'fx_ELECTRIC' };
