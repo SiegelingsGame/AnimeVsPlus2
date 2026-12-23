@@ -35,6 +35,8 @@
       if (t === K.PLAZA || t === K.BLDG || t === K.WALL || t === K.FLOOR) paving(g, px, py, look, (x * 7 + y * 13) % 5); else art.tile(g, m, x, y, px, py, 0);
       const U = (a, b) => [(px + a * PX) / span, 1 - (py + b * PX) / span];
       if (t === K.CLIFF) {
+        // ground under the rock, seen where rock is cut down in front of the player
+        quad(flat, [x, -0.03, y], [x, -0.03, y + 1], [x + 1, -0.03, y], [x + 1, -0.03, y + 1], U(0, 0), U(0, 1), U(1, 0), U(1, 1));
         const h = [corner(m, x, y), corner(m, x + 1, y), corner(m, x, y + 1), corner(m, x + 1, y + 1)], from = stone.p.length / 3;
         // the top is split along the flatter diagonal and lit by its own slope
         const A = [x, h[0], y], B = [x + 1, h[1], y], C = [x, h[2], y + 1], D = [x + 1, h[3], y + 1];
@@ -64,9 +66,15 @@
     };
     if (flat.p.length) add(flat, new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(canvas)) }));
     if (stone.p.length) {
-      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: strata(), vertexColors: true })); mesh.castShadow = true;
+      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
       const home = Float32Array.from(stone.p);
-      for (const wall of walls.values()) wall.lower = top => { const pos = mesh.geometry.attributes.position, k = top / wall.top; for (let n = wall.i; n < wall.i + wall.count; n++) { const y = home[n * 3 + 1]; pos.setY(n, y > 0 ? y * k : y); } pos.needsUpdate = true; };
+      // corners shared by several rocks follow the lowest one, so cut rock slopes down instead of leaving spikes
+      const share = (x, z) => { let k = 1; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) k = Math.min(k, walls.get(W.key(x + a, z + b))?.share ?? 1); return k; };
+      for (const wall of walls.values()) wall.lower = top => {
+        const pos = mesh.geometry.attributes.position; wall.share = top / wall.top;
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const near = walls.get(W.key(wall.x + a, wall.y + b)); if (near) for (let n = near.i; n < near.i + near.count; n++) { const y = home[n * 3 + 1]; if (y > 0) pos.setY(n, y * share(home[n * 3], home[n * 3 + 2])); } }
+        pos.needsUpdate = true;
+      };
     }
     return { meshes, walls, wet };
   }
