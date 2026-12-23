@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-23 · PR #124 · Maps that fill in as you explore, with the portal quests of PR #121
+- **Shipped** — The open world and every portal world start as blank paper on the map and are drawn in as you walk. Goals, the main story and the six towns stay marked. In 3D, rock no longer fills the lower screen at places like Old Whitetooth.
+- Includes PR #121, described in the next entry. It was merged through this branch.
+- **Compatibility** — Save v23 adds `ws.mapSeen`. Older saves keep the towns they visited and places where they took something; the rest of the map is blank until walked again. New cache tag `fog1`. Battle rules and balance are untouched; `simulate.js 1 20 7` matches main.
+- **Checks** — 41 Node and 53 browser tests passed. The new rock check fails on the previous release. No physical phone run.
+- **Reflection** — One pure module covers the open world and 119 portal maps. Looking at the pictures, not the tests, showed that the goal star was missing on portal Region maps.
+- **Watch** — Players with old saves may be surprised by a mostly blank map. Phone frame rate is still untested. A fully explored save grows by about 19 KB.
+- **Next time** — Larger portal worlds, as the owner asked in the PR #121 work.
+
 ## 2026-12-23 · PR #121 · A quest and landmark for every portal universe
 - **Shipped** — Each of the 27 universes has one original quest, with new people, clues and remembered choices, and a landmark that changes afterwards. Souls has no quest giver. The goal chip and Quests tab work past the portal, and 18 portal towns have their own paving.
 - Every pre-battle panel keeps its buttons on screen in any rotation. Pop-ups wait instead of covering them.

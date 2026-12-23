@@ -15,6 +15,7 @@
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
   const TL = window.AVTownLife;
+  const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
   const J = window.AVJournal, AR = window.AVWorldAreas;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
@@ -436,11 +437,11 @@
 
   function newState(hero) {
     return {
-      v: 22, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
+      v: 23, cardSummons: [], affinityLog: {}, essence: D.ECONOMY.startEssence, field: { mats: {}, caught: {}, seen: {}, found: {} }, pokemonCaught: {}, pokemonTrainers: {}, crystalfront: { seals: {}, won: false }, heroId: hero.id, roster: [hero], party: [hero.id], gold: 200, moveArms: [],
       progress: {}, quests: {}, follow: null, recruited: [], tab: 'party', wins: 0, losses: 0, finished: false,
       settings: defaultSettings(),
       items: { herb: 3, potion: 1 }, world: { map: 'town:0', x: 15, y: 20, dir: 'up' }, lastInn: 0, shopSeed: 1, arcana: {}, dojoStock: {},
-      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0, visited: ['town:0'] },
+      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0, visited: ['town:0'], mapSeen: {} },
       gear: { titles: ['Starter'], arms: ['Stock'], pets: [], talismans: [] }, chickMode: 'heal', abyss: 0, rifts: {}, universeProgress: P.restore(),
     };
   }
@@ -608,8 +609,12 @@
       for (const ri of been) st.ws.keys[TL.beatKey(`arrive:${ri}`)] = 1;
       st.v = 22;
     }
+    // v23: the parts of each map walked past so far (`ws.mapSeen`, js/map_memory.js). Places an older save has clearly been to
+    // are filled in when their map is first opened (see `seenMap`).
+    if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
     st.follow ??= null;
     st.ws.visited = Array.isArray(st.ws.visited) ? st.ws.visited : ['town:0'];
+    st.ws.mapSeen = st.ws.mapSeen && typeof st.ws.mapSeen === 'object' && !Array.isArray(st.ws.mapSeen) ? st.ws.mapSeen : {};
     settleLearnedArms(st);
     st.essence ??= 0;
     st.field = Object.assign({ mats: {}, caught: {}, seen: {}, found: {} }, st.field || {});
@@ -3366,6 +3371,24 @@
     });
   }
 
+  /** What the player has seen of map m, for the map screens. Null: draw it whole. */
+  function seenMap(m) {
+    if (!MM.covers(m)) return null;
+    const world = m.kind === 'world', been = world ? S.ws.visited.map(id => m.pois[+id.split(':')[1]]?.town).filter(Boolean) : [];
+    if (!S.ws.mapSeen[m.id]) {
+      const won = world ? m.pois.flatMap((p, ri) => p.stages.slice(0, cleared(D.REGIONS[ri].id))) : Object.values(m.fieldEncounters || {}).filter(f => journeyCleared(m.id, f.key)).map(f => [f.x, f.y]);
+      MM.open(S, m, [...been, ...won]);
+    }
+    for (const [x, y] of been) MM.see(S, m, x, y);   // a waystone can bring you to a town without walking there
+    return MM.reader(S, m);
+  }
+  /** The player stands on (x, y) of map m: note what is in sight, here and around the way in on the atlas this map belongs to. */
+  function lookAround(m, x, y) {
+    if (!MM.covers(m)) return;
+    seenMap(m); MM.see(S, m, x, y);
+    const up = m.atlasParent, atlas = up && WD.getMap(up.id); if (atlas && MM.covers(atlas)) { seenMap(atlas); MM.see(S, atlas, up.x, up.y); }
+  }
+
   /** Building the overworld holds the page for a moment the first time, so a card goes on screen before it starts.
    *  Godot: a loading scene over a worker thread. */
   function withWorld(enter) {
@@ -3387,6 +3410,7 @@
     WQS.refresh(S);
     // Town layouts can change between versions: never load inside a wall.
     Object.assign(S.world, WD.safeSpot(WD.getMap(S.world.map), S.world.x, S.world.y));
+    lookAround(WD.getMap(S.world.map), S.world.x, S.world.y);
     let tutorialExplorer = null;
     const tutorialPlace = S.world.map === 'town:0' ? 'Willowmere' : S.world.map === 'world' ? WD.overworld().areaAt(S.world.x, S.world.y) : 'this area';
     const tutorialGuide = `${tutorialPlace} Guide`;
@@ -3453,8 +3477,9 @@
           if (exp.map === m && !exp.dialog) m.areaKey ? exp.say(m.name, [intro]) : exp.say(intro.voice, [intro.line, `Defeat every foe in ${m.name} and the road ahead opens.`]);
         }, 700);
       },
+      seen: seenMap,
       onMove: st => {
-        S.world = st; save();
+        S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
         if (openingDue && lesson?.phase === 'done') setTimeout(() => playOpening(tutorialExplorer), 400);
         if (tutorialExplorer && lesson?.phase === 'move' && Math.hypot(st.x - lesson.x, st.y - lesson.y) >= 2) {
           lesson.phase = 'prompt';

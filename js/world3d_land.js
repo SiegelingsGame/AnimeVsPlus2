@@ -47,9 +47,11 @@
   const shareAt = (rocks, u, v) => { let k = 1; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) k = Math.min(k, rocks.get(W.key(u + a, v + b))?.share ?? 1); return k; };
   /** Move the rock on and round tile (x, y) to its cut height, whichever chunk it is in. Each face is lit by its new slope:
    *  with the old light, steep faces catch their own shadow in ribs. */
-  function settle(rocks, x, y) {
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
-      const r = rocks.get(W.key(x + a, y + b)); if (!r) continue;
+  function settle(rocks, x, y) { settleAll(rocks, [{ x, y }]); }
+  /** The same for many tiles at once; rock they share is only worked out one time. */
+  function settleAll(rocks, tiles) {
+    const near = new Set(); for (const { x, y } of tiles) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const r = rocks.get(W.key(x + a, y + b)); if (r) near.add(r); }
+    for (const r of near) {
       const { position, normal } = r.mesh.geometry.attributes, P = position.array, end = r.i + r.count;
       for (let n = r.i; n < end; n++) { const up = r.home[n * 3 + 1]; if (up > 0) P[n * 3 + 1] = up * shareAt(rocks, r.at[n * 2], r.at[n * 2 + 1]); }
       for (let n = r.i; n < end; n += 3) {
@@ -129,7 +131,7 @@
       const mesh = add(stone, new THREE.MeshLambertMaterial({ map: strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
       const home = Float32Array.from(stone.p);
       for (const r of blocks) rocks.set(W.key(r.x, r.y), Object.assign(r, { mesh, home, at: stone.k }));
-      for (const wall of walls.values()) wall.lower = top => { wall.share = top / wall.top; settle(rocks, wall.x, wall.y); };
+      for (const wall of walls.values()) wall.lower = top => { wall.share = top / wall.top; };   // the caller settles them together
       // rock next door may be cut already
       const edge = r => r.x === x0 || r.y === y0 || r.x === x1 - 1 || r.y === y1 - 1;
       for (const r of blocks) if (edge(r)) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (isCut(rocks.get(W.key(r.x + a, r.y + b)))) settle(rocks, r.x + a, r.y + b);
@@ -231,5 +233,5 @@
     return { group, update(target, sky) { for (const { l, mesh, mat } of marks) { const dx = l.x - target.x, dz = l.y - target.z, d = Math.hypot(dx, dz); mesh.visible = d > NEAR && d < FAR; if (!mesh.visible) continue; const k = Math.min(1, AT / d); mesh.position.set(target.x + dx * k, 0, target.z + dz * k); mesh.scale.setScalar(GROWN * 1.7 * Math.max(0.55, k)); mat.color.copy(sky).multiplyScalar(0.72); mat.opacity = 0.75 * Math.min(1, (d - NEAR) / 12) * Math.min(1, (FAR - d) / 40); } } };
   }
 
-  root.AVWorld3DLand = { landmark, skyline, terrain, forget, trees, TREES, place, shadows, glints, rockTop, SEA };
+  root.AVWorld3DLand = { landmark, skyline, terrain, settleAll, forget, trees, TREES, place, shadows, glints, rockTop, SEA };
 })(window);

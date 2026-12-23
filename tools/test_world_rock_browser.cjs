@@ -103,6 +103,20 @@ const CORNERS = [[222, 250], [433, 111], [90, 330], [66, 41], [305, 240], [150, 
       }
       console.log(`  ${size}: no gaps at ${CORNERS.length + more.length} rock corners`); await shot('3d');
 
+      // ---- 3D: rock in front of the party sinks out of the view, takes its boulders with it, and stands up again behind you
+      for (const [x, y] of [[222, 250], [303, 235], [433, 111], [305, 240]]) {
+        const front = await page.evaluate(([x, y]) => {
+          const ex = __AVX, v = ex.v3, m = ex.map, go = (x, y) => { Object.assign(ex.p, { x, y, px: x, py: y, mv: null }); ex.path = []; ex.party.forEach(f => Object.assign(f, { x, y, px: x, py: y, fx: x, fy: y })); for (let i = 0; i < 24; i++) v.render(performance.now()); };
+          go(x, y); let rock = 0, high = 0, off = 0;
+          for (let b = y + 1; b <= y + 8; b++) for (let a = x - 2; a <= x + 2; a++) { const r = v.rocks.get(AVWorld.key(a, b)); if (!r) continue; rock++; high = Math.max(high, r.top * (r.share ?? 1)); }
+          for (const c of v.chunks.values()) for (const batch of c.billboards) for (const p of batch.facing) { const r = p.home > 0.05 && v.rocks.get(AVWorld.key(Math.floor(p.x), Math.floor(p.z))); if (r) off = Math.max(off, Math.abs(p.y - p.home * (r.share ?? 1))); }
+          const low = [...v.rocks.values()].filter(r => r.share < 0.9), list = low.map(r => [r.x, r.y]); go(x, y - 26);
+          return { rock, high, off, left: list.filter(([a, b]) => { const r = v.rocks.get(AVWorld.key(a, b)); return r && r.share < 0.99 && b > y - 26 + 14; }).length };
+        }, [x, y]);
+        assert(front.rock > 4, `${size} ${x},${y}: there is rock in front`); assert(front.high < 0.6, `${size} ${x},${y}: it is out of the view (${JSON.stringify(front)})`);
+        assert(front.off < 0.02, `${size} ${x},${y}: boulders stand on it (${JSON.stringify(front)})`); assert.equal(front.left, 0, `${size} ${x},${y}: rock behind the party stands`);
+      }
+
       // ---- 3D: a long walk over many chunks, looking after every few steps
       const inspect = () => page.evaluate(() => {
         const v = __AVX.v3, parts = [...v.chunks.values()], at = new Map(); let wrong = 0, dark = 0, cut = 0, lost = 0, seams = 0;

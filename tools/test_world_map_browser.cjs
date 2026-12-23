@@ -1,4 +1,5 @@
 // The open world in a real browser: the paper map at three phone sizes, and the 2D and 3D overworld.
+// The whole map counts as explored here; tools/test_map_reveal_browser.cjs checks how it fills in.
 // Needs `python3 -m http.server 8765` in the repo (or GAME_URL). Set SHOTS=dir to keep screenshots.
 'use strict';
 const assert = require('assert/strict'), fs = require('fs'), path = require('path');
@@ -19,7 +20,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.mapTest = { start(map, o) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = o.view; S.settings.cutscenes = 'off'; S.world = { map, x: o.x, y: o.y, dir: 'down' }; save(); enterWorld(true); } }; titleScreen();\n})();`);
+        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.mapTest = { start(map, o) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = o.view; S.settings.cutscenes = 'off'; S.world = { map, x: o.x, y: o.y, dir: 'down' }; window.AVMapMemory.see(S, WD.overworld(), 275, 275, 999); save(); enterWorld(true); } }; titleScreen();\n})();`);
         assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
       });
       await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.mapTest);
