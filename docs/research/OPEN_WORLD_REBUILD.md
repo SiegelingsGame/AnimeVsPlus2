@@ -844,3 +844,82 @@ All five steps of section 14 are in, with N4 and O1. O4 stays out.
 - The Region map is busy round Neon Harbor.
 - The cut ridge in front of Old Whitetooth still fills the lower screen (O4).
 - No physical phone was used.
+
+## 16. Sakura's third review
+
+**Score: 96/100. Passed (95 needed).** Reviewed 2026-12-23 at `2815914`, against `origin/main` and the second pass (`5ca3d8a`).
+
+All three required faults are gone, and I could not bring them back at places of my own. Four small ones remain, one point each. None blocks the pass.
+
+![Best places of the third pass](world/review3-best.jpg)
+
+| Category | First | Second | Now | Lost |
+|---|---|---|---|---|
+| Land and geography | 17 | 19 | 20/20 | |
+| 2D look | 10 | 12 | 14/15 | N6 sliced boulders 1 |
+| 3D look | 17 | 18 | 19/20 | N5 dark zigzag on snow 1 |
+| World map | 11 | 13 | 14/15 | N7 the player shown in the wrong place 1 |
+| Play and navigation | 9 | 9 | 9/10 | O4 rock in front of the camera 1 |
+| Saves and compatibility | 10 | 10 | 10/10 | |
+| Performance | 2 | 5 | 5/5 | |
+| Code and Godot rules | 4 | 4 | 5/5 | |
+
+### Earlier faults
+
+| Item | Status | Seen |
+|---|---|---|
+| N1 rock cut on tile lines | Fixed | 23 places in 2D at 390×844 (15 of them new) and 12 at 844×390. No square cuts and no loose bricks. |
+| N2 slits beside rock in 3D | Fixed | My 14 corners and 20 new ones, two sizes: 0 of 68 views show the backdrop. The same script finds it at 34 of 34 on the second pass. Also none after six view switches, after leaving and re-entering the map, or at about 31 stops of a key walk at each size. |
+| N3 town names | Fixed | 19 places, World and Region, three sizes: every town named. On World, 2,307 standing places at each size: every town named. |
+| N4 land names | Fixed | From 19 places at three sizes, every name that had moved far still had its middle on its own land. The map test checks the rest. |
+| O1 plateau outline | Fixed | Its edge is now ragged ground. |
+
+- **Rock and walking:** over 6,180 open tiles beside rock, none of the ground a player can stand on is painted as rock. The player stops about 0.4 of a tile from it, and 0.57 at most. Where rock lies in front, the feet are hidden and the see-through outline shows them. At 305,240 this looks a little like wading in snow, but it reads.
+- **Shore and rock lighting:** no new seams in the 3D pictures I looked at.
+
+### New and remaining faults
+
+![N5, N6 and N7](world/review3-faults.jpg)
+
+**N5. A dark zigzag lies on open snow** · low to medium · 1 point
+- *Seen:* 324,276, in 2D at 390×844 and in 3D at 390×844 and 844×390. Snow now covers the old paving there, but the dark line for the last slab is still drawn, so a wavy line crosses clean snow. The waves are one tile long and repeat. The same regular scallops show, more mildly, on paving at 193,269 and 222,247.
+- *Fix:* in `paintWear`, draw that line only where the slab beside it is still bare. A slower wander on the rim would break the repeat.
+
+**N6. Boulders on rock shelves are sliced off** · low · 1 point
+- *Seen:* 443,114 and 222,247 in 2D at 390×844. The rock tile below covers the foot of a boulder in a straight line, sometimes leaving one corner hanging down.
+- The second pass did this too. I missed it then.
+
+**N7. The World map can show the player in the wrong place** · low · 1 point
+- *Seen:* 157,211 on World at 844×390. The player's badge moves 40 px, about 66 tiles, and stands west of Sunscar when the player is to its north-east. Section 14 says about 25 px. At 390 and 375 the badge is in its true place there.
+- *How common:* 37 more of 2,307 places than in the second pass have the badge moved over 16 px in landscape. The older shifts, up to about 32 px beside a town and the goal, remain.
+- *Fix:* draw a short pointer to the true spot, or let the badge cover part of a land or water name first.
+
+**O4. Rock in front of the camera** · low · 1 point · left on purpose
+- *Seen:* 222,250 in 3D at 390×844. Cut rock fills the lower screen. The player stays visible, and I agree that changing the camera this late is the bigger risk. It still costs the view, as in both earlier reviews.
+
+### The declared misses
+
+- **Neon Harbor on Region:** busy but readable at all three sizes. Nothing overlaps a name. No points off.
+- **Ruined House pins at 242,106:** one is dropped at 375, two at 390 and 844. They are many and alike. No points off. Moved pins went 24 px at most there, which does not mislead.
+
+### Regressions and scope
+
+- **World build in Chromium, four runs each:** main 1.08–1.30 s, now 1.05–1.19 s. With the CPU slowed 4 times: main 4.3–4.9 s, now 3.7–4.4 s.
+- **2D frame, median at four places, drawing only:** now 9–14 ms, second pass 10–15 ms, main 6–10 ms. This is software drawing in a test browser, not a phone.
+- **Draw calls near the Signal Mast:** 416 in landscape (main 385) and 255 in portrait (main 349). Neon Harbor 528 in landscape (main 573).
+- **Place chip:** all six towns entered by touch in 2D portrait and 3D landscape; Enter, a ladder and two waystones work. Bridges: 0 of 17 dry. Loading card: triple and double taps each give one build.
+- **Scope:** battle, engine and data files match `origin/main`. The round buttons match in position, size, style and content. `js/game.js`, `js/world.js` and the CSS have not changed since the second pass; `js/game.js` differs from main only by the loading card and `leavePractice`. The built world has the same tiles, objects, doors, buildings and encounter numbers as the second pass.
+
+### Tests
+
+- **Run on this build:** 39 of 39 Node tests, 53 of 53 browser tests, and `simulate.js 1 20 7` identical to main.
+- **Edited tests:** nothing weakened. The map test gains checks and landscape limits; the portrait limits are unchanged.
+- **The 35% bound in `test_world_rock_browser.cjs`:** fair. It only makes sure enough of the picture is checked. In my own runs the checked part was 65% in portrait and 77% in landscape, and 40% at Old Whitetooth, where the camera is low. The check itself allows no gap at all.
+- **Not covered by a test:** N5, N6 and N7.
+
+### Not checked
+
+- A real phone, or frame rate on one.
+- The 498-step key walk in section 15. My own key walk was shorter, and one of its two routes had no path.
+- The old-save files from my first review; the Node and browser tests cover saves, and the world they load into is unchanged.
+- A shop door by hand; the browser test covers it.
