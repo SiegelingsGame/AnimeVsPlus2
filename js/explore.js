@@ -841,8 +841,8 @@
       const named = pins.filter(p => p.el.querySelector('b')).map(p => { const name = p.el.querySelector('b'); return { ...p, name, w: name.offsetWidth, h: name.offsetHeight }; });
       let taken = [...all.map(solid), ...signs], spots = Art.pinNames(named, taken, towns, width, height);
       if (mode === 'world' && named.some((q, i) => q.must && !spots[i])) {   // the player stands where a town's name must go: names first, then the player beside them
-        const you = badges.at(-1); taken = [...all.filter(p => p !== you).map(solid), ...signs]; spots = Art.pinNames(named, taken, towns, width, height);
-        [you.x, you.y] = home[all.indexOf(you)]; Art.nudge(you, taken, 60, width, height); taken.push(solid(you));
+        const you = badges.at(-1), spot = home[all.indexOf(you)]; taken = [...all.filter(p => p !== you).map(solid), ...signs, Object.assign(solid({ x: spot[0], y: spot[1], r: 9 }), { cost: 25, pin: null })]; spots = Art.pinNames(named, taken, towns, width, height);
+        taken.splice(taken.findIndex(t => t.cost === 25), 1); [you.x, you.y] = spot; Art.nudge(you, taken, 60, width, height, 20); taken.push(solid(you));
       }
       // a small pin under a town's name steps aside; only one with nowhere to go is taken off
       this.mapPinsLost = [];
@@ -850,6 +850,8 @@
         const p = box.pin; taken.splice(taken.indexOf(box), 1);
         if (Art.nudge(p, taken, 36, width, height)) taken.push(solid(p)); else { p.el.remove(); this.mapPinsLost.push(p.el.title); }
       }
+      // a player's badge that had to move points at the true spot, so it never tells you wrong
+      { const you = badges.at(-1), [x, y] = home[all.indexOf(you)], dx = x - you.x, dy = y - you.y, far = Math.hypot(dx, dy); you.el.classList.toggle('is-moved', far > 6); you.el.style.setProperty('--far', `${far}px`); you.el.style.setProperty('--turn', `${Math.atan2(dy, dx)}rad`); }
       all.forEach((p, i) => { p.el.style.margin = `${p.y - home[i][1]}px 0 0 ${p.x - home[i][0]}px`; });
       spots.forEach((spot, i) => { const { el, name } = named[i]; if (!spot) { name.remove(); return; } el.style.setProperty('--dx', `${spot[0]}px`); el.style.setProperty('--dy', `${spot[1]}px`); });
       if (!m.tileLook) return;
@@ -963,7 +965,7 @@
           }
         }
         if (named) this.placeMapNames(m, mode, view, mapWidth, goalSpot, anchor, signs);
-        else for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = '';
+        else { for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = ''; this.$('.xmap-player').classList.remove('is-moved'); }
       }
       if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
@@ -1755,6 +1757,7 @@
       if (m.tileLook) landArt?.prepare(m, x0, y0, x1, y1, frame);
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) this.drawTile(g, x, y, frame);
+        if (m.tileLook) this.drawFeet(g, y, x0, x1);
         for (const l of m.ladders) if (l.y === y && this.ladderVisible(l)) this.drawLadder(g, l);
         const objs = this.rowObjs.get(y) || [];
         const acts = (actorRows.get(y) || []).sort((a, b) => a.y - b.y);
@@ -1775,6 +1778,20 @@
       this.present();
       this.drawMinimap(markers);
       this.drawMapMarkers(markers);
+    }
+
+    /** Boulders stand on rock whose nearer rows are drawn later and would cut off their feet along a tile line. Once row y is
+     *  down, draw them again over the rock that covered them, and only there.
+     *  Godot: not needed; y-sorted sprites on a layer above the rock TileMap. */
+    drawFeet(g, y, x0, x1) {
+      const m = this.map, rock = (x, row) => x >= 0 && x < m.w && row < m.h && this.tile(x, row) === K.CLIFF;
+      for (const back of [1, 2]) for (const o of this.rowObjs.get(y - back) || []) {
+        if (!o.onCliff || o.x < x0 - 2 || o.x > x1 + 2) continue;
+        const h = this.heightAt(o.x, o.y), covers = x => rock(x, y) && (back === 1 || this.heightAt(x, y) - h > 1), columns = [o.x - 1, o.x, o.x + 1].filter(covers); if (!columns.length) continue;
+        const lights = this.lights.length; g.save(); g.beginPath();
+        for (const x of columns) { const top = this.sy(y) - this.heightAt(x, y) * E - 4; g.rect(this.sx(x), top, T, this.sy(y + 1) - top); }
+        g.clip(); this.drawObj(g, o); g.restore(); this.lights.length = lights;
+      }
     }
 
     drawTile(g, x, y, frame) {

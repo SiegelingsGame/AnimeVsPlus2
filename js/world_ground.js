@@ -68,7 +68,7 @@
     }
     return { U, V, grain };
   })();
-  const wobble = [GEO.noise(9301, 1), GEO.noise(9302, 1)], reach = new Float32Array(8);
+  const creep = GEO.noise(9304, 3.4), wobble = [GEO.noise(9301, 1), GEO.noise(9302, 1)], reach = new Float32Array(8);
   const steps = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h && m.tiles[y * m.w + x] === K.CLIFF ? m.height[y * m.w + x] || 1 : 0;
   /** How high the rock is at a point in tiles: 0 for open ground, else 1 to 4 shelves. It asks the point, not the tile it lies
    *  in, so rock wanders over tile lines onto the open tiles beside it. The middle of a tile is always the tile. */
@@ -95,7 +95,7 @@
     const n = ((v * 16) & 255) * 256 + ((u * 16) & 255), U = u + wander.U[n], V = v + wander.V[n], x = Math.floor(u), y = Math.floor(v), cx = Math.floor(U), cy = Math.floor(V); let all = 0, open = 0;
     for (let Y = cy - 1; Y <= cy + 1; Y++) for (let X = cx - 1; X <= cx + 1; X++) { const a = U - X - 0.5, b = V - Y - 0.5, d = 1 - (a * a + b * b) / (REACH * REACH); if (d > 0) { all += d * d; if (soil(m, X, Y)) open += d * d; } }
     const a = u - x - 0.5, b = v - y - 0.5, off = a * a + b * b; if (off < 0.25) all += off < CENTRE * CENTRE ? 9 : (1 - 4 * off) ** 2 * KEEP;   // the middle stays paving
-    return open > CREEP * all;
+    return open > CREEP * (0.55 + creep(u, v) * 0.9) * all;   // slowly more and less, so the rim does not repeat tile by tile
   }
   const LOOK_COUNT = GEO.LOOKS.length, landShare = new Float32Array(LOOK_COUNT), pathShare = new Float32Array(LOOK_COUNT), present = new Uint8Array(LOOK_COUNT);
   const here = { wet: 0, path: 0, wood: 0, look: 0, band: 0 };
@@ -238,14 +238,15 @@
       const name = m.lookAt(x, y), land = COLORS[name];   // moss where grass grows; sand, snow or ash drifts over other paving
       const stone = name === 'storm' ? ['#5b7f63', '#46654f'] : land.mark === 'grass' || land.mark === 'star' ? ['#7d8a5a', '#646f47'] : [land.g[0], land.g[1]], moss = packed(stone[0]), dark = packed(stone[1]);
       const sunk = GEO.speck(x, y, 91) < 0.07 ? 0x29301018 : 0; let any = sunk > 0;
+      const drifted = stone[0] === land.g[0], thick = (p, q) => { const X = x + p / w, Y = y + q / h; return mossy(X, Y) + (grit(X, Y) - 0.5) * 0.22; }, buried = (p, q) => thick(p, q) > 0.66;
       const rim = besideSoil(m, x, y), at = (p, q) => soilOver(m, x + (p + 0.5) / w, y + (q + 0.5) / h); pixels.fill(sunk);
       for (let q = 0, o = 0; q < h; q++) for (let p = 0; p < w; p++, o++) {
         if (rim && at(p, q)) {
           const look = groundAt(m, x + (p + 0.5) / w, y + (q + 0.5) / h).look; any = true;
-          pixels[o] = at(p, q + 1) && at(p, q - 1) ? pixelsOf(ground(GEO.LOOKS[look], K.GROUND, m.variant[y * m.w + x] & 3))[o] : inks[look].rim; continue;
+          pixels[o] = (at(p, q + 1) || drifted && buried(p, q + 1)) && (at(p, q - 1) || drifted && buried(p, q - 1)) ? pixelsOf(ground(GEO.LOOKS[look], K.GROUND, m.variant[y * m.w + x] & 3))[o] : inks[look].rim; continue;
         }
-        if (rim && (at(p, q + 1) || at(p + 1, q))) { pixels[o] = SLAB_END; any = true; continue; }
-        const X = x + p / w, Y = y + q / h, r = grit(X, Y) - 0.5, a = mossy(X, Y) + r * 0.22;
+        if (rim && !buried(p, q) && (at(p, q + 1) || at(p + 1, q))) { pixels[o] = SLAB_END; any = true; continue; }   // the last slab ends in a line, unless it lies under drift or moss
+        const X = x + p / w, Y = y + q / h, r = grit(X, Y) - 0.5, a = thick(p, q);
         if (a > 0.66) { pixels[o] = a < 0.69 || grit(X + 40, Y) > 0.72 ? dark : moss; any = true; }
         else if (Math.abs(split(X, Y) + r * 0.05 - 0.5) < 0.011) { pixels[o] = SLAB_END; any = true; }
       }

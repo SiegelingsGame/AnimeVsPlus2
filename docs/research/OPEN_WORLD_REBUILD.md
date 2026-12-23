@@ -923,3 +923,14 @@ All three required faults are gone, and I could not bring them back at places of
 - The 498-step key walk in section 15. My own key walk was shorter, and one of its two routes had no path.
 - The old-save files from my first review; the Node and browser tests cover saves, and the world they load into is unchanged.
 - A shop door by hand; the browser test covers it.
+
+## 17. After the release: N5, N6 and N7 fixed
+
+The three small faults from section 16 that could be fixed without touching the camera. Not scored by Sakura.
+
+![Before above, after below](world/after/10-small-fixes.jpg)
+
+- **N5, dark line on snow.** `paintWear` draws the last-slab line only where the slab is bare. Under drift of the land's own colour the rim ink goes too. A slow noise on `CREEP` varies the rim, so the scallops no longer repeat tile by tile (paving on tile lines: 9.6%, limit 12%).
+- **N6, boulders cut at the foot.** Rock rows nearer the camera were drawn over them. `drawFeet` in `js/explore.js` draws a boulder again over the rock that covered it, only in those columns.
+- **N7, the player's badge.** At 157,211 in landscape it now stands at its true place instead of 40 px away. Where it must still move more than 6 px (at most 42 px in this check, near towns or the goal), a pointer runs from the badge to the true spot. Checked from 921 places at three sizes: every town stays named.
+- **O4** stays as it is: it needs a camera change.
