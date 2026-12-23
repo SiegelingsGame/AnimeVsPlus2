@@ -59,7 +59,7 @@
   LOOK.moor = { ...LOOK.crypt, sky: '#8b8a9c', fog: '#7d7c8c', sunI: 0.65, hemiI: 0.55, night: 0.45 };
   LOOK.beach = { ...LOOK.coast };
   // Out in the open the painted ground carries the colour, so every look keeps enough light to read it by.
-  const OPEN_AIR = { ember: { sky: '#f5d2a0', sunI: 0.88, hemiS: '#fff4e4' }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
+  const OPEN_AIR = { ember: { sky: '#f2d9b2', sun: '#fff6ff', sunI: 0.72, hemiS: '#dfe6ff' }, frost: { sunI: 0.6, hemiI: 0.62 }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
   const Land = root.AVWorld3DLand;
 
   LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
