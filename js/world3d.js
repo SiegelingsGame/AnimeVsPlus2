@@ -53,6 +53,15 @@
   LOOK.crypt = { ...LOOK.abyss, grass: ['#4b4b59', '#40414e', '#5a5865', '#373943'], sky: '#52405c', fog: '#4b3b52', night: 0.75 };
   LOOK.ruins = { ...LOOK.cave, grass: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: '#a8a293', fog: '#979184', night: 0.42 };
 
+  // in-between ground of the open world (js/world_geography.js)
+  LOOK.heath = { ...LOOK.highlands, sky: '#bcd2dc', fog: '#b9c9c9', sun: '#ffeccb', night: 0.2 };
+  LOOK.steppe = { ...LOOK.meadow, sky: '#ffd9a0', fog: '#f0cd98', night: 0.15 };
+  LOOK.moor = { ...LOOK.crypt, sky: '#8b8a9c', fog: '#7d7c8c', sunI: 0.65, hemiI: 0.55, night: 0.45 };
+  LOOK.beach = { ...LOOK.coast };
+  // Out in the open the painted ground carries the colour, so every look keeps enough light to read it by.
+  const OPEN_AIR = { ember: { sky: '#f5d2a0', sunI: 0.88, hemiS: '#fff4e4' }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
+  const Land = root.AVWorld3DLand;
+
   LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
     hemiS: '#bdceff', hemiG: '#41496d', hemiI: 0.6, grade: [0.94, 0.99, 1.09], night: 0.53 };
 
@@ -515,6 +524,8 @@
     buildAdventure(m) {
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
       this.motes = null; this.treeData = null;
+      this.land = !!(Land && m.tileLook); this.air = null;
+      if (this.land) { this.glints = Land.glints(); this.scene.add(this.glints); }
       this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set();
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
@@ -882,7 +893,9 @@
       const group = new THREE.Group(), terrain = [], walls = new Map(), bins = new Map();
       const append = (bins, key, data) => { if (!bins.has(key)) bins.set(key, []); bins.get(key).push(data); };
       const matrix = new THREE.Matrix4(), roomTiles = [];
-      for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
+      const land = this.land ? Land.terrain(m, cx, cy) : null;
+      if (land) { terrain.push(...land.meshes); group.add(...land.meshes); for (const [k, wall] of land.walls) walls.set(k, wall); }
+      else for (let y = cy * CHUNK; y < Math.min(m.h, (cy + 1) * CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(m.w, (cx + 1) * CHUNK); x++) {
         const kind = W.get(m, x, y);
         const art = m.groundArt?.[W.idx(m, x, y)];
         if (isRoom(m) && kind === K.FLOOR && !art) {
@@ -918,39 +931,78 @@
         if (art) key = `egypt_${art}`;
         if (META.frames[key] || root.AVCustom?.has(key) || key.startsWith('egypt_') || key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) append(sprites, `${key}|${!!o.flipX}|${!!o.flat}`, o);
       }
+      const dark = [];
       const props = new Map(), billboards = [];
       for (const [id, objects] of sprites) {
         const [key, flip, flat] = id.split('|');
+        if (land && Land.TREES[key]) {
+          const { mesh, facing } = Land.trees(Land.TREES[key], objects, m);
+          objects.forEach((o, i) => { if (o.act || o.uid) props.set(o, { mesh, i }); });
+          billboards.push({ mesh, facing, solid: true }); group.add(mesh); continue;
+        }
         if (!this.propMaterials.has(id)) {
           const map = key.startsWith('egypt_') ? root.AVEgypt.texture(THREE, key.slice(6)) : spriteTex(key, flip === 'true');
           const glow = key === 'azure_nexus' || key === 'ember_nexus' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8 } : {};
           this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, ...glow }));
         }
-        const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : this.propPlane, this.propMaterials.get(id), objects.length);
+        const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : land ? this.litPlane() : this.propPlane, this.propMaterials.get(id), objects.length);
         const facing = [];
         objects.forEach((o, i) => {
           const size = key === 'egypt_pyramid' ? 1.85 : key === 'egypt_pillar' ? 1.65 : key === 'egypt_vase' ? 0.9 : o.scale || 1;
           const hanging = isRoom(m) && o.wall;
-          const top = hanging ? 1 : this.terrainTop(m, o.x, o.y) + (o.flat ? 0.025 : 0);
+          const top = hanging ? 1 : (land && W.get(m, o.x, o.y) === K.CLIFF ? Land.rockTop(m, o.x, o.y) - 0.1 : land ? 0 : this.terrainTop(m, o.x, o.y)) + (o.flat ? 0.025 : 0);
           const z = hanging ? o.y + 1.13 : o.y + 0.58;
           const width = key === 'egypt_pillar' ? size * 35 / 83 : key === 'egypt_pyramid' ? size * 138 / 130 : size;
           matrix.makeScale(width, size, size).setPosition(o.x + 0.5, top, z);
           mesh.setMatrixAt(i, matrix);
           if (flat !== 'true' && !hanging) facing.push({ x: o.x + 0.5, y: top, z, width, size, tree: !!o.tree || (size >= 1.9 && !o.act && !o.uid), cut: 1, i });
           if (o.act || o.uid) props.set(o, { mesh, i });
+          if (land && flat !== 'true') dark.push([o.x + 0.5, top, z, Math.max(0.6, width * 0.8)]);
         });
         if (facing.length) billboards.push({ mesh, facing, lastX: NaN, lastZ: NaN, turned: false });
         mesh.userData.shared = true; group.add(mesh);
       }
+      if (dark.length) group.add(Land.shadows(dark));
       const buildings = [];
       for (const b of indexed?.buildings || []) {
-        this.addBuilding(b, W.THEMES[b.theme] || W.THEMES.timber, LOOK[m.biomeAt(b.x, b.y)] || this.L, rng(hash(`${b.x}:${b.y}`)));
+        this.addBuilding(b, W.THEMES[b.theme] || W.THEMES.timber, LOOK[land ? m.lookAt(b.x, b.y) : m.biomeAt(b.x, b.y)] || this.L, rng(hash(`${b.x}:${b.y}`)));
         const entry = this.buildings.at(-1);
         group.add(...entry.parts);
         buildings.push(entry);
       }
       this.scene.add(group);
       return { group, terrain, walls, props, buildings, billboards };
+    }
+
+    /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
+    litPlane() {
+      if (!this.propLit) { this.propLit = this.propPlane.clone(); const n = this.propLit.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
+      return this.propLit;
+    }
+    /** Sky, fog and sun of the open world: the average of the looks around the player, eased over about 1.5 seconds.
+     *  Godot: tween a WorldEnvironment and the DirectionalLight3D. */
+    easeAir(m, now) {
+      const want = this.airGoal || (this.airGoal = { sky: new THREE.Color(), sun: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color() }), c = this.airColor || (this.airColor = new THREE.Color()), p = this.ex.p;
+      const colors = ['sky', 'sun', 'hemiS', 'hemiG'], numbers = ['sunI', 'hemiI', 'night', 'lampI'], sum = [0, 0, 0, 0], grade = [0, 0, 0]; let n = 0;
+      for (const k of colors) want[k].setRGB(0, 0, 0);
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
+        const name = m.lookAt(Math.round(p.px) + a * 3, Math.round(p.py) + b * 3), L = LOOK[name] || LOOK.outskirts, O = OPEN_AIR[name] || L; n++;
+        for (const k of colors) { c.set(O[k] || L[k]); want[k].r += c.r; want[k].g += c.g; want[k].b += c.b; }
+        numbers.forEach((k, i) => { sum[i] += O[k] ?? L[k]; }); L.grade.forEach((v, i) => { grade[i] += v; });
+      }
+      // the painted ground already carries each land's colour, so the light only leans that way
+      for (const q of colors) want[q].multiplyScalar(1 / n);
+      want.sun.lerp(c.set('#fffaf0'), 0.72); sum[0] *= 0.8; sum[1] *= 0.96; want.hemiS.lerp(c.set('#f4f6ff'), 0.55); want.hemiG.lerp(c.set('#a3a295'), 0.6);
+      for (let i = 0; i < 3; i++) grade[i] = lerp(grade[i] / n, 1, 0.65) * n;
+      const first = !this.air, A = this.air || (this.air = { sky: new THREE.Color(), sun: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color(), n: [0, 0, 0, 0], grade: [0, 0, 0], t: now });
+      const k = first ? 1 : 1 - Math.exp(-Math.min(60, now - A.t) / 500); A.t = now;
+      for (const q of colors) A[q].lerp(want[q], k);
+      A.n = A.n.map((v, i) => v + (sum[i] / n - v) * k); A.grade = A.grade.map((v, i) => v + (grade[i] / n - v) * k);
+      this.scene.background.copy(A.sky); this.scene.fog.color.copy(A.sky); this.sun.color.copy(A.sun); this.hemi.color.copy(A.hemiS); this.hemi.groundColor.copy(A.hemiG);
+      [this.sun.intensity, this.hemi.intensity] = A.n; this.post.uniforms.grade.value.set(...A.grade); this.post.uniforms.night.value = A.n[2];
+      this.L = { ...(LOOK[m.lookAt(p.x, p.y)] || LOOK.outskirts), night: A.n[2], lampI: A.n[3] };
+      this.glints.position.x = Math.round(p.px / 4) * 4; this.glints.position.z = Math.round(p.py / 4) * 4;
+      this.glints.material.map.offset.set(now / 26000 % 1, Math.sin(now / 5200) * 0.004);
     }
 
     syncChunks(m) {
@@ -991,7 +1043,7 @@
     faceScenery(first) {
       const matrix = new THREE.Matrix4(), camera = this.camPos;
       for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
-        if (!first && !batch.turned) continue;
+        if (batch.solid || !first && !batch.turned) continue;
         if (first && Math.abs(camera.x - batch.lastX) < 0.025 && Math.abs(camera.z - batch.lastZ) < 0.025) continue;
         batch.facing.forEach((p, i) => {
           matrix.makeRotationY(first ? Math.atan2(camera.x - p.x, camera.z - p.z) : 0);
@@ -1015,11 +1067,11 @@
           const gap = p.z - target.z, along = gap / (offset.z || 1);
           const across = Math.abs(p.x - target.x - offset.x * along);
           const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.45 * p.size, 1.4 * p.size));
-          const want = first ? 1 : 1 - 0.92 * cut;
+          const want = first ? 1 : 1 - (batch.solid ? 0.985 : 0.92) * cut;
           if (Math.abs(p.cut - want) < 0.002) continue;
           p.cut += (want - p.cut) * 0.24;
-          matrix.makeRotationY(first ? Math.atan2(this.camPos.x - p.x, this.camPos.z - p.z) : 0);
-          matrix.scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut)).setPosition(p.x, p.y, p.z);
+          if (batch.solid) Land.place(matrix, p);
+          else matrix.makeRotationY(first ? Math.atan2(this.camPos.x - p.x, this.camPos.z - p.z) : 0).scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut)).setPosition(p.x, p.y, p.z);
           batch.mesh.setMatrixAt(p.i, matrix); dirty = true;
         }
         if (dirty) batch.mesh.instanceMatrix.needsUpdate = true;
@@ -1057,6 +1109,7 @@
         wall.visibleTop = first || Math.abs(goal - current) < 0.015 ? goal : current + (goal - current) * 0.32;
         if (wall.visibleTop !== top) restore.add(wall);
         if (current === wall.visibleTop) continue;
+        if (wall.lower) { wall.lower(wall.visibleTop); continue; }
         const h = wall.visibleTop + 0.34;
         matrix.makeScale(1, h, 1).setPosition(x + 0.5, wall.visibleTop - h / 2, y + 0.5);
         mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true;
@@ -1563,7 +1616,8 @@
       if (!this.scene) return;
       const ex = this.ex, now = performance.now(), t = ex.t;
       if (this.adventure) {
-        if ((ex.map.kind === 'world' || ex.map.kind === 'journey') && ex.biome !== this.lightBiome) {
+        if (this.land) this.easeAir(ex.map, now);
+        else if ((ex.map.kind === 'world' || ex.map.kind === 'journey') && ex.biome !== this.lightBiome) {
           this.lightBiome = ex.biome;
           const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
           this.scene.background.set(L.sky); this.scene.fog.color.copy(this.scene.background);
@@ -1687,7 +1741,7 @@
 
       for (const material of this.terrainMaterials?.values() || []) { material.map.dispose(); material.dispose(); }
       for (const material of this.propMaterials?.values() || []) material.dispose();
-      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.floorProp?.dispose();
+      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();

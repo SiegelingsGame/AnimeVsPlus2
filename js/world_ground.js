@@ -61,7 +61,7 @@
     const ground = (look, kind, v) => make(`g|${look}|${kind}|${v}`, (put, r) => {
       const P = COLORS[look]; put(P.g[0], 0, 0, w, h);
       if (v || kind !== K.GROUND) specks(put, r, P, P.mark, v === 3 ? 0.4 : 1);
-      if (kind === K.TALL) for (let i = 0; i < 6; i++) { const x = 1 + (i % 3) * 5 + Math.floor(r() * 3), y = Math.floor(h * (i < 3 ? 0.42 : 0.9)) - Math.floor(r() * 2); put(P.tall[0], x, y - 3, 1, 4); put(P.tall[1], x + 1, y - 5, 1, 6); put(P.tall[2], x + 2, y - 3, 1, 3); put(P.tall[0], x + 3, y - 1, 1, 2); }
+      if (kind === K.TALL) for (let i = 0; i < 5 + (v & 1); i++) { const x = Math.floor(r() * (w - 3)), y = 5 + Math.floor((i + r()) * (h - 6) / 6); put(P.tall[0], x, y - 3, 1, 4); put(P.tall[1], x + 1, y - 5, 1, 6); put(P.tall[2], x + 2, y - 3, 1, 3); put(P.tall[0], x + 3, y - 1, 1, 2); }
       if (kind === K.FOREST) for (let i = 0; i < 9; i++) put(i % 3 ? P.tall[0] : P.g[1], Math.floor(r() * (w - 2)), Math.floor(r() * (h - 1)), 2, 1);
     });
     const road = (look, cls, v) => make(`r|${look}|${cls}|${v}`, (put, r) => {

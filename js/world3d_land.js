@@ -1,0 +1,142 @@
+/* ANIME VS+ Adventure — the open world's land in 3D (three.js r149). js/world3d.js asks for one chunk at a time.
+ * A chunk's ground is painted once by js/world_ground.js, the painter 2D uses, onto one texture: one draw call for flat
+ * ground, one for rock and one for each kind of tree. The sea is a sunken floor with one moving sheet of glints over it.
+ * Godot: ground = GridMap or baked chunk meshes, rock = MeshInstance3D per chunk, trees = MultiMeshInstance3D. */
+(function (root) {
+  'use strict';
+  const THREE = root.THREE, W = root.AVWorld, Ground = root.AVWorldGround, GEO = root.AVWorldGeography;
+  if (!THREE || !W || !Ground) return;
+  const K = W.K, PX = 16, CHUNK = 16, SEA = -0.16;
+  const art = Ground.painter(PX, PX);
+  const nearest = t => { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
+  const rock = h => 0.55 + 0.8 * h;
+
+  /** Height of the rock's surface at a tile corner: the mean of the tiles round it, so ridges slope instead of stepping. */
+  function corner(m, x, y) {
+    let sum = 0, n = 0, open = 0;
+    for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= m.w || Y >= m.h) continue; const i = Y * m.w + X; if (m.tiles[i] === K.CLIFF) { sum += rock(m.height[i]); n++; } else open++; }
+    if (!n) return 0;
+    const rough = (GEO.speck(x, y, 5) - 0.5) * 0.5; return Math.max(0.35, sum / n * (open ? 0.62 : 1) + rough);
+  }
+  /** Where something on top of a rock tile stands. */
+  const rockTop = (m, x, y) => (corner(m, x, y) + corner(m, x + 1, y) + corner(m, x, y + 1) + corner(m, x + 1, y + 1)) / 4;
+
+  const SIDE = [[0, 1, 0, 1, 1, 1], [1, 0, 1, 1, 1, 0], [0, -1, 1, 0, 0, 0], [-1, 0, 0, 0, 0, 1]];   // neighbour, then the edge's two corners
+  /** Meshes for one chunk. Returns the pieces js/world3d.js needs to fade rock that hides the player. */
+  function terrain(m, cx, cy) {
+    const x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = Math.min(m.w, x0 + CHUNK), y1 = Math.min(m.h, y0 + CHUNK), span = CHUNK * PX;
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = span; const g = canvas.getContext('2d');
+    const flat = { p: [], u: [], n: [] }, stone = { p: [], u: [], c: [] }, walls = new Map(), color = new THREE.Color();
+    const quad = (o, a, b, c, d, ua, ub, uc, ud) => { for (const [v, t] of [[a, ua], [b, ub], [c, uc], [b, ub], [d, ud], [c, uc]]) { o.p.push(v[0], v[1], v[2]); o.u.push(t[0], t[1]); } };
+    let wet = false;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = y * m.w + x, t = m.tiles[i]; if (t === K.VOID) continue;
+      const px = (x - x0) * PX, py = (y - y0) * PX, look = m.lookAt(x, y), shade = Ground.COLORS[look].rock;
+      if (t === K.PLAZA || t === K.BLDG || t === K.WALL || t === K.FLOOR) paving(g, px, py, look, (x * 7 + y * 13) % 5); else art.tile(g, m, x, y, px, py, 0);
+      const U = (a, b) => [(px + a * PX) / span, 1 - (py + b * PX) / span];
+      if (t === K.CLIFF) {
+        const h = [corner(m, x, y), corner(m, x + 1, y), corner(m, x, y + 1), corner(m, x + 1, y + 1)], from = stone.p.length / 3;
+        // the top is split along the flatter diagonal and lit by its own slope
+        const A = [x, h[0], y], B = [x + 1, h[1], y], C = [x, h[2], y + 1], D = [x + 1, h[3], y + 1];
+        if (Math.abs(h[0] - h[3]) < Math.abs(h[1] - h[2])) { tri(stone, A, C, D); tri(stone, A, D, B); } else { tri(stone, A, C, B); tri(stone, B, C, D); }
+        const top = stone.p.length / 3 - from; for (let k = 0; k < top; k++) { color.set(shade[0]); stone.c.push(color.r, color.g, color.b); }
+        for (const [a, b, ax, ay, bx, by] of SIDE) {
+          const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.tiles[Y * m.w + X] === K.CLIFF) continue;
+          const ha = h[ax + ay * 2], hb = h[bx + by * 2], low = SEA; const P = [x + ax, ha, y + ay], Q = [x + bx, hb, y + by], R = [x + ax, low, y + ay], S = [x + bx, low, y + by];
+          tri(stone, P, R, S); tri(stone, P, S, Q);
+          color.set(shade[2]); for (let k = 0; k < 6; k++) stone.c.push(color.r, color.g, color.b);
+        }
+        const peak = Math.max(...h); if (peak > 1.1) walls.set(W.key(x, y), { x, y, top: peak, visibleTop: peak, i: from, count: stone.p.length / 3 - from, land: true });
+        continue;
+      }
+      const level = t === K.WATER ? SEA : 0; if (level) wet = true;
+      quad(flat, [x, level, y], [x, level, y + 1], [x + 1, level, y], [x + 1, level, y + 1], U(0, 0), U(0, 1), U(1, 0), U(1, 1));
+      if (t !== K.WATER) for (const [a, b, ax, ay, bx, by] of SIDE) {   // the bank
+        const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= m.w || Y >= m.h || m.tiles[Y * m.w + X] !== K.WATER) continue;
+        const uv = U(ax ? 0.96 : 0.04, ay ? 0.96 : 0.04), ub = U(bx ? 0.96 : 0.04, by ? 0.96 : 0.04);
+        quad(flat, [x + ax, 0, y + ay], [x + ax, SEA, y + ay], [x + bx, 0, y + by], [x + bx, SEA, y + by], uv, uv, ub, ub);
+      }
+    }
+    const meshes = [], add = (o, material) => {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (o.c) geo.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3));
+      if (o === flat) geo.setAttribute('normal', new THREE.Float32BufferAttribute(o.p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); else geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, material); mesh.receiveShadow = true; meshes.push(mesh); return mesh;
+    };
+    if (flat.p.length) add(flat, new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(canvas)) }));
+    if (stone.p.length) {
+      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: strata(), vertexColors: true })); mesh.castShadow = true;
+      const home = Float32Array.from(stone.p);
+      for (const wall of walls.values()) wall.lower = top => { const pos = mesh.geometry.attributes.position, k = top / wall.top; for (let n = wall.i; n < wall.i + wall.count; n++) { const y = home[n * 3 + 1]; pos.setY(n, y > 0 ? y * k : y); } pos.needsUpdate = true; };
+    }
+    return { meshes, walls, wet };
+  }
+  const tri = (o, a, b, c) => { for (const v of [a, b, c]) { o.p.push(v[0], v[1], v[2]); o.u.push((v[0] + v[2]) * 0.5, v[1] * 0.5 + v[2] * 0.25); } };
+  /** Pale layered stone, tinted by each corner's colour. */
+  function strata() {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, 32, 32);
+    for (let i = 0; i < 26; i++) { const v = GEO.speck(i, 3); g.fillStyle = i % 3 ? '#dcdcdc' : '#ffffff'; g.fillRect((v * 32) | 0, (GEO.speck(i, 9) * 32) | 0, 4 + ((v * 97) % 8 | 0), 1); }
+    const t = nearest(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
+  const slabs = new Map();
+  function paving(g, px, py, look, n) {
+    const key = `${look === 'rift' ? 'rift' : look === 'storm' ? 'storm' : 'stone'}|${n}`;
+    if (!slabs.has(key)) {
+      const [a, b, l, s] = key.startsWith('rift') ? ['#c4c2ea', '#b4b1e0', '#dbd9f7', '#8f8bc9'] : key.startsWith('storm') ? ['#6d7189', '#616579', '#80849c', '#454a5e'] : ['#b9b2a4', '#aaa395', '#cbc5b8', '#87806f'];
+      const c = document.createElement('canvas'); c.width = c.height = PX; const q = c.getContext('2d'), R = (color, ...r) => { q.fillStyle = color; q.fillRect(...r); };
+      R(a, 0, 0, PX, PX); R(n % 2 ? b : l, n % 2 ? 0 : 8, 0, 8, 8); R(n > 2 ? b : a, 4, 8, 8, 8); R(s, 0, 0, PX, 1); R(s, 0, 8, PX, 1); R(s, n % 2 ? 8 : 4, 0, 1, 8); R(s, n % 2 ? 3 : 11, 8, 1, 8); slabs.set(key, c);
+    }
+    g.drawImage(slabs.get(key), px, py);
+  }
+
+  // ---------------------------------------------------------------- trees
+  /** Which map sprites stand as solid trees. */
+  const TREES = { map_outskirts_a: 'broad', map_outskirts_e: 'pine', map_frost_a: 'snow', map_outskirts_b: 'bush', o_boulder: 'boulder' };
+  const LEAF = { outskirts: '#7fb24c', meadow: '#8fc04f', grove: '#4d9150', heath: '#8f9f5c', steppe: '#a7ab4c', coast: '#9bb158', beach: '#a9b862', highlands: '#7f9c6b', marsh: '#5f8f58', moor: '#7a8262', crypt: '#74738c', abyss: '#6d5f86', ember: '#a8a84c', volcanic: '#8a6a50', frost: '#6fa08a', rift: '#7f9fdc', storm: '#5c8a62', cave: '#86806c', ruins: '#8b9168' };
+  /** One tree as a single geometry: 60 to 80 faceted triangles, one unit tall, painted by corner colours. */
+  function build(kind) {
+    const parts = []; const put = (geo, color, sx, sy, sz, x, y, z, ry = 0) => { const q = geo.index ? geo.toNonIndexed() : geo; q.scale(sx, sy, sz); q.rotateY(ry); q.translate(x, y, z); parts.push([q, new THREE.Color(color)]); };
+    const ball = () => new THREE.IcosahedronGeometry(1, 0), cone = () => new THREE.ConeGeometry(1, 1, 7, 1, true), trunk = (r, h, c) => put(new THREE.CylinderGeometry(0.7, 1, 1, 5, 1, true), c, r, h, r, 0, h / 2, 0);
+    if (kind === 'broad') { trunk(0.075, 0.44, '#7a5636'); put(ball(), '#f2f2f2', 0.37, 0.3, 0.35, 0, 0.66, 0, 0.4); put(ball(), '#d8dcd0', 0.25, 0.21, 0.25, -0.25, 0.5, 0.08, 1.3); put(ball(), '#c9d0c2', 0.25, 0.2, 0.25, 0.25, 0.52, 0.06, 2.2); }
+    else if (kind === 'pine' || kind === 'snow') { const s = kind === 'snow'; trunk(0.06, 0.24, '#6d4c34'); put(cone(), s ? '#a9c4c0' : '#c4ccba', 0.34, 0.42, 0.34, 0, 0.36, 0); put(cone(), s ? '#cfe2e4' : '#dde3d2', 0.27, 0.38, 0.27, 0, 0.58, 0, 0.5); put(cone(), '#ffffff', 0.18, 0.34, 0.18, 0, 0.82, 0, 1); }
+    else if (kind === 'bush') { put(ball(), '#e6ead8', 0.4, 0.34, 0.36, 0, 0.26, 0); put(ball(), '#cdd4bd', 0.26, 0.22, 0.26, 0.24, 0.18, 0.1, 1); }
+    else put(ball(), '#ffffff', 0.44, 0.4, 0.4, 0, 0.26, 0, 0.6);
+    const p = [], n = [], c = [];
+    for (const [geo, color] of parts) { geo.computeVertexNormals(); const a = geo.attributes; for (let i = 0; i < a.position.count; i++) { p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); const low = 0.72 + 0.34 * Math.min(1, a.position.getY(i)); c.push(color.r * low, color.g * low, color.b * low); } geo.dispose(); }
+    const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return out;
+  }
+  const stock = {};
+  /** Instances of one kind of tree. The entries work like the sprite props' `facing` list, so the same fade applies. */
+  function trees(kind, objects, m) {
+    const S = stock[kind] || (stock[kind] = { geo: build(kind), mat: new THREE.MeshLambertMaterial({ vertexColors: true, side: kind === 'pine' || kind === 'snow' ? THREE.DoubleSide : THREE.FrontSide }) });
+    const mesh = new THREE.InstancedMesh(S.geo, S.mat, objects.length), matrix = new THREE.Matrix4(), color = new THREE.Color(), facing = [];
+    objects.forEach((o, i) => {
+      const r = GEO.speck(o.x, o.y, 7), look = m.lookAt(o.x, o.y), grown = kind === 'bush' ? 1 : kind === 'boulder' ? 0.8 : 1.16, size = (o.scale || 1) * grown * (0.94 + r * 0.16), up = m.tiles[o.y * m.w + o.x] === K.CLIFF ? rockTop(m, o.x, o.y) - 0.12 : 0;
+      const p = { x: o.x + 0.5 + (r - 0.5) * 0.24, y: up, z: o.y + 0.55 + (GEO.speck(o.x, o.y, 8) - 0.5) * 0.24, width: size, depth: size, size, ry: r * 6.28, tree: true, cut: 1, i }; facing.push(p);
+      place(matrix, p); mesh.setMatrixAt(i, matrix);
+      color.set(kind === 'boulder' ? Ground.COLORS[look].rock[0] : kind === 'snow' && look === 'frost' ? '#a8cbc4' : LEAF[look]); color.offsetHSL((r - 0.5) * 0.035, 0, (GEO.speck(o.x, o.y, 9) - 0.5) * 0.07); mesh.setColorAt(i, color);
+    });
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.shared = true; return { mesh, facing };
+  }
+  const euler = new THREE.Euler(), quat = new THREE.Quaternion(), at = new THREE.Vector3(), size3 = new THREE.Vector3();
+  const place = (matrix, p) => matrix.compose(at.set(p.x, p.y, p.z), quat.setFromEuler(euler.set(0, p.ry || 0, 0)), size3.set(p.width * p.cut, p.size * p.cut, (p.depth || p.size) * p.cut));
+
+  /** A soft dark patch under every upright prop, so sprites sit on the ground. */
+  let blot = null;
+  function shadows(spots) {
+    if (!blot) {
+      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.fillStyle = 'rgba(24,18,34,.34)'; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 7.4) g.fillRect(x, y, 1, 1);
+      const geo = new THREE.PlaneGeometry(1, 0.5); geo.rotateX(-Math.PI / 2); blot = { geo, mat: new THREE.MeshBasicMaterial({ map: nearest(new THREE.CanvasTexture(c)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }) };
+    }
+    const mesh = new THREE.InstancedMesh(blot.geo, blot.mat, spots.length), matrix = new THREE.Matrix4();
+    spots.forEach(([x, y, z, s], i) => mesh.setMatrixAt(i, matrix.makeScale(s, 1, s).setPosition(x, y + 0.015, z))); mesh.userData.shared = true; return mesh;
+  }
+  /** Glints that drift over all water near the player. Godot: a ShaderMaterial with scrolling UVs. */
+  function glints() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    for (let i = 0; i < 26; i++) { g.fillStyle = i % 3 ? 'rgba(210,242,248,.42)' : 'rgba(255,255,255,.62)'; g.fillRect((GEO.speck(i, 1) * 60) | 0, (GEO.speck(i, 2) * 63) | 0, 3 + i % 4, 1); }
+    const map = nearest(new THREE.CanvasTexture(c)); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(24, 24);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(96, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); mesh.position.y = SEA + 0.02; mesh.renderOrder = 1; mesh.frustumCulled = false; return mesh;
+  }
+
+  root.AVWorld3DLand = { terrain, trees, TREES, place, shadows, glints, rockTop, SEA };
+})(window);
