@@ -836,7 +836,7 @@ All five steps of section 14 are in, with N4 and O1. O4 stays out.
 - **Pins taken off for a name:** no shop, inn, cave, quest, story or boss pin in 210 views. One place, 242,106 on Region, loses one or two of its many Ruined House pins at each size. Pins that step aside move 24 px at most.
 - **Land names left out:** 10 of 630, seven of them in landscape. All names shown pass the look rule.
 
-**Tests:** `test_world_rock_browser.cjs` is new. `test_world_geography.js` has a check for rock and paving edges. `test_world_map_browser.cjs` has six crowded places at three sizes, pin counts with and without names, the look rule, and landscape draw-call limits.
+**Tests:** `test_world_rock_browser.cjs` is new. `test_world_geography.js` has a check for rock and paving edges. `test_world_map_browser.cjs` has six crowded places at three sizes, pin counts with and without names, the look rule, and landscape draw-call limits. In one build, 39 of 39 Node tests and 53 of 53 browser tests passed on their first run, and `simulate.js 1 20 7` matches main exactly.
 
 **Still weak**
 
