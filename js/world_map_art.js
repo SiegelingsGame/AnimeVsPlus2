@@ -140,12 +140,17 @@
       set.push(f);
     }
   }
-  /** Move pin { x, y, r } up to `far` px to the nearest place clear of every box in `taken`. False if there is none. */
-  function nudge(pin, taken, far, width, height) {
+  /** Move pin { x, y, r } up to `far` px to the nearest place clear of every box in `taken`. False if there is none.
+   *  cross: px it will go further rather than have the straight way back to its true spot run over those boxes. */
+  function nudge(pin, taken, far, width, height, cross = 0) {
     const free = (x, y) => x >= pin.r && y >= pin.r && x <= width - pin.r && y <= height - pin.r && !taken.some(t => touch(t, [x - pin.r, y - pin.r, x + pin.r, y + pin.r]));
-    const { x, y } = pin;
-    for (let d = 0; d <= far; d += 2) for (const [a, b] of d ? RING : [[0, 0]]) if (free(x + a * d, y + b * d)) { pin.x = x + a * d; pin.y = y + b * d; return true; }
-    return false;
+    const { x, y } = pin; let best = null, low = Infinity;
+    for (let d = 0; d <= far && d < low; d += 2) for (const [a, b] of d ? RING : [[0, 0]]) {
+      if (!free(x + a * d, y + b * d)) continue; let over = 0;
+      if (cross) for (let k = 0; k < d; k += 2) if (taken.some(t => x + a * k > t[0] && x + a * k < t[2] && y + b * k > t[1] && y + b * k < t[3])) over += 2 / d;
+      const cost = d + over * cross; if (cost < low) { low = cost; best = [x + a * d, y + b * d]; }
+    }
+    if (best) [pin.x, pin.y] = best; return !!best;
   }
   const GAPS = [3, 6, 10, 14, 20, 28], EIGHT = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
   /** Names of pins { x, y, r, w, h, must }: each one next to its own pin, so none needs a line. A place is no good if it covers

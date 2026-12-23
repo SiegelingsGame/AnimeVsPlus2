@@ -29,6 +29,38 @@ const CORNERS = [[222, 250], [433, 111], [90, 330], [66, 41], [305, 240], [150, 
       await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.rockTest, null, { timeout: 60000 });
 
       if (width === 390) {   // ---- 2D: does js/explore.js draw what js/world_ground.js says lies on open tiles?
+        // boulders stand on their shelf: rock drawn after them must not cut off their feet. Compare with the boulder drawn on top
+        for (const [x, y] of [[443, 114], [335, 65]]) {
+          await start(x, y, '2d'); await page.waitForTimeout(300);
+          const feet = await page.evaluate(() => {
+            const ex = __AVX, m = ex.map, K = AVWorld.K, DP = 12, E = 8, g = ex.lctx, scale = g.getTransform().a; let seen = 0; const cut = [];
+            const dark = d => { let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 150) n++; return n; };
+            const light = ex.drawLighting; ex.drawLighting = () => {}; ex.draw2D([]);
+            for (const o of m.objs) {
+              if (o.key !== 'o_boulder' || !o.onCliff || ex.tile(o.x, o.y + 1) !== K.CLIFF) continue;
+              if (m.objs.some(q => q !== o && Math.abs(q.x - o.x) < 3 && q.y >= o.y && q.y < o.y + 4)) continue;   // another one may stand in front
+              if (Math.abs(o.x - ex.p.x) < 3 && Math.abs(o.y - ex.p.y) < 4) continue;   // a boulder in front of the player is see-through
+              const sx = ex.sx(o.x) + 5, sy = ex.sy(o.y) + DP - ex.heightAt(o.x, o.y) * E - 7; if (sx < 4 || sy < 20 || sx > ex.VW - 12 || sy > ex.VH - 12) continue;
+              const box = [sx * scale, sy * scale, 6 * scale, 5 * scale].map(Math.round), was = dark(g.getImageData(...box).data); ex.drawObj(g, o); const whole = dark(g.getImageData(...box).data);
+              seen++; if (was < whole * 0.9) cut.push(`${o.x},${o.y}: ${was} of ${whole}`);
+            }
+            ex.drawLighting = light; return { seen, cut };
+          });
+          assert(feet.seen >= 2, `${x},${y}: boulders are in view (${feet.seen})`); assert.deepEqual(feet.cut, [], `${x},${y}: no boulder is cut off at the foot`);
+        }
+        // under drifted snow the last slab of old paving leaves no dark line
+        await start(324, 276, '2d'); await page.waitForTimeout(300);
+        const line = await page.evaluate(() => {
+          const m = __AVX.map, W = 16, H = 12, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), art = AVWorldGround.painter(W, H); let snow = 0, stray = 0;
+          for (let y = 274; y <= 288; y++) for (let x = 316; x <= 326; x++) {
+            if (m.tiles[y * m.w + x] !== AVWorld.K.PLAZA) continue; g.clearRect(0, 0, W, H); art.wear(g, m, x, y, 0, 0); const d = g.getImageData(0, 0, W, H).data, at = (p, q) => (q * W + p) * 4;
+            const white = i => d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 600, ink = i => d[i + 3] > 100 && d[i] + d[i + 1] + d[i + 2] < 300;
+            for (let q = 1; q < H - 1; q++) for (let p = 1; p < W - 1; p++) { if (white(at(p, q))) snow++; if (ink(at(p, q)) && (white(at(p - 1, q)) && white(at(p + 1, q)) || white(at(p, q - 1)) && white(at(p, q + 1)))) stray++; }
+          }
+          return { snow, stray };
+        });
+        assert(line.snow > 300, `snow lies over the paving (${line.snow})`); assert(line.stray <= line.snow * 0.005, `no dark line crosses the snow (${JSON.stringify(line)})`);
+        console.log('  boulders and snow over paving', JSON.stringify(line));
         await start(60, 300, '2d'); await page.waitForTimeout(400);
         const drawn = await page.evaluate(() => {
           const ex = __AVX, m = ex.map, K = AVWorld.K, T = 16, DP = 12, G = AVWorldGround, proto = CanvasRenderingContext2D.prototype, real = proto.drawImage, kept = new Set();

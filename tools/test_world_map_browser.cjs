@@ -74,7 +74,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
       }
 
       // ---- every town in view is named, and no pin pays for it. Crowded places; at the first two names used to go missing
-      for (const [x, y] of [[66, 190], [240, 150], [157, 211], [262, 150], [292, 190], [232, 220]]) {
+      for (const [x, y] of [[66, 190], [240, 150], [157, 211], [159, 201], [257, 320], [262, 150], [292, 190], [232, 220]]) {
         await start(x, y, '2d');
         for (const mode of ['world', 'region']) {
           await page.evaluate(m => __AVX.setMapMode(m), mode); await page.waitForTimeout(100);
@@ -95,6 +95,13 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
           }, mode), at = `${size} ${x},${y} ${mode}`;
           assert.deepEqual(seen.unnamed, [], `${at}: every town in view is named`); assert.deepEqual(seen.kinds, seen.all, `${at}: no pin was taken off for a name`);
           assert(seen.off <= 36, `${at}: a pin that steps aside stays near its place (${seen.off} px)`); assert.deepEqual(seen.covered, [], `${at}: no name lies on a pin, the goal or the player`);
+          // a player's badge that had to move points at the true spot
+          const you = await page.evaluate(() => {
+            const el = document.querySelector('.xmap-player'), s = el.style, c = getComputedStyle(el, '::before'), far = parseFloat(s.getPropertyValue('--far')), turn = parseFloat(s.getPropertyValue('--turn')), dx = parseFloat(s.marginLeft) || 0, dy = parseFloat(s.marginTop) || 0;
+            return { off: Math.hypot(dx, dy), drawn: c.content !== 'none' && c.display !== 'none' && Math.abs(parseFloat(c.width) - far) < 0.5, miss: Math.hypot(dx + Math.cos(turn) * far, dy + Math.sin(turn) * far) };
+          });
+          assert.equal(you.drawn, you.off > 6, `${at}: the player's badge points home when it has moved (${JSON.stringify(you)})`); if (you.drawn) assert(you.miss < 0.5, `${at}: the pointer ends at the true spot (${you.miss})`);
+          if (mode === 'world' && x === 157) assert(you.off <= 12, `${at}: the player stands near their true place (${you.off.toFixed(0)} px)`);
           if (mode === 'world') { assert(seen.lands.length >= 5, `${at}: lands are named (${seen.lands.length})`); for (const [name, on] of seen.lands) assert(on >= 3, `${at}: ${name} lies on its land (${on} of 5)`); }
         }
       }

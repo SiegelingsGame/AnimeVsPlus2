@@ -7,6 +7,14 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-23 · PR #123 · Snow line, cut boulders and the map badge fixed
+- **Shipped** — No dark line crosses snow over old paving. Boulders on rock shelves show whole. On the World map your badge stays nearer your true spot, and a pointer shows that spot when the badge has to move.
+- **Compatibility** — Save stays v22. Rules, world data and balance are untouched; `simulate.js 1 20 7` matches main. Cache tag `land4` on the four changed files.
+- **Checks** — 39 Node and 53 browser tests passed. The new boulder check fails on the previous release. The badge was measured from 921 places at three sizes. No physical phone run.
+- **Reflection** — A paint-order bug looked like an art fault. Placing the badge together with the town names worked better than moving it afterwards.
+- **Watch** — Phone frame rate, still untested since PR #122. In crowded spots the badge can stand up to 42 px away, with its pointer.
+- **Next time** — Rock fills the lower screen in 3D at Old Whitetooth, which needs a camera change. Map areas that reveal as you explore need a save change.
+
 ## 2026-12-23 · PR #122 · Open world and world map rebuilt as one connected land
 - **Shipped** — Walk natural coasts, rivers, ridges and region borders in 2D and 3D, with six landmarks beside the roads. The map has a new paper look and names every town in view.
 - A small place label in the HUD replaces the "enter town" popup. A loading card shows while the world is built.
