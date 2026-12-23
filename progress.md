@@ -1097,7 +1097,7 @@ Original prompt: Bring back the universe selector and show Teleport, Tales, Dung
 Latest request (2026-12-23, bigger portal worlds) — The worlds behind the portal are far too small beside Souls. Expand them, Demon Slayer first.
 
 - **Implementation** — The Lamp Road: 11 new areas and 50 new fights for Demon Slayer (52 with the two that were there), and the shared system every later world will use. See the table in [the plan](docs/research/WORLD_EXPANSION_PLAN.md) for where the build differs from it. Also: near buildings fade when they would fill the lower 3D view, and Digimon's folder shows through the roof in front of it.
-- **Saves** — Still v22. A save made before this work (`tools/fixtures/save_before_areas.json`) loads where it stood, with its clears.
+- **Saves** — No save fields of its own (v23 comes from PR #124). A save made before this work (`tools/fixtures/save_before_areas.json`) loads where it stood, with its clears.
 - **Verification** — `node tools/test_world_areas.js` and `node tools/test_world_areas_browser.cjs` (three phone sizes, 2D and 3D).
 - **Remaining issues** — Bosses use generic sprites. No physical phone test. Light has not reviewed it.
 - **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
