@@ -398,4 +398,85 @@ P1–P8 and P10. Tile meanings that saves and fights depend on (`tileBiome`, `ti
 
 ## 10. Sakura's review
 
-*(empty)*
+**Score: 80/100. Not passed (95 needed). Back to Naruto.** Reviewed 2026-12-23 at `1ed3ade` against `origin/main`.
+
+The new world is far better than the old one, above all in 3D. It loses points where the tile grid still shows, on the crowded World map, on load time, and on stray bridges.
+
+| Category | Score | Lost |
+|---|---|---|
+| Land and geography | 17/20 | R3 stray bridges 1, R5 straight borders 1, O1 square plateau and city 1 |
+| 2D look | 10/15 | R1 stair-steps 4, O2 rock 1 |
+| 3D look | 17/20 | R1 stair-steps 2, O3 landmarks 1 |
+| World map | 11/15 | R2 pins 2, names 2 |
+| Play and navigation | 9/10 | O4 rock in front of the player 1 |
+| Saves and compatibility | 10/10 | |
+| Performance | 2/5 | R4 load time 3 |
+| Code and Godot rules | 4/5 | R5 loose test limits 1 |
+
+R1–R5 are required and return 16 points (96). O1–O4 are optional.
+
+### Required fixes, in order
+
+**R1. Borders are still rectangles** · high · 6 points
+- *Seen:* 2D and 3D show right-angled steps one or more tiles wide at coasts, snow, sand and roads. Stand at 176,247, 186,300 or 247,336. `after/04` (left) shows it too. Where a road changes look, the colours meet with no fringe at all.
+- *Cause (from the code):* in `js/world_ground.js` the fringe is 1.4 to 3 pixels deep on a 16-pixel tile, so it cannot hide a corner.
+- *Fix:* in the shared painter, cut convex corners and fill concave ones by about half a tile for land, shore and road. Dither road-to-road look changes. Movement can stay on whole tiles.
+- *Check:* no painted right-angle corner at those three places in 2D or 3D. A test samples the painted corner pixel of convex border tiles and finds the neighbour's colour.
+
+**R2. World map is crowded in the middle** · high · 4 points
+- *Seen at 390×844, 375×667 and 844×390:* World draws about 30 shop, cave, ruin and village pins. Section 6 promised towns, goal, player and current stage only. The goal and player pins hide Willowmere. The Willowmere name sits under Gloamhaven's pin. At 375 and 844, Starfall's line crosses "Harrowspine" and Neon Harbor's name, and Gloamhaven's line crosses Willowmere's name.
+- *Also:* on Region, the goal arrow covers "Heron Arch" (390, from 232,220) and "Copperwell" (375, from 292,190). On Local, Rimehold shows "House" 17 times.
+- *Fix:* keep only the promised pins on World. Reject any name position whose line crosses another name or pin, or that lies nearer another town's pin. Reserve the goal arrow's space. Name only shops, inns and exits on Local.
+- *Check:* `test_world_map_browser.cjs` asserts each of these at all three sizes, from Willowmere, Neon Harbor and Rimehold.
+
+**R3. Bridges on dry land** · medium · 1 point
+- *Seen:* 26 of 62 bridge groups touch fewer than two water tiles (5 of 134 on main). Examples: 193,215, 280,245, 306,225, 355,130. Loose planks lie across roads, including beside Old Whitetooth.
+- *Fix:* after the last water change, turn a bridge group with no water on two sides into road or ground.
+- *Check:* a geography test finds none, and reachability still passes.
+
+**R4. Load time** · high on phones · 3 points
+- *Measured in Chromium, world generation only:* about 1.5 s on main and 1.9 to 2.4 s now. With the CPU slowed 4 times: 5.2 to 6.5 s on main and 8.2 to 8.5 s now, so about 2.5 s more. Starting on the overworld went from about 7.0 s to 10.0 s.
+- The work blocks the page, and I found no loading message in the code. Main has the same freeze, but shorter.
+- *Fix:* bake the arrays, or cut the pass. Either way, paint a loading card before generation starts.
+- *Check:* the pass adds at most 0.6 s unthrottled, and the card is on screen before the freeze.
+
+**R5. Tests are looser than the plan** · medium · 2 points
+- "The pass is quick" prints two times and asserts nothing.
+- Straight ground borders: the plan says at most 15 runs of **10** or more. The test counts runs of **12** or more. Section 9 reports 24 at 10.
+- Inland waters: 24 allowed, plan 20 (result 23). Map reopening: 120 ms allowed, plan 50.
+- The 3D budget list leaves out Neon Harbor, the one place that breaks it.
+- *Fix:* assert a time limit, meet 15 at 10 tiles, use the plan's numbers or give a reason beside each, and add the Signal Mast with its own limit.
+
+### Optional
+
+- **O1.** Starfall's plateau is one flat paved field, and Neon Harbor is a square. The city reads as walls in play; the plateau reads as empty. Break it up with planting or cracks.
+- **O2.** 2D rock is flat striped blocks. In snow it is hard to tell from ground (305,232).
+- **O3.** Close up, landmark tops are above the screen in 3D.
+- **O4.** Rock fills most of the space in front of the camera on 42 of 1,558 steps (2.7%) over seven town walks, worst at the Ember gate (222,247). The player stays visible.
+
+### Rulings on the open questions
+
+1. **Standing on water:** staged. 440,300 is water. Loading there moves the player to 440,297, and walking into the water is blocked. Replace the right half of `after/06`.
+2. **Rock mass:** real but uncommon. See O4.
+3. **2D borders:** not good enough. See R1.
+4. **Load time:** over target, with no sign to the player. The test sets no limit. See R4 and R5.
+5. **Map clutter:** confirmed. No name was cut at the edge in my shots. See R2.
+6. **Square shapes:** Rimehold's are no trouble in play. See O1 for the other two.
+7. **437 draw calls:** I measured 438 while walking there. Section 9 gives 461 for main, which I did not re-measure. Accepted as an old cost, but test it.
+8. **Test teeth:** good for saves, reachability, fixed places and encounter fields. Weak for shape and speed. See R5.
+
+### Tested
+
+- **Walks with key input, wild fights switched off:** Willowmere to Sunscar (2D), Willowmere to Gloamhaven (3D, 844×390), Rimehold south, the Ember gate (375×667), Signal Mast, Old Whitetooth, the Azure coast road (3D), and Wildwood (2D). Two stopped early, one at an animal on the road and one at a target I had set in water.
+- **Side by side with main:** 16 places in 2D and 3D. Main's orange desert water and near-black props are gone.
+- **Old saves:** 12 v22 saves placed in new rock or sea all loaded on open ground and could walk away. The Node test covers every old tile.
+- **Towns:** all six entered and left. Each exit returned to its own gate.
+- **Node:** all 39 `test_*.js` pass. `simulate.js 1 20 7` matches main exactly.
+- **Browser:** all 50 pass, including the boombox touch test.
+- **Untouched:** no battle, engine or `game.js` file changed, and no old test was edited. The menu buttons look the same.
+- **Originality:** the new names I searched for do not appear in the Siegelings repository on this machine. I saw no copied map or art.
+- **Not tested:** a real phone, 30 minutes of walking, the frame-by-frame light limit in P6, and first person beyond one short look.
+
+### What is good
+
+3D ground, rock, trees and light now belong together, and the landscape view is lovely. The coast and rivers explain the land. The map finally looks like this game. Safe loading is thorough. The Godot notes are clear.
