@@ -267,5 +267,5 @@
   /** The paving a map wants for a tile kind, or null for the biome's own ground. */
   function pavingFor(m, tile) { return m.paving && KINDS[tile] ? m.paving[KINDS[tile]] || (tile === 3 ? m.paving.plaza : null) : null; }
 
-  root.AVTownArt = { keys: Object.keys(props), models, paving, pavingFor };
+  root.AVTownArt = { keys: Object.keys(props), models, paving, pavingFor, brush: { rect, box, tube, oval, line, ring } };
 })(window);

@@ -1114,6 +1114,10 @@
           const caption = kind === 'npc' || distance > 5 ? '' : label;
           if (node.firstChild.textContent !== symbol) node.firstChild.textContent = symbol;
           if (node.lastChild.textContent !== caption) node.lastChild.textContent = caption;
+          // A long name slides sideways instead of running off the screen (13px type is about 7.4px a letter).
+          const half = Math.min(106, caption.length * 3.7) + 4, shift = !caption ? 0 : pos.x < half ? half - pos.x : pos.x > width - half ? width - half - pos.x : 0;
+          const moved = shift ? `translateX(${Math.round(shift)}px)` : '';
+          if (node.lastChild.style.transform !== moved) node.lastChild.style.transform = moved;
         } else {
           const text = kind === 'route' ? label : `${MARKER_STYLES[kind][0]}${distance <= 5 ? ` ${label}` : ''}`;
           if (node.textContent !== text) node.textContent = text;
@@ -2339,6 +2343,8 @@
     }
 
     pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
+    /** A landmark changed its look: 2D draws `key` every frame, 3D has to rebuild it. */
+    redrawProp(o) { this.v3?.refreshObject(o); }
     removeObj(o) {
       if (this.npcs.includes(o)) { this.npcs = this.npcs.filter(n => n !== o); return; }
       this.v3?.removeObject(o);

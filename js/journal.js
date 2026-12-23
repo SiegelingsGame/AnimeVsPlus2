@@ -5,6 +5,9 @@
 (function (root) {
   'use strict';
 
+  /** The portal universe a place lies in, or null in the main world. */
+  const universe = place => (place && root.AVWorldQuests?.universeOf(place.map)) || null;
+
   function mainGoal(state) {
     const D = root.AVData, W = root.AVWorld;
     const ri = D.REGIONS.findIndex(r => (state.progress[r.id] || 0) < r.stages.length);
@@ -37,8 +40,12 @@
     const W = root.AVWorld, Q = root.AVWillowmere, quest = Q.quests[id], st = state.quests[id];
     if (!quest || !st || st.done) return null;
     const giver = Q.givers[quest.giver], home = giver.map || 'town:0', ready = Q.ready(quest, st);
-    const targets = ready ? [person(home, n => n.quest === quest.giver)] : quest.objectives.flatMap((o, i) => {
-      if (!Q.open(quest, st, i)) return [];
+    // Steps the player may skip only count as a goal while nothing else is open.
+    const next = quest.objectives.map((o, i) => Q.open(quest, st, i) ? i : -1).filter(i => i >= 0), must = next.filter(i => !quest.objectives[i].optional);
+    const targets = ready ? [person(home, n => n.quest === quest.giver)] : (must.length ? must : next).flatMap(i => {
+      const o = quest.objectives[i];
+      // A world quest (js/world_quests.js) names the map of every step.
+      if (o.map) return o.kind === 'talk' ? [{ ...person(o.map, n => n.id === o.npc), label: o.label }] : [{ map: o.map, x: o.x, y: o.y, label: o.label }];
       if (o.kind === 'talk') return [{ ...person(home, n => n.id === o.npc), label: o.label }];
       if (o.x != null) return [{ map: home, x: o.x, y: o.y, label: o.label }];
       const site = W.overworld().willowmereSites.find(s => s.id === id && s.index === i);
@@ -48,17 +55,33 @@
       step: ready ? `Return to ${giver.name}` : targets.map(t => t.label).join(' · '), targets };
   }
 
-  /** Every goal that can be followed now: the main story, then quests ready to hand in, then the rest. */
-  function goals(state) {
+  /** Every goal that can be followed now: the main story, then quests ready to hand in, then the rest.
+   *  In a portal universe (`here`) its own quest comes first, or whoever has one, and the main story waits outside. */
+  function goals(state, here) {
+    const local = universe(here);
+    if (local) {
+      const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.id !== 'main');
+      return [root.AVWorldQuests.localGoal(state, here.map), ...rest.filter(inside), ...rest.filter(g => !inside(g))].filter(Boolean);
+    }
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
     const open = [...quests, ...scouts].filter(Boolean).sort((a, b) => b.ready - a.ready);
     return [mainGoal(state), ...open].filter(Boolean);
   }
-  /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest. */
-  function followed(state) {
-    const list = goals(state);
-    return list.find(g => g.id === state.follow) || list[0] || null;
+  /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
+   *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
+   *  The choice is kept for later, and still wins here if it was made here (`followIn`, see follow()). */
+  function followed(state, here) {
+    const list = goals(state, here), chosen = list.find(g => g.id === state.follow), local = universe(here);
+    if (!local) return chosen || list[0] || null;
+    const inside = g => g.targets.some(t => universe(t) === local);
+    if (chosen && (inside(chosen) || state.followIn === local)) return chosen;
+    return list.find(inside) || chosen || null;
+  }
+  /** Remember a goal the player picked, and the universe they picked it in (null in the main world). */
+  function follow(state, id, here) {
+    state.follow = id === 'main' || id.startsWith('meet:') ? null : id;
+    state.followIn = state.follow ? universe(here) : null;
   }
 
   /** Where a map sits on the overworld, or null if it isn't part of it (portal worlds). */
@@ -87,31 +110,43 @@
   }
 
   /** The way to a goal from `here` ({ map, x, y }): the nearest target on this map, or the way out toward it.
-   *  Distance is steps along the grid. Null on maps outside the main world. */
-  function route(goal, here) {
+   *  Distance is steps along the grid. `state` is needed when either end is in a portal universe: it says which ways are open. */
+  function route(goal, here, state = {}) {
     const W = root.AVWorld, m = W.getMap(here.map);
-    if (!goal || !(['world', 'town', 'cave'].includes(m.kind) || here.map.startsWith('int:'))) return null;
-    const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: null }));
+    if (!goal) return null;
+    if (universe(here)) return nearest(root.AVWorldQuests.waypoints(goal.targets, here, state), here);
+    const beyond = goal.targets.every(universe);
+    if (beyond) {
+      const P = root.AVUniverseProgression.PORTAL;
+      goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Portal to ${goal.where}`, via: 'exit' }] };
+    }
+    if (!(['world', 'town', 'cave'].includes(m.kind) || here.map.startsWith('int:'))) return null;
+    const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: t.via || null }));
     const spots = near.length ? near : here.map === 'world'
       ? goal.targets.map(t => ({ ...worldSpot(t.map), label: `Enter ${W.getMap(t.map).name}`, via: 'town' }))
       : [wayOut(m, here)].filter(Boolean).map(p => ({ ...p, label: m.kind === 'interior' ? 'Go outside' : `Leave ${m.name}`, via: 'exit' }));
+    return nearest(spots, here);
+  }
+  /** What the HUD shows for the closest of these spots, or null if there are none. */
+  function nearest(spots, here) {
     const steps = p => Math.abs(p.x - here.x) + Math.abs(p.y - here.y);
-    const best = spots.sort((a, b) => steps(a) - steps(b))[0];
+    const best = spots.slice().sort((a, b) => steps(a) - steps(b))[0];
     if (!best) return null;
     const distance = steps(best);
     return { x: best.x, y: best.y, label: best.label, via: best.via, distance, ...(distance ? bearing(best.x - here.x, best.y - here.y) : { arrow: '•', compass: '' }) };
   }
   /** Where the goal is on the overworld map, for drawing its marker. */
-  function worldTarget(goal, here) {
+  function worldTarget(goal, here, state) {
     if (!goal) return null;
+    if (goal.targets.every(universe)) return worldSpot('town:0');
     // The chip chooses the nearest open clue on this map. Project that same clue
     // to its town on the atlas, even when a second clue lies on the road.
-    const way = here && route(goal, here);
+    const way = here && route(goal, here, state);
     if (way && here.map === 'world') return { x: way.x, y: way.y };
     if (way && !way.via) return worldSpot(here.map);
     const t = goal.targets.find(t => t.map === 'world') || goal.targets[0];
     return t.map === 'world' ? { x: t.x, y: t.y } : worldSpot(t.map);
   }
 
-  root.AVJournal = { goals, followed, route, worldTarget, worldSpot, bearing };
+  root.AVJournal = { goals, followed, follow, route, worldTarget, worldSpot, bearing };
 })(typeof window !== 'undefined' ? window : globalThis);
