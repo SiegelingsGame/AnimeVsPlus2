@@ -7,6 +7,12 @@ Latest request (2026-12-23, world quests) — Give every universe behind the por
 - **Notes for next change** — Read section 9 of the [study](docs/research/WORLD_QUESTS_STUDY.md) before adding people or names. Rerun `node tools/world_quest_balance.js` after changing a fight.
 - **Godot impact** — The data and rules port as they are. The landmarks need baking (2D) and rebuilding (3D); see [the port notes](docs/GODOT_PORT.md).
 
+Latest request (2026-12-23, open world small fixes) — Fix the three faults left by PR #122: the dark line on snow, boulders cut at the foot, and the player badge shown in the wrong place on the World map. Released in PR #123.
+- **Implementation** — `paintWear` and `soilOver` (`js/world_ground.js`), `drawFeet` and `placeMapNames` (`js/explore.js`), `nudge` (`js/world_map_art.js`), pointer in `css/style.css`. Cache tag `land4` on those files.
+- **Verification** — New checks in `tools/test_world_rock_browser.cjs` and `tools/test_world_map_browser.cjs`; the boulder check fails on the released version. All 39 Node and 53 browser tests passed. No physical phone run.
+- **Notes for next change** — A boulder in front of the player is see-through, so skip it when comparing pixels.
+- **Godot impact** — Presentation only. Y-sorted sprites replace `drawFeet`; the pointer is a Polygon2D.
+
 Latest request (2026-12-23, open world rebuild) — Rebuild the open world and World map so they feel realistic, cohesive and beautiful in 2D and 3D, keeping the sprite look. FAB menus and the battle system unchanged. Released in PR #122.
 - **Implementation** — P1–P8 and P10 of [the plan](docs/research/OPEN_WORLD_REBUILD.md): new land pass, ground painter, 3D land, paper map, six landmarks. Section 9 lists the push-back, measures and cuts.
 - **Second pass** — Organic ground borders, shelved rock, a faster build behind a loading card, a World map without leader lines, the place chip instead of the town popup and ladder button, and a 3D camera that shows landmark tops. See section 12.

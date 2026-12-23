@@ -401,6 +401,10 @@ canvas.world { max-width: calc(62vh * 480 / 300); margin: 0 auto; }
 }
 .xmap-player { position: absolute; z-index: 2; display: grid; place-items: center; width: 27px; height: 27px; border: 2px solid #fff7dc; border-radius: 50%; background: #2b1744; box-shadow: 0 0 0 2px #472269, 0 0 12px #ffd05d; transform: translate(-50%, -50%); pointer-events: none; }
 .xmap-player[hidden] { display: none; }
+/* Moved off its true spot to keep a town's name readable: a pointer from the badge, its tip on the spot. Godot: a Polygon2D under the badge. */
+.xmap-player.is-moved::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: var(--far); height: 14px; margin-top: -7px; background: #ffd05d; clip-path: polygon(0 0, 100% 50%, 0 100%); transform: rotate(var(--turn)); transform-origin: 0 50%; }
+.xmap-player.is-moved { filter: drop-shadow(0 0 1px #2b1744) drop-shadow(0 0 1px #2b1744); }
+.xmap-player.is-moved::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: #2b1744; }
 .xmap-player svg { display: block; width: 20px; height: 20px; fill: #ffd05d; stroke: #8a421e; stroke-width: .7; }
 .xmap-player svg circle { fill: #f56bca; stroke: none; }
 .xmap:not(.is-open) .xmap-player { width: 22px; height: 22px; }
