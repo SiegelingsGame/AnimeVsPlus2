@@ -23,10 +23,11 @@
     const rnd = mulberry(seed); const perm = []; for (let i = 0; i < 512; i++) perm.push(rnd());
     const h = (x, y) => perm[((x * 73856093) ^ (y * 19349663)) & 511];
     const sm = t => t * t * (3 - 2 * t);
+    let X = NaN, Y = NaN, a = 0, b = 0, c = 0, d = 0;   // the last cell's corners: scans stay in one cell for `scale` tiles
     return (x, y) => {
       x /= scale; y /= scale;
       const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
-      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      if (xi !== X || yi !== Y) { X = xi; Y = yi; a = h(xi, yi); b = h(xi + 1, yi); c = h(xi, yi + 1); d = h(xi + 1, yi + 1); }
       return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
     };
   }
@@ -473,26 +474,28 @@
   }
 
   /** A* / Dijkstra on tiles. cost(i) -> number|Infinity. Returns path indices from a source to the first goal. */
+  let dist = new Float64Array(0), prev = new Int32Array(0);   // shared by every search; only the tiles touched are reset
   function dijkstra(m, sources, isGoal, cost, limit = 60000) {
-    const W = m.w, N = m.w * m.h;
-    const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
+    const W = m.w, N = m.w * m.h, touched = [];
+    if (dist.length < N) { dist = new Float64Array(N).fill(Infinity); prev = new Int32Array(N).fill(-1); }
+    const finish = path => { for (const i of touched) { dist[i] = Infinity; prev[i] = -1; } return path; };
     const heapD = [], heapI = [];
     const swap = (a, b) => { const d = heapD[a], i = heapI[a]; heapD[a] = heapD[b]; heapI[a] = heapI[b]; heapD[b] = d; heapI[b] = i; };
     const push = (i, d) => { let n = heapD.push(d) - 1; heapI.push(i); while (n > 0) { const p = (n - 1) >> 1; if (heapD[p] <= heapD[n]) break; swap(p, n); n = p; } };
     const drop = () => { const d = heapD.pop(), i = heapI.pop(), size = heapD.length; if (!size) return; heapD[0] = d; heapI[0] = i; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < size && heapD[l] < heapD[s2]) s2 = l; if (r < size && heapD[r] < heapD[s2]) s2 = r; if (s2 === n) break; swap(s2, n); n = s2; } };
-    for (const s2 of sources) { dist[s2] = 0; push(s2, 0); }
+    for (const s2 of sources) { dist[s2] = 0; touched.push(s2); push(s2, 0); }
     let seen = 0;
     while (heapD.length && seen++ < limit) {
       const d = heapD[0], i = heapI[0]; drop(); if (d > dist[i]) continue;
-      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return path.reverse(); }
+      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return finish(path.reverse()); }
       const x = i % W, y = (i - x) / W;
       for (let k = 0; k < 4; k++) {
         const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
         const j = ny * W + nx, c = cost(j); if (c === Infinity) continue;
-        const nd = d + c; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(j, nd); }
+        const nd = d + c; if (nd < dist[j]) { if (dist[j] === Infinity) touched.push(j); dist[j] = nd; prev[j] = i; push(j, nd); }
       }
     }
-    return null;
+    return finish(null);
   }
   const walkable = (m, i) => !BLOCKING.has(m.tiles[i]) && !m.bmask[i];
 
@@ -833,7 +836,7 @@
     const bendX = noise2(8123, 19), bendY = noise2(9681, 19);
     for (const c of cells) for (let y = c.top; y < c.top + AREA_TILES; y++) for (let x = c.left; x < c.left + AREA_TILES; x++) {
       const wx = x + Math.round((bendX(x, y) - 0.5) * 22), wy = y + Math.round((bendY(x, y) - 0.5) * 22);
-      const neighbor = cellAt.get(key(Math.floor(wx / AREA_TILES) * AREA_TILES, Math.floor(wy / AREA_TILES) * AREA_TILES));
+      const lx = Math.floor(wx / AREA_TILES) * AREA_TILES, ly = Math.floor(wy / AREA_TILES) * AREA_TILES; if (lx === c.left && ly === c.top) continue; const neighbor = cellAt.get(key(lx, ly));
       if (neighbor && neighbor !== c) m.tileBiome[idx(m, x, y)] = BI[neighbor.biome];
     }
     // Let the original coast, snow and wasteland continue across the seam.
@@ -1145,8 +1148,7 @@
     const W = m.w, N = W * m.h, reach = new Uint8Array(N), ob = new Uint8Array(N);
     for (const o of m.objs) if (o.block) ob[o.y * W + o.x] = 1;
     const pass = i => (!BLOCKING.has(m.tiles[i]) || m.tiles[i] === K.GATE) && !m.bmask[i] && !ob[i];
-    const q = [m.spawn.y * W + m.spawn.x]; reach[q[0]] = 1;
-    while (q.length) { const i = q.pop(); const x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue; const j = ny * W + nx; if (!reach[j] && pass(j)) { reach[j] = 1; q.push(j); } } }
+    const steps = GEO.flood(W, m.h, [m.spawn.y * W + m.spawn.x], pass); for (let i = 0; i < N; i++) if (steps[i] >= 0) reach[i] = 1;
     for (const b of m.buildings) {
       if (b.noDoor) continue;
       const below = (b.door.y + 1) * W + b.door.x;
@@ -1813,5 +1815,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, ready: () => !!OVERWORLD, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

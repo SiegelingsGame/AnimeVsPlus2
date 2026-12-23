@@ -152,9 +152,12 @@
   function field(seed, scale, w, h) {
     const f = noise(seed, scale), F = new Float32Array(w * h), cell = Math.max(1, Math.floor(scale)), ease = new Float32Array(cell + 1);
     for (let i = 0; i <= cell; i++) { const u = i / cell; ease[i] = u * u * (3 - 2 * u); }
-    for (let y0 = 0; y0 < h; y0 += cell) for (let x0 = 0; x0 < w; x0 += cell) {
-      const a = f(x0 / cell * scale + 1e-6, y0 / cell * scale + 1e-6), b = f((x0 / cell + 1) * scale + 1e-6, y0 / cell * scale + 1e-6), c = f(x0 / cell * scale + 1e-6, (y0 / cell + 1) * scale + 1e-6), d = f((x0 / cell + 1) * scale + 1e-6, (y0 / cell + 1) * scale + 1e-6);
-      for (let y = y0; y < y0 + cell && y < h; y++) { const v = ease[y - y0], l = a + (c - a) * v, r = b + (d - b) * v, row = y * w; for (let x = x0; x < x0 + cell && x < w; x++) F[row + x] = l + (r - l) * ease[x - x0]; }
+    // the lattice first, each corner once, then row by row
+    const cols = Math.ceil(w / cell), rows = Math.ceil(h / cell), G = new Float64Array((cols + 1) * (rows + 1));
+    for (let b = 0, n = 0; b <= rows; b++) for (let a = 0; a <= cols; a++) G[n++] = f(a * scale + 1e-6, b * scale + 1e-6);
+    for (let y = 0, i = 0; y < h; y++) {
+      const b = Math.floor(y / cell), v = ease[y - b * cell], top = b * (cols + 1), low = top + cols + 1; let r = G[top] + (G[low] - G[top]) * v;
+      for (let a = 0, x = 0; a < cols; a++) { const l = r, stop = Math.min(w, x + cell); r = G[top + a + 1] + (G[low + a + 1] - G[top + a + 1]) * v; for (let k = 0; x < stop; x++, k++) F[i++] = l + (r - l) * ease[k]; }
     }
     const read = (x, y) => F[(y < 0 ? 0 : y >= h ? h - 1 : y) * w + (x < 0 ? 0 : x >= w ? w - 1 : x)];
     read.at = F; return read;
@@ -163,9 +166,10 @@
   const speck = (x, y, s = 0) => { let h = Math.imul(x + 374761, 668265263) ^ Math.imul(y + 982451 + s * 7919, 374761393); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+  const DX = [1, -1, 0, 0, -1, 1, -1, 1], DY = [0, 0, 1, -1, 1, 1, -1, -1];
   /** Cheapest-path finder over the whole map with reused typed arrays. */
   function pathfinder(w, h) {
-    const N = w * h, dist = new Float32Array(N), prev = new Int32Array(N), stamp = new Int32Array(N), done = new Int32Array(N);
+    const N = w * h, dist = new Float32Array(N), prev = new Int32Array(N), stamp = new Int32Array(N), done = new Int32Array(N), toll = new Float64Array(N);   // toll: cost(i), asked once a tile
     let run = 0, heapD = new Float32Array(1 << 15), heapI = new Int32Array(1 << 15), size = 0;
     const push = (d, i) => {
       if (size === heapD.length) { const a = new Float32Array(size * 2), b = new Int32Array(size * 2); a.set(heapD); b.set(heapI); heapD = a; heapI = b; }
@@ -176,9 +180,10 @@
       for (;;) { let c = 2 * n + 1; if (c >= size) break; if (c + 1 < size && heapD[c + 1] < heapD[c]) c++; if (heapD[c] >= d) break; heapD[n] = heapD[c]; heapI[n] = heapI[c]; n = c; }
       heapD[n] = d; heapI[n] = i; return top;
     };
-    /** from: index or list. isGoal(i). cost(i) > 0 or Infinity. diag allows eight directions. box limits the search. */
-    return (from, isGoal, cost, { diag = false, box = null } = {}) => {
-      run++; size = 0;
+    /** from: index or list. isGoal(i). cost(i) > 0 or Infinity. diag allows eight directions. box limits the search. to + low: the one goal
+     *  and the least a step can cost, which lets the search lean towards it without missing the cheapest path. */
+    return (from, isGoal, cost, { diag = false, box = null, to = -1, low = 0 } = {}) => {
+      run++; size = 0; const gx = to % w, gy = (to - gx) / w, lean = to >= 0 && low > 0, ahead = (a, b) => low * (diag ? a > b ? a + b * 0.414 : b + a * 0.414 : a + b);
       for (const s of [].concat(from)) { dist[s] = 0; prev[s] = -1; stamp[s] = run; push(0, s); }
       const x0 = box ? Math.max(0, box[0]) : 0, y0 = box ? Math.max(0, box[1]) : 0, x1 = box ? Math.min(w - 1, box[2]) : w - 1, y1 = box ? Math.min(h - 1, box[3]) : h - 1;
       while (size) {
@@ -186,21 +191,22 @@
         if (isGoal(i)) { const path = []; for (let c = i; c !== -1; c = prev[c]) path.push(c); return path.reverse(); }
         const x = i % w, y = (i - x) / w, d = dist[i];
         for (let k = 0; k < (diag ? 8 : 4); k++) {
-          const nx = x + (k === 0 ? 1 : k === 1 ? -1 : k < 4 ? 0 : k & 1 ? 1 : -1), ny = y + (k === 2 ? 1 : k === 3 ? -1 : k < 2 ? 0 : k < 6 ? 1 : -1);
+          const nx = x + DX[k], ny = y + DY[k];
           if (nx < x0 || ny < y0 || nx > x1 || ny > y1) continue;
           const j = ny * w + nx; if (done[j] === run) continue;
-          const c = cost(j); if (c === Infinity) continue;
+          let c = toll[j]; if (stamp[j] !== run) { stamp[j] = run; dist[j] = Infinity; toll[j] = c = cost(j); }
+          if (c === Infinity) continue;
           const nd = d + (k < 4 ? c : c * 1.414);
-          if (stamp[j] !== run || nd < dist[j]) { stamp[j] = run; dist[j] = nd; prev[j] = i; push(nd, j); }
+          if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(lean ? nd + ahead(nx > gx ? nx - gx : gx - nx, ny > gy ? ny - gy : gy - ny) : nd, j); }
         }
       }
       return null;
     };
   }
-  /** Steps from the start tiles, or -1. */
+  /** Steps from the start tiles, or -1. Pass d to carry an earlier flood on from new starts. */
   let queueBuffer = new Int32Array(0);
-  function flood(w, h, starts, pass, limit = Infinity) {
-    const N = w * h, d = new Int32Array(N).fill(-1); if (queueBuffer.length < N) queueBuffer = new Int32Array(N);
+  function flood(w, h, starts, pass, limit = Infinity, d = new Int32Array(w * h).fill(-1)) {
+    const N = w * h; if (queueBuffer.length < N) queueBuffer = new Int32Array(N);
     const q = queueBuffer; let tail = 0;
     for (const s of starts) if (d[s] < 0) { d[s] = 0; q[tail++] = s; }
     for (let head = 0; head < tail; head++) {
@@ -212,20 +218,34 @@
     }
     return d;
   }
+  let spare = new Int32Array(0); const queue2 = N => spare.length < N ? spare = new Int32Array(N) : spare;
   /** Connected groups of tiles with the same class(i) >= 0: calls each(list, cls). */
   function groups(w, h, cls, each) {
-    const N = w * h, seen = new Uint8Array(N), q = new Int32Array(N);
+    const N = w * h, seen = new Uint8Array(N), q = queue2(N), C = new Int16Array(N); for (let i = 0; i < N; i++) C[i] = cls(i);
     for (let s = 0; s < N; s++) {
-      if (seen[s]) continue; const c = cls(s); if (c < 0) continue;
+      if (seen[s]) continue; const c = C[s]; if (c < 0) continue;
       let tail = 0; q[tail++] = s; seen[s] = 1;
       for (let head = 0; head < tail; head++) {
         const i = q[head], x = i % w;
-        if (x && !seen[i - 1] && cls(i - 1) === c) { seen[i - 1] = 1; q[tail++] = i - 1; }
-        if (x < w - 1 && !seen[i + 1] && cls(i + 1) === c) { seen[i + 1] = 1; q[tail++] = i + 1; }
-        if (i >= w && !seen[i - w] && cls(i - w) === c) { seen[i - w] = 1; q[tail++] = i - w; }
-        if (i < N - w && !seen[i + w] && cls(i + w) === c) { seen[i + w] = 1; q[tail++] = i + w; }
+        if (x && !seen[i - 1] && C[i - 1] === c) { seen[i - 1] = 1; q[tail++] = i - 1; }
+        if (x < w - 1 && !seen[i + 1] && C[i + 1] === c) { seen[i + 1] = 1; q[tail++] = i + 1; }
+        if (i >= w && !seen[i - w] && C[i - w] === c) { seen[i - w] = 1; q[tail++] = i - w; }
+        if (i < N - w && !seen[i + w] && C[i + w] === c) { seen[i + w] = 1; q[tail++] = i + w; }
       }
       each(q.subarray(0, tail), c);
+    }
+  }
+  /** Ruler-straight borders in C (one class per tile, 255 = ignore): calls each(i, side, step, n, a, b) for every run of at
+   *  least `min` tiles. i is its first tile on the a side, i + side the first on the b side. */
+  function rulers(C, w, h, min, each) {
+    for (let way = 0; way < 2; way++) {
+      const step = way ? 1 : w, side = way ? w : 1, lanes = way ? h : w, len = way ? w : h;
+      for (let a = 2; a < lanes - 3; a++) for (let b = 0, r = 0, id = -1, i = a * side; b <= len; b++, i += step) {
+        let now = -1; if (b < len) { const p = C[i], q = C[i + side]; if (p !== q && p !== 255 && q !== 255) now = p << 8 | q; }
+        if (now >= 0 && now === id) { r++; continue; }
+        if (r >= min) each(i - step * r, side, step, r, id >> 8, id & 255);
+        r = now >= 0 ? 1 : 0; id = now;
+      }
     }
   }
   const isTreeId = o => typeof o.uid === 'string' && o.uid.startsWith('t:');
@@ -324,7 +344,7 @@
     const FORESTED = { grove: 0.47, outskirts: 0.62, meadow: 0.7, highlands: 0.66, heath: 0.7, marsh: 0.72, crypt: 0.73, moor: 0.76, frost: 0.68, steppe: 0.8, coast: 0.79, ember: 9, volcanic: 9, rift: 9, abyss: 0.64, beach: 9 };
     const look = lookLayer(m, { w, h, at, inCore, CITY });
     /** Open ground for a tile whose old use is gone: grass, tall grass or wood, by the look of the land. */
-    const wild = (i, x, y) => { const f = wood(x, y) * 0.62 + grove(x, y) * 0.38, n = LOOKS[look[i]]; H[i] = 0; T[i] = f > (FORESTED[n] ?? 9) ? K.FOREST : nF(x, y) > 0.66 ? K.TALL : K.GROUND; };
+    const wild = (i, x, y) => { const f = wood.at[i] * 0.62 + grove.at[i] * 0.38, n = LOOKS[look[i]]; H[i] = 0; T[i] = f > (FORESTED[n] ?? 9) ? K.FOREST : nF.at[i] > 0.66 ? K.TALL : K.GROUND; };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = at(x, y); if (fix[i] || m.bmask[i]) continue;
       const core = inCore(x, y), area = core && cellHasArea(x, y);
@@ -348,9 +368,9 @@
           const x = i % w, y = (i - x) / w; if (R.seal ? (near[i] && old[i] !== K.CLIFF) || (fix[i] && old[i] !== K.CLIFF) : false) return Infinity;
           const t = clamp(((x - ax) * dx + (y - ay) * dy) / len2, 0, 1), off = Math.hypot(x - ax - dx * t, y - ay - dy * t), room = 1.5 + R.sway * Math.min(1, 5 * t, 5 * (1 - t));
           if (off > room + 3) return R.seal ? 30 + off : Infinity;
-          const n = rn(x, y); return 0.25 + n * n * 9 + (off > room ? 6 : 0) + (near[i] ? 4 : 0);
+          const n = rn.at[i]; return 0.25 + n * n * 9 + (off > room ? 6 : 0) + (near[i] ? 4 : 0);
         };
-        const goal = at(bx, by), p = find(path.length ? path[path.length - 1] : at(ax, ay), i => i === goal, cost, { diag: true, box: [Math.min(ax, bx) - 26, Math.min(ay, by) - 26, Math.max(ax, bx) + 26, Math.max(ay, by) + 26] });
+        const goal = at(bx, by), p = find(path.length ? path[path.length - 1] : at(ax, ay), i => i === goal, cost, { to: goal, low: 0.25, diag: true, box: [Math.min(ax, bx) - 26, Math.min(ay, by) - 26, Math.max(ax, bx) + 26, Math.max(ay, by) + 26] });
         if (!p) { if (R.seal) throw new Error(`Ridge ${R.id} has no way through`); break; }
         for (const i of p) path.push(i);
       }
@@ -377,9 +397,9 @@
         const [ax, ay] = line[j - 1], [bx, by] = line[j], goal = at(bx, by);
         const p = find(path.length ? path[path.length - 1] : at(ax, ay), i => i === goal, i => {
           if (m.bmask[i] || T[i] === K.GATE) return i === goal ? 1 : Infinity;
-          const x = i % w, y = (i - x) / w, n = rv(x, y);
+          const x = i % w, y = (i - x) / w, n = rv.at[i];
           return 0.3 + n * n * 15 + (paved(T[i]) ? 5 : fix[i] ? 40 : near[i] ? 2.5 : 0) + (seal[i] ? 60 : 0);
-        }, { diag: true, box: [Math.min(ax, bx) - 22, Math.min(ay, by) - 14, Math.max(ax, bx) + 22, Math.max(ay, by) + 14] });
+        }, { to: goal, low: 0.3, diag: true, box: [Math.min(ax, bx) - 22, Math.min(ay, by) - 14, Math.max(ax, bx) + 22, Math.max(ay, by) + 14] });
         if (!p) break; for (const i of p) path.push(i);
       }
       path.forEach((i, n) => {
@@ -396,6 +416,25 @@
     };
     const courses = [];
     for (const R of RIVERS) runRiver(R.line, R.w[0], R.w[1], R.id);
+
+    // ---- 5b. a shore that runs dead straight for five tiles or more gets a bite or a spit; so does a rock face of six
+    const bend = field(9130, 4, w, h).at, C = new Uint8Array(N), held = i => fix[i] || near[i] || m.bmask[i] || seal[i] || isle[i];
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < N; i++) C[i] = T[i] === K.WATER ? 1 : 0;
+      rulers(C, w, h, 5, (i, side, step, n, a) => {
+        const wet = a ? i : i + side, dry = a ? i + side : i, out = a ? -side : side, mid = 2 + Math.floor(bend[i] * 1.9), from = 1 + Math.floor((n - mid - 1) * bend[i + step * (n - 1)]), upto = Math.min(n - 1, from + Math.max(mid, Math.floor(n * 0.45)));
+        for (let k = from; k < upto; k++) {
+          const p = wet + step * k, q = dry + step * k;   // three more tiles of open water keep a channel open; if not, the land gives way
+          if (T[p + out] === K.WATER && T[p + 2 * out] === K.WATER && T[p + 3 * out] === K.WATER && bend[i + step * k] > 0.42) { if (!held(p) && T[p] === K.WATER) { T[p] = K.GROUND; H[p] = C[p] = 0; } }
+          else if (!held(q) && (T[q] === K.GROUND || T[q] === K.TALL || T[q] === K.FOREST)) { T[q] = K.WATER; H[q] = 0; C[q] = 1; }
+        }
+      });
+      for (let i = 0; i < N; i++) C[i] = T[i] === K.CLIFF ? 1 : 0;
+      rulers(C, w, h, 6, (i, side, step, n, a) => {
+        const rock = a ? i : i + side, open = a ? i + side : i, from = 1 + Math.floor((n - 4) * bend[i + step * (n - 1)]), upto = Math.min(n - 1, from + 2 + Math.floor(n * 0.4));
+        for (let k = from; k < upto; k++) { const p = rock + step * k, q = open + step * k; if (!fix[p] && !seal[p] && !m.bmask[p]) { wild(p, p % w, (p / w) | 0); if (T[p] === K.FOREST) T[p] = K.GROUND; C[p] = 0; } else if (!fix[q] && !near[q] && !m.bmask[q] && T[q] !== K.WATER && !paved(T[q])) { T[q] = K.CLIFF; H[q] = C[q] = 1; } }
+      });
+    }
 
     // ---- 6. ponds: small ones are filled in, so the water left is a sea, a river or a lake with a name
     groups(w, h, i => T[i] === K.WATER ? 1 : -1, list => {
@@ -436,7 +475,7 @@
     const missing = [];
     const link = (from, to, c) => {
       const x = from % w, y = (from - x) / w, X = to % w, Y = (to - X) / w;
-      const p = find(from, i => i === to, i => i === to ? 1 : roadCost(i), { diag: true, box: [Math.min(x, X) - 24, Math.min(y, Y) - 24, Math.max(x, X) + 24, Math.max(y, Y) + 24] });
+      const p = find(from, i => i === to, i => i === to ? 1 : roadCost(i), { to, low: 0.5, diag: true, box: [Math.min(x, X) - 14, Math.min(y, Y) - 14, Math.max(x, X) + 14, Math.max(y, Y) + 14] });
       if (!lay(p, c)) missing.push([x, y, X, Y]);
     };
     for (const [c, a, b, via] of ROADS) {
@@ -447,7 +486,7 @@
       }
       link(from, to, c);
     }
-    for (const [x, y, ri] of JOINS) { const o = m.pois[ri].outside, goal = at(o.x, o.y); lay(find(at(x, y), i => i === goal, roadCost, { diag: true }), 2); }
+    for (const [x, y, ri] of JOINS) { const o = m.pois[ri].outside, goal = at(o.x, o.y); lay(find(at(x, y), i => i === goal, roadCost, { to: goal, low: 0.5, diag: true }), 2); }
     for (const line of FOOTPATHS) line.slice(1).forEach((b, n) => link(at(...line[n]), at(...b), 1));
     // doors and caves out there: a path from the step to the nearest road
     const onRoad = new Uint8Array(N); const net = flood(w, h, [centre(1, 1)], i => paved(T[i]));
@@ -472,7 +511,7 @@
       const s = at(x, y), p = find(s, i => now[i] >= 0, i => { if (m.bmask[i] || blockNew[i] && i !== s) return Infinity; return seal[i] ? 300 : BLOCKING.has(T[i]) ? (T[i] === K.WATER ? 9 : 6) : 1; });
       if (!p) continue; mended++;
       for (const i of p) if (BLOCKING.has(T[i]) && !blockNew[i]) { T[i] = T[i] === K.WATER ? K.BRIDGE : K.GROUND; H[i] = 0; if (T[i] === K.BRIDGE) cls[i] = 1; }
-      now = flood(w, h, starts, passNew);
+      flood(w, h, p.filter(passNew), passNew, Infinity, now);   // only what the new way opened
     }
 
     // ---- 9. high roads: the walk between towns, widened onto free ground.
@@ -480,7 +519,7 @@
     const spine3 = [];
     for (const [a, b] of HIGH_ROADS) {
       const A = m.pois[a].outside, B = m.pois[b].outside, goal = at(B.x, B.y);
-      const p = find(at(A.x, A.y), i => i === goal, i => passNew(i) ? (paved(T[i]) ? 1 : 1 + rw(i % w, i / w | 0) ** 2 * 0.4) : river[i] === 1 && T[i] === K.WATER && !m.bmask[i] ? 9 : Infinity); if (!p) continue;
+      const p = find(at(A.x, A.y), i => i === goal, i => passNew(i) ? (paved(T[i]) ? 1 : 1 + rw(i % w, i / w | 0) ** 2 * 0.4) : river[i] === 1 && T[i] === K.WATER && !m.bmask[i] ? 9 : Infinity, { to: goal, low: 1, box: [Math.min(A.x, B.x) - 45, Math.min(A.y, B.y) - 45, Math.max(A.x, B.x) + 45, Math.max(A.y, B.y) + 45] }); if (!p) continue;
       spine3.push({ towns: [a, b], path: p });
     }
     const free = i => (T[i] === K.GROUND || T[i] === K.TALL) && !m.bmask[i] && !solid[i];
@@ -504,6 +543,15 @@
     }
 
     groups(w, h, i => T[i] === K.WATER ? 1 : -1, list => { if (list.length < 14) for (const i of list) { T[i] = K.GROUND; H[i] = 0; } });
+
+    // ---- 9b. planks only where there is water to cross: wet on two sides of the crossing, or they become road
+    const dock = new Uint8Array(N); for (const p of m.passages) disc(dock, p.x, p.y, 1.5);
+    let laid = 0;
+    groups(w, h, i => T[i] === K.BRIDGE ? 1 : -1, list => {
+      let n = 0, e = 0, s2 = 0, o = 0; for (const i of list) { if (dock[i]) return; if (T[i - w] === K.WATER) n++; if (T[i + 1] === K.WATER) e++; if (T[i + w] === K.WATER) s2++; if (T[i - 1] === K.WATER) o++; }
+      const real = n && s2 || e && o;
+      for (const i of list) { let wet = false; if (real) for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2; a++) if (T[i + b * w + a] === K.WATER) { wet = true; break; } if (wet) continue; T[i] = K.ROAD; if (!cls[i]) cls[i] = 1; laid++; }
+    });
 
     // ---- 10. areas for land that had none, then the ground looks
     const src = new Int32Array(N).fill(-1), bfs = new Int32Array(N); let tail = 0;
@@ -585,12 +633,12 @@
     // ---- 13. last look: bushes and trees may not close off a place that was open
     const heavy = new Uint8Array(N); for (const o of m.objs) if (o.block && !inCity(o.x, o.y)) heavy[at(o.x, o.y)] = Math.max(heavy[at(o.x, o.y)], o.keep || o.act ? 2 : 1);
     const openEnd = i => !(wall[T[i]] || m.bmask[i] || heavy[i]), gone = new Set();
-    let last = flood(w, h, starts, openEnd);
+    const last = flood(w, h, starts, openEnd);
     for (let n = 0; n < points.length; n += 2) {
       const x = points[n], y = points[n + 1]; if (!touch(was, x, y) || touch(last, x, y)) continue;
       const s = at(x, y), p = find(s, i => last[i] >= 0, i => m.bmask[i] || heavy[i] === 2 || T[i] === K.WATER ? Infinity : seal[i] ? 300 : T[i] === K.CLIFF ? 8 : heavy[i] ? 3 : 1); if (!p) continue;
       for (const i of p) { if (i === s) continue; if (heavy[i] === 1) { heavy[i] = 0; gone.add(i); } if (wall[T[i]]) { T[i] = K.GROUND; H[i] = 0; } }
-      last = flood(w, h, starts, openEnd);
+      flood(w, h, p.filter(openEnd), openEnd, Infinity, last);
     }
     if (gone.size) m.objs = m.objs.filter(o => !gone.has(at(o.x, o.y)) || o.keep || o.act);
 
@@ -598,7 +646,7 @@
     for (let i = 0; i < N; i++) if (m.tileArea[i] !== CITY && T[i] !== K.CLIFF) H[i] = 0;
     const foot = []; for (let i = 0; i < N; i++) if (T[i] !== K.CLIFF && (T[i + 1] === K.CLIFF || T[i - 1] === K.CLIFF || T[i + w] === K.CLIFF || T[i - w] === K.CLIFF)) foot.push(i);
     const depth = flood(w, h, foot, i => T[i] === K.CLIFF);
-    for (let i = 0; i < N; i++) if (T[i] === K.CLIFF && m.tileArea[i] !== CITY) H[i] = Math.min(4, Math.max(1, depth[i]) + (depth[i] === 1 && rn2(i % w, (i / w) | 0) > 0.62 ? 1 : 0));
+    for (let i = 0; i < N; i++) if (T[i] === K.CLIFF && m.tileArea[i] !== CITY) H[i] = Math.min(4, Math.max(1, depth[i]));
 
     m.tileRoad = cls; m.elevation = E;
     m.lookAt = (x, y) => LOOKS[m.tileLook[at(clamp(x, 0, w - 1), clamp(y, 0, h - 1))]];
@@ -613,46 +661,68 @@
   /** The main look of every tile: its area's look, with the border between areas bent by smooth noise. */
   function lookLayer(m, { w, h, at, inCore, CITY }) {
     const grid = LOOK_GRID.map(r => r.split(' ').map(c => L[LETTER[c]])), look = new Uint8Array(w * h), lx = field(9201, 34, w, h), ly = field(9202, 34, w, h), sx = field(9203, 8, w, h), sy = field(9207, 8, w, h), tiny = field(9208, 3, w, h), tiny2 = field(9209, 3, w, h), patch = field(9204, 22, w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = at(x, y); if (m.tileArea[i] === CITY) { look[i] = L.storm; continue; }
-      const A = inCore(x, y) ? 44 : 64, X = x + (lx(x, y) - 0.5) * A + (sx(x, y) - 0.5) * 9 + (tiny(x, y) - 0.5) * 7, Y = y + (ly(x, y) - 0.5) * A + (sy(x, y) - 0.5) * 9 + (tiny2(x, y) - 0.5) * 7;
-      let v = grid[clamp(Math.floor(Y / CELL), 0, ROWS - 1)][clamp(Math.floor(X / CELL), 0, COLS - 1)];
-      if (v === L.storm) v = x < 220 ? L.ember : x >= 275 ? L.frost : y < 165 ? L.rift : L.outskirts;
-      for (const [a, b, r, n] of LOOK_SPOTS) if (Math.abs(x - a) < r * 1.2 + 2 && Math.abs(y - b) < r * 1.2 + 2 && Math.hypot(x - a, y - b) < r * (0.8 + sx(x, y) * 0.4) + (tiny(x, y) - 0.5) * 4) v = L[n];
-      if (v === L.abyss && y < 327 + sx(x, y) * 6) v = L.outskirts;   // the Hollow ends at its ridge
-      const p = patch(x, y) + (tiny2(x, y) - 0.5) * 0.12;   // broad clearings and copses inside a land
-      if (p > 0.72) v = v === L.outskirts ? L.meadow : v === L.grove ? L.outskirts : v === L.meadow ? L.grove : v === L.highlands ? L.heath : v === L.crypt ? L.moor : v;
-      look[i] = v;
+    const spots = LOOK_SPOTS.map(([a, b, r, n]) => ({ a, b, r, v: L[n] })), row = [], tinyA = tiny.at, tinyB = tiny2.at, sxA = sx.at, syA = sy.at, lxA = lx.at, lyA = ly.at, pA = patch.at;
+    const bent = new Uint8Array(LOOKS.length).fill(255); bent[L.outskirts] = L.meadow; bent[L.grove] = L.outskirts; bent[L.meadow] = L.grove; bent[L.highlands] = L.heath; bent[L.crypt] = L.moor;
+    for (let y = 0, i = 0; y < h; y++) {
+      row.length = 0; for (const s of spots) if (Math.abs(y - s.b) < s.r * 1.2 + 2) row.push(s);
+      for (let x = 0; x < w; x++, i++) {
+        if (m.tileArea[i] === CITY) { look[i] = L.storm; continue; }
+        const A = inCore(x, y) ? 44 : 64, t = tinyA[i], X = x + (lxA[i] - 0.5) * A + (sxA[i] - 0.5) * 9 + (t - 0.5) * 7, Y = y + (lyA[i] - 0.5) * A + (syA[i] - 0.5) * 9 + (tinyB[i] - 0.5) * 7;
+        const gy = Math.floor(Y / CELL), gx = Math.floor(X / CELL); let v = grid[gy < 0 ? 0 : gy >= ROWS ? ROWS - 1 : gy][gx < 0 ? 0 : gx >= COLS ? COLS - 1 : gx];
+        if (v === L.storm) v = x < 220 ? L.ember : x >= 275 ? L.frost : y < 165 ? L.rift : L.outskirts;
+        for (let k = 0; k < row.length; k++) { const s = row[k], dx = x - s.a, dy = y - s.b, reach = s.r * 1.2 + 2; if (dx < reach && dx > -reach && Math.sqrt(dx * dx + dy * dy) < s.r * (0.8 + sxA[i] * 0.4) + (t - 0.5) * 4) v = s.v; }
+        if (v === L.abyss && y < 327 + sxA[i] * 6) v = L.outskirts;
+        if (pA[i] + (tinyB[i] - 0.5) * 0.12 > 0.72 && bent[v] !== 255) v = bent[v];
+        look[i] = v;
+      }
     }
     return look;
   }
   /** In-between ground on each hard change, sand along the shore, green beside desert rivers, and no scraps. */
   function blendLooks(m, look, { w, h, at, K, T, river, CITY }) {
-    const N = w * h, j7 = field(9205, 7, w, h), j2 = field(9206, 3, w, h), j3 = (x, y) => j7(x, y) * 0.5 + j2(x, y) * 0.5, city = i => m.tileArea[i] === CITY && look[i] === L.storm;
-    const ring = (is, limit) => flood(w, h, Array.from({ length: 0 }).concat(seeds(is)), i => !is(i), limit);
-    const seeds = is => { const s = []; for (let i = 0; i < N; i++) if (is(i)) s.push(i); return s; };
-    const cold = v => v === L.frost, warm = new Uint8Array(LOOKS.length); for (const n of ['outskirts', 'meadow', 'grove', 'marsh', 'coast', 'steppe']) warm[L[n]] = 1;
+    const N = w * h, j7 = field(9205, 7, w, h).at, j2 = field(9206, 3, w, h).at, city = i => m.tileArea[i] === CITY && look[i] === L.storm;
+    const start = new Int32Array(N), flag = new Uint8Array(N);
+    /** Steps from the tiles whose flag holds `bit`, up to `limit`; 0 inside, -1 beyond. */
+    const ring = (bit, limit) => {
+      const d = new Int8Array(N); let tail = 0;
+      for (let i = 0; i < N; i++) if (!(flag[i] & bit)) d[i] = -1;
+      for (let i = w; i < N - w; i++) if (d[i] === 0 && (d[i - 1] < 0 || d[i + 1] < 0 || d[i - w] < 0 || d[i + w] < 0)) start[tail++] = i;   // the rim is open sea, nothing starts there
+      for (let head = 0; head < tail; head++) {
+        const i = start[head], v = d[i] + 1; if (v > limit) break; if (i < w || i >= N - w) continue;
+        if (d[i - 1] < 0) { d[i - 1] = v; start[tail++] = i - 1; }
+        if (d[i + 1] < 0) { d[i + 1] = v; start[tail++] = i + 1; }
+        if (d[i - w] < 0) { d[i - w] = v; start[tail++] = i - w; }
+        if (d[i + w] < 0) { d[i + w] = v; start[tail++] = i + w; }
+      }
+      return d;
+    };
+    const warm = new Uint8Array(LOOKS.length); for (const n of ['outskirts', 'meadow', 'grove', 'marsh', 'coast', 'steppe']) warm[L[n]] = 1;
     const base = look.slice();
-    const fr = ring(i => cold(base[i]), 12), em = ring(i => base[i] === L.ember, 11), ab = ring(i => base[i] === L.abyss, 9), vo = ring(i => base[i] === L.volcanic, 8);
-    const sea = ring(i => T[i] === K.WATER && !river[i], 6), fresh = ring(i => T[i] === K.WATER && river[i] > 0, 5);
+    for (let i = 0; i < N; i++) { const b = base[i]; flag[i] = (b === L.frost ? 1 : b === L.ember ? 2 : b === L.abyss ? 4 : b === L.volcanic ? 8 : 0) | (T[i] !== K.WATER ? 0 : river[i] ? 32 : 16); }
+    const fr = ring(1, 12), em = ring(2, 11), ab = ring(4, 9), vo = ring(8, 8), sea = ring(16, 6), fresh = ring(32, 5);
+    const within = (d, i, reach) => d[i] >= 0 && d[i] <= reach;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = at(x, y), b = base[i], n = j3(x, y); if (city(i)) continue;
-      const within = (d, a, s) => d[i] >= 0 && d[i] <= a + n * s;
+      const i = at(x, y), b = base[i], n = j7[i] * 0.5 + j2[i] * 0.5; if (T[i] === K.WATER || city(i)) continue;
       let v = b;
-      if (b === L.ember && within(fr, 6, 6)) v = L.heath;
-      else if (warm[b] && within(fr, 4, 8)) v = L.heath;
-      else if (b === L.abyss && within(fr, 3, 5)) v = L.moor;
-      else if (b === L.volcanic && within(fr, 3, 6)) v = L.highlands;
-      else if (warm[b] && b !== L.steppe && within(em, 3, 8)) v = L.steppe;
-      else if ((b === L.highlands || b === L.heath) && within(em, 2, 6)) v = L.steppe;
-      else if (warm[b] && within(ab, 2, 7)) v = L.moor;
-      else if (warm[b] && within(vo, 2, 6)) v = L.highlands;
+      if (b === L.ember && within(fr, i, 6 + n * 6)) v = L.heath;
+      else if (warm[b] && within(fr, i, 4 + n * 8)) v = L.heath;
+      else if (b === L.abyss && within(fr, i, 3 + n * 5)) v = L.moor;
+      else if (b === L.volcanic && within(fr, i, 3 + n * 6)) v = L.highlands;
+      else if (warm[b] && b !== L.steppe && within(em, i, 3 + n * 8)) v = L.steppe;
+      else if ((b === L.highlands || b === L.heath) && within(em, i, 2 + n * 6)) v = L.steppe;
+      else if (warm[b] && within(ab, i, 2 + n * 7)) v = L.moor;
+      else if (warm[b] && within(vo, i, 2 + n * 6)) v = L.highlands;
       if (v === L.ember || v === L.volcanic) { if (fresh[i] >= 0 && fresh[i] <= 1.4 + n * 1.6) v = L.meadow; else if (fresh[i] >= 0 && fresh[i] <= 2.6 + n * 3) v = L.steppe; }
       if (sea[i] > 0 && sea[i] <= 0.7 + n * 3.4 && v !== L.frost && v !== L.abyss && v !== L.rift && v !== L.volcanic) v = L.beach;
       look[i] = v;
     }
+    const sway = field(9131, 3, w, h).at, R2 = new Uint8Array(N);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < N; i++) R2[i] = T[i] === K.WATER || city(i) ? 255 : look[i];
+      rulers(R2, w, h, 6, (i, side, step, n) => { const e = i + step * (n - 1), from = 1 + Math.floor(sway[e] * (n - 4)), upto = Math.min(n - 1, from + 2 + Math.floor((n - from - 2) * 0.6)), left = sway[i] > 0.5; for (let k = from; k < upto; k++) { const j = i + step * k; if (left) look[j + side] = R2[j + side] = look[j]; else look[j] = R2[j] = look[j + side]; } });
+    }
     // scraps under twelve tiles take the look around them
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       let left = 0;
       groups(w, h, i => look[i], (list, c) => {
         if (list.length >= 14) return; left++;

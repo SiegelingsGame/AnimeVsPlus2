@@ -670,7 +670,7 @@
     const focus = i => { sel = (i + items.length) % items.length; items.forEach((b, j) => b.classList.toggle('on', j === sel)); };
     focus(0);
     const run = m => {
-      if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); enterWorld(); }
+      if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
       else if (m === 'new') {
         // Opening music video, then the character-select screen.
         setView(null);  // Stop rendering the title tour while the video plays.
@@ -1635,7 +1635,7 @@
       S = newState(hero); save();
       openingDue = true;
       if (hero.look) ensureCustomSprite(hero, true);
-      if (tutorial) startPractice('world'); else enterWorld(false);
+      if (tutorial) startPractice('world'); else withWorld(() => enterWorld(false));
     }
     function premadeRoster() {
       const query = st.q.trim().toLowerCase();
@@ -3300,6 +3300,18 @@
         exp.warpTo({ to: id, x: arrive.x, y: arrive.y, dir: 'down' });
       }, panel);
     });
+  }
+
+  /** Building the overworld holds the page for a moment the first time, so a card goes on screen before it starts.
+   *  Godot: a loading scene over a worker thread. */
+  function withWorld(enter) {
+    if (WD.ready()) { enter(); return; }
+    setView(null);
+    $app.innerHTML = `<div class="world-loading" role="status"><div class="world-loading-card">
+      <svg viewBox="0 0 120 64" aria-hidden="true"><path class="sheet" d="M14 10h92v44H14z"/><path class="river" d="M20 20c18 0 14 14 32 14s16-12 30-12 10 20 18 26"/><path class="road" d="M24 46l20-6 18 6 32-26"/><circle cx="94" cy="20" r="5"/><path class="roll" d="M8 6h10v52H8zM102 6h10v52h-10z"/></svg>
+      <b>Unrolling the map…</b><span>Rivers first, then roads.</span></div></div>`;
+    const card = $app.firstElementChild;
+    requestAnimationFrame(() => setTimeout(() => { if (card.isConnected) { WD.overworld(); enter(); } }));   // the frame paints the card, then the work starts
   }
 
   function enterWorld(quiet, tutorial = false) {
@@ -4989,7 +5001,7 @@
     startBattle({ type: 'practice', biome: 'outskirts' }, enc, { step: 0, previous, after });
   }
 
-  function leavePractice() {
+  function leavePractice(again = false) {
     const practice = BT?.practice;
     if (!practice) return;
     clearTimeout(BT.timer);
@@ -4998,7 +5010,8 @@
     S = practice.previous;
     practiceActive = false;
     closeModal();
-    if (practice.after === 'world') enterWorld(false, true);
+    if (again) startPractice(practice.after);
+    else if (practice.after === 'world') withWorld(() => enterWorld(false, true));
     else if (practice.after === 'dojo') { S.inDojo = true; hub('dojo'); }
     else titleScreen();
   }
@@ -5013,8 +5026,8 @@
       <p>${won ? 'You used all four moves, Block, Focus, Blitz, Resolve, your Souls trait and a Summon.' : 'Try the lesson again whenever you like.'} Your adventure save hasn’t changed.</p>
       <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world →', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
       </section></main>`;
-    on('#practice-finish', 'click', leavePractice);
-    on('#practice-retry', 'click', () => { const after = BT.practice.after; leavePractice(); startPractice(after); });
+    on('#practice-finish', 'click', () => leavePractice());
+    on('#practice-retry', 'click', () => leavePractice(true));
     document.getElementById('practice-finish').focus();
   }
 

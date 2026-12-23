@@ -3392,3 +3392,12 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .xmap.is-open .xmap-caption { justify-self: start; font-size: 20px; }
   .xmap.is-open .xmap-key { align-self: end; max-height: 100%; overflow: auto; font-size: 11px; pointer-events: auto; }
 }
+
+/* The card shown while the overworld is built for the first time (withWorld in js/game.js). */
+.world-loading { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: var(--paper-2) radial-gradient(var(--paper-3) 1.6px, transparent 2px) 0 0 / 18px 18px; }
+.world-loading-card { display: grid; justify-items: center; gap: 6px; width: min(320px, 100%); padding: 20px 18px 18px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--arc-text); box-shadow: 0 7px 0 var(--ink); text-align: center; }
+.world-loading svg { width: 150px; margin-bottom: 4px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.world-loading .sheet { fill: #fff; } .world-loading .roll { fill: var(--arc-yellow); } .world-loading circle { fill: var(--arc-pink); }
+.world-loading .river { stroke: #4aa9d8; stroke-width: 6; } .world-loading .road { stroke: var(--arc-pink); stroke-dasharray: 5 7; }
+.world-loading b { font: 400 30px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; text-shadow: 2px 2px 0 var(--arc-yellow); }
+.world-loading span { font-size: 14px; font-weight: 700; color: var(--arc-muted); }
