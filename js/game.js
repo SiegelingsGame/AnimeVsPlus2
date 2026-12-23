@@ -15,6 +15,7 @@
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
   const TL = window.AVTownLife;
+  const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
   const J = window.AVJournal;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
@@ -2876,7 +2877,7 @@
 
   /** The quest step this townsperson is waiting to talk about: [quest id, quest, step index], or null. */
   function talkStep(npc) {
-    if (!/^t\d/.test(npc.id || '')) return null;
+    if (!/^(t\d|wq:)/.test(npc.id || '')) return null;
     for (const [id, quest] of WQ.entries) {
       const i = S.quests[id] ? quest.objectives.findIndex((o, n) => o.npc === npc.id && WQ.open(quest, S.quests[id], n)) : -1;
       if (i >= 0) return [id, quest, i];
@@ -2886,27 +2887,46 @@
   /** What to tell the player after a quest step: hand it in, or the next step. */
   function questNext(id) {
     const quest = WQ.quests[id], giver = WQ.givers[quest.giver], state = S.quests[id];
+    if (state.done) return `Quest complete · ${esc(willowmereReward(WQS.reward(quest, state)))}`;
     if (WQ.ready(quest, state)) return `Report back to ${esc(giver.name)} in ${esc(WD.getMap(giver.map || 'town:0').name)}.`;
-    const next = quest.objectives.filter((_, i) => WQ.open(quest, state, i));
+    const next = quest.objectives.filter((o, i) => !o.optional && WQ.open(quest, state, i));
     return next.length ? `Next: ${esc(next.map(o => o.label).join(' / '))}.` : '';
   }
-  /** A `talk` step: the townsperson may ask what the player worked out. A wrong answer gets a hint and another try. */
-  function talkAbout(npc, exp, [id, quest, index]) {
-    const step = quest.objectives[index];
-    const finish = reply => {
-      if (!completeWillowmereObjective(id, index)) return;
-      save(); exp.updateHud();
-      const next = () => toast(questNext(id));
-      if (reply) exp.say(npc.name, [reply], next); else next();
-    };
-    const ask = (lines, choices) => exp.choose(npc.name, lines, [
-      ...choices.map(choice => ({ label: choice.label, next: () => choice.right ? finish(choice.reply) : ask([choice.reply], choices.filter(c => c !== choice)) })),
+  /** Put a question to the player. A wrong answer gets a hint and another try; the right one is passed to `finish`. */
+  function askPlayer(exp, name, lines, choices, finish) {
+    exp.choose(name, lines, [
+      ...choices.map(choice => ({ label: choice.label, next: () => choice.right ? finish(choice) : askPlayer(exp, name, [choice.reply], choices.filter(c => c !== choice), finish) })),
       { label: 'Let me think about it' },
     ]);
-    if (step.ask) ask(step.lines, step.ask); else exp.say(npc.name, step.lines, () => finish());
+  }
+  /** A `talk` step: the townsperson may ask what the player worked out. */
+  function talkAbout(npc, exp, [id, quest, index]) {
+    const step = quest.objectives[index];
+    const finish = choice => {
+      if (!completeWillowmereObjective(id, index, choice?.pick)) return;
+      save(); showQuestChange(exp);
+      const next = () => toast([learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>'));
+      if (choice) exp.say(npc.name, [choice.reply], next); else next();
+    };
+    if (step.ask) askPlayer(exp, npc.name, step.lines, step.ask, finish); else exp.say(npc.name, step.lines, () => finish());
+  }
+  /** What a finished step taught about a foe, for the message after it. */
+  function learnedLine(id, index) {
+    return WQS.known(WQ.quests[id], { ...S.quests[id], visited: [index] }, WQ.quests[id].objectives.flatMap(o => [o, ...(o.variants || [])]).flatMap(o => (o.rounds || []).flat())).map(weakLine).map(esc).join('<br>');
+  }
+  const weakLine = ([name, elements]) => `💡 You worked it out: ${name} is weak to ${elements.map(el => `${ELEMENTS[el].emoji} ${el}`).join(' and ')}.`;
+  /** A quest changed: bring its landmark up to date, then the HUD. Godot: the landmark swaps its child scene. */
+  function showQuestChange(exp) {
+    for (const o of WQS.refresh(S)) if (o && exp.map.objs.includes(o)) exp.redrawProp(o);
+    exp.updateHud();
   }
 
+  /** Fights still standing on a portal map, plus any quest site that is open there. */
   function questMarkers(map) {
+    const local = WQS.universeOf(map.id) ? willowmereMarkers(map) : [];
+    return [...regionMarkers(map), ...local];
+  }
+  function regionMarkers(map) {
     const journey = AJ.scenes.get(map.id);
     if (journey) return (journey.fights || []).filter(f => !journeyCleared(map.id, f.key)).map(f => ({
       x: f.x, y: f.y, kind: f.boss ? 'boss' : 'side', label: AJ.fightLabel(f), mapSize: 1,
@@ -2921,6 +2941,7 @@
     if (map.id === WM.id) return WM.titans.filter(entry => !S.ws.gone[WM.titanUid(entry.id)])
       .map(({ x, y, name }) => ({ x, y, kind: 'boss', label: name, mapSize: 1.15 }));
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
+    if (WQS.universeOf(map.id)) return [];
     const local = willowmereMarkers(map);
     if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
@@ -2991,6 +3012,7 @@
     if (map.kind === 'world') {
       const contacts = new Map();
       for (const [id, quest] of WQ.entries) {
+        if (quest.universe) continue;
         const giver = WQ.givers[quest.giver], state = S.quests[id];
         const ready = WQ.ready(quest, state);
         const available = giver.map && !state && !quest.start && WQ.available(quest, S.quests);
@@ -3018,9 +3040,10 @@
     if (state.done) return 'Complete';
     if (WQ.ready(quest, state)) return `Return to ${giver.name} in ${place}`;
     return quest.objectives.filter((_, i) => WQ.open(quest, state, i)).map(point =>
-      `${point.label} · ${questSiteLocation(point, giver)}`).join(' / ');
+      `${point.label} · ${questSiteLocation(point, giver)}${point.optional ? ' (if you like)' : ''}`).join(' / ');
   }
   function questSiteLocation(point, giver) {
+    if (point.map) return WD.getMap(point.map).name;
     return point.distance != null || point.world || point.at ? 'Overworld' : WD.getMap(giver.map || 'town:0').name;
   }
   function willowmereReward(reward) {
@@ -3068,9 +3091,10 @@
   }
   function discussQuest(npc, exp, id, quest, back) {
     const [offer, reminder, thanks] = quest.dialogue;
-    const state = S.quests[id], reward = quest.reward || { gold: quest.gold };
+    const state = S.quests[id], reward = quest.universe ? WQS.reward(quest, state) : quest.reward || { gold: quest.gold };
+    const said = quest.universe ? WQS.thanks(quest, state) : thanks;
     // A single job goes straight to the offer. Let the speaker acknowledge recent events first.
-    const greeting = back ? [] : TL.reactionFor(npc, S) || [];
+    const greeting = back ? [] : (quest.universe ? !state && WQS.linesFor(npc, S).slice(0, 1) : TL.reactionFor(npc, S)) || [];
     const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
     if (questReady(id, quest)) {
       const next = () => {
@@ -3082,16 +3106,16 @@
         if (S.follow === (typeof id === 'string' ? `quest:${id}` : `scout:${id}`)) S.follow = null;
         const recruit = reward.recruit && grantRecruit(reward.recruit);
         save();
-        exp.updateHud();
+        showQuestChange(exp);
         const contacts = [...new Set(WQ.entries.filter(([, followup]) =>
           followup.requires.includes(id) && WQ.available(followup, S.quests)).map(([, followup]) => {
           const giver = WQ.givers[followup.giver];
           return giver.map ? `${giver.name} in ${WD.getMap(giver.map).name}` : giver.name;
         }))];
         toast(`Quest complete · ${esc(willowmereReward(reward))}${contacts.length ? `<br>New quests from ${esc(contacts.join(', '))}` : ''}`);
-        exp.say(npc.name, [thanks], recruit ? () => enterWorld(true) : undefined);
+        exp.say(npc.name, reward.note ? [said, reward.note] : [said], recruit ? () => enterWorld(true) : undefined);
       };
-      exp.choose(npc.name, [...greeting, 'You’re back. Let’s hear your report.'], [
+      exp.choose(npc.name, [...greeting, quest.report || 'You’re back. Let’s hear your report.'], [
         { label: 'Report back', detail: willowmereReward(reward), next }, ...otherTopic, { label: 'I’ll come back later' },
       ]);
     } else if (state) {
@@ -3107,9 +3131,9 @@
           if (S.quests[id]) return;
           S.quests[id] = { visited: [], done: false };
           save();
-          exp.updateHud();
+          showQuestChange(exp);
           toast(`Quest accepted · ${esc(quest.name)}`);
-          const lines = ['I’ll mark the places we talked about on your map. Come find me when you’re done.'];
+          const lines = [quest.accept || 'I’ll mark the places we talked about on your map. Come find me when you’re done.'];
           if (id === 0 && !S.ws.discovered?.['woodlands-hatch']) {
             lines.push('The old surveyors hid a supply hatch near their farther mark. Look from eye level if you want to find the latch.');
           }
@@ -3118,10 +3142,12 @@
       }, ...otherTopic, { label: 'Maybe later' }]);
     }
   }
-  function completeWillowmereObjective(id, index) {
+  function completeWillowmereObjective(id, index, pick) {
     const state = S.quests[id];
     if (!state || state.done || state.visited.includes(index)) return false;
+    WQS.choose(state, index, pick);
     state.visited.push(index);
+    if (WQ.quests[id].universe) WQS.learn(WQ.quests[id], state, index, S.affinityLog);
     return true;
   }
   function reachWillowmereSite(x, y, exp, combatOnly = false) {
@@ -3129,7 +3155,7 @@
     const site = exp.map.willowmereSites?.find(p => p.x === x && p.y === y && willowmereSiteVisible(p));
     if (!site) return false;
     const { id, index } = site, quest = WQ.quests[id];
-    const point = index === -1 ? quest.start : quest.objectives[index];
+    const point = index === -1 ? quest.start : quest.universe ? WQS.resolve(quest.objectives[index], S.quests[id]) : quest.objectives[index];
     if (point.kind === 'fight') {
       preBattle({ type: 'willowmere', id, index, ri: WQ.givers[quest.giver].region || 0, biome: exp.map.biomeAt(x, y) });
       return true;
@@ -3137,8 +3163,20 @@
     if (combatOnly) return false;
     if (index === -1) {
       S.quests[id] = { visited: [], done: false };
-      save();
+      save(); showQuestChange(exp);
       exp.say(point.label, [point.lore], () => toast(`Quest discovered · ${esc(quest.name)}`));
+      return true;
+    }
+    const finish = choice => {
+      if (!completeWillowmereObjective(id, index, choice?.pick)) return;
+      const lines = [choice?.reply || point.lore];
+      if (point.kind === 'cache') lines.push(`Found ${grantItem(point.item, point.count)}.`);
+      closeOwnQuest(id, quest, lines);
+      save(); showQuestChange(exp);
+      exp.say(point.label, lines, () => toast([learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>')));
+    };
+    if (quest.universe) {
+      if (point.ask) askPlayer(exp, point.label, point.ask.lines, point.ask.choices, finish); else finish();
       return true;
     }
     if (!completeWillowmereObjective(id, index)) {
@@ -3153,6 +3191,16 @@
       if (point.kind === 'shop') openWillowmereShop(point);
     });
     return true;
+  }
+  /** A quest nobody gave out ends at its last step, and pays there. */
+  function closeOwnQuest(id, quest, lines) {
+    const state = S.quests[id];
+    if (!quest.closing || !WQ.ready(quest, state)) return;
+    state.done = true;
+    grantGold(quest.reward.gold);
+    for (const [item, count] of Object.entries(quest.reward.items || {})) grantItem(item, count);
+    if (S.follow === `quest:${id}`) S.follow = null;
+    lines.push(quest.closing);
   }
   function openWillowmereShop(point) {
     modal(`<h2>${esc(point.label)}</h2><p class="gold">${fmt(S.gold)} gold</p>
@@ -3207,20 +3255,24 @@
         status: st.done ? 'Complete' : ready ? `Return to <b>${esc(quest.giver)}</b> for your reward.` : `${st.visited.length} / ${quest.points.length} sites investigated.`,
         body: `${st.done ? '' : `<div class="xpbar"><i style="width:${100 * st.visited.length / quest.points.length}%"></i></div>`}${questNotes(quest.points, st)}` });
     }).filter(Boolean);
-    const chains = willowmere.map(([id, quest]) => {
+    const chainRow = ([id, quest]) => {
       const st = S.quests[id];
       const state = !st ? 'new' : st.done ? 'done' : WQ.ready(quest, st) ? 'ready' : 'active';
-      return questRow('wq-' + id, { icon: '📜', name: quest.name, where: WQ.givers[quest.giver]?.name, state,
+      return questRow('wq-' + id, { icon: quest.universe ? '🌀' : '📜', name: quest.name, where: quest.universe ? `${WQ.givers[quest.giver].hidden ? '' : `${WQ.givers[quest.giver].name} · `}${portalName(quest.universe)}` : WQ.givers[quest.giver]?.name, state,
         progress: st ? `${st.visited.length} / ${quest.objectives.length}` : '',
-        status: esc(willowmereStatus(id, quest)).replaceAll(' / ', '<br>'), body: questNotes(quest.objectives, st, quest.start) });
-    });
+        status: esc(willowmereStatus(id, quest)).replaceAll(' / ', '<br>'), body: questNotes(quest.objectives.map(o => WQS.resolve(o, st)), st, quest.start) });
+    };
+    const chains = willowmere.filter(([, quest]) => !quest.universe).map(chainRow);
+    // A universe's quest is listed once the player has been there. Until then the tab gives nothing away.
+    const beyond = WQ.entries.filter(([id, quest]) => quest.universe && (S.quests[id] || !quest.start && WQS.visited(quest.universe, S)));
     // Unfinished quests first so the list reads as a to-do list.
     const rank = { ready: 0, active: 1, new: 2, done: 3 };
     const sorted = rows => rows.map(h => [rank[(h.match(/qx-(\w+)"/) || [])[1]] ?? 1, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const section = (title, rows, empty, extra = '') => `<section class="qsec"><h3>${title}${extra}</h3>${rows.length ? `<div class="qx-list">${rows.join('')}</div>` : `<p class="qx-empty">${empty}</p>`}</section>`;
     t.innerHTML = section('⚔️ Main quest', main, '')
       + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
-      + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id]) => S.quests[id]?.done).length} / ${WQ.entries.length}</span>`);
+      + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
+      + section('🌀 Beyond the portal', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s portal to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`);
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
@@ -3228,30 +3280,30 @@
   let openingDue = false; // a new game's first scene, waiting for the tutorial to finish
   /** What the HUD chip shows, or null to hide it (portal worlds, or nothing left to follow). */
   function goalChip(here) {
-    const goal = J.followed(S), way = J.route(goal, here);
+    const goal = J.followed(S, here), way = J.route(goal, here, S);
     if (!way) return null;
     return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' ? way.label : goal.where,
       distance: way.distance, arrow: way.arrow, compass: way.compass, x: way.x, y: way.y };
   }
   function goalPicker(exp) {
-    const list = J.goals(S), current = J.followed(S), story = storyObjective();
-    const here = exp.state();
+    const here = exp.state(), list = J.goals(S, here), current = J.followed(S, here), story = storyObjective();
+    const beyond = WQS.byUniverse.get(WQS.universeOf(here.map));
     const rows = list.map(goal => {
-      const on = goal.id === current.id, way = J.route(goal, here);
+      const on = goal.id === current?.id, way = J.route(goal, here, S);
       return `<button type="button" class="goal-row${on ? ' on' : ''}" data-goal="${esc(goal.id)}" aria-pressed="${on}">
         <i class="goal-ico goal-${goal.kind}${goal.ready ? ' goal-ready' : ''}" aria-hidden="true">${goal.ready ? '?' : GOAL_ICONS[goal.kind]}</i>
         <span><b>${esc(goal.name)}</b><small>${goal.kind === 'side' ? '' : 'Main story · '}${esc(goal.where)}</small><em>${esc(goal.step)}</em></span>
         <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
-      <p class="goal-why">${esc(TL.why[story ? story.region.id : 'finished'])}</p>
+      <p class="goal-why">${esc(beyond ? `The main story waits on the other side of the portal. Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
       <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
       ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
       <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
       panel.classList.add('goal-modal');
       on('.goal-close', 'click', closeModal, panel);
       on('.goal-row', 'click', row => {
-        S.follow = row.dataset.goal === 'main' ? null : row.dataset.goal;
+        S.follow = row.dataset.goal === 'main' || row.dataset.goal.startsWith('meet:') ? null : row.dataset.goal;
         save(); closeModal(); exp.updateHud();
       }, panel);
       on('.goal-map', 'click', () => { closeModal(); exp.showGoalOnMap(); }, panel);
@@ -3275,6 +3327,16 @@
     if (initial || !beat || beat.id === 'arrive:0' && from !== 'world') return;
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
+  }
+  /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
+  function arriveInUniverse(m, exp, { initial }) {
+    const universe = WQS.universeOf(m.id);
+    if (!universe || S.ws.keys[WQS.seenKey(universe)]) return;
+    S.ws.keys[WQS.seenKey(universe)] = 1; save();
+    const line = WQS.byUniverse.get(universe).arrive;
+    if (initial || !line || m.sceneIntro) return;
+    // Godot: an AnimationPlayer call after the fade
+    setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) exp.say('', [line]); }, 700);
   }
   function playOpening(exp) {
     if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || VIEW !== exp) return;
@@ -3308,6 +3370,7 @@
     BT = null;
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
+    WQS.refresh(S);
     // Town layouts can change between versions: never load inside a wall.
     Object.assign(S.world, WD.safeSpot(WD.getMap(S.world.map), S.world.x, S.world.y));
     let tutorialExplorer = null;
@@ -3344,9 +3407,9 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: questNpc,
-      linesFor: npc => TL.linesFor(npc, S),
+      linesFor: npc => WQS.linesFor(npc, S) || TL.linesFor(npc, S),
       goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
-      goalOnWorld: here => J.worldTarget(J.followed(S), here),
+      goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
       onFieldEncounter: (f, exp) => {
@@ -3366,6 +3429,7 @@
       // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
+        arriveInUniverse(m, exp, arrival);
         const intro = m.sceneIntro, seen = 'scene-intro:' + m.id;
         if (!intro || S.ws.keys[seen]) return;
         S.ws.keys[seen] = 1; save();
@@ -3507,7 +3571,7 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'waystone': return waystone(exp);
-      case 'examine': return exp.say(o.name, TL.examineFor(o.examine, S));
+      case 'examine': return exp.say(o.name, WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S));
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);
@@ -4791,7 +4855,20 @@
       return { title: `${floor.universe.name} ${floor.mode.name} · Floor ${floor.number} / ${floor.total}`, enemies: [enemy], level: floor.level, abyss: true };
     }
     if (spec.type === 'willowmere') {
-      const point = WQ.quests[spec.id].objectives[spec.index];
+      const quest = WQ.quests[spec.id], point = quest.objectives[spec.index];
+      if (quest.universe) {
+        const state = S.quests[spec.id], round = WQS.round(quest, state, spec.index, E), { step } = round;
+        const level = zoneLv(step.level, false), gear = { title: null, arm: null, pet: null };
+        const enemies = round.foes.map(f => {
+          const u = E.makeEnemy(f, level, { hpMult: f.hpMult, mechanics: f.mechanics, gear });
+          return f === round.foes[0] ? E.applyFormat(u, D.BATTLE_FORMATS[step.format]?.foe.boss) || u : u;
+        });
+        const mechanics = round.last ? step.mechanics || [] : [];
+        return {
+          title: `${step.label}${round.total > 1 ? ` · Round ${round.number + 1} of ${round.total}` : ''}`, enemies, level, mechanics, flee: true, intro: round.text, only: step.format,
+          tip: WQS.known(quest, state, round.foes).map(weakLine).join(' ') || null,
+        };
+      }
       return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
     }
     if (spec.type === 'abyss') {
@@ -4886,36 +4963,38 @@
   const formatFoe = (spec, kind, u) => E.applyFormat(u, D.BATTLE_FORMATS[spec.format]?.foe[kind]);
   /** Fighters who go into battle: the chosen duelist, or the whole active party. */
   const battlers = spec => spec.format === 'duel' && char(spec.fighter) ? [char(spec.fighter)] : partyChars();
-  function formatChoice(spec) {
-    const fighters = conscious(), F = D.BATTLE_FORMATS, kind = spec.type === 'traitBoss' ? 'boss' : 'tower';
+  function formatChoice(spec, only) {
+    const fighters = conscious(), F = D.BATTLE_FORMATS, kind = spec.type === 'universeTower' ? 'tower' : 'boss';
     if (!fighters.some(c => c.id === UI.duelFighter)) UI.duelFighter = fighters[0]?.id;
     const foeLine = f => { const m = F[f].foe[kind]; return `Foe HP ${Math.round(m.hp * 100)}% · ATK ${Math.round(m.atk * 100)}% · DEF ${Math.round(m.def * 100)}%`; };
-    return `${kind === 'tower' ? '<p class="small format-note">Your choice lasts the whole run.</p>' : ''}<div class="format-pick" role="group" aria-label="Battle format">
+    return `${kind === 'tower' ? '<p class="small format-note">Your choice lasts the whole run.</p>' : ''}<div class="format-pick" role="group" aria-label="Battle format" ${only ? 'data-only' : ''}>
       <article class="format-card" data-format-card="duel"><h3>${F.duel.icon} ${F.duel.name}</h3><p class="small format-blurb">${esc(F.duel.blurb)}</p><p class="small muted">${foeLine('duel')}</p>
         <div class="format-fighters" role="radiogroup" aria-label="Duelist">${fighters.map(c => `<button type="button" class="chip ${c.id === UI.duelFighter ? 'on' : ''}" role="radio" aria-checked="${c.id === UI.duelFighter}" data-duelist="${c.id}">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)} <small>Lv ${c.level}</small></button>`).join('')}</div>
-        <button type="button" class="btn primary" data-format="duel">Duel</button></article>
+        <button type="button" class="btn primary" data-format="duel">Duel</button></article>${only ? '' : `
       <article class="format-card" data-format-card="team"><h3>${F.team.icon} ${F.team.name}</h3><p class="small format-blurb">${esc(F.team.blurb)}</p><p class="small muted">${foeLine('team')}</p>
         <div class="format-fighters">${fighters.map(c => `<span class="chip">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)}</span>`).join('')}</div>
-        <button type="button" class="btn primary" data-format="team" ${fighters.length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button></article>
+        <button type="button" class="btn primary" data-format="team" ${fighters.length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button></article>`}
     </div>`;
   }
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     // Tale/Dungeon runs choose once, on floor 1 before the run exists; later floors and resumes use the run's choice.
-    const pickFormat = FORMAT_FIGHTS.includes(spec.type) && !(spec.type === 'universeTower' && S.universeProgress.run);
     const enc = buildEncounter(spec);
+    // A quest can ask for one format (`enc.only`): a duel still lets the player choose who fights it.
+    const pickFormat = enc.only === 'duel' || FORMAT_FIGHTS.includes(spec.type) && !(spec.type === 'universeTower' && S.universeProgress.run);
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
-    const bossInfo = mech && mech.length ? `<div class="panel" style="border-color:var(--accent);margin:10px 0">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
+    const bossInfo = mech && mech.length ? `<div class="panel boss-tactics">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
+      ${enc.intro ? `<p class="quest-intro">${esc(enc.intro)}</p>` : ''}
       <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p>
       <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
-      ${pickFormat ? formatChoice(spec) : ''}
+      ${pickFormat ? formatChoice(spec, enc.only) : ''}
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Cancel</button>${pickFormat ? '' : '<button class="btn primary" id="go">Battle!</button>'}</div>`, m => {
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
@@ -5807,6 +5886,7 @@
     const win = B.winner === 'party';
     const pokemonClinic = spec.trainer === PK.gym.id ? PK.cityClinic : PK.clinic;
     const journey = spec.type === 'animeJourney' ? AJ.scenes.get(spec.mapId) : null;
+    const worldQuest = spec.type === 'willowmere' && WQ.quests[spec.id].universe ? WQ.quests[spec.id] : null;
     const winsBefore = S.wins, goldBefore = S.gold, gemsBefore = S.ws.gems, essenceBefore = S.essence;
     const progress = S.universeProgress;
     const floor = spec.type === 'universeTower' ? P.completeFloor(progress, spec, win) : null;
@@ -5832,6 +5912,9 @@
       } else if (journey) {
         const { to: map, ...spawn } = AJ.warp(journey.retryHere ? journey.key : journey.campaign.start);
         S.world = { map, ...spawn };
+      } else if (worldQuest) {
+        const { name, ...bed } = WQS.recovery(worldQuest.universe);
+        S.world = bed;
       } else if (spec.type === 'mission') {
         // A lost mission round leaves the party where it opened the Mission Board; won rounds still count.
       } else {
@@ -5971,7 +6054,10 @@
         S.gold += 200;
       }
     }
-    const questObjectiveDone = win && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
+    // A quest fight in rounds only counts once its last round is won; earlier wins are kept in the save.
+    const questFight = worldQuest && WQS.resolve(worldQuest.objectives[spec.index], S.quests[spec.id]);
+    const moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
+    const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
@@ -6012,6 +6098,7 @@
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
       animeJourney: journey && AJ.scenes.get(AJ.id(journey.campaign.start)).name,
+      willowmere: worldQuest && WQS.recovery(worldQuest.universe).name,
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
     if (!win && mission) notes.push(`${mission.place ? `Your party regroups. Speak to ${esc(mission.place.giver)} to try again.` : `Your party regroups at the ${esc(MS.theme(mission.universe).board)}.`}${MS.roundsWon(S.ws.keys, mission) ? ' Rounds you already won still count.' : ''}`);
     else if (!win) notes.push(`You wake up at the ${esc(defeatSite)}.`);
@@ -6041,6 +6128,8 @@
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);
     for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}.</b> The class can choose it at level 2 and train it at the Dojo.`);
+    if (win && worldQuest) notes.push(esc(moreRounds ? questFight.between[WQS.roundsWon(S.quests[spec.id], spec.index) - 1] : questFight.won));
+    if (!win && worldQuest && WQS.roundsWon(S.quests[spec.id], spec.index)) notes.push('Rounds you already won still count.');
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
     for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. It is now in Moves › Learned.`);
     for (const e of affinity) {
@@ -6082,7 +6171,8 @@
     }
 
     const nextTower = floor && P.floorFor(progress.run);
-    const nextRound = missionResult && !missionResult.completed ? missionSpec(mission, spec.round + 1) : null;
+    const nextRound = missionResult && !missionResult.completed ? missionSpec(mission, spec.round + 1)
+      : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
@@ -6090,8 +6180,8 @@
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
-        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length) return continueToWorld(); startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
-      menuLabel: nextTower ? 'Pause run' : nextRound ? 'Pause mission' : 'Open menu',
+        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || questFight?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
+      menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds ? 'Rest first' : 'Pause mission' : 'Open menu',
       openMenu: nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
         : null,
