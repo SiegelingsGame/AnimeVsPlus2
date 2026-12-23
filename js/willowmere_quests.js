@@ -250,7 +250,7 @@
   const entries = Object.entries(quests);
   for (const [id, quest] of entries) quest.dialogue = dialogue[id];
   const available = (quest, states) => quest.requires.every(id => states[id]?.done);
-  const ready = (quest, state) => !!state && !state.done && quest.objectives.every((_, i) => state.visited.includes(i));
+  const ready = (quest, state) => !!state && !state.done && quest.objectives.every((o, i) => o.optional || state.visited.includes(i));
 
   /** A step can wait for earlier ones (`after`, used by js/town_quests.js). Willowmere's steps are all open at once. */
   const open = (quest, state, i) => !!state && !state.done && !state.visited.includes(i) &&
