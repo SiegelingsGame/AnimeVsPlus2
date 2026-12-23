@@ -58,9 +58,13 @@
   /** The long road of an expanded world (js/world_areas.js), and any fight there the player asked to be shown. */
   function areaGoals(state, local) {
     const AR = root.AVWorldAreas, world = AR?.byUniverse.get(local), out = []; if (!world) return out;
-    const goal = (id, name, mapId, key, step) => { const area = AR.byMap.get(mapId).area, f = area.fights.find(x => x.key === key); return { id, kind: 'side', name, where: area.name, ready: false, step, targets: [{ map: mapId, x: f.at[0], y: f.at[1], label: AR.KIND[f.kind] }] }; };
+    const title = f => f.name || root.AVMissions.board(local).byId.get(f.mission)?.title || 'Bout Post'; // a bout post goes by its scenario's own title
+    const goal = (id, name, mapId, key, step) => { const area = AR.byMap.get(mapId).area, f = area.fights.find(x => x.key === key); return { id, kind: 'side', name, where: area.name, ready: false, step, targets: [{ map: mapId, x: f.at[0], y: f.at[1], label: f.mission ? `${AR.KIND.board}: ${title(f)}` : AR.KIND[f.kind] }] }; };
     const asked = /^area:(.+)\|(.+)$/.exec(state.follow || '');
-    if (asked && AR.byMap.has(asked[1]) && !AR.cleared(state, asked[1], asked[2])) { const area = AR.byMap.get(asked[1]).area; out.push(goal(state.follow, area.fights.find(f => f.key === asked[2]).name || 'Bout Post', asked[1], asked[2], area.name)); }
+    if (asked && AR.byMap.has(asked[1]) && !AR.cleared(state, asked[1], asked[2])) { const area = AR.byMap.get(asked[1]).area; const f = area.fights.find(f => f.key === asked[2]); out.push(goal(state.follow, title(f), asked[1], asked[2], f.mission ? `Bout post, ${area.name}` : area.name)); }
+    // the universe's first maps can be asked for from the area list too
+    const scene = asked && !AR.byMap.has(asked[1]) && root.AVAnimeJourneys?.scenes.get(asked[1]), old = scene?.campaign?.universe === local && scene.fights?.find(f => f.key === asked[2]);
+    if (old && !AR.cleared(state, asked[1], asked[2])) { const name = old.title || root.AVAnimeJourneys.fightLabel(old); out.push({ id: state.follow, kind: 'side', name, where: scene.name, ready: false, step: scene.name, targets: [{ map: asked[1], x: old.x, y: old.y, label: name }] }); }
     const next = AR.nextOnRoad(state, world);
     if (next) out.push(goal(`road:${world.start}`, world.roadName, next.mapId, next.key, `${next.area}: ${next.fight.name}`));
     return out;
@@ -71,7 +75,8 @@
     const local = universe(here);
     if (local) {
       const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.id !== 'main');
-      return [root.AVWorldQuests.localGoal(state, here.map), ...rest.filter(inside), ...areaGoals(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
+      // A quest you took comes first, then the long road out, then somebody you could still meet: the road never points back at them.
+      return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), ...rest.filter(g => !inside(g))].filter(Boolean);
     }
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
@@ -90,7 +95,9 @@
   }
   /** Remember a goal the player picked, and the universe they picked it in (null in the main world). */
   function follow(state, id, here) {
-    state.follow = id === 'main' || id.startsWith('meet:') ? null : id;
+    // whoever has a quest is the default of their world, so that pick needs no memory; on an expansion road the road is the default
+    const usual = id === 'main' || id.startsWith('meet:') && !root.AVWorldAreas?.byUniverse.has(universe(here));
+    state.follow = usual ? null : id;
     state.followIn = state.follow ? universe(here) : null;
   }
 

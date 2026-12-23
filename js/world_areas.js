@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   const LIGHTS = { nk_lamp: '#ffb765', nk_stonelamp: '#ffcf8a', nk_saltlamp: '#ffb7a0', nk_kiln: '#ff8a4a', nk_wax: '#ffc877', nk_candle: '#ffc877' };
-  const { worlds, hours, hp } = root.AVAreaData, layouts = root.AVAreaLayouts;
+  const { worlds, hours, hp, xpShare } = root.AVAreaData, layouts = root.AVAreaLayouts;
   const id = key => `journey:anime:${key}`, uid = (key, thing) => `${id(key)}:${thing}`;
   /** Letters of a drawn map -> tile kinds (AVWorld.K). `=` is a road painted on open ground. */
   const LEGEND = { '#': 'CLIFF', T: 'FOREST', '~': 'WATER', '.': 'GROUND', ',': 'TALL', '=': 'GROUND', ':': 'PLAZA', b: 'BRIDGE', f: 'FLOOR', ' ': 'VOID' };
@@ -25,7 +25,7 @@
   /** A foe written as 'type' or 'type:Own Name', as AVEngine.makeEnemy wants it. */
   function foe(world, text) {
     const [type, name] = text.split(':');
-    return { ...world.foes[type], type, ...(name && { name }) };
+    return { ...world.foes[type], type, ...(name && { name, sprite: world.faces?.[name] || world.foes[type].sprite }) };
   }
   const roundsOf = f => f.rounds || (f.foes ? [f.foes] : []);
   const KIND = { roam: 'Roaming', guard: 'Guard', pack: 'Pack', duel: 'Challenger', boss: 'Area boss', board: 'Bout post' };
@@ -33,7 +33,7 @@
   function fightRecord(world, f) {
     const m = f.mission && missionOf(world, f), lead = f.mission ? null : foe(world, roundsOf(f).at(-1)[0]);
     return { key: f.key, x: f.at[0], y: f.at[1], area: true, kind: f.kind, main: !!f.main, level: m ? m.level : f.lv, boss: f.kind === 'boss', opens: f.opens,
-      ...(f.mission ? { mission: f.mission, title: `Bout Post: ${m?.title || 'closed'}`, sprite: 'nk_post' } : { title: f.name, name: lead.name, cls: lead.cls, element: lead.element, sprite: lead.sprite }) };
+      ...(f.mission ? { mission: f.mission, title: m?.title || 'Bout Post', sprite: 'nk_post' } : { title: f.name, name: lead.name, cls: lead.cls, element: lead.element, sprite: lead.sprite }) };
   }
 
   // ------------------------------------------------------------------ scenes for js/anime_journeys.js
@@ -50,6 +50,7 @@
   // ------------------------------------------------------------------ building a map
   const TREES = { grove: ['map_outskirts_e', 'map_outskirts_a'], marsh: ['map_outskirts_a', 'map_outskirts_e'], frost: ['map_frost_a', 'map_frost_a'], moor: ['map_outskirts_e', 'map_outskirts_e'], heath: ['map_outskirts_e', 'map_outskirts_a'] };
   const FLOWERS = { meadow: ['t_tallgrass', 't_lily', 'map_outskirts_c'], grove: ['t_fern', 't_mushroom', 't_fern'], marsh: ['t_reed', 't_fern'], steppe: ['t_tallgrass', 't_tallgrass'], highlands: ['t_tallgrass', 'o_rubble'], heath: ['t_tallgrass'], frost: ['o_rubble'], moor: ['t_mushroom', 'o_rubble'], crypt: ['o_rubble'] };
+  const person = (key, p) => ({ x: p.at[0], y: p.at[1], home: { x: p.at[0], y: p.at[1] }, id: uid(key, `who:${p.name}`), name: p.name, key: p.sprite, lines: p.lines, after: p.after && (Array.isArray(p.after[0]) ? p.after : [p.after]), role: p.role, wander: 0, areaTalk: true });
   function build(scene, W) {
     const { world, key, area: a, rows } = byMap.get(id(scene.key)), { K, makeMap, idx, key: at } = W, GEO = root.AVWorldGeography;
     const [w, h] = scene.size, m = makeMap(id(key), w, h, { kind: 'journey', name: a.name, biome: a.look, outdoor: !a.room });
@@ -61,12 +62,15 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { m.tiles[idx(m, x, y)] = K[LEGEND[rows[y][x]]]; m.variant[idx(m, x, y)] = (speck(x, y) * 4) | 0; }
     const open = (x, y) => inside(x, y) && OPEN.has(LEGEND[rows[y][x]]);
     if (a.room) {
+      // the empty tiles round the floor become walls: nobody could walk on either
+      const floor = (x, y) => inside(x, y) && rows[y][x] !== ' ';
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!floor(x, y) && [-1, 0, 1].some(j => [-1, 0, 1].some(i => floor(x + i, y + j)))) m.tiles[idx(m, x, y)] = K.WALL;
       m.roomStyle = 'journey'; m.floorStyle = a.room;
       m.groundArtSet = 'campaigns'; m.groundArt = new Uint8Array(w * h);
       for (let i = 0; i < w * h; i++) m.groundArt[i] = m.tiles[i] === K.FLOOR ? 17 + i % 2 : m.tiles[i] === K.WATER ? 21 : m.tiles[i] === K.BRIDGE ? 23 : 0;
     } else {
       // The same fields the open world has, so both views paint this ground with the open world's brushes.
-      m.tileLook = new Uint8Array(w * h).fill(GEO.LOOKS.indexOf(a.look)); m.tileRoad = new Uint8Array(w * h); m.elevation = new Float32Array(w * h).fill(0.5);
+      m.tileLook = new Uint8Array(w * h).fill(GEO.LOOKS.indexOf(a.ground || a.look)); m.tileRoad = new Uint8Array(w * h); m.elevation = new Float32Array(w * h).fill(0.5);
       m.lookAt = (x, y) => GEO.LOOKS[m.tileLook[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]];
       m.geo = { courses: [], highRoads: [] }; m.landmarks = [];
       const far = (x, y, test, most) => { for (let r = 1; r <= most; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && inside(x + i, y + j) && test(x + i, y + j)) return r; return most; };
@@ -89,9 +93,9 @@
     }
     for (const p of a.people || []) {
       used.add(at(...p.at));
-      m.npcs.push({ x: p.at[0], y: p.at[1], home: { x: p.at[0], y: p.at[1] }, id: uid(key, `who:${p.name}`), name: p.name, key: p.sprite, lines: p.lines, after: p.after, role: p.role, wander: 0, areaTalk: true });
+      m.npcs.push(person(key, p));
     }
-    const lit = s => LIGHTS[s] && { light: a.look === 'frost' ? '#a86f35' : LIGHTS[s] }; // snow throws lamplight back, so it burns lower there
+    const lit = s => LIGHTS[s] && { light: LIGHTS[s] };
     for (const [sprite, x, y, scale] of a.props || []) prop(x, y, sprite, { ...(scale && { scale }), ...lit(sprite), ...(TREE.has(sprite) && { tree: true, scale: 1.75 }) });
     if (a.rest) { prop(...a.rest, 'lm_campfire', { name: 'Warm Embers', act: 'field_rest', light: '#ffb873', scale: 1.3 }); site(...a.rest, 'Warm Embers', 'lm_campfire', 'inn'); }
     for (const e of a.exits) {
@@ -104,12 +108,14 @@
       prop(x, y, 'nk_drop', { name, block: false }); m.warps[at(x, y)] = { to: id(key), x: tx, y: ty, dir: 'down' }; site(x, y, name, 'lm_tower', 'tower'); used.add(at(tx, ty));
     }
     for (const b of a.bars || []) for (const [x, y] of b.at) prop(x, y, b.sprite, { name: b.name, act: 'area_bar', bar: b.key, uid: uid(key, `bar:${b.key}`), scale: 1.4 });
-    for (const f of scene.fights) prop(f.x, f.y, f.sprite, { name: f.title, uid: uid(key, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.mission ? 1.5 : f.boss ? 2.1 : f.kind === 'duel' ? 1.7 : 1.45, ...(f.mission && { light: '#ffe9b0' }) });
+    for (const f of scene.fights) prop(f.x, f.y, f.sprite, { name: f.title, uid: uid(key, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.mission ? 1.5 : (f.boss ? 2.1 : f.kind === 'duel' ? 1.7 : 1.45) * (root.AVAreaFoeData?.[f.sprite]?.bulk || 1), ...(f.mission && { light: '#ffe9b0' }) });
     for (const [n, [item, x, y]] of [...(a.items || []), ...(a.stash || [])].entries()) prop(x, y, root.AVWorld?.ITEMS?.[item] ? 'o_chest' : 'o_sack', { name: 'Something left behind', act: 'area_item', item, uid: uid(key, `item:${n}`), scale: 1 });
+    // what a beaten foe leaves lies where it stood, and is there from the win until it is picked up
+    for (const f of a.fights) if (f.leaves) prop(f.at[0], f.at[1], 'o_sack', { name: `Left behind: ${f.name}`, act: 'area_item', item: f.leaves, uid: uid(key, `left:${f.key}`), scale: 1 });
     const s = a.secret;
     s?.parts.forEach(([name, x, y], n) => {
       const sprite = s.sprites?.[n] || s.sprite;
-      prop(x, y, sprite, { name, act: 'area_secret', part: n, secretOf: key, block: !s.flat, scale: s.flat ? 1.1 : 1.35, ...lit(sprite) });
+      prop(x, y, sprite, { name, act: 'area_secret', part: n, secretOf: key, ...(n === 0 && (s.kind === 'carry' || s.kind === 'run') && { uid: uid(key, 'lifted') }), block: !s.flat, scale: s.flat ? 1.1 : 1.35, ...lit(sprite) });
       if (s.kind === 'loop') m.secretTiles[at(x, y)] = n;
     });
 
@@ -118,9 +124,15 @@
       const c = letter(x, y), r = speck(x, y, 1); if (used.has(at(x, y))) continue;
       const trees = TREES[a.look] || ['map_outskirts_a', 'map_outskirts_e'];
       if (c === 'T') { if (r < 0.62) m.objs.push({ x, y, key: trees[speck(x, y, 2) < 0.66 ? 0 : 1], scale: 1.5 + speck(x, y, 3) * 0.6, block: true, tree: true, sway: a.look !== 'frost' }); else if (r < 0.8) m.objs.push({ x, y, key: a.look === 'frost' ? 'o_boulder' : 'map_outskirts_b', scale: 1, block: true, tree: true }); }
-      else if (c === '#' && r < 0.05) m.objs.push({ x, y, key: 'o_boulder', scale: 1.4 + speck(x, y, 3) * 0.5, block: true, onCliff: true });
+      else if (c === '#' && r < 0.14) { // underground only stones lie on the rock, outside shrubs and trees grow on it too
+        const stone = r < 0.05, pit = a.hour === 'pit'; if (pit && r > 0.09) continue;
+        m.objs.push({ x, y, key: stone ? 'o_boulder' : pit ? 'o_rubble' : r < 0.11 ? 'map_outskirts_b' : trees[0], scale: stone ? 1.4 + speck(x, y, 3) * 0.5 : pit ? 0.9 : r < 0.11 ? 1.1 : 1.3, block: true, onCliff: true, tree: !stone && !pit });
+      }
       else if ((c === '.' || c === ',') && r < 0.055) { const f = FLOWERS[a.look]; m.objs.push({ x, y, key: f[(speck(x, y, 2) * f.length) | 0], scale: 0.9, block: false }); }
     }
+    // snow and salt throw lamplight back, so every light burns lower there
+    const pale = { frost: 0.42, crypt: 0.5 }[a.look];
+    if (pale) for (const o of m.objs) if (o.light) o.light = '#' + [1, 3, 5].map(i => Math.round(parseInt(o.light.slice(i, i + 2), 16) * pale).toString(16).padStart(2, '0')).join('');
     return m;
   }
   const TREE = new Set(['map_frost_a', 'map_outskirts_a', 'map_outskirts_e']);
@@ -128,7 +140,7 @@
   function landing(world, to, from) {
     const area = world.areas[to], e = area?.exits.find(x => x.to === from), door = !area && world.doors.find(d => d.on === to && d.to === from);
     if (e) return { x: e.land[0], y: e.land[1], dir: e.face };
-    return { x: door.at[0] + 1, y: door.at[1], dir: 'right' };
+    return { x: door.land[0], y: door.land[1], dir: door.face };
   }
   /** The new doors on maps that were already there. Runs last, so nothing on those maps can move for it. */
   function finish(m) {
@@ -138,6 +150,7 @@
       m.objs.push({ x: d.at[0], y: d.at[1], key: d.sprite, name: d.name, act: 'anime_journey', guard: null, target: { to: id(d.to), x: back.x, y: back.y, dir: back.dir }, light: '#ffb765', scale: 1.5, block: true, areaDoor: true });
       (m.mapSites ??= []).push({ x: d.at[0], y: d.at[1], name: d.name, icon: 'lm_tower', kind: 'tower' });
     }
+    for (const w of worlds) for (const g of w.greeters || []) if (id(g.on) === m.id && !m.npcs.some(n => n.name === g.name)) m.npcs.push({ ...person(g.on, g), areaDoor: true });
     return m;
   }
 
@@ -157,6 +170,7 @@
   function barOpen(state, key, barKey) {
     const { world, area } = byMap.get(id(key)), bar = area.bars.find(b => b.key === barKey);
     if (bar.need) return wins(state, world) >= bar.need.count;
+    if (bar.by) return areaCleared(state, ...bar.by);
     const f = area.fights.find(x => x.opens === barKey);
     return f ? areaCleared(state, key, f.key) : area.secret?.opens === barKey && solved(state, key);
   }
@@ -164,15 +178,19 @@
   function isGone(state, thing) {
     const hit = /^(journey:anime:[^:]+):(.+)$/.exec(thing); if (!hit || !byMap.has(hit[1])) return null;
     const [, mapId, rest] = hit, key = byMap.get(mapId).key;
+    if (rest.startsWith('left:')) return !cleared(state, mapId, rest.slice(5)) || !!gone(state)[thing];
+    if (rest === 'lifted') return solved(state, key) || !!carrying(state, mapId);
     return rest.startsWith('bar:') ? barOpen(state, key, rest.slice(4)) : cleared(state, mapId, rest);
   }
+  /** What somebody says once something has happened here: the last of their `after` lines that is true, or null. */
+  const wordsOf = (state, npc) => npc.after?.filter(([area, thing]) => thing === 'secret' ? solved(state, area) : areaCleared(state, area, thing)).at(-1)?.[2] || null;
   function barLine(state, key, barKey) {
     const { world, area } = byMap.get(id(key)), bar = area.bars.find(b => b.key === barKey);
     return bar.need ? [bar.line, bar.need.hint.replace('{left}', bar.need.count - wins(state, world))] : [bar.line];
   }
   const dawn = (state, world) => areaCleared(state, world.finale.area, world.finale.key);
   /** What stands open on a world's road, as lines to tell. The result screen shows the ones a win has added. */
-  const standing = (state, world) => [...Object.entries(world.areas).flatMap(([key, a]) => (a.bars || []).filter(b => barOpen(state, key, b.key)).map(b => `🔓 Open now: ${b.name}, ${a.name}.`)), ...(dawn(state, world) ? [`🌅 It is morning on ${world.name}.`] : [])];
+  const standing = (state, world) => [...Object.entries(world.areas).flatMap(([key, a]) => (a.bars || []).filter(b => !b.by && barOpen(state, key, b.key)).map(b => `🔓 Open now: ${b.name}, ${a.name}.`)), ...(dawn(state, world) ? [`🌅 It is morning on ${world.name}.`] : [])];
   /** The light of a map for this save: its own hour, or morning once the world's last boss is down. Null off the areas. */
   function hourOf(state, mapId) {
     const hit = byMap.get(mapId); if (!hit) return null;
@@ -182,15 +200,24 @@
   // ------------------------------------------------------------------ battles
   const roundKey = (mapId, key) => `area-rounds:${mapId}:${key}`;
   const roundsWon = (state, mapId, key) => keys(state)[roundKey(mapId, key)] || 0;
-  /** One round of a fight as plain values. Tactics belong to the last round's lead, and are always shown before the battle. */
+  /** One round of a fight as plain values. Tactics belong to the last round's lead. `mechanics` are the ones at work this round and
+   *  `later` the ones still to come, so the whole fight is told before its first round. */
   function encounter(state, mapId, key) {
     const { world, area } = byMap.get(mapId), f = area.fights.find(x => x.key === key), rounds = roundsOf(f);
     const n = Math.min(roundsWon(state, mapId, key), rounds.length - 1), last = n === rounds.length - 1, health = hp[f.kind];
     const foes = rounds[n].map((text, i) => {
       const table = last || f.kind !== 'boss' ? health : hp.pack, lone = i === 0 ? table[Math.min(rounds[n].length, table.length) - 1] : (table.length > 2 ? table[Math.min(rounds[n].length, table.length) - 1] : 0.5);
-      return { ...foe(world, text), hpMult: lone * (f.hp || 1), mechanics: last && i === 0 ? f.mechanics || [] : [] };
+      return { ...foe(world, text), hpMult: lone * ([].concat(f.hp || 1)[n] ?? [].concat(f.hp || 1)[0]), mechanics: last && i === 0 ? f.mechanics || [] : [] };
     });
-    return { fight: f, step: { format: f.format }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], intro: n ? f.between[n - 1] : f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
+    return { fight: f, step: { format: f.format }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], later: last ? [] : f.mechanics || [], intro: n ? f.between[n - 1] : f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
+  }
+  /** Where a fight is drawn, for both battle views: the area's battle place (or the fight's own) in the light it stands in now.
+   *  Plain data: { id, hour, light, ...one of `stages` in the world's file }. Null off the areas. */
+  function battlePlace(state, mapId, key) {
+    const hit = byMap.get(mapId); if (!hit) return null;
+    const { world, area } = hit, name = area.fights.find(f => f.key === key)?.stage || area.stage, stage = world.stages[name];
+    const hour = stage.hour || (area.hour !== 'inside' && dawn(state, world) ? 'dawn' : area.hour);
+    return { id: name, hour, light: hours[hour], look: area.look, ...stage };
   }
   /** Record a won round. True when the fight is over. */
   function winRound(state, mapId, key) {
@@ -248,8 +275,8 @@
   function exits(mapId) {
     const hit = byMap.get(mapId); if (!hit) return null;
     if (!graph.has(mapId)) graph.set(mapId, hit.area.exits.map(e => {
-      const bar = e.bar && hit.area.bars.find(b => b.key === e.bar), back = landing(hit.world, e.to, hit.key), opener = bar && hit.area.fights.find(f => f.opens === bar.key);
-      const o = !bar ? {} : bar.need ? { guardSet: { of: fightsOf(hit.world).map(([a, k]) => ({ mapId: id(a), key: k })), count: bar.need.count, hint: bar.need.hint } } : { guard: { mapId, key: opener.key } };
+      const bar = e.bar && hit.area.bars.find(b => b.key === e.bar), back = landing(hit.world, e.to, hit.key), opener = bar && !bar.by && hit.area.fights.find(f => f.opens === bar.key);
+      const o = !bar ? {} : bar.need ? { guardSet: { of: fightsOf(hit.world).map(([a, k]) => ({ mapId: id(a), key: k })), count: bar.need.count, hint: bar.need.hint } } : { guard: bar.by ? { mapId: id(bar.by[0]), key: bar.by[1] } : { mapId, key: opener.key } };
       return { x: e.at[0][0], y: e.at[0][1], label: e.name, to: { to: id(e.to), x: back.x, y: back.y }, o };
     }));
     return graph.get(mapId);
@@ -274,7 +301,7 @@
     return [...old.map(o => ({ ...o, area: null })), ...Object.entries(world.areas).map(([key, area]) => ({ mapId: id(key), key, name: area.name, area, fights: area.fights }))].map(({ mapId, key, name, area, fights, exits = [] }) => {
       const near = neighbours(mapId).some(known), won = fights.filter(f => cleared(state, mapId, f.key)), bosses = fights.filter(f => f.boss || f.kind === 'boss');
       return { mapId, key, name, role: area?.role || 'first', at: world.chart[key], state: mapId === here ? 'here' : known(mapId) ? 'seen' : near ? 'near' : 'far', won: won.length, fights: fights.length,
-        bosses: bosses.map(f => ({ name: f.name || f.title, won: cleared(state, mapId, f.key) })), secret: area ? solved(state, key) : null, exits: area ? area.exits.map(e => e.to) : [...exits, ...world.doors.filter(d => d.on === key).map(d => d.to)] };
+        bosses: bosses.map(f => ({ name: f.name || f.title, won: cleared(state, mapId, f.key) })), posts: fights.filter(f => f.mission).map(f => ({ name: root.AVMissions?.board(world.universe).byId.get(f.mission)?.title || f.title, won: cleared(state, mapId, f.key) })), next: fights.find(f => !cleared(state, mapId, f.key) && ![].concat(f.requires || []).some(k => !cleared(state, mapId, k)))?.key || null, secret: area ? solved(state, key) : null, exits: area ? area.exits.map(e => e.to) : [...exits, ...world.doors.filter(d => d.on === key).map(d => d.to)] };
     });
   }
   /** Fights by the counting rule: one placed encounter that is won once, however many foes or rounds it has. */
@@ -288,7 +315,7 @@
   const placeOf = missionId => { for (const [mapId, { area }] of byMap) { const f = area.fights.find(x => x.mission === missionId); if (f) return { mapId, key: f.key, area: area.name, x: f.at[0], y: f.at[1] }; } return null; };
 
   root.AVWorldAreas = {
-    worlds, byUniverse, byMap, LEGEND, KIND, id, uid, scenes, build, finish, landing, cleared, isGone, barOpen, barLine, wins, dawn, standing, hourOf, encounter, roundsWon, winRound, roundsOf,
+    worlds, byUniverse, byMap, xpShare, LEGEND, KIND, id, uid, scenes, build, finish, landing, cleared, wordsOf, isGone, barOpen, barLine, wins, dawn, standing, hourOf, battlePlace, encounter, roundsWon, winRound, roundsOf,
     solved, touch, step, carrying, exits, neighbours, nextOnRoad, visit, visited, list, count, fightsOf, placeOf,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

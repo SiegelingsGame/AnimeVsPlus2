@@ -22,7 +22,7 @@ const everything = world => { const s = blank(); for (const [a, k] of AR.fightsO
 const { RIM } = require('./draw_areas');
 const problems = [], check = (ok, text) => { if (!ok) problems.push(text); };
 for (const world of AR.worlds) {
-  const lineups = new Map(), leads = {}, names = new Set();
+  const lineups = new Map(), leads = {}, names = new Set(), stagesUsed = new Map(), secretKinds = {};
   let onRoad = 0, total = 0;
   for (const [key, a] of Object.entries(world.areas)) {
     const mapId = AR.id(key), m = W.getMap(mapId), fresh = flood(m, [m.spawn.x, m.spawn.y]), open = flood(m, [m.spawn.x, m.spawn.y], everything(world)), t = (...args) => check(args[0], `${key}: ${args[1]}`);
@@ -30,7 +30,7 @@ for (const world of AR.worlds) {
     // --- 1. reach
     for (const k of open) { const [x, y] = k.split(',').map(Number); t(x >= RIM[0] && y >= RIM[1] && x < m.w - RIM[0] && y < m.h - RIM[1], `the rim can be walked on at ${k}`); }
     const taken = new Map();
-    for (const o of m.objs) { if (o.tree || o.onCliff || !o.act && !o.block || o.key === 'nk_drop') continue; const k = `${o.x},${o.y}`; t(!taken.has(k), `${o.name || o.key} shares ${k} with ${taken.get(k)}`); taken.set(k, o.name || o.key); t(!W.BLOCKING.has(W.get(m, o.x, o.y)) || !o.act && W.get(m, o.x, o.y) === W.K.WATER, `${o.name || o.key} stands in rock, wood or water at ${k}`); }
+    for (const o of m.objs) { if (o.tree || o.onCliff || !o.act && !o.block || o.key === 'nk_drop') continue; const k = `${o.x},${o.y}`; if (o.uid?.includes(':left:')) { const foe = m.objs.find(f => f.uid === o.uid.replace(':left:', ':')); t(foe.x === o.x && foe.y === o.y && AR.isGone(blank(), o.uid) && !AR.isGone(everything(world), o.uid), `${o.name} is not there exactly from the win on`); continue; } t(!taken.has(k), `${o.name || o.key} shares ${k} with ${taken.get(k)}`); taken.set(k, o.name || o.key); t(!W.BLOCKING.has(W.get(m, o.x, o.y)) || !o.act && W.get(m, o.x, o.y) === W.K.WATER, `${o.name || o.key} stands in rock, wood or water at ${k}`); }
     for (const n of m.npcs) { const k = `${n.x},${n.y}`; t(!taken.has(k), `${n.name} shares ${k} with ${taken.get(k)}`); taken.set(k, n.name); t(beside(fresh, n.x, n.y) && !W.BLOCKING.has(W.get(m, n.x, n.y)), `cannot walk up to ${n.name}`); }
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) { t(!W.BLOCKING.has(W.get(m, x, y)), `${b.name} hangs over rock, wood or water at ${x},${y}`); t(!taken.has(`${x},${y}`), `${b.name} covers ${taken.get(`${x},${y}`)}`); }
     for (const e of a.exits) {
@@ -54,12 +54,18 @@ for (const world of AR.worlds) {
       if (f.kind === 'boss') t(f.mechanics?.length, `boss ${f.key} has no tactic`); if (f.opens) t(a.bars.some(b => b.key === f.opens), `${f.key} opens nothing`);
       t(!names.has(f.name), `two fights called ${f.name}`); names.add(f.name);
     }
+    // every fight changes something: a gate, a thing left where the foe stood, somebody's words, a clue, or the road itself
+    for (const f of own) t(f.won && (f.opens || f.leaves || f.main || [...Object.values(world.areas)].flatMap(x => x.people || []).some(p => p.after?.flat(1).includes(f.key))), `${f.key} has no result`);
+    t(world.stages[a.stage] && a.fights.every(f => !f.stage || world.stages[f.stage]), 'has no battle place'); for (const p of world.stages[a.stage]?.props || []) t(/^(nk_|t_|map_)/.test(p), `${p} is no prop`);
+    t(!stagesUsed.has(a.stage), `fights in the same place as ${stagesUsed.get(a.stage)}`); stagesUsed.set(a.stage, key);
+    if (a.secret) secretKinds[a.secret.kind] = (secretKinds[a.secret.kind] || 0) + 1;
     for (const f of a.fights.filter(f => f.mission)) t(MS.board(world.universe).byId.get(f.mission), `no scenario ${f.mission}`);
     total += a.fights.length; onRoad += a.fights.filter(f => f.main).length;
     const kinds = [a.fights.some(f => f.kind === 'boss' || f.mechanics), a.people?.length, a.secret, (a.bars || []).some(b => !b.need), a.rest || a.services].filter(Boolean).length; t(kinds >= 3, 'has fewer than three things to do');
     const seen = [...fresh], off = seen.filter(k => { const [x, y] = k.split(',').map(Number); return !(rows[y][x] === '=' || STEPS.some(([p, q]) => rows[y + q]?.[x + p] === '=')); }).length; if (!a.room && a.shape !== 'chain') t(off / seen.length >= 0.25, `only ${Math.round(off / seen.length * 100)}% off the road`);
   }
   for (const [lead, n] of Object.entries(leads)) check(n <= 7, `${lead} leads ${n} fights`);
+  for (const [kind, n] of Object.entries(secretKinds)) check(n <= 2, `${n} secrets of the kind "${kind}"`);
   check(onRoad / total <= 0.4, `${Math.round(onRoad / total * 100)}% of fights stand on the way`);
   if (process.argv[2] === '-v') console.log(leads, `${onRoad}/${total} on the way`);
   // --- 2. gates from an empty save
@@ -74,6 +80,34 @@ for (const world of AR.worlds) {
   check(Object.keys(world.areas).every(k => reached.has(AR.id(k))), 'an area cannot be reached from an empty save');
   for (const [key, a] of Object.entries(world.areas)) for (const e of a.exits) check(!world.areas[e.to] || world.areas[e.to].exits.some(b => b.to === key), `${key} to ${e.to} is one way`);
   for (const [a, k] of world.road) check(world.areas[a].fights.some(f => f.key === k), `the road names ${a}/${k}`);
+  // --- the road as a walk: levels never fall along it, and no leg crosses more than 60 steps already walked
+  {
+    const s = { ...blank(), follow: null }, J = globalThis.AVJournal || (require('../js/journal.js'), globalThis.AVJournal), walked = new Set(); let here = { map: AR.id(world.start), ...W.getMap(AR.id(world.start)).spawn }, last = 0; const legs = [];
+    /** Steps from one tile to another on a map, as the player walks it now. */
+    const steps = (m, a, b) => {
+      const shut = new Set([...m.objs.filter(o => o.block && !(o.uid && AR.isGone(s, o.uid))), ...m.npcs].map(o => `${o.x},${o.y}`)), from = new Map([[a.join(), null]]), queue = [a]; let end = null;
+      for (const b0 of m.buildings) for (let y = b0.y; y < b0.y + b0.d; y++) for (let x = b0.x; x < b0.x + b0.w; x++) shut.add(`${x},${y}`);
+      for (const [x, y] of queue) {
+        const k = `${x},${y}`; if (k === b.join() || !m.warps[b.join()] && Math.abs(x - b[0]) + Math.abs(y - b[1]) <= 1) { end = k; break; }
+        if (m.warps[k] && k !== a.join()) continue;
+        for (const [c, d] of STEPS) { const n = `${x + c},${y + d}`; if (!from.has(n) && !shut.has(n) && !W.BLOCKING.has(W.get(m, x + c, y + d))) { from.set(n, k); queue.push([x + c, y + d]); } }
+      }
+      const path = []; for (let k = end; k; k = from.get(k)) path.unshift(k); return path;
+    };
+    for (let next; (next = AR.nextOnRoad(s, world));) {
+      let leg = 0, again = 0;
+      for (let hop = 0; hop < 40 && !AR.cleared(s, next.mapId, next.key); hop++) {
+        const goal = J.goals(s, here).find(g => g.id === `road:${world.start}`), way = WQS.waypoints(goal.targets, here, s)[0], m = W.getMap(here.map), path = steps(m, [here.x, here.y], [way.x, way.y]);
+        if (!path.length) { check(false, `no path to ${next.key} on ${here.map}`); break; }
+        for (const k of path.slice(1)) { leg++; if (walked.has(m.id + k)) again++; walked.add(m.id + k); }
+        const [x, y] = path.at(-1).split(',').map(Number), door = m.warps[`${x},${y}`] || m.objs.find(o => o.areaDoor && o.x === way.x && o.y === way.y)?.target, foe = m.objs.find(o => o.fight && o.x === way.x && o.y === way.y);
+        if (door) here = { map: door.to, x: door.x, y: door.y }; else { here = { map: m.id, x, y }; if (foe) s.ws.gone[`${m.id}:${foe.fight}`] = true; }
+      }
+      legs.push(`${leg}${again ? ` (${again} again)` : ''}`); check(again <= 60, `the way to ${next.key} goes back over ${again} steps`); check(leg <= 200, `the way to ${next.key} is ${leg} steps`);
+      check(next.fight.lv >= last, `the road falls from level ${last} to ${next.fight.lv} at ${next.key}`); last = next.fight.lv; if (!AR.cleared(s, next.mapId, next.key)) break;
+    }
+    console.log(`steps between the stops of ${world.name}: ${legs.join(', ')}`);
+  }
   // --- 4. look-alikes, on a 12 x 12 map of open floor
   const small = Object.keys(world.areas).map(k => { const r = globalThis.AVAreaLayouts[k].slice(RIM[1], -RIM[1]).map(l => l.slice(RIM[0], -RIM[0])); return [k, Array.from({ length: 144 }, (_, i) => { const x0 = i % 12, y0 = (i / 12) | 0; let n = 0, on = 0; for (let y = (y0 * r.length / 12) | 0; y < Math.max(1, ((y0 + 1) * r.length / 12) | 0); y++) for (let x = (x0 * r[0].length / 12) | 0; x < ((x0 + 1) * r[0].length / 12 | 0); x++) { n++; on += /[.,=:bf]/.test(r[y][x]); } return n ? on / n : 0; })]; });
   let worst = [0];
@@ -82,7 +116,25 @@ for (const world of AR.worlds) {
 }
 
 // --- 3. every fight builds and is fair: three plain parties of its level, and one or two fighters are never shut out
-const { measure } = require('./area_balance.js'), hard = [];
+const { measure, parties, walk, lived } = require('./area_balance.js'), hard = [];
+/* Six parties, awkward ones too, at the level written down and at the level a party has after winning everything before it.
+ * No party of three may be shut out, and a boss lasts long enough to be one: 4 to 7 rounds a part for the usual party. */
+for (const world of AR.worlds) {
+  const real = walk(world).levels, weak = [], long = [];
+  for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) for (const lv of [f.lv, real[`${key}/${f.key}`]]) {
+    const { each, worst } = parties(AR.id(key), f.key, lv, 40), at = `${key}/${f.key} at level ${lv}`; weak.push([each[worst].win, at, worst]);
+    check(each[worst].win >= 0.6, `${at} is won ${Math.round(each[worst].win * 100)}% of the time by the party "${worst}"`);
+    if (f.kind === 'boss') AR.roundsOf(f).forEach((_, i) => { const turns = Object.values(each).map(e => e.parts[i]).sort((x, y) => x - y), usual = (turns[2] + turns[3]) / 2; long.push(usual); check(usual >= 3.5 && usual <= 7 && turns[5] <= 13, `${at}, part ${i + 1}, lasts ${turns.join('/')} rounds`); });
+    if (f.mechanics) { const s = blank(), n = AR.roundsOf(f).length, e = AR.encounter(s, AR.id(key), f.key); check([...e.mechanics, ...e.later].join() === f.mechanics.join() && (n === 1) === !e.later.length, `${at}: its tactics are not told before round one`); }
+  }
+  // A long road leaves weaknesses on a party: the same parties with their first fighter weak to these very foes, and parties that walk it from level 6
+  const marked = []; for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) { const { each, worst } = parties(AR.id(key), f.key, f.lv, 60, 11, true); marked.push([each[worst].win, `${key}/${f.key}`, worst]); check(each[worst].win >= 0.5, `${key}/${f.key} is won ${Math.round(each[worst].win * 100)}% of the time by the party "${worst}" once it is weak to its foes`); }
+  const walked = Object.entries(lived(world, 20, 6)).flatMap(([name, r]) => Object.entries(r).filter(([k]) => k !== 'end').map(([k, v]) => [v.tries, k, name])).sort((a, b) => b[0] - a[0]);
+  for (const [n, k, who] of walked) check(n <= 2.2, `${k} takes the party "${who}" ${n.toFixed(1)} tries when it walks the road from level 6`);
+  marked.sort((a, b) => a[0] - b[0]); console.log(`weak to its foes: ${marked.slice(0, 3).map(([w, at, who]) => `${Math.round(w * 100)}% ${who}, ${at}`).join('; ')}. Walking from level 6, most tries: ${walked.slice(0, 3).map(([n, at, who]) => `${n.toFixed(1)} ${who}, ${at}`).join('; ')}`);
+  weak.sort((a, b) => a[0] - b[0]); console.log(`worst of six parties: ${weak.slice(0, 4).map(([w, at, who]) => `${Math.round(w * 100)}% ${who}, ${at}`).join('; ')}`);
+  console.log(`a boss lasts ${Math.min(...long)} to ${Math.max(...long)} rounds a part for the usual party; the road ends at level ${walk(world).end}`);
+}
 for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) {
   const [three, two, one] = [3, 2, 1].map(n => measure(AR.id(key), f.key, f.lv, 36, n).win); hard.push([three, two, one, `${key}/${f.key}`]);
   check(three >= 0.6, `${key}/${f.key} is won ${Math.round(three * 100)}% of the time by three`); check(two >= 0.45 && one >= 0.3, `${key}/${f.key} shuts out a small party (two ${Math.round(two * 100)}%, one ${Math.round(one * 100)}%)`);
@@ -127,6 +179,7 @@ for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas
   check(!W.BLOCKING.has(W.get(W.getMap(s.world.map), s.world.x, s.world.y)), 'an old save stands in a wall');
   check(AR.isGone(s, 'journey:anime:train:enmu') === null && JSON.stringify(s) === before, 'reading an old save changes it');
   const door = W.getMap('journey:anime:shibuya').objs.find(o => o.areaDoor); check(door && door.target.to === AR.id('lanternfold'), 'no new door in Shibuya');
+  const shibuya = W.getMap('journey:anime:shibuya'), far = Math.abs(door.x - shibuya.spawn.x) + Math.abs(door.y - shibuya.spawn.y); check(far <= 5 && shibuya.npcs.some(n => n.name === 'Hatsu' && Math.abs(n.x - door.x) <= 1), `the door is ${far} steps from where you arrive`);
 }
 
 // --- the goal chip can lead to every fight, from the first map, and needs no map built to find the way
@@ -134,7 +187,12 @@ for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas
   const J = globalThis.AVJournal || (require('../js/journal.js'), globalThis.AVJournal), world = AR.worlds[0], s = { ...blank(), follow: null };
   const here = { map: AR.id(world.start), ...W.getMap(AR.id(world.start)).spawn };
   if (J) for (const [a, k] of AR.fightsOf(world)) { s.follow = `area:${AR.id(a)}|${k}`; const g = J.goals(s, here).find(x => x.id === s.follow); check(g, `${a}/${k} cannot be followed`); if (!g) continue; const way = WQS.waypoints(g.targets, here, s); check(way?.length && way.every(p => p.x >= 0 && p.y >= 0), `no way shown to ${a}/${k}`); }
-  s.follow = null; s.quests['nine-lamps'] = { done: true }; if (J) check(J.followed(s, here)?.id === `road:${world.start}`, 'with the quest done, the chip does not follow the road');
+  // nothing taken or followed: the road leads, from Shibuya and in every new area. A quest that was taken or picked still wins.
+  s.follow = null; for (const map of [here.map, ...AR.byMap.keys()]) check(J.followed(s, { ...here, map })?.id === `road:${world.start}`, `the chip on ${map} does not follow the road`);
+  s.quests['nine-lamps'] = { step: 0, done: false, progress: [], visited: [] }; check(J.followed(s, here)?.id === 'quest:nine-lamps', 'a quest that was taken gives way to the road');
+  s.quests['nine-lamps'] = { done: true }; check(J.followed(s, here)?.id === `road:${world.start}`, 'with the quest done, the chip does not follow the road');
+  for (const [mapId, { area }] of AR.byMap) for (const f of area.fights) if (f.mission) { s.follow = `area:${mapId}|${f.key}`; check(J.followed(s, here)?.name === MS.board(world.universe).byId.get(f.mission).title, `the chip does not name the bout at ${mapId}`); }
+  s.follow = null;
   const walked = []; for (let g; (g = AR.nextOnRoad(s, world)) && walked.length < 99;) { walked.push(g.area); s.ws.gone[`${g.mapId}:${g.key}`] = true; }
   check(walked.length === world.road.length && AR.dawn(s, world), 'the road does not end at dawn'); check(AR.hourOf(s, AR.id('ricebell')).dark < 0.1 && AR.hourOf(blank(), AR.id('ricebell')).dark > 0.2, 'morning never comes');
 }
