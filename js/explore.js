@@ -177,6 +177,7 @@
           <div class="xmap">
             <div class="xmap-controls" hidden role="group" aria-label="Map scale">
               <button type="button" data-map-mode="world">World</button><button type="button" data-map-mode="region">Region</button><button type="button" data-map-mode="local">Local</button>
+              <button type="button" class="xmap-areas" hidden>Areas</button>
               <button type="button" class="xmap-close" aria-label="Close map">×</button>
             </div>
             <div class="xmap-caption" hidden></div>
@@ -366,6 +367,7 @@
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
       this.$('.xmini').addEventListener('click', () => this.toggleMap());
       this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
+      this.$('.xmap-areas').addEventListener('click', () => { this.toggleMap(false); this.o.onAreaList(); });
       for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
       // Tap the map's location badges to read their names.
       this.$('.xmap-pois').addEventListener('click', e => {
@@ -522,6 +524,7 @@
       else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); }
     }
     updateMapControls() {
+      this.$('.xmap-areas').hidden = !this.o.areaList?.(this.map);
       for (const button of this.host.querySelectorAll('[data-map-mode]')) {
         const active = button.dataset.mapMode === this.mapMode;
         button.classList.toggle('active', active);
@@ -535,6 +538,7 @@
       const from = this.map?.id || null, m = W.getMap(id);
       if (m.areaLabels) this.mapMode = 'region';
       this.map = m;
+      if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
       this.blockObj = new Set(); this.rowObjs = new Map(); this.rowBld = new Map(); this.bldTiles = new Set(); this.lights = [];
       this.objs = m.objs.filter(ob => {
@@ -1739,7 +1743,7 @@
     }
     draw2D(markers) {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
-      g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.look].water[2];
+      g.fillStyle = m.kind === 'interior' ? '#0b0910' : m.areaKey ? '#10131f' : PAL[this.look].water[2];
       g.fillRect(0, 0, VW, VH);
       const x0 = Math.max(0, Math.floor(this.cam.x / T) - 1), x1 = Math.min(m.w - 1, Math.ceil((this.cam.x + VW) / T) + 1);
       const y0 = Math.max(0, Math.floor(this.cam.y / DP) - 1), y1 = Math.min(m.h - 1, Math.ceil((this.cam.y + VH) / DP) + 4);
@@ -1897,8 +1901,10 @@
       const k = 1 - Math.exp(-Math.min(100, now - e.t) / 500); e.t = now;
       e.dark += (dark - e.dark) * k; e.tint = e.tint.map((v, i) => v + (tint[i] - v) * k);
     }
-    darkHere() { return this.map.kind === 'world' && this.lightEase?.map === this.map.id ? this.lightEase.dark : this.darkFor(this.biome); }
-    easedTint() { const t = this.lightEase?.tint; return this.map.kind === 'world' && t ? `rgba(${t[0].toFixed(0)},${t[1].toFixed(0)},${t[2].toFixed(0)},${t[3].toFixed(3)})` : PAL[this.biome].tint; }
+    /** Light of an expansion area for this save (js/world_areas.js `hours`): evening, night, or the morning after its last boss. */
+    get hour() { return this.map.areaKey ? this.o.hour?.(this.map) : null; }
+    darkHere() { const hour = this.hour; if (hour) return hour.dark; return this.map.kind === 'world' && this.lightEase?.map === this.map.id ? this.lightEase.dark : this.darkFor(this.biome); }
+    easedTint() { const hour = this.hour; if (hour) return hour.tint; const t = this.lightEase?.tint; return this.map.kind === 'world' && t ? `rgba(${t[0].toFixed(0)},${t[1].toFixed(0)},${t[2].toFixed(0)},${t[3].toFixed(3)})` : PAL[this.biome].tint; }
     darkFor(b) {
       if (this.o.dusk != null) return Math.max(this.o.dusk, (PAL[b] || PAL.outskirts).dark); // attract mode: evening light, lamps glow
       if (b === 'storm' && this.map.cityTime && this.map.cityTime !== 'night') return this.map.cityTime === 'am' ? 0.05 : 0.15;
@@ -2088,6 +2094,10 @@
           px('rgba(0,0,0,.14)', sx, yy + 4, w, 1);
           for (let xx = (r % 2) * 5; xx < w; xx += 10) px('rgba(0,0,0,.14)', sx + xx, yy, 1, 4);
         }
+      } else if (form.wall === 'plank') { // upright boards on a skirt of fieldstone
+        for (let xx = 3, k = 0; xx < w; xx += 4, k++) { px(k % 3 ? th.wall[1] : 'rgba(255,220,190,.1)', sx + xx, top, 1, H); }
+        px(th.beam, sx, top, 2, H); px(th.beam, sx + w - 2, top, 2, H);
+        for (let xx = 0; xx < w; xx += 6) { px(rr() < 0.5 ? '#767c88' : '#686e7b', sx + xx, front - 5, 5, 4); px('#949aa6', sx + xx, front - 5, 4, 1); }
       } else { // plaster: corner posts, a sill band and a lime-washed top edge
         px(th.beam, sx, top, 2, H); px(th.beam, sx + w - 2, top, 2, H); px(th.beam, sx, top, w, 2);
         px(th.wall[1], sx + 2, front - 5, w - 4, 3);
@@ -2101,6 +2111,9 @@
         const wy = top + Math.max(5, Math.round(H * 0.3)), lit = night || form.wall === 'concrete';
         if (form.wall === 'adobe') {  // deep round-topped openings
           px(th.trim, xx + 1, wy, 6, 8); px(th.trim, xx + 2, wy - 1, 4, 1); px(lit ? th.window : '#3a2414', xx + 2, wy + 1, 4, 6);
+        } else if (form.wall === 'plank') {  // a tall paper window behind upright slats
+          px(th.trim, xx - 2, wy - 1, 12, 11); px(th.window, xx - 1, wy, 10, 9); px('#fff0cf', xx + 1, wy + 2, 5, 4);
+          for (let k = 1; k < 10; k += 3) px(th.beam, xx - 1 + k, wy, 1, 9);
         } else if (form.wall === 'plaster' && form.roof === 'eaves') {  // shoji lattice
           px(th.trim, xx - 1, wy - 1, 10, 10); px(th.window, xx, wy, 8, 8);
           for (let k = 2; k < 8; k += 3) px(th.trim, xx + k, wy, 1, 8);
@@ -2124,7 +2137,7 @@
       }
       // ---- roof
       const eaves = form.roof === 'eaves', flat = form.roof === 'flat' || form.roof === 'dome';
-      const over = eaves ? 7 : 4, rx = sx - over, rw = w + over * 2;
+      const low = form.roof === 'lowhip', over = eaves ? 7 : low ? 6 : 4, rx = sx - over, rw = w + over * 2;
       const ridge = flat ? roofTop : Math.round(roofTop + (roofBot - roofTop) * 0.42);
       for (let yy = roofTop; yy < roofBot; yy++) {
         const band = Math.floor((yy - roofTop) / 3);
@@ -2141,6 +2154,10 @@
           px(th.trim, rx, ridge - 4, 3, 4); px(th.trim, rx + rw - 3, ridge - 4, 3, 4);
           for (const ex of [rx - 2, rx + rw]) { px(th.roof[1], ex, roofBot - 5, 2, 3); px(th.roof[2], ex, roofBot - 6, 2, 1); }
         } else { px(th.beam, rx, roofTop, 2, roofBot - roofTop); px(th.beam, rx + rw - 2, roofTop, 2, roofBot - roofTop); }
+        if (low) {  // hipped ends: a slanting shaded side at each end, and stones holding the ridge down
+          for (let yy = ridge, k = 0; yy < roofBot; yy++, k++) { const in_ = Math.max(0, Math.round((1 - k / (roofBot - ridge)) * 9)); px('rgba(0,0,0,.26)', rx, yy, in_ + 1, 1); px(th.roof[2], rx + in_, yy, 1, 1); px('rgba(0,0,0,.34)', rx + rw - in_ - 1, yy, in_ + 1, 1); px(th.roof[1], rx + rw - in_ - 1, yy, 1, 1); }
+          for (let xx = 14; xx < rw - 14; xx += 11) { px('#7c8290', rx + xx, ridge - 3, 4, 3); px('#a2a8b4', rx + xx, ridge - 3, 3, 1); }
+        }
       } else {  // flat: parapet with a lit inner lip, roof membrane patches
         px(th.trim, rx, roofTop, rw, 3); px(th.trim, rx, roofTop, 3, roofBot - roofTop); px(th.trim, rx + rw - 3, roofTop, 3, roofBot - roofTop);
         px('rgba(255,255,255,.18)', rx + 3, roofTop + 3, rw - 6, 1); px('rgba(0,0,0,.2)', rx + 3, roofTop + 3, 1, roofBot - roofTop - 3);
@@ -2169,6 +2186,11 @@
         this.lights.push({ x: cx, y: cy - 5, r: 22, c: '#7ef0ff', a: 0.55 });
       }
       if (has('emblem')) { const ex = sx + Math.round(w / 2), ey = roofBot - 5; px(th.trim, ex - 4, ey - 4, 8, 8); px('#f3e2b6', ex - 3, ey - 3, 6, 6); px(th.roof[1], ex - 1, ey - 2, 2, 4); px(th.roof[1], ex - 2, ey - 1, 4, 2); }
+      if (has('lamprail')) for (let k = 0, n = Math.max(2, Math.floor(b.w / 1.5)); k < n; k++) {  // a rail under the eave with a row of small lamps
+        const lx = Math.round(sx + 5 + k * (w - 12) / (n - 1)); if (!k) px(th.beam, sx, roofBot, w, 1);
+        px(th.beam, lx, roofBot, 1, 2); px('#e98a3c', lx - 1, roofBot + 2, 4, 5); px('#ffdf9c', lx, roofBot + 3, 2, 3); px(th.beam, lx - 1, roofBot + 7, 4, 1);
+        this.lights.push({ x: lx + 1, y: roofBot + 4, r: 13, c: '#ffb765', a: night ? 0.7 : 0.25 });
+      }
       if (has('lanterns')) for (const lx of [sx + 4, sx + w - 8]) {
         px('#2b1d16', lx + 1, roofBot - 1, 1, 2); px('#d6402f', lx - 1, roofBot + 1, 5, 6); px('#ff8a5c', lx, roofBot + 2, 2, 4); px('#2b1d16', lx - 1, roofBot + 7, 5, 1);
         this.lights.push({ x: lx + 1, y: roofBot + 4, r: 14, c: '#ff8a5c', a: night ? 0.75 : 0.25 });

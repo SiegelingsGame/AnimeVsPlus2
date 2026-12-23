@@ -280,7 +280,7 @@
 
     // ---- 2D rock: one shelf for every step of height. A shelf's rim follows the border rule, so it runs on across tiles,
     // and its face hangs from the rim down to the shelf below
-    const SNOW_ROCK = { top: '#cbd8e5', lit: '#ffffff', edge: '#a9bacd', side: '#7f91a8', dark: '#56677f', line: '#3f4d66' }, slant = GEO.noise(9303, 1), crags = new Map(), bare = new WeakMap();
+    const SNOW_ROCK = { top: '#cbd8e5', lit: '#ffffff', edge: '#a9bacd', side: '#7f91a8', dark: '#56677f', line: '#3f4d66' }, slant = GEO.noise(9303, 1), crags = new Map(), bare = new WeakMap(); let cragsOf = null;
     const rockInk = GEO.LOOKS.map(look => { const [top, lit, side, dark] = COLORS[look].rock; return look === 'frost' ? SNOW_ROCK : { top, lit, edge: side, side, dark, line: dark }; });
     /** The rock on one tile, or the bit of rock that hangs over an open one. Null if none of it does.
      *  front: only the part that reaches up from the tile below, which stands before anyone on this tile. */
@@ -309,6 +309,7 @@
     function crag(g, m, x, y, sx, sy, lift, front = false) {
       if (front && (steps(m, x, y) || !steps(m, x, y + 1))) return;
       const key = y * m.w + x + (front ? m.tiles.length : 0); let none = bare.get(m); if (!none) bare.set(m, none = new Uint8Array(m.tiles.length * 2)); if (none[key]) return;
+      if (cragsOf !== m) { crags.clear(); cragsOf = m; } // the pictures are kept by tile, so they belong to one map at a time
       let c = crags.get(key);
       if (!c) {
         if (!besideRock(m, x, y) || !(c = paintCrag(m, x, y, lift, front))) { none[key] = 1; return; }

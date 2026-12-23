@@ -3455,3 +3455,31 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) and (max-height: 560px) { .xplace { max-width: 236px; } }
 /* On narrow phones a long party name stays on one line, so the chips keep clear of the player. */
 @media (max-width: 400px) { .xw .xpm > div { min-width: 0; } .xw .xpm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+
+/* Areas of an expanded world (js/game.js areaList): a chart of how they join up, then one card each. */
+.area-list h2 { margin: 0 0 6px; }
+.area-total { margin: 0 0 10px; color: var(--arc-muted); }
+.area-total b { color: var(--ink); }
+.area-chart { margin: 0 0 12px; padding: 4px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper-2); box-shadow: 0 4px 0 var(--ink); }
+.area-chart svg { display: block; width: 100%; max-height: 46vh; }
+.area-chart line { stroke: var(--ink); stroke-width: 3; }
+.area-chart line.far { stroke-dasharray: 3 6; opacity: .35; }
+.area-chart circle { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.area-chart .here circle { fill: var(--arc-pink); }
+.area-chart .here text:not(.name) { fill: #fff; }
+.area-chart .seen circle { fill: var(--arc-yellow); }
+.area-chart .done:not(.here) circle { fill: var(--arc-mint); }
+.area-chart .far circle { fill: var(--paper-3); stroke-dasharray: 3 3; }
+.area-chart text { fill: var(--ink); font: 800 14px Inter, sans-serif; text-anchor: middle; }
+.area-chart text.name { font-size: 9.5px; }
+.area-cards { display: grid; gap: 8px; margin-bottom: 12px; }
+.area-card { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+.area-card.here { box-shadow: inset 5px 0 0 var(--arc-pink); }
+.area-card > div { flex: 1; min-width: 0; }
+.area-card h3 { margin: 0 0 2px; color: var(--ink); font: 800 15px/1.2 Inter, sans-serif; }
+.area-card p { margin: 0; color: var(--arc-muted); font-size: 12px; line-height: 1.35; }
+.area-card .btn { flex: none; min-height: 44px; }
+.area-more { margin: 2px 0 0; color: var(--arc-muted); font-size: 13px; }
+.xmap-controls .xmap-areas { border-color: #ff7fb0; }
+.mission-row .mission-route { min-height: 34px; padding: 4px 10px; font-size: 12px; }
+.area-chart text.name { paint-order: stroke; stroke: var(--paper-2); stroke-width: 3px; }

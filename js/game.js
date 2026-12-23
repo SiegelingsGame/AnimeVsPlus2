@@ -16,7 +16,7 @@
   const WQ = window.AVWillowmere;
   const TL = window.AVTownLife;
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
-  const J = window.AVJournal;
+  const J = window.AVJournal, AR = window.AVWorldAreas;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
@@ -2868,7 +2868,7 @@
     const scene = AJ.scenes.get(mapId);
     return scene?.fights?.find(entry => entry.key === key) || scene?.ambushes?.find(entry => entry.key === key);
   };
-  const journeyCleared = (mapId, key) => !!S.ws.gone[AJ.uid(mapId, key)];
+  const journeyCleared = (mapId, key) => AR.cleared(S, mapId, key); // one answer for walked fights and Mission Board scenarios
   /** A scenario scene whose every foe is now beaten, the first time: its Mission Board scenario. Else null. */
   function clearedScenario(mapId) {
     const scene = AJ.scenes.get(mapId), id = scene?.mission;
@@ -3421,7 +3421,7 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: questNpc,
-      linesFor: npc => WQS.linesFor(npc, S) || TL.linesFor(npc, S),
+      linesFor: npc => (npc.after && AR.cleared(S, AJ.id(npc.after[0]), npc.after[1]) ? npc.after[2] : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
       goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
@@ -3432,7 +3432,8 @@
         exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
         return true;
       },
-      onQuestEnter: (x, y, exp) => reachWillowmereSite(x, y, exp, true),
+      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true),
+      hour: map => AR.hourOf(S, map.id), areaList: map => areaWorld(map.id), onAreaList: () => areaList(VIEW.map.id),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
       discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
@@ -3444,11 +3445,12 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         arriveInUniverse(m, exp, arrival);
+        AR.visit(S, m.id); WD.holdMap(m.id);
         const intro = m.sceneIntro, seen = 'scene-intro:' + m.id;
         if (!intro || S.ws.keys[seen]) return;
         S.ws.keys[seen] = 1; save();
         setTimeout(() => {
-          if (exp.map === m && !exp.dialog) exp.say(intro.voice, [intro.line, `Defeat every foe in ${m.name} and the road ahead opens.`]);
+          if (exp.map === m && !exp.dialog) m.areaKey ? exp.say(m.name, [intro]) : exp.say(intro.voice, [intro.line, `Defeat every foe in ${m.name} and the road ahead opens.`]);
         }, 700);
       },
       onMove: st => {
@@ -3521,7 +3523,7 @@
         preBattle({ type: 'stage', ri, si });
       },
       onShop: (type, ri, npc, exp) => openShop(type, ri, npc, exp),
-      isGone: uid => !!(S.ws.gone[uid] || S.ws.mined[uid]),
+      isGone: uid => AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => interactObject(o, exp, isNpc),
       onFish: exp => fish(exp),
@@ -3566,6 +3568,61 @@
   }
   function healParty(frac) { for (const c of partyChars()) { const mx = maxHpOf(c), cur = hpOf(c); if (cur > 0) { c.hp = Math.min(mx, cur + Math.round(mx * frac)); if (c.hp >= mx) c.hp = null; } } }
   function ambush(exp, ri, biome) { exp.say('', ['Something lunges out at you!'], () => { const spec = { type: 'explore', ri, biome, ambush: true, boost: exp.map.levelBoost || 0 }; startBattle(spec, buildEncounter(spec)); }); }
+  // ---------------- Expansion areas (rules: js/world_areas.js) ----------------
+  const areaWorld = mapId => { const scene = AJ.scenes.get(mapId); return AR.byMap.get(mapId)?.world || scene && AR.byUniverse.get(scene.campaign.universe) || null; };
+  /** Every place of a world on one sheet: how they join up, what is left in each, and the way there. Godot: a Control scene. */
+  function areaList(mapId) {
+    const world = areaWorld(mapId); if (!world) return;
+    const old = [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([id, s]) => ({ mapId: id, key: id.split(':').at(-1), name: s.name, exits: (s.links || []).map(l => l[3]), fights: (s.fights || []).filter(f => !f.repeat && !f.rematch).map(f => ({ ...f, name: f.title || AJ.fightLabel(f) })) }));
+    const rows = AR.list(S, world, mapId, old), n = AR.count(world, old), won = rows.reduce((t, r) => t + r.won, 0), CELL = 60, at = r => [r.at[0] * CELL + 32, r.at[1] * CELL + 30];
+    const w = Math.max(...rows.map(r => r.at[0])) * CELL + 64, h = Math.max(...rows.map(r => r.at[1])) * CELL + 60, seen = new Set(), dim = r => r.state === 'far';
+    const lines = rows.flatMap(r => r.exits.map(k => rows.find(x => x.key === k)).filter(x => x && !seen.has([r.key, x.key].sort().join()) && seen.add([r.key, x.key].sort().join())).map(x => { const [a, b] = at(r), [c, d] = at(x); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"${dim(r) || dim(x) ? ' class="far"' : ''}/>`; }));
+    const mark = r => r.state === 'here' ? '★' : dim(r) ? '?' : r.won === r.fights ? '✓' : r.fights - r.won;
+    const ROLE = { hub: 'Town', town: 'Town', wild: 'Wilds', dungeon: 'Dungeon', finale: 'Last place', first: 'First maps' };
+    const card = r => `<article class="area-card ${r.state}"><div><h3>${dim(r) ? 'Somewhere further on' : esc(r.name)}${r.state === 'here' ? ' <span class="tag">You are here</span>' : r.state === 'near' ? ' <span class="tag">Not visited yet</span>' : ''}</h3>
+      <p>${dim(r) ? 'Walk on to find out.' : [ROLE[r.role] || r.role, r.fights ? `${r.won} of ${r.fights} fights won` : 'no fights', r.state !== 'near' && r.secret != null && (r.secret ? 'secret found ✓' : 'a secret is still here')].filter(Boolean).map(esc).join(' · ')}</p>
+      ${!dim(r) && r.bosses.length ? `<p>♛ ${r.bosses.map(b => `${esc(b.name)}${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}</div>
+      ${!dim(r) && r.won < r.fights && AR.byMap.has(r.mapId) ? `<button type="button" class="btn primary" data-area-way="${esc(r.mapId)}" aria-label="Show the way to ${esc(r.name)}">Go</button>` : ''}</article>`;
+    modal(`<section class="area-list" aria-labelledby="area-list-title"><h2 id="area-list-title" tabindex="-1">${esc(world.name)}</h2>
+      <p class="area-total"><b>${won} of ${n.fights}</b> fights won in ${n.areas} places. ${n.boardOnly} more scenarios are on the Mission Board only.</p>
+      <div class="area-chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="How the places join up">${lines.join('')}${rows.map(r => { const [x, y] = at(r); return `<g class="${r.state}${r.won === r.fights ? ' done' : ''}"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y + 5}">${mark(r)}</text><text class="name" x="${x}" y="${y + 27}">${dim(r) ? '' : esc(r.name.replace(/^The (Old |Long )?/, '').split(' ')[0])}</text></g>`; }).join('')}</svg></div>
+      <div class="area-cards">${rows.filter(r => !dim(r)).sort((a, b) => (b.state === 'here') - (a.state === 'here') || (a.role === 'first') - (b.role === 'first')).map(card).join('')}${rows.some(dim) ? `<p class="area-more">${rows.filter(dim).length} more places further on.</p>` : ''}</div>
+      <div class="row"><span class="spacer"></span><button type="button" class="btn" id="area-close">Close</button></div></section>`, panel => {
+      panel.classList.add('area-list-modal'); on('#area-close', 'click', closeModal, panel);
+      on('[data-area-way]', 'click', button => {
+        const to = button.dataset.areaWay, f = AR.byMap.get(to).area.fights.find(f => !AR.cleared(S, to, f.key));
+        J.follow(S, `area:${to}|${f.key}`, VIEW.state()); save(); closeModal(); VIEW.updateGoal(); toast(`📍 Following: ${esc(f.name || 'Bout Post')}`);
+      }, panel);
+      panel.querySelector('#area-list-title').focus({ preventScroll: true });
+    });
+  }
+  /** Hand over what a secret or a chest holds. Returns one line for the message. */
+  function grantFinds({ gold, items = {} }) {
+    const got = Object.entries(items).map(([id, n]) => D.FIELD_ITEMS[id]?.kind === 'find' ? Array.from({ length: n }, () => grantFind(id)).at(-1) + (n > 1 ? ` ×${n}` : '') : grantMat(id, n));
+    return `🎁 ${[gold && grantGold(gold), ...got].filter(Boolean).join(', ')}.`;
+  }
+  /** Take opened bars off the map that is on screen. Godot: the bar's `opened` signal frees it. */
+  function dropBars(exp) { for (const o of exp.objs.filter(o => o.act === 'area_bar' && AR.isGone(S, o.uid))) { exp.removeObj(o); exp.sparkle(o.x, o.y); } }
+  function areaSecret(o, exp, r) {
+    if (r.reward) {
+      const line = grantFinds(r.reward);
+      dropBars(exp); save(); exp.updateHud(); AU.sfx('levelup'); exp.sparkle(o.x, o.y);
+      return exp.say(o.name, [...r.lines, line]);
+    }
+    save(); AU.sfx(r.lost ? 'defeat' : r.tick || r.carrying ? 'item' : 'menu');
+    if (r.tick) toast(`${esc(o.name)} · ${r.tick} of ${r.of}`);
+    if (r.choices) return exp.choose(o.name, r.lines, [...r.choices.map(n => ({ label: String(n), next: () => areaSecret(o, exp, AR.touch(S, o.secretOf, o.part, n)) })), { label: 'Not yet' }]);
+    exp.updateHud();
+    if (r.lines.length) exp.say(o.name, r.lines);
+  }
+  /** A step on an area map: trodden rings and burning candles. True when it stops the walk to say something. */
+  function areaStep(x, y, exp) {
+    const r = AR.step(S, exp.map.id, exp.map.secretTiles, x, y); if (!r) return false;
+    if (r.left != null) { if (r.left % 10 === 0 || r.left < 6) toast(`🕯️ ${r.left} steps left`); return false; }
+    const o = exp.objs.find(o => o.act === 'area_secret' && o.x === x && o.y === y) || { name: exp.map.name, x, y };
+    if (r.tick) { save(); AU.sfx('item'); exp.sparkle(x, y); toast(`${esc(o.name)} · ${r.tick} of ${r.of}`); return false; }
+    areaSecret(o, exp, r); return true;
+  }
   function interactObject(o, exp, isNpc) {
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(o.x, o.y) : (exp.map.region || 0);
     const mult = regionMult(ri), lvl = Math.max(1, partyAvgLevel());
@@ -3599,6 +3656,9 @@
         AU.sfx('item'); exp.updateHud();
         return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
       }
+      case 'area_bar': return exp.say(o.name, AR.barLine(S, exp.map.areaKey, o.bar));
+      case 'area_item': return done('Something left behind', [grantFinds({ items: { [o.item]: 1 } })]);
+      case 'area_secret': return areaSecret(o, exp, AR.touch(S, o.secretOf, o.part));
       case 'anime_journey': {
         const lock = AJ.routeStatus(o, journeyCleared);
         if (lock?.hint) return exp.say(o.name, [lock.hint]);
@@ -3612,6 +3672,10 @@
       case 'anime_journey_battle': {
         const mapId = exp.map.id;
         const f = journeyFight(mapId, o.fight);
+        if (f.mission) { // a bout post plays its Mission Board scenario, picking up at the round reached there
+          const m = missionOf({ universe: AR.byMap.get(mapId).world.universe, id: f.mission });
+          return preBattle({ ...missionSpec(m, MS.roundsWon(S.ws.keys, m)), area: mapId });
+        }
         // `requires` is one fight key, or (scenario scenes) every other foe on the map.
         const waiting = [].concat(f.requires || []).filter(k => !journeyCleared(mapId, k));
         if (waiting.length === 1) return exp.say(o.name, [`Defeat ${AJ.fightLabel(journeyFight(mapId, waiting[0]))} before this challenge.`]);
@@ -4196,6 +4260,7 @@
         <div><h3>${esc(m.title)}${m.raid ? ` <span class="tag mission-raid">${esc(th.raid)}</span>` : ''}${m.destiny ? ' <span class="tag">Destiny</span>' : ''}</h3>
           ${missionInfo(m, won)}
           ${m.place ? `<p class="mission-place">📍 ${esc(questArea(m))}${questRegion(m) ? ` · ${esc(questRegion(m))}` : ''}</p>` : ''}
+          ${AR.placeOf(m.id) ? `<p class="mission-place">📍 Also in the world: ${esc(AR.placeOf(m.id).area)}${done ? '' : ` <button type="button" class="btn ghost mission-route" data-mission-route="${esc(m.id)}">Show the way</button>`}</p>` : ''}
           ${locked ? `<p class="mission-lock">${esc(st.why)}</p>` : ''}</div>
         ${m.place ? `<span class="tag mission-where">${done ? 'Cleared' : locked ? 'Later' : 'In the world'}</span>`
           : `<button type="button" class="btn ${done ? 'ghost' : 'primary'}" data-mission="${esc(m.id)}" ${locked ? 'disabled' : ''}>${done ? 'Replay' : won ? 'Resume' : 'Start'}</button>`}
@@ -4225,6 +4290,11 @@
         if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
         closeModal();
         preBattle(missionSpec(m, MS.roundsWon(S.ws.keys, m)));
+      }, panel);
+      on('[data-mission-route]', 'click', button => {
+        const at = AR.placeOf(button.dataset.missionRoute);
+        J.follow(S, `area:${at.mapId}|${at.key}`, VIEW ? VIEW.state() : S.world); save(); closeModal(); VIEW?.updateGoal();
+        toast(`📍 Following: Bout Post in ${esc(at.area)}`);
       }, panel);
       panel.querySelector('#mission-title')?.focus({ preventScroll: true });
     });
@@ -4795,7 +4865,13 @@
   const zoneLv = (base, boss) => E.zoneLevel(base, partyTop(), !!boss);
   function buildEncounter(spec) {
     if (spec.type === 'animeJourney') {
-      const f = journeyFight(spec.mapId, spec.fight), level = zoneLv(f.level, f.boss);
+      const f = journeyFight(spec.mapId, spec.fight), level = f.area ? E.bandLevel(f.level, partyTop(), f.boss) : zoneLv(f.level, f.boss);
+      if (f.area) {
+        const e = AR.encounter(S, spec.mapId, spec.fight), enemies = WQS.units(e.step, e.foes, level, conscious().length, E, D.BATTLE_FORMATS);
+        if (e.boss && e.last) enemies[0].isBoss = true;
+        return { title: e.title, enemies, level, boss: e.boss, mechanics: e.mechanics, flee: true, intro: e.intro, only: e.step.format,
+          tip: e.step.format !== 'duel' && conscious().length < MAX_PARTY ? window.AVWorldQuestData.shortParty : null };
+      }
       // a campaign fight may set its own hpMult (e.g. Gilgamesh, a lower-tier card than the other final bosses)
       const enemy = E.makeEnemy(f, level, {
         isBoss: !!f.boss, hpMult: f.hpMult || (f.boss ? 0.8 : 0.55),
@@ -5927,7 +6003,7 @@
       } else if (spec.type === 'digital') {
         S.world = { map: DW.id, x: DW.clinic.x, y: DW.clinic.y, dir: DW.clinic.dir };
       } else if (journey) {
-        const { to: map, ...spawn } = AJ.warp(journey.retryHere ? journey.key : journey.campaign.start);
+        const { to: map, ...spawn } = journey.retryHere ? AJ.warp(journey.key, journey.spawn) : AJ.warp(journey.campaign.start);
         S.world = { map, ...spawn };
       } else if (worldQuest) {
         const { name, ...bed } = WQS.recovery(worldQuest.universe);
@@ -5940,12 +6016,15 @@
       }
       BT.lostGold = lost;
     }
+    let areaWon = true; // false after a round that is not the last
+    const areaFight = journey?.areaMap ? AR.encounter(S, spec.mapId, spec.fight) : null, areaRoad = AR.byMap.get(journey?.areaMap ? spec.mapId : spec.area)?.world, roadBefore = areaRoad && AR.standing(S, areaRoad);
     if (win) {
       S.shopSeed++;
       if (spec.type === 'wallMariaTitan') S.ws.gone[WM.titanUid(spec.titan)] = true;
       if (spec.type === 'digital') S.ws.gone[DW.fightUid(spec.fight)] = true;
       if (journey) {
-        if (!journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
+        if (journeyFight(spec.mapId, spec.fight).area) areaWon = AR.winRound(S, spec.mapId, spec.fight);
+        else if (!journeyFight(spec.mapId, spec.fight).repeat) S.ws.gone[AJ.uid(spec.mapId, spec.fight)] = true;
         const commission = RS.records.get(spec.mapId);
         if (commission?.target === spec.fight && journeyFight(spec.mapId, spec.fight).repeat) S.ws.keys[RS.stateKey(commission, 'battle')] = true;
       }
@@ -6073,7 +6152,7 @@
     }
     // A quest fight in rounds only counts once its last round is won; earlier wins are kept in the save.
     const questFight = worldQuest && WQS.resolve(worldQuest.objectives[spec.index], S.quests[spec.id]);
-    const moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
+    const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
@@ -6114,7 +6193,7 @@
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
-      animeJourney: journey && AJ.scenes.get(AJ.id(journey.campaign.start)).name,
+      animeJourney: journey && (journey.areaMap ? journey.name : AJ.scenes.get(AJ.id(journey.campaign.start)).name),
       willowmere: worldQuest && WQS.recovery(worldQuest.universe).name,
     }[spec.type] || `${WD.TOWNS[S.lastInn].name} Inn`;
     if (!win && mission) notes.push(`${mission.place ? `Your party regroups. Speak to ${esc(mission.place.giver)} to try again.` : `Your party regroups at the ${esc(MS.theme(mission.universe).board)}.`}${MS.roundsWon(S.ws.keys, mission) ? ' Rounds you already won still count.' : ''}`);
@@ -6146,10 +6225,12 @@
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);
     for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}.</b> The class can choose it at level 2 and train it at the Dojo.`);
     // A quest fight's closing line goes on the first page of the results, where nobody can miss it.
-    const wonRounds = worldQuest ? WQS.roundsWon(S.quests[spec.id], spec.index) : 0;
-    const story = win && worldQuest ? moreRounds ? questFight.between[wonRounds - 1] : questFight.won : null;
-    const storyNote = moreRounds || !win && wonRounds ? window.AVWorldQuestData.roundsKept : null;
+    const wonRounds = areaFight ? AR.roundsWon(S, spec.mapId, spec.fight) : worldQuest ? WQS.roundsWon(S.quests[spec.id], spec.index) : 0;
+    const story = win && areaFight ? areaMore ? areaFight.fight.between[areaFight.number] : areaFight.fight.won : win && worldQuest ? moreRounds ? questFight.between[wonRounds - 1] : questFight.won : null;
+    const areaNews = areaRoad ? AR.standing(S, areaRoad).filter(line => !roadBefore.includes(line)) : []; // gates this win opened, and the morning
+    const storyNote = areaMore || moreRounds || !win && wonRounds ? window.AVWorldQuestData.roundsKept : areaNews.join(' ') || null;
     if (story) notes.push(esc(story));
+    if (areaNews.length) notes.push(...areaNews.map(esc));
     if (!win && wonRounds) notes.push('Rounds you already won still count.');
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
     for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. It is now in Moves › Learned.`);
@@ -6192,8 +6273,8 @@
     }
 
     const nextTower = floor && P.floorFor(progress.run);
-    const nextRound = missionResult && !missionResult.completed ? missionSpec(mission, spec.round + 1)
-      : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
+    const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
+      : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
@@ -6201,8 +6282,8 @@
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
-        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || questFight?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
-      menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds ? 'Rest first' : 'Pause mission' : 'Open menu',
+        : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
+      menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds || areaMore ? 'Rest first' : 'Pause mission' : 'Open menu',
       openMenu: nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
         : null,
