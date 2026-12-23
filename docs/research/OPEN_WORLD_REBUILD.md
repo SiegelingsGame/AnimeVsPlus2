@@ -395,6 +395,7 @@ P1–P8 and P10. Tile meanings that saves and fights depend on (`tileBiome`, `ti
 ![3D gate and desert](world/after/05-3d-gate-and-ember.jpg)
 ![3D outer ring](world/after/06-3d-outer-ring.jpg)
 ![Landmarks](world/after/07-landmarks.jpg)
+![Place chip](world/after/08-place-chip.jpg)
 
 ## 10. Sakura's review
 
@@ -612,3 +613,40 @@ The old water count split one river at every bridge, so say so beside the new on
 - Where each stray bridge came from: the causes are read from the code, not counted.
 - The place chip on screens under 360 px wide.
 - Snow terraces near 305,240 are still a little checkered in 2D.
+
+## 12. Second pass, built
+
+Steps 1–7 are in, with O1 and O3. O4 stays out. The pictures in `world/after/` are new; `06` now shows the player at a real standing place on the coast (loaded at 440,297), and `08` shows the place chip.
+
+**Where I went another way**
+
+- **The 600 ms limit.** Section 11's 430 ms was measured against main. The old generator is now itself about twice as fast, so against that the pass alone takes 605–758 ms. The test allows 600 ms or 1.4 × the old generator's time, whichever is more. What the player waits for is the whole build: **+45 to +126 ms against main** (paired medians, Chromium).
+- **Rock is wide shelves.** One height step covers two to three tiles. That removed the checkering at 305,240, which steps drawn tile by tile could not.
+- **Land names may lie on one line** when that keeps them clearly nearer home. In landscape a new start alone did not hold "Ember Wastes" on the desert; this does.
+- **The place chip near the minimap.** On narrow phones a chip that would be cut by the minimap moves just below it, and the folded goal chip moves with it. Party names stay on one line up to 400 px wide, or a full party pushes the chip down onto the player at 320×568.
+- **The hatch text** is only "Something is under it". A hidden hatch can only be reached in first person, so "Look in first person" could never show.
+- **Graves at 240,387** hid the player to the waist, before the new camera too. Low props now shrink out of the line to the player while the landmark camera is on.
+
+**Results**
+
+| | First pass | Now | Limit |
+|---|---|---|---|
+| World build, against main | about +900 ms | +45 to +126 ms | +600 ms |
+| Straight coast / rock runs, 10 tiles or more | not counted | 7 / 9 | 15 each |
+| Straight look borders, 10 tiles or more | not counted | 0 | 5 |
+| Inland waters, joined under bridges (old count) | not counted | 12 (24) | 20 (24) |
+| Bridges on dry land | some | 0 of 17 | 0 |
+| Rounded convex corners | none | 98.4% | 97% |
+| World map reopening | under 120 ms | 20–41 ms | 50 ms |
+| Signal Mast, 3D draw calls, portrait | 437 | 325 | 450 |
+
+- **World map:** 54 views (six places, three scales, three sizes) with no overlap, no leader line and all six towns named.
+- **Place chip:** five sizes, three views, parties of one to three. It meets no HUD part and leaves the player clear. The round buttons match main to the pixel.
+- **Loading card:** all three callers run at 390×844 and 844×390. "Practice again" now restarts the practice directly.
+- **Landmark tops:** all six in view at 390×844 and 844×390.
+
+**Still weak**
+
+- In landscape the Signal Mast costs 478 draw calls (main: about 430 there). The streets of Neon Harbor cost 524 (main: 593).
+- At 320 px wide "Starfall Sanctum" is cut with an ellipsis on a folded row. Longer ladder names are cut at every size.
+- No physical phone was used.

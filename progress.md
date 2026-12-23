@@ -1,7 +1,8 @@
 Latest request (2026-12-23, open world rebuild) — Rebuild the open world and World map so they feel realistic, cohesive and beautiful in 2D and 3D, keeping the sprite look. FAB menus and the battle system unchanged. Local commits only; not merged or deployed.
 - **Implementation** — P1–P8 and P10 of [the plan](docs/research/OPEN_WORLD_REBUILD.md): new land pass, ground painter, 3D land, paper map, six landmarks. Section 9 lists the push-back, measures and cuts.
-- **Verification** — `tools/test_world_geography.js` (14 checks) and `tools/test_world_map_browser.cjs` (three screen sizes, 3D budget) are new. The seeded simulation matches main exactly.
-- **Notes for next change** — Edit the tables in `js/world_geography.js`, never tiles. Overworld generation is about 0.7 s slower in Node; baking the arrays is the way out if phones feel it.
+- **Second pass** — Organic ground borders, shelved rock, a faster build behind a loading card, a World map without leader lines, the place chip instead of the town popup and ladder button, and a 3D camera that shows landmark tops. See section 12.
+- **Verification** — `tools/test_world_geography.js` (16 checks), `tools/test_world_map_browser.cjs`, `tools/test_loading_card_browser.cjs` and `tools/test_place_chip_browser.cjs` are new. The seeded simulation matches main exactly.
+- **Notes for next change** — Edit the tables in `js/world_geography.js`, never tiles. The whole overworld build is within about 0.13 s of main in Chromium; baking the arrays is the way out if phones feel it.
 - **Godot impact** — Geography, names and landmark parts are plain data. The painters and 3D chunks are listed in [the port notes](docs/GODOT_PORT.md).
 
 Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.

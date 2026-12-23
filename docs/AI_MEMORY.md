@@ -38,7 +38,9 @@ Last updated: 2026-12-22 (towns and quests, PR #120).
 | Tests and simulators | `tools/test_*.js` (Node), `tools/test_*_browser.cjs` (Playwright), `tools/simulate.js` |
 
 ## Conventions that bite if you forget them
-- **Overworld land** (`js/world_geography.js`): change the data tables, not tiles. `tileBiome`/`tileRegion` drive encounters and must not change; looks come from `m.lookAt`/`tileLook`. Roads over wild ground stay `GROUND` with `tileRoad` set, so the encounter rate holds. Neon Harbor has three hour-dependent plans: never let its objects steer the pass. Run `node tools/test_world_geography.js` and `tools/test_world_map_browser.cjs`.
+- **Overworld land** (`js/world_geography.js`): change the data tables, not tiles. `tileBiome`/`tileRegion` drive encounters and must not change; looks come from `m.lookAt`/`tileLook`. Roads over wild ground stay `GROUND` with `tileRoad` set, so the encounter rate holds. Neon Harbor has three hour-dependent plans: never let its objects steer the pass. Rock heights are shelves two to three tiles wide; narrower steps look like a chequerboard. Run `node tools/test_world_geography.js` and `tools/test_world_map_browser.cjs`.
+- **Place chip** (`.xplace` in `js/explore.js`): the only prompt for towns, shop doors, ladders, waystones and caches. Add new kinds in `placeHere()`; `dockPlace()` alone sets where it and the goal chip stand. Run `tools/test_place_chip_browser.cjs`.
+- **Entering the overworld** goes through `withWorld()` in `js/game.js`, which shows the loading card first. Code after it runs later, not at once.
 - **World map checks** — Wait for the minimap width transition to finish before measuring expanded pins. Pass the current location to `AVJournal.worldTarget(goal, here)` so it follows the chip’s clue.
 - **Cache tags:** every changed `js/`/`css/` file needs a new `?v=` value in `index.html`, or phones keep the old file. `preflight.sh` checks this.
 - **Saves:**
@@ -119,7 +121,7 @@ Last updated: 2026-12-22 (towns and quests, PR #120).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-23 Open world rebuild (local, branch claude/vigilant-lamport-npjzds): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md`.
+- 2026-12-23 Open world rebuild (local, branch claude/vigilant-lamport-npjzds): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 12 is the latest).
 - 2026-12-22 [PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 scenes, goal chip and waystones. The v22 migration keeps quest coordinates and finds safe spawns. [Sakura’s review](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) went from 89 to 97. All 38 Node tests, 47 browser tests and the touch test passed after retries.
 - 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
 - 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
