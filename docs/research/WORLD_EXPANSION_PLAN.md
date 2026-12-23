@@ -1,0 +1,780 @@
+# World expansion plan (Luffy)
+
+Plan only; nothing is built. Tree read: `claude/sweet-archimedes-65dwtr` at 74b5095. Everything new here is original: places, layouts, residents, local foes, rivals, secrets and building kits. Fighters already in the repo appear only where the repo already puts them: on the existing maps and in the existing board scenarios, by id. New areas must not retell a series, copy a map, draw or model a famous character, building or prop, or give a famous character new lines.
+
+## 1. Targets
+
+**A fight** is one placed encounter with its own save key that can be won once. A fight with three foes, or a board scenario with three rounds, counts as one. Rematches, spars that repeat, and scenarios that exist only on the board do not count. Always show "fights" and "board only" as separate numbers.
+
+By that rule Souls has 134 fight stations plus field ambushes (169 with ambushes and repeats; the 155 in the request sits between, so agree one rule before quoting it). The other worlds have 2 to 9.
+
+| Tier | Areas | Fights | Worlds |
+| --- | --- | --- | --- |
+| Large | 13–16 | 54–68 | One Piece 68, Bleach 63, My Hero Academia 62, Naruto 60, Pokémon 60, Solo Leveling 57, Demon Slayer 54 |
+| Medium | 11–14 | 44–52 | 7ds, Black Clover, Jujutsu Kaisen, Dragon Ball Z, One Punch Man, YuYu Hakusho, Attack On Titan, League, Fairy Tail, Persona |
+| Small | 11–12 | 36–42 | Digimon, FMA, Soul Eater, God Of War, Slime, Overlord, Fate, Death Note, Chainsawman |
+
+The suggested 40–70 is right for the top two tiers. I argue for a **floor of 36**, not 40: the small worlds have 22–42 cards, and Digimon, Fate and God Of War have no board scenarios at all, so four more fights each would be repeats. A hard ceiling of 70 fights and 16 areas keeps every world under half of Souls. All 26 worlds together come to about 1,264 fights and 325 areas.
+
+Quality rules:
+- No line-up appears twice in a world. A local foe type leads at most 7 fights, and never two in a row on the main route.
+- Every area has at least three of: a fight worth stopping for, a resident, a secret, a shortcut, a view, a service.
+- At least a quarter of an area's walkable floor is off the main route.
+- At most 40% of fights stand on the main route. The rest are optional and say so.
+
+## 2. Structure
+
+The Souls machinery is reusable for progress, completion and gates. Its shared scene layout is not: one 29×28 spine with fixed foe stations is why those scenes feel alike. New areas name a **shape** and its parameters instead.
+
+Twelve shapes, drafted in `shapes.js`: court, streets, field, ring, switchback, rooms, maze, isles, shaft, fork, chain, spiral. Each places its fights, residents and items by walking distance, so levels rise as you go in.
+
+For every world:
+- One hub with rest, shop, board and three to five exits.
+- Three to five wild areas with visible roaming foes you can walk round.
+- Two or three dungeons, each a different shape, each with a named local boss.
+- A way back from every dungeon (a jump, a lift or a second exit).
+- One secret per area, each with a different trick.
+- One graph no other world uses (section 5).
+
+**Existing maps stay as they are.** New areas hang off them. No route that is open today gets a new lock.
+
+**Travel fits the world.** One Piece stays boat-only: every exit is a dock and opens a sea chart. Solo Leveling's gates open by wins. Elsewhere it is roads, a rail line, lifts, ferries or nested doors.
+
+**Level curve.** Today `zoneLevel` lifts every portal foe to the party's top level minus one, so authored levels stop mattering and there is no curve. Give new fights a band: `min(max(base, top - 1), base + 8)`, bosses `+ 10`. Early areas can then be outgrown. Existing fights keep today's rule. **This is a design change, so the owner should confirm it.**
+
+## 3. Mission Boards and walkable fights
+
+- A `board` fight stores a scenario id, not a copy of its foes. It plays that scenario's own rounds, level and reward.
+- Its cleared state is worked out, not stored twice: cleared if the world key **or** `mission-done:<id>` is set. So a player who finished it on the board finds it already cleared, and its gates open.
+- Winning in either place goes through `AVMissions.winRound`, so half-finished rounds carry over. The first clear pays once. Later wins pay `repeatShare`.
+- Do **not** add these universes to `AVScenarioQuests.universes`. That switches their boards to chapters in sequence and changes levels and locks.
+- The board marks each such scenario "Also in the world: <area>", with a route.
+- A locked board chapter does not lock the walkable fight; its level band protects the player. Clearing it still counts toward the chapter.
+
+**Saves.** No version bump: new keys only join `ws.gone`, which older code ignores. Existing map, fight and scenario ids never change. The one conflict: an old save may hold clears on an existing map that opens a new gate early, which is fine.
+
+## 4. A building style for each world
+
+3D already has the hook: `theme.form` in `js/world.js`, drawn by `addStyledBuilding` in `js/world3d.js`. The grey timber look comes from themes with no `form`, which fall to the default body. So: give every theme used in a portal world a `form`, extend the kit, and keep one table that both renderers read.
+
+New roof kinds needed: lowhip, canvas, saw, stacked, parapet, sail, wedge, thatch, mansard, irimoya, awning, crenel, gambrel, gable, butterfly, bevel, barrel, cone, shingle, leaf, hip, shed. Several share geometry (hip family, gable family, shed family, round family), so this is about eight builders with parameters.
+
+| World | Walls | Roof | Base | Massing | Openings | Signature | Colours |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Demon Slayer (`nightlantern`) | darkplank | lowhip | stone skirt | long and low, 1 floor | paper slats | hanging lantern rail, drying racks | #2b2f3f #7a8ea6 #ffb765 |
+| One Piece (`saltbright`) | limewash | canvas | driftwood piles | tall and thin, 2-3 floors | round windows | rope balconies, bright door | #fff3d9 #ff7a59 #28b5b8 |
+| Solo Leveling (`gatefront`) | panel | saw | steel plinth | wide sheds beside slabs | strip windows | roller shutters, status lamp | #39424f #8fa3b5 #3fd0ff |
+| Naruto (`layered`) | plaster | stacked | timber stilts | round-cornered blocks piled up | small square windows | outside stairs, rain barrels | #efd9b0 #b5533a #4f7a5a |
+| Bleach (`whitehall`) | ashlar | parapet | white steps | long walls, courtyards | black grid doors | corner ink-stripe, bell post | #f3f1ea #22242a #c8b27a |
+| Dragon Ball Z (`sailhouse`) | ribpanel | sail | ring foot | fan-shaped halls round a mast | tall shutters | wind streamers, landing mat | #f4efe2 #e2873a #3f8f8a |
+| My Hero Academia (`glasscivic`) | glass | wedge | wide steps | tall with a cut corner | full glazing | rooftop beacon, banner frame | #dfeaf5 #3b6fd4 #ffd23f |
+| 7ds (`thatchkeep`) | rubble | thatch | mossy boulders | squat, leaning | deep small windows | ale bench, chimney smoke | #a79a86 #c9a14e #6d8a4a |
+| Black Clover (`gildedarch`) | stone | mansard | arcade | tall terraces | pointed arches | broom rail, brass trim | #ece4d2 #2f5d4a #d6a63c |
+| Jujutsu Kaisen (`talismanwood`) | board | irimoya | gravel court | wide hall and gallery | sliding screens | paper strips, rope line | #4b3b30 #5f6b57 #e9e2cf |
+| One Punch Man (`patchconcrete`) | concrete | flat | cracked slab | plain blocks, one bitten corner | mixed windows | plywood patches, washing line | #a9adb0 #6e7a86 #f2d34b |
+| YuYu Hakusho (`tiledarcade`) | tile | awning | kerb | narrow shopfronts | shutter and sign box | bicycle rack, vending glow | #6fa39a #e0564a #f4e6c8 |
+| Attack On Titan (`rampartbrick`) | brick | pitched | buttresses | tight rows against a wall | shutters | roof ladders, iron hooks | #b27a56 #7f4135 #d8c9a8 |
+| League Of Legends (`crystalhold`) | stone | crenel | crystal seam | drum towers | arrow slits | glowing seams, standards | #7f8aa6 #2f4f86 #7ef0ff |
+| Pokemon (`cottagebright`) | plaster | gambrel | flower bed | small and square | big four-pane windows | mailbox, weathercock | #fdf3df #e8604c #5fb65a |
+| Fairy Tail (`timberguild`) | halftimber | gable | canal steps | tall fronts, jettied floors | leaded bays | hanging signs, mooring rings | #f0dfba #a8452f #3f6fa5 |
+| Persona (`velvetmodern`) | render | butterfly | tiled step | split-level boxes | one big window | blue neon line, planter | #e9ecf4 #2f3fae #ff5a7a |
+| Digimon (`terminalblock`) | glass | bevel | circuit pad | stacked cubes with gaps | glowing slots | floating tab, cable run | #18303f #4ae3f0 #ffb45a |
+| Full Metal Alchemist (`ironbrick`) | brick | barrel | iron girder | long sheds, clock end | tall arched panes | steam pipes, gauge dial | #8b5a48 #4a5560 #d9b26a |
+| Soul Eater (`crookspire`) | stone | cone | crooked steps | leaning, wider at the top | odd-shaped windows | bell hooks, bent vane | #57506a #e07b2c #1d1a24 |
+| God Of War (`columnlodge`) | log | shingle | cut stone | post-and-lintel halls | open porch | carved posts, fire bowls | #c9b79a #6b4a32 #b8412f |
+| That Time I Got Reincarnated as a Slime (`stiltgreen`) | wattle | leaf | stilts | round huts and long hall | woven shutters | rope bridges, garden roof | #cdb98b #5a8f4d #4fb7d6 |
+| Overlord (`ossuary`) | marble | dome | black plinth | heavy, symmetrical | tall slits | cold braziers, chained doors | #3a3744 #8d87a0 #c9a44a |
+| Fate (`duskmanor`) | render | hip | iron fence | manor with one wing | bay windows | gas lamps, ivy | #cfc4b4 #394a5e #a83246 |
+| Death Note (`officeglass`) | panel | flat | granite lobby | slim slabs | ribbon windows | lit stairwell, roof clock | #8e98a3 #20262e #f3e27a |
+| Chainsawman (`signstack`) | concrete | shed | sunken entry | thin stacks, no two level | barred windows | stacked signs, outside pipes | #5a5f66 #c9402f #efe6d2 |
+
+Each kit needs three building sizes and a different door side or yard, so a street is not one house repeated. These are our own kits; do not copy a recognizable building or emblem.
+
+**Near walls filling the lower screen in 3D** (7ds, One Piece, Death Note, Chainsaw Man). `render` fades a building only when the camera's line to the leader crosses its box, so a building just below that line stays solid. Two steps, in order:
+1. Layout rule: no building over 1.6 high within 4 tiles south of a main lane, or it sets its height down.
+2. Render rule: also fade a building whose near face is within 5 tiles south of the leader and overlaps the middle half of the view. Ease to 0.25, not 0.08, so the street still reads.
+
+**Digimon's Open Folder** (net, 13,26) is hidden by a roof. Buildings in front of a landmark fade by the same rule, with the landmark as a second target while the player is within 10 tiles. If that is not enough, lower that building; do not move the landmark, because its tile is saved in the quest data.
+
+I found these causes by reading the code. I have not looked at them in a browser in this job.
+
+## 5. Data and engine
+
+- `js/world_areas.js`: data only. One entry per area: name, role, look, shape, params, level, exits, residents, fights, items, secret. `batch1.js` is the draft.
+- `js/area_shapes.js`: pure generators using a string-seeded generator from the engine, not `Math.random`.
+- `js/anime_journeys.js` `build` takes an area with a `shape` and gets floor, spawn, links and jumps from it. The rest of `build` stays.
+- **Bake positions.** Ship tiles from the layout step as data (`expansion/batch1_layouts.json` shows the form), so a later generator change can never move a saved item or a quest target.
+- Journey fights hold one foe today. Extend them to a `foes` list and rounds, using what world quests already do.
+- **Phones.** Building all 114 current journey maps took 146 ms in Node here (slowest 11.5 ms), so building is not the problem; a phone may be 5–10 times slower and is unmeasured. The map cache never empties. Cap it at 12 maps, dropping the oldest that is not current or adjacent. Check first that nothing holds a map object across a warp.
+- **Goal chip.** `AVWorldQuests.waypoints` already searches across maps and names a blocking fight. It builds every map it visits, so with 16 areas a far goal could build them all in one frame. Give it a precomputed exit graph from the area data. It also stops after 6 nested gates; raise that to the area count. Count gates (`guardSet`) need to point at the nearest unbeaten counted fight.
+- **Area list.** A paper-arcade sheet from the map button: areas as cards on the world's graph, with fights won, bosses, secrets found, and "You are here". Unvisited areas show as a name only when a neighbour is visited.
+- **Services.** Every current map gets a service room. For new areas, only hubs and towns do; the rest get a rest spot at most.
+
+Tests that must exist:
+1. Every area's exits, fights, residents, items and secret reachable with all fight tiles solid.
+2. Gates solved from an empty save; every area reached; no exit is one-way unless marked.
+3. Every fight builds and is won at least 60% of the time by three mixed parties at its level.
+4. No two areas in a world correlate above 0.88 on a 12×12 floor map.
+5. Board and world clears mirror both ways, and pay once.
+6. A save from today loads with the same clears, tiles and open routes.
+7. Counts printed by the rule in section 1.
+
+## 6. Batches
+
+1. Demon Slayer, One Piece, Solo Leveling, plus all shared machinery. Build Demon Slayer alone first and stop for review.
+2. Naruto, Bleach, Dragon Ball Z
+3. My Hero Academia, 7ds, Black Clover, Jujutsu Kaisen
+4. One Punch Man, YuYu Hakusho, Attack On Titan, League Of Legends
+5. Pokémon, Fairy Tail, Persona, Digimon
+6. FMA, Soul Eater, God Of War, Slime
+7. Overlord, Fate, Death Note, Chainsawman
+
+Dragon Ball Z has 3 scenarios and League 10, so most of their fights must be local foes and original rivals.
+The five one-map worlds use their own modules, so each needs an adapter that adds exits to the existing map; plan that work into batches 2, 4 and 5.
+
+## 7. Batch 1, in full
+
+Tiles are from `expansion/batch1_layouts.json`; drawings are in `expansion/batch1_maps.txt`. Kinds: guard and duel stand still, pack is several foes at once, roam triggers when walked into and can be avoided, board is a scenario already in the repo, boss is the area boss. The 164 new fights below (31 of them board scenarios) sit beside 15 existing ones.
+
+### Demon Slayer: ring road with a railway chord
+
+**shibuya** (kept as it is). Exits: train, lanternfold.
+
+**train** (kept as it is). Exits: shibuya, infinity (after `enmu`).
+
+**infinity** (kept as it is). Exits: train.
+
+#### Lanternfold (`lanternfold`)
+hub · court · 41×31, 451 walkable, longest walk 48 · look `field` · arrive at 1,18
+
+- **Exits:** shibuya at 1,18; ricebell at 18,29; cedarhush at 39,18; shutterhouse at 18,2
+- **Residents:** Osen, lantern mender: “Blue wick means the road’s been walked tonight. Red means wait for me.” at 3,17 · Tobe, night cook: “Eat first. Nobody ever ran well on pride.” at 8,17 · Mame, bell child: “I ring it when somebody comes back. I like ringing it.” at 11,16
+- **Items:** herb 13,20; potion 17,10; wood 31,14
+- **Secret** at 26,24: Light all five street lanterns in the order the bell child hums: the well cover slides open on an orb.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| spar_lane | duel | **Wen the Gate Porter** (Toll Ronin) | 4 | 11,6 |
+| gatecrash | pack | Hollow Lantern, Toll Ronin | 5 | 30,22 |
+| urokodaki | board | board scenario `s020b8812` “Training with Urokodaki”, 2 rounds | 7 | 26,8 |
+
+#### Ricebell Terraces (`ricebell`)
+wild · switchback · 38×34, 624 walkable, longest walk 135 · look `field` · arrive at 3,29
+
+- **Exits:** lanternfold at 3,29; mistwater at 32,5
+- **Residents:** Goro, terrace farmer: “The bells keep birds off. Lately they’ve been keeping quiet, and I don’t like it.” at 10,28
+- **Items:** herb 18,25; fish 13,16; acorn 17,12
+- **Secret** at 10,5: One terrace has no bell. Dig there: a trap door drops to a store of three potions.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| boar1 | roam | Thorn-Coat Boar | 5 | 25,31 |
+| boar2 | roam | Thorn-Coat Boar, Hollow Lantern | 6 | 10,25 |
+| temple | board | board scenario `s020b87de` “The Temple Demon Encounter”, 2 rounds | 6 | 19,16 |
+| ronin | guard | Toll Ronin, Toll Ronin | 7 | 14,13 |
+
+#### Cedarhush Wood (`cedarhush`)
+wild · field · 46×36, 721 walkable, longest walk 72 · look `field` · arrive at 6,28
+
+- **Exits:** lanternfold at 6,28; kilnbreath at 38,8; silkmill at 39,28
+- **Residents:** Orie, resin tapper: “Walk where the needles are flat. The tall needles are somebody’s ceiling.” at 10,28
+- **Items:** honey 14,14; acorn 17,7; potion 33,12; tent 37,5
+- **Secret** at 39,24: A hollow cedar is a one-way slide back to the Lanternfold road, and holds a chest on the way.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| hush1 | roam | Reed Walker | 6 | 13,22 |
+| hush2 | roam | Loom Shade, Hollow Lantern | 7 | 12,15 |
+| hush3 | roam | Thorn-Coat Boar, Thorn-Coat Boar | 7 | 10,6 |
+| tapper | duel | **Needlefoot** (Reed Walker) | 8 | 32,10 |
+| handchallenge | board | board scenario `s020b8805` “Hand Demon Challenge”, 2 rounds | 9 | 39,19 |
+
+#### Mistwater Tarn (`mistwater`)
+wild · ring · 40×32, 557 walkable, longest walk 51 · look `sea` · arrive at 20,28
+
+- **Exits:** ricebell at 20,28; snowdrum at 20,4
+- **Residents:** Old Fumi, ferrykeeper: “The middle of the lake is the only place it can’t hear you.” at 17,28
+- **Items:** fish 10,23; fish 33,15; orb 11,9
+- **Secret** at 12,4: Wait on the spit until the mist thins: a stepping-stone path shows a small shrine with an elixir.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| reed1 | roam | Reed Walker, Reed Walker | 8 | 11,28 |
+| swamp | board | board scenario `s020b87eb` “Swamp Domain Battle”, 2 rounds | 9 | 31,21 |
+| tarnkeep | duel | **Tarn Mother’s Nephew** (Bath Lurker) | 9 | 3,17 |
+| lakelurk | guard | Bath Lurker, Reed Walker | 10 | 10,7 |
+
+#### Kilnbreath (`kilnbreath`)
+town · streets · 42×32, 585 walkable, longest walk 61 · look `field` · arrive at 1,26
+
+- **Exits:** cedarhush at 1,26; thousandstep at 40,5
+- **Residents:** Kiku, potter: “Cracked ones go on the wall. They’re the only honest ones.” at 3,24 · Danpei, bellows hand: “If the kiln breathes twice, step back once.” at 11,26
+- **Items:** shard 14,21; shard 16,11; potion 23,5
+- **Secret** at 30,5: Three cracked pots on the wall ring in tune; the fourth hides the key to the cold kiln.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| husk1 | roam | Kiln Husk | 9 | 10,28 |
+| husk2 | guard | Kiln Husk, Hollow Lantern | 10 | 10,15 |
+| glazier | duel | **Crackglaze** (Kiln Husk) | 10 | 14,10 |
+| bellows | duel | **Bellows Jin** (Hollow Lantern) | 11 | 10,6 |
+| flame | board | board scenario `s020b881f` “The Rengoku Flame”, 3 rounds | 12 | 1,6 |
+
+#### The Old Silk Mill (`silkmill`)
+dungeon · rooms · 44×36, 577 walkable, longest walk 50 · look `wood` · arrive at 6,30
+
+- **Exits:** cedarhush at 6,30
+- **Residents:** Nui, last weaver: “I left the looms running so it wouldn’t be lonely.” at 3,30
+- **Items:** potion 18,27; orb 23,22; pelt 15,18
+- **Secret** at 10,17: Follow the one red thread through three walls: each is a curtain, and the last room holds a move scroll.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| loom1 | guard | Loom Shade, Loom Shade | 11 | 14,31 |
+| loom2 | guard | Moth Widow | 11 | 19,25 |
+| loom3 | pack | Loom Shade, Moth Widow, Loom Shade | 12 | 21,20 |
+| spiders | board | board scenario `s020b87f8` “Spider Demon Confrontation”, 2 rounds | 13 | 13,19 |
+| millboss | boss | **The Weaver Nobody Hired** (Moth Widow) | 14 | 15,4 |
+
+#### Thousandstep Ridge (`thousandstep`)
+wild · spiral · 40×34, 760 walkable, longest walk 205 · look `dunes` · arrive at 4,30
+
+- **Exits:** kilnbreath at 4,30; mothhollow at 19,13
+- **Residents:** Yasu, step counter: “Nine hundred and ninety-eight. I’ve asked it to stop doing that.” at 15,29
+- **Items:** feather 30,4; arrowhead 2,16; potion 30,14
+- **Secret** at 11,9: The missing two steps are on the outside of the cliff, and lead to a ledge with a training post that raises one fighter a level.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| step1 | guard | Toll Ronin, Toll Ronin, Toll Ronin | 13 | 35,24 |
+| stepduel | duel | **Ichibei of the Lower Steps** (Toll Ronin) | 14 | 18,4 |
+| step2 | roam | Hollow Lantern, Kiln Husk | 14 | 2,25 |
+| stepduel2 | duel | **Ichibei’s Teacher** (Toll Ronin) | 16 | 30,10 |
+
+#### Moth Hollow (`mothhollow`)
+dungeon · maze · 43×35, 966 walkable, longest walk 100 · look `menos` · arrive at 2,31
+
+- **Exits:** thousandstep at 2,31; snowdrum at 38,3 (after `wick`)
+- **Residents:** A candle with a note: “Leave me lit. I’ve nearly finished counting.” at 1,26
+- **Items:** honey 1,8; orb 19,2; fern 29,8
+- **Secret** at 17,20: Moths always fly toward the shortest way out. Follow them backwards to reach the sealed end.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| moth1 | roam | Moth Widow | 15 | 11,22 |
+| moth2 | roam | Moth Widow, Hollow Lantern | 15 | 10,7 |
+| moth3 | guard | Loom Shade, Moth Widow | 16 | 23,2 |
+| web | board | board scenario `s72815371` “Whispers of the Moonlit Web”, 1 round | 17 | 27,20 |
+| wick | boss | **Wick-Eater** (Hollow Lantern) | 18 | 13,11 |
+
+#### Snowdrum Pass (`snowdrum`)
+wild · fork · 46×36, 581 walkable, longest walk 63 · look `dunes` · arrive at 6,30
+
+- **Exits:** mistwater at 6,30; mothhollow at 38,30; bathhouse at 39,6
+- **Residents:** Ume, sled driver: “Left is short, right is safe, middle is loud. I always go loud.” at 10,30
+- **Items:** pelt 18,23; tent 14,7; ammonite 28,8
+- **Secret** at 34,6: Answer the drum giant’s rhythm on the frozen drum: the ice bridge between left and middle stays up for good.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| howl1 | roam | Snow Howler | 16 | 13,26 |
+| howl2 | roam | Snow Howler, Snow Howler | 17 | 11,16 |
+| drum | guard | Drum Giant | 17 | 13,11 |
+| sledduel | duel | **Lead Dog** (Snow Howler) | 18 | 16,6 |
+| pillars | board | board scenario `s72815370` “Dual Pillar Showdown”, 1 round | 19 | 25,7 |
+| passduel | duel | **The Second Drummer** (Drum Giant) | 20 | 31,6 |
+
+#### Shutterhouse Row (`shutterhouse`)
+town · chain · 44×30, 412 walkable, longest walk 68 · look `city` · arrive at 7,23
+
+- **Exits:** lanternfold at 7,23; bathhouse at 38,14 (after 16 wins in lanternfold, ricebell, cedarhush, mistwater, kilnbreath, silkmill, shutterhouse)
+- **Residents:** Madam Koto, house owner: “Every shutter shut by the third bell. The one that isn’t, isn’t mine.” at 10,22 · Shichi, shutter boy: “I can tell you who’s home by the creak.” at 14,19
+- **Items:** potion 10,12; herb 23,13; orb 23,19
+- **Secret** at 33,15: One upstairs shutter is painted on. The room behind it exists, and its trader sells one talisman a day.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| row1 | guard | Toll Ronin, Hollow Lantern | 12 | 13,17 |
+| row2 | roam | Loom Shade | 13 | 17,11 |
+| tengen | board | board scenario `s020b882c` “Tengen Uzui's Mission”, 3 rounds | 14 | 20,4 |
+| shutter1 | duel | **Lady of the Ninth Shutter** (Loom Shade) | 15 | 27,17 |
+| shutter2 | duel | **The Ninth Shutter’s Doorman** (Toll Ronin) | 16 | 23,22 |
+
+#### The Sunken Bathhouse (`bathhouse`)
+finale · shaft · 40×40, 666 walkable, longest walk 115 · look `palace` · arrive at 11,4
+
+- **Exits:** snowdrum at 11,4; shutterhouse at 12,4
+- **Residents:** Sute, stoker: “It isn’t sinking. It’s being asked down.” at 14,8
+- **Items:** elixir 9,13; orb 32,20; potion 20,23; skull 17,28
+- **Secret** at 29,33: Drain the third floor from the fifth: the empty pool is a stair to a room with the world’s best charm.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| bath1 | guard | Bath Lurker, Bath Lurker | 20 | 25,10 |
+| bath2 | guard | Bath Lurker, Drum Giant | 20 | 13,13 |
+| strategy | board | board scenario `s020b883f` “Shinobu's Strategy”, 2 rounds | 21 | 28,20 |
+| steamduel | duel | **Steam-Reader Aya** (Moth Widow) | 22 | 28,27 |
+| hashira | board | board scenario `s025a9f05` “Battle of Hashira”, 3 rounds | 23 | 9,31 |
+| bathboss | boss | **The Guest Who Stayed** (Bath Lurker) | 24 | 12,36 |
+
+### One Piece: archipelago on a sea chart; boats only
+
+**loguetown** (kept as it is). Exits: merry.
+
+**merry** (kept as it is). Exits: loguetown, wano (after `arlong`), bellwether.
+
+**wano** (kept as it is). Exits: merry, onigashima (after `queen`).
+
+**onigashima** (kept as it is). Exits: wano.
+
+#### Bellwether Harbor (`bellwether`)
+hub · court · 44×32, 508 walkable, longest walk 52 · look `sea` · arrive at 1,15
+
+- **Exits:** merry at 1,15; cinderpearl at 42,15; parasol at 26,30; kettle at 26,2; saltcourt at 2,15
+- **Residents:** Harbormaster Quill: “Sign the chart, take a bell. When it rings by itself, come home.” at 4,14 · Dot, chart painter: “I leave the edges blank. It’s politer.” at 8,14 · Uncle Pilchard, rope seller: “All knots are the same knot, told badly.” at 10,10
+- **Items:** fish 10,22; herb 15,27; potion 25,27
+- **Secret** at 34,21: Ring the harbor bell once from each pier: a rowing boat comes for you with nobody in it, and a chest.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| dockrow | pack | Reef Cutthroat, Reef Cutthroat | 5 | 12,27 |
+| ropeduel | duel | **Hitch Mullen** (Reef Cutthroat) | 5 | 36,14 |
+| help | board | board scenario `s024a4159` “Help Me Luffy!”, 3 rounds | 6 | 32,24 |
+
+#### Cinderpearl Atoll (`cinderpearl`)
+island · isles · 46×34, 558 walkable, longest walk 49 · look `sea` · arrive at 6,27
+
+- **Exits:** bellwether at 6,27; drumfish at 39,20
+- **Residents:** Pearl-diver Oona: “The black ones are warm. Put them back, they’re busy.” at 3,27
+- **Items:** fish 20,28; ammonite 14,14; orb 10,9
+- **Secret** at 12,5: At the far islet, five warm pearls in the right shells raise a sandbar shortcut to the first beach.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| reef1 | roam | Coral Brute | 6 | 10,22 |
+| reef2 | roam | Reef Cutthroat, Wreck Diver | 7 | 16,21 |
+| tideduel | duel | **Big Shallow** (Coral Brute) | 7 | 13,17 |
+| pearlduel | duel | **Lungs Laverty** (Wreck Diver) | 8 | 10,13 |
+| alab | board | board scenario `s024a41b5` “Save Alabasta!”, 3 rounds | 9 | 10,6 |
+
+#### Parasol Jungle (`parasol`)
+island · field · 48×38, 792 walkable, longest walk 81 · look `wood` · arrive at 7,31
+
+- **Exits:** bellwether at 7,31; windmill at 40,31
+- **Residents:** Bramble, leaf-roofer: “Trees here only rain on people they like.” at 10,29
+- **Items:** honey 12,12; feather 24,16; fern 18,9; tent 39,20
+- **Secret** at 37,27: Shelter under the leaf that never drips: its trunk is a door.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| vine1 | roam | Vine Prowler | 7 | 10,19 |
+| vine2 | roam | Vine Prowler, Vine Prowler | 8 | 10,10 |
+| vine3 | roam | Vine Prowler, Gale Harrier | 8 | 21,29 |
+| canopyduel | duel | **Dripless** (Vine Prowler) | 9 | 19,7 |
+| carrot | board | board scenario `s9ca6e7b3` “Defeat Carrot in battle!”, 1 round | 10 | 37,22 |
+
+#### Kettle Cay (`kettle`)
+island · ring · 42×36, 744 walkable, longest walk 60 · look `hell` · arrive at 21,32
+
+- **Exits:** bellwether at 21,32; thunderhead at 21,4
+- **Residents:** Marl, steam baker: “Eleven minutes to the next boil. Bread takes ten. It’s a good island.” at 17,32
+- **Items:** potion 10,25; wood 11,16; trilobite 14,7
+- **Secret** at 17,3: Between boils the crater floor is safe for one minute: run the spit, take the ember, run back.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| kettle1 | roam | Kettle Hound | 8 | 11,31 |
+| kettle2 | roam | Kettle Hound, Kettle Hound | 9 | 5,26 |
+| kettle3 | guard | Coral Brute, Kettle Hound | 9 | 10,13 |
+| steamer | duel | **Scald** (Kettle Hound) | 10 | 13,5 |
+| oldboil | boss | **Old Boil** (Kettle Hound) | 11 | 26,2 |
+
+#### Drumfish Wrecks (`drumfish`)
+dungeon · chain · 48×36, 630 walkable, longest walk 81 · look `sea` · arrive at 7,29
+
+- **Exits:** cinderpearl at 7,29; tidelock at 40,29 (after `bosun`)
+- **Residents:** Halyard, salvage cook: “Third mast on the left is a door. Don’t ask it twice.” at 10,27
+- **Items:** orb 10,18; arrowhead 19,5; potion 30,23
+- **Secret** at 37,9: The captain’s cabin is upside down. So is its lock.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| wreck1 | guard | Wreck Diver, Wreck Diver | 10 | 15,22 |
+| wreck2 | roam | Coral Brute | 10 | 10,13 |
+| wreck3 | pack | Deck Gunner, Reef Cutthroat, Wreck Diver | 11 | 23,5 |
+| zombie | board | board scenario `s024a4431` “Zombie Shadow Land”, 1 round | 12 | 29,25 |
+| bosun | boss | **The Bosun Who Went Down Saluting** (Brass Bosun) | 13 | 44,32 |
+
+#### Windmill Stairs (`windmill`)
+island · switchback · 42×38, 695 walkable, longest walk 135 · look `field` · arrive at 3,33
+
+- **Exits:** parasol at 3,33; frostfin at 13,8
+- **Residents:** Gust, miller: “Third sail’s a bit proud. Grab it as it passes and it’ll take you up.” at 10,32
+- **Items:** feather 19,30; feather 19,22; honey 11,20
+- **Secret** at 21,12: Stop all three mills facing the same way: the stairs line up into one straight run home.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| gale1 | roam | Gale Harrier | 10 | 25,35 |
+| gale2 | guard | Gale Harrier, Deck Gunner | 11 | 16,30 |
+| sailduel | duel | **Third-Sail Sal** (Gale Harrier) | 11 | 15,22 |
+| sniper | board | board scenario `s72815395` “Sniper vs. Spinosaurus”, 1 round | 12 | 23,20 |
+| gale3 | pack | Gale Harrier, Gale Harrier, Gale Harrier | 12 | 10,14 |
+
+#### Salt Court (`saltcourt`)
+town · streets · 46×34, 599 walkable, longest walk 68 · look `city` · arrive at 1,29
+
+- **Exits:** bellwether at 1,29; flotilla at 44,4 (after 18 wins in bellwether, cinderpearl, parasol, kettle, drumfish, windmill, saltcourt)
+- **Residents:** Judge Barnacle, market judge: “Two prices is haggling. Three is a story. Four is a fine.” at 4,28 · Tansy, salt carver: “It melts. That’s why I’m never out of work.” at 11,30
+- **Items:** potion 13,21; herb 19,13; tooth 24,4
+- **Secret** at 32,4: Buy the same thing three times at three stalls and the fourth stall appears.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| court1 | guard | Toll Captain, Reef Cutthroat | 11 | 12,28 |
+| court2 | guard | Deck Gunner, Deck Gunner | 12 | 12,18 |
+| stallduel | duel | **Two-Price Tomas** (Toll Captain) | 12 | 12,8 |
+| supernova | board | board scenario `s02cc015e` “Supernova Scuffle”, 3 rounds | 13 | 18,4 |
+| saltduel | duel | **The Fourth Stall** (Toll Captain) | 15 | 26,3 |
+
+#### Tidelock Caverns (`tidelock`)
+dungeon · maze · 47×39, 1194 walkable, longest walk 114 · look `menos` · arrive at 2,35
+
+- **Exits:** drumfish at 2,35; mirror at 42,3 (after `tideboss`)
+- **Residents:** Limpet, cave guide: “When the floor’s wet, it’s a different cave. Learn both.” at 1,29
+- **Items:** ammonite 10,15; trilobite 10,6; orb 23,4
+- **Secret** at 24,34: High tide floats one crate up to a ledge you cannot climb; ride it.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| tide1 | roam | Wreck Diver | 13 | 14,26 |
+| tide2 | roam | Coral Brute, Wreck Diver | 13 | 22,18 |
+| tide3 | guard | Coral Brute, Coral Brute | 14 | 10,10 |
+| caveduel | duel | **Ebb** (Wreck Diver) | 14 | 18,15 |
+| race | board | board scenario `s026d7d33` “Impel Down Race to Save Ace!”, 3 rounds | 15 | 29,4 |
+| tideboss | boss | **Grandmother Barnacle** (Coral Brute) | 16 | 10,36 |
+
+#### Thunderhead Light (`thunderhead`)
+dungeon · shaft · 38×42, 688 walkable, longest walk 110 · look `sky` · arrive at 17,4
+
+- **Exits:** kettle at 17,4; frostfin at 25,37 (after `lamp`)
+- **Residents:** Wick Ames, lamp keeper: “It isn’t lightning. It’s the lamp, trying to remember blue.” at 10,4
+- **Items:** orb 18,13; potion 28,20; feather 10,27
+- **Secret** at 28,29: Turn the lens on the top floor and every ladder shows the hatch behind it.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| light1 | guard | Storm Keeper | 13 | 25,11 |
+| light2 | guard | Storm Keeper, Gale Harrier | 13 | 12,14 |
+| lensduel | duel | **Second Keeper Ames** (Storm Keeper) | 14 | 24,20 |
+| sky | board | board scenario `s024a43ff` “Lightning Man In The Sky”, 2 rounds | 14 | 25,29 |
+| lamp | boss | **The Lamp That Learned to Aim** (Storm Keeper) | 16 | 17,37 |
+
+#### Frostfin Floe (`frostfin`)
+island · fork · 48×36, 572 walkable, longest walk 50 · look `dunes` · arrive at 6,18
+
+- **Exits:** windmill at 6,18; thunderhead at 25,31; mirror at 41,17
+- **Residents:** Sleet, net mender: “The floe turns once a week. Tuesday, usually. Mind the hut.” at 3,18
+- **Items:** pelt 14,25; fish 15,4; dinobone 25,34
+- **Secret** at 30,11: A hut has frozen shut from the inside. The stove still works if you feed it from the chimney.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| ice1 | roam | Ice Trapper | 14 | 10,13 |
+| ice2 | roam | Ice Trapper, Kettle Hound | 14 | 13,27 |
+| ice3 | guard | Ice Trapper, Brass Bosun | 15 | 14,7 |
+| floeduel | duel | **Hush Winterborn** (Ice Trapper) | 15 | 24,5 |
+| logias | board | board scenario `s0285258b` “Opps! All Logias!”, 3 rounds | 16 | 29,3 |
+
+#### The Ironclad Flotilla (`flotilla`)
+dungeon · rooms · 48×38, 707 walkable, longest walk 60 · look `palace` · arrive at 7,19
+
+- **Exits:** saltcourt at 7,19; mirror at 39,18 (after `commodore`)
+- **Residents:** Cabin hand Rivet: “I joined for the hats. We don’t get hats.” at 10,18
+- **Items:** potion 15,9; orb 21,17; elixir 34,34
+- **Secret** at 38,15: Raise the right three signal flags and the guard change walks out of the vault for you.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| iron1 | guard | Deck Gunner, Deck Gunner, Brass Bosun | 16 | 14,15 |
+| iron2 | guard | Brass Bosun, Brass Bosun | 16 | 15,30 |
+| hullduel | duel | **Unit Without a Hat** (Brass Bosun) | 17 | 20,34 |
+| wardduel | duel | **Rear Admiral Biscuit** (Toll Captain) | 18 | 32,29 |
+| marine | board | board scenario `s025153c9` “Marine Mayhem!”, 3 rounds | 18 | 37,34 |
+| commodore | boss | **Commodore of the Empty Hat** (Toll Captain) | 19 | 45,19 |
+
+#### Mirrorcalm (`mirror`)
+finale · spiral · 44×38, 832 walkable, longest walk 229 · look `sea` · arrive at 4,34
+
+- **Exits:** tidelock at 4,34; frostfin at 5,34; flotilla at 3,34
+- **Residents:** Nobody. A second set of footprints beside yours. at 17,33
+- **Items:** elixir 35,4; skull 2,16; orb 33,19
+- **Secret** at 14,10: Walk the last turn backwards: your reflection opens the other door.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| calm1 | guard | Storm Keeper, Coral Brute | 19 | 39,28 |
+| calm2 | guard | Toll Captain, Ice Trapper | 19 | 22,4 |
+| swordsmen | board | board scenario `s02515438` “Swordsman of the Seas”, 3 rounds | 20 | 2,26 |
+| mirrorduel | duel | **Your Own Reflection** (Toll Captain) | 21 | 33,14 |
+| calmboss | boss | **The Second Sea** (Storm Keeper) | 23 | 26,14 |
+
+### Solo Leveling: hub and spokes: gates open by wins
+
+**hunterhq** (kept as it is). Exits: doubledungeon (after `dongsuk`), gatewatch.
+
+**doubledungeon** (kept as it is). Exits: hunterhq, cartenon (after `kang`).
+
+**cartenon** (kept as it is). Exits: doubledungeon.
+
+#### Gatewatch Plaza (`gatewatch`)
+hub · court · 46×34, 684 walkable, longest walk 55 · look `city` · arrive at 1,18
+
+- **Exits:** hunterhq at 1,18; fernlight at 44,18; rustyard at 23,32; coldwell at 23,2 (after 5 wins in gatewatch, fernlight, rustyard); pipeworks at 43,18 (after 5 wins in gatewatch, fernlight, rustyard); emberworks at 24,32 (after 16 wins in any new area); sandglass at 24,2 (after 16 wins in any new area); tower at 2,18 (after 24 wins in any new area)
+- **Residents:** Clerk Baek-ha, gate desk: “Name, rank, next of kin. Snacks are to your left.” at 4,17 · Dori, potion cart: “Red’s for bleeding. Blue’s for regret.” at 10,18 · Mister Pyo, retired porter: “Count the exits going in. Count them again. They change.” at 13,16
+- **Items:** potion 10,10; herb 20,10; orb 37,20
+- **Secret** at 34,24: A ninth gate flickers behind the vending machines for whoever has walked the plaza edge in one lap.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| deskduel | duel | **Trainee Dal** (Rogue Hunter) | 4 | 12,4 |
+| plazaduel | duel | **Old Blade Pyo** (Moonless Guard) | 5 | 37,16 |
+| breach | pack | Gate Goblin, Gate Goblin, Rift Hound | 6 | 33,29 |
+
+#### Rust Yard (`rustyard`)
+wild · streets · 42×36, 786 walkable, longest walk 67 · look `city` · arrive at 1,31
+
+- **Exits:** gatewatch at 1,31
+- **Residents:** Granny Nam, scrap dealer: “Everything’s a weapon by weight.” at 3,29
+- **Items:** arrowhead 12,22; wood 11,8; potion 22,5
+- **Secret** at 30,5: The crane still moves: lift the red container and there is a stairwell under it.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| yard1 | roam | Rogue Hunter | 5 | 1,23 |
+| yard2 | roam | Rift Hound, Gate Goblin | 5 | 16,22 |
+| yard3 | guard | Rogue Hunter, Rogue Hunter | 6 | 10,6 |
+| explore | board | board scenario `s029be28a` “Dungeon Exploration”, 2 rounds | 7 | 21,3 |
+| yardboss | boss | **The Yardmaster** (Rogue Hunter) | 8 | 38,2 |
+
+#### Fernlight Gate (`fernlight`)
+gate · field · 46×38, 694 walkable, longest walk 78 · look `wood` · arrive at 7,30
+
+- **Exits:** gatewatch at 7,30
+- **Residents:** Sol, plant surveyor: “If it glows, sketch it. If it hums, sketch it from further away.” at 10,28
+- **Items:** honey 26,34; herb 33,17; fern 21,13
+- **Secret** at 13,14: Glowing ferns fold as you pass; walk a full ring round the big one and it opens.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| fern1 | roam | Gate Goblin, Gate Goblin | 5 | 15,24 |
+| fern2 | roam | Fern Stalker | 6 | 29,36 |
+| fern3 | roam | Fern Stalker, Gate Goblin | 6 | 30,17 |
+| echoes | board | board scenario `s029be297` “Forest of Echoes”, 2 rounds | 7 | 19,14 |
+| fernboss | boss | **The Undergrowth** (Fern Stalker) | 8 | 4,9 |
+
+#### Coldwell Gate (`coldwell`)
+gate · ring · 44×34, 582 walkable, longest walk 44 · look `dunes` · arrive at 22,30
+
+- **Exits:** gatewatch at 22,30; hive at 23,30
+- **Residents:** Ito, ice cutter: “It’s frozen from the bottom. Think about that, then don’t.” at 19,30
+- **Items:** fish 11,28; pelt 13,17; orb 12,9
+- **Secret** at 10,6: Cut five holes and the light underneath draws a map of the hive.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| cold1 | roam | Lake Wight | 8 | 14,30 |
+| cold2 | roam | Rift Hound, Rift Hound | 9 | 10,26 |
+| cold3 | guard | Lake Wight, Lake Wight | 10 | 10,18 |
+| training | board | board scenario `s029be27d` “Shadow Soldier Training”, 2 rounds | 10 | 10,10 |
+| coldboss | boss | **What the Lake Kept** (Lake Wight) | 12 | 28,3 |
+
+#### Pipeworks Gate (`pipeworks`)
+gate · maze · 43×39, 1083 walkable, longest walk 118 · look `alien` · arrive at 2,35
+
+- **Exits:** gatewatch at 2,35; hive at 38,3 (after `pipeboss`)
+- **Residents:** Voice in the pipe: “Left. No, my left.” at 8,34
+- **Items:** potion 1,19; shard 10,6; orb 29,3
+- **Secret** at 16,6: Shut four valves in the order the pipes knock: the drained main is a straight road to the hive.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| pipe1 | roam | Pipe Crawler | 8 | 17,29 |
+| pipe2 | roam | Pipe Crawler, Pipe Crawler | 9 | 1,12 |
+| pipe3 | guard | Pipe Crawler, Rogue Hunter | 10 | 29,10 |
+| valveduel | duel | **Inspector Gwan** (Rogue Hunter) | 10 | 26,4 |
+| pipeboss | boss | **Mainline** (Pipe Crawler) | 12 | 18,36 |
+
+#### The Glasswing Hive (`hive`)
+dungeon · rooms · 46×38, 697 walkable, longest walk 49 · look `menos` · arrive at 22,32
+
+- **Exits:** coldwell at 22,32; pipeworks at 8,27
+- **Residents:** Hollow comb: it repeats your last footstep, slightly early. at 19,32
+- **Items:** honey 11,28; elixir 21,19; trilobite 10,12
+- **Secret** at 16,10: Break no glass on the way in and the side hall wakes nobody: an unguarded larder.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| hive1 | guard | Glasswing Drone, Glasswing Drone | 12 | 15,30 |
+| hive2 | guard | Glasswing Drone, Glasswing Drone, Glasswing Drone | 13 | 15,23 |
+| hive3 | guard | Glasswing Matron | 13 | 19,18 |
+| combduel | duel | **Firstwing** (Glasswing Drone) | 14 | 10,16 |
+| trials | board | board scenario `s029be2dd` “Awakening Trials”, 2 rounds | 14 | 11,10 |
+| hiveboss | boss | **The Glass Matron** (Glasswing Matron) | 16 | 29,3 |
+
+#### Emberworks Gate (`emberworks`)
+gate · fork · 46×38, 534 walkable, longest walk 42 · look `hell` · arrive at 23,33
+
+- **Exits:** gatewatch at 23,33; barracks at 23,5 (after `emberboss`)
+- **Residents:** Cinder Jo, shift boss: “We never lit it. We just keep the hours.” at 20,33
+- **Items:** wood 15,28; potion 23,12; dinobone 19,8
+- **Secret** at 16,6: Clock in at all three branches and the foreman pays you: once.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| ember1 | guard | Ember Knight | 14 | 16,32 |
+| ember2 | guard | Ember Knight, Rift Hound | 15 | 21,21 |
+| ember3 | pack | Ember Knight, Ember Knight | 15 | 10,26 |
+| forgeduel | duel | **Overtime** (Ember Knight) | 16 | 39,23 |
+| titans | board | board scenario `s72815365` “Triumph Over Titans”, 2 rounds | 17 | 29,7 |
+| emberboss | boss | **The Night Shift** (Ember Knight) | 18 | 14,12 |
+
+#### Sandglass Gate (`sandglass`)
+gate · isles · 46×38, 533 walkable, longest walk 45 · look `sky` · arrive at 23,33
+
+- **Exits:** gatewatch at 23,33; barracks at 36,9
+- **Residents:** Hae, timekeeper: “It turns over at noon. Hold on to something that isn’t me.” at 20,33
+- **Items:** ammonite 16,26; orb 10,23; tooth 31,10
+- **Secret** at 10,11: Turn the great glass: the high isles become the low ones and a sixth islet surfaces.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| sand1 | roam | Rift Hound, Lake Wight | 14 | 16,32 |
+| sand2 | guard | Sand Colossus | 15 | 13,27 |
+| duneduel | duel | **Quarter Past** (Sand Colossus) | 16 | 21,19 |
+| monsters | board | board scenario `s029be2ea` “Battle of Monsters”, 3 rounds | 17 | 10,16 |
+| sandboss | boss | **Half Past Forever** (Sand Colossus) | 18 | 5,7 |
+
+#### The Tower of Weights (`tower`)
+dungeon · shaft · 42×44, 808 walkable, longest walk 135 · look `palace` · arrive at 20,4
+
+- **Exits:** gatewatch at 20,4; barracks at 12,40 (after `towerboss`)
+- **Residents:** Scale-keeper Min: “Put down what you brought. Pick up what you need. Most people never notice the difference.” at 12,4
+- **Items:** potion 4,14; orb 26,20; elixir 17,27
+- **Secret** at 22,29: Leave an item on each scale on the way up; on the way down every one has doubled.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| tower1 | guard | Weight Warden | 17 | 29,10 |
+| tower2 | guard | Weight Warden, Moonless Guard | 18 | 12,11 |
+| tower3 | pack | Weight Warden, Weight Warden | 18 | 30,20 |
+| scaleduel | duel | **Thumb on the Scale** (Weight Warden) | 19 | 13,22 |
+| guilds | board | board scenario `s029be326` “Guild Wars”, 3 rounds | 20 | 29,29 |
+| towerboss | boss | **The Even Hand** (Weight Warden) | 21 | 18,37 |
+
+#### Moonless Barracks (`barracks`)
+finale · rooms · 46×40, 791 walkable, longest walk 60 · look `palace` · arrive at 23,35
+
+- **Exits:** emberworks at 23,35; sandglass at 24,35; tower at 22,35
+- **Residents:** The roll book: every name crossed out but the last, which is blank. at 19,35
+- **Items:** elixir 36,30; skull 13,21; orb 11,9
+- **Secret** at 16,7: Answer “here” when the roll is called: the last bunk is yours, and so is its locker.
+
+| Fight | Kind | Foes | Lv | Tile |
+| --- | --- | --- | --- | --- |
+| moon1 | guard | Moonless Guard, Moonless Guard | 20 | 13,34 |
+| moon2 | guard | Moonless Guard, Ember Knight, Moonless Guard | 20 | 10,29 |
+| bunkduel | duel | **Corporal Almost** (Moonless Guard) | 22 | 10,20 |
+| srank | board | board scenario `s044f8a1b` “S Rank Hunters”, 3 rounds | 22 | 10,13 |
+| army | board | board scenario `s029be2f7` “Shadow Army Unleashed”, 3 rounds | 23 | 16,11 |
+| moonboss | boss | **Captain Nobody** (Moonless Guard) | 25 | 24,4 |
+
+## 8. Outlines for batches 2–7
+
+Each entry is: area (shape, role, new fights). Existing maps are added to the totals.
+
+**Naruto** (batch 2, L): 13 areas, 60 fights (0 today). Graph: five gates round one village (hub, with gate-to-gate side trails).
+Fivegate Market (court, hub, 3); Rainhook Gorge (switchback, wild, 5); Glassdune Flats (field, wild, 5); Kitefall Cliffs (spiral, wild, 5); Lowmoss Ferry (isles, wild, 5); Inkwell Library (rooms, dungeon, 6); Hollow Log Trail (chain, wild, 4); Emberleaf Bathtown (streets, town, 4); Paper Lantern Caves (maze, dungeon, 6); Frostreed Lake (ring, wild, 5); Watchbell Tower (shaft, dungeon, 6); The Quiet Proving Ground (fork, finale, 6).
+
+**Bleach** (batch 2, L): 15 areas, 63 fights (4 today). Graph: two rings, one above the other, joined by three stairs.
+Threadgate Crossing (court, hub, 3); Paperwall Ward (streets, town, 5); Bonewhite Steppe (field, wild, 5); Nightglass Canal (chain, wild, 4); The Listening Stair (shaft, dungeon, 6); Saltmarrow Sink (maze, dungeon, 6); Bellrope Heights (switchback, wild, 5); The Drowned Courtyard (ring, wild, 5); Ash Orchard (fork, wild, 5); Hall of Loose Pages (rooms, dungeon, 6); Moonchip Isles (isles, wild, 4); The Last Lit Window (spiral, finale, 5).
+
+**Dragon Ball Z** (batch 2, M): 14 areas, 48 fights (2 today). Graph: constellation: a landing pad with short flights to each world.
+Skylark Landing (court, hub, 3); Tumblerock Mesa (field, wild, 5); Mirage Causeway (chain, wild, 4); Bluegrass Shelves (isles, wild, 5); Gravity Foundry (shaft, dungeon, 5); Crater Nine (ring, wild, 4); Sugarglass Desert (fork, wild, 5); The Tournament of Tents (streets, town, 5); Hollow Comet (maze, dungeon, 5); The Long Horizon (spiral, finale, 5).
+
+**My Hero Academia** (batch 3, L): 15 areas, 62 fights (3 today). Graph: city metro: a loop line with two branch lines.
+Beacon Interchange (court, hub, 3); Harborlight Block (streets, town, 5); Raincoat Park (field, wild, 5); Overpass Nine (chain, wild, 4); Cold Storage (rooms, dungeon, 6); Quarry of Practice (switchback, wild, 5); Ferris Pier (isles, wild, 4); Subway Zero (maze, dungeon, 6); Siren Hill (spiral, wild, 5); The Unfinished Tower (shaft, dungeon, 6); Floodgate Row (fork, wild, 5); Long Night Avenue (streets, finale, 5).
+
+**7ds** (batch 3, M): 13 areas, 47 fights (2 today). Graph: pilgrim fair: a tent town that camps in one of three parishes, whichever road you opened last.
+Pilgrim Fairground (court, hub, 3); Barleycrown Vale (field, wild, 5); Mosslit Barrow (maze, dungeon, 5); Swanbridge (streets, town, 4); Giant’s Washing Line (chain, wild, 4); Thornring Lake (ring, wild, 5); Chapel of Nine Doors (rooms, dungeon, 5); Cloudpasture (isles, wild, 4); The Red Staircase (switchback, wild, 5); The Unlit Throne Road (fork, finale, 5).
+
+**Black Clover** (batch 3, M): 13 areas, 49 fights (4 today). Graph: wheel: a lift town with spokes that also join at the rim.
+Broomlift Square (court, hub, 3); Candlefoot Quarter (streets, town, 4); Lampblack Fen (field, wild, 5); Weathervane Ridge (switchback, wild, 5); The Shelved City (rooms, dungeon, 5); Dustmantle Dungeon (maze, dungeon, 5); Tidebook Coast (isles, wild, 4); Bramblewheel (ring, wild, 5); Spellforge Pits (fork, wild, 4); The Unwritten Tower (shaft, finale, 5).
+
+**Jujutsu Kaisen** (batch 3, M): 13 areas, 52 fights (6 today). Graph: nested: each sealed place opens inside the last.
+Quietgate Slope (court, hub, 3); Vending Row (streets, town, 4); Schoolbus Graveyard (chain, wild, 5); Rainwell Reservoir (ring, wild, 4); The Folded House (rooms, dungeon, 6); Cedar of Nails (field, wild, 5); Platform Minus Two (maze, dungeon, 5); Eyelid Bridge (fork, wild, 4); The Swallowed Theatre (shaft, dungeon, 5); The Room That Agrees (spiral, finale, 5).
+
+**One Punch Man** (batch 4, M): 13 areas, 49 fights (4 today). Graph: grid of ruined lettered blocks with a tunnel network beneath.
+Discount Plaza (court, hub, 3); Block Quarter (streets, town, 5); Toppled Expressway (chain, wild, 5); The Bargain Sewers (maze, dungeon, 5); Crater Garden (ring, wild, 4); Gym With No Roof (rooms, dungeon, 5); Antenna Hill (switchback, wild, 4); Leftover Zoo (field, wild, 5); Meteor Pocket (isles, wild, 4); The Very Tall Problem (shaft, finale, 5).
+
+**YuYu Hakusho** (batch 4, M): 12 areas, 44 fights (9 today). Graph: bracket: two halves meet at a final island.
+Arcade Corner (court, hub, 3); Umbrella Street (streets, town, 4); Lanternless Wood (field, wild, 4); Ferry of Coins (chain, wild, 4); The Gate Below Gates (maze, dungeon, 4); Glass Bamboo (fork, wild, 4); Ringside Village (rooms, town, 4); Whistling Stairs (switchback, wild, 4); The Late Bout (spiral, finale, 4).
+
+**Attack On Titan** (batch 4, M): 11 areas, 48 fights (3 today). Graph: three concentric rings crossed on radial roads.
+Millgate Garrison (court, hub, 3); Tallpine Reach (field, wild, 5); Rooftop Mile (streets, town, 5); Chainlift Quarry (shaft, dungeon, 5); Horsebell Plain (ring, wild, 4); Old Rampart Rooms (rooms, dungeon, 5); River of Carts (chain, wild, 4); Smokesignal Hills (switchback, wild, 5); Salt Border Isles (isles, wild, 4); The Outer Dark (fork, finale, 5).
+
+**League Of Legends** (batch 4, M): 11 areas, 52 fights (7 today). Graph: three lanes with camps between, folding into one fortress.
+Lanternlane Camp (court, hub, 3); Upper Brassway (chain, wild, 4); Lower Reedway (field, wild, 5); Gearwick City (streets, town, 5); Sandglass Vault (rooms, dungeon, 5); Frostbell Climb (switchback, wild, 4); Harpoon Isles (isles, wild, 5); Violet Undercroft (maze, dungeon, 5); Windshrine Loop (ring, wild, 4); The Broken Pedestal (spiral, finale, 5).
+
+**Pokemon** (batch 5, L): 13 areas, 60 fights (3 today). Graph: route map: towns joined by routes, routes joined by caves.
+Clovercross Town (court, hub, 3); Buttercup Route (field, wild, 5); Pebblebrook Cave (maze, dungeon, 5); Driftwood Pier (chain, wild, 4); Sunpatch City (streets, town, 5); Tallgrass Crescent (ring, wild, 5); Snowcone Slope (switchback, wild, 5); Coral Steps (isles, wild, 5); Old Windworks (rooms, dungeon, 5); Thunderberry Fork (fork, wild, 5); Lighthouse of Moths (shaft, dungeon, 5); Champion’s Orchard (spiral, finale, 5).
+
+**Fairy Tail** (batch 5, M): 13 areas, 48 fights (4 today). Graph: canal town whose boats reach every quarter; wilds loop back in.
+Copperkettle Quay (court, hub, 3); Job Board Alley (streets, town, 4); Fireweed Downs (field, wild, 5); Trainless Station (chain, wild, 4); Starwell Caverns (maze, dungeon, 5); Icebreaker Bay (isles, wild, 4); The Borrowed Castle (rooms, dungeon, 5); Dragonless Peak (spiral, wild, 5); Orchestra Falls (switchback, wild, 4); The Last Request (ring, finale, 5).
+
+**Persona** (batch 5, M): 13 areas, 49 fights (6 today). Graph: calendar: the same town by day, and a tower of odd rooms by night.
+Umbrella Crossing (court, hub, 3); After-School Arcade (streets, town, 4); The Clockless Lobby (rooms, dungeon, 5); Rainy Channel Studio (maze, dungeon, 5); Mirror Aquarium (ring, wild, 4); Escalator Garden (switchback, wild, 4); Night Bus Line (chain, wild, 4); The Borrowed Museum (shaft, dungeon, 5); Tideless Beach (isles, wild, 4); Thirteenth Floor (spiral, finale, 5).
+
+**Digimon** (batch 5, S): 11 areas, 40 fights (4 today). Graph: network tree: a root node with folders inside folders.
+Root Node Plaza (court, hub, 3); Spam Meadow (field, wild, 4); Defrag Yard (streets, town, 4); Broken Link Bridge (isles, wild, 4); The Recycle Bin (shaft, dungeon, 5); Cache Caverns (maze, dungeon, 4); Loading Loop (ring, wild, 4); Update Station (chain, wild, 3); The Unsaved File (rooms, finale, 5).
+
+**Full Metal Alchemist** (batch 6, S): 11 areas, 39 fights (7 today). Graph: railway star: five lines out of one terminus.
+Fiveplatform Terminus (court, hub, 3); Boilerhouse Row (streets, town, 4); Goldgrass Halt (field, wild, 4); The Sorting Sheds (chain, wild, 4); Quicksilver Mine (maze, dungeon, 4); Snowplough Fort (rooms, dungeon, 4); Chalkcliff Line (switchback, wild, 4); The Empty Reactor (shaft, finale, 5).
+
+**Soul Eater** (batch 6, S): 11 areas, 38 fights (6 today). Graph: crooked town on a hill, wilds spiralling down from it.
+Crooked Kettle Square (court, hub, 3); Gravel Moon Road (chain, wild, 4); Stitchwork Alleys (streets, town, 4); Pumpkin Barrens (field, wild, 4); The Humming Crypt (maze, dungeon, 4); Spindle Staircase (spiral, wild, 4); Teacup Marsh (isles, wild, 4); The Unwound Clock (shaft, finale, 5).
+
+**God Of War** (batch 6, S): 12 areas, 42 fights (6 today). Graph: world river: a boat loop with climbs off every landing.
+Oarsong Landing (court, hub, 3); Goat Stair (switchback, wild, 4); Olive Shelf (field, wild, 4); Split Oak Forge (rooms, dungeon, 4); Whalebone Narrows (isles, wild, 4); Snowblind Mere (ring, wild, 4); The Sleeping Aqueduct (chain, dungeon, 4); Under the Roots (maze, dungeon, 4); The Quarrel Summit (spiral, finale, 5).
+
+**That Time I Got Reincarnated as a Slime** (batch 6, S): 11 areas, 39 fights (6 today). Graph: growing nation: areas join the hub’s road as you clear them.
+Newtown Crossroads (court, hub, 3); Honeyfern Wood (field, wild, 4); Lizardreed Marsh (isles, wild, 4); Dwarfbell Tunnels (maze, dungeon, 4); Orcfield Terraces (switchback, wild, 4); The Ninety Rooms (rooms, dungeon, 5); Caravan Road (chain, wild, 4); The Festival Ground (ring, finale, 5).
+
+**Overlord** (batch 7, S): 11 areas, 41 fights (8 today). Graph: one descent with a surface kingdom above it.
+Toll Bridge Town (court, hub, 3); Wheatghost Fields (field, wild, 4); Adventurers’ Row (streets, town, 4); Lizardlake Steps (switchback, wild, 4); The Forgotten Elevator (shaft, dungeon, 5); Garden Without Sun (ring, wild, 4); The Butler’s Corridors (rooms, dungeon, 4); The Treasury That Counts Back (maze, finale, 5).
+
+**Fate** (batch 7, S): 11 areas, 39 fights (7 today). Graph: seven-pointed star: seven ley lines through a night city.
+Nightferry Quarter (court, hub, 3); Leyline Park (field, wild, 4); Clocktower Lanes (streets, town, 4); Shipwright Bridge (chain, wild, 4); Manor of Closed Shutters (rooms, dungeon, 4); Cistern of Seven (ring, dungeon, 4); Rose Stair Hill (switchback, wild, 4); The Cold Cistern Stair (shaft, finale, 5).
+
+**Death Note** (batch 7, S): 11 areas, 36 fights (7 today). Graph: case board: leads open rooms; few fights, more to look into.
+Railway Kiosk Square (court, hub, 3); Broadcast Tower (shaft, dungeon, 4); Rainlit Avenues (streets, town, 4); The Archive of Alibis (maze, dungeon, 4); Rooftop Gardens (isles, wild, 3); Quiet Hotel (rooms, dungeon, 4); Rust Orchard (field, wild, 3); The Unclaimed Parcel Depot (fork, finale, 4).
+
+**Chainsawman** (batch 7, S): 11 areas, 40 fights (8 today). Graph: door maze: every door in the hub opens somewhere else.
+Convenience Corner (court, hub, 3); Stairwell District (streets, town, 4); Slaughterless Market (maze, dungeon, 4); Coin Laundry Coast (isles, wild, 4); The Hotel With One Floor (ring, dungeon, 4); Snowed-In Highway (chain, wild, 4); Doors, Outdoors (field, wild, 4); The Basement’s Basement (shaft, finale, 5).
+
+## 9. Rubric for Light (100 points, pass 95)
+
+| Points | What | Full marks |
+| --- | --- | --- |
+| 12 | Honest size | Counts match section 1's rule; within the tier; below Souls |
+| 14 | Variety of place | At least 8 shapes; own graph; no pair above 0.88; you can tell areas apart from a map with no labels |
+| 14 | Fights | No repeated line-up; at least 5 kinds; bosses last 4–7 rounds and differ in play, not only health |
+| 12 | Pacing | Something to do every 20–40 steps; optional fights avoidable; no main route with three fights in a row |
+| 10 | No filler | Remove any area or fight in your head: something is lost |
+| 10 | World feel | Kit, travel and residents suit the genre, and are clearly our own |
+| 8 | Secrets and shortcuts | One per area, different tricks, all findable from a hint in the world |
+| 8 | Boards and saves | Mirroring both ways, paid once, old save unchanged |
+| 6 | Finding your way | Goal chip right across the whole world; area list clear on a phone |
+| 6 | Looks and speed | 2D and 3D match; leader never hidden; area opens in under 1 s on a mid-range phone |
+
+**Automatic fail, whatever the score:** an unreachable area or unwinnable fight; a lost clear or double reward; anything that copies a series' plot, text, map, character art or recognizable building; a count that does not follow the rule.
