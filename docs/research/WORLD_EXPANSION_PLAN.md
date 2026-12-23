@@ -937,3 +937,92 @@ An earlier walk with the same party lost to Needlefoot eight times running, alth
 **The pattern.** Points 1, 2, 4, 5 and 7 of “What must change in the pattern” are tests now: battle place per area, door within five steps with somebody beside it, six parties at two levels, boss length, no falling levels, limits on legs and on walking back, two secrets of a kind at most. Point 3 is a tool and point 6 is data plus a browser check.
 
 **Still weak.** No real phone was used. Difficulty is measured with automatic play, and foes' moves are drawn anew for each fight, so a bad draw can still beat a party that wins most of the time. The wall of a battle place is cut away where the camera backs into it, and at some angles its edge can be seen.
+
+## Light's review, round 2 (Demon Slayer, batch 1)
+
+**94 out of 100. Not passed, by one point and for one reason:** the balance tool measures fighters who are fully trained in their class, and a player's fighters often are not. Fix the two items under “Required” and this passes; nothing else has to change. No automatic fail.
+
+| Line | Score | Round 1 | Why |
+| --- | --- | --- | --- |
+| Honest size | 12 / 12 | 10 | 54 fights and 28 board-only scenarios, counted by the rule and shown as such. |
+| Variety of place | 13 / 14 | 11 | The areas now differ in 3D as well, and so do their battles. |
+| Fights | 12 / 14 | 7 | Bosses last 4 to 8 rounds in the middle case and differ in play. One point for the Teacher (below), one because 10 of the usual party's 53 battle rounds end in one round. |
+| Pacing | 11 / 12 | 9 | Levels and road agree to the end. One stretch, mill to Shutterhouse, was 176 steps without a fight, 52 of them walked before. |
+| No filler | 9 / 10 | 8 | Every fight now leaves, opens or changes something, or is spoken of. |
+| World feel | 9 / 10 | 6 | Battles stand in the area, in its hour. Small foes still share older pictures. |
+| Secrets and shortcuts | 8 / 8 | 7 | All eleven solved at 375x667 and paid. Both new shortcuts open. |
+| Boards and saves | 8 / 8 | 8 | Rest, reload, loss, old save, and post and board sharing one mission all held. |
+| Finding your way | 6 / 6 | 2 | The door is three steps from arrival and in view at all three sizes. |
+| Looks and speed | 6 / 6 | 4 | 2D 16 to 19 ms a frame; 3D areas open in 1.1 to 1.4 s. Own boss pictures. |
+
+### The road, walked with real automatic battles
+
+Party level at the start of the fight, then rounds. My script healed the party by hand after a faint or a loss and never used a rest spot.
+
+| Boss | Usual party (fire fighter, ice mage, life healer), from level 6, own fights only, 390x844 2D | Wall party (two tanks, healer), from level 8, with bout posts, 3D |
+| --- | --- | --- |
+| Extra Scarecrow | 8 / 4 | 13 / 8 |
+| Elder Tarnback | 9 / 6 | 15 / 23 |
+| Needlefoot | 10 / 8 | 18 / 5 |
+| Second Breath | 11 / 8 | 21 / 8 |
+| Foreman | 13 / 4 + 5 | 23 / 5 + 7 |
+| Lady of the Ninth Shutter | 17 / 6 | 30 / 4 |
+| Ichibei's Teacher | 19 / 8 | 33 / 8 |
+| Wick-Eater | 21 / 8 | 37 / 3 |
+| Long Note | 23 / 7 | 39 / 4 |
+| One Below | 26 / 5 + 13 | 41 / 3 + 7 |
+
+- Usual party: 1,658 steps, level 27 at the end, two losses (Reeds, Walking; What the Sump Kept), none to a boss.
+- Wall party: walked at 844x390 as far as Moth Hollow and at 375x667 from there to sunrise. The posts pay full mission XP, which is why it is so far ahead; bosses stayed fights. It lost Muichiro's Mist, part 3, six times. That is an older board scenario and optional, so I went on without it.
+- The last boss's 13 rounds were a long draw. Over 200 fights at that level its second part takes 5 rounds in the middle case, and nine in ten take 9 or fewer. The final cut is right.
+- Needlefoot is beatable and still a fight: about 90% for the usual party when rested, about half when it arrives at 60% health.
+
+### The twelve old fixes
+
+| Fix | Result |
+| --- | --- |
+| 1 Battles where they stand | Confirmed in all 11 areas, 3D and 2D |
+| 2 Closing the map | Confirmed at three sizes: a 44x44 button inside the screen, and a tap beside the map |
+| 3 Goal chip | Confirmed in Shibuya and all 11 areas |
+| 4 Entrance | Confirmed |
+| 5 Later tactics shown | Confirmed for the Foreman and the One Below |
+| 6 Ending | Confirmed |
+| 7 Boss pictures | Confirmed |
+| 8 Balance for awkward parties | **Partly.** True for trained fighters only, see below |
+| 9 Road order and legs | Confirmed |
+| 10 Rock, mill, snow | Confirmed. The ridge is banded and coloured at each of its five fights |
+| 11 Post names | Confirmed |
+| 12 Small faults | Confirmed: held-item sign, portraits, dawn line, honest list entries |
+
+### Required, in order
+
+1. **`tools/area_balance.js` must give fighters the class tier a player really has.** The game calls `E.makeUnit(c, 'party', { tier: E.classTier(c), … })`. The tool calls `E.makeUnit(c, 'party')`, which falls back to the tier that fits the level. A fighter who never visited the Specialist is tier 1, training costs gems (40, 80, 150, 250 …), and the road's own fights pay none: both my parties ended with 0 gems. Measure untrained and half trained as well as trained. *My figures, 60 battles per pair:* trained, nothing below 80%; half trained, two results below 60%, both the wall party against the Teacher; untrained, 3 of 492 below 60% and 16 below 80%.
+2. **Ichibei's Teacher is too hard for that wall party, and stands on the road everybody must take.** 22% to 35% untrained, 48% to 58% half trained. In the real game, untrained at level 18, it won 5 of 20. *Steps:* new save, TANK EARTH, HEALER LIFE and TANK WATER at level 18, class tier 1, full health, auto battle. *Passes when* every party wins at least 60% half trained at both levels, with the usual party still taking 4 or more rounds. Then look again at the One Below (55% to 62%) and the Wick-Eater (60% to 65%), the next hardest untrained.
+
+### Judgements asked for
+
+- **Legs of 132 to 190 steps: accepted.** They cross new ground and are about half a minute of walking. Only mill to Shutterhouse feels long, and visited areas can be reached with “Go”.
+- **Half XP: accepted.** The usual party gained about two levels an area. Real payouts before and after are equal for a stage (52), a boss stage (1,396) and a mission (632); the Elder Tarnback went from 316 to 158.
+- **The nine foe pictures: original.** They are built from the place (kiln, ledger, horn, wicks, salt), readable at phone size, and I know of no series character or creature they resemble. The new text is original too.
+- **Game-wide changes: no harm found.** Four older fights in 3D, three in flat 2D, two Souls areas, the world map and Mugen Train look the same as the commit before. Seven older portraits were torn or blank and are now whole. Notices let taps through.
+- **Changed tests: fair.** The Omasa change is limited to Demon Slayer and still checks that the quest is listed and can be chosen. The fingerprint skips only people who belong to an area door. The area tests are much stricter than before.
+- **Battle walls:** no cut edge drew the eye in the views I saw.
+
+### Optional
+
+- Something small to meet between the mill and Shutterhouse.
+- Fewer one-round fights in the first third of the road.
+- A word at a boss's panel when the party is hurt: at 60% health the Wick-Eater falls from about 91% to 73%.
+- Notices can cover the map's legend for a moment.
+
+### The pattern for the next worlds
+
+Keep: battle places by area and hour; own pictures for bosses; a door within five steps with somebody beside it; the goal chip on the road; levels measured from the real walk; six parties; a result for every fight; one secret an area. Add: **measure trained, half trained and untrained**, and run any boss under 70% in the real game before calling it done.
+
+### Not checked
+
+A real phone; sound; the full browser set; first-person view; a one- or two-fighter party in play; bout posts at Lanternfold and Ricebell outside the wall walk. Of the nine others, seven were won and two honestly lost without marking anything done. Difficulty is automatic play, so a person who blocks will do better.
+
+![Battles](expansion/light-r2-battles.jpg)
+![The ridge in 3D](expansion/light-r2-ridge-3d.jpg)
+![Older portraits, before and after](expansion/light-r2-portraits-before-after.jpg)
