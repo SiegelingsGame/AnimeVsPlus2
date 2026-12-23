@@ -82,6 +82,16 @@
     return { step: o, number: n, total: o.rounds.length, last, foes, text: n ? o.between[n - 1] : o.intro };
   }
 
+  /** The units for one round: foes at their own strength for three fighters, scaled down for fewer (`partyScale`). */
+  function units(step, foes, level, fighters, E, formats) {
+    const scale = step.format === 'duel' ? null : root.AVWorldQuestData.partyScale[fighters]?.[foes.length];
+    return foes.map((f, i) => {
+      const u = E.makeEnemy(f, level, { hpMult: f.hpMult, mechanics: f.mechanics, gear: { title: null, arm: null, pet: null } });
+      if (!i && step.format) E.applyFormat(u, formats[step.format].foe.boss);
+      return E.applyFormat(u, scale);
+    });
+  }
+
   // ------------------------------------------------------------------ where things are
   const REGIONS = [[PK.id, 'Pokemon'], [CF.id, 'League Of Legends'], [SH.id, 'Naruto'], [WM.id, 'Attack On Titan'], [DW.id, 'Digimon']];
   /** The universe a map belongs to, or null in the main world. Rooms count as part of the map they open from. */
@@ -181,6 +191,13 @@
     return giver && bossBeaten(w, state) ? [w.boss[2], ...lines] : lines;
   }
 
+  /** What a giver says before the offer or the reminder. `declined` counts earlier “Maybe later” answers, so a player who
+   *  comes back hears the next idle line. */
+  function greeting(w, state, declined = 0) {
+    const open = state.quests?.[w.id], news = bossBeaten(w, state) ? [w.boss[2]] : [];
+    return [...news, ...(open ? w.giver.during : [w.giver.idle[declined % w.giver.idle.length]])];
+  }
+
   // ------------------------------------------------------------------ the way there
   const STEPS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const beside = (tiles, x, y) => tiles.has(`${x},${y}`) || STEPS.some(([dx, dy]) => tiles.has(`${x + dx},${y + dy}`));
@@ -269,11 +286,11 @@
     const universe = universeOf(mapId), w = byUniverse.get(universe);
     if (!w || !w.giver || state.quests?.[w.id]) return null;
     const { map, x, y, name, role } = w.giver;
-    return { id: `meet:${w.id}`, kind: 'side', name, where: root.AVWorld.getMap(map).name, ready: false, step: role, targets: [{ map, x, y, label: `Meet ${name}` }] };
+    return { id: `meet:${w.id}`, kind: 'side', name, where: root.AVWorld.getMap(map).name, ready: false, step: role, targets: [{ map, x, y, label: role[0].toUpperCase() + role.slice(1) }] };
   }
 
   root.AVWorldQuests = {
-    worlds, byUniverse, byId, resolve, thanks, reward, choose, learn, known, roundsWon, winRound, round,
+    worlds, byUniverse, byId, resolve, thanks, reward, choose, learn, known, roundsWon, winRound, round, units, greeting,
     universeOf, recovery, seenKey, visited, place, refresh, stageOf, examineFor, linesFor, bossBeaten, waypoints, localGoal,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

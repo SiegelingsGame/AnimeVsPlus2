@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* World quests in the real game. Plays seven quests of different shapes from the giver to the reward, and one from every
- * family through a defeat. Then checks landmarks, dialog sizes and the HUD.
+ * family through a defeat. One fight in three rounds is really fought, by auto battle. Every quest fight's opening panel must
+ * show its button, and every ending line must be on the screen. Then checks landmarks, dialog sizes and the HUD.
  * Serve the repo with python3 -m http.server 8765 first. WORLD_QUEST_SCREENSHOTS=dir saves shots. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -34,6 +35,10 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           load(old) { S = migrate(old); enterWorld(true); },
           fresh: () => JSON.parse(JSON.stringify(newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })))),
           battle: () => BT && !BT.B.over && { title: BT.enc.title, party: BT.B.units.filter(u => u.side === 'party').length },
+          /** Open the panel before a quest fight, or before any other fight. */
+          pre(id, index, quest) { S.quests[id] = quest; this.panel({ type: 'willowmere', id, index, ri: 0, biome: 'plains' }); },
+          panel(spec) { closeModal(); this.heal(); preBattle(spec); }, close: () => closeModal(),
+          auto(on) { S.settings.auto = on; S.settings.speed = 4; },
           /** End the battle on screen with this result, as if it had been played. */
           end(won) { const { B } = BT; if (!won) for (const u of B.units?.filter(u => u.side === 'party') || []) u.hp = 0; B.winner = won ? 'party' : 'enemy'; B.over = true; endBattle(); },
         }; titleScreen();\n})();`);
@@ -52,6 +57,11 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         for (const [text, l, t, r, b, spill] of out) assert.ok(l >= 0 && t >= 0 && r <= width + 0.5 && b <= height + 0.5 && spill <= 1, `${size} ${name}: "${text}" fits (${[l, t, r, b].map(Math.round)}, spill ${spill})`);
       };
       const reply = async text => { await read(); await page.locator('.xreplies button', { hasText: text }).first().click(); await page.waitForTimeout(80); };
+      /** An element is wholly on the screen, and nothing lies over its middle. */
+      const seen = selector => page.evaluate(sel => { const all = [...document.querySelectorAll(sel)]; return all.length > 0 && all.every(b => { const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 20 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && (top === b || b.contains(top)); }); }, selector);
+      const BUTTONS = '.modal #go, .modal [data-format], .modal #x';
+      /** This line can be read on the screen right now, whole. */
+      const says = line => page.evaluate(line => { const el = [...document.querySelectorAll('.battle-results *')].filter(e => e.textContent.trim() === line).pop(); if (!el) return false; const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 10 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && (top === el || el.contains(top)); }, line);
       const place = (map, x, y) => page.evaluate(([map, x, y]) => { const s = questTest.state(); s.world = { map, x, y, dir: 'up' }; questTest.load(JSON.parse(JSON.stringify(s))); }, [map, x, y]);
       const world = id => page.evaluate(id => { const w = AVWorldQuests.byId.get(id), q = AVWillowmere.quests[id]; return { giver: w.giver && { ...w.giver }, start: w.start, landmark: w.landmark, universe: w.universe, people: w.people, steps: q.objectives.map(o => ({ ...o })), recovery: AVWorldQuests.recovery(w.universe) }; }, id);
       /** Stand below someone and press A. */
@@ -80,6 +90,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
             await page.locator('.quest-intro').waitFor();
             if (!n) await shot(`${o.label.replace(/\W+/g, '-').toLowerCase()}-before`);
             assert.ok(await page.evaluate(() => { const r = document.querySelector('.quest-intro').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }), `${size}: pre-battle panel fits`);
+            assert.ok(await seen(BUTTONS), `${size} ${o.label}: the buttons are on the screen`);
             if (o.format === 'duel') {
               assert.equal(await page.locator('[data-format]').count(), 1, 'only the duel is offered');
               await page.locator('[data-duelist]').nth(1).click(); await page.locator('[data-format="duel"]').click();
@@ -90,7 +101,14 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           if (o.rounds.length > 1 && won) assert.match(b.title, new RegExp(`Round ${n + 1} of ${o.rounds.length}`));
           if (o.format === 'duel') assert.equal(b.party, 1, 'one fighter');
           await page.waitForTimeout(400);
-          await page.evaluate(won => questTest.end(won), won);
+          if (o.play) await page.locator('.battle-results').waitFor({ timeout: 240000 }); // auto battle fights it out
+          else await page.evaluate(won => questTest.end(won), won);
+          await page.locator('.battle-results').waitFor(); await page.waitForTimeout(300);
+          if (!n) await shot(`${o.label.replace(/\W+/g, '-').toLowerCase()}-${won ? 'won' : 'lost'}`);
+          if (won) {
+            const line = n < rounds - 1 ? o.between[n] : o.won; assert.ok(await says(line), `${size} ${o.label}, round ${n + 1}: “${line}” is on the screen`);
+            if (n < rounds - 1) assert.match(await page.locator('.battle-results').innerText(), /stay won/);
+          }
           await onward();
         }
       };
@@ -141,6 +159,33 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         await place(w.landmark.map, w.landmark.x, w.landmark.y + 2); await settled(w.landmark.map); await page.waitForTimeout(500);
         assert.equal(await art(id), `wl_${id}_2`, `${id}: the landmark shows it`); await shot(`${id}-after`);
       }
+
+      // ---- every quest fight, with every answer that changes it: Cancel and the way in are on the screen before any scrolling
+      await start('town:0', {});
+      const all = await page.evaluate(() => AVWorldQuests.worlds.flatMap(w => w.steps.flatMap((s, index) => s.kind !== 'fight' ? [] : [null, ...(s.variants || [])].map(v => [w.id, index, { visited: w.steps.map((_, i) => i).filter(i => i < index), done: false, picks: v?.pick ? { [v.step]: v.pick } : {} }]))));
+      assert.ok(all.length >= 31);
+      const cut = [];
+      for (const [id, index, quest] of all) { await page.evaluate(a => questTest.pre(...a), [id, index, quest]); if (!await seen(BUTTONS)) cut.push(`${id} ${index}`); }
+      assert.deepEqual(cut, [], `${size}: panels whose buttons are off the screen`);
+      for (const [name, spec] of [['ordinary', { type: 'stage', ri: 0, si: 0 }], ['boss', { type: 'stage', ri: 2, si: 4 }], ['campaign', { type: 'animeJourney', mapId: 'journey:anime:souls_cemetery', fight: 'gundyr', ri: 0, biome: 'ruins' }]]) {
+        const open = await page.evaluate(spec => { const s = AVAnimeJourneys.scenes.get(spec.mapId)?.fights; if (s) spec.fight = s[s.length - 1].key; questTest.panel(spec); return !!document.querySelector('.modal'); }, spec);
+        assert.ok(open && await seen(BUTTONS), `${size}: the ${name} fight's buttons are on the screen`); await shot(`panel-${name}`);
+      }
+      await page.evaluate(() => questTest.close());
+
+      // ---- three rounds really fought, each ending with its own line
+      if (height === 390) {
+        const w = await world('the-brazen-toll'), index = w.steps.findIndex(o => o.kind === 'fight'), o = w.steps[index];
+        await start(o.map, { x: o.x, y: o.y, quests: { 'the-brazen-toll': { visited: w.steps.map((_, i) => i).filter(i => i < index), done: false } } });
+        await page.evaluate(() => { questTest.auto(true); AVEngine.seed(7); });
+        await site(o); await fight({ ...o, play: true }, o.rounds.length, true); await page.evaluate(() => questTest.auto(false));
+        assert.ok((await quest('the-brazen-toll')).visited.includes(index), 'the fight counts');
+      }
+
+      // ---- a goal followed in the main world does not hide who to meet here
+      await start('journey:anime:shibuya', { quests: { 'road-watch': { visited: [], done: false } }, follow: 'quest:road-watch' });
+      const chip = await page.locator('.xgoal').innerText(); assert.match(chip, /Omasa/, `${size}: the arrival chip says “${chip}”`);
+      assert.equal((chip.match(/Omasa/g) || []).length, 1, 'and says it once');
 
       // ---- the landmark is drawn in 3D and changes there without leaving the map
       await start('journey:anime:shibuya', { view: 'centered', x: 18, y: 18 });

@@ -200,16 +200,54 @@ test('a landmark follows the save and goes back for another save', () => {
   WQS.refresh(fresh()); assert.equal(o.key, 'wl_nine-lamps_0');
 });
 
-test('every fight can be won, and its special rule turns up', () => {
+test('every fight can be won in one go by three, two or one, and its special rule turns up', () => {
+  let low = 1, alone = 1;
   for (const w of WQS.worlds) for (const f of balance.fights(w)) {
-    const name = `${w.id}: ${f.step.label} ${f.round + 1} ${f.pick || ''}`, own = balance.measure(f, f.step.level + 1, 60), later = balance.measure(f, 15, 30);
-    assert.ok(own.win >= 0.35, `${name} at its own level: ${own.win}`); assert.ok(later.win >= 0.7, `${name} at level 15: ${later.win}`);
-    assert.ok(own.rounds <= 16, `${name}: ${own.rounds} rounds`);
-    const rule = f.last && (f.step.mechanics || []).find(m => m === 'DAMAGE_CHECK' || m === 'DEATH_BLOW');
+    const name = `${w.id}: ${f.step.label} ${f.pick || ''}`, own = balance.measure(f, balance.ENTRY, 90), later = balance.measure(f, 15, 60);
+    assert.ok(own.win >= 0.85, `${name}: three at level ${balance.ENTRY} win ${own.win}`); assert.ok(later.win >= 0.75, `${name}: three at level 15 win ${later.win}`);
+    assert.ok(own.rounds <= 8 + 4 * f.step.rounds.length, `${name}: ${own.rounds} rounds`);
+    const two = balance.measure(f, balance.ENTRY, 60, 11, 2), one = balance.measure(f, balance.ENTRY, 90, 11, 1);
+    assert.ok(two.win >= 0.6, `${name}: two win ${two.win}`); if (!f.step.optional) { assert.ok(one.win >= 0.35, `${name}: one wins ${one.win}`); alone = Math.min(alone, one.win); }
+    low = Math.min(low, own.win);
+    const rule = (f.step.mechanics || []).find(m => m === 'DAMAGE_CHECK' || m === 'DEATH_BLOW');
     if (rule) {
-      const due = rule === 'DAMAGE_CHECK' ? 4 : 5, seen = own.logs.filter(B => B.round >= due).length / own.logs.length;
+      const due = rule === 'DAMAGE_CHECK' ? 4 : 5, last = own.runs.filter(logs => logs.length === f.step.rounds.length).map(logs => logs[logs.length - 1]);
+      const seen = last.filter(B => B.round >= due).length / last.length;
       assert.ok(seen >= 0.5, `${name}: ${rule} is seen in ${seen}`);
     }
   }
+  console.log(`      lowest at level ${balance.ENTRY}: three fighters ${Math.round(low * 100)}%, one fighter ${Math.round(alone * 100)}%`);
+});
+
+test('foes hold back only for fewer than three, and never in a duel', () => {
+  const step = WQS.byId.get('the-bell-he-waited-for').steps.find(s => s.kind === 'fight'), hp = (s, n) => WQS.units(s, s.rounds[0], 6, n, E, D.BATTLE_FORMATS)[0].maxHp;
+  assert.ok(hp(step, 1) < hp(step, 2) && hp(step, 2) < hp(step, 3));
+  const f = step.rounds[0][0]; assert.equal(hp(step, 3), E.makeEnemy(f, 6, { hpMult: f.hpMult, gear: { title: null, arm: null, pet: null } }).maxHp);
+  const duel = WQS.byId.get('table-nine').steps.find(s => s.format === 'duel'); assert.equal(hp(duel, 1), hp(duel, 3));
+});
+
+test('every line a giver has can be heard', () => {
+  for (const w of WQS.worlds.filter(w => w.giver)) {
+    const state = fresh(), heard = new Set(), hear = n => WQS.greeting(w, state, n).forEach(l => heard.add(l));
+    w.giver.idle.forEach((_, n) => hear(n));
+    assert.equal(WQS.greeting(w, state, w.giver.idle.length)[0], w.giver.idle[0], `${w.id}: round again`);
+    state.quests[w.id] = { visited: [], done: false }; hear(0);
+    if (w.boss) { if (!w.boss[0]) continue; state.ws.gone[AJ.uid(AJ.id(w.boss[0]), w.boss[1])] = 1; const first = WQS.greeting(w, state)[0]; assert.equal(first, w.boss[2], `${w.id}: the news comes first`); }
+    state.quests[w.id].done = true; WQS.linesFor({ wq: w.id, quest: w.id, name: w.giver.name }, state)?.forEach(l => heard.add(l));
+    for (const l of [...w.giver.idle, ...w.giver.during, ...w.giver.after]) assert.ok(heard.has(l), `${w.id}: “${l}”`);
+  }
+});
+
+test('a goal followed elsewhere gives way to the quest of the universe you are in', () => {
+  const state = fresh(), here = { map: 'journey:anime:shibuya', x: 18, y: 18 };
+  state.quests['road-watch'] = { visited: [], done: false }; J.follow(state, 'quest:road-watch', { map: 'overworld', x: 1, y: 1 });
+  assert.equal(J.followed(state, here).id, 'meet:nine-lamps'); assert.equal(state.follow, 'quest:road-watch', 'the choice is kept');
+  assert.equal(J.followed(state, { map: 'overworld', x: 1, y: 1 }).id, 'quest:road-watch');
+  J.follow(state, 'quest:road-watch', here); assert.equal(J.followed(state, here).id, 'quest:road-watch', 'picked here, it wins here');
+});
+
+test('favourite numbers are spread out', () => {
+  const only = { forty: ['Black Clover', 'Persona', 'League Of Legends'], nineteen: ['YuYu Hakusho'] };
+  for (const w of WQS.worlds) for (const [word, homes] of Object.entries(only)) if (!homes.includes(w.universe)) assert.ok(!new RegExp(`\\b${word}\\b`, 'i').test(JSON.stringify(w)), `${w.universe} says ${word}`);
 });
 console.log('World quests: all checks passed');

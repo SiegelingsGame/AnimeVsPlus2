@@ -99,6 +99,7 @@
   const elTag = el => `<span class="tag el" style="${elc(el)}" title="${esc(ELEMENTS[el].desc)}">${ELEMENTS[el].emoji} ${el}</span>`;
   const clsTag = c => `<span class="tag" title="${esc(CLASSES[c].desc)}">${CLASSES[c].emoji} ${c}</span>`;
   function toast(msg) {
+    if (document.querySelector('.result-story')) { setTimeout(() => toast(msg), 500); return; } // never over a foe's last words: wait for the next page
     const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg;
     $toast.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
@@ -3094,7 +3095,7 @@
     const state = S.quests[id], reward = quest.universe ? WQS.reward(quest, state) : quest.reward || { gold: quest.gold };
     const said = quest.universe ? WQS.thanks(quest, state) : thanks;
     // A single job goes straight to the offer. Let the speaker acknowledge recent events first.
-    const greeting = back ? [] : (quest.universe ? !state && WQS.linesFor(npc, S).slice(0, 1) : TL.reactionFor(npc, S)) || [];
+    const greeting = back ? [] : (quest.universe ? !questReady(id, quest) && WQS.greeting(WQS.byId.get(id), S, UI.declined?.[id]) : TL.reactionFor(npc, S)) || [];
     const otherTopic = back ? [{ label: 'Talk about something else', next: back }] : [];
     if (questReady(id, quest)) {
       const next = () => {
@@ -3139,7 +3140,7 @@
           }
           exp.say(npc.name, lines);
         },
-      }, ...otherTopic, { label: 'Maybe later' }]);
+      }, ...otherTopic, { label: 'Maybe later', ...(quest.universe && { next: () => { (UI.declined ??= {})[id] = (UI.declined[id] || 0) + 1; } }) }]);
     }
   }
   function completeWillowmereObjective(id, index, pick) {
@@ -3303,7 +3304,7 @@
       panel.classList.add('goal-modal');
       on('.goal-close', 'click', closeModal, panel);
       on('.goal-row', 'click', row => {
-        S.follow = row.dataset.goal === 'main' || row.dataset.goal.startsWith('meet:') ? null : row.dataset.goal;
+        J.follow(S, row.dataset.goal, here);
         save(); closeModal(); exp.updateHud();
       }, panel);
       on('.goal-map', 'click', () => { closeModal(); exp.showGoalOnMap(); }, panel);
@@ -4858,11 +4859,7 @@
       const quest = WQ.quests[spec.id], point = quest.objectives[spec.index];
       if (quest.universe) {
         const state = S.quests[spec.id], round = WQS.round(quest, state, spec.index, E), { step } = round;
-        const level = zoneLv(step.level, false), gear = { title: null, arm: null, pet: null };
-        const enemies = round.foes.map(f => {
-          const u = E.makeEnemy(f, level, { hpMult: f.hpMult, mechanics: f.mechanics, gear });
-          return f === round.foes[0] ? E.applyFormat(u, D.BATTLE_FORMATS[step.format]?.foe.boss) || u : u;
-        });
+        const level = zoneLv(step.level, false), enemies = WQS.units(step, round.foes, level, conscious().length, E, D.BATTLE_FORMATS);
         const mechanics = round.last ? step.mechanics || [] : [];
         return {
           title: `${step.label}${round.total > 1 ? ` · Round ${round.number + 1} of ${round.total}` : ''}`, enemies, level, mechanics, flee: true, intro: round.text, only: step.format,
@@ -4969,13 +4966,14 @@
     const foeLine = f => { const m = F[f].foe[kind]; return `Foe HP ${Math.round(m.hp * 100)}% · ATK ${Math.round(m.atk * 100)}% · DEF ${Math.round(m.def * 100)}%`; };
     return `${kind === 'tower' ? '<p class="small format-note">Your choice lasts the whole run.</p>' : ''}<div class="format-pick" role="group" aria-label="Battle format" ${only ? 'data-only' : ''}>
       <article class="format-card" data-format-card="duel"><h3>${F.duel.icon} ${F.duel.name}</h3><p class="small format-blurb">${esc(F.duel.blurb)}</p><p class="small muted">${foeLine('duel')}</p>
-        <div class="format-fighters" role="radiogroup" aria-label="Duelist">${fighters.map(c => `<button type="button" class="chip ${c.id === UI.duelFighter ? 'on' : ''}" role="radio" aria-checked="${c.id === UI.duelFighter}" data-duelist="${c.id}">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)} <small>Lv ${c.level}</small></button>`).join('')}</div>
-        <button type="button" class="btn primary" data-format="duel">Duel</button></article>${only ? '' : `
+        <div class="format-fighters" role="radiogroup" aria-label="Duelist">${fighters.map(c => `<button type="button" class="chip ${c.id === UI.duelFighter ? 'on' : ''}" role="radio" aria-checked="${c.id === UI.duelFighter}" data-duelist="${c.id}">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)} <small>Lv ${c.level}</small></button>`).join('')}</div></article>${only ? '' : `
       <article class="format-card" data-format-card="team"><h3>${F.team.icon} ${F.team.name}</h3><p class="small format-blurb">${esc(F.team.blurb)}</p><p class="small muted">${foeLine('team')}</p>
-        <div class="format-fighters">${fighters.map(c => `<span class="chip">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)}</span>`).join('')}</div>
-        <button type="button" class="btn primary" data-format="team" ${fighters.length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button></article>`}
+        <div class="format-fighters">${fighters.map(c => `<span class="chip">${pxIcon(spriteForChar(c), 22)} ${esc(c.name)}</span>`).join('')}</div></article>`}
     </div>`;
   }
+  const formatButtons = only => `<button type="button" class="btn primary" data-format="duel">Duel</button>${only ? '' : `
+    <button type="button" class="btn primary" data-format="team" ${conscious().length > 1 ? '' : 'disabled title="Needs more than one fighter standing"'}>Fight 3v1</button>`}`;
+  /** The panel before a fight. What there is to read scrolls; the buttons stay in a footer that is always on the screen. */
   function preBattle(spec) {
     if (!conscious().length) return toast('Your party is knocked out. Rest at an Inn first.');
     // Tale/Dungeon runs choose once, on floor 1 before the run exists; later floors and resumes use the run's choice.
@@ -4985,17 +4983,19 @@
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
     const bossInfo = mech && mech.length ? `<div class="panel boss-tactics">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
-    modal(`<h2>${esc(enc.title)}</h2>
+    modal(`<div class="prebattle-body"><div><h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
       ${spec.type === 'crystalfront' && spec.camp ? `<p>${S.crystalfront.seals[spec.camp] ? 'Seal recovered. Win the rematch for XP and gold.' : 'Defeat the guardian to recover this camp’s seal.'}</p>` : ''}
       ${enc.intro ? `<p class="quest-intro">${esc(enc.intro)}</p>` : ''}
-      <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p>
-      <div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
+      <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p></div>
+      <div><div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
       ${bossInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
-      ${pickFormat ? formatChoice(spec, enc.only) : ''}
-      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Cancel</button>${pickFormat ? '' : '<button class="btn primary" id="go">Battle!</button>'}</div>`, m => {
+      ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
+      <footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`, m => {
+      m.classList.add('prebattle');
+      $toast.innerHTML = ''; // old news must not cover the buttons
       if (pickFormat) m.classList.add('format-modal');
       on('#x', 'click', closeModal, m);
       on('#go', 'click', () => { closeModal(); startBattle(spec, enc); }, m);
@@ -6128,8 +6128,12 @@
     if (recruit) notes.push(`🤝 ${esc(recruit.def.name)} joined the ${S.party.includes(recruit.ch.id) ? 'party' : 'reserve'} at LV ${recruit.ch.level}. ${esc(recruit.def.blurb)}`);
     if (regionClear) notes.push(`${regionClear.emoji} ${esc(regionClear.name)} cleared! ${storyObjective() ? `They’ll want to hear about it in ${esc(WD.TOWNS[D.REGIONS.indexOf(regionClear)].name)}.` : 'All six regions are safe. Someone in Starfall Sanctum has been watching for you.'}`);
     for (const m of mastery.unlocked) notes.push(`🏆 <b>${CLASSES[m.cls].emoji} ${m.cls} mastered ${m.type}.</b> The class can choose it at level 2 and train it at the Dojo.`);
-    if (win && worldQuest) notes.push(esc(moreRounds ? questFight.between[WQS.roundsWon(S.quests[spec.id], spec.index) - 1] : questFight.won));
-    if (!win && worldQuest && WQS.roundsWon(S.quests[spec.id], spec.index)) notes.push('Rounds you already won still count.');
+    // A quest fight's closing line goes on the first page of the results, where nobody can miss it.
+    const wonRounds = worldQuest ? WQS.roundsWon(S.quests[spec.id], spec.index) : 0;
+    const story = win && worldQuest ? moreRounds ? questFight.between[wonRounds - 1] : questFight.won : null;
+    const storyNote = moreRounds || !win && wonRounds ? window.AVWorldQuestData.roundsKept : null;
+    if (story) notes.push(esc(story));
+    if (!win && wonRounds) notes.push('Rounds you already won still count.');
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
     for (const a of armsLearned) notes.push(`📘 ${esc(a.name)} learned <b>${esc(a.move.name)}</b> from using it. It is now in Moves › Learned.`);
     for (const e of affinity) {
@@ -6176,7 +6180,7 @@
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story, storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
@@ -6327,6 +6331,7 @@
         if (stage === 'Battle results') {
           const spin = report.spin, W = D.WIN_SPIN;
           panel.innerHTML = `<header class="results-header"><h2 tabindex="-1">${report.win ? 'Victory' : 'Defeat'}</h2><p>${esc(report.title)}</p></header>
+            ${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
             ${spin ? `<article class="result-report-item win-spin">${pxIcon(spriteForUnit(spin.foe), 42)}
               <div class="ws-body"><b>Win spin · ${esc(spin.foe.name)} Lv ${spin.foe.level}</b>
                 <div class="ws-reel" role="list">${W.outcomes.map((o, k) => `<span role="listitem" class="ws-slot ws-${o.key} ${spin.done && k === spin.index ? 'on won' : ''}">${o.icon} ${esc(o.label)}</span>`).join('')}</div>
@@ -6394,6 +6399,7 @@
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
         on('#x', 'click', report.onContinue, footer);
         if (report.openMenu) on('#menu2', 'click', report.openMenu, footer);
+        if (report.story && stage === 'Battle results') { const early = [...$toast.children].map(t => t.innerHTML); $toast.innerHTML = ''; early.forEach(toast); }
         (panel.querySelector('h2') || panel.querySelector('h3'))?.focus({ preventScroll: true });
       };
       render(stages[0]);

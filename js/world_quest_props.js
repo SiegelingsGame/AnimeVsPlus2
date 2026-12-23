@@ -55,7 +55,7 @@
       if (s === 2) {
         rect(g, '#7ef0a0', 13, 29, 16, 1); rect(g, '#7ef0a0', 13, 31, 14, 1);
         oval(g, '#ffb0c8', 34, 30, 2, 2, true); rect(g, '#ffd24f', 32, 26, 5, 1); for (const x of [32, 34, 36]) rect(g, '#ffd24f', x, 25); rect(g, INK, 33, 30); rect(g, INK, 35, 30);
-        box(g, RED, 20, 40, 8, 5); rect(g, '#fff4c8', 21, 41, 6, 1);
+        for (let i = 0; i < 6; i++) { box(g, IRON, 2 + i * 7 + (i > 2 ? 1 : 0), 42, 5, 5); rect(g, '#fff4c8', 2 + i * 7 + (i > 2 ? 1 : 0), 41, 5, 2); } box(g, COPPER, 43, 37, 5, 10); rect(g, '#fff4c8', 43, 36, 5, 2); // six tankards and a bucket
       }
     }],
     'heavy-lunch': [56, (g, s) => {  // post-office scales losing to a lunchbox
@@ -113,16 +113,20 @@
       for (let i = 0; i < 4; i++) if (s) { const c = (i + f) % 2 ? '#fff6a8' : '#ffd24f'; oval(g, c, 8 + i * 11, 51 + i % 2, 2, 1, true); rect(g, c, 11 + i * 11, 50 + i % 2, 1, 1); }
       box(g, ['#6b7078', '#9aa1ab', '#c5ccd4', '#eef2f6'], 46, 43, 6, 5);
     }],
-    'forty-years-overdue': [56, (g, s) => {  // a kiosk shaped like a bookcase, with a book for a door
-      box(g, DARK, 3, 49, 50, 6); box(g, WOOD, 5, 8, 46, 42); for (let y = 0; y < 5; y++) rect(g, y ? WOOD[2] : WOOD[3], 10 - y, 3 + y, 36 + y * 2, 1);
-      const spines = ['#a83e4a', '#4a7a9a', '#c59a3c', '#5b8a52', '#7a5a9a', '#b8683a'];
-      for (const [x0, n] of [[7, 5], [41, 4]]) for (let r = 0; r < 4; r++) { rect(g, '#1d1510', x0, 11 + r * 9, n * 2, 8); for (let i = 0; i < n; i++) { const h = 5 + (i * 3 + r) % 3; rect(g, spines[(i + r * 2 + x0) % 6], x0 + i * 2, 19 + r * 9 - h, 2, h); rect(g, '#fff4', x0 + i * 2, 19 + r * 9 - h, 1, h); } }
-      box(g, ['#1f4a30', '#2f6e46', '#4a9562', '#8ccf96'], 18, 11, 22, 38); rect(g, GOLD[2], 20, 13, 18, 1); rect(g, GOLD[2], 20, 46, 18, 1); rect(g, GOLD[2], 20, 13, 1, 34); rect(g, GOLD[1], 37, 13, 1, 34); rect(g, PAPER[2], 40, 12, 1, 36);
-      for (const [x, y] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) oval(g, GOLD, 29 + x, 21 + y, 2, 2); rect(g, GOLD[0], 29, 25, 1, 4);
-      box(g, GOLD, 22, 32, 14, 6); rect(g, '#1b120a', 24, 34, 10, 2);
-      paper(g, 23, 40, 12, 7, PAPER, 0); rect(g, s === 2 ? '#3f9d5a' : RED[1], 24, 42, 5, 1); digits(g, s === 2 ? '#2f7d46' : RED[1], s === 2 ? 0 : 1, 31, 41);
-      if (s === 1) { rect(g, WOOD[2], 44, 47, 1, 5); for (let i = 0; i < 4; i++) rect(g, ['#ff9ab0', '#ffd0dc'][i % 2], 42 + i, 42, 1, 5); }
-      if (s === 2) for (let i = 0; i < 7; i++) { const x = 50 + (i % 2), y = 12 + i * 6; paper(g, x - 3, y, 7, 5, PAPER, 1); rect(g, '#3f9d5a', x - 1, y + 3, 4, 1); }
+    'forty-years-overdue': [56, (g, s) => {  // a date stamp taller than you, standing on its own ink pad
+      const OX = ['#4e1420', '#7b2333', '#a83a49', '#dc7d80'], NAVY = ['#141b33', '#222d52', '#344476', '#6275ad'];
+      box(g, DARK, 4, 47, 48, 8); rect(g, OX[1], 7, 47, 42, 4); rect(g, OX[3], 7, 47, 42, 1); for (let x = 9; x < 48; x += 4) rect(g, OX[0], x, 49, 2, 1);
+      box(g, NAVY, 11, 24, 34, 22); rect(g, NAVY[3], 11, 24, 34, 1); rect(g, GOLD[1], 13, 44, 30, 2); rect(g, GOLD[3], 13, 44, 12, 1); // the housing, and the plate that prints
+      for (const [x, y] of [[13, 26], [42, 26], [13, 41], [42, 41]]) rect(g, GOLD[2], x, y);
+      rect(g, '#0c1020', 16, 27, 24, 12); // the window: two number wheels with teeth
+      for (const x of [17, 29]) { rect(g, PAPER[2], x, 28, 10, 10); rect(g, PAPER[3], x, 31, 10, 3); rect(g, PAPER[0], x, 28, 10, 1); rect(g, PAPER[0], x, 37, 10, 1); }
+      const big = (d, x) => { g.save(); g.translate(x, 28); g.scale(2, 2); digits(g, s === 2 ? '#22304f' : '#b02a34', d, 0, 0); g.restore(); };
+      if (s === 2) big(0, 31); else { big(4, 19); big(0, 31); }
+      for (const x of [9, 45]) { rect(g, GOLD[1], x, 28, 2, 10); for (let y = 28; y < 38; y += 2) rect(g, GOLD[3], x, y, 2, 1); } // thumb wheels
+      box(g, GOLD, 19, 40, 18, 3); rect(g, '#1b120a', 21, 41, 14, 1); // the slot for returns
+      tube(g, GOLD, 25, 14, 7, 10); for (const y of [16, 20]) rect(g, GOLD[0], 24, y, 9, 1); oval(g, OX, 28, 8, 11, 7); rect(g, OX[3], 21, 4, 5, 2); rect(g, OX[0], 20, 13, 17, 1);
+      if (s === 1) { rect(g, '#ffe9a8', 12, 33, 1, 5); rect(g, '#ffe9a8', 44, 34, 1, 4); line(g, WOOD[2], 50, 50, 46, 41, 1); for (let i = 0; i < 5; i++) rect(g, ['#f0b04a', '#ffd98a'][i % 2], 43 + i, 34 + i % 2, 1, 7); }
+      if (s === 2) for (let i = 0; i < 7; i++) { const x = 46 + i % 2, y = 9 + i * 6; paper(g, x, y, 9, 5, PAPER, 1); rect(g, '#b02a34', x + 3, y + 3, 5, 1); }
     }],
     'the-2510': [56, (g, s, f) => {  // a shelter with its roof on upside down, full of old rain
       box(g, IRON, 4, 50, 48, 4); for (const x of [6, 47]) box(g, IRON, x, 17, 3, 34);
@@ -146,24 +150,33 @@
       if (s < 2) { paper(g, 24, 38, 9, 5, PAPER, 1); }
       else { chair(24, 43, GREEN); scrawl(g, '#fff6cf', 25, 38, 5, 1); box(g, GOLD, 1, 16, 14, 13); paper(g, 3, 18, 5, 9, PAPER, 3); paper(g, 9, 18, 4, 9, PAPER, 2); rect(g, RED[2], 10, 24, 2, 2); }
     }],
-    'the-eighth-umbrella': [56, (g, s, f) => {  // eight brass hooks, seven dark umbrellas and one made of sail
+    'the-eighth-umbrella': [64, (g, s, f) => {  // eight brass hooks, seven dark umbrellas and one made of sail
+      g.save(); g.translate(4, 8);
       box(g, WOOD, 2, 50, 52, 4); box(g, WOOD, 3, 8, 3, 43); box(g, WOOD, 50, 8, 3, 43); box(g, WOOD, 1, 6, 54, 6); rect(g, WOOD[3], 1, 6, 30, 1); for (let y = 0; y < 4; y++) rect(g, BLUE[y ? 1 : 2], 4 - y, 2 + y, 48 + y * 2, 1);
       for (let i = 0; i < 8; i++) {
         const x = 8 + Math.round(i * 5.4), last = i === 7; rect(g, GOLD[2], x, 12, 2, 2); rect(g, GOLD[1], x - 1, 13, 1, 2);
         const r = last ? CLOTH : i % 3 === 0 ? ['#141b2c', '#22304a', '#364a6c', '#5a7298'] : i % 3 === 1 ? ['#1e1424', '#33233c', '#4e385a', '#735a80'] : ['#122420', '#1f3b34', '#31574d', '#55807a'];
+        paper(g, x - 2, 43, 5, 4, PAPER, last ? (s === 2 ? 1 : 0) : 1); if (last && s === 2) continue; // it is up on the roof, open
         ring(g, WOOD[2], x + 1, 15, 1, 2, 2.6, 6.5); for (let y = 0; y < 22; y++) { const w = y < 3 ? 1 : last ? 3.6 - y * 0.1 : 2.8 - y * 0.09; for (let d = -w; d <= w; d++) rect(g, r[d < -w * 0.4 ? 2 : d < w * 0.4 ? 1 : 0], x + d, 17 + y); } rect(g, IRON[3], x, 39, 1, 3);
-        rect(g, r[3], x - 1, 27, 3, 1); paper(g, x - 2, 43, 5, 4, PAPER, last ? (s === 2 ? 1 : 0) : 1);
+        rect(g, r[3], x - 1, 27, 3, 1);
         if (last) { rect(g, '#7a94a8', x - 2, 21, 3, 3); rect(g, RED[1], x + 1, 31, 2, 3); line(g, CLOTH[0], x - 2, 25, x + 2, 23); }
       }
       if (s < 2) { oval(g, '#2f6c8c', 46, 53, 7, 2, true); rect(g, '#8fe0e6', 43, 52, 4, 1); rect(g, '#8fe0e6', 46, 45 + (f * 5), 1, 2); if (s) { rect(g, '#ffa04a', 48 + f, 53, 3, 1); rect(g, '#ffd08a', 47 + f, 52, 1, 2); } }
-      else { oval(g, WHITE, 45, 51, 2, 1); rect(g, GOLD[3], 45, 50); glow(g, '#ffe9b0', 46, 26, 9); }
+      g.restore();
+      if (s === 2) { // the eighth umbrella: open, dry, and big enough for the whole rack
+        rect(g, WOOD[2], 31, 12, 2, 6); glow(g, '#ffe9b0', 32, 20, 12);
+        for (let y = 0; y < 13; y++) { const w = Math.sqrt(1 - ((12.5 - y) / 13) ** 2) * 31; for (let x = -Math.round(w); x <= w; x++) { const t = x / (w + 0.01), seg = Math.floor((t + 1) * 4); if (y > 10 && Math.abs((t + 1) * 4 - seg - 0.5) < (y - 10) * 0.16) continue; rect(g, seg % 2 ? CLOTH[t < 0.3 ? 3 : 2] : CLOTH[t < 0.3 ? 2 : 1], 32 + x, 1 + y); } }
+        for (const x of [-20, -9, 9, 20]) line(g, CLOTH[0], 32, 1, 32 + x, 12); rect(g, GOLD[2], 31, 0, 2, 2);
+        rect(g, '#7a94a8', 15, 7, 6, 4); rect(g, RED[1], 42, 6, 5, 4); rect(g, GOLD[2], 29, 6, 4, 3); for (const [x, y] of [[14, 6], [21, 11], [41, 5], [47, 10]]) rect(g, INK, x, y);
+        oval(g, WHITE, 50, 60, 2, 1); rect(g, GOLD[3], 50, 59);
+      }
     }],
     'job-number-nought': [56, (g, s) => {  // sixty years of job papers on two tree trunks
       for (const x of [5, 44]) { tube(g, WOOD, x, 12, 7, 42); for (let y = 16; y < 52; y += 6) rect(g, WOOD[0], x + 2 + y % 3, y, 2, 3); oval(g, GREEN, x + 3, 9, 6, 4); oval(g, GREEN, x + (x > 20 ? 6 : 0), 12, 3, 2); }
       box(g, WOOD, 7, 13, 42, 32); rect(g, DARK[0], 9, 15, 38, 28);
       const tint = [PAPER, ['#a58a5a', '#cdb07a', '#e6cf9c', '#fff2cf'], ['#9a8f86', '#c4b9ae', '#ded6cc', '#f8f4ee'], ['#a86a4a', '#d09068', '#eab890', '#ffe2c6']];
       for (let i = 0; i < 34; i++) paper(g, 8 + (i * 13) % 33, 21 + (i * 7) % 20, 7 + i % 3, 6, tint[i % 4], 2);
-      box(g, GOLD, 17, 8, 23, 16); paper(g, 19, 10, 19, 12, PAPER, 0); ring(g, INK, 28, 14, 4, 3); ring(g, INK, 28, 14, 3, 3); rect(g, RED[1], 20, 11, 2, 1); rect(g, RED[1], 35, 11, 2, 1);
+      box(g, GOLD, 17, 8, 23, 16); paper(g, 19, 10, 19, 12, PAPER, 0); for (let a = 0; a < 40; a++) rect(g, INK, 28 + Math.round(Math.cos(a / 6.36) * 3), 14 + Math.round(Math.sin(a / 6.36) * 3), 2, 1); rect(g, RED[1], 20, 11, 2, 1); rect(g, RED[1], 35, 11, 2, 1);
       rect(g, s === 2 ? '#3f9d5a' : s ? '#d8892a' : RED[1], 22, 19, 13, 1);
       if (s === 1) { oval(g, '#c98a3a', 37, 24, 2, 2, true); line(g, INK, 30, 25, 42, 24); rect(g, GOLD[2], 42, 23, 3, 2); }
       if (s === 2) { line(g, '#3f9d5a', 21, 22, 35, 12, 2); line(g, INK, 28, 44, 28, 46); tube(g, COPPER, 26, 46, 5, 9); rect(g, COPPER[3], 27, 46, 1, 8); rect(g, RED[2], 22, 45, 5, 3); rect(g, RED[2], 30, 45, 5, 3); rect(g, RED[3], 27, 45, 3, 3); }
@@ -297,9 +310,9 @@
       rect(g, IRON[3], 50, 9, 1, 4); rect(g, s === 1 ? GOLD[3] : IRON[3], 48, 13, 3, 1); rect(g, s === 1 ? GOLD[2] : IRON[2], 48, 11, 1, 2); if (s === 2) lantern(50, 17, true, true); else if (s === 1) rect(g, '#ffffff', 52, 11, 1, 1);
     }],
     'recruit-forty': [64, (g, s) => {  // six helmets on six posts
-      box(g, STONE, 1, 57, 62, 5); const H = [BLUE, BLUE, BLUE, BLUE, BLUE];
-      H.forEach((r, i) => { const x = 6 + i * 9, y = 33 + i % 2 * 2; tube(g, WOOD, x, y + 8, 3, 24 - i % 2 * 2); for (let k = 0; k < 7; k++) { const w = Math.sqrt(1 - ((6 - k) / 7) ** 2) * 5; for (let d = -w; d <= w; d++) rect(g, r[d < -1 ? 3 : d < 2 ? 2 : 1], x + 1 + d, y + k); } rect(g, r[0], x - 4, y + 7, 11, 2); rect(g, GOLD[2], x + 1, y - 2, 1, 7); rect(g, INK, x - 1, y + 9, 5, 2); });
-      const x = 53, y = 38; tube(g, WOOD, x, y + 7, 3, 13); for (let k = 0; k < 7; k++) { const w = Math.sqrt(1 - (k / 7) ** 2) * 6; for (let d = -w; d <= w; d++) rect(g, BLUE[d < -1 ? 3 : d < 2 ? 2 : 1], x + 1 + d, y + 1 + k); } rect(g, BLUE[0], x - 5, y - 1, 13, 2);
+      box(g, STONE, 1, 57, 62, 5); const LATE = ['#7a2a22', '#a8412f', '#d26a42', '#f5a774'], H = [COPPER, GOLD, LATE, GOLD, COPPER];
+      H.forEach((r, i) => { const x = 6 + i * 9, y = 33 + i % 2 * 2; tube(g, WOOD, x, y + 8, 3, 24 - i % 2 * 2); for (let k = 0; k < 7; k++) { const w = Math.sqrt(1 - ((6 - k) / 7) ** 2) * 5; for (let d = -w; d <= w; d++) rect(g, r[d < -1 ? 3 : d < 2 ? 2 : 1], x + 1 + d, y + k); } rect(g, r[0], x - 4, y + 7, 11, 2); rect(g, r === GOLD ? RED[1] : GOLD[3], x + 1, y - 2, 1, 7); rect(g, INK, x - 1, y + 9, 5, 2); });
+      const x = 53, y = 38; tube(g, WOOD, x, y + 7, 3, 13); for (let k = 0; k < 7; k++) { const w = Math.sqrt(1 - (k / 7) ** 2) * 6; for (let d = -w; d <= w; d++) rect(g, LATE[d < -1 ? 3 : d < 2 ? 2 : 1], x + 1 + d, y + 1 + k); } rect(g, LATE[0], x - 5, y - 1, 13, 2);
       if (s === 0) rect(g, '#141a26', x - 4, y - 1, 11, 1); if (s === 1) { rect(g, '#7ec4ff', x - 4, y - 1, 11, 1); rect(g, GREEN[3], x + 1, y - 2, 2, 1); }
       if (s === 2) {
         rect(g, '#4a2f1f', x - 4, y - 2, 11, 2); line(g, WOOD[1], 58, 4, 58, 56, 2); for (let k = 0; k < 6; k++) rect(g, IRON[3], 59 - k / 2, k, k + 1, 1);
@@ -308,11 +321,11 @@
       }
     }],
     'the-unlit-name': [48, (g, s, f) => {  // a blank headstone with three taper holes
-      oval(g, ASH, 24, 44, 19, 3); for (let y = 0; y < 30; y++) { const w = y < 7 ? 8 + Math.sqrt(49 - (7 - y) ** 2) * 0.75 : 13; for (let x = -w; x <= w; x++) { const t = x / w; rect(g, ASH[t < -0.75 ? 2 : t < -0.55 ? 3 : t < 0.55 ? 1 : 0], 24 + x, 14 + y); } } rect(g, ASH[2], 16, 23, 17, 13); rect(g, '#7e8085', 16, 23, 17, 1); rect(g, ASH[0], 16, 35, 17, 1);
-      line(g, ASH[0], 13, 32, 17, 40); line(g, ASH[0], 35, 20, 33, 27); rect(g, '#4d5a44', 11, 39, 5, 4); rect(g, '#64735a', 32, 41, 5, 2); rect(g, '#64735a', 11, 38, 2, 1);
+      const PALE = ['#6f6c68', '#9a968e', '#b9b4a8', '#d6d0c0']; oval(g, ASH, 24, 44, 19, 3); for (let y = 0; y < 30; y++) { const w = y < 7 ? 8 + Math.sqrt(49 - (7 - y) ** 2) * 0.75 : 13; for (let x = -w; x <= w; x++) { const t = x / w; rect(g, PALE[t < -0.75 ? 2 : t < -0.55 ? 3 : t < 0.55 ? 1 : 0], 24 + x, 14 + y); } } rect(g, PALE[3], 16, 23, 17, 13); rect(g, '#f4f0e4', 16, 23, 17, 1); rect(g, PALE[0], 16, 35, 17, 1);
+      line(g, PALE[0], 13, 32, 17, 40); line(g, PALE[0], 35, 20, 33, 27); rect(g, '#4d5a44', 11, 39, 5, 4); rect(g, '#64735a', 32, 41, 5, 2); rect(g, '#64735a', 11, 38, 2, 1);
       [[17, 15], [24, 13], [31, 15]].forEach(([x, y], i) => { const lit = i < 2 || s === 2, h = i === 2 ? s === 2 ? 6 : 0 : 5 - i; rect(g, '#1c1c20', x - 1, y, 3, 1); if (h) { rect(g, '#cfc8b4', x - 1, y - h, 3, h); rect(g, '#efe9d8', x - 1, y - h, 1, h); rect(g, '#cfc8b4', x + 1, y, 1, 2); } if (lit) { flame(g, x, y - h - 1, (f + i) % 2); glow(g, '#ffb873', x, y - h - 2, 6); } });
       if (s === 1) { rect(g, '#cfc8b4', 28, 41, 5, 1); }
-      if (s === 2) { g.globalAlpha = 0.35 + f * 0.15; scrawl(g, '#ffd9a0', 18, 28, 13, 2); g.globalAlpha = 1; }
+      if (s === 2) { g.globalAlpha = 0.75 + f * 0.2; scrawl(g, '#b0702c', 18, 27, 13, 2); scrawl(g, '#b0702c', 19, 30, 10, 5); g.globalAlpha = 1; }
     }],
   };
 

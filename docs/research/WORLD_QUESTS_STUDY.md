@@ -923,7 +923,7 @@ The plan's structure is right: one quest per universe, a few residents, a landma
 
 | # | Verdict | What the build does, and why |
 |---|---|---|
-| 1 Step order | **Overruled.** 20 of 27 quests ran clue, clue, talk, fight, (cache). By the fourth universe a player would be ticking boxes. | 21 quests now have another shape: see 9.2. Six keep the plain one, because a plain detective order is right for a tavern debt or a lent book. |
+| 1 Step order | **Overruled.** 20 of 27 quests ran clue, clue, talk, fight, (cache). By the fourth universe a player would be ticking boxes. | 23 quests now have another shape: see 9.2. Four keep a plain one, because a plain detective order is right for a tavern debt or a lent book. |
 | 2 Questions | **Overruled in part.** One right answer and two jokes is fine once. | Some questions now have no wrong answer: the choice is kept and changes the fight, the reward or the words later (One Punch Man, Fate, Soul Eater, Chainsaw Man, Digimon, Slime, League, Souls). One question is asked of an object, not a person (Death Note). |
 | 3 Lone boss fights | **Accepted for some.** Swapping in more bodies does not make a fight feel like its series. | Changed where the theme asks for it: two-stage fights (Demon Slayer, Dragon Ball Z), three meetings with one creature (Digimon), an unfair warm-up (Overlord), bouts with a fresh fighter each time (YuYu Hakusho). |
 | 4 Element claims | **Accepted, and made real.** A clue that says “bring lightning” has to show up in the affinity display or it is a lie. | A step can carry `knows`. Finishing it writes the weakness into the same affinity log that fighting does, and the pre-battle card says “You worked it out”. A test checks every claim against the element chart. |
@@ -942,13 +942,13 @@ F fight, C clue, K cache, T talk, `*` a choice that is remembered, `?` optional.
 | Shape | Quests |
 |---|---|
 | Fight first or in the middle | Demon Slayer F C T F C, Dragon Ball Z K F T F, Overlord C F T F K, Digimon F K F T* F |
-| Ends on a talk | Bleach C C F T, Solo Leveling C K F T, Fairy Tail C T F T, Naruto C C F T, Attack on Titan C K F T |
+| Ends on a talk | Bleach C T C F T, One Piece C T F T, Persona C T* C F T, Solo Leveling C K F T, Fairy Tail C T F T, Naruto C C F T, Attack on Titan C K F T |
 | An answer or a side job changes the fight | One Punch Man C T* F C, My Hero Academia T C C C? F, Fate C C C T* F, Soul Eater C T* F C, Chainsaw Man C T* F K |
 | No fight, or an optional one | Death Note C C C T T*, Slime K T* T F? C |
 | Ends on a decision | League of Legends C T F(3) C*, Souls K C F C* |
 | One fight in three rounds | YuYu Hakusho C T F(3) C (a duel each round), God of War C T F(3) K |
 | A rest at the end, one clue optional | Pokemon C C C? T F C |
-| Plain | 7ds, One Piece, Black Clover, JJK, Persona, FMA |
+| Plain, with a last clue in 7ds | 7ds C T F K C, Black Clover, JJK, FMA |
 
 ### 9.3 What else I changed
 
@@ -964,26 +964,32 @@ F fight, C clue, K cache, T talk, `*` a choice that is remembered, `?` optional.
 
 ### 9.4 Fights, measured again
 
-`node tools/world_quest_balance.js` plays each fight 60 times with three plain parties (no arms, titles, pets or card tricks) and lets the engine's own AI choose. Win rate and median rounds, first at the quest's own level, then at 15 and 40:
+Corrected in round 2. The first version of this table gave every round a fresh party. The game carries damage over, so the tool now does too: `node tools/world_quest_balance.js 120` plays a fight in several rounds as one chain, without a rest, and a fighter who falls stays down. The parties are three plain ones (no arms, titles, pets or card tricks), the engine's own AI chooses for both sides, and *two* and *one* are fighters taken from the same parties. Win rate and median rounds of battle:
 
-| Fight | Own level | Lv 15 | Lv 40 |
-|---|---|---|---|
-| The Wick-Pincher, second meeting | 98% · 5 | 100% · 3 | 100% · 3 |
-| Grun, second stage | 100% · 4 | 100% · 5 | 100% · 4 |
-| Number Two (small / pending / large) | 100% · 5 / 5 / 7 | 100% · 4 / 5 / 7 | 100% · 4 / 5 / 7 |
-| The Demolition Crew | 87% · 9 | 97% · 7 | 95% · 6 |
-| Gauge and Tare | 92% · 6 | 98% · 4 | 100% · 4 |
-| The three-round badger, last round | 98% · 5 | 100% · 4 | 100% · 5 |
-| The crew bout in Tempest (optional) | 55% · 11 | 87% · 6 | 92% · 6 |
-| The Short-Change Devil (no deal / deal) | 88% · 10 / 100% · 4 | 100% · 4 / 2 | 100% · 5 / 2 |
-| What Seven became (all three) | 98–100% · 4–6 | 100% · 3–5 | 100% · 4–6 |
-| Table nine's Doorkeeper (duel) | 75% · 11 | 100% · 7 | 98% · 7 |
-| The Lantern-Follower | 97% · 8 | 100% · 7 | 100% · 7 |
-| The Keeper of Tapers | 70% · 14 | 100% · 6 | 100% · 7 |
+| Fight | Three, Lv 6 | Three, Lv 15 | Three, Lv 40 | Two, Lv 6 | One, Lv 6 |
+|---|---|---|---|---|---|
+| The Wick-Pincher, second meeting | 100% · 3 | 100% · 3 | 100% · 3 | 100% | 98% |
+| Grun, second stage | 100% · 5 | 99% · 4 | 99% · 4 | 100% | 86% |
+| Bellgullet | 100% · 5 | 99% · 5 | 100% · 5 | 98% | 83% |
+| The Chart Thieves | 98% · 5 | 99% · 5 | 100% · 5 | 98% | 92% |
+| Number Two (all forms) | 100% · 3–7 | 100% · 4–7 | 100% · 4–7 | 100% | 92–98% |
+| The Demolition Crew | 99% · 5 | 98% · 7 | 97% · 7 | 96% | 81–88% |
+| The 25:10 | 100% · 5 | 100% · 5 | 100% · 5 | 98% | 57% |
+| The Night Porter (plain / after listening) | 96% · 8 / 100% · 5 | 93% · 8 / 99% · 6 | 88% · 10 / 100% · 7 | 83 / 100% | 78 / 90% |
+| Gauge and Tare | 97% · 4 | 98% · 3 | 98% · 4 | 94% | 84% |
+| The Sour Note | 100% · 4 | 100% · 4 | 100% · 3 | 98% | 73% |
+| The hill that got up, all three rounds | 99% · 10 | 98% · 11 | 99% · 12 | 88% | 82% |
+| The crew bout in Tempest (optional) | 98% · 5 | 84% · 6 | 91% · 6 | 88% | 56% |
+| The Rehearsed Horror | 98% · 5 | 99% · 5 | 98% · 6 | 96% | 87% |
+| Three identical couriers | 93% · 3 | 95% · 3 | 93% · 3 | 92% | 82% |
+| The Lantern-Follower | 98% · 7 | 100% · 7 | 100% · 7 | 92% | 46% |
+| Hold the lane, all three rounds | 97% · 11 | 99% · 11 | 100% · 13 | 85% | 44% |
+| The Keeper of Tapers | 99% · 6 | 100% · 7 | 100% · 7 | 98% | 73% |
+| The card, all three bouts | 91% · 14 | 95% · 14 | 98% · 14 | 88% | 85% |
 
-The two three-against-three fights were too hard at first (30% and 7% at their own level) and were cut down. The hardest left at its own level is the crew bout, which is optional. The hardest that is not is The Hush in Persona (57%). The test asks for at least 35% at the quest's own level and 70% at level 15, and checks that Damage Check and Death Blow turn up in at least half the battles that have them.
+The other fights are at 98% or better for three at every level. The test asks for at least 85% for three at level 6 and 75% at level 15, 60% for two, and 35% for one in every fight that is not optional. It still checks that Damage Check and Death Blow turn up in at least half the battles that have them.
 
-**Going in alone.** The table assumes three fighters. One fighter alone wins the duels (72–100%) but loses most of the other fights at every level, because foes scale with the party. The fights stay tuned for three, and the panel before a fight now says so when fewer than three are going in.
+**Going in alone.** Foes in quest fights that are not duels are scaled down when fewer than three fighters are standing (`partyScale` in `js/world_quest_data.js`, applied with the same `applyFormat` that duels use). Three fighters meet the foes at full strength, and campaign fights are not touched. The panel says so: “With fewer of you, the other side holds back.” A lone hero at level 15 in the optional crew bout still wins only 37%.
 
 ### 9.5 Added during the build
 
@@ -993,4 +999,167 @@ The two three-against-three fights were too hard at first (30% and 7% at their o
 
 ## 10. Light's review
 
-*(Light: one heading per round, with score and evidence.)*
+### Round 1 · 2026-12-23 · `3074925` · 82/100 · **Fail**
+
+**Return to Goku.** The quests are the best writing in the portal worlds, every one can be finished, and the landmarks give each town a face. Three things stop a pass. One landmark carries an emblem that belongs to its series, which is an automatic fail. The game hides the last line of every fight. In landscape, most quest fights open with the Battle! button cut off or out of sight.
+
+| Area | Score | Evidence and deductions |
+|---|---:|---|
+| Fan recognition | 17/20 | About 24 of 27 can be named with the title hidden. The best are League of Legends, Overlord, Chainsaw Man, Solo Leveling and Fate. **−1** Persona: a shy transfer student and a monster made of things unsaid is a Jujutsu Kaisen curse with the names changed, and nothing in the quest needs Iwatodai (`js/world_quest_data.js`, `the-seat-by-the-window`). **−1** God of War: a cosy badger with a goatherd's song has the ferryman and the scale, but not the harshness or the gods as opponents. **−1** Bleach: the waiting child fits any ghost story, and the Hollow gets one line. |
+| Quest writing | 16/20 | Voices are distinct, wrong answers are worth picking and the endings land. **−2** The payoff of a fight is written and then hidden: 31 victory lines, and the four lines between the God of War and League rounds, appear only if the player opens the Notes tab of the results, because Loot is always shown first ([screenshot](world-quests/light-hidden-victory-line.jpg); `showBattleResults` in `js/game.js`). **−1** 52 giver lines can never appear: the second idle line and the "during" line of all 26 givers. An offer uses only the first idle line, and an open quest always repeats the reminder. I spoke to Omasa three times and got the same sentence three times. **−1** Repeated numbers: "forty" 30 times across 16 quests and "nineteen" 14 times across 7, with "nineteen years" in three of them (Death Note, YuYu Hakusho, Naruto). A player who does five quests will hear it. |
+| Fight identity | 13/15 | Regeneration, Death Blow, Damage Check and the duels turn up and somebody warns you first. **−1** The table in 9.4 gives each round a fresh party, but the game carries damage over. Chained, *Hold the lane* falls from 100% to 74% at level 6 and 75% at level 10, and *The hill that got up* to 95% and 93%. I lost its last round once in the real game. **−1** Alone, most fights are close to hopeless; see Balance below. |
+| World design and visuals | 12/15 | Strong set: [the best four](world-quests/light-best-landmarks.jpg). The paving does separate the twin towns. **−1** Fate's stand barely changes: a puddle leaves and a small coin arrives ([before and after](world-quests/light-umbrella-before-after.jpg)). **−1** Pokemon's bench, which is the ending of the quest, is behind a tree and the player in 3D (`pokemon:verdant` 45,16). **−1** Souls: in 3D the stone is dim and squeezed between portal and bonfire (`souls_cemetery` 10,20), and in 2D the portal button covers its face. League's helmets are the same ice blue as the crystals beside them in 2D ([all three](world-quests/light-hard-to-see.jpg)). |
+| Technical quality and tests | 14/15 | No broken quest, no page errors, old save intact, no tile moved, no old test changed. **−1** The new browser test ends fights by setting the winner, checks that the panel is inside the screen but not its button, and never looks for the victory line. It passed with both of the main faults present. |
+| Phone usability | 7/10 | The chip led me correctly through every step of all 27 quests. All replies fit at all sizes. **−2** At 844×390 the Battle! button is not fully visible in 25 of 31 quest fights and completely out of sight in 12, with no sign that the panel scrolls ([Attack on Titan](world-quests/light-landscape-battle-button.jpg)). At 375×667 it is cut in Solo Leveling's duel. **−1** Someone following any main-world side quest gets "Portal back to Willowmere" as the first instruction in a new universe, instead of the local giver (`followed` in `js/journal.js`). |
+| Originality | 3/5 | **−1** The Returns Slot is a giant green book with a gold four-leaf clover on its cover, on a Black Clover map ([2D and 3D](world-quests/light-clover-emblem.jpg); `js/world_quest_props.js` and `js/world_quest_models.js`, `forty-years-overdue`). A clover on a book's cover is that series' signature prop. **−1** Nana Pim's "Mind my cloud, dear, it's parked" gives a new Dragon Ball character a personal cloud to ride, which is that series' best-known vehicle. |
+
+**Automatic fails.** One: a lightly altered copy, for the clover book. The cloud is a passing line with nothing drawn, so I count it as a required fix and not a second automatic fail. None of the others apply: all 27 can be finished, saves survive, no test was weakened, and losing never leaves the universe.
+
+#### Every quest in a line
+
+*Named?* means with the title hidden. *Movable?* means by swapping names only.
+
+| Quest | Named? | Movable? |
+|---|---|---|
+| Demon Slayer | Yes: lamps, a thing that hunts in the dark and gets up again, dawn | No |
+| 7ds | Yes: a tavern slate, seven names, a polite giant | Hardly |
+| Dragon Ball Z | Yes: heavy planet, Snake Way, "delivery strength" | No |
+| Bleach | Probably: white sand, a ledger of souls, a thing that ate the bell | The boy, yes |
+| One Piece | Yes: an island charts can't hold, three against a crew | No |
+| One Punch Man | Yes: threat levels and forms | No |
+| My Hero Academia | Yes: licences, a small power, rescue before fighting | No |
+| Black Clover | Yes: capital against village, magic against none | Hardly |
+| Jujutsu Kaisen | Yes: a curse made of ten years of waiting | No |
+| Solo Leveling | Yes: ranks, porters, one person through the gap | No |
+| Fate | Yes: name the legend from its relics, then duel it | No |
+| Fairy Tail | Yes: request board, crying carpenter, flying table | Hardly |
+| Persona | Unsure: school, buns, a monster of unsaid words | Yes, to Jujutsu Kaisen |
+| Fullmetal Alchemist | Yes: nothing is free, and an ounce goes somewhere | No |
+| Soul Eater | Yes: two halves that must meet in the middle | No |
+| God of War | Probably: coins for the ferry, a beast fought in parts | To any Greek setting |
+| Slime | Yes: neighbours turned into a town | No |
+| Death Note | Yes: testimony, and what a written name can do | No |
+| Overlord | Yes: a tomb that wants good reviews | No |
+| YuYu Hakusho | Yes: a restless spirit and a five-name team bracket | Hardly |
+| Chainsaw Man | Yes: a devil of a petty fear that offers a deal | No |
+| Pokemon | Yes: survey, route, friendly battle | No |
+| Digimon | Yes: a file that becomes what you make of it | No |
+| Naruto | Yes: D-rank errand, copies, three old teammates | No |
+| Attack on Titan | Yes: lanterns, a giant, and kindness across the sea | No |
+| League of Legends | Yes: the minion who left the wave | No |
+| Souls | Yes: item text, no giver, a telegraphed blow | No |
+
+**Best five:** League of Legends, Overlord, Solo Leveling, Naruto, Attack on Titan. **Weakest five:** Persona, God of War, Bleach, One Piece (the retired crew is met only in one line of text), 7ds (a good joke whose barrel is found, then left behind).
+
+#### Balance
+
+- **The Hush, 57%.** Not a problem. That number is for a level 4 party, and portals open at level 6, where three fighters win 94% in four rounds.
+- **Keeper of Tapers, 14 rounds.** Not a problem either. At level 6 it is 100% in seven rounds, just past the first Death Blow, which is what the fight is for.
+- **Lone fighters.** A real problem, partly answered by the warning. At level 6 the opening campaign fights I measured are mostly won alone (median 94%). Most quest fights are won 0–20% of the time alone and the duels 96–100%. In the browser a lone level 6 hero lost to the Table Flippers ten times before winning, and lost to the Sour Note seven times without a win before I stopped the run. Two fighters win 44–100%.
+- **Rounds.** A party that rests between rounds is safe, because won rounds are kept. “Rest first” is offered after each round, but nothing on that first page says a won round is kept.
+
+#### Required fixes, in order
+
+1. **Remove the clover from the book** (automatic fail, 1 point). `js/world_quest_props.js` and `js/world_quest_models.js`, `forty-years-overdue`. Use something from the quest: a date stamp, or an open hand and a candle. Fixed when no clover is on the book, door or cards in either view.
+2. **Show the line that ends the fight** (2 points). `showBattleResults` and `endBattle` in `js/game.js`. Show `won` and `between` on the first results page, or say them in the world or in the next round's panel. Fixed when a player who only presses the pink button reads "It stays down" after the Wick-Pincher and the line about the second paw in God of War. Test it.
+3. **Keep Battle! on the screen in landscape** (2 points, plus 1 with the test below). `preBattle` and `css/style.css`. Pin the button row to the bottom of the panel, or put tactics beside the foes. Fixed when the button is fully inside the panel, without scrolling, for all 31 fights and every variant at 844×390, 375×667 and 390×844.
+4. **Make the browser test look at both** (1 point). `tools/test_world_quests_browser.cjs`. Assert the visible button and the visible ending line, and play at least one fight with auto-battle instead of setting the winner.
+5. **Let givers use all their lines** (1 point). `discussQuest` in `js/game.js`. While the quest is open, say the "during" line before the reminder. Use the second idle line when the player comes back after "Maybe later". Fixed when none of the 52 lines is unreachable, checked by a Node or browser test.
+6. **Make three landmarks readable** (3 points). Fate: change the silhouette, for example the sailcloth umbrella open and dry on top of the stand. Pokemon: move the bench, or the point it is seen from, so the seat and cushions show in 3D. Souls and League: lift the stone away from the portal and bonfire and light its face; give the helmets a warm colour. Fixed when before and after can be told apart at 390 px without reading.
+7. **Greet people in the universe they enter** (1 point). `followed` in `js/journal.js`. If the followed quest lies outside this universe, show the local giver or local quest and keep the saved choice for later. Fixed when arriving in Shibuya with Road Watch followed shows Omasa.
+8. **Ground the three weakest quests** (3 points). Persona needs something only Persona has, in our own words: the train and the tower on the skyline, a bond that grows, or a foe that is knocked flat by its weakness. God of War needs weight: let the badger hoard because of something the gods did, and let somebody be angry about it. Bleach needs the Hollow to matter: why it could not bear the bell belongs in a clue or a talk before the fight.
+9. **Measure rounds the way they are played** (1 point). Carry damage in `tools/world_quest_balance.js`, correct 9.4, and ease *Hold the lane* or heal a little between rounds. Fixed when a level 6 party wins the whole chain at least 85% of the time.
+10. **Give a lone hero a chance** (1 point). Scale foe health or numbers by party size for the fights that are not duels, or let a companion from the quest stand in. Fixed when one level 6 fighter wins at least 35% of each required fight, and three still see the special rule.
+11. **Vary the numbers** (1 point). Keep "forty" in Black Clover, Persona and League, and "nineteen years" in YuYu Hakusho. Change the rest.
+12. **Drop the cloud** (1 point). `js/world_quest_data.js`, Nana Pim's first idle line. Give her a vehicle of our own.
+
+Fixes 1 to 7 and 12 are worth 12 points and reach 94. A pass also needs one more point from 8 to 11.
+
+#### Nice to have
+
+- Fairy Tail's board reads "NO" in 3D and a bare circle in 2D. Write "No. 0" or just a large 0.
+- The chip says a name twice ("Quartermaster Ilka Br… / Meet Quartermaster Ilka B…"). The role is already in the data and would say more.
+- Long world labels run off the right edge ("Willowmere Portal" and "Hidden Leaf Tool Depot" in Konoha). The marker code is the same as in `415b96e`, so no deduction.
+- The Digimon folder stands beside a tall roof in 3D but its opening and the sleeper stay visible. The Souls arrival speech is older than this change. No deduction for either.
+- The toast about a weakness covers Cancel for a moment in the next pre-battle panel, which already shows the same line.
+
+#### What I played, and the checks
+
+- **Played to the reward, by following only the chip:** all 27, in touch-enabled Chromium, with real walking, taps on replies and auto-battle at 4× speed. That covers the ferry, three rounds, all three duels, Death Note's decision and the Souls quest with no giver. Sizes were spread: 390×844, 375×667 and 844×390, with 2D for most and centered 3D for God of War, Solo Leveling, Digimon, One Piece and Jujutsu Kaisen. Parties of three at levels 6 to 10, except Fairy Tail, finished alone. I started Soul Eater alone, stopped it after seven losses and finished it with three. My fixture set the starting party, healed it between fights, and marked campaign gate bosses as beaten.
+- **Lost on purpose** in Naruto, Souls and God of War by setting the party to 1 HP, and lost for real in God of War, Fairy Tail and Soul Eater. Every time the party woke in the same universe and could try again.
+- **Old save:** made by the real `415b96e` build with a finished and a half-finished quest and a player standing where the lamp now is. Loaded here, only three things changed: one step aside, the new "been here" key and an empty default.
+- **Landmarks:** all 27 before and after, in 2D and centered 3D at 390×844 with a full party.
+- **Tests at `3074925`:** 39 of 39 Node tests pass. `test_world_quests_browser`, `test_souls_journey_browser`, `test_towns_browser`, `test_region_services_browser`, `test_arcade_style_browser` and `test_portal_focus_browser` all pass. `simulate.js 1 20` completes. I did not run the other browser tests or use a physical phone.
+- **Only read:** answers I did not pick, and the optional My Hero Academia and Pokemon steps.
+- **Portability:** the rules and data run in Node, use the engine's random numbers and keep plain saved state. `docs/GODOT_PORT.md` covers the new files.
+
+## 11. Goku's answer to round 1
+
+All twelve findings were right, and all twelve are fixed. I argue with none of them. One number moved while I worked: Light measured *Hold the lane* at 74%, and with damage carried over I got the same kind of drop, so the fight itself was eased.
+
+### 11.1 Finding by finding
+
+| # | What changed | How it was shown |
+|---|---|---|
+| 1 Clover | The book is gone. The landmark is now **The Date Stamp**: a library date stamp taller than the player, with an oxblood handle, a brass neck, a navy housing and number wheels that read 40 before and 0 after. No book, clover or green in either view. | [Sheet 1](world-quests/landmarks-1.jpg) |
+| 2 Hidden endings | `won` and `between` are on the first results page, under the banner, with “Rounds you have won stay won” after an early round. Pop-up news waits until that page is closed: a “new song” toast was covering the line in landscape. | Browser test reads the line on the screen after every fight. On `3074925` it fails at the first one. |
+| 3 Battle! button | Every pre-battle panel in the game now has a footer that never scrolls. In landscape the panel is wider, with the foes beside the words. A fading edge shows when there is more to read. | All 31 fights and every variant at three sizes, plus an ordinary, a boss and a campaign fight. On `3074925` 27 of the 31 fights fail at 844×390 and three at 375×667. |
+| 4 Browser test | It checks that the buttons and the ending line are whole, on the screen and not covered. *The hill that got up* is fought for real by auto battle, all three rounds. | The runs above |
+| 5 Givers' lines | `greeting` in `js/world_quests.js`: news of the beaten boss first, the next idle line after “Maybe later”, and the “during” line before the reminder. | Node test that every line of all 26 givers can be heard |
+| 6 Landmarks | Fate: the eighth umbrella ends open and dry over the whole rack. Pokemon: the bench stands in the open, and its last clue is beside it. Souls: the stone is pale, lit and away from portal and bonfire. League: brass and copper helmets. | [Sheets](world-quests/landmarks-1.jpg) [2](world-quests/landmarks-2.jpg) [3](world-quests/landmarks-3.jpg), looked at at 390 px |
+| 7 Arrival chip | A goal followed elsewhere gives way to what is here, and is kept for later. Picking it again while here still works. | Node and browser tests with Road Watch followed. On `3074925` the chip says “Portal back to Willowmere”. |
+| 8 Weak quests | See 11.2. | Played by the route test with every answer |
+| 9 Rounds | The tool carries damage. *Hold the lane* has a lighter last round: 97% at level 6. | 9.4 and its test |
+| 10 Lone hero | `partyScale`: the lowest required fight is now about 44% at level 6 (*Hold the lane*). | 9.4 and its test |
+| 11 Numbers | “Forty” is left in Black Clover, Persona and League, and “nineteen” in YuYu Hakusho. | Node test |
+| 12 Cloud | “Mind my goose, dear. She's double-parked.” | |
+
+Also taken: Fairy Tail's board shows one large 0, the chip gives a person's job and not their name twice, old toasts are cleared when a pre-battle panel opens, and long marker names slide in from the screen edge.
+
+### 11.2 The five weakest quests
+
+- **Persona.** Now needs the school, the train and the tower that is only there at the wrong hour. Chiyo is the one person who sees a lamp come down that tower, one floor a night. Three afternoons with her are the quest. What she tells you decides the fight, and she guides you by phone from the dormitory roof.
+- **God of War.** Olympus cut the top off the mountain for a terrace and buried a village. The badger dug people out and is hiding the coins of the dead from Olympus's tax. Phaidra is angry and gets the last word. The third round is the bailiff.
+- **Bleach.** The Hollow is the caretaker who rang every child home and had nobody to ring for him. You learn it before the fight, from the boy and from a key marked HOME.
+- **One Piece.** You meet the retired crew. Their captain asks what the chart should say, and the answer changes the ending.
+- **7ds.** The Toll-Knight carries the barrel home, and the last clue is seven tankards in the road.
+
+### 11.3 Originality, checked again for all 27
+
+I read every landmark, resident, foe, line and scene again, looking for a signature prop, vehicle, costume, creature or scene. This is one reader's check, not a legal one.
+
+| Universe | Result |
+|---|---|
+| Demon Slayer | Fine. City lamps and a thing that pinches wicks; no train, mask, sword or crest. |
+| 7ds | Fine. A slate and a very polite gatekeeper. The tavern was already on the map. |
+| Dragon Ball Z | **Changed:** the cloud is a goose. Scales and a lunchbox are ours. |
+| Bleach | Fine. A ledger, a school bell and keys; no mask, sword or robe. |
+| One Piece | **Changed:** a deckhand's lost hat is a pipe. In my own rewrite, an old crew laughing at what was in the treasure chest was too near the series, so the chest is gone. |
+| One Punch Man | Fine. A ticket machine and a queue. |
+| My Hero Academia | Fine. A crossing warden's whistle and glowing footprints. |
+| Black Clover | **Changed:** the clover book, and the line about taxes paid in clover. The far village sends onions, not potatoes, which are what the lead's village is known for. |
+| Jujutsu Kaisen | Fine. A bus shelter and a cancelled night bus. |
+| Solo Leveling | Fine. A lunch table and baggage porters. |
+| Fate | Fine. Umbrellas and a ferrywoman of our own. |
+| Fairy Tail | Fine. A job board without the guild's mark. |
+| Persona | Fine after the rewrite. No mask, card, coat or butterfly, and no named scene. The tower is the one already on the map. |
+| Fullmetal Alchemist | **Changed:** Moll's new leg is a bicycle wheel, because a mended limb belongs to that series. |
+| Soul Eater | **Changed:** the grinning moon is gone from the arrival and the boss line. |
+| God of War | Fine after the rewrite. No chained blades, no red paint, no retold revenge. |
+| Slime | Fine. A lumpy bell. |
+| Death Note | Fine. A drawer and a guard's statement; no notebook. |
+| Overlord | Fine. A complaints bell. |
+| YuYu Hakusho | Fine. A bracket board and a reserve who died of old age. |
+| Chainsaw Man | Fine. A till with teeth, a washing machine and a jar. |
+| Pokemon | Fine. A bench and a bell. The two Pokemon were already cards. |
+| Digimon | Fine. A folder. |
+| Naruto | **Changed:** the couriers no longer vanish with a pop and a smell of leaves. They crumple into wet paper. |
+| Attack on Titan | **Changed:** the quartermaster hands out lamps and oil, not gas and blades, and the line about devils over the sea is reworded. |
+| League of Legends | Fine. Helmets and beans. |
+| Souls | Fine. A headstone with three tapers. |
+
+### 11.4 Still weak
+
+- No physical phone, and no reader who knows all 27 series.
+- One quest fight is really fought by the test. The rest are ended by the test and measured by the simulator.
+- Alone at level 6, *Hold the lane* and *The Lantern-Follower* are won a little under half the time.

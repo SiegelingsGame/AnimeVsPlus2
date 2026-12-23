@@ -68,11 +68,20 @@
     const open = [...quests, ...scouts].filter(Boolean).sort((a, b) => b.ready - a.ready);
     return [mainGoal(state), ...open].filter(Boolean);
   }
-  /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest. */
+  /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
+   *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
+   *  The choice is kept for later, and still wins here if it was made here (`followIn`, see follow()). */
   function followed(state, here) {
-    const list = goals(state, here), chosen = list.find(g => g.id === state.follow);
-    if (!universe(here)) return chosen || list[0] || null;
-    return chosen || list.find(g => g.targets.some(t => universe(t) === universe(here))) || null;
+    const list = goals(state, here), chosen = list.find(g => g.id === state.follow), local = universe(here);
+    if (!local) return chosen || list[0] || null;
+    const inside = g => g.targets.some(t => universe(t) === local);
+    if (chosen && (inside(chosen) || state.followIn === local)) return chosen;
+    return list.find(inside) || chosen || null;
+  }
+  /** Remember a goal the player picked, and the universe they picked it in (null in the main world). */
+  function follow(state, id, here) {
+    state.follow = id === 'main' || id.startsWith('meet:') ? null : id;
+    state.followIn = state.follow ? universe(here) : null;
   }
 
   /** Where a map sits on the overworld, or null if it isn't part of it (portal worlds). */
@@ -139,5 +148,5 @@
     return t.map === 'world' ? { x: t.x, y: t.y } : worldSpot(t.map);
   }
 
-  root.AVJournal = { goals, followed, route, worldTarget, worldSpot, bearing };
+  root.AVJournal = { goals, followed, follow, route, worldTarget, worldSpot, bearing };
 })(typeof window !== 'undefined' ? window : globalThis);
