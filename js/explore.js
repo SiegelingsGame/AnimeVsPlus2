@@ -821,8 +821,8 @@
       return { x: Math.max(0, Math.min(m.w - w, Math.round(anchor.x - w / 2))), y: Math.max(0, Math.min(m.h - h, Math.round(anchor.y - h / 2))), w, h };
     }
     /** Where the followed goal is on map m, or null. */
-    mapGoal(m, overview) {
-      if (overview || !m.pois?.length && m !== this.map) return null;
+    mapGoal(m) {
+      if (!m.pois?.length && m !== this.map) return null;
       return m.kind === 'world' ? this.o.goalOnWorld?.(this.state()) : m === this.map ? this.goalAt || (this.mapExpanded && this.o.goal?.(this.state())) : null;
     }
     /** Lay out the open map: pins apart, goal and player beside a town's pin instead of on it, then every name where it covers
@@ -914,7 +914,7 @@
       const shown = q => (q.kind === 'main' ? inView : visible)(q.x, q.y);   // the main story is always marked
       const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
       // Quest flags on location badges stay above the atlas icon at any map scale.
-      const goalSpot = this.mapGoal(m, overview), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && shown(q) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
+      const goalSpot = this.mapGoal(m), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && shown(q) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
       const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}:${seen?.share}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;

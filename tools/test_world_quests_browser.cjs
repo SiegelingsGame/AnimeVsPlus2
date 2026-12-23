@@ -204,7 +204,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       await page.evaluate(() => { questTest.state().quests['nine-lamps'] = { visited: [0, 1, 2, 3, 4], done: true }; for (const o of AVWorldQuests.refresh(questTest.state())) __AVX.redrawProp(o); });
       await page.waitForTimeout(800); assert.equal(await lamps(), count, 'the landmark was swapped, not doubled'); await shot('3d-nine-lamps');
 
-      // ---- a v22 save from before world quests loads with everything it had, and steps off the landmark's tile
+      // ---- a v22 save from before world quests and map memory loads with everything it had, and steps off the landmark's tile
       const kept = await page.evaluate(() => {
         const old = questTest.fresh(); old.v = 22; old.gold = 1234; old.items = { herb: 7 }; old.quests = { 'road-watch': { visited: [0], done: true } };
         old.ws.gone['x'] = 1; const l = AVWorldQuests.byId.get('table-nine').landmark; old.world = { map: l.map, x: l.x, y: l.y, dir: 'up' };
@@ -213,7 +213,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       });
       await settled('journey:anime:hunterhq');
       assert.equal(kept.gold, 1234); assert.deepEqual(kept.items, { herb: 7 }); assert.deepEqual(kept.quests, { 'road-watch': { visited: [0], done: true } });
-      assert.equal(kept.gone, 1); assert.equal(kept.v[0], kept.v[1]); assert.equal(kept.names[0], kept.names[1]);
+      assert.equal(kept.gone, 1); assert.deepEqual(kept.v, [22, 23]); assert.equal(kept.names[0], kept.names[1]);
       const at = await page.evaluate(() => { const l = AVWorldQuests.byId.get('table-nine').landmark, p = __AVX.p; return Math.abs(l.x - p.x) + Math.abs(l.y - p.y); });
       assert.ok(at >= 1 && at <= 2, 'stepped off the landmark');
 

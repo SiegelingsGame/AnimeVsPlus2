@@ -939,3 +939,5 @@ The three small faults from section 16 that could be fixed without touching the 
 
 - **O4, a map that fills in:** built for the open world and the portal worlds. `js/map_memory.js` keeps the record, `AVData.MAP_MEMORY` holds the numbers, `AVWorldMap.fog` draws the paper. Goals, the main story and the six towns stay marked, so nobody is lost on a blank sheet.
 - **Rock filling the lower screen in 3D** (222,250 and Old Whitetooth at 303,235): rock in front of the party now sinks in a wide, soft bowl instead of a notch as wide as the sightline, boulders go down with it, and the camera rises a little. Landmark tops stay in view.
+
+![A portal map on arrival and after exploring, the open world map, and the view past rock before and now](world/after/11-map-fills-in.jpg)

@@ -26,16 +26,17 @@ const PLACES = [['world', 257, 320], ['journey:wall-maria'], ['pokemon:verdant']
         const g = AVWorldMap.fog(m, seen, view, c.width, c.height).getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let blank = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) blank++;
         const pins = [...document.querySelectorAll('.xmap-poi:not(.xmap-poi-town)')].map(el => [el.title, view.x + parseFloat(el.style.left) / 100 * view.w - 0.5, view.y + parseFloat(el.style.top) / 100 * view.h - 0.5]);
         const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
-        return { blank: blank / (d.length / 4), share: seen.share, hidden: pins.filter(([, x, y]) => !seen.has(Math.round(x), Math.round(y))).map(p => p[0]), pins: pins.length, towns: document.querySelectorAll('.xmap-poi-town').length, me: getComputedStyle(document.querySelector('.xmap-player')).display, found: document.querySelector('.xmap-key').dataset.found, key: box('.xmap-key'), panel: box('.xmap') };
+        return { blank: blank / (d.length / 4), share: seen.share, hidden: pins.filter(([, x, y]) => !seen.has(Math.round(x), Math.round(y))).map(p => p[0]), pins: pins.length, towns: document.querySelectorAll('.xmap-poi-town').length, me: getComputedStyle(document.querySelector('.xmap-player')).display, goal: ex.mapGoal(m), star: !document.querySelector('.xmap-goal').hidden, found: document.querySelector('.xmap-key').dataset.found, key: box('.xmap-key'), panel: box('.xmap') };
       }, mode);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `reveal-${tag}-${(await page.evaluate(() => __AVX.map.id)).replace(/:/g, '_')}-${mode}.png`) });
-      assert.deepEqual(out.hidden, [], `${tag} ${mode}: no pin lies on unseen ground`); assert.match(out.found, /% explored$/); assert.notEqual(out.me, 'none');
+      assert.deepEqual(out.hidden, [], `${tag} ${mode}: no pin lies on unseen ground`); assert.match(out.found, /% explored$/); assert.notEqual(out.me, 'none'); assert.equal(out.star, !!out.goal, `${tag} ${mode}: the goal is marked`);
       assert(out.key[2] <= out.panel[2] + 1 && out.key[3] <= out.panel[3] + 1, `${tag} ${mode}: the key stays in the panel`); return out;
     };
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.fogTest, null, { timeout: 60000 });
     for (const [id, x, y] of PLACES) {
       await page.evaluate(([id, x, y]) => fogTest.start(id, x, y), [id, x, y]); await ready(id);
       const mode = id === 'world' ? 'world' : 'region', first = await look(mode); assert(first.blank > 0.5 && first.blank < 1, `${tag} ${id}: mostly blank at first (${first.blank.toFixed(2)})`);
+      if (/^(world|journey:wall-maria|pokemon:verdant)$/.test(id)) assert(first.star, `${tag} ${id}: a goal to head for, seen or not`);
       if (id === 'world') assert.equal(first.towns, 6, 'the six towns are known by name');
       await page.evaluate(() => __AVX.toggleMap(false));
       // step by step to the farthest place that can be walked to, as the stick would
