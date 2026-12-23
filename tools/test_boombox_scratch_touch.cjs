@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /* Boombox DJ scratch on a touchscreen: real touch events (CDP) drag deck A's disc back and forth four times and
  * the song position must follow each sweep (rewind, forward, rewind, forward). Run with python3 -m http.server 8765. */
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ ...devices['iPhone 13'] });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8765/index.html'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500);
-  await p.evaluate(() => document.getElementById('installGuide')?.remove());
+  // A fresh context has no save. The install guide opens over the title on phones a moment after loading, so it is dismissed up front.
+  await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+  await p.goto('http://localhost:8765/index.html'); await p.waitForSelector('[data-m="new"]', { timeout: 60000 }); await p.waitForTimeout(500);
   await p.tap('[data-m="new"]'); await p.waitForTimeout(800);
   const sk = await p.$('.intro-skip'); if (sk) await sk.tap(); await p.waitForTimeout(800);
   await p.tap('[data-play="A"]'); await p.waitForTimeout(2500);

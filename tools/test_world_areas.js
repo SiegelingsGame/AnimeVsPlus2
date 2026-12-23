@@ -1,0 +1,151 @@
+/* Expansion areas: everything in docs/research/WORLD_EXPANSION_PLAN.md section 5. Prints the counts by the plan's rule. */
+'use strict';
+const assert = require('node:assert/strict'), { load } = require('./portal_tiles.js');
+const W = load(), AR = globalThis.AVWorldAreas, AJ = globalThis.AVAnimeJourneys, WQS = globalThis.AVWorldQuests, MS = globalThis.AVMissions, E = globalThis.AVEngine, D = globalThis.AVData;
+const { FIELD_ITEMS } = D, STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const blank = () => ({ ws: { gone: {}, keys: {} }, quests: {}, progress: {} });
+/** Every tile you can stand on from `start`, with foes, people and closed bars solid. Follows jumps. */
+function flood(m, start, state = blank(), solidFights = true) {
+  const shut = new Set(m.npcs.map(n => `${n.x},${n.y}`));
+  for (const o of m.objs) if (o.block && !(o.uid && AR.isGone(state, o.uid)) && (solidFights || o.act !== 'anime_journey_battle')) shut.add(`${o.x},${o.y}`);
+  for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) if (x !== b.door.x || y !== b.door.y) shut.add(`${x},${y}`);
+  const seen = new Set([start.join()]), queue = [start];
+  for (const [x, y] of queue) {
+    const warp = m.warps[`${x},${y}`], next = warp ? warp.to === m.id ? [[warp.x, warp.y]] : [] : STEPS.map(([a, b]) => [x + a, y + b]);
+    for (const [a, b] of next) { const k = `${a},${b}`; if (!seen.has(k) && !shut.has(k) && !W.BLOCKING.has(W.get(m, a, b))) { seen.add(k); queue.push([a, b]); } }
+  }
+  return seen;
+}
+const beside = (seen, x, y) => STEPS.some(([a, b]) => seen.has(`${x + a},${y + b}`));
+const everything = world => { const s = blank(); for (const [a, k] of AR.fightsOf(world)) s.ws.gone[AR.uid(a, k)] = true; for (const a of Object.keys(world.areas)) s.ws.gone[AR.uid(a, 'secret')] = true; return s; };
+
+const { RIM } = require('./draw_areas');
+const problems = [], check = (ok, text) => { if (!ok) problems.push(text); };
+for (const world of AR.worlds) {
+  const lineups = new Map(), leads = {}, names = new Set();
+  let onRoad = 0, total = 0;
+  for (const [key, a] of Object.entries(world.areas)) {
+    const mapId = AR.id(key), m = W.getMap(mapId), fresh = flood(m, [m.spawn.x, m.spawn.y]), open = flood(m, [m.spawn.x, m.spawn.y], everything(world)), t = (...args) => check(args[0], `${key}: ${args[1]}`);
+    const rows = globalThis.AVAreaLayouts[key]; t(rows.every(r => r.length === rows[0].length && [...r].every(c => AR.LEGEND[c])), 'ragged or unknown letters in its drawing');
+    // --- 1. reach
+    for (const k of open) { const [x, y] = k.split(',').map(Number); t(x >= RIM[0] && y >= RIM[1] && x < m.w - RIM[0] && y < m.h - RIM[1], `the rim can be walked on at ${k}`); }
+    const taken = new Map();
+    for (const o of m.objs) { if (o.tree || o.onCliff || !o.act && !o.block || o.key === 'nk_drop') continue; const k = `${o.x},${o.y}`; t(!taken.has(k), `${o.name || o.key} shares ${k} with ${taken.get(k)}`); taken.set(k, o.name || o.key); t(!W.BLOCKING.has(W.get(m, o.x, o.y)) || !o.act && W.get(m, o.x, o.y) === W.K.WATER, `${o.name || o.key} stands in rock, wood or water at ${k}`); }
+    for (const n of m.npcs) { const k = `${n.x},${n.y}`; t(!taken.has(k), `${n.name} shares ${k} with ${taken.get(k)}`); taken.set(k, n.name); t(beside(fresh, n.x, n.y) && !W.BLOCKING.has(W.get(m, n.x, n.y)), `cannot walk up to ${n.name}`); }
+    for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) { t(!W.BLOCKING.has(W.get(m, x, y)), `${b.name} hangs over rock, wood or water at ${x},${y}`); t(!taken.has(`${x},${y}`), `${b.name} covers ${taken.get(`${x},${y}`)}`); }
+    for (const e of a.exits) {
+      const shut = e.bar;
+      t(e.at.some(([x, y]) => (shut ? open : fresh).has(`${x},${y}`)), `no way to the exit to ${e.to}`); if (shut) t(!e.at.some(([x, y]) => fresh.has(`${x},${y}`)), `the gate to ${e.to} can be walked round`);
+      const back = AR.landing(world, e.to, key), there = W.getMap(AR.id(e.to)); t(!W.BLOCKING.has(W.get(there, back.x, back.y)) && !there.warps[`${back.x},${back.y}`] && !there.objs.some(o => o.block && o.x === back.x && o.y === back.y), `lands badly in ${e.to}`);
+      t(flood(there, [there.spawn.x, there.spawn.y]).has(`${back.x},${back.y}`) || !world.areas[e.to], `${e.to} is in two parts seen from here`);
+    }
+    for (const o of m.objs.filter(o => ['anime_journey_battle', 'area_secret', 'field_rest'].includes(o.act))) t(o.block ? beside(fresh, o.x, o.y) : fresh.has(`${o.x},${o.y}`), `cannot reach ${o.name} at ${o.x},${o.y} with fights solid`);
+    const stash = (a.stash || []).map(([, x, y]) => `${x},${y}`);
+    for (const o of m.objs.filter(o => o.act === 'area_item')) { t(W.ITEMS[o.item] || FIELD_ITEMS[o.item], `${o.item} is no item`); if (stash.includes(`${o.x},${o.y}`)) t(beside(open, o.x, o.y) && !beside(fresh, o.x, o.y), `the stash at ${o.x},${o.y} is not behind its bar`); else t(beside(fresh, o.x, o.y), `cannot reach the ${o.item} at ${o.x},${o.y}`); }
+    for (const b of a.bars || []) t(b.at.every(([x, y]) => beside(open, x, y)) && b.at.some(([x, y]) => beside(fresh, x, y)), `bar ${b.key} cannot be seen or opened`);
+    for (const [x, y, tx, ty, name] of a.jumps || []) t(open.has(`${x},${y}`) && !fresh.has(`${x},${y}`) && fresh.has(`${tx},${ty}`), `${name} is not earned or lands badly`);
+    // --- quality rules
+    const own = a.fights.filter(f => !f.mission);
+    for (const f of own) {
+      const line = AR.roundsOf(f).map(r => r.map(x => x.split(':')[0]).sort().join('+')).join('/') + (f.foes?.[0]?.includes(':') || AR.roundsOf(f).at(-1)[0].includes(':') ? `:${AR.roundsOf(f).at(-1)[0]}` : '');
+      t(!lineups.has(line), `${f.key} repeats the line-up of ${lineups.get(line)}`); lineups.set(line, `${key}/${f.key}`);
+      const lead = AR.roundsOf(f).at(-1)[0].split(':')[0]; leads[lead] = (leads[lead] || 0) + 1; for (const x of AR.roundsOf(f).flat()) t(world.foes[x.split(':')[0]], `${x} is no foe`);
+      for (const x of f.mechanics || []) t(D.MECHANICS[x], `${x} is no mechanic`); t(f.intro && (AR.roundsOf(f).length === 1 || f.between.length === AR.roundsOf(f).length - 1), `${f.key} misses its words`);
+      if (f.kind === 'boss') t(f.mechanics?.length, `boss ${f.key} has no tactic`); if (f.opens) t(a.bars.some(b => b.key === f.opens), `${f.key} opens nothing`);
+      t(!names.has(f.name), `two fights called ${f.name}`); names.add(f.name);
+    }
+    for (const f of a.fights.filter(f => f.mission)) t(MS.board(world.universe).byId.get(f.mission), `no scenario ${f.mission}`);
+    total += a.fights.length; onRoad += a.fights.filter(f => f.main).length;
+    const kinds = [a.fights.some(f => f.kind === 'boss' || f.mechanics), a.people?.length, a.secret, (a.bars || []).some(b => !b.need), a.rest || a.services].filter(Boolean).length; t(kinds >= 3, 'has fewer than three things to do');
+    const seen = [...fresh], off = seen.filter(k => { const [x, y] = k.split(',').map(Number); return !(rows[y][x] === '=' || STEPS.some(([p, q]) => rows[y + q]?.[x + p] === '=')); }).length; if (!a.room && a.shape !== 'chain') t(off / seen.length >= 0.25, `only ${Math.round(off / seen.length * 100)}% off the road`);
+  }
+  for (const [lead, n] of Object.entries(leads)) check(n <= 7, `${lead} leads ${n} fights`);
+  check(onRoad / total <= 0.4, `${Math.round(onRoad / total * 100)}% of fights stand on the way`);
+  if (process.argv[2] === '-v') console.log(leads, `${onRoad}/${total} on the way`);
+  // --- 2. gates from an empty save
+  const s = blank(), reached = new Set([AR.id(world.start)]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const mapId of reached) {
+      for (const to of mapId === AR.id(world.start) ? world.doors.map(d => AR.id(d.to)) : AR.exits(mapId).filter(e => !AJ.routeStatus(e.o, (a, k) => AR.cleared(s, a, k))).map(e => e.to.to)) if (!reached.has(to)) { reached.add(to); grew = true; }
+      for (const f of AR.byMap.get(mapId)?.area.fights || []) if (!AR.cleared(s, mapId, f.key)) { s.ws.gone[`${mapId}:${f.key}`] = true; grew = true; }
+    }
+  }
+  check(Object.keys(world.areas).every(k => reached.has(AR.id(k))), 'an area cannot be reached from an empty save');
+  for (const [key, a] of Object.entries(world.areas)) for (const e of a.exits) check(!world.areas[e.to] || world.areas[e.to].exits.some(b => b.to === key), `${key} to ${e.to} is one way`);
+  for (const [a, k] of world.road) check(world.areas[a].fights.some(f => f.key === k), `the road names ${a}/${k}`);
+  // --- 4. look-alikes, on a 12 x 12 map of open floor
+  const small = Object.keys(world.areas).map(k => { const r = globalThis.AVAreaLayouts[k].slice(RIM[1], -RIM[1]).map(l => l.slice(RIM[0], -RIM[0])); return [k, Array.from({ length: 144 }, (_, i) => { const x0 = i % 12, y0 = (i / 12) | 0; let n = 0, on = 0; for (let y = (y0 * r.length / 12) | 0; y < Math.max(1, ((y0 + 1) * r.length / 12) | 0); y++) for (let x = (x0 * r[0].length / 12) | 0; x < ((x0 + 1) * r[0].length / 12 | 0); x++) { n++; on += /[.,=:bf]/.test(r[y][x]); } return n ? on / n : 0; })]; });
+  let worst = [0];
+  small.forEach(([a, p], i) => small.slice(i + 1).forEach(([b, q]) => { const mean = v => v.reduce((x, y) => x + y) / v.length, mp = mean(p), mq = mean(q); let top = 0, l = 0, r = 0; p.forEach((v, n) => { top += (v - mp) * (q[n] - mq); l += (v - mp) ** 2; r += (q[n] - mq) ** 2; }); const c = top / Math.sqrt(l * r); if (c > worst[0]) worst = [c, a, b]; check(c <= 0.88, `${a} and ${b} look alike (${c.toFixed(2)})`); }));
+  console.log(`most alike pair: ${worst[1]} and ${worst[2]} at ${worst[0].toFixed(2)} (limit 0.88)`);
+}
+
+// --- 3. every fight builds and is fair: three plain parties of its level, and one or two fighters are never shut out
+const { measure } = require('./area_balance.js'), hard = [];
+for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) {
+  const [three, two, one] = [3, 2, 1].map(n => measure(AR.id(key), f.key, f.lv, 36, n).win); hard.push([three, two, one, `${key}/${f.key}`]);
+  check(three >= 0.6, `${key}/${f.key} is won ${Math.round(three * 100)}% of the time by three`); check(two >= 0.45 && one >= 0.3, `${key}/${f.key} shuts out a small party (two ${Math.round(two * 100)}%, one ${Math.round(one * 100)}%)`);
+}
+hard.sort((a, b) => a[0] - b[0] || a[2] - b[2]); console.log(`hardest: ${hard.slice(0, 4).map(h => `${h[3]} ${h.slice(0, 3).map(v => Math.round(v * 100)).join('/')}%`).join(', ')} (parties of 3/2/1 at its level)`);
+// the level band: rises with the party, then stops; null gives the old rule
+const band = D.ZONE_SCALE.areaBand;
+check(E.bandLevel(5, 1) === 5 && E.bandLevel(5, 10) === 9 && E.bandLevel(5, 60) === 13 && E.bandLevel(5, 60, true) === 15, 'the level band is off');
+D.ZONE_SCALE.areaBand = null; check(E.bandLevel(5, 60) === E.zoneLevel(5, 60), 'the band cannot be switched off'); D.ZONE_SCALE.areaBand = band;
+
+// --- 5. a bout post and its scenario are one fight: won in either place it is won in both, and pays its first prize once
+for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (f.mission) {
+  const m = MS.board(world.universe).byId.get(f.mission), s = blank(), id = AR.id(key), uid = AR.uid(key, f.key); let last;
+  check(!AR.cleared(s, id, f.key) && !AR.isGone(s, uid), `${f.mission} starts won`);
+  for (let r = MS.roundsWon(s.ws.keys, m); !MS.isDone(s.ws.keys, m.id); r = MS.roundsWon(s.ws.keys, m)) last = MS.winRound(s.ws.keys, m, r);
+  check(last.first && AR.cleared(s, id, f.key) && AR.isGone(s, uid) && MS.status(s.ws.keys, m).state === 'done', `${f.mission} is not won in both places`);
+  for (let r = 0; r < m.rounds.length; r++) last = MS.winRound(s.ws.keys, m, r); check(!last.first, `${f.mission} pays its first prize twice`);
+  const at = AR.placeOf(f.mission); check(at.mapId === id && at.key === f.key, `${f.mission} does not know where it stands`);
+}
+
+// --- secrets: solved as their hint says, never by the wrong answer, and once
+for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas)) if (a.secret) {
+  const x = a.secret, s = blank(), n = x.parts.length - 1; let paid = 0; const do_ = (part, choice) => { const r = AR.touch(s, key, part, choice); if (r.reward) paid++; return r; };
+  if (x.kind === 'order' || x.kind === 'loop') { do_(n); check(!paid, `${key}: the last part alone solves it`); do_(0); if (n > 1) do_(2); check(!Object.keys(s.ws.keys).length, `${key}: a wrong step is forgiven`); for (let i = 0; i <= n; i++) do_(i); }
+  else if (x.kind === 'find') { for (let i = 0; i <= n; i++) if (i !== x.right) do_(i); check(!paid, `${key}: any part solves it`); do_(x.right); }
+  else if (x.kind === 'count') { check(x.choices.includes(x.answer) && do_(n).choices.length > 2, `${key}: cannot be answered`); do_(n, x.choices.find(c => c !== x.answer)); check(!paid, `${key}: a wrong count pays`); do_(n, x.answer); }
+  else { do_(n); check(!paid, `${key}: pays with empty hands`); do_(0); if (x.kind === 'run') { for (let i = 0; i < x.steps; i++) AR.step(s, AR.id(key), {}, 0, 0); check(!AR.carrying(s, AR.id(key)), `${key}: the candle never burns out`); do_(0); } do_(n); }
+  check(paid === 1 && AR.solved(s, key), `${key}: its secret cannot be solved`); do_(n, x.answer); do_(x.right ?? n); check(paid === 1, `${key}: its secret pays twice`);
+  check(x.hint && Object.keys(x.reward.items || {}).every(i => W.ITEMS[i] || FIELD_ITEMS[i]), `${key}: reward or hint is missing`);
+  if (x.kind === 'run') { // the way with the candle is short enough, with steps to spare
+    const m = W.getMap(AR.id(key)), [[, ax, ay], [, bx, by]] = [x.parts[0], x.parts[n]], solid = new Set(m.objs.filter(o => o.block).map(o => `${o.x},${o.y}`)), dist = new Map([[`${ax},${ay}`, 0]]), q = [[ax, ay]];
+    for (const [px, py] of q) for (const [c, d] of STEPS) { const k = `${px + c},${py + d}`; if (dist.has(k)) continue; if (px + c === bx && py + d === by) { dist.set('end', dist.get(`${px},${py}`)); q.length = 0; break; } if (solid.has(k) || W.BLOCKING.has(W.get(m, px + c, py + d))) continue; dist.set(k, dist.get(`${px},${py}`) + 1); q.push([px + c, py + d]); }
+    console.log(`${key}: ${dist.get('end')} steps with the candle, ${x.steps} allowed`); check(dist.get('end') * 1.15 <= x.steps, `${key}: the candle is too short`);
+  }
+}
+
+// --- 6. a save made before the areas (tools/fixtures/save_before_areas.json, written by that version of the game)
+{
+  const s = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures/save_before_areas.json'), 'utf8')), before = JSON.stringify(s);
+  check(s.v === 22 && AR.cleared(s, 'journey:anime:train', 'enmu') && !AR.cleared(s, 'journey:anime:infinity', 'akaza'), 'an old save lost a clear');
+  check(AR.cleared(s, AR.id('ricebell'), 'post') && AR.cleared(s, AR.id('mistwater'), 'post') && AR.wins(s, AR.worlds[0]) === 2, 'scenarios won on the board before are not won in the world');
+  check(!W.BLOCKING.has(W.get(W.getMap(s.world.map), s.world.x, s.world.y)), 'an old save stands in a wall');
+  check(AR.isGone(s, 'journey:anime:train:enmu') === null && JSON.stringify(s) === before, 'reading an old save changes it');
+  const door = W.getMap('journey:anime:shibuya').objs.find(o => o.areaDoor); check(door && door.target.to === AR.id('lanternfold'), 'no new door in Shibuya');
+}
+
+// --- the goal chip can lead to every fight, from the first map, and needs no map built to find the way
+{
+  const J = globalThis.AVJournal || (require('../js/journal.js'), globalThis.AVJournal), world = AR.worlds[0], s = { ...blank(), follow: null };
+  const here = { map: AR.id(world.start), ...W.getMap(AR.id(world.start)).spawn };
+  if (J) for (const [a, k] of AR.fightsOf(world)) { s.follow = `area:${AR.id(a)}|${k}`; const g = J.goals(s, here).find(x => x.id === s.follow); check(g, `${a}/${k} cannot be followed`); if (!g) continue; const way = WQS.waypoints(g.targets, here, s); check(way?.length && way.every(p => p.x >= 0 && p.y >= 0), `no way shown to ${a}/${k}`); }
+  s.follow = null; s.quests['nine-lamps'] = { done: true }; if (J) check(J.followed(s, here)?.id === `road:${world.start}`, 'with the quest done, the chip does not follow the road');
+  const walked = []; for (let g; (g = AR.nextOnRoad(s, world)) && walked.length < 99;) { walked.push(g.area); s.ws.gone[`${g.mapId}:${g.key}`] = true; }
+  check(walked.length === world.road.length && AR.dawn(s, world), 'the road does not end at dawn'); check(AR.hourOf(s, AR.id('ricebell')).dark < 0.1 && AR.hourOf(blank(), AR.id('ricebell')).dark > 0.2, 'morning never comes');
+}
+// --- maps let go of
+for (const id of AR.byMap.keys()) W.getMap(id); for (const id of AJ.scenes.keys()) W.getMap(id);
+check(W.journeyMapsHeld() <= 12, `${W.journeyMapsHeld()} portal maps kept in memory`);
+
+// --- 7. honest counts
+for (const world of AR.worlds) {
+  const old = [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([mapId, s]) => ({ mapId, fights: s.fights || [] })), n = AR.count(world, old), rounds = Object.values(world.areas).flatMap(a => a.fights).reduce((t, f) => t + (f.mission ? MS.board(world.universe).byId.get(f.mission).rounds.length : AR.roundsOf(f).length), 0);
+  console.log(`${world.universe}: ${n.areas} areas (${Object.keys(world.areas).length} new), ${n.fights} fights (${AR.fightsOf(world).length} new, ${n.posts} of them at bout posts, ${rounds} battle rounds), ${n.boardOnly} scenarios on the Mission Board only`);
+}
+if (problems.length) console.log(problems.join('\n'));
+assert.equal(problems.length, 0);
