@@ -1,8 +1,10 @@
 /* ANIME VS+ Adventure — ground art for the open world.
- * One pixel painter for both views: js/explore.js draws its tiles one by one, js/world3d.js paints each 16x16 chunk once
- * onto a texture. Borders come from AVWorldGeography.edges, so grass, sand and snow grow over each other the same way in
- * 2D, in 3D and on the World map.
- * Godot: a TileSet with one terrain per look; `fringe` is its terrain-peering overlay, `water` an animated tile. */
+ * One pixel painter for both views: js/explore.js draws its tiles one by one, js/world3d_land.js paints each 16x16 chunk
+ * once onto a texture. A tile on a border is not a square with a fringe: `groundAt` says for every pixel which land,
+ * path or water it belongs to, so shores, roads and looks meet in curves that cross the grid. The middle of a tile
+ * always shows what the tile is, so what you see is what you walk on.
+ * Godot: a TileMap for the plain tiles; for border tiles the same rule as a CanvasItem shader over the tile-sort and
+ * look maps, or these pictures baked per chunk. */
 (function (root) {
   'use strict';
   const GEO = root.AVWorldGeography, W = root.AVWorld;
@@ -36,6 +38,76 @@
 
   function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
   const code = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+
+  // ---------------------------------------------------------------- which ground is it, at any point
+  const OTHER = 0, WATERY = 1, PATH = 2, LAND = 3;   // the sorts of tile a border can run between
+  const REACH = 1.5, KEEP = 1.7, CENTRE = 0.3, SHALLOW = -3.5, DEEP = -9;
+  const depthBand = e => e < DEEP ? 2 : e < SHALLOW ? 1 : 0;
+  /** One sort per tile, worked out once. A bridge counts as water, so the shore runs on beneath it. */
+  function sorts(m) {
+    if (m.groundSort) return m.groundSort;
+    const s = new Uint8Array(m.tiles.length);
+    for (let i = 0; i < s.length; i++) {
+      const t = GEO.surface(m, i, K);
+      s[i] = t === K.WATER || t === K.BRIDGE ? WATERY : t === K.ROAD ? PATH : t === K.GROUND || t === K.TALL || t === K.FOREST || t === K.CLIFF ? LAND : OTHER;
+    }
+    return m.groundSort = s;
+  }
+  /** How far borders wander, and the grain where two looks meet: 16 entries to a tile, repeating every 16 tiles. */
+  const wander = (() => {
+    const SIZE = 256, U = new Float32Array(SIZE * SIZE), V = new Float32Array(SIZE * SIZE), grain = new Float32Array(SIZE * SIZE), [a, b, c, d] = [9301, 9302, 9303, 9304].map(seed => GEO.noise(seed, 1));
+    /** Noise that meets itself after 16 tiles, evened out so the seam is no flatter than the rest. */
+    const loop = (f, x, y, k) => {
+      const p = x / 16, q = y / 16, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q;
+      const sum = (f(x * k, y * k) - 0.5) * w0 + (f((x - 16) * k, y * k) - 0.5) * w1 + (f(x * k, (y - 16) * k) - 0.5) * w2 + (f((x - 16) * k, (y - 16) * k) - 0.5) * w3;
+      return sum / Math.sqrt(w0 * w0 + w1 * w1 + w2 * w2 + w3 * w3);
+    };
+    for (let y = 0, i = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++, i++) {
+      const u = (x + 0.5) / 16, v = (y + 0.5) / 16;
+      U[i] = loop(a, u, v, 2.3) * 0.3 + loop(c, u, v, 0.62) * 0.7; V[i] = loop(b, u, v, 2.3) * 0.3 + loop(d, u, v, 0.62) * 0.7; grain[i] = loop(c, u, v, 9);
+    }
+    return { U, V, grain };
+  })();
+  const LOOK_COUNT = GEO.LOOKS.length, landShare = new Float32Array(LOOK_COUNT), pathShare = new Float32Array(LOOK_COUNT), present = new Uint8Array(LOOK_COUNT);
+  const here = { wet: 0, path: 0, wood: 0, look: 0, band: 0 };
+  /** The ground at a point in tiles: shares of water, path (of the dry part) and wood from 0 to 1, the look that wins
+   *  and the depth band. The same object is handed out each time. */
+  function groundAt(m, u, v) {
+    const S = m.groundSort || sorts(m), w = m.w, h = m.h, tx = Math.floor(u), ty = Math.floor(v), du = u - tx - 0.5, dv = v - ty - 0.5, own = du * du + dv * dv;
+    const n = ((v * 16) & 255) * 256 + ((u * 16) & 255), U = u + wander.U[n], V = v + wander.V[n], cx = Math.floor(U), cy = Math.floor(V);
+    let all = 0, wet = 0, path = 0, wood = 0, shallow = 0, deep = 0, looks = 0;
+    const add = (X, Y, k) => {
+      if (X < 0 || Y < 0 || X >= w || Y >= h) return;
+      const i = Y * w + X, sort = S[i]; if (sort === OTHER) return;
+      if (sort === WATERY) { all += k; wet += k; const e = m.elevation[i]; if (e < SHALLOW) { shallow += k; if (e < DEEP) deep += k; } return; }
+      const look = m.tileLook[i]; let q = 0; while (q < looks && present[q] !== look) q++;
+      if (q === looks) { present[looks++] = look; landShare[look] = pathShare[look] = 0; }
+      if (sort === PATH) { const p = m.tileRoad[i] === 1 ? k * 1.35 : k; all += p; path += p; pathShare[look] += k; return; }   // a trail is one tile wide: it needs the help
+      all += k; landShare[look] += k; const t = m.tiles[i]; if (t === K.FOREST || t === K.CLIFF) wood += k;
+    };
+    for (let Y = cy - 1; Y <= cy + 1; Y++) for (let X = cx - 1; X <= cx + 1; X++) { const a = U - X - 0.5, b = V - Y - 0.5, d = 1 - (a * a + b * b) / (REACH * REACH); if (d > 0) add(X, Y, d * d); }
+    if (own < 0.25) { const d = 1 - 4 * own; add(tx, ty, own < CENTRE * CENTRE ? 9 : d * d * KEEP); }   // the middle of a tile is always the tile
+    const dry = all - wet || 1e-6; here.wet = wet / (all || 1); here.path = path / dry; here.wood = wood / dry; here.band = deep > wet / 2 ? 2 : shallow > wet / 2 ? 1 : 0;
+    here.look = present[0];
+    if (looks > 1) {
+      const share = here.path > 0.5 ? pathShare : landShare, grain = wander.grain[n] * 0.45; let best = -1;
+      for (let q = 0; q < looks; q++) { const id = present[q], f = share[id] * (1 + (id % 3 - 1) * grain); if (f > best) { best = f; here.look = id; } }
+    }
+    return here;
+  }
+  const ALIKE = 1, MEETS = 2, SHORE = 3;
+  /** What lies round a tile: ALIKE, nothing else within two tiles, so a plain picture will do; MEETS, other ground is near;
+   *  SHORE, water touches it as well, so its picture moves. Kept per tile. */
+  function border(m, x, y) {
+    const store = m.groundBorder || (m.groundBorder = new Uint8Array(m.tiles.length)), w = m.w, i = y * w + x; if (store[i]) return store[i];
+    const S = sorts(m), sort = S[i], look = m.tileLook[i], band = depthBand(m.elevation[i]), wood = m.tiles[i] === K.FOREST; let hit = false, wet = false;
+    for (let Y = Math.max(0, y - 2); Y <= Math.min(m.h - 1, y + 2); Y++) for (let X = Math.max(0, x - 2); X <= Math.min(w - 1, x + 2); X++) {
+      const j = Y * w + X, other = S[j]; if (other === OTHER) continue; const close = Math.abs(X - x) < 2 && Math.abs(Y - y) < 2;
+      if (other !== sort || (sort === WATERY ? depthBand(m.elevation[j]) !== band : m.tileLook[j] !== look || sort === LAND && close && (m.tiles[j] === K.FOREST) !== wood)) hit = true;
+      if (other === WATERY && close) wet = true;
+    }
+    return store[i] = !hit ? ALIKE : wet ? SHORE : MEETS;
+  }
 
   /** Painter for tiles of w x h pixels. */
   function painter(w, h) {
@@ -79,81 +151,146 @@
       if (across) { for (let x = 0; x < w; x += 4) { put('#7d5233', x, 0, 1, h); put('#c08f5e', x + 1, 0, 1, h); } put('#5e3d27', 0, 0, w, 1); put('#5e3d27', 0, h - 2, w, 2); put('#d3a572', 0, 1, w, 1); }
       else { for (let y = 0; y < h; y += 4) { put('#7d5233', 0, y, w, 1); put('#c08f5e', 0, y + 1, w, 1); } put('#5e3d27', 0, 0, 2, h); put('#5e3d27', w - 2, 0, 2, h); }
     });
-    const rock = (look, v) => make(`c|${look}|${v}`, (put, r) => {
-      const c = COLORS[look].rock; put(c[0], 0, 0, w, h);
-      for (let i = 0; i < 3; i++) { const x = Math.floor(r() * (w - 5)), y = Math.floor(r() * (h - 2)); put(c[1], x, y, 4 + Math.floor(r() * 3), 1); put(c[2], x + 1, y + 1, 3, 1); }
-    });
     /** Layered rock face, any height. */
     const face = (look, v, tall) => { const key = `f|${look}|${v}|${tall}`; let c = cache.get(key); if (c) return c; c = document.createElement('canvas'); c.width = w; c.height = tall; const g = c.getContext('2d'), r = rng(code(key)), P = COLORS[look].rock; g.fillStyle = P[2]; g.fillRect(0, 0, w, tall); for (let y = 2; y < tall; y += 4) { g.fillStyle = P[3]; g.fillRect(Math.floor(r() * 5), y + Math.floor(r() * 2), 6 + Math.floor(r() * 8), 1); } g.fillStyle = P[1]; g.fillRect(0, 0, w, 1); cache.set(key, c); return c; };
 
-    /** Is pixel (x, y) covered by ground growing in from the sides in `mask`? */
-    const reach = (mask, wave, deep, x, y) => {
-      const X = x + 0.5, Y = y + 0.5, d = (t, s) => deep + wave[(t + s * 5) & 15];
-      if (mask & 1 && Y < d(x, 0) || mask & 4 && h - Y < d(x, 1) || mask & 8 && X < d(y, 2) || mask & 2 && w - X < d(y, 3)) return true;
-      const R = deep + 1.6, round = (a, b) => (a - R - 1) ** 2 + (b - R - 1) ** 2 > (R + 1) ** 2 && a < R + 1 && b < R + 1;   // fills the inside of a corner
-      if ((mask & 9) === 9 && round(X - 1, Y - 1) || (mask & 3) === 3 && round(w - X - 1, Y - 1) || (mask & 12) === 12 && round(X - 1, h - Y - 1) || (mask & 6) === 6 && round(w - X - 1, h - Y - 1)) return true;
-      const q = (a, b) => a * a + b * b < (deep + 1) ** 2;
-      return !!(mask & 128 && q(X, Y) || mask & 16 && q(w - X, Y) || mask & 64 && q(X, h - Y) || mask & 32 && q(w - X, h - Y));
-    };
-    const WAVES = [0, 1, 2, 3].map(v => { const r = rng(77 + v), a = Array.from({ length: 16 }, () => r() * 2.6 - 0.9); return a.map((n, i) => i < 2 || i > 13 ? 0.3 : (n + a[(i + 1) & 15]) / 2); });
-    /** Ground of one look growing over the tile's edges. kind: 'over' land, 'road', 'shore'. */
-    const fringe = (look, mask, v, kind) => make(`e|${look}|${mask}|${v}|${kind}`, (put, r) => {
-      const P = COLORS[look], deep = kind === 'trail' ? 3.6 : kind === 'road' ? 1.8 : kind === 'shore' ? 1.4 : 3, wave = WAVES[v];
-      const on = (x, y) => x < 0 || y < 0 || x >= w || y >= h || reach(mask, wave, deep, x, y);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (!on(x, y)) continue; const lip = !on(x, y + 1) || !on(x + 1, y) || !on(x - 1, y) || !on(x, y - 1);
-        put(lip ? kind === 'shore' ? P.g[3] : P.g[1] : r() < 0.1 ? P.g[2] : P.g[0], x, y);
-        if (lip && kind !== 'shore' && !on(x, y + 1) && y + 1 < h) put('rgba(40,30,30,.16)', x, y + 1);
-      }
-    });
-    /** Surf outside the shore; it breathes over three frames. */
-    const surf = (mask, v, frame) => make(`s|${mask}|${v}|${frame}`, (put) => {
-      const wave = WAVES[v], out = 3.6 + frame * 0.7;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (reach(mask, wave, out, x, y)) put(!reach(mask, wave, out - 1, x, y) ? FOAM : 'rgba(150,220,222,.55)', x, y);
-    });
-    const deepen = (band, mask, v) => make(`d|${band}|${mask}|${v}`, (put) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (reach(mask, WAVES[v], 3.4, x, y)) put(WATER[band].c, x, y); });
-    const shade = (mask, v) => make(`t|${mask}|${v}`, (put) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!mask || !reach(mask, WAVES[v], 2.4, x, y)) put('rgba(18,34,38,.26)', x, y); });
     const kerb = (mask, v) => make(`k|${mask}|${v}`, (put, r) => {   // edge stones of a high road
       const stone = (x, y) => { put('rgba(50,40,40,.35)', x, y + 1, 3, 2); put('#d9d2c2', x, y, 3, 2); put('#f3eee0', x, y, 2, 1); };
       if (mask & 1) stone(3 + Math.floor(r() * 8), 2); if (mask & 4) stone(3 + Math.floor(r() * 8), h - 5); if (mask & 8) stone(2, 2 + Math.floor(r() * (h - 6))); if (mask & 2) stone(w - 5, 2 + Math.floor(r() * (h - 6)));
     });
 
-    /** Everything on the ground at tile (x, y), drawn at (px, py). frame animates water. */
+    // ---- border tiles: one picture each, kept in a sheet
+    // Reading and drawing one canvas in turns copies all of it every time, so `prepare` paints a whole view first.
+    const COLS = 64, SHEET_ROWS = 64, sheet = document.createElement('canvas'); sheet.width = COLS * w; sheet.height = SHEET_ROWS * h;
+    const sheetG = sheet.getContext('2d', { willReadFrequently: true }), image = sheetG.createImageData(w, h), pixels = new Uint32Array(image.data.buffer), owner = new Array(COLS * SHEET_ROWS), slots = new WeakMap(); let next = 0;
+    /** Slot of picture `key` of map m; paint() fills `pixels` when it has to be made. Water has a key per frame. */
+    const slotFor = (m, key, paint) => {
+      let own = slots.get(m); if (!own) slots.set(m, own = new Map());
+      let slot = own.get(key); if (slot !== undefined) return slot;
+      if (paint() === false) { own.set(key, -1); return -1; }
+      slot = next; next = (next + 1) % owner.length; if (owner[slot]) owner[slot].own.delete(owner[slot].key); owner[slot] = { own, key }; own.set(key, slot);
+      sheetG.putImageData(image, slot % COLS * w, Math.floor(slot / COLS) * h); return slot;
+    };
+    const drawSlot = (g, slot, px, py) => g.drawImage(sheet, slot % COLS * w, Math.floor(slot / COLS) * h, w, h, px, py, w, h);
+    // colours as the canvas keeps them: alpha, blue, green, red
+    const packed = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+    const mix = (c, d, k) => { const part = at => Math.round((c >> at & 255) * (1 - k) + (d >> at & 255) * k) << at; return (255 << 24 | part(16) | part(8) | part(0)) >>> 0; };
+    const BLACK = packed('#000000'), WOOD = packed('#122226'), SURF = packed(FOAM), inks = GEO.LOOKS.map(n => ({ lip: packed(COLORS[n].g[1]), rim: packed(COLORS[n].g[3]) })), ranks = GEO.LOOKS.map(n => GEO.LOOK_RANK[n]);
+    const read = new Map(), pixelsOf = c => { let p = read.get(c); if (!p) read.set(c, p = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer)); return p; };
+    // what each pixel is, with one pixel to spare on every side: look * 2, + 1 on a path, or WATER_AT + depth band
+    const WATER_AT = 200, PW = w + 2, kinds = new Uint8Array(PW * (h + 2)), wets = new Float32Array(PW * (h + 2)), woods = new Uint8Array(PW * (h + 2));
+    const rankOf = k => k >= WATER_AT ? -1 : k & 1 ? 0 : ranks[k >> 1];
+    function paintBorder(m, x, y, frame) {
+      const f = facts(m, y * m.w + x, x, y), kind = f.t === K.TALL || f.t === K.FOREST ? f.t : K.GROUND, cls = f.cls || 1;
+      for (let q = 0, n = 0; q < h + 2; q++) for (let p = 0; p < PW; p++, n++) {
+        const o = groundAt(m, x + (p - 0.5) / w, y + (q - 0.5) / h);
+        wets[n] = o.wet; woods[n] = o.wood > 0.5 ? 1 : 0; kinds[n] = o.wet > 0.5 ? WATER_AT + o.band : o.look * 2 + (o.path > 0.5 ? 1 : 0);
+      }
+      const skins = new Map(), skin = k => { let c = skins.get(k); if (!c) skins.set(k, c = pixelsOf(k >= WATER_AT ? water(k - WATER_AT, f.v, frame) : k & 1 ? road(GEO.LOOKS[k >> 1], cls, f.v) : ground(GEO.LOOKS[k >> 1], kind, f.v))); return c; };
+      for (let q = 1, o = 0; q <= h; q++) for (let p = 1; p <= w; p++, o++) {
+        const n = q * PW + p, k = kinds[n], up = kinds[n - PW], down = kinds[n + PW], left = kinds[n - 1], right = kinds[n + 1]; let c = skin(k)[o];
+        if (k >= WATER_AT) {   // a dark wet line, pale shallows, then a line of foam that breathes over three frames
+          const slope = Math.hypot(wets[n + 1] - wets[n - 1], wets[n + PW] - wets[n - PW]) / 2, off = (wets[n] - 0.5) / Math.max(0.012, slope), out = 3 + frame * 0.7;
+          c = off < 1 ? mix(c, BLACK, 0.38) : off < out ? mix(c, SURF, 0.32) : off < out + 1 ? SURF : c;
+        } else {
+          const r = rankOf(k), ink = inks[k >> 1];
+          if (up >= WATER_AT || down >= WATER_AT || left >= WATER_AT || right >= WATER_AT) c = ink.rim;
+          else if (!(k & 1) && (rankOf(up) < r || rankOf(down) < r || rankOf(left) < r || rankOf(right) < r)) c = ink.lip;
+          else if (rankOf(up) > r) c = mix(c, BLACK, 0.14);
+          if (woods[n] && !(k & 1)) c = mix(c, WOOD, 0.26);
+        }
+        pixels[o] = c;
+      }
+    }
+    // ---- old paving: moss with a ragged edge, long cracks, a few sunk slabs
+    const mossy = GEO.noise(9311, 5.5), split = GEO.noise(9312, 4), grit = GEO.noise(9313, 0.5);
+    function paintWear(m, x, y) {
+      const stone = m.lookAt(x, y) === 'storm' ? ['#5b7f63', '#46654f'] : ['#7d8a5a', '#646f47'], moss = packed(stone[0]), dark = packed(stone[1]);
+      const sunk = GEO.speck(x, y, 91) < 0.07 ? 0x29301018 : 0; let any = sunk > 0; pixels.fill(sunk);
+      for (let q = 0, o = 0; q < h; q++) for (let p = 0; p < w; p++, o++) {
+        const X = x + p / w, Y = y + q / h, r = grit(X, Y) - 0.5, a = mossy(X, Y) + r * 0.22;
+        if (a > 0.66) { pixels[o] = a < 0.69 || grit(X + 40, Y) > 0.72 ? dark : moss; any = true; }
+        else if (Math.abs(split(X, Y) + r * 0.05 - 0.5) < 0.011) { pixels[o] = 0x8c34121c; any = true; }
+      }
+      return any;
+    }
+    const KEYS = 5, STILL = 3, WORN = 4;   // picture keys of a tile: one per water frame, one for dry ground, one for wear
+    /** Which border picture this tile needs now: a water frame, STILL, or -1 for none. */
+    const pose = (m, x, y, frame) => { const i = y * m.w + x; if (sorts(m)[i] === OTHER || m.tiles[i] === K.BRIDGE) return -1; const b = border(m, x, y); return b === ALIKE ? -1 : b === SHORE ? frame % 3 : STILL; };
+    const borderSlot = (m, x, y, now) => slotFor(m, (y * m.w + x) * KEYS + now, () => paintBorder(m, x, y, now === STILL ? 0 : now));
+    const wearSlot = (m, x, y) => slotFor(m, (y * m.w + x) * KEYS + WORN, () => paintWear(m, x, y));
+    /** Make every picture a window of tiles needs, before any of it is drawn. */
+    function prepare(m, x0, y0, x1, y1, frame = 0) {
+      for (let y = Math.max(0, y0); y <= Math.min(m.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(m.w - 1, x1); x++) {
+        if (m.tiles[y * m.w + x] === K.PLAZA) { wearSlot(m, x, y); continue; }
+        const now = pose(m, x, y, frame); if (now >= 0) borderSlot(m, x, y, now);
+      }
+    }
+    /** Wear over the paving a caller has just drawn. */
+    function wear(g, m, x, y, px, py) { if (m.tiles[y * m.w + x] !== K.PLAZA) return; const slot = wearSlot(m, x, y); if (slot >= 0) drawSlot(g, slot, px, py); }
+
+    /** Everything on the ground at tile (x, y), drawn at (px, py). frame animates water. Rock gets the ground it stands on. */
     function tile(g, m, x, y, px, py, frame = 0) {
-      const i = y * m.w + x, info = facts(m, i, x, y), look = info.look, v = info.v;
-      if (info.t === K.WATER) {
-        g.drawImage(water(info.band, v, frame), px, py);
-        if (info.shoal) g.drawImage(deepen(info.band - 1, info.shoal, v), px, py);
-        if (info.land) g.drawImage(surf(info.land, v, frame), px, py);
-      } else if (info.t === K.ROAD || info.t === K.GATE) g.drawImage(road(look, info.cls, v), px, py);
-      else if (info.t === K.BRIDGE) g.drawImage(bridge(info.across, 0), px, py);
-      else if (info.t === K.CLIFF) g.drawImage(rock(look, v), px, py);
-      else { g.drawImage(ground(look, info.t, v), px, py); }
-      const kind = info.t === K.WATER ? 'shore' : info.t === K.ROAD ? info.cls === 1 ? 'trail' : 'road' : 'over';
-      for (const e of info.edges) g.drawImage(fringe(e.look, e.mask, v, kind), px, py);
-      if (info.kerb) g.drawImage(kerb(info.kerb, v), px, py);
-      if (info.t === K.FOREST) g.drawImage(shade(info.clear, v), px, py);
+      const f = facts(m, y * m.w + x, x, y), look = f.look, v = f.v, now = pose(m, x, y, frame);
+      if (now >= 0) drawSlot(g, borderSlot(m, x, y, now), px, py);
+      else if (f.t === K.WATER) g.drawImage(water(f.band, v, frame % 3), px, py);
+      else if (f.t === K.ROAD || f.t === K.GATE) g.drawImage(road(look, f.cls, v), px, py);
+      else if (f.t === K.BRIDGE) g.drawImage(bridge(f.across, 0), px, py);
+      else { g.drawImage(ground(look, f.t === K.CLIFF ? K.GROUND : f.t, v), px, py); if (f.t === K.FOREST) { g.fillStyle = 'rgba(18,34,38,.26)'; g.fillRect(px, py, w, h); } }
+      if (f.kerb) g.drawImage(kerb(f.kerb, v), px, py);
+    }
+
+    // ---- 2D rock: one shelf for every step of height. A shelf's rim follows the border rule, so it runs on across tiles,
+    // and its face hangs from the rim down to the shelf below
+    const SNOW_ROCK = { top: '#cbd8e5', lit: '#ffffff', edge: '#a9bacd', side: '#7f91a8', dark: '#56677f', line: '#3f4d66' }, wobble = [GEO.noise(9301, 1), GEO.noise(9302, 1)], slant = GEO.noise(9303, 1), crags = new Map();
+    const rockInk = GEO.LOOKS.map(look => { const [top, lit, side, dark] = COLORS[look].rock; return look === 'frost' ? SNOW_ROCK : { top, lit, edge: side, side, dark, line: dark }; });
+    const steps = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h && m.tiles[y * m.w + x] === K.CLIFF ? m.height[y * m.w + x] || 1 : 0;
+    function paintCrag(m, x, y, lift) {
+      const around = []; let high = 1; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const n = steps(m, x + a, y + b); around.push(n); if (Math.abs(a) < 2 && Math.abs(b) < 2) high = Math.max(high, n); }
+      const c = document.createElement('canvas'); c.width = w; c.height = high * lift + h + 1; c.high = high;
+      const g = c.getContext('2d'), whole = rockInk[m.tileLook[y * m.w + x]], inks = border(m, x, y) === ALIKE ? null : [];   // where looks meet, the rock changes with the ground
+      const put = (color, a, b) => { g.fillStyle = color; g.fillRect(a, b, 1, 1); };
+      // for each pixel, how much rock of each height reaches it; one pixel to spare on every side
+      const PW = w + 2, shelf = new Uint8Array(PW * (h + 2)), level = (px, py) => shelf[(py + 1) * PW + px + 1], reach = new Float32Array(high + 1);
+      for (let py = -1; py <= h; py++) for (let px = -1; px <= w; px++) {
+        const u = (px + 0.5) / w, v = (py + 0.5) / h, U = u + (wobble[0]((x + u) * 2.6, (y + v) * 2.6) - 0.5) * 0.5, V = v + (wobble[1]((x + u) * 2.6, (y + v) * 2.6) - 0.5) * 0.5, cx = Math.floor(U), cy = Math.floor(V); let all = 0; reach.fill(0);
+        for (let Y = cy - 1; Y <= cy + 1; Y++) for (let X = cx - 1; X <= cx + 1; X++) { const a = U - X - 0.5, b = V - Y - 0.5, d = 1 - (a * a + b * b) / (REACH * REACH); if (d <= 0) continue; all += d * d; reach[Math.min(high, around[(Y + 2) * 5 + X + 2] || 0)] += d * d; }
+        const a = u - 0.5, b = v - 0.5, near = 1 - 4 * (a * a + b * b); if (near > 0) { all += near * 1.2; reach[around[12]] += near * 1.2; }
+        if (inks && px >= 0 && py >= 0 && px < w && py < h) inks[py * w + px] = rockInk[groundAt(m, x + u, y + v).look];
+        let n = high, sum = reach[high]; while (n > 0 && sum <= all / 2) sum += reach[--n]; shelf[(py + 1) * PW + px + 1] = n;
+      }
+      for (let n = 1; n <= high; n++) for (let px = 0; px < w; px++) {
+        const base = (high - n) * lift, on = (a, b) => level(a, b) >= n, tilt = slant((x * w + px) / 5, y * 0.7), crack = GEO.speck((x * w + px) >> 2, y, 11) > 0.8 && tilt <= 0.56;
+        for (let py = 0; py < h; py++) {
+          if (!on(px, py)) continue; const C = inks ? inks[py * w + px] : whole, r = GEO.speck(x * w + px, y * h + py, 3);
+          put(!on(px, py + 1) ? C.lit : !on(px, py - 1) || !on(px - 1, py) || !on(px + 1, py) ? C.edge : r < 0.03 ? C.lit : r > 0.985 ? C.edge : C.top, px, base + py);
+          if (on(px, py + 1)) continue;
+          const end = !on(px - 1, py) || !on(px + 1, py), foot = n === 1 ? lift + 1 : lift;   // only the lowest shelf ends in a line
+          for (let k = 0; k < foot; k++) { const deep = k + (high - n) * lift; put(end || n === 1 && k === foot - 1 ? C.line : (deep + Math.round(tilt * 4)) % 5 === 0 || tilt < 0.36 || crack ? C.dark : C.side, px, base + py + 1 + k); }
+        }
+      }
+      return c;
+    }
+    /** Rock standing on tile (x, y), lift pixels a step. sx, sy: where the tile's ground is drawn. */
+    function crag(g, m, x, y, sx, sy, lift) {
+      const key = y * m.w + x; let c = crags.get(key);
+      if (!c) { crags.set(key, c = paintCrag(m, x, y, lift)); if (crags.size > 1500) crags.delete(crags.keys().next().value); }
+      g.drawImage(c, sx, sy - c.high * lift);
     }
     /** Loose blades that cover the feet of someone standing in tall grass. */
     const tuft = look => make(`u|${look}`, (put, r) => { const P = COLORS[look].tall; for (let i = 0; i < 5; i++) { const x = 2 + i * 3, y = 6 + Math.floor(r() * 3); put(P[0], x, y, 1, h - y); put(P[i % 2 + 1], x + 1, y + 1, 1, h - y - 1); } });
-    return { tile, ground, face, rock, tuft };
+    return { tile, prepare, wear, crag, face, tuft };
   }
 
-  /** What a tile needs for drawing, worked out once per tile. */
+  /** What a tile needs for drawing, worked out once per tile. kerb: sides (1 up, 2 right, 4 down, 8 left) where a high road gets edge stones. */
   function facts(m, i, x, y) {
     const store = m.groundFacts || (m.groundFacts = new Array(m.tiles.length)); if (store[i]) return store[i];
-    const w = m.w, t = GEO.surface(m, i, K), at = (a, b) => a < 0 || b < 0 || a >= w || b >= m.h ? -1 : b * w + a, kind = (a, b) => { const j = at(a, b); return j < 0 ? K.WATER : GEO.surface(m, j, K); };
-    const f = { t, look: GEO.LOOKS[m.tileLook[i]], v: m.variant[i] & 3, cls: m.tileRoad[i], edges: GEO.edges(m, x, y, K), band: 0, shoal: 0, land: 0, kerb: 0, clear: 0, across: false };
-    const mask = test => { let b = 0; [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([a, c], n) => { if (test(x + a, y + c)) b |= 1 << n; }); [[1, -1, 3], [1, 1, 6], [-1, 1, 12], [-1, -1, 9]].forEach(([a, c, sides], n) => { if (!(b & sides) && test(x + a, y + c)) b |= 16 << n; }); return b; };
-    if (t === K.WATER) {
-      const band = j => j < 0 ? 2 : m.elevation[j] < -9 ? 2 : m.elevation[j] < -3.5 ? 1 : 0;
-      f.band = band(i); f.land = mask((a, b) => { const k = kind(a, b); return k !== K.WATER && k !== K.BRIDGE; });
-      if (f.band) f.shoal = mask((a, b) => kind(a, b) === K.WATER && band(at(a, b)) < f.band);
-    } else if (t === K.BRIDGE) { const way = (a, b) => { const k = kind(a, b); return k === K.ROAD || k === K.BRIDGE || k === K.PLAZA; }; f.across = way(x - 1, y) || way(x + 1, y); }
-    else if (t === K.FOREST) f.clear = mask((a, b) => kind(a, b) !== K.FOREST && kind(a, b) !== K.CLIFF);
-    else if (t === K.ROAD && f.cls === 3 && (x * 7 + y * 3) % 2 === 0) f.kerb = mask((a, b) => { const k = kind(a, b); return k === K.GROUND || k === K.TALL || k === K.FOREST; }) & 15;
+    const t = GEO.surface(m, i, K), kind = (a, b) => a < 0 || b < 0 || a >= m.w || b >= m.h ? K.WATER : GEO.surface(m, b * m.w + a, K);
+    const f = { t, look: GEO.LOOKS[m.tileLook[i]], v: m.variant[i] & 3, cls: m.tileRoad[i], band: depthBand(m.elevation[i]), kerb: 0, across: false };
+    if (t === K.BRIDGE) { const way = (a, b) => { const k = kind(a, b); return k === K.ROAD || k === K.BRIDGE || k === K.PLAZA; }; f.across = way(x - 1, y) || way(x + 1, y); }
+    else if (t === K.ROAD && f.cls === 3 && (x * 7 + y * 3) % 2 === 0) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([a, b], n) => { const k = kind(x + a, y + b); if (k === K.GROUND || k === K.TALL || k === K.FOREST) f.kerb |= 1 << n; });
     return store[i] = f;
   }
 
-  root.AVWorldGround = { COLORS, WATER, FOAM, painter, facts };
-})(window);
+  root.AVWorldGround = { COLORS, WATER, FOAM, painter, groundAt };
+})(typeof window !== 'undefined' ? window : globalThis);

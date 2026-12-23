@@ -1728,6 +1728,7 @@
       actors.push({ row: Math.ceil(this.p.py - 1e-6), y: this.p.py, x: this.p.px, key: pk[0], dir: this.p.dir, moving: !!this.p.mv, player: true });
       const actorRows = new Map(); for (const a of actors) { if (!actorRows.has(a.row)) actorRows.set(a.row, []); actorRows.get(a.row).push(a); }
 
+      if (m.tileLook) landArt?.prepare(m, x0, y0, x1, y1, frame);
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) this.drawTile(g, x, y, frame);
         for (const l of m.ladders) if (l.y === y && this.ladderVisible(l)) this.drawLadder(g, l);
@@ -1784,7 +1785,8 @@
         if (PAL[wb].glowWater && (x * 7 + y) % 5 === 0) this.lights.push({ x: sx + 8, y: sy + 6, r: 16, c: PAL[wb].glowWater, a: 0.35 });
         return;
       }
-      const h = this.heightAt(x, y);
+      const h = this.heightAt(x, y), city = m.tileArea?.[W.idx(m, x, y)] === W.CITY_AREA;   // the city's blocks keep square walls
+      if (land && t === K.CLIFF && !city) { landArt.tile(g, m, x, y, sx, sy, frame); landArt.crag(g, m, x, y, sx, sy, E); return; }
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
@@ -1797,6 +1799,7 @@
       } else if (!root.AVRender.drawGroundArt(g, art, sx, top, T, DP, m.groundArtSet)) {
         g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
       } else if (art && root.AVRender.groundGlowSheet(m.groundArtSet)) this.glowTiles.push({ art, sx, top });
+      if (land && t === K.PLAZA) landArt.wear(g, m, x, y, sx, top);
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) {
@@ -1805,9 +1808,9 @@
           g.drawImage(land ? landArt.face(biome, v, fh) : faceTex(biome, fh, v), sx, top + DP);
         }
       }
-      else if (hb === -0.5 && h === 0) { g.drawImage(land ? landArt.face(biome, v, 3) : faceTex(biome, 3, v), sx, sy + DP); }
+      else if (!land && hb === -0.5 && h === 0) g.drawImage(faceTex(biome, 3, v), sx, sy + DP);   // the open world paints its own shore
       // edge shading against higher neighbours
-      if (this.heightAt(x, y - 1) > h) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx, top, T, 3); }
+      if (!land && this.heightAt(x, y - 1) > h) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx, top, T, 3); }
       if (t === K.CLIFF) {
         g.fillStyle = 'rgba(0,0,0,.35)';
         if (this.tile(x - 1, y) !== K.CLIFF) g.fillRect(sx, top, 2, DP);

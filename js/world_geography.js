@@ -646,7 +646,7 @@
     for (let i = 0; i < N; i++) if (m.tileArea[i] !== CITY && T[i] !== K.CLIFF) H[i] = 0;
     const foot = []; for (let i = 0; i < N; i++) if (T[i] !== K.CLIFF && (T[i + 1] === K.CLIFF || T[i - 1] === K.CLIFF || T[i + w] === K.CLIFF || T[i - w] === K.CLIFF)) foot.push(i);
     const depth = flood(w, h, foot, i => T[i] === K.CLIFF);
-    for (let i = 0; i < N; i++) if (T[i] === K.CLIFF && m.tileArea[i] !== CITY) H[i] = Math.min(4, Math.max(1, depth[i]));
+    for (let i = 0; i < N; i++) if (T[i] === K.CLIFF && m.tileArea[i] !== CITY) H[i] = depth[i] < 2 ? 1 : depth[i] < 4 ? 2 : depth[i] < 7 ? 3 : 4;   // wide shelves read as rock, one-tile steps as a chequerboard
 
     m.tileRoad = cls; m.elevation = E;
     m.lookAt = (x, y) => LOOKS[m.tileLook[at(clamp(x, 0, w - 1), clamp(y, 0, h - 1))]];

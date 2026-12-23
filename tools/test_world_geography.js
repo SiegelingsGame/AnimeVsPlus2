@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict'), crypto = require('node:crypto');
 const hourOf = Date.prototype.getHours;
 globalThis.window = globalThis;
-const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'adventure_maps', 'willowmere_quests', 'town_quests', 'town_life', 'town_layouts', 'world_geography', 'world'];
+const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'adventure_maps', 'willowmere_quests', 'town_quests', 'town_life', 'town_layouts', 'world_geography', 'world', 'world_ground'];
 /** A fresh world for one city hour (Neon Harbor has three plans). raw = before the geography pass. */
 function build(hour, raw) {
   for (const k of Object.keys(require.cache)) if (/\/js\/[a-z_]+\.js$/.test(k)) delete require.cache[k];
@@ -24,6 +24,15 @@ const starts = map => [at(map.spawn.x, map.spawn.y), ...map.passages.map(p => at
 const openOld = opener(before), openNew = opener(m), reachOld = G.flood(w, h, starts(before), openOld), reachNew = G.flood(w, h, starts(m), openNew);
 const touches = (d, x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => x + a >= 0 && y + b >= 0 && x + a < w && y + b < h && d[at(x + a, y + b)] >= 0);
 
+/** Borders between two classes that run straight for at least `min` tiles. of(i): the class, below 0 to skip. */
+function runs(min, of) {
+  let n = 0; const C = Int16Array.from({ length: N }, (_, i) => of(i));
+  for (const [len, wide, step, side] of [[w - 1, h, w, 1], [h - 1, w, 1, w]]) for (let a = 0; a < len; a++) for (let b = 0, r = 0, last = -1, i = a * side; b <= wide; b++, i += step) {
+    const now = b < wide && C[i] >= 0 && C[i + side] >= 0 && C[i] !== C[i + side] ? C[i] * 64 + C[i + side] : -1;
+    if (now >= 0 && now === last) { r++; continue; } if (r >= min) n++; r = now >= 0 ? 1 : 0; last = now;
+  }
+  return n;
+}
 check('encounter fields are untouched', () => {
   assert.equal(hash(m.tileBiome), '7b799411152fa12b'); assert.equal(hash(m.tileRegion), 'cdf59201bc3d3c20');
   assert.equal(hash(before.tiles), 'ded6b4264b61ee70', 'the generator itself changed');
@@ -72,15 +81,39 @@ check('old saves load on open ground, on the same island', () => {
 check('coast, water and ridges look natural', () => {
   for (let i = 0; i < N; i++) { const x = i % w; if (x === 0 || x === w - 1 || i < w || i >= N - w) assert.equal(m.tiles[i], K.WATER, 'land on the rim of the map'); }
   let inland = 0; G.groups(w, h, i => m.tiles[i] === K.WATER ? 1 : -1, list => { if (list.some(i => { const x = i % w; return x === 0 || x === w - 1 || i < w || i >= N - w; })) return; inland++; assert.ok(list.length >= 12, 'puddle'); });
-  assert.ok(inland <= 24, `${inland} inland waters`);
+  // A bridge counts as water: the old count (kept as a second line) split one river at every bridge.
+  const lakes = wet => { let n = 0; G.groups(w, h, i => wet(m.tiles[i]) ? 1 : -1, list => { if (!list.some(i => { const x = i % w; return x === 0 || x === w - 1 || i < w || i >= N - w; }) && list.some(i => m.tiles[i] === K.WATER)) n++; }); return n; };
+  const joined = lakes(t => t === K.WATER || t === K.BRIDGE); console.log(`    ${joined} inland waters with bridges as water, ${inland} the old way`);
+  assert.ok(joined <= 20, `${joined} inland waters`); assert.ok(inland <= 24, `${inland} inland waters the old way`);
+  const coast = runs(10, i => m.tiles[i] === K.WATER ? 1 : 0), stone = runs(10, i => m.tileArea[i] === 2 ? 9 : m.tiles[i] === K.CLIFF ? 1 : 0);
+  console.log(`    straight for ten tiles or more: ${coast} coasts, ${stone} rock faces`); assert.ok(coast <= 15, `${coast} straight coasts`); assert.ok(stone <= 15, `${stone} straight rock faces`);
   let edge = 0, grid = 0; const city = 2, near = v => Math.min((v + 1) % 55, 55 - (v + 1) % 55) <= 2;
   for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = at(x, y); if (m.tileArea[i] === city) continue; const c = m.tiles[i] === K.CLIFF; if (c !== (m.tiles[i + 1] === K.CLIFF)) { edge++; grid += near(x); } if (c !== (m.tiles[i + w] === K.CLIFF)) { edge++; grid += near(y); } }
   assert.ok(grid / edge <= 0.16, `${(100 * grid / edge).toFixed(1)}% of cliff edges on the old grid`);
 });
+check('bridges stand over water', () => {
+  let groups = 0;
+  G.groups(w, h, i => m.tiles[i] === K.BRIDGE ? 1 : -1, list => {
+    groups++; const x = list[0] % w, y = (list[0] - x) / w, wet = i => m.tiles[i] === K.WATER, dock = m.passages.some(p => list.some(i => Math.hypot(i % w - p.x, Math.floor(i / w) - p.y) <= 3));
+    if (dock) return;
+    assert.ok(list.some(i => wet(i - 1)) && list.some(i => wet(i + 1)) || list.some(i => wet(i - w)) && list.some(i => wet(i + w)), `the bridge at ${x},${y} has no water on two sides`);
+    for (const i of list) assert.ok([-2, -1, 0, 1, 2].some(b => [-2, -1, 0, 1, 2].some(a => wet(i + b * w + a))), `plank on dry land at ${i % w},${Math.floor(i / w)}`);
+  });
+  console.log(`    ${groups} bridges`); assert.ok(groups >= 10);
+});
+check('the painted ground is the ground you walk on', () => {
+  const kind = (x, y) => { const t = G.surface(m, at(x, y), K); return t === K.WATER || t === K.BRIDGE ? 'water' : t === K.ROAD ? 'path' : [K.GROUND, K.TALL, K.FOREST, K.CLIFF].includes(t) ? 'land' : 'other'; };
+  const shown = (u, v) => { const o = AVWorldGround.groundAt(m, u, v); return o.wet > 0.5 ? 'water' : o.path > 0.5 ? 'path' : 'land'; };
+  let corners = 0, round = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const me = kind(x, y); if (me === 'other' || m.tiles[at(x, y)] === K.BRIDGE) continue;
+    if (shown(x + 0.5, y + 0.5) !== me || me === 'land' && AVWorldGround.groundAt(m, x + 0.5, y + 0.5).look !== m.tileLook[at(x, y)]) assert.fail(`the middle of ${x},${y} does not show its own ground`);
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const other = kind(x + a, y); if (other === me || other === 'other' || kind(x, y + b) !== other || kind(x + a, y + b) !== other) continue; corners++; if (shown(x + 0.5 + a * 15 / 32, y + 0.5 + b * 15 / 32) === other) round++; }
+  }
+  console.log(`    ${(100 * round / corners).toFixed(1)}% of ${corners} outer corners are rounded off`); assert.ok(corners > 5000 && round / corners >= 0.97);
+});
 check('ground looks have no ruler lines and no scraps', () => {
-  let runs = 0; const L = m.tileLook, dry = i => m.tiles[i] !== K.WATER && m.tileArea[i] !== 2;
-  const scan = (len, wide, idx, step) => { for (let a = 0; a < len; a++) { let r = 0; for (let b = 0; b <= wide; b++) { const i = idx(a, b), on = b < wide && dry(i) && dry(i + step) && L[i] !== L[i + step]; if (on) r++; else { if (r >= 12) runs++; r = 0; } } } };
-  scan(w - 1, h, (x, y) => at(x, y), 1); scan(h - 1, w, (y, x) => at(x, y), w); assert.ok(runs <= 15, `${runs} straight borders`);
+  const L = m.tileLook, lines = runs(10, i => m.tiles[i] === K.WATER || m.tileArea[i] === 2 ? -1 : L[i]); console.log(`    ${lines} look borders straight for ten tiles or more`); assert.ok(lines <= 5, `${lines} straight borders`);
   G.groups(w, h, i => L[i], list => assert.ok(list.length >= 12 || m.tileArea[list[0]] === 2, `scrap of ${G.LOOKS[L[list[0]]]} at ${list[0] % w},${Math.floor(list[0] / w)}`));
   for (const n of G.LOOKS) assert.ok(n in G.LOOK_RANK);
   assert.equal(m.lookAt(-5, 9999), G.LOOKS[L[at(0, h - 1)]]);
@@ -110,5 +143,10 @@ check('edges agree from both sides', () => {
   for (let y = 2; y < h - 2; y += 3) for (let x = 2; x < w - 2; x += 3) for (const e of G.edges(m, x, y, K)) { n++; assert.ok(e.mask > 0 && e.mask < 256); assert.ok(!(e.mask & 1) || m.tileLook[at(x, y - 1)] === e.id); }
   assert.ok(n > 2000);
 });
-check('the pass is quick', () => { const t = performance.now(); build(14, true); const a = performance.now() - t, u = performance.now(); build(14, false); const b = performance.now() - u; console.log(`    ${a.toFixed(0)} ms without, ${b.toFixed(0)} ms with`); });
+check('the pass is quick', () => {
+  // Pairs, because the machine's speed drifts. On a slow machine the old generator is the yardstick: it took 0.45 s where the limit was set.
+  const median = a => a.sort((p, q) => p - q)[a.length >> 1], time = raw => { const t = performance.now(); build(14, raw); return performance.now() - t; };
+  const pairs = Array.from({ length: 5 }, () => [time(true), time(false)]), without = median(pairs.map(p => p[0])), added = median(pairs.map(p => p[1] - p[0]));
+  console.log(`    the pass adds ${added.toFixed(0)} ms to ${without.toFixed(0)} ms`); assert.ok(added <= Math.max(600, without * 1.4), `${added.toFixed(0)} ms`);
+});
 console.log(`${results.length} world geography checks passed`);
