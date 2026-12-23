@@ -801,3 +801,46 @@ The Signal Mast costs 481 in landscape on the prototype (478 in section 12). **L
 - Sakura's own fourteen slit places: only four are in the script I had. I added six.
 - Cutting rock while walking across a chunk line for a long time, and the clean-up of the shared table.
 - On World, the player's badge can stand about 25 px from the true spot when rule 4 applies. I saw this at 157,211 in landscape.
+
+## 15. Third pass, built
+
+All five steps of section 14 are in, with N4 and O1. O4 stays out.
+
+![Before and after, five rock places](world/after/09-rock-edges.jpg)
+
+**Where I went another way**
+
+- **Small pins step aside.** Section 14 removes a pin that a town's name covers. Here the pin moves to the nearest free place, at most 36 px away, and is taken off only if there is none. Towns, quest contacts, the goal and the player are never covered. Shop, inn and cave pins cost more to cover than ruins, houses and towers.
+- **Names avoid story, boss and quest marks.** These are painted on the sheet, so the old layout did not know about them.
+- **Some rock is drawn after people.** Rock from the tile to the south reaches up over an open tile. Drawn before the player, it looked as if they stood inside it. That part now covers their feet, as a rock in front should.
+- **More hairlines in 3D.** With the slits gone, single pixels of sky were left where a flat tile meets a finely split shore tile. The flat tile now shares the shore's points.
+- **Soil creeps a little further over paving** (0.23, not 0.27), which leaves fewer straight pieces.
+
+**Results**
+
+| | Second pass | Now | Limit |
+|---|---|---|---|
+| Outer rock edge cut on a tile line | about 41% (Sakura's count) | 0.7% | 1% |
+| Old paving's rim still on a tile line | not measured | 8.8% | 12% |
+| Rock corners where the sky shows through, portrait | 18 of 21 | 0 of 24 | 0 |
+| The same, landscape | not measured | 0 of 24 | 0 |
+| Views with a town unnamed (35 places, World and Region, three sizes) | not measured | 0 of 210 | 0 at the tested places |
+| World build, against main | +45 to +126 ms | +59 to +123 ms | +600 ms |
+| Signal Mast, 3D draw calls, portrait / landscape | 325 / 478 | 323 / 479 | 450 / 520 |
+| Other landmarks, most, landscape | 302 | 302 | 350 |
+
+- **Rock and the player:** on 7,676 open tiles beside rock, rock never covers the middle or the points 0.2 tile from it. Collision is unchanged.
+- **Corners:** the 24 include all fourteen of Sakura's, picked by the rule in the review script. The second pass fails at every one of those fourteen.
+- **Shared rock table:** over 420 steps in portrait and 90 in landscape, checked every ten steps, it holds exactly the rock of the chunks on screen (at most 630 tiles). It is empty after leaving the map. Corners shared across a chunk line have one height.
+- **Long walk with real keys, 3D:** 498 steps from Willowmere to 257,320, 141,264 and 222,247. No errors, geometries between 48 and 111, no mismatched corner.
+- **Pins taken off for a name:** no shop, inn, cave, quest, story or boss pin in 210 views. One place, 242,106 on Region, loses one or two of its many Ruined House pins at each size. Pins that step aside move 24 px at most.
+- **Land names left out:** 10 of 630, seven of them in landscape. All names shown pass the look rule.
+
+**Tests:** `test_world_rock_browser.cjs` is new. `test_world_geography.js` has a check for rock and paving edges. `test_world_map_browser.cjs` has six crowded places at three sizes, pin counts with and without names, the look rule, and landscape draw-call limits.
+
+**Still weak**
+
+- At 157,211 the player's badge on World stands beside its true spot, so that every town can be named.
+- The Region map is busy round Neon Harbor.
+- The cut ridge in front of Old Whitetooth still fills the lower screen (O4).
+- No physical phone was used.

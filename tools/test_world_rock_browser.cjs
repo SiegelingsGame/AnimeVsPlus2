@@ -6,7 +6,7 @@ const assert = require('assert/strict'), fs = require('fs'), path = require('pat
 const { chromium } = (() => { try { return require('playwright'); } catch { return require('/opt/node22/lib/node_modules/playwright'); } })();
 const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS, STEPS = +process.env.STEPS || 420;
 // Rock corners by tile; fourteen more are picked below from all over the map.
-const CORNERS = [[222, 250], [276, 117], [276, 334], [116, 145], [305, 240], [150, 300], [222, 247], [330, 440], [36, 280], [300, 205]];
+const CORNERS = [[222, 250], [433, 111], [90, 330], [66, 41], [305, 240], [150, 300], [222, 247], [330, 440], [36, 280], [300, 205]];
 
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -54,6 +54,7 @@ const CORNERS = [[222, 250], [276, 117], [276, 334], [116, 145], [305, 240], [15
         for (let y = 60; y < 500; y++) for (let x = 60; x < 440; x++) if (rock(x + 1, y + 1) && ground(x, y) && ground(x, y + 1) && ground(x + 1, y) && rock(x + 2, y + 1) && rock(x + 1, y + 2) && (!m.safeTiles || m.safeTiles[y * w + x] >= 0)) all.push([x, y]);
         return Array.from({ length: 14 }, (_, i) => all[Math.floor((i + 0.5) * all.length / 14)]);
       });
+      assert.equal(new Set([...CORNERS, ...more].map(String)).size, CORNERS.length + more.length, 'every corner is a different place');
       for (const [x, y] of [...CORNERS, ...more]) {
         await page.evaluate(([x, y]) => { const ex = __AVX, p = ex.p; Object.assign(p, { x, y, px: x, py: y, mv: null }); ex.path = []; ex.party.forEach(f => Object.assign(f, { x, y, px: x, py: y, fx: x, fy: y })); ex.v3.camPos = null; for (let i = 0; i < 30; i++) ex.v3.render(performance.now()); }, [x, y]);
         const pink = await page.evaluate(() => {
