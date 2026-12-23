@@ -934,3 +934,8 @@ The three small faults from section 16 that could be fixed without touching the 
 - **N6, boulders cut at the foot.** Rock rows nearer the camera were drawn over them. `drawFeet` in `js/explore.js` draws a boulder again over the rock that covered it, only in those columns.
 - **N7, the player's badge.** At 157,211 in landscape it now stands at its true place instead of 40 px away. Where it must still move more than 6 px (at most 42 px in this check, near towns or the goal), a pointer runs from the badge to the true spot. Checked from 921 places at three sizes: every town stays named.
 - **O4** stays as it is: it needs a camera change.
+
+## 18. Open items closed
+
+- **O4, a map that fills in:** built for the open world and the portal worlds. `js/map_memory.js` keeps the record, `AVData.MAP_MEMORY` holds the numbers, `AVWorldMap.fog` draws the paper. Goals, the main story and the six towns stay marked, so nobody is lost on a blank sheet.
+- **Rock filling the lower screen in 3D** (222,250 and Old Whitetooth at 303,235): rock in front of the party now sinks in a wide, soft bowl instead of a notch as wide as the sightline, boulders go down with it, and the camera rises a little. Landmark tops stay in view.

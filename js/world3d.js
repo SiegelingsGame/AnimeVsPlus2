@@ -1080,12 +1080,14 @@
       for (const chunk of this.chunks.values()) for (const batch of chunk.billboards) {
         let dirty = false;
         for (const p of batch.facing) {
-          if (!p.tree && !(p.low && (low || p.cut < 1))) continue;
+          // what stands on lowered rock goes down with it
+          const under = this.land && (p.home ??= p.y) > 0.05 ? this.rocks.get(W.key(Math.floor(p.x), Math.floor(p.z))) : null, y = under ? p.home * (under.share ?? 1) : p.y, sunk = Math.abs(y - p.y) > 0.002; p.y = y;
+          const fades = p.tree || p.low && (low || p.cut < 1); if (!fades && !sunk) continue;
           const gap = p.z - target.z, along = gap / (offset.z || 1);
           const across = Math.abs(p.x - target.x - offset.x * along);
           const cut = smooth(gap, 0, 0.65) * (1 - smooth(along, 0.9, 1.05)) * (1 - smooth(across, 0.45 * p.size, 1.4 * p.size));
-          const want = first ? 1 : 1 - (batch.solid ? 0.985 : 0.92) * cut * (p.tree ? 1 : low);
-          if (Math.abs(p.cut - want) < 0.002) continue;
+          const want = first || !fades ? 1 : 1 - (batch.solid ? 0.985 : 0.92) * cut * (p.tree ? 1 : low);
+          if (Math.abs(p.cut - want) < 0.002 && !sunk) continue;
           p.cut += (want - p.cut) * 0.24;
           if (batch.solid) Land.place(matrix, p);
           else matrix.makeRotationY(first ? Math.atan2(this.camPos.x - p.x, this.camPos.z - p.z) : 0).scale(V3(p.width * p.cut, p.size * p.cut, p.size * p.cut)).setPosition(p.x, p.y, p.z);
@@ -1118,19 +1120,29 @@
           if (wall) foreground.add(wall);
         }
       }
-      for (const wall of new Set([...this.cutWalls, ...walls, ...foreground])) {
+      // rock between the party and the camera sinks in a wide, soft bowl; a notch only as wide as the sightline leaves walls beside it
+      const bowl = new Map(), lowered = [];
+      if (!first && this.land && this.ex.viewMode === 'centered') {
+        const p = this.ex.p, wide = this.camera.aspect < 0.8 ? [2, 0.25] : [4, 0.6], y0 = Math.round(p.py), x0 = Math.round(p.px);
+        for (let y = y0 + 1; y <= y0 + 12; y++) for (let x = x0 - 13; x <= x0 + 13; x++) {
+          const wall = this.rocks.get(W.key(x, y)); if (!wall?.lower) continue;
+          const off = Math.abs(x - p.px) - wide[0] - wide[1] * (y - p.py), t = clamp(off / 3, 0, 1); if (t < 1) bowl.set(wall, 0.28 + Math.max(0, wall.top - 0.28) * t * t * (3 - 2 * t));
+        }
+      }
+      for (const wall of new Set([...this.cutWalls, ...walls, ...foreground, ...bowl.keys()])) {
         const { mesh, i, x, y, top } = wall;
         const frontWall = !first && foreground.has(wall);
-        const goal = walls.has(wall) ? 0.28 : frontWall ? 0.68 : top;
+        const goal = walls.has(wall) ? 0.28 : frontWall ? 0.68 : bowl.get(wall) ?? top;
         const current = wall.visibleTop;
         wall.visibleTop = first || Math.abs(goal - current) < 0.015 ? goal : current + (goal - current) * 0.32;
         if (wall.visibleTop !== top) restore.add(wall);
         if (current === wall.visibleTop) continue;
-        if (wall.lower) { wall.lower(wall.visibleTop); continue; }
+        if (wall.lower) { wall.lower(wall.visibleTop); lowered.push(wall); continue; }
         const h = wall.visibleTop + 0.34;
         matrix.makeScale(1, h, 1).setPosition(x + 0.5, wall.visibleTop - h / 2, y + 0.5);
         mesh.setMatrixAt(i, matrix); mesh.instanceMatrix.needsUpdate = true;
       }
+      if (lowered.length) Land.settleAll(this.rocks, lowered);
       this.cutWalls = restore;
     }
 
@@ -1591,6 +1603,8 @@
         ? (indoors ? V3(2.1, 8.4, 8) : V3(this.adventure ? 3.6 : 0, portrait ? 13.4 : 12.9, portrait ? 11.5 : 12.5))
         : (indoors ? V3(0, 8.4, portrait ? 7.3 : 7.8) : portrait ? V3(0, 4.4, 12) : V3(0, 4.1, 11));
       const back = mode === 'centered' && !this.ex.o.demo && !this.ex.dialog ? this.landmarkView(this.ex.map, this.ex.p) : 0;
+      const rise = mode === 'centered' && this.land && !this.ex.o.demo ? this.rockView(this.ex.map, this.ex.p) : 0;
+      if (rise) off.lerp(portrait ? V3(0, 9.6, 9) : V3(0, 7.6, 8.6), rise * (1 - 0.75 * back));
       if (!back) return { pos: target.clone().add(off), look: target, fov };
       off.multiplyScalar(1 + 0.45 * back); off.y *= 1 - 0.3 * back;
       return { pos: target.clone().add(off), look: target.clone().add(V3(0, 1.9 * back, 0)), fov };
@@ -1600,6 +1614,13 @@
     landmarkView(m, p) {
       const near = (v, full, none) => { const t = clamp((none - v) / (none - full), 0, 1); return t * t * (3 - 2 * t); };
       return Math.max(0, ...(m.kind === 'world' && m.landmarks || []).map(l => { const south = p.py - l.y; return south < -1 ? 0 : near(Math.abs(l.x - p.px), 3, 6) * near(south, 7, 12) * near(-south, -1, 1); }));
+    }
+    /** 0..1: how much rock stands between the party and a low camera. The camera rises over it, or cut rock fills the lower screen.
+     *  Godot: the same eased weight on the follow Camera3D. */
+    rockView(m, p) {
+      let rock = 0, all = 0; const x0 = Math.round(p.px), y0 = Math.round(p.py);
+      for (let y = y0 + 1; y <= y0 + 8; y++) for (let x = x0 - 3; x <= x0 + 3; x++) { const k = (1 - Math.abs(x - p.px) / 4.5) * (1 - (y - p.py) / 10); if (k <= 0) continue; all += k; if (W.get(m, x, y) === K.CLIFF) rock += k; }
+      const t = clamp((rock / all - 0.15) / 0.45, 0, 1); return t * t * (3 - 2 * t);
     }
     beginViewMove(from, to) {
       const flat = from === '2d' || to === '2d';

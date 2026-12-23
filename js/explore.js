@@ -828,7 +828,7 @@
     /** Lay out the open map: pins apart, goal and player beside a town's pin instead of on it, then every name where it covers
      *  nothing. Names without room stay on their pin's title.
      *  Godot: the same AVWorldMap functions give the offsets of the pin and Label nodes. */
-    placeMapNames(m, mode, view, width, goal, me, marks) {
+    placeMapNames(m, mode, view, width, goal, me, marks, seen) {
       const Art = root.AVWorldMap, scale = width / view.w, height = view.h * scale, lands = this.$('.xmap-area-labels');
       const at = (x, y) => [(x - view.x + 0.5) * scale, (y - view.y + 0.5) * scale], keep = (v, size) => Math.max(0.035 * size, Math.min(0.965 * size, v));
       const pins = [...this.$('.xmap-pois').children].map(el => ({ el, x: parseFloat(el.style.left) / 100 * width, y: parseFloat(el.style.top) / 100 * height, r: el.offsetWidth / 2 + (el.classList.contains('xmap-poi-contact') ? 3 : 0), must: el.classList.contains('xmap-poi-town'), cost: el.classList.contains('xmap-poi-contact') ? 0 : SMALL_PINS[/xmap-poi-(\w+)/.exec(el.className)[1]] || 0 })), towns = pins.filter(p => p.must), badges = [];
@@ -856,7 +856,7 @@
       spots.forEach((spot, i) => { const { el, name } = named[i]; if (!spot) { name.remove(); return; } el.style.setProperty('--dx', `${spot[0]}px`); el.style.setProperty('--dy', `${spot[1]}px`); });
       if (!m.tileLook) return;
       lands.replaceChildren();
-      const words = Art.names(m, mode, view).map(q => {
+      const words = Art.names(m, mode, view).filter(q => !seen || seen.near(Math.round(q.x), Math.round(q.y), q.kind === 'land' ? 40 : 16)).map(q => {
         const el = document.createElement('span'), land = q.kind === 'land', [x, y] = at(q.x, q.y); el.className = `xmap-name is-${q.kind}`; el.textContent = q.name; lands.appendChild(el);
         const flat = land && q.name.includes(' ') ? [el.offsetWidth, el.offsetHeight] : null; if (flat) el.textContent = q.name.replace(' ', '\n');   // two lines, if there is room
         return { el, flat, name: q.name, x, y, w: el.offsetWidth, h: el.offsetHeight, wide: land, on: q.looks && ((x, y, w) => this.onLand(m, q, view.y + y / scale - 0.5, view.x + (x - w * 0.4) / scale - 0.5, w * 0.2 / scale)) };
@@ -878,7 +878,9 @@
       const anchor = m === this.map ? this.p : parent || this.worldMapPosition();
       const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
       const paper = !!(m.tileLook && root.AVWorldMap), sheetScale = paper && this.mapExpanded ? { world: 2, region: 6, local: 16 }[mode] : 0;
-      const pixelScale = sheetScale || paper && 2 || (overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1);
+      const seen = this.o.seen?.(m) || null;   // what the player has walked past; null draws everything
+      let pixelScale = sheetScale || paper && 2 || (overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1);
+      if (seen && this.mapExpanded && !sheetScale) pixelScale = Math.max(pixelScale, Math.ceil(440 / view.w));   // fine enough for a torn paper edge
       this.$('.xmap').classList.toggle('is-paper', paper);
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
       c.style.aspectRatio = `${view.w} / ${view.h}`;
@@ -891,15 +893,16 @@
         g.drawImage(base, view.x * detail, view.y * detail, view.w * detail, view.h * detail, 0, 0, c.width, c.height);
       }
       g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-      const visible = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h;
+      if (seen && root.AVWorldMap) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(root.AVWorldMap.fog(m, seen, view, c.width, c.height), 0, 0); g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0); }
+      const inView = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h, visible = (x, y) => inView(x, y) && (!seen || seen.has(Math.round(x), Math.round(y)));
       const stage = this.$('.xmap-stage');
       const mapWidth = this.mapExpanded ? Math.min(stage.clientWidth, stage.clientHeight * view.w / view.h) : c.clientWidth || 150, cssScale = mapWidth / view.w;
       const mark = (x, y, color, size = 2) => { if (!visible(x, y)) return; const s = mode === 'local' ? Math.min(size, 12 / cssScale) : size; g.fillStyle = color; g.fillRect(x - view.x - s / 2, y - view.y - s / 2, s, s); };
-      const labels = this.$('.xmap-area-labels'), labelKey = !sheetScale && (mode === 'region' || overview) ? `${m.id}:${view.x},${view.y}` : '';
+      const labels = this.$('.xmap-area-labels'), labelKey = !sheetScale && (mode === 'region' || overview) ? `${m.id}:${view.x},${view.y}:${seen?.share}` : '';
       if (labelKey !== this.mapLabelViewKey) {
         this.mapLabelViewKey = labelKey; labels.replaceChildren();
         const addLabel = (x, y, name) => {
-          if (!name || !visible(x, y)) return;
+          if (!name || !inView(x, y) || seen && !seen.near(Math.round(x), Math.round(y), 3)) return;
           const label = document.createElement('span'); label.className = 'xmap-area-label'; label.textContent = name;
           if (m.mapSites) label.classList.add('xmap-expedition-label');
           label.style.left = `${(x - view.x) / view.w * 100}%`; label.style.top = `${(y - view.y) / view.h * 100}%`;
@@ -908,17 +911,18 @@
         if (overview) for (const { x, y, name } of m.areaLabels) addLabel(x, y, name);
       }
       const mapMarkers = m === this.map ? markers : (this.o.questMarkers?.(m) || []);
+      const shown = q => (q.kind === 'main' ? inView : visible)(q.x, q.y);   // the main story is always marked
       const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
       // Quest flags on location badges stay above the atlas icon at any map scale.
-      const goalSpot = this.mapGoal(m, overview), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && visible(q.x, q.y) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
-      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}`;
+      const goalSpot = this.mapGoal(m, overview), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && shown(q) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
+      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}:${seen?.share}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
         const atlas = mode === 'world' && m.kind === 'world';
         layer.classList.toggle('town-atlas', atlas);
         const addPoi = (x, y, kind, sprite, title) => {
-          if (!visible(x, y) || !META.frames[sprite]) return;
+          if (!(kind === 'town' && mode === 'world' ? inView : visible)(x, y) || !META.frames[sprite]) return;   // everyone can tell you where the six towns are
           const badge = document.createElement('span'), art = document.createElement('i');
           const frame = META.frames[sprite];
           badge.className = `xmap-poi xmap-poi-${kind}`;
@@ -964,7 +968,7 @@
             exits.add(exit); addPoi(x, Math.max(1, Math.min(m.h - 2, y)), 'exit', 't_signpost', m.exitNorth ? 'North Gate · World Exit' : 'World Exit');
           }
         }
-        if (named) this.placeMapNames(m, mode, view, mapWidth, goalSpot, anchor, signs);
+        if (named) this.placeMapNames(m, mode, view, mapWidth, goalSpot, anchor, signs, seen);
         else { for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = ''; this.$('.xmap-player').classList.remove('is-moved'); }
       }
       if (m.pokemonRegion) {
@@ -995,7 +999,7 @@
         }
       }
       for (const { x, y, kind, action, mapSize } of mapMarkers) {
-        if (!visible(x, y) || mode === 'world' && !WORLD_MARKS.has(kind)) continue;
+        if (!shown({ x, y, kind }) || mode === 'world' && !WORLD_MARKS.has(kind)) continue;
         const size = mapSize ?? MARK_SIZE[mode];
         const cx = x - view.x + 0.5, cy = y - view.y + 0.5;
         const color = MARKER_STYLES[kind][1];
@@ -1027,7 +1031,8 @@
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
         this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
-        const legend = `${m.id}:${mode}:${view.x},${view.y}`;
+        const found = this.$('.xmap-key').dataset; if (seen) found.found = `${seen.share < 0.01 ? '<1' : Math.floor(seen.share * 100)}% explored`; else delete found.found;
+        const legend = `${m.id}:${mode}:${view.x},${view.y}:${seen?.share}`;
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
           if (m.kind === 'journey') {
