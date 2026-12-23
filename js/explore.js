@@ -91,9 +91,9 @@
   const FLOORS = { wood: ['#8a5a36', '#7a4e2e', '#9a6a40', '#6e4428'], stone: ['#7a7488', '#6d6779', '#86809a', '#625d6e'], tatami: ['#c8b878', '#b8a868', '#d6c888', '#a89858'] };
 
   const texCache = new Map();
-  function tex(keyStr, draw) {
+  function tex(keyStr, draw, h = DP) {
     let c = texCache.get(keyStr);
-    if (!c) { c = document.createElement('canvas'); c.width = T; c.height = DP; draw(c.getContext('2d'), mulberry([...keyStr].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7))); texCache.set(keyStr, c); }
+    if (!c) { c = document.createElement('canvas'); c.width = T; c.height = h; draw(c.getContext('2d'), mulberry([...keyStr].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7))); texCache.set(keyStr, c); }
     return c;
   }
   const dither = (g, rnd, pal, w = T, h = DP, p = [0.6, 0.82, 0.95]) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const r = rnd(); g.fillStyle = r < p[0] ? pal[0] : r < p[1] ? pal[1] : r < p[2] ? pal[2] : (pal[3] || pal[1]); g.fillRect(x, y, 1, 1); } };
@@ -367,6 +367,12 @@
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
       this.$('.xmini').addEventListener('click', () => this.toggleMap());
       this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
+      // a tap beside the open map closes it, like the other sheets, and does nothing else
+      let beside = false;
+      const swallow = e => { e.stopPropagation(); e.preventDefault(); };
+      this.host.addEventListener('pointerdown', e => { beside = this.mapExpanded && !e.target.closest('.xmap'); if (beside) swallow(e); }, true);
+      this.host.addEventListener('pointerup', e => { if (beside && this.mapExpanded) { swallow(e); this.toggleMap(false); } }, true);
+      this.host.addEventListener('click', e => { if (beside) { beside = false; swallow(e); } }, true);
       this.$('.xmap-areas').addEventListener('click', () => { this.toggleMap(false); this.o.onAreaList(); });
       for (const button of this.host.querySelectorAll('[data-map-mode]')) button.addEventListener('click', () => this.setMapMode(button.dataset.mapMode));
       // Tap the map's location badges to read their names.
@@ -636,6 +642,9 @@
       const b = this.$('.xbanner');
       b.innerHTML = `<div class="xb-sub">${sub || ''}</div><div class="xb-title">${title}</div><div class="xb-line"></div>`;
       b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+      // below the chips on the left when they reach that far down (Godot: the same VBoxContainer)
+      const chips = ['.xgoal', '.xplace'].map(s => this.$(s)).filter(c => !c.hidden).map(c => c.offsetTop + c.offsetHeight), low = Math.max(0, ...chips) + 10;
+      b.style.top = low > this.$('.xw').clientHeight * 0.22 && this.$('.xw').clientHeight > 560 ? `${low}px` : '';
       this.bannerUntil = this.t + BANNER_MS;   // a clock, because animationend may never come
     }
     /** Music slot for a world tile: the area's base biome (AVData.MUSIC.biome), grave regions as fallback. */
@@ -1629,8 +1638,10 @@
       this.draw();
       this._raf = requestAnimationFrame(() => this.frame());
     }
-    sx(x) { return Math.round(x * T - this.cam.x); }
-    sy(y) { return Math.round(y * DP - this.cam.y); }
+    /* The camera is read in 64ths of a pixel. An eased camera can stop a hair beside a half pixel (12.499999999999986); then
+     * x * 16 - cam loses that hair for some x and not for others, two neighbour tiles round apart, and a dark line runs down the map. */
+    sx(x) { return Math.round(x * T - Math.round(this.cam.x * 64) / 64); }
+    sy(y) { return Math.round(y * DP - Math.round(this.cam.y * 64) / 64); }
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
     graphicsKey() { const G = root.AVData.GRAPHICS, k = this.o.graphics && this.o.graphics(); return G.presets[k] ? k : G.order[0]; }
@@ -1828,6 +1839,7 @@
         if (t === K.FLOOR && y === m.h - 1 && m.warps[W.key(x, y)]) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
         return;
       }
+      if (t === K.WALL && m.areaKey) { this.drawTimberWall(g, m, x, y, sx, sy); return; }
       const land = m.tileLook && landArt && t !== K.BLDG && t !== K.WALL;
       const biome = m.tileLook ? m.lookAt(x, y) : m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
       const v = m.variant[W.idx(m, x, y)];
@@ -1914,6 +1926,18 @@
       if (this.o.dusk != null) return Math.max(this.o.dusk, (PAL[b] || PAL.outskirts).dark); // attract mode: evening light, lamps glow
       if (b === 'storm' && this.map.cityTime && this.map.cityTime !== 'night') return this.map.cityTime === 'am' ? 0.05 : 0.15;
       return (PAL[b] || PAL.outskirts).dark;
+    }
+    /** The walls of an indoor expansion area: plank and plaster where the wall faces us, a beam seen from above elsewhere. */
+    drawTimberWall(g, m, x, y, sx, sy) {
+      const faces = [K.FLOOR, K.WATER, K.BRIDGE].includes(this.tile(x, y + 1)), n = (x * 5 + y * 3) % 4;
+      if (!faces) { g.drawImage(tex(`beam|${n}`, q => { q.fillStyle = '#3a2620'; q.fillRect(0, 0, T, DP); q.fillStyle = '#50362b'; q.fillRect(1, 1, T - 2, DP - 2); q.fillStyle = '#66473a'; q.fillRect(2 + n * 2, 3, 6, 1); q.fillRect(4, DP - 4, 7, 1); }), sx, sy); return; }
+      const up = 10;
+      g.drawImage(tex(`plank|${n}`, q => {
+        const H = DP + up; q.fillStyle = '#c9b48f'; q.fillRect(0, 0, T, H); q.fillStyle = '#b8a27c'; for (let i = 0; i < 6; i++) q.fillRect((i * 7 + n * 5) % T, 5 + (i * 5 + n) % (H - 10), 3, 1);
+        q.fillStyle = '#50362b'; q.fillRect(0, 0, T, 3); q.fillStyle = '#7d5641'; q.fillRect(0, 0, T, 1); q.fillStyle = '#6b4a38'; q.fillRect(0, H - 7, T, 7); q.fillStyle = '#4a3127'; q.fillRect(0, H - 7, T, 1); q.fillRect(5 + n, H - 6, 1, 6); q.fillRect(12, H - 6, 1, 6);
+        if (n === 0) { q.fillStyle = '#50362b'; q.fillRect(0, 0, 3, H); q.fillStyle = '#7d5641'; q.fillRect(0, 0, 1, H); }
+        q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(0, H - 1, T, 1);
+      }, DP + up), sx, sy - up);
     }
     drawInteriorWall(g, x, y, sx, sy) {
       const m = this.map, theme = W.THEMES[m.theme] || W.THEMES.timber;
@@ -2379,6 +2403,15 @@
       if (o.rival) { this.rivalSites = this.rivalSites.filter(site => site !== o); this.updateBattleWarning(); }
       const r = this.rowObjs.get(o.y); if (r) this.rowObjs.set(o.y, r.filter(x => x !== o));
       if (o.block && !this.objs.some(x => x.block && x.x === o.x && x.y === o.y)) this.blockObj.delete(W.key(o.x, o.y));
+    }
+    /** Something that comes and goes with the save (`uid`): put it on the map that is on screen, or take it off. */
+    syncObj(uid) {
+      const o = this.map.objs.find(o => o.uid === uid); if (!o) return;
+      const gone = this.o.isGone(uid), here = this.objs.includes(o); if (gone !== here) return;
+      if (gone) return this.removeObj(o);
+      this.objs.push(o); if (o.block) this.blockObj.add(W.key(o.x, o.y));
+      const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
+      this.v3?.addObject(o);
     }
     sparkle(x, y, color = '#ffe08a') { for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {

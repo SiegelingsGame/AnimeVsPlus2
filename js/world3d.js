@@ -68,6 +68,8 @@
   const OPEN_AIR = { ember: { sky: '#f2d9b2', sun: '#fff6ff', sunI: 0.72, hemiS: '#dfe6ff' }, frost: { sunI: 0.6, hemiI: 0.62 }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
   const Land = root.AVWorld3DLand;
 
+  // the expansion areas' own grounds keep the light of the look they stand in for
+  Object.assign(LOOK, { terrace: LOOK.meadow || LOOK.outskirts, stair: LOOK.highlands || LOOK.outskirts, moth: LOOK.moor || LOOK.outskirts, salt: LOOK.crypt || LOOK.outskirts });
   LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
     hemiS: '#bdceff', hemiG: '#41496d', hemiI: 0.6, grade: [0.94, 0.99, 1.09], night: 0.53 };
 
@@ -711,7 +713,7 @@
       if (cellar) {
         for (const z of [1.22, 1.82]) box(dark, 13.98, 0.052, z, 3.78, 0.10, 0.12);
         for (const z of [1.22, 1.82]) box(wood, 14.0, 0.11, z, 3.82, 0.04, 0.145);
-      } else if (m.kind === 'interior') {
+      } else if (m.kind === 'interior' || m.areaKey) {
         const plinth = timber ? dark : masonry;
         for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
           if (W.get(m, x, y) !== K.WALL) continue;
@@ -1169,12 +1171,20 @@
       const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)), chunk = this.chunks.get(key);
       if (chunk) { this.dropChunk(key, chunk); this.chunkWindow = null; }
     }
+    /** Something came back to the map (js/explore.js syncObj). */
+    addObject(o) {
+      if (!this.adventure) return;
+      const indexed = this.chunkIndex.get(W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)));
+      if (indexed && !indexed.props.includes(o)) indexed.props.push(o);
+      this.refreshObject(o);
+    }
     removeObject(o) {
       if (!this.adventure) return;
       const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK));
       const indexed = this.chunkIndex.get(key);
       if (indexed) indexed.props = indexed.props.filter(prop => prop !== o);
-      const prop = this.chunks.get(key)?.props.get(o);
+      const chunk = this.chunks.get(key), prop = chunk?.props.get(o);
+      if (!prop && chunk && root.AVTownArt?.models[o.key]) return this.refreshObject(o); // a solid model is part of its chunk
       if (prop) {
         prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
         prop.mesh.instanceMatrix.needsUpdate = true;

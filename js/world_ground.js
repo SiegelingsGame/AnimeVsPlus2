@@ -32,6 +32,11 @@
     rift: { g: ['#5b58a3', '#4e4b94', '#6b68b5', '#3b3876'], tall: ['#4b6fb8', '#679ada', '#9cc8f2'], road: ['#d2c6f2', '#bcaee4', '#e6dffc'], rock: ['#5d5a9c', '#7572b6', '#443f82', '#2f2c61'], mark: 'star' },
     cave: { g: ['#7a7268', '#6d655c', '#898176', '#564f48'], tall: ['#5c5a4a', '#74705c', '#928c72'], road: ['#b8a78c', '#a19176', '#cabaa0'], rock: ['#7d766c', '#969085', '#635b53', '#49433d'], mark: 'ash' },
     ruins: { g: ['#8d8b7a', '#7e7c6d', '#9e9c8a', '#636254'], tall: ['#68704f', '#828a63', '#a8ae82'], road: ['#bfae8d', '#a99878', '#d2c2a2'], rock: ['#8a887a', '#a3a193', '#6f6a5e', '#524e46'], mark: 'ash' },
+    // Expansion areas. crown: a second and third colour that grow in patches over the top of the rock (moss, dry grass, salt).
+    terrace: { g: ['#86b956', '#76a849', '#9fcb67', '#557f3b'], tall: ['#5a953c', '#74ac47', '#e0d27a'], road: ['#d9bb82', '#c4a268', '#ead09c'], rock: ['#a98a5c', '#c4a674', '#8a6745', '#654a33'], crown: ['#7fae50', '#b7a55c'], mark: 'grass' },
+    stair: { g: ['#a3a673', '#919564', '#b9bb88', '#6f7450'], tall: ['#8d7a3e', '#c08a42', '#e6b659'], road: ['#cdb894', '#b7a17e', '#dfcdac'], rock: ['#a08f79', '#bcab92', '#80695a', '#5d4a42'], crown: ['#8b9a5c', '#c08b4c'], mark: 'grass' },
+    moth: { g: ['#4f7f7a', '#447069', '#63958b', '#335551'], tall: ['#5a4a86', '#8a6cba', '#d6b3f0'], road: ['#b9a58e', '#a28e79', '#cdbba4'], rock: ['#75628f', '#9179ab', '#59486f', '#3f3353'], crown: ['#3f8f83', '#b06f96'], mark: 'ash' },
+    salt: { g: ['#a79dbd', '#978dae', '#c3bad4', '#756b8f'], tall: ['#7d74a0', '#a59cc4', '#e8e0f4'], road: ['#dccfd8', '#c6b8c4', '#efe5ea'], rock: ['#d3c8dc', '#f2ebf4', '#a08fb4', '#74648c'], crown: ['#f0dfe2', '#b7a9d6'], mark: 'snow' },
   };
   const WATER = [{ c: '#5fb7cf', d: '#54a9c4', l: '#8fd6e0' }, { c: '#3f93bd', d: '#3886b0', l: '#5facd0' }, { c: '#2f7aa9', d: '#2a709d', l: '#4590bc' }];
   const FOAM = '#e4f6f2';
@@ -97,6 +102,9 @@
     const a = u - x - 0.5, b = v - y - 0.5, off = a * a + b * b; if (off < 0.25) all += off < CENTRE * CENTRE ? 9 : (1 - 4 * off) ** 2 * KEEP;   // the middle stays paving
     return open > CREEP * (0.55 + creep(u, v) * 0.9) * all;   // slowly more and less, so the rim does not repeat tile by tile
   }
+  const growth = [GEO.noise(9305, 2.6), GEO.noise(9306, 1.7)];
+  /** What grows on top of rock at a point: 0 or 1, an entry of the look's `crown`, or -1 for bare stone. Both views ask this. */
+  const patch = (u, v) => growth[0](u, v) > 0.52 ? 0 : growth[1](u, v) > 0.62 ? 1 : -1;
   const LOOK_COUNT = GEO.LOOKS.length, landShare = new Float32Array(LOOK_COUNT), pathShare = new Float32Array(LOOK_COUNT), present = new Uint8Array(LOOK_COUNT);
   const here = { wet: 0, path: 0, wood: 0, look: 0, band: 0 };
   /** The ground at a point in tiles: shares of water, path (of the dry part) and wood from 0 to 1, the look that wins
@@ -281,7 +289,8 @@
     // ---- 2D rock: one shelf for every step of height. A shelf's rim follows the border rule, so it runs on across tiles,
     // and its face hangs from the rim down to the shelf below
     const SNOW_ROCK = { top: '#cbd8e5', lit: '#ffffff', edge: '#a9bacd', side: '#7f91a8', dark: '#56677f', line: '#3f4d66' }, slant = GEO.noise(9303, 1), crags = new Map(), bare = new WeakMap(); let cragsOf = null;
-    const rockInk = GEO.LOOKS.map(look => { const [top, lit, side, dark] = COLORS[look].rock; return look === 'frost' ? SNOW_ROCK : { top, lit, edge: side, side, dark, line: dark }; });
+    const rockInk = GEO.LOOKS.map(look => { const [top, lit, side, dark] = COLORS[look].rock; return look === 'frost' ? SNOW_ROCK : { top, lit, edge: side, side, dark, line: dark, crown: COLORS[look].crown }; });
+    const crownAt = (C, u, v, r) => { const k = patch(u, v); return k < 0 ? C.top : r > 0.86 ? C.top : C.crown[k]; };
     /** The rock on one tile, or the bit of rock that hangs over an open one. Null if none of it does.
      *  front: only the part that reaches up from the tile below, which stands before anyone on this tile. */
     function paintCrag(m, x, y, lift, front) {
@@ -296,7 +305,7 @@
         const base = (high - n) * lift, on = (a, b) => level(a, b) >= n, tilt = slant((x * w + px) / 5, y * 0.7), crack = GEO.speck((x * w + px) >> 2, y, 11) > 0.8 && tilt <= 0.56;
         for (let py = 0; py < h; py++) {
           if (!on(px, py) || front && (py < h / 2 || !level(px, h - 1))) continue; const C = inks ? inks(px, py) : whole, r = GEO.speck(x * w + px, y * h + py, 3);
-          put(!on(px, py + 1) ? C.lit : !on(px, py - 1) || !on(px - 1, py) || !on(px + 1, py) ? C.edge : r < 0.03 ? C.lit : r > 0.985 ? C.edge : C.top, px, base + py);
+          put(!on(px, py + 1) ? C.lit : !on(px, py - 1) || !on(px - 1, py) || !on(px + 1, py) ? C.edge : r < 0.03 ? C.lit : r > 0.985 ? C.edge : C.crown ? crownAt(C, x + (px + 0.5) / w, y + (py + 0.5) / h, r) : C.top, px, base + py);
           if (on(px, py + 1)) continue;
           const end = !on(px - 1, py) || !on(px + 1, py), foot = n === 1 ? lift + 1 : lift;   // only the lowest shelf ends in a line
           for (let k = 0; k < foot; k++) { const deep = k + (high - n) * lift; put(end || n === 1 && k === foot - 1 ? C.line : (deep + Math.round(tilt * 4)) % 5 === 0 || tilt < 0.36 || crack ? C.dark : C.side, px, base + py + 1 + k); }
@@ -332,5 +341,5 @@
     return store[i] = f;
   }
 
-  root.AVWorldGround = { COLORS, WATER, FOAM, painter, groundAt, rockAt, besideRock, soilOver };
+  root.AVWorldGround = { COLORS, WATER, FOAM, painter, groundAt, rockAt, besideRock, soilOver, patch };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -119,6 +119,9 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         await quiet();
         assert.equal(await page.evaluate(id => AVWorld.getMap(AVWorldQuests.byId.get(id).landmark.map).objs.find(o => o.wq === id && o.act === 'examine').key, id), `wl_${id}_0`);
         if (w.giver) {
+          // a world with an expansion road leads down that road until the player follows something else; the giver is then a goal to pick
+          const road = await page.evaluate(() => !!AVWorldAreas.byUniverse.get(__AVX.map.id === 'journey:anime:shibuya' ? 'Demon Slayer' : ''));
+          if (road) { assert.match(await page.locator('.xgoal').innerText(), /Walk the Lamp Road/, `${id}: the road leads`); await page.evaluate(id => { AVJournal.follow(questTest.state(), `meet:${id}`, __AVX.state()); __AVX.updateGoal(); }, id); }
           assert.match(await page.locator('.xgoal').innerText(), new RegExp(w.giver.name.split(' ')[0]), `${id}: the goal chip names who to meet`);
           await talk(w.giver); await read(); await fits(`${id} offer`); await shot(`${id}-offer`);
           await page.locator('.xreplies button').first().click(); await read();
@@ -192,8 +195,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
       // ---- a goal followed in the main world does not hide who to meet here
       await start('journey:anime:shibuya', { quests: { 'road-watch': { visited: [], done: false } }, follow: 'quest:road-watch' });
-      const chip = await page.locator('.xgoal').innerText(); assert.match(chip, /Omasa/, `${size}: the arrival chip says “${chip}”`);
-      assert.equal((chip.match(/Omasa/g) || []).length, 1, 'and says it once');
+      const chip = await page.locator('.xgoal').innerText(); assert.match(chip, /Walk the Lamp Road/, `${size}: the arrival chip says “${chip}”`);   // the road leads here since the expansion; Omasa stays on the list
+      assert.equal((chip.match(/Walk the Lamp Road/g) || []).length, 1, 'and says it once');
 
       // ---- the landmark is drawn in 3D and changes there without leaving the map
       await start('journey:anime:shibuya', { view: 'centered', x: 18, y: 18 });

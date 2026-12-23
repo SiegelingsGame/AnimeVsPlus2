@@ -3445,7 +3445,7 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: questNpc,
-      linesFor: npc => (npc.after && AR.cleared(S, AJ.id(npc.after[0]), npc.after[1]) ? npc.after[2] : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
+      linesFor: npc => (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
       goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
@@ -3495,6 +3495,8 @@
       hud: (goldEl, partyEl) => {
         goldEl.innerHTML = `${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)} <span style="color:#9fe8ff;margin-left:8px">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span> <span style="color:#ffd6fb;margin-left:8px">✨ ${fmt(S.essence)}</span>`;
         partyEl.innerHTML = partyChars().map(c => { const pct = 100 * hpOf(c) / maxHpOf(c); return `<div class="xpm">${pxIcon(spriteForChar(c), 26)}<div><b>${esc(c.name)}</b> <span class="muted">Lv ${c.level}</span><div class="xpbar hpbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('');
+        const held = VIEW?.map && AR.carrying(S, VIEW.map.id); // what is being carried for a secret, and how long it lasts
+        if (held) partyEl.insertAdjacentHTML('beforeend', `<div class="xpm xheld">✋ <div><b>${esc(held.name)}</b>${held.left ? ` <span>${held.left} steps</span>` : ''}</div></div>`);
       },
       // HUD detail panels (tap party chips / wallet / location plate). Godot: PopupPanel scenes fed by the same data.
       hudSheet: kind => {
@@ -3599,15 +3601,16 @@
   function areaList(mapId) {
     const world = areaWorld(mapId); if (!world) return;
     const old = [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([id, s]) => ({ mapId: id, key: id.split(':').at(-1), name: s.name, exits: (s.links || []).map(l => l[3]), fights: (s.fights || []).filter(f => !f.repeat && !f.rematch).map(f => ({ ...f, name: f.title || AJ.fightLabel(f) })) }));
-    const rows = AR.list(S, world, mapId, old), n = AR.count(world, old), won = rows.reduce((t, r) => t + r.won, 0), CELL = 60, at = r => [r.at[0] * CELL + 32, r.at[1] * CELL + 30];
-    const w = Math.max(...rows.map(r => r.at[0])) * CELL + 64, h = Math.max(...rows.map(r => r.at[1])) * CELL + 60, seen = new Set(), dim = r => r.state === 'far';
+    const rows = AR.list(S, world, mapId, old), n = AR.count(world, old), won = rows.reduce((t, r) => t + r.won, 0), CELL = 68, at = r => [r.at[0] * CELL + 42, r.at[1] * 60 + 30];
+    const w = Math.max(...rows.map(r => r.at[0])) * CELL + 84, h = Math.max(...rows.map(r => r.at[1])) * 60 + 60, seen = new Set(), dim = r => r.state === 'far';
     const lines = rows.flatMap(r => r.exits.map(k => rows.find(x => x.key === k)).filter(x => x && !seen.has([r.key, x.key].sort().join()) && seen.add([r.key, x.key].sort().join())).map(x => { const [a, b] = at(r), [c, d] = at(x); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"${dim(r) || dim(x) ? ' class="far"' : ''}/>`; }));
     const mark = r => r.state === 'here' ? '★' : dim(r) ? '?' : r.won === r.fights ? '✓' : r.fights - r.won;
     const ROLE = { hub: 'Town', town: 'Town', wild: 'Wilds', dungeon: 'Dungeon', finale: 'Last place', first: 'First maps' };
     const card = r => `<article class="area-card ${r.state}"><div><h3>${dim(r) ? 'Somewhere further on' : esc(r.name)}${r.state === 'here' ? ' <span class="tag">You are here</span>' : r.state === 'near' ? ' <span class="tag">Not visited yet</span>' : ''}</h3>
       <p>${dim(r) ? 'Walk on to find out.' : [ROLE[r.role] || r.role, r.fights ? `${r.won} of ${r.fights} fights won` : 'no fights', r.state !== 'near' && r.secret != null && (r.secret ? 'secret found ✓' : 'a secret is still here')].filter(Boolean).map(esc).join(' · ')}</p>
-      ${!dim(r) && r.bosses.length ? `<p>♛ ${r.bosses.map(b => `${esc(b.name)}${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}</div>
-      ${!dim(r) && r.won < r.fights && AR.byMap.has(r.mapId) ? `<button type="button" class="btn primary" data-area-way="${esc(r.mapId)}" aria-label="Show the way to ${esc(r.name)}">Go</button>` : ''}</article>`;
+      ${!dim(r) && r.bosses.length ? `<p>♛ ${r.bosses.map(b => `${esc(b.name)}${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}
+      ${!dim(r) && r.posts.length ? `<p class="area-post">⚔ Story fight${r.posts.length > 1 ? 's' : ''} from the board: ${r.posts.map(b => `<b>${esc(b.name)}</b>${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}</div>
+      ${!dim(r) && r.next ? `<button type="button" class="btn primary" data-area-way="${esc(r.mapId)}|${esc(r.next)}" aria-label="Show the way to ${esc(r.name)}">Go</button>` : ''}</article>`;
     modal(`<section class="area-list" aria-labelledby="area-list-title"><h2 id="area-list-title" tabindex="-1">${esc(world.name)}</h2>
       <p class="area-total"><b>${won} of ${n.fights}</b> fights won in ${n.areas} places. ${n.boardOnly} more scenarios are on the Mission Board only.</p>
       <div class="area-chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="How the places join up">${lines.join('')}${rows.map(r => { const [x, y] = at(r); return `<g class="${r.state}${r.won === r.fights ? ' done' : ''}"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y + 5}">${mark(r)}</text><text class="name" x="${x}" y="${y + 27}">${dim(r) ? '' : esc(r.name.replace(/^The (Old |Long )?/, '').split(' ')[0])}</text></g>`; }).join('')}</svg></div>
@@ -3615,8 +3618,7 @@
       <div class="row"><span class="spacer"></span><button type="button" class="btn" id="area-close">Close</button></div></section>`, panel => {
       panel.classList.add('area-list-modal'); on('#area-close', 'click', closeModal, panel);
       on('[data-area-way]', 'click', button => {
-        const to = button.dataset.areaWay, f = AR.byMap.get(to).area.fights.find(f => !AR.cleared(S, to, f.key));
-        J.follow(S, `area:${to}|${f.key}`, VIEW.state()); save(); closeModal(); VIEW.updateGoal(); toast(`📍 Following: ${esc(f.name || 'Bout Post')}`);
+        J.follow(S, `area:${button.dataset.areaWay}`, VIEW.state()); save(); closeModal(); VIEW.updateGoal(); toast(`📍 Following: ${esc(J.followed(S, VIEW.state()).name)}`);
       }, panel);
       panel.querySelector('#area-list-title').focus({ preventScroll: true });
     });
@@ -3631,9 +3633,10 @@
   function areaSecret(o, exp, r) {
     if (r.reward) {
       const line = grantFinds(r.reward);
-      dropBars(exp); save(); exp.updateHud(); AU.sfx('levelup'); exp.sparkle(o.x, o.y);
+      dropBars(exp); exp.syncObj(AR.uid(o.secretOf, 'lifted')); save(); exp.updateHud(); AU.sfx('levelup'); exp.sparkle(o.x, o.y);
       return exp.say(o.name, [...r.lines, line]);
     }
+    exp.syncObj(AR.uid(o.secretOf || exp.map.areaKey, 'lifted')); // what was lifted leaves the ground, and is back there when it is lost
     save(); AU.sfx(r.lost ? 'defeat' : r.tick || r.carrying ? 'item' : 'menu');
     if (r.tick) toast(`${esc(o.name)} · ${r.tick} of ${r.of}`);
     if (r.choices) return exp.choose(o.name, r.lines, [...r.choices.map(n => ({ label: String(n), next: () => areaSecret(o, exp, AR.touch(S, o.secretOf, o.part, n)) })), { label: 'Not yet' }]);
@@ -3643,7 +3646,7 @@
   /** A step on an area map: trodden rings and burning candles. True when it stops the walk to say something. */
   function areaStep(x, y, exp) {
     const r = AR.step(S, exp.map.id, exp.map.secretTiles, x, y); if (!r) return false;
-    if (r.left != null) { if (r.left % 10 === 0 || r.left < 6) toast(`🕯️ ${r.left} steps left`); return false; }
+    if (r.left != null) { exp.updateHud(); if (r.left % 10 === 0 || r.left < 6) toast(`${esc(AR.carrying(S, exp.map.id).name)}: ${r.left} steps left`); return false; }
     const o = exp.objs.find(o => o.act === 'area_secret' && o.x === x && o.y === y) || { name: exp.map.name, x, y };
     if (r.tick) { save(); AU.sfx('item'); exp.sparkle(x, y); toast(`${esc(o.name)} · ${r.tick} of ${r.of}`); return false; }
     areaSecret(o, exp, r); return true;
@@ -4894,7 +4897,7 @@
       if (f.area) {
         const e = AR.encounter(S, spec.mapId, spec.fight), enemies = WQS.units(e.step, e.foes, level, conscious().length, E, D.BATTLE_FORMATS);
         if (e.boss && e.last) enemies[0].isBoss = true;
-        return { title: e.title, enemies, level, boss: e.boss, mechanics: e.mechanics, flee: true, intro: e.intro, only: e.step.format,
+        return { title: e.title, enemies, level, boss: e.boss, mechanics: e.mechanics, later: e.later, flee: true, intro: e.intro, only: e.step.format,
           tip: e.step.format !== 'duel' && conscious().length < MAX_PARTY ? window.AVWorldQuestData.shortParty : null };
       }
       // a campaign fight may set its own hpMult (e.g. Gilgamesh, a lower-tier card than the other final bosses)
@@ -5099,6 +5102,7 @@
     const st = spec.type === 'stage' ? D.REGIONS[spec.ri].stages[spec.si] : null;
     const mech = st && st.boss ? st.boss.mechanics : enc.mechanics;
     const bossInfo = mech && mech.length ? `<div class="panel boss-tactics">${enc.desc ? `<p class="small muted">${esc(enc.desc)}</p>` : ''}<b>Boss tactics</b>${mech.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
+    const laterInfo = enc.later?.length ? `<div class="panel boss-tactics is-later"><b>Later in this fight</b>${enc.later.map(k => `<div class="small"><b>${D.MECHANICS[k].name}</b> — <span class="muted">${esc(D.MECHANICS[k].desc)}</span></div>`).join('')}</div>` : '';
     modal(`<div class="prebattle-body"><div><h2>${esc(enc.title)}</h2>
       ${spec.type === 'pokemon' ? `<p>${isCaught(spec.card) ? 'Already caught. Win again for XP or a summon spin.' : 'Win to spin the reel: it may join as a fighter or a summon.'}</p>` : ''}
       ${spec.type === 'pokemonTrainer' && spec.trainer === PK.gym.id ? `<p>${S.pokemonTrainers[PK.gym.id] ? `You already earned the ${PK.gym.badge}. Challenge Sable to a rematch.` : `Defeat Sable to earn the ${PK.gym.badge}.`}</p>` : ''}
@@ -5106,7 +5110,7 @@
       ${enc.intro ? `<p class="quest-intro">${esc(enc.intro)}</p>` : ''}
       <p class="muted">Enemy level ${enc.level}${pickFormat ? '' : ` · Your party: ${partyChars().map(c => `${esc(c.name)} (Lv ${c.level})`).join(', ')}`}</p></div>
       <div><div class="movelist">${enc.enemies.map(e => `<div class="mv" style="${elc(e.element)}">${CLASSES[e.cls].emoji} <b>${esc(e.name)}</b> <span class="muted small">Lv ${e.level} · ${e.cls}${e.title ? ` · 🎖️ ${esc(e.title.n)}` : ''}${e.summon ? ` · 🧬 ${esc(e.summon.name)}` : ''}</span> <span class="spacer"></span>${e.universe !== 'Unbound' ? uniTag(e.universe) : ''}${elTag(e.element)}</div>`).join('')}</div>
-      ${bossInfo}
+      ${bossInfo}${laterInfo}
       ${enc.tip ? `<p class="small mission-tip">${esc(enc.tip)}</p>` : ''}
       ${pickFormat ? formatChoice(spec, enc.only) : ''}</div></div>
       <footer class="prebattle-actions"><button class="btn ghost" id="x">Cancel</button>${pickFormat ? formatButtons(enc.only) : '<button class="btn primary" id="go">Battle!</button>'}</footer>`, m => {
@@ -5646,6 +5650,8 @@
     const spec = BT.spec;
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
     const site = biome === 'cave' || biome === 'crypt' ? 'cave' : spec?.type === 'rift' || spec?.type === 'crystalfront' || (spec?.type === 'stage' && D.REGIONS[spec.ri]?.stages[spec.si]?.boss) ? 'castle' : spec?.type === 'stage' || S.world.map.startsWith('town:') || biome === 'storm' ? 'town' : ['coast', 'marsh'].includes(biome) ? 'river' : 'wild';
+    // a fight in an expansion area, or at one of its bout posts, stands in that area, in its hour
+    const areaMap = spec?.area || spec?.mapId, place = areaMap && AR.byMap.has(areaMap) ? AR.battlePlace(S, areaMap, spec.fight || AR.byMap.get(areaMap).area.fights.find(f => f.mission === spec.id)?.key) : null;
     $app.innerHTML = `<div class="battle full ahud">
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud" inert>
@@ -5686,8 +5692,8 @@
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
-    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, spriteFor: spriteForUnit, onPick: pickUnit });
+    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
+    if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
     setView(scene);
     const toggleAuto = () => {
@@ -6089,8 +6095,9 @@
       S.moveArms.push(rivalArm);
     }
     let xp = 0, gold = 0;
-    for (const e of enc.enemies) { xp += (30 + e.level * 22) * (e.isBoss ? 3 : 1); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
+    for (const e of enc.enemies) { xp += E.foeXp(e.level, e.isBoss); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
     if (floor) gold = Math.round(gold * floor.goldMultiplier);
+    if (areaFight) xp = Math.round(xp * AR.xpShare); // a long road of fights: js/areas_demon_slayer.js says why
     const encounterXp = xp;
     if (!win) { xp = Math.round(xp * 0.25); gold = 0; }
     const baseXp = xp;

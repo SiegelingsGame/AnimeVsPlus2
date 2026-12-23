@@ -3482,5 +3482,16 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .area-card .btn { flex: none; min-height: 44px; }
 .area-more { margin: 2px 0 0; color: var(--arc-muted); font-size: 13px; }
 .xmap-controls .xmap-areas { border-color: #ff7fb0; }
+/* The close button is pinned to the panel's corner, whatever else is in the row; the rest wraps beside it. */
+.xmap.is-open .xmap-controls { flex-wrap: wrap; gap: 6px; min-height: 44px; padding-right: 52px; }
+.xmap.is-open .xmap-controls button { flex: 0 1 auto; padding: 5px 8px; }
+.xmap.is-open .xmap-controls .xmap-close { position: absolute; z-index: 3; top: 12px; right: 12px; width: 44px; height: 44px; margin: 0; padding: 0; font-size: 24px; }
+.area-card .area-post b { color: var(--ink); }
+.xheld { background: var(--arc-yellow) !important; color: var(--ink) !important; }
+.xheld span { font-weight: 800; }
+.boss-tactics.is-later { border-style: dashed; }
+@media (orientation: landscape) and (max-height: 560px) { .area-chart svg { max-height: none; width: min(100%, 540px); margin: 0 auto; } }
 .mission-row .mission-route { min-height: 34px; padding: 4px 10px; font-size: 12px; }
 .area-chart text.name { paint-order: stroke; stroke: var(--paper-2); stroke-width: 3px; }
+.modal.prebattle .mv { flex-wrap: wrap; row-gap: 3px; }
+#toast-root { pointer-events: none; } /* a notice never takes the tap meant for what is under it */

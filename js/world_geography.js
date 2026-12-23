@@ -14,10 +14,11 @@
   const CELL = 55, COLS = 9, ROWS = 10;
   const CORE = { x: 110, y: 110, w: 275, h: 330 };
   /** Ground looks. The first fifteen match the biome list; the rest only exist to look at (in-between ground). */
-  const LOOKS = ['outskirts', 'ember', 'frost', 'storm', 'abyss', 'rift', 'cave', 'meadow', 'coast', 'highlands', 'grove', 'marsh', 'volcanic', 'crypt', 'ruins', 'heath', 'steppe', 'moor', 'beach'];
+  const LOOKS = ['outskirts', 'ember', 'frost', 'storm', 'abyss', 'rift', 'cave', 'meadow', 'coast', 'highlands', 'grove', 'marsh', 'volcanic', 'crypt', 'ruins', 'heath', 'steppe', 'moor', 'beach',
+    'terrace', 'stair', 'moth', 'salt'];   // from here on only the expansion areas use them (js/world_areas.js `ground`); new looks go at the end, maps keep their numbers
   const L = Object.fromEntries(LOOKS.map((n, i) => [n, i]));
   /** Which ground lies over which at a border: the higher one grows over the lower one. */
-  const LOOK_RANK = { beach: 1, storm: 2, ember: 3, volcanic: 4, ruins: 5, steppe: 6, coast: 7, cave: 8, crypt: 9, moor: 10, rift: 11, abyss: 12, marsh: 13, highlands: 14, heath: 15, meadow: 16, outskirts: 17, grove: 18, frost: 19 };
+  const LOOK_RANK = { beach: 1, storm: 2, ember: 3, volcanic: 4, ruins: 5, steppe: 6, coast: 7, cave: 8, crypt: 9, moor: 10, rift: 11, abyss: 12, marsh: 13, highlands: 14, heath: 15, meadow: 16, outskirts: 17, grove: 18, frost: 19, salt: 20, moth: 21, stair: 22, terrace: 23 };
   /** The main look of each 55-tile area, before its borders are bent. */
   const LOOK_GRID = [
     'H H V V V V V V C', 'G H V H V H V V C', 'M M E T R h F C C', 'G M E E S F F m C', 'M H E E O F F C m',

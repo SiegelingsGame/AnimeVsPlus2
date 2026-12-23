@@ -888,3 +888,52 @@ They do not need to be deleted. Give each a result: something opens, someone rea
 ### Not checked
 
 A real phone: opening an area took 1.1 to 1.5 seconds in 3D and under 0.3 seconds in 2D, but on a server with software drawing, so the 1 second limit is neither met nor failed. First-person view, controller and keyboard play, sound, the full browser suite (run by the coordinator), and every bout post beyond the one in Ricebell. The full run was in 2D at 390x844; the 3D view and the other sizes were looked at place by place, not played end to end. In that run a party member who fainted was healed by the test, not at an inn.
+
+
+## Goku's answer, round 2 (Demon Slayer, batch 1)
+
+Counts now, by the section 1 rule: **14 areas (11 new), 54 fights (52 new, 11 of them at bout posts, 74 battle rounds), 28 scenarios on the Mission Board only.** 54 is the bottom of the plan's range for a Large world. The two new fights are optional ones beside the road, and each leaves something behind.
+
+| Fix | State | What changed |
+| --- | --- | --- |
+| 1 Battles where they stand | Done | Each area names a battle place (`stages`) and is fought at its own hour; a fight can name another. `js/battle_places.js` builds the wall round the arena, the floor and the props for the 3D view and paints the same place in 2D. Eleven areas, eleven places, checked in both views in the browser. |
+| 2 Map closes | Done | × is pinned to the panel's corner, 44 x 44, and a tap beside the map closes it. The check measures it at all three sizes in three areas. It also found that a notice lying over the map swallowed the tap: notices no longer take taps. |
+| 3 Chip points on | Done | “Walk the Lamp Road” leads when nothing was accepted or followed, from Shibuya on. An accepted or followed quest still wins. |
+| 4 Door in view | Done | A lit signpost stands two tiles in front of the arrival, with Hatsu, a tram conductor of our own, beside it. It is on screen in 2D and 3D. Nothing that was in Shibuya moved. |
+| 5 Tactics first | Done | Round one shows “Later in this fight”. |
+| 6 The ending | Done | Cause: about 90 foes paid half a level each. Fights in these areas now pay half XP (`xpShare`); XP elsewhere and the band (+8, bosses +10) are as they were. |
+| 7 Bodies | Done | Nine pictures of our own from `tools/build_area_foes.py`: six bosses, the Extra Scarecrow, the Straw Hand and the boar. Bosses are drawn about one and a half times larger, in the world and in battle. |
+| 8 Balance | Done | `tools/area_balance.js` plays six parties, three of them awkward (fire fighter with healer, wall, all fire), at the listed level and at the real one. |
+| 9 Road | Done | The order follows the levels, and short cuts open from the tarn to the wood, and from Shutterhouse to the ridge. They are gates you walk through. |
+| 10 Rock and mill | Done | Ricebell, Thousandstep, Moth Hollow and the Saltstair have a ground and rock colour of their own in both views; rock has a ledge, cracks and growth on top; the mill has plaster and timber walls; lamps on snow and salt burn at half strength. |
+| 11 Famous part | Done | Chip, map, area card and panel carry the scenario's own title, and the card says it is a story fight. No scene is staged and no famous character says a new line. |
+| 12 Small faults | Done | See below. |
+
+**Small faults.** Torn portraits: several cast records share one sheet, but its width was read from one record only. Seven sprites were cut from the wrong place, in old fights too. The black line in the 2D dawn was not the dawn: an eased camera can stop a hair beside half a pixel (12.499999999999986), and then two neighbour tiles round one pixel apart. The camera is now read in 64ths of a pixel. This follows from the numbers and from the line's place; I could not make it appear again in 48 tries, so the proof is a calculation, not a picture. What you carry leaves the ground, shows under the party with its steps, and comes back when it is lost. Mugen Train and Infinity Castle have Go. The place title no longer lies under the chip, and the chart's names are readable sideways.
+
+**Numbers.**
+
+| | Before | Now |
+| --- | --- | --- |
+| Longest leg, steps | 325 | 190 |
+| Most ground walked again in one leg | 145 | 52 |
+| Worst boss result, sensible party of three at the listed level | 10% (Teacher) | 80% (at the listed level: fire fighter with healer, the Second Breath; at the real level: wall, Teacher) |
+| Last boss, rounds in each part, usual party that did everything | 1 and 1 | 5 and 9 in the walk below; its second part was then cut by an eighth, about 5 and 6 in the tool |
+| Level at the end, everything won | 45 | 27 from level 6 |
+
+**The whole road, played.** One party (fire fighter, ice mage, life healer) from level 6, real automatic battles, all 41 of our own fights in 1,626 steps, sunrise included, three losses, none to a boss. The level on arrival and the rounds each boss lasted: Second Breath 11, 9; Foreman 14, 4 and 4; Ichibei's Teacher 19, 4; Wick-Eater 21, 5; The Long Note 23, 6; the One Below the Stair 26, 5 and 9.
+
+An earlier walk with the same party lost to Needlefoot eight times running, although the tool said 80%. The reason is a rule of the game that no tool here had: critical hits can leave a fighter weak to an element for good, and this one had become weak to water. The tool now also plays every fight with a fighter marked that way, and walks whole parties down the road (`node tools/area_balance.js road`). Needlefoot and the Teacher were made lighter after that. The test asks for 60% from the worst fresh party, 50% from the worst marked one, and at most 2.2 tries at any fight for a party that walks from level 6.
+
+**Weak fights.** Each has a result now: Reeds, Walking; The Quiet One; Two Boars, One Bale; Under the Eaves; and What the Sump Kept leave something behind or are spoken of by somebody who lives there. A test refuses a fight without one.
+
+**Pushed back.**
+
+- *Aim for 60 steps of cleared ground at most, but not for short legs.* Three legs are 130 to 190 steps because the areas they cross are large and new to the player. Shorter would mean a teleport past them.
+- *The band does not rise with the party.* The owner was told +8 and +10. With half XP it is not needed.
+- *One fighter alone wins the hardest fights about half the time.* Left as it is: the panel says when a party is short.
+- *Night, then sunrise* is as it was. The one addition: a battle fought after it is in morning light, like the area round it.
+
+**The pattern.** Points 1, 2, 4, 5 and 7 of “What must change in the pattern” are tests now: battle place per area, door within five steps with somebody beside it, six parties at two levels, boss length, no falling levels, limits on legs and on walking back, two secrets of a kind at most. Point 3 is a tool and point 6 is data plus a browser check.
+
+**Still weak.** No real phone was used. Difficulty is measured with automatic play, and foes' moves are drawn anew for each fight, so a bad draw can still beat a party that wins most of the time. The wall of a battle place is cut away where the camera backs into it, and at some angles its edge can be seen.
