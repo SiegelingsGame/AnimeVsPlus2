@@ -47,6 +47,7 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 - **Clear view:** buildings and trees between the camera and the player turn see-through or cut away. On the overworld and in the journey regions, trees and large landmark sprites shrink out of the way the same way.
 - **Night lamps (2D):** in dark towns and regions, every lamp throws a pool of light on the ground around its post.
 - **Views:** use the view button or `V` to cycle through 2D, centered 3D and first person. The camera moves through the scene between views and matches the 2D map before tilting or settling. Reduced motion switches instantly. In first person, characters and upright scenery sprites turn toward the camera. Drag to look, use `W` and `S` to move forward and back, `A` and `D` to strafe, and `E` to interact. Arrow keys and the touch stick follow the camera as well.
+- **Place chip:** next to a town, shop door, ladder, waystone or survey cache, a card appears under your goal at the top left. Tap it to enter, climb or use it. **Enter** also enters a town. To pass by, keep walking.
 - **Hidden routes:** Explore in first person to reveal the survey hatch near the far Willowmere scouting waypoint. Inspect its latch to unlock the ladder and mark it on the overworld map.
 - **Underground travel:** interact with ladders to descend into the survey cache, Willowmere Inn Cellar or Crystal Caverns. Each route has a return ladder.
 
@@ -552,7 +553,9 @@ Win a wild battle and tap **Spin!** on the victory screen. The Pokémon may get 
 
 The original **275×330 tile** adventure grid remains at the center of a **495×550 tile** world. Four regions extend north, east, south, and west, and additional highland, coast, grove, marsh, and ruins areas fill the corners. All outer regions are divided into 55×55 tile areas with smaller biome pockets. Wildwood March has farms and groves; Azure Littoral has coastal settlements, marshes, and Azure Port; Cinder Crown has highlands, volcanic ground, ruins, and a volcano cave; Gravewind Reach has cryptlands, ruins, and a sunken crypt. Older empty sea cells in the center now grow into connected shorelines, bringing the central and outer water coverage closer together. Winding trails and bridges join every outer area to the original map. Players may travel anywhere from the start; wild creature levels rise by biome.
 
-The original **275×330 tile** adventure grid remains at the center of a **495×550 tile** world. Four regions extend north, east, south, and west, and additional highland, coast, grove, marsh, and ruins areas fill the corners. All outer regions are divided into 55×55 tile areas with smaller biome pockets. Wildwood March has farms and groves; Azure Littoral has coastal settlements, marshes, and Azure Port; Cinder Crown has highlands, volcanic ground, ruins, and a volcano cave; Gravewind Reach has cryptlands, ruins, and a sunken crypt. Older empty sea cells in the center now grow into connected shorelines, bringing the central and outer water coverage closer together. Winding trails and bridges join every outer area to the original map. Players may travel anywhere from the start; wild creature levels rise by biome.
+**The land.** `js/world_geography.js` shapes the finished world: a coast with capes, bays and islets, ridges between regions, rivers that run from high ground to the sea, and roads that wind and end at a real place. Ground changes gradually, for example grass to heath to snow. Saved objects, quests, encounter levels and town distances stay as they were. A save that would load inside new rock or water moves to the nearest open ground on the same island.
+
+**Landmarks.** Each region has one tall landmark beside its road: Heron Arch, Sundial Spire, Old Whitetooth, Signal Mast, Hollow Crown and the Hung Stones. In 3D, far ones show on the horizon, and the camera steps back when you stand before one.
 
 New games can begin in Willowmere or in the Meadow, Coast, Highlands, Volcanic Crown, or Cryptlands. Houses, shops, and ruined archives have enterable interiors. Shop furniture and rugs use Modern Interiors Free tiles; combat effects use Pixel Burst and Super Pixel Effects. See `assets/ATTRIBUTION.md` for asset licenses before distributing a build.
 
@@ -569,7 +572,7 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
 - Meadow creatures begin at level 1, groves at 4, coast at 7, marshes at 10, highlands at 12, volcanic ground at 16, ruins at 18, and cryptlands at 23. Existing story biomes retain their region level ranges.
 - Three marked trails lead to Copperleaf Highlands, Aurora Flats and Cinderfen Marsh. The ferry in Oasis City goes to Tideglass Isle in the southwest.
 - Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, brass compass pins mark investigations, and green flags mark quest contacts.
-- The map has three scales: **World** shows the full overworld, **Region** shows a 165×165 tile neighborhood with area names, and **Local** shows nearby terrain, doors, buildings, NPCs, and exits. A gold crown marks the player's position at every scale. The small map stays on Local; open it to switch scales. Local maps also work inside towns, caves, and interiors.
+- The map is an inked paper sheet with three scales. **World** shows all the land with its regions, waters and six towns. **Region** shows 165×165 tiles with area, village and landmark names. Every town in view has its name; a small pin in the way moves a little aside. **Local** shows nearby terrain, doors, buildings and exits, and names the shops, inns and exits. The key lists only what the open scale shows. A strip shows your next goal. A gold crown marks the player at every scale. The small map stays on Local; open it to switch scales. Local maps also work inside towns, caves, and interiors.
 - Talk to a town Gatekeeper or village quest giver marked `!` to take a scouting quest. Approach each compass pin and click or tap it, or face it and press Space, E, or the on-screen A button. Investigations reveal local lore. Return to the quest giver marked `?` to collect your reward. The Quests tab keeps your discoveries under Field notes.
 - Quest givers explain their requests in conversation. Advance the dialogue, then choose a reply to help, ask about another quest, or report back. Click or tap a reply, or use the arrow keys and Enter. Talking to a quest giver again lets you ask what is left to do.
 - Look for house markers for Copperwell, Pinewatch, Switchback, Lantern End, and Skyrest on the world or region map. Interact with a roadside marker to enter the village. Each has a supply shop, two homes with residents, a quest giver, and a save crystal you can interact with to save your location and progress.
@@ -681,6 +684,11 @@ js/traits.js      universe traits and title passives (hooks the engine calls)
 js/vs_data.js     generated ANIME VS+ database: cards, arms, titles, summons, universes, bosses, Abyss
 js/adventure_maps.js  adventure-mode emoji maps converted from the Discord version
 js/world.js       stitches the adventure maps into the overworld; caves, towns, interiors, items
+js/world_geography.js  coast, ridges, rivers, roads and ground looks of the overworld (pure data and logic)
+js/world_ground.js     paints overworld ground tiles, for 2D and 3D
+js/world_landmarks.js  the six region landmarks, one part list each
+js/world_map_art.js    the paper map and the placing of its names
+js/world3d_land.js     3D overworld ground, rock, trees, water and skyline
 js/explore.js     open-world explorer: rendering, movement, NPCs, dialogue, lighting
 js/world3d.js     3D adventure renderer used by the explorer
 js/fx_data.js     generated effect sheet metadata (frames, fps, pivot, impact frame)

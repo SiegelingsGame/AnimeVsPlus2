@@ -73,9 +73,21 @@
   PAL.grove = { ...PAL.outskirts, g: ['#39764a', '#306b40', '#498756', '#285f38'], tall: ['#265d3b', '#1f5134', '#36714a'], road: ['#a49368', '#92815b', '#b4a276'], tint: 'rgba(69,161,93,0.12)' };
   PAL.marsh = { ...PAL.coast, g: ['#627e63', '#56735a', '#728c6d', '#4b6851'], tall: ['#456e59', '#395f4b', '#578068'], water: ['#397d85', '#438e96', '#2e707b'], tint: 'rgba(69,150,142,0.12)' };
   PAL.volcanic = { ...PAL.ember, g: ['#514540', '#453b39', '#62514a', '#393333'], tall: ['#705145', '#60443c', '#8a5d49'], road: ['#a16b49', '#8c5b40', '#bb7b50'], water: ['#ec5b22', '#ff8235', '#ce461f'], tint: 'rgba(255,96,40,0.13)' };
-  PAL.crypt = { ...PAL.abyss, g: ['#4b4b59', '#40414e', '#5a5865', '#373943'], tall: ['#53515e', '#464450', '#65626d'], road: ['#8b8190', '#776e7e', '#a297a4'], tint: 'rgba(149,122,187,0.11)' };
+  PAL.crypt = { ...PAL.abyss, dark: 0.42, g: ['#4b4b59', '#40414e', '#5a5865', '#373943'], tall: ['#53515e', '#464450', '#65626d'], road: ['#8b8190', '#776e7e', '#a297a4'], tint: 'rgba(149,122,187,0.11)' };
   PAL.ruins = { ...PAL.cave, g: ['#77766c', '#68685f', '#8a897c', '#5e6059'], tall: ['#6e725f', '#5f6553', '#828570'], road: ['#a79b83', '#938871', '#b8aa90'], dark: 0.2, tint: 'rgba(204,189,139,0.08)' };
+  // in-between ground that only exists as a look (js/world_geography.js)
+  PAL.heath = { ...PAL.highlands, tint: 'rgba(214,214,190,0.07)' };
+  PAL.steppe = { ...PAL.meadow, tint: 'rgba(255,214,130,0.08)' };
+  PAL.moor = { ...PAL.crypt, dark: 0.28, tint: 'rgba(150,150,170,0.09)' };
+  PAL.beach = { ...PAL.coast, tint: 'rgba(255,238,190,0.07)' };
   PAL.hueco = { ...PAL.rift, dark: 0.22, tint: 'rgba(119,149,200,0.11)', water: ['#132139', '#1a2840', '#141b30'] };
+  // What it costs a town's name to cover a small pin, which then has to step aside. Pins that are not listed are never covered.
+  const SMALL_PINS = { ruin: 30, house: 30, tower: 30, cave: 45, shop: 45, inn: 45 };
+  const MARK_SIZE = { world: 5, region: 3, local: 2 };   // tiles from the middle of a story, boss or quest mark to its tip
+  // What each scale of the map shows: names on Local, quest marks on World, and the lines of the key.
+  const LOCAL_NAMES = new Set(['shop', 'inn', 'exit']), WORLD_MARKS = new Set(['stage', 'boss', 'main']);
+  const LEGEND = { world: ['👑 You', '♜ Town'], region: ['👑 You', '♜ Town', '🛍 Shop', '⌂ Inn', '✦ Cave / ruins'], local: ['👑 You', '↥ Exit / ladder', '🛍 Shop', '⌂ House / inn'] };
+  const landArt = root.AVWorldGround?.painter(T, DP);
   const FLOORS = { wood: ['#8a5a36', '#7a4e2e', '#9a6a40', '#6e4428'], stone: ['#7a7488', '#6d6779', '#86809a', '#625d6e'], tatami: ['#c8b878', '#b8a868', '#d6c888', '#a89858'] };
 
   const texCache = new Map();
@@ -134,7 +146,7 @@
   // ---------------------------------------------------------------- explorer
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const SERVICE_ACTS = new Set(['region_service_door', 'region_service_survey']);
-  const TOWN_PROMPT_RADIUS = 2.5;
+  const TOWN_PROMPT_RADIUS = 2.5, BANNER_MS = 3200;   // BANNER_MS: the length of `banner` in css/style.css
   const BATTLE_WARNING_RADIUS = 5;
   const WILD_GRACE_STEPS = root.AVData.ENCOUNTERS.grace, WILD_WARNING_STEPS = 3;
   const WILD_RED_MS = 1800;
@@ -168,16 +180,16 @@
               <button type="button" class="xmap-close" aria-label="Close map">×</button>
             </div>
             <div class="xmap-caption" hidden></div>
+            <div class="xmap-next" hidden><i></i><span><b></b><small></small></span><em></em></div>
             <div class="xmap-stage"><div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div>
             <div class="xmap-key" hidden><span>★ Your goal</span><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
           <div class="xparty" role="button" tabindex="0" aria-label="Party details"></div>
           <button type="button" class="xgoal" hidden><i aria-hidden="true"></i><span class="xgoal-text"><b></b><small></small></span><em aria-hidden="true"><strong></strong><small></small></em></button>
+          <button type="button" class="xplace" hidden><i aria-hidden="true"></i><span class="xplace-text"><b></b><small></small></span><em aria-hidden="true"></em></button>
           <div class="xsheet" hidden><div class="xsheet-card" role="dialog" aria-modal="true" aria-labelledby="xsheet-title"><header class="xsheet-head"><div><small class="xsheet-sub"></small><h2 id="xsheet-title" class="xsheet-title"></h2></div><button type="button" class="xsheet-close" aria-label="Close">×</button></header><div class="xsheet-body"></div><div class="xsheet-actions"></div></div></div>
           <div class="xhint">WASD / Arrows to move · Shift to run · Space / Enter to talk · Click to walk · Map: World / Region / Local</div>
           <div class="xbanner"></div>
-          <div class="xtown" hidden><button class="btn primary xtown-enter" type="button" aria-keyshortcuts="Enter"></button><button class="btn xtown-pass" type="button">Keep walking</button></div>
-          <button class="btn primary xladder" type="button" hidden></button>
           <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore" aria-hidden="true">▼</div><div class="xreplies" role="group" aria-label="Dialogue replies" hidden></div><button type="button" class="xskip" hidden>Skip ▸▸</button></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <div class="xcluster" role="toolbar" aria-label="Actions">
@@ -214,7 +226,7 @@
       if (!opts.demo) root.__AVX = this; // debug handle
       this.bindInput();
       this.resize();
-      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true, opts.state.dismissedTown);
+      this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
       this.last = performance.now();
       const go = () => this.frame();
       if (ready) go(); else waiters.push(go);
@@ -266,7 +278,7 @@
         }
         if (this.paused) return;
         if (k === 'v') { if (!e.repeat) this.changeView(); return; }
-        if (this.nearbyTown != null && (k === 'enter' || k === ' ')) {
+        if (this.nearbyTown != null && (!this.place || this.place.kind === 'town') && (k === 'enter' || k === ' ')) {
           if (e.target?.tagName === 'BUTTON') return;
           if (k === 'enter') { e.preventDefault(); if (!e.repeat) this.enterNearbyTown(); return; }
         }
@@ -310,10 +322,7 @@
       pop.querySelector('.xs-music').addEventListener('click', () => { this.toggleOptions(false); this.o.onMusic?.(); });
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
-      this.$('.xladder').addEventListener('click', () => {
-        const target = this.nearbyLadder() || this.nearbyPortal() || this.nearbyService();
-        if (target) this.interact({ x: target.x, y: target.y });
-      });
+      this.$('.xplace').addEventListener('click', e => { e.stopPropagation(); this.usePlace(); });
       const snd = this.$('.xsound');
       const showSnd = () => { if (root.AVAudio) snd.innerHTML = `<i>${root.AVAudio.icon()}</i><span>Sound<small>${root.AVAudio.label()} · tap to change</small></span>`; else snd.style.display = 'none'; };
       snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
@@ -332,13 +341,6 @@
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xskip').addEventListener('click', e => { e.stopPropagation(); if (this.dialog) this.finishDialog(this.dialog.cb); });
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
-      this.$('.xtown-enter').addEventListener('click', () => this.enterNearbyTown());
-      this.$('.xtown-pass').addEventListener('click', () => {
-        if (this.nearbyTown == null) return;
-        this.dismissedTown = this.nearbyTown;
-        this.updateTownPrompt();
-        this.o.onMove?.(this.state());
-      });
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
       const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
@@ -491,10 +493,15 @@
     /** The goal chip under the party: what is followed, how far and which way (`goal` option, from js/journal.js).
      *  Godot: a HUD Button that re-reads the Journal autoload when the player's tile changes. */
     updateGoal() {
-      const chip = this.$('.xgoal'), goal = this.o.demo || this.dialog || this.mapExpanded ? null : this.o.goal?.(this.state());
+      const chip = this.$('.xgoal'), next = this.$('.xmap-next'), follow = this.o.demo || this.dialog ? null : this.o.goal?.(this.state()), goal = this.mapExpanded ? null : follow;
+      next.hidden = !this.mapExpanded || !follow;
+      if (!next.hidden) {
+        next.querySelector('i').textContent = follow.icon; next.querySelector('b').textContent = `Next: ${follow.name}`; next.querySelector('small').textContent = follow.step;
+        next.querySelector('em').textContent = follow.distance ? `${follow.arrow} ${follow.distance}` : 'here';
+      }
       chip.hidden = !goal;
       this.goalAt = goal ? { x: goal.x, y: goal.y } : null;
-      if (!goal) return;
+      if (!goal) { this.dockPlace(); return; }
       chip.dataset.kind = goal.ready ? 'ready' : goal.kind;
       chip.querySelector('i').textContent = goal.icon;
       chip.querySelector('b').textContent = goal.name;
@@ -502,9 +509,7 @@
       chip.querySelector('strong').textContent = goal.arrow;
       chip.querySelector('em small').textContent = goal.distance || 'here';
       chip.setAttribute('aria-label', `Goal: ${goal.name}. ${goal.step}. ${goal.distance ? `${goal.distance} steps ${goal.compass}` : 'You are here'}. Change goal`);
-      // sit just under the party plates, whose number changes
-      const party = this.$('.xparty');
-      chip.style.top = `${party.offsetTop + party.offsetHeight + 8}px`;
+      this.dockPlace();
     }
     /** Open the World map on the followed goal. */
     showGoalOnMap() {
@@ -526,7 +531,7 @@
     }
 
     // ------------------------------------------------------------ maps
-    load(id, x, y, dir, initial, dismissedTown = null) {
+    load(id, x, y, dir, initial) {
       const from = this.map?.id || null, m = W.getMap(id);
       if (m.areaLabels) this.mapMode = 'region';
       this.map = m;
@@ -560,9 +565,7 @@
       if (/^town:\d+$/.test(id)) this.lastWorldPosition = null; // use this region's town pin
       this.party = this.o.partyKeys().map(() => ({ x: sp.x, y: sp.y, px: sp.x, py: sp.y, fx: sp.x, fy: sp.y }));
       this.p = { x: sp.x, y: sp.y, px: sp.x, py: sp.y, mv: null, dir: dir || 'down', bob: 0 };
-      this.dismissedTown = dismissedTown;
-      this.nearbyTown = null;
-      this.$('.xtown').hidden = true;
+      this.nearbyTown = null; this.showPlace(null);
       this.trail = [];
       this.path = []; this.pendingInteract = null; this.keys.clear();
       this.cam.x = this.p.px * T + 8 - this.VW / 2; this.cam.y = this.p.py * DP - this.VH / 2;
@@ -582,9 +585,7 @@
       this.o.onArrive?.(m, this, { initial: !!initial, from });
     }
     state() {
-      const state = { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
-      if (this.dismissedTown != null) state.dismissedTown = this.dismissedTown;
-      return state;
+      return { map: this.map.id, x: this.p.x, y: this.p.y, dir: this.p.dir };
     }
     warpTo(w) {
       if (this.wildWarningMs > 0) {
@@ -599,30 +600,23 @@
         id = w.to; x = b.door.x; y = b.door.y + 1;
       } else { id = w.to; x = w.x; y = w.y; dir = w.dir || 'down'; }
       if (root.AVAudio && !this.o.demo) root.AVAudio.sfx('door');
-      this.fade(() => this.load(id, x, y, dir, false, w.town), w.ladder);
+      this.fade(() => this.load(id, x, y, dir, false), w.ladder);
     }
-    updateTownPrompt() {
+    /** The town whose gate is in reach, if any. */
+    updateNearbyTown() {
       let nearest = null, closest = TOWN_PROMPT_RADIUS;
-      if (this.map.kind === 'world' && !this.o.demo) {
-        this.map.pois.forEach(({ town: [x, y] }, ri) => {
-          const distance = Math.hypot(x - this.p.px, y - this.p.py);
-          if (ri === this.dismissedTown) {
-            if (distance > TOWN_PROMPT_RADIUS) { this.dismissedTown = null; this.o.onMove?.(this.state()); }
-          } else if (distance <= closest) { nearest = ri; closest = distance; }
-        });
-      }
-      if (this.paused || this.dialog) nearest = null;
-      if (nearest === this.nearbyTown) return;
+      if (this.map.kind === 'world' && !this.o.demo && !this.paused && !this.dialog) this.map.pois.forEach(({ town: [x, y] }, ri) => {
+        const distance = Math.hypot(x - this.p.px, y - this.p.py);
+        if (distance <= closest) { nearest = ri; closest = distance; }
+      });
       this.nearbyTown = nearest;
-      this.$('.xtown').hidden = nearest == null;
-      if (nearest != null) this.$('.xtown-enter').textContent = `Enter ${W.TOWNS[nearest].name}`;
     }
     enterNearbyTown() {
-      this.updateTownPrompt();
+      this.updateNearbyTown();
       if (this.nearbyTown == null) return;
       const town = `town:${this.nearbyTown}`;
       this.warpTo({ to: town, dir: W.getMap(town).exitNorth ? 'down' : 'up' });
-      this.updateTownPrompt();
+      this.updatePlace();
     }
     fade(mid, climb) {
       const f = this.$('.xfade'), frame = this.$('.xw'); this.paused = true;
@@ -638,6 +632,7 @@
       const b = this.$('.xbanner');
       b.innerHTML = `<div class="xb-sub">${sub || ''}</div><div class="xb-title">${title}</div><div class="xb-line"></div>`;
       b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+      this.bannerUntil = this.t + BANNER_MS;   // a clock, because animationend may never come
     }
     /** Music slot for a world tile: the area's base biome (AVData.MUSIC.biome), grave regions as fallback. */
     worldMusic(x, y) {
@@ -728,6 +723,7 @@
       this.mapBase(this.map);
     }
     mapBase(m) {
+      if (m.tileLook && root.AVWorldMap) return root.AVWorldMap.base(m);
       if (this.mapBases.has(m.id)) return this.mapBases.get(m.id);
       if (m.mapSites) return this.expeditionMapBase(m);
       const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
@@ -824,6 +820,54 @@
       const w = Math.min(size, m.w), h = Math.min(size, m.h);
       return { x: Math.max(0, Math.min(m.w - w, Math.round(anchor.x - w / 2))), y: Math.max(0, Math.min(m.h - h, Math.round(anchor.y - h / 2))), w, h };
     }
+    /** Where the followed goal is on map m, or null. */
+    mapGoal(m, overview) {
+      if (overview || !m.pois?.length && m !== this.map) return null;
+      return m.kind === 'world' ? this.o.goalOnWorld?.(this.state()) : m === this.map ? this.goalAt || (this.mapExpanded && this.o.goal?.(this.state())) : null;
+    }
+    /** Lay out the open map: pins apart, goal and player beside a town's pin instead of on it, then every name where it covers
+     *  nothing. Names without room stay on their pin's title.
+     *  Godot: the same AVWorldMap functions give the offsets of the pin and Label nodes. */
+    placeMapNames(m, mode, view, width, goal, me, marks) {
+      const Art = root.AVWorldMap, scale = width / view.w, height = view.h * scale, lands = this.$('.xmap-area-labels');
+      const at = (x, y) => [(x - view.x + 0.5) * scale, (y - view.y + 0.5) * scale], keep = (v, size) => Math.max(0.035 * size, Math.min(0.965 * size, v));
+      const pins = [...this.$('.xmap-pois').children].map(el => ({ el, x: parseFloat(el.style.left) / 100 * width, y: parseFloat(el.style.top) / 100 * height, r: el.offsetWidth / 2 + (el.classList.contains('xmap-poi-contact') ? 3 : 0), must: el.classList.contains('xmap-poi-town'), cost: el.classList.contains('xmap-poi-contact') ? 0 : SMALL_PINS[/xmap-poi-(\w+)/.exec(el.className)[1]] || 0 })), towns = pins.filter(p => p.must), badges = [];
+      if (goal) { const [x, y] = at(goal.x, goal.y); badges.push({ el: this.$('.xmap-goal'), x: keep(x, width), y: keep(y, height), r: 15 }); }
+      { const [x, y] = at(me.x, me.y); badges.push({ el: this.$('.xmap-player'), x, y, r: 13 }); }
+      const all = [...pins, ...badges], home = all.map(p => [p.x, p.y]);
+      if (mode === 'world') { Art.part(towns, 1); Art.beside(badges, pins, width, height); }
+      const solid = p => Object.assign([p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r], { pin: p, cost: p.cost });
+      const signs = marks.map(q => { const [x, y] = at(q.x, q.y), r = q.size * scale * 0.7; return Object.assign([x - r, y - r, x + r, y + r], { cost: 60 }); });   // story, boss and quest marks on the sheet
+      const named = pins.filter(p => p.el.querySelector('b')).map(p => { const name = p.el.querySelector('b'); return { ...p, name, w: name.offsetWidth, h: name.offsetHeight }; });
+      let taken = [...all.map(solid), ...signs], spots = Art.pinNames(named, taken, towns, width, height);
+      if (mode === 'world' && named.some((q, i) => q.must && !spots[i])) {   // the player stands where a town's name must go: names first, then the player beside them
+        const you = badges.at(-1); taken = [...all.filter(p => p !== you).map(solid), ...signs]; spots = Art.pinNames(named, taken, towns, width, height);
+        [you.x, you.y] = home[all.indexOf(you)]; Art.nudge(you, taken, 60, width, height); taken.push(solid(you));
+      }
+      // a small pin under a town's name steps aside; only one with nowhere to go is taken off
+      this.mapPinsLost = [];
+      for (const box of new Set(spots.flatMap(s => s?.[2] || []))) if (box.pin) {
+        const p = box.pin; taken.splice(taken.indexOf(box), 1);
+        if (Art.nudge(p, taken, 36, width, height)) taken.push(solid(p)); else { p.el.remove(); this.mapPinsLost.push(p.el.title); }
+      }
+      all.forEach((p, i) => { p.el.style.margin = `${p.y - home[i][1]}px 0 0 ${p.x - home[i][0]}px`; });
+      spots.forEach((spot, i) => { const { el, name } = named[i]; if (!spot) { name.remove(); return; } el.style.setProperty('--dx', `${spot[0]}px`); el.style.setProperty('--dy', `${spot[1]}px`); });
+      if (!m.tileLook) return;
+      lands.replaceChildren();
+      const words = Art.names(m, mode, view).map(q => {
+        const el = document.createElement('span'), land = q.kind === 'land', [x, y] = at(q.x, q.y); el.className = `xmap-name is-${q.kind}`; el.textContent = q.name; lands.appendChild(el);
+        const flat = land && q.name.includes(' ') ? [el.offsetWidth, el.offsetHeight] : null; if (flat) el.textContent = q.name.replace(' ', '\n');   // two lines, if there is room
+        return { el, flat, name: q.name, x, y, w: el.offsetWidth, h: el.offsetHeight, wide: land, on: q.looks && ((x, y, w) => this.onLand(m, q, view.y + y / scale - 0.5, view.x + (x - w * 0.4) / scale - 0.5, w * 0.2 / scale)) };
+      });
+      Art.layout(words, taken, width, height).forEach((spot, i) => { const { el, x, y, name } = words[i]; if (!spot) { el.remove(); return; } if (spot[2]) el.textContent = name; el.style.left = `${(x + spot[0]) / width * 100}%`; el.style.top = `${(y + spot[1]) / height * 100}%`; });
+    }
+    /** Does a name lie on its land? Three of five points along it (from x, `step` tiles apart) are on the land's looks, and it is
+     *  not far from the land's own spot. */
+    onLand(m, land, y, x, step) {
+      if (Math.hypot(x + step * 2 - land.x, y - land.y) > 100) return false;
+      let n = 0; for (let k = 0; k < 5; k++) if (land.looks.includes(m.lookAt(Math.round(x + k * step), Math.round(y)))) n++;
+      return n >= 3;
+    }
     drawMinimap(markers) {
       const mode = this.mapExpanded ? this.mapMode : 'local';
       const parent = mode === 'world' ? this.map.atlasParent : null;
@@ -831,19 +875,25 @@
       const overview = (mode === 'region' || parent) && m.areaLabels;
       const anchor = m === this.map ? this.p : parent || this.worldMapPosition();
       const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
-      const pixelScale = overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1;
+      const paper = !!(m.tileLook && root.AVWorldMap), sheetScale = paper && this.mapExpanded ? { world: 2, region: 6, local: 16 }[mode] : 0;
+      const pixelScale = sheetScale || paper && 2 || (overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1);
+      this.$('.xmap').classList.toggle('is-paper', paper);
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
       c.style.aspectRatio = `${view.w} / ${view.h}`;
-      this.$('.xmap-image').style.setProperty('--map-ar', String(view.w / view.h));
+      this.$('.xmap-stage').style.setProperty('--map-ar', String(view.w / view.h));
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      const base = this.mapBase(m), detail = base.width / m.w;
-      g.drawImage(base, view.x * detail, view.y * detail, view.w * detail, view.h * detail, 0, 0, c.width, c.height);
+      if (sheetScale) g.drawImage(root.AVWorldMap.sheet(m, view, sheetScale), 0, 0);
+      else {
+        const base = this.mapBase(m), detail = base.width / m.w;
+        g.drawImage(base, view.x * detail, view.y * detail, view.w * detail, view.h * detail, 0, 0, c.width, c.height);
+      }
       g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
       const visible = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h;
-      const cssScale = (c.clientWidth || 150) / view.w;
+      const stage = this.$('.xmap-stage');
+      const mapWidth = this.mapExpanded ? Math.min(stage.clientWidth, stage.clientHeight * view.w / view.h) : c.clientWidth || 150, cssScale = mapWidth / view.w;
       const mark = (x, y, color, size = 2) => { if (!visible(x, y)) return; const s = mode === 'local' ? Math.min(size, 12 / cssScale) : size; g.fillStyle = color; g.fillRect(x - view.x - s / 2, y - view.y - s / 2, s, s); };
-      const labels = this.$('.xmap-area-labels'), labelKey = mode === 'region' || overview ? `${m.id}:${view.x},${view.y}` : '';
+      const labels = this.$('.xmap-area-labels'), labelKey = !sheetScale && (mode === 'region' || overview) ? `${m.id}:${view.x},${view.y}` : '';
       if (labelKey !== this.mapLabelViewKey) {
         this.mapLabelViewKey = labelKey; labels.replaceChildren();
         const addLabel = (x, y, name) => {
@@ -854,32 +904,25 @@
           labels.appendChild(label);
         };
         if (overview) for (const { x, y, name } of m.areaLabels) addLabel(x, y, name);
-        else if (mode === 'region') for (let y = Math.floor(view.y / W.AREA_TILES) * W.AREA_TILES + 27; y < view.y + view.h; y += W.AREA_TILES)
-          for (let x = Math.floor(view.x / W.AREA_TILES) * W.AREA_TILES + 27; x < view.x + view.w; x += W.AREA_TILES)
-            if (visible(x, y)) addLabel(x, y - 10, m.areaAt(x, y));
-      }
-      if (mode === 'region' && !overview) {
-        g.strokeStyle = '#fff5'; g.lineWidth = 0.5;
-        for (let x = Math.ceil(view.x / W.AREA_TILES) * W.AREA_TILES; x < view.x + view.w; x += W.AREA_TILES) { g.beginPath(); g.moveTo(x - view.x, 0); g.lineTo(x - view.x, view.h); g.stroke(); }
-        for (let y = Math.ceil(view.y / W.AREA_TILES) * W.AREA_TILES; y < view.y + view.h; y += W.AREA_TILES) { g.beginPath(); g.moveTo(0, y - view.y); g.lineTo(view.w, y - view.y); g.stroke(); }
       }
       const mapMarkers = m === this.map ? markers : (this.o.questMarkers?.(m) || []);
       const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
       // Quest flags on location badges stay above the atlas icon at any map scale.
-      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${JSON.stringify([...contacts])}`;
+      const goalSpot = this.mapGoal(m, overview), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && visible(q.x, q.y) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
+      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
         const atlas = mode === 'world' && m.kind === 'world';
         layer.classList.toggle('town-atlas', atlas);
-        const addPoi = (x, y, kind, sprite, title, labelOffset) => {
+        const addPoi = (x, y, kind, sprite, title) => {
           if (!visible(x, y) || !META.frames[sprite]) return;
           const badge = document.createElement('span'), art = document.createElement('i');
           const frame = META.frames[sprite];
           badge.className = `xmap-poi xmap-poi-${kind}`;
           badge.style.left = `${(x - view.x + .5) / view.w * 100}%`;
           badge.style.top = `${(y - view.y + .5) / view.h * 100}%`;
-          const contact = kind === 'town' || kind === 'village' ? contacts.get(W.key(x, y)) : null;
+          const contact = mode !== 'world' && (kind === 'town' || kind === 'village') ? contacts.get(W.key(x, y)) : null;
           badge.title = contact ? `${title} · ${contact}` : title;
           badge.setAttribute('aria-label', badge.title);
           if (contact) badge.classList.add('xmap-poi-contact');
@@ -888,16 +931,7 @@
           art.style.backgroundPosition = `-${frame[0]}px -${frame[1]}px`;
           badge.appendChild(art);
           // Full-screen map: name the places so you can tell what is what.
-          if (this.mapExpanded && !(overview && m.mapSites) && (mode === 'local' || kind === 'town' || kind === 'village' && mode === 'region')) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
-          if (atlas && labelOffset) {
-            // Godot: Label and Line2D offsets from the atlas pin. Keep the pin at its real tile.
-            const [dx, dy] = labelOffset;
-            badge.style.setProperty('--dx', dx + 'px');
-            badge.style.setProperty('--dy', dy + 'px');
-            badge.style.setProperty('--leader', Math.hypot(dx, dy) + 'px');
-            badge.style.setProperty('--angle', Math.atan2(dy, dx) + 'rad');
-            badge.classList.toggle('label-left', dx < 0);
-          }
+          if (this.mapExpanded && !(overview && m.mapSites) && (kind === 'town' || kind === 'village' && mode === 'region' || mode === 'local' && LOCAL_NAMES.has(kind))) { const name = document.createElement('b'); name.textContent = title; badge.appendChild(name); }
           layer.appendChild(badge);
         };
         const buildingIcon = b => {
@@ -906,25 +940,15 @@
           const own = W.placeInfo(b).icon, sprite = META.frames[own] ? own : kind === 'ruin' ? 'o_pillar' : kind === 'house' ? 'lm_house' : 'sign_item';
           addPoi(b.door?.x ?? b.x, b.door?.y ?? b.y, kind, sprite, b.name || kind);
         };
-        for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name);
+        if (mode !== 'world') for (const v of m.villages || []) addPoi(...v.entry, 'village', 'lm_house', v.name);
         if (m.mapSites) {
           for (const { x, y, kind, icon, name } of m.mapSites) addPoi(x, y, kind, icon, name);
         } else if (mode === 'world') {
-          const labels = [[39, 12], [-25, 13], [34, 0], [-37, -5], [-30, 31], [14, -40]];
-          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town', labels[ri]));
-          for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
-          const seen = new Set();
-          for (const b of m.buildings || []) {
-            const kind = b.type === 'ruin' ? 'ruin' : b.type === 'shop' ? 'shop' : null;
-            if (!kind || (kind === 'shop' && b.noDoor)) continue;
-            const sector = `${kind}:${Math.floor(b.x / (W.AREA_TILES * 3))},${Math.floor(b.y / (W.AREA_TILES * 3))}`;
-            if (seen.has(sector)) continue;
-            seen.add(sector); buildingIcon(b);
-          }
+          m.pois.forEach((p, ri) => addPoi(...p.town, 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
         } else if (mode === 'region') {
           m.pois.forEach((p, ri) => addPoi(p.town[0], p.town[1], 'town', 'lm_castle', W.TOWNS[ri]?.name || 'Town'));
           for (const d of Object.values(m.caveDoors || {})) addPoi(d.x, d.y, 'cave', 'lm_cave', 'Cave');
-          for (const b of m.buildings || []) if (b.type !== 'tower') buildingIcon(b);
+          for (const b of m.buildings || []) if (!['tower', 'house', 'owhouse'].includes(b.type)) buildingIcon(b);
         } else {
           for (const b of m.buildings || []) buildingIcon(b);
           for (const o of m.objs) if (o.act === 'savePoint') addPoi(o.x, o.y, 'save', o.key, o.name);
@@ -938,26 +962,28 @@
             exits.add(exit); addPoi(x, Math.max(1, Math.min(m.h - 2, y)), 'exit', 't_signpost', m.exitNorth ? 'North Gate · World Exit' : 'World Exit');
           }
         }
+        if (named) this.placeMapNames(m, mode, view, mapWidth, goalSpot, anchor, signs);
+        else for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = '';
       }
       if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
           mark(n.x + 0.5, n.y + 0.5, '#151628', 1.65);
           mark(n.x + 0.5, n.y + 0.5, this.o.isCaught(n.encounter.card) ? '#77ffaf' : '#ffcb68', 1.1);
         }
-      } else if (mode !== 'local' && !overview) {
-        for (const d of Object.values(m.caveDoors || {})) mark(d.x, d.y, '#d9b8ff', mode === 'world' ? 3 : 2);
-        for (const p of m.passages || []) mark(p.x, p.y, '#ffebaa', mode === 'world' ? 3 : 2);
+      } else if (mode === 'region' && !overview) {
+        for (const d of Object.values(m.caveDoors || {})) mark(d.x, d.y, '#d9b8ff', 2);
+        for (const p of m.passages || []) mark(p.x, p.y, '#ffebaa', 2);
         m.pois.forEach((p, ri) => {
           const done = this.o.cleared(ri);
-          mark(p.town[0], p.town[1], '#fff', mode === 'world' ? 4 : 3);
-          p.stages.forEach(([x, y], si) => mark(x, y, si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777', mode === 'world' ? 3 : 2));
+          mark(p.town[0], p.town[1], '#fff', 3);
+          p.stages.forEach(([x, y], si) => mark(x, y, si < done ? '#38d47a' : si === done && this.o.regionOpen(ri) ? '#ffcf4a' : '#777', 2));
         });
       }
       if (mode !== 'world') {
         for (const b of m.buildings || []) mark(b.door.x, b.door.y, b.type === 'shop' ? '#ffd05d' : b.type === 'ruin' ? '#c49bff' : '#fff0d0', mode === 'local' ? 2 : 1);
         for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) mark(l.x, l.y, '#d9b8ff', 2);
         if (mode === 'local') {
-          for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
+          if (!sheetScale) for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
           for (const n of this.npcs) {
             if (n.encounter) continue;
             const quest = this.o.questNpcMark?.(n);
@@ -967,8 +993,8 @@
         }
       }
       for (const { x, y, kind, action, mapSize } of mapMarkers) {
-        if (!visible(x, y)) continue;
-        const size = mapSize ?? (mode === 'world' ? 5 : mode === 'region' ? 3 : 2);
+        if (!visible(x, y) || mode === 'world' && !WORLD_MARKS.has(kind)) continue;
+        const size = mapSize ?? MARK_SIZE[mode];
         const cx = x - view.x + 0.5, cy = y - view.y + 0.5;
         const color = MARKER_STYLES[kind][1];
         g.fillStyle = action ? '#33291c' : color; g.strokeStyle = action ? color : '#151628'; g.lineWidth = 1;
@@ -985,8 +1011,7 @@
         }
       }
       // The followed goal: a badge above the location icons, held at the map's edge when it is out of view.
-      const flag = this.$('.xmap-goal'), goalSpot = overview || !m.pois?.length && m !== this.map ? null
-        : m.kind === 'world' ? this.o.goalOnWorld?.(this.state()) : m === this.map ? this.goalAt || (this.mapExpanded && this.o.goal?.(this.state())) : null;
+      const flag = this.$('.xmap-goal');
       flag.hidden = !goalSpot;
       if (goalSpot) {
         const gx = (goalSpot.x - view.x + 0.5) / view.w, gy = (goalSpot.y - view.y + 0.5) / view.h, pad = this.mapExpanded ? 0.035 : 0.09;
@@ -996,15 +1021,11 @@
         flag.firstElementChild.textContent = away ? ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(Math.atan2(gy - clamp(gy), gx - clamp(gx)) / (Math.PI / 4)) + 8) % 8] : '★';
       }
       const player = this.$('.xmap-player'); player.hidden = false;
-      // At atlas scale, nearby objectives can otherwise hide the crown completely.
-      const together = this.mapExpanded && mode === 'world' && goalSpot &&
-        Math.hypot(goalSpot.x - anchor.x, goalSpot.y - anchor.y) * cssScale < 26;
-      player.classList.toggle('beside-goal', !!together);
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
-        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? `World · ${m.w}×${m.h} tiles` : mode === 'region' ? `Region · ${m.areaAt(anchor.x, anchor.y) || m.name} · ${view.w}×${view.h} tiles` : `Local · ${this.areaName || m.name} · ${view.w}×${view.h} tiles`;
-        const legend = `${m.id}:${mode}`;
+        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
+        const legend = `${m.id}:${mode}:${view.x},${view.y}`;
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
           if (m.kind === 'journey') {
@@ -1021,16 +1042,14 @@
             return;
           }
           if (m.kind === 'sanctuary') {
-            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span style="color:#ffcb68">● Wild Pokémon</span><span style="color:#77ffaf">● Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
+            this.$('.xmap-key').innerHTML = '<span>👑 You</span><span><i style="color:#ffcb68">●</i> Wild Pokémon</span><span><i style="color:#77ffaf">●</i> Caught</span><span>✚ Clinic</span><span>✦ Cave</span><span>♜ Gym</span>';
             return;
           }
-          const locations = ['👑 You', mode === 'local' ? '↥ Exit / ladder' : '♜ Town', '🛍 Shop'];
-          if (mode !== 'world') locations.push('⌂ House / inn');
-          if (mode !== 'local') locations.push('✦ Cave / ruins');
+          const locations = [...LEGEND[mode]], here = new Set(mapMarkers.filter(q => visible(q.x, q.y)).map(q => q.kind));   // only what this scale shows
           if (this.o.goal) locations.unshift('★ Your goal');
-          const objectives = [['main', 'Main story'], ['boss', 'Boss'], ['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']];
+          const objectives = [['main', 'Main story'], ['boss', 'Boss'], ['questClue', 'Investigation'], ['side', 'Quest contact'], ['questFight', 'Quest fight'], ['questCache', 'Cache'], ['questShop', 'Hidden shop']].filter(([kind]) => mode === 'world' ? WORLD_MARKS.has(kind) : here.has(kind));
           this.$('.xmap-key').innerHTML = locations.map(label => `<span>${label}</span>`).join('') +
-            objectives.map(([kind, label]) => `<span style="color:${MARKER_STYLES[kind][1]}">${MARKER_STYLES[kind][0]} ${label}</span>`).join('');
+            objectives.map(([kind, label]) => `<span><i style="color:${MARKER_STYLES[kind][1]}">${MARKER_STYLES[kind][0]}</i> ${label}</span>`).join('');
         }
       }
     }
@@ -1192,15 +1211,53 @@
       return this.serviceAt(x, y) || this.serviceAt(tile.x, tile.y)
         || [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => this.serviceAt(x + dx, y + dy)).find(Boolean) || null;
     }
-    updateLadderPrompt() {
-      const canInteract = !this.o.demo && !this.paused && !this.dialog && !this.switchingView && !this.p.mv;
-      const button = this.$('.xladder'), l = canInteract && this.nearbyLadder();
-      const portal = canInteract && this.nearbyPortal();
-      const service = canInteract && !l && !portal && this.nearbyService();
-      button.hidden = !l && !portal && !service;
-      if (l) button.textContent = this.ladderKnown(l) ? `Climb ${l.climb} · ${l.name}` : this.viewMode === 'first' ? 'Inspect survey hatch' : 'Survey hatch · Inspect in first person';
-      else if (portal) button.textContent = portal === this.waystone ? 'Use Waystone' : 'Use Universe Portal';
-      else if (service) button.textContent = service.act === 'region_service_door' ? `Enter ${service.name}` : `Search the ${service.name}`;
+    /** What the player can use from here, or null: something touched (ladder, portal, shop door, cache) before a town in reach. */
+    placeHere() {
+      if (this.o.demo || this.paused || this.dialog || this.switchingView || this.mapExpanded || this.t < this.bannerUntil) return null;
+      const still = !this.p.mv, ladder = still && this.nearbyLadder(), portal = still && !ladder && this.nearbyPortal(), service = still && !ladder && !portal && this.nearbyService();
+      if (ladder && !this.ladderKnown(ladder)) return { kind: 'search', icon: '?', name: 'Survey hatch', note: 'Something is under it', verb: 'Inspect', at: ladder };
+      if (ladder) return { kind: 'ladder', icon: ladder.climb === 'down' ? '↓' : '↑', name: ladder.name, note: `Ladder ${ladder.climb}`, verb: 'Climb', at: ladder };
+      if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Portal', note: 'To other worlds' }), verb: 'Use', at: portal };
+      if (service?.act === 'region_service_door') return { kind: 'door', icon: '⌂', name: service.name, note: 'Shop', verb: 'Enter', at: service };
+      if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
+      if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
+      return null;
+    }
+    updatePlace() { this.updateNearbyTown(); this.showPlace(this.placeHere()); }
+    /** The place chip under the goal chip. Godot: one HUD Button in the same VBox as the goal chip; it reads the player's tile. */
+    showPlace(place) {
+      const key = place && [place.kind, place.name, place.note, place.verb].join('|'); this.place = place;
+      if (key === this.placeKey) return;
+      this.placeKey = key; const chip = this.$('.xplace'); chip.hidden = !place;
+      if (place) {
+        chip.dataset.kind = place.kind; chip.querySelector('i').textContent = place.icon; chip.querySelector('b').textContent = place.name;
+        chip.querySelector('small').textContent = place.note; chip.querySelector('em').textContent = place.verb;
+        chip.setAttribute('aria-label', `${place.verb} ${place.name}. ${place.note}`);
+        if (place.kind === 'town') chip.setAttribute('aria-keyshortcuts', 'Enter'); else chip.removeAttribute('aria-keyshortcuts');
+      }
+      this.dockPlace();
+    }
+    /** Set out both chips. The goal chip sits just under the party plates, whose number changes, and the place chip under it
+     *  while that ends in the top 40% of the screen. Lower down it would near the player, so there the goal chip folds to its
+     *  icon and arrow, and the place chip stands beside it. Next to the minimap, what does not fit goes just below it.
+     *  Godot: a VBoxContainer that turns into an HBoxContainer. */
+    dockPlace() {
+      const chip = this.$('.xplace'), goal = this.$('.xgoal'), screen = this.$('.xw'), party = this.$('.xparty');
+      const start = party.offsetTop + party.offsetHeight + 8;
+      goal.classList.remove('fold'); goal.style.top = `${start}px`; chip.style.left = chip.style.maxWidth = '';
+      if (chip.hidden) return;
+      let top = goal.hidden ? start : start + goal.offsetHeight + 8, left = chip.offsetLeft;
+      const beside = !goal.hidden && top + chip.offsetHeight > screen.clientHeight * 0.4;
+      if (beside) { goal.classList.add('fold'); top = start; left += goal.offsetWidth + 8; chip.style.left = `${left}px`; }
+      const frame = screen.getBoundingClientRect(), map = this.$('.xmini').getBoundingClientRect(), edge = map.left - frame.left - 8, low = map.bottom - frame.top + 8;
+      if (left + chip.offsetWidth > edge && top < low) {
+        if (low - top < 40) { top = low; if (beside) goal.style.top = `${top}px`; } else chip.style.maxWidth = `${edge - left}px`;
+      }
+      chip.style.top = `${top}px`;
+    }
+    usePlace() {
+      const place = this.placeHere(); if (!place) return;
+      if (place.kind === 'town') this.enterNearbyTown(); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1342,8 +1399,8 @@
       if (t === K.TALL || t === K.FOREST) return 'tall';
       if (t === K.BRIDGE) return 'wood';
       if (t === K.ROAD || t === K.PLAZA || t === K.GATE || t === K.FLOOR) return 'stone';
-      const b = m.kind === 'world' ? m.biomeAt(x, y) : this.biome;
-      return b === 'ember' ? 'sand' : b === 'frost' ? 'snow' : 'grass';
+      const b = m.kind === 'world' ? m.lookAt(x, y) : this.biome;
+      return b === 'ember' || b === 'beach' ? 'sand' : b === 'frost' ? 'snow' : 'grass';
     }
     /** Is the player's foot box at (px, py) blocked? Tiles already overlapped at (fromX, fromY) never block (no getting stuck). */
     boxBlocked(px, py, fromX, fromY) {
@@ -1514,8 +1571,7 @@
       if (this.dialog || this.paused) { this.keys.size && this.keys.clear(); }
       // player: free, omni-directional movement (stick, keys or click-to-walk), tile events on entering a tile
       this.movePlayer(dt);
-      this.updateTownPrompt();
-      this.updateLadderPrompt();
+      this.updatePlace();
       // camera
       const f = this.dialogFocus()?.actor || this.camFollow || this.p; // dialogue shots or attract mode
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
@@ -1535,15 +1591,15 @@
 
     // ------------------------------------------------------------ particles
     updateParticles(dt) {
-      const b = this.map.kind === 'interior' ? 'interior' : this.biome;
-      const rate = { outskirts: 0.02, ember: 0.05, frost: 0.12, storm: this.map.cityTime && this.map.cityTime !== 'night' ? 0 : 0.25, abyss: 0.04, rift: 0.06, interior: 0.02, cave: 0.03 }[b] || 0;
+      const b = this.map.kind === 'interior' ? 'interior' : this.look;
+      const rate = { outskirts: 0.02, ember: 0.05, frost: 0.12, storm: this.map.cityTime && this.map.cityTime !== 'night' ? 0 : 0.25, abyss: 0.04, rift: 0.06, interior: 0.02, cave: 0.03, crypt: 0.03 }[b] || 0;
       if (Math.random() < rate * dt / 16) {
         const P = { x: Math.random() * this.VW, y: -4, life: 6000, size: 1 };
         if (b === 'outskirts') Object.assign(P, { vx: 0.012, vy: 0.012, c: Math.random() < 0.5 ? '#9fdc6a' : '#ffd1e8', sway: 1 });
         if (b === 'ember') Object.assign(P, { y: this.VH + 2, vx: 0.004, vy: -0.02, c: Math.random() < 0.5 ? '#ffb347' : '#ff6a2a', glow: 1 });
         if (b === 'frost') Object.assign(P, { vx: 0.006, vy: 0.022, c: '#ffffff', size: Math.random() < 0.3 ? 2 : 1, sway: 1 });
         if (b === 'storm') Object.assign(P, { vx: -0.03, vy: 0.22, c: 'rgba(170,200,255,.55)', rain: 1, life: 1200 });
-        if (b === 'abyss') Object.assign(P, { y: Math.random() * this.VH, vx: 0.004, vy: -0.004, c: '#c77dff', glow: 1, life: 4000 });
+        if (b === 'abyss' || b === 'crypt') Object.assign(P, { y: Math.random() * this.VH, vx: 0.004, vy: -0.004, c: '#c77dff', glow: 1, life: 4000 });
         if (b === 'rift') Object.assign(P, { y: Math.random() * this.VH, vx: 0, vy: 0.003, c: Math.random() < 0.5 ? '#ffe9a8' : '#9fd0ff', glow: 1, twinkle: 1, life: 3000 });
         if (b === 'cave') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.004, c: 'rgba(255,220,170,.45)', life: 4000 });
         if (b === 'interior') Object.assign(P, { y: Math.random() * this.VH, vx: 0.002, vy: 0.001, c: 'rgba(255,230,180,.6)', life: 5000 });
@@ -1681,12 +1737,13 @@
     }
     draw2D(markers) {
       const g = this.lctx, m = this.map, VW = this.VW, VH = this.VH;
-      g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.biome].water[2];
+      g.fillStyle = m.kind === 'interior' ? '#0b0910' : PAL[this.look].water[2];
       g.fillRect(0, 0, VW, VH);
       const x0 = Math.max(0, Math.floor(this.cam.x / T) - 1), x1 = Math.min(m.w - 1, Math.ceil((this.cam.x + VW) / T) + 1);
       const y0 = Math.max(0, Math.floor(this.cam.y / DP) - 1), y1 = Math.min(m.h - 1, Math.ceil((this.cam.y + VH) / DP) + 4);
       const frame = Math.floor(this.t / 450) % 3;
       const warningAura = this.battleWarningAura();
+      this.easeLight();
       this.lights = []; this.glowTiles = [];
       if (m.club) m.club.lights.forEach(({ x, y }, i) => this.lights.push({
         x: this.sx(x) + T / 2, y: this.sy(y) + DP / 2, r: 35, c: this.clubColor(i + 1), a: (this.clubPulse ?? 0.5) * 0.85,
@@ -1699,6 +1756,7 @@
       actors.push({ row: Math.ceil(this.p.py - 1e-6), y: this.p.py, x: this.p.px, key: pk[0], dir: this.p.dir, moving: !!this.p.mv, player: true });
       const actorRows = new Map(); for (const a of actors) { if (!actorRows.has(a.row)) actorRows.set(a.row, []); actorRows.get(a.row).push(a); }
 
+      if (m.tileLook) landArt?.prepare(m, x0, y0, x1, y1, frame);
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) this.drawTile(g, x, y, frame);
         for (const l of m.ladders) if (l.y === y && this.ladderVisible(l)) this.drawLadder(g, l);
@@ -1708,6 +1766,8 @@
         for (const o of objs) if (o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
         for (const o of objs) if (!o.flat && o.x >= x0 - 2 && o.x <= x1 + 2) this.drawObj(g, o);
         for (const a of acts) this.drawActor(g, a, warningAura);
+        // rock in front of someone hides their feet, instead of showing behind them as if they stood in it
+        if (m.tileLook && landArt) for (const x of new Set(acts.flatMap(a => [Math.floor(a.x), Math.ceil(a.x)]))) if (!W.BLOCKING.has(this.tile(x, y))) landArt.crag(g, m, x, y, this.sx(x), this.sy(y), E, true);
         for (const b of this.rowBld.get(y) || []) this.drawBuilding(g, b);
       }
       // x-ray silhouette so the player is never lost behind tall scenery
@@ -1742,8 +1802,10 @@
         if (t === K.FLOOR && y === m.h - 1 && m.warps[W.key(x, y)]) { g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(sx + 2, sy, 12, DP); g.fillStyle = '#7a3a2a'; g.fillRect(sx + 3, sy + 2, 10, 6); }
         return;
       }
-      const biome = m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
+      const land = m.tileLook && landArt && t !== K.BLDG && t !== K.WALL;
+      const biome = m.tileLook ? m.lookAt(x, y) : m.kind === 'world' || m.areaLabels ? m.biomeAt(x, y) : this.biome;
       const v = m.variant[W.idx(m, x, y)];
+      if (land && t === K.WATER) { landArt.tile(g, m, x, y, sx, sy, frame); landArt.crag(g, m, x, y, sx, sy, E); return; }
       if (t === K.WATER) {
         const wb = m.waterBiome || biome;  // a map can draw its water from another biome (Onigashima: sea around a volcanic fortress)
         g.drawImage(groundTex(wb, K.WATER, v % 2, frame), sx, sy);
@@ -1753,29 +1815,33 @@
         if (PAL[wb].glowWater && (x * 7 + y) % 5 === 0) this.lights.push({ x: sx + 8, y: sy + 6, r: 16, c: PAL[wb].glowWater, a: 0.35 });
         return;
       }
-      const h = this.heightAt(x, y);
+      const h = this.heightAt(x, y), city = m.tileArea?.[W.idx(m, x, y)] === W.CITY_AREA;   // the city's blocks keep square walls
+      if (land && t === K.CLIFF && !city) { landArt.tile(g, m, x, y, sx, sy, frame); landArt.crag(g, m, x, y, sx, sy, E); return; }
       const top = sy - h * E;
       const kind = t === K.CLIFF ? K.CLIFF : t === K.GATE ? K.ROAD : t;
       if (t === K.BLDG) { this.drawCityBlock(g, x, y, sx, top, h, biome, v); return; }
       const art = m.groundArt?.[W.idx(m, x, y)];
       const paved = root.AVTownArt?.pavingFor(m, t);
-      if (paved) {
+      if (land && t !== K.PLAZA && t !== K.FLOOR) landArt.tile(g, m, x, y, sx, top, frame);
+      else if (paved) {
         const n = (x * 7 + y * 13) % 5;
         g.drawImage(tex(`${m.id}|${t}|${n}`, tg => root.AVTownArt.paving(tg, T, DP, paved, n)), sx, top);
       } else if (!root.AVRender.drawGroundArt(g, art, sx, top, T, DP, m.groundArtSet)) {
         g.drawImage(t === K.FLOOR ? floorTex('stone', v) : groundTex(biome, kind, v), sx, top);
       } else if (art && root.AVRender.groundGlowSheet(m.groundArtSet)) this.glowTiles.push({ art, sx, top });
+      if (land && t === K.PLAZA) landArt.wear(g, m, x, y, sx, top);
+      if (land && t !== K.CLIFF) landArt.crag(g, m, x, y, sx, sy, E);   // rock beside the tile reaches over its line
       // front face where the tile below is lower
       const hb = this.tile(x, y + 1) === K.WATER ? -0.5 : this.heightAt(x, y + 1);
       if (h > hb) {
         const fh = Math.round((h - Math.max(0, hb)) * E + (hb < 0 ? 3 : 0));
         if (!root.AVRender.drawGroundArt(g, m.wallFaces?.[W.idx(m, x, y)], sx, top + DP, T, fh, m.groundArtSet)) {
-          g.drawImage(faceTex(biome, fh, v), sx, top + DP);
+          g.drawImage(land ? landArt.face(biome, v, fh) : faceTex(biome, fh, v), sx, top + DP);
         }
       }
-      else if (hb === -0.5 && h === 0) { g.drawImage(faceTex(biome, 3, v), sx, sy + DP); }
+      else if (!land && hb === -0.5 && h === 0) g.drawImage(faceTex(biome, 3, v), sx, sy + DP);   // the open world paints its own shore
       // edge shading against higher neighbours
-      if (this.heightAt(x, y - 1) > h) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx, top, T, 3); }
+      if (!land && this.heightAt(x, y - 1) > h) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(sx, top, T, 3); }
       if (t === K.CLIFF) {
         g.fillStyle = 'rgba(0,0,0,.35)';
         if (this.tile(x - 1, y) !== K.CLIFF) g.fillRect(sx, top, 2, DP);
@@ -1804,6 +1870,18 @@
         g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(sx, top + DP + fh - 2, T, 2);
       }
     }
+    /** What the land looks like here. `biome` is the wild-fight table and can differ near a border. */
+    get look() { return this.map.kind === 'world' && this.map.lookAt ? this.map.lookAt(this.p.x, this.p.y) : this.biome; }
+    /** Shade and tint drift over about a second and a half instead of switching at a border.
+     *  Godot: a Tween on CanvasModulate. */
+    easeLight() {
+      const look = this.look, dark = this.darkFor(look), tint = PAL[look].tint.match(/[\d.]+/g).map(Number), e = this.lightEase, now = performance.now();
+      if (!e || e.map !== this.map.id || this.map.kind !== 'world') { this.lightEase = { map: this.map.id, dark, tint, t: now }; return; }
+      const k = 1 - Math.exp(-Math.min(100, now - e.t) / 500); e.t = now;
+      e.dark += (dark - e.dark) * k; e.tint = e.tint.map((v, i) => v + (tint[i] - v) * k);
+    }
+    darkHere() { return this.map.kind === 'world' && this.lightEase?.map === this.map.id ? this.lightEase.dark : this.darkFor(this.biome); }
+    easedTint() { const t = this.lightEase?.tint; return this.map.kind === 'world' && t ? `rgba(${t[0].toFixed(0)},${t[1].toFixed(0)},${t[2].toFixed(0)},${t[3].toFixed(3)})` : PAL[this.biome].tint; }
     darkFor(b) {
       if (this.o.dusk != null) return Math.max(this.o.dusk, (PAL[b] || PAL.outskirts).dark); // attract mode: evening light, lamps glow
       if (b === 'storm' && this.map.cityTime && this.map.cityTime !== 'night') return this.map.cityTime === 'am' ? 0.05 : 0.15;
@@ -1877,6 +1955,8 @@
         root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
         return;
       }
+      if (o.key === 'none') return;
+      if (o.landmark) this.labels.push({ x, y: base - 100, text: o.name, color: '#ffe9a8', size: 6, near: Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 9 });
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
       if (o.key === 'cave_door') {
         g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);
@@ -1904,7 +1984,7 @@
       if (o.light) {
         this.lights.push({ x, y: base - 10 * o.scale, r: 22 + 10 * o.scale, c: o.light, a: 0.55 });
         // the pool the light throws on the ground around the post (foreshortened: the map is seen from above at an angle)
-        if (this.darkFor(this.biome) > 0.1) this.lights.push({ x, y: base, r: 30 + 14 * o.scale, c: o.light, a: 1, pool: true });
+        if (this.darkHere() > 0.1) this.lights.push({ x, y: base, r: 30 + 14 * o.scale, c: o.light, a: 1, pool: true });
       }
     }
     drawTownMarker(g, o, x, base) {
@@ -1938,7 +2018,7 @@
         const artKey = root.AVSpriteAnim.frame(a.key, moving ? 'walk' : 'idle', this.t, dir);
         spr(g, artKey, px, py - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: dir === 'left' && artKey === a.key });
       }
-      if (tall) { g.drawImage(groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
+      if (tall) { g.drawImage(this.map.tileLook && landArt ? landArt.tuft(this.map.lookAt(Math.round(a.x), Math.round(a.y))) : groundTex(this.map.kind === 'world' ? this.map.biomeAt(Math.round(a.x), Math.round(a.y)) : this.biome, K.TALL, 1), 0, 4, T, 8, x - 8, base - 6, T, 8); }
       if (warningAura && (a.player || a.follower)) {
         const { color, scale, opacity } = warningAura;
         g.save(); g.beginPath(); g.ellipse(x, base, 8 * scale, 3.5 * scale, 0, 0, Math.PI * 2);
@@ -1950,7 +2030,7 @@
         if (a.npc.shop || near) this.labels.push({ x, y: base - 21 - Math.abs(Math.sin(this.t / 300)) * 2, text: a.npc.secret ? '?' : a.npc.shop ? '!' : '…', color: a.npc.secret ? '#c77dff' : a.npc.shop ? '#ffcf4a' : '#fff', size: 7, bubble: true, near: true });
         if (near && a.npc.name) this.labels.push({ x, y: base + 7, text: a.npc.name, color: '#fff', size: 4.5, near: true });
       }
-      if (a.player && this.map.kind !== 'interior' && this.darkFor(this.biome) > 0.2) this.lights.push({ x, y: base - 8, r: this.map.kind === 'cave' ? 64 : 40, c: '#ffe9c4', a: 0.3 });
+      if (a.player && this.map.kind !== 'interior' && this.darkHere() > 0.2) this.lights.push({ x, y: base - 8, r: this.map.kind === 'cave' ? 64 : 40, c: '#ffe9c4', a: 0.3 });
     }
     /** Journey-region architecture, built from the theme's `form` (wall surface, roof shape, extras).
      *  Key light comes from the upper left like the region ground sheets: lit faces get the light ramp step,
@@ -1959,7 +2039,7 @@
       const form = th.form, has = k => form.extras?.includes(k), rr = mulberry(b.x * 7919 + b.y * 131 + 7);
       const sx = this.sx(b.x), w = b.w * T, front = this.sy(b.y + b.d), H = b.wallH;
       const roofTop = this.sy(b.y) - H - 6, roofBot = front - H + 2, top = front - H;
-      const night = this.darkFor(this.biome) > 0.1;
+      const night = this.darkHere() > 0.1;
       const px = (c, x, y, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
       // contact + cast shadow (down-right, away from the key)
       px('rgba(0,0,0,.28)', sx + 3, front, w, 4); px('rgba(0,0,0,.28)', sx + w, top + 4, 4, H);
@@ -2109,7 +2189,7 @@
         g.fillStyle = th.window; g.fillRect(xx, wy, 8, 8);
         g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(xx + 1, wy + 1, 2, 3);
         g.fillStyle = th.trim; g.fillRect(xx + 3, wy, 1, 8); g.fillRect(xx, wy + 4, 8, 1);
-        if (this.darkFor(this.biome) > 0.1) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: 0.55 });
+        if (this.darkHere() > 0.1) this.lights.push({ x: xx + 4, y: wy + 4, r: 16, c: th.window, a: 0.55 });
       }
       // door
       if (!b.noDoor || b.type === 'owhouse') {
@@ -2169,14 +2249,14 @@
     drawGroundGlow(g) {
       if (!this.glowTiles.length) return;
       const set = this.map.groundArtSet, pulse = 0.55 + 0.25 * Math.sin(this.t / 700);
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse * Math.min(1, 0.12 + this.darkFor(this.biome) * 1.2);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = pulse * Math.min(1, 0.12 + this.darkHere() * 1.2);
       for (const { art, sx, top } of this.glowTiles) root.AVRender.drawGroundArt(g, art, sx, top, T, DP, set, true);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
     drawLighting(g) {
       const m = this.map;
-      const dark = m.kind === 'interior' ? 0.3 : this.darkFor(this.biome);
-      const tint = m.kind === 'interior' ? 'rgba(255,190,120,0.08)' : PAL[this.biome].tint;
+      const dark = m.kind === 'interior' ? 0.3 : this.darkHere();
+      const tint = m.kind === 'interior' ? 'rgba(255,190,120,0.08)' : this.easedTint();
       g.fillStyle = tint; g.fillRect(0, 0, this.VW, this.VH);
       if (dark > 0) {
         const L = this.lightG;

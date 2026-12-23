@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-23 · PR #122 · Open world and world map rebuilt as one connected land
+- **Shipped** — Walk natural coasts, rivers, ridges and region borders in 2D and 3D, with six landmarks beside the roads. The map has a new paper look and names every town in view.
+- A small place label in the HUD replaces the "enter town" popup. A loading card shows while the world is built.
+- **Compatibility** — Save stays v22 with no migration. A saved spot that is now blocked loads on open ground on the same island. Every changed script and style has a new cache tag. Battle, engine and card data are untouched; `simulate.js 1 20 7` matches main.
+- **Checks** — 39 Node and 53 browser tests passed on the reviewed build. Three reviews scored it 80, 90 and 96. No physical phone run.
+- **Reflection** — Drawing rock and soil past their tiles did more for the look than new art. Reviewing from many fixed coordinates found faults that nice screenshots hid.
+- **Watch** — Phone frame rate: 2D draws in 9–14 ms a frame in the test browser, against 6–10 ms before. Old saves landing in new places.
+- **Next time** — Fix the dark line on snow over old paving (324,276), boulders cut at the foot (443,114 and 222,247) and the player badge pushed off its true place on the World map (157,211). Later: map areas that reveal as you explore, which needs a save change. PR #121 touches the same world files and will need conflicts resolved.
+
 ## 2026-12-22 · PR #120 · Six towns with local stories and waystone travel
 - **Shipped** — Explore six distinct towns in 2D and 3D. Follow ten new jobs, ask residents about local events and revisit places changed by your choices.
 - Follow a clue from the goal chip to the World map. Use waystones to return to visited towns and skip any of the 13 short scenes.

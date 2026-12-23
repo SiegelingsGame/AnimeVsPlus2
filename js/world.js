@@ -6,6 +6,9 @@
   'use strict';
   const D = root.AVData;
   const P = root.AVUniverseProgression;
+  // The shape of the open world (js/world_geography.js). Node tools that load this file alone still get it.
+  if (!root.AVWorldGeography && typeof module === 'object' && typeof require === 'function') require('./world_geography.js');
+  const GEO = root.AVWorldGeography;
 
   // Tile kinds
   const K = { VOID: 0, GROUND: 1, TALL: 2, ROAD: 3, WATER: 4, CLIFF: 5, FLOOR: 6, WALL: 7, PLAZA: 8, BRIDGE: 9, GATE: 10, BLDG: 11, FOREST: 12 };
@@ -20,10 +23,11 @@
     const rnd = mulberry(seed); const perm = []; for (let i = 0; i < 512; i++) perm.push(rnd());
     const h = (x, y) => perm[((x * 73856093) ^ (y * 19349663)) & 511];
     const sm = t => t * t * (3 - 2 * t);
+    let X = NaN, Y = NaN, a = 0, b = 0, c = 0, d = 0;   // the last cell's corners: scans stay in one cell for `scale` tiles
     return (x, y) => {
       x /= scale; y /= scale;
       const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
-      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      if (xi !== X || yi !== Y) { X = xi; Y = yi; a = h(xi, yi); b = h(xi + 1, yi); c = h(xi, yi + 1); d = h(xi + 1, yi + 1); }
       return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
     };
   }
@@ -470,25 +474,28 @@
   }
 
   /** A* / Dijkstra on tiles. cost(i) -> number|Infinity. Returns path indices from a source to the first goal. */
+  let dist = new Float64Array(0), prev = new Int32Array(0);   // shared by every search; only the tiles touched are reset
   function dijkstra(m, sources, isGoal, cost, limit = 60000) {
-    const W = m.w, N = m.w * m.h;
-    const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
-    const heap = [];
-    const push = (i, d) => { heap.push([d, i]); let n = heap.length - 1; while (n > 0) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < heap.length && heap[l][0] < heap[s2][0]) s2 = l; if (r < heap.length && heap[r][0] < heap[s2][0]) s2 = r; if (s2 === n) break; [heap[s2], heap[n]] = [heap[n], heap[s2]]; n = s2; } } return top; };
-    for (const s2 of sources) { dist[s2] = 0; push(s2, 0); }
+    const W = m.w, N = m.w * m.h, touched = [];
+    if (dist.length < N) { dist = new Float64Array(N).fill(Infinity); prev = new Int32Array(N).fill(-1); }
+    const finish = path => { for (const i of touched) { dist[i] = Infinity; prev[i] = -1; } return path; };
+    const heapD = [], heapI = [];
+    const swap = (a, b) => { const d = heapD[a], i = heapI[a]; heapD[a] = heapD[b]; heapI[a] = heapI[b]; heapD[b] = d; heapI[b] = i; };
+    const push = (i, d) => { let n = heapD.push(d) - 1; heapI.push(i); while (n > 0) { const p = (n - 1) >> 1; if (heapD[p] <= heapD[n]) break; swap(p, n); n = p; } };
+    const drop = () => { const d = heapD.pop(), i = heapI.pop(), size = heapD.length; if (!size) return; heapD[0] = d; heapI[0] = i; let n = 0; for (;;) { const l = 2 * n + 1, r = l + 1; let s2 = n; if (l < size && heapD[l] < heapD[s2]) s2 = l; if (r < size && heapD[r] < heapD[s2]) s2 = r; if (s2 === n) break; swap(s2, n); n = s2; } };
+    for (const s2 of sources) { dist[s2] = 0; touched.push(s2); push(s2, 0); }
     let seen = 0;
-    while (heap.length && seen++ < limit) {
-      const [d, i] = pop(); if (d > dist[i]) continue;
-      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return path.reverse(); }
+    while (heapD.length && seen++ < limit) {
+      const d = heapD[0], i = heapI[0]; drop(); if (d > dist[i]) continue;
+      if (isGoal(i)) { const path = []; let c = i; while (c !== -1) { path.push(c); c = prev[c]; } return finish(path.reverse()); }
       const x = i % W, y = (i - x) / W;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = y + (k === 2 ? 1 : k === 3 ? -1 : 0); if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue;
         const j = ny * W + nx, c = cost(j); if (c === Infinity) continue;
-        const nd = d + c; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(j, nd); }
+        const nd = d + c; if (nd < dist[j]) { if (dist[j] === Infinity) touched.push(j); dist[j] = nd; prev[j] = i; push(j, nd); }
       }
     }
-    return null;
+    return finish(null);
   }
   const walkable = (m, i) => !BLOCKING.has(m.tiles[i]) && !m.bmask[i];
 
@@ -595,7 +602,8 @@
     // seal borders between areas that are not linked, and locked links except at their gate
     const forbidden = new Uint8Array(m.w * m.h);
     const linkedPairs = new Map(linkInfo.map(l => [[l.top, l.bot].sort().join('|'), l]));
-    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; m.objs = m.objs.filter(o => !(o.x === x && o.y === y && !o.keep)); if (rnd() < 0.15) m.objs.push({ x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    const sealTile = (x, y) => { const i = y * m.w + x; if (m.tiles[i] === K.WATER) return; m.tiles[i] = K.CLIFF; m.height[i] = 3; forbidden[i] = 1; sealed.add(i); boulders.delete(i); if (rnd() < 0.15) boulders.set(i, { x, y, key: 'o_boulder', scale: 1.6, block: true, onCliff: true }); };
+    const sealed = new Set(), boulders = new Map();   // applied once after the loop: filtering the list for every tile was slow
     m.gates = []; m.routes = []; m.passages = [];
     const routeTiles = new Set();
     for (const k of keys) {
@@ -632,7 +640,7 @@
         }
       }
     }
-    m.objs = m.objs.filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
+    m.objs = [...m.objs.filter(o => o.keep || !sealed.has(o.y * m.w + o.x)), ...boulders.values()].filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
     // towns and story battles at their Discord-map cells
     const at = (a, r, c) => [(AREAS[a].col * CELLS + c) * S + 2, (AREAS[a].row * CELLS + r) * S + 2];
     m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
@@ -828,7 +836,7 @@
     const bendX = noise2(8123, 19), bendY = noise2(9681, 19);
     for (const c of cells) for (let y = c.top; y < c.top + AREA_TILES; y++) for (let x = c.left; x < c.left + AREA_TILES; x++) {
       const wx = x + Math.round((bendX(x, y) - 0.5) * 22), wy = y + Math.round((bendY(x, y) - 0.5) * 22);
-      const neighbor = cellAt.get(key(Math.floor(wx / AREA_TILES) * AREA_TILES, Math.floor(wy / AREA_TILES) * AREA_TILES));
+      const lx = Math.floor(wx / AREA_TILES) * AREA_TILES, ly = Math.floor(wy / AREA_TILES) * AREA_TILES; if (lx === c.left && ly === c.top) continue; const neighbor = cellAt.get(key(lx, ly));
       if (neighbor && neighbor !== c) m.tileBiome[idx(m, x, y)] = BI[neighbor.biome];
     }
     // Let the original coast, snow and wasteland continue across the seam.
@@ -895,7 +903,8 @@
       if (point.world) m.willowmereSites.push({ id, index, ...point.world });
     });
     pruneDoors(m);
-    return m;
+    // Last: quest sites, ids and the random sequence above are settled, so the land can be reshaped around them.
+    return GEO.shape(m, { K, BLOCKING, OW_DECO });
   }
 
   function populateCardinalArea(m, c, rnd, road) {
@@ -1139,8 +1148,7 @@
     const W = m.w, N = W * m.h, reach = new Uint8Array(N), ob = new Uint8Array(N);
     for (const o of m.objs) if (o.block) ob[o.y * W + o.x] = 1;
     const pass = i => (!BLOCKING.has(m.tiles[i]) || m.tiles[i] === K.GATE) && !m.bmask[i] && !ob[i];
-    const q = [m.spawn.y * W + m.spawn.x]; reach[q[0]] = 1;
-    while (q.length) { const i = q.pop(); const x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= m.h) continue; const j = ny * W + nx; if (!reach[j] && pass(j)) { reach[j] = 1; q.push(j); } } }
+    const steps = GEO.flood(W, m.h, [m.spawn.y * W + m.spawn.x], pass); for (let i = 0; i < N; i++) if (steps[i] >= 0) reach[i] = 1;
     for (const b of m.buildings) {
       if (b.noDoor) continue;
       const below = (b.door.y + 1) * W + b.door.x;
@@ -1364,6 +1372,7 @@
   /** Where a saved position should load. Town layouts change between versions, so a spot that is now inside a wall,
    *  a prop or the water moves to the nearest tile that can still walk to the gate. Other maps are left alone. */
   function safeSpot(m, x, y) {
+    if (m.id === 'world') return safeWorldSpot(m, x, y);
     if (!Number.isInteger(x) || !Number.isInteger(y)) return { x, y };
     if (m.worldQuestsPlaced) return stepAside(m, x, y);
     if (m.kind !== 'town') return { x, y };
@@ -1377,6 +1386,28 @@
       if (distance < close) { close = distance; best = { x: tx, y: ty }; }
     }
     return { x: best.x, y: best.y };
+  }
+
+  /** The open world was reshaped once, so an old saved position can be in new sea or rock. A spot that is still open and
+   *  still leads to a town or a ferry stays put; any other goes to the nearest one that does. */
+  function safeWorldSpot(m, x, y) {
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return { x: m.spawn.x, y: m.spawn.y };
+    const w = m.w, h = m.h;
+    if (!m.safeTiles) {
+      const shut = new Uint8Array(w * h); for (const o of m.objs) if (o.block) shut[o.y * w + o.x] = 1;
+      m.safeTiles = GEO.flood(w, h, [m.spawn, ...m.passages.map(p => ({ x: p.x, y: p.y + 1 }))].map(p => p.y * w + p.x), i => !shut[i] && !m.bmask[i] && !BLOCKING.has(m.tiles[i]));
+    }
+    const ok = (a, b) => a >= 0 && b >= 0 && a < w && b < h && m.safeTiles[b * w + a] >= 0;
+    if (ok(x, y)) return { x, y };
+    const taken = (a, b) => !!m.warps[key(a, b)] || !!m.triggers[key(a, b)] || m.npcs.some(n => n.x === a && n.y === b);
+    const cx = Math.max(0, Math.min(w - 1, x)), cy = Math.max(0, Math.min(h - 1, y));
+    for (let r = 0, best = null, close = Infinity; r < Math.max(w, h); r++) {
+      if (r > close) return best;
+      for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a += Math.abs(b) === r ? 1 : Math.max(1, 2 * r)) {
+        const d = Math.hypot(a, b); if (d < close && ok(cx + a, cy + b) && !taken(cx + a, cy + b)) { close = d; best = { x: cx + a, y: cy + b }; }
+      }
+    }
+    return { x: m.spawn.x, y: m.spawn.y };
   }
 
   const CLUB = { type: 'club', name: 'Pulse Club', sign: 'fx_ELECTRIC' };
@@ -1800,5 +1831,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, ready: () => !!OVERWORLD, CITY_AREA: 2, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

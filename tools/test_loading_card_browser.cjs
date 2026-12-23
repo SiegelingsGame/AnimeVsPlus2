@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+/**
+ * The card shown while the overworld is built for the first time ("Unrolling the map…", withWorld in js/game.js).
+ * Goes through all three ways into the world by tapping, at 390x844 and 844x390:
+ *  - Continue on the title screen, a new game, and the end of the Battle Tutorial;
+ *  - the card is on screen, and has been painted, before the world is built; afterwards it is gone;
+ *  - the card fits the screen;
+ *  - trying the tutorial again starts the tutorial, and the world does not cut in.
+ * Set SHOTS=dir to keep pictures.
+ *
+ *   python3 -m http.server 8765 &   node tools/test_loading_card_browser.cjs
+ */
+'use strict';
+const assert = require('assert/strict'), path = require('path');
+const { chromium } = (() => { try { return require('playwright'); } catch { return require('/opt/node22/lib/node_modules/playwright'); } })();
+const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS;
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
+      page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
+      await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+      const open = async () => {
+        await page.goto(URL, { waitUntil: 'load' });
+        await page.evaluate(() => {
+          window.AVIntro = null; window.builds = []; const build = AVWorld.overworld; let frames = 0, seen = 0;
+          (function count() { frames++; if (!document.querySelector('.world-loading')) seen = 0; else if (!seen) seen = frames; requestAnimationFrame(count); })();
+          AVWorld.overworld = () => {
+            if (AVWorld.ready()) return build();
+            const card = document.querySelector('.world-loading-card'), r = card?.getBoundingClientRect(), t = performance.now(), m = build();
+            window.builds.push({ text: card?.textContent.replace(/\s+/g, ' ').trim(), painted: seen > 0, fits: !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, ms: performance.now() - t }); return m;
+          };
+        });
+      };
+      const inWorld = async way => {
+        await page.waitForFunction(() => window.__AVX && document.querySelector('#world-host .xw'), null, { timeout: 60000 });
+        const builds = await page.evaluate(() => window.builds), at = `${width}x${height} ${way}`;
+        assert.equal(builds.length, 1, `${at}: the world is built once`);
+        assert.match(builds[0].text || '', /Unrolling the map….*Rivers first, then roads\./, `${at}: the card is up before the world is built`);
+        assert(builds[0].painted, `${at}: the card was painted first`); assert(builds[0].fits, `${at}: the card fits`);
+        assert.equal(await page.locator('.world-loading').count(), 0, `${at}: the card is gone`);
+        console.log(`  ${at}: card, then ${builds[0].ms.toFixed(0)} ms of building`);
+      };
+      const toStudio = async () => { await page.locator('[data-m="new"]').click(); await page.locator('#create-path').click(); await page.locator('#look-class').click(); };
+      const lastStep = async button => { for (let i = 0; i < 12 && !(await page.locator(button).count()); i++) await page.locator('#step-next').click(); };
+
+      await open(); await toStudio(); await lastStep('#go'); await page.locator('#go').click(); await inWorld('new game');
+      await page.evaluate(() => window.__AVX.o.onMove?.(window.__AVX.state())); await page.waitForTimeout(300);
+      await open(); await page.locator('[data-m="cont"]').click(); await inWorld('Continue');
+
+      await open(); await toStudio(); await lastStep('#tutorial'); await page.locator('#tutorial').click();
+      const lessons = async () => {
+        for (const [n, action] of ['basic', 'special', 'enhancer', 'block', 'focus', 'ultimate', 'blitz', 'resolve', 'summon'].entries()) {
+          await page.locator('#ah-practice').getByText(`Lesson ${n + 1}/9`).waitFor();
+          if (action === 'focus') await page.locator('#ah-practice [data-practice-next]').click(); else await page.locator(`.ahud [data-act="${action}"]:not([disabled])`).click();
+        }
+        await page.getByRole('heading', { name: 'Tutorial victory!' }).waitFor();
+      };
+      await lessons();
+      if (width < height) {
+        await page.locator('#practice-retry').click(); await page.locator('#ah-practice').getByText(/Lesson 1\/9/).waitFor(); await page.waitForTimeout(2500);
+        assert.equal(await page.locator('.world-loading, #world-host').count(), 0, 'the world does not cut into the second try'); await lessons();
+      }
+      await page.locator('#practice-finish').click(); await inWorld('after the tutorial');
+      if (SHOTS) {   // hold the card on screen: no next frame, so no world
+        await open(); await page.evaluate(() => { window.requestAnimationFrame = () => 0; document.querySelector('[data-m="cont"]').click(); });
+        await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, `loading-card-${width}x${height}.png`) });
+      }
+      assert.deepEqual(errors, []); await context.close();
+    }
+  } finally { await browser.close(); }
+  console.log('The loading card is on screen before the world is built, on Continue, a new game and after the tutorial.');
+})().catch(e => { console.error(e); process.exit(1); });

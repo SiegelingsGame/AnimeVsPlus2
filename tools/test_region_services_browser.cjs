@@ -121,7 +121,7 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       // Enter prompt; the prompt, the A button and a tap on the door under you all open the shop.
       await page.locator('#regional-close').click();
       const onDoor = () => page.evaluate(map => regionTest.setNear(map, m=>({x:m.serviceDoor.x,y:m.serviceDoor.y,dir:'down'})), CEMETERY);
-      const prompt = page.locator('.xladder');
+      const prompt = page.locator('.xplace');
       const leave = async () => { await page.evaluate(() => regionalExplorer.walkTo(6,10)); await waitMap(CEMETERY); };
       await page.evaluate(map => regionTest.setNear(map, m=>({x:m.spawn.x,y:m.spawn.y,dir:'down'})), CEMETERY);
       await waitMap(CEMETERY);
@@ -131,7 +131,7 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
       await page.keyboard.down('ArrowDown'); await page.waitForTimeout(900); await page.keyboard.up('ArrowDown');
       await page.waitForFunction(() => { const {x,y} = regionalExplorer.map.serviceDoor; return regionalExplorer.p.x === x && regionalExplorer.p.y === y && !regionalExplorer.p.mv; });
       await prompt.waitFor();
-      assert.equal(await prompt.innerText(), 'Enter Ashkeeper’s Stores');
+      assert.equal(await prompt.getAttribute('aria-label'), 'Enter Ashkeeper’s Stores. Shop'); assert.equal(await prompt.locator('b').innerText(), 'Ashkeeper’s Stores');
       if (device === 'iPhone 13') { await page.waitForTimeout(5000); const out = path.join(__dirname, '..', 'output'); fs.mkdirSync(out, {recursive:true}); await page.screenshot({path: path.join(out, 'souls-ashkeeper-prompt.png')}); }
       await prompt.click();
       await waitMap('services:' + CEMETERY);
