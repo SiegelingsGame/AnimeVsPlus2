@@ -116,23 +116,31 @@ for (const world of AR.worlds) {
 }
 
 // --- 3. every fight builds and is fair: three plain parties of its level, and one or two fighters are never shut out
-const { measure, parties, walk, lived } = require('./area_balance.js'), hard = [];
+const { measure, parties, walk, lived, TRAINING } = require('./area_balance.js'), hard = [];
 /* Six parties, awkward ones too, at the level written down and at the level a party has after winning everything before it.
  * No party of three may be shut out, and a boss lasts long enough to be one: 4 to 7 rounds a part for the usual party. */
 for (const world of AR.worlds) {
+  // Class training is part of it: a fighter who never paid the Specialist is tier 1 at any level (E.classTier), so untrained and half trained parties are
+  // measured too. They get a short run, and any party that looks weak in it a longer one; `node tools/area_balance.js` is the long run for all.
   const real = walk(world).levels, weak = [], long = [];
   for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) for (const lv of [f.lv, real[`${key}/${f.key}`]]) {
-    const { each, worst } = parties(AR.id(key), f.key, lv, 40), at = `${key}/${f.key} at level ${lv}`; weak.push([each[worst].win, at, worst]);
-    check(each[worst].win >= 0.6, `${at} is won ${Math.round(each[worst].win * 100)}% of the time by the party "${worst}"`);
-    if (f.kind === 'boss') AR.roundsOf(f).forEach((_, i) => { const turns = Object.values(each).map(e => e.parts[i]).sort((x, y) => x - y), usual = (turns[2] + turns[3]) / 2; long.push(usual); check(usual >= 3.5 && usual <= 7 && turns[5] <= 13, `${at}, part ${i + 1}, lasts ${turns.join('/')} rounds`); });
+    const at = `${key}/${f.key} at level ${lv}`;
+    for (const [training, floor, most] of [['trained', 0.6, 7], ['half', 0.6, 7], ['untrained', 0.55, 8]]) {
+      let { each, worst } = parties(AR.id(key), f.key, lv, training === 'trained' ? 40 : 10, 11, false, training);
+      if (training !== 'trained') { const low = Object.keys(each).filter(n => each[n].win < 0.86); if (low.length || f.kind === 'boss') Object.assign(each, parties(AR.id(key), f.key, lv, 45, 11, false, training, f.kind === 'boss' ? undefined : low).each); worst = Object.keys(each).reduce((p, q) => each[q].win < each[p].win ? q : p); }
+      weak.push([each[worst].win, at, worst, training]);
+      check(each[worst].win >= floor, `${at} is won ${Math.round(each[worst].win * 100)}% of the time by the party "${worst}", ${training}`);
+      if (f.kind === 'boss') AR.roundsOf(f).forEach((_, i) => { const turns = Object.values(each).map(e => e.parts[i]).sort((x, y) => x - y), usual = (turns[2] + turns[3]) / 2; long.push(usual); check(usual >= 3.5 && usual <= most && turns[5] <= 13, `${at}, part ${i + 1}, lasts ${turns.join('/')} rounds, ${training}`); });
+    }
     if (f.mechanics) { const s = blank(), n = AR.roundsOf(f).length, e = AR.encounter(s, AR.id(key), f.key); check([...e.mechanics, ...e.later].join() === f.mechanics.join() && (n === 1) === !e.later.length, `${at}: its tactics are not told before round one`); }
   }
   // A long road leaves weaknesses on a party: the same parties with their first fighter weak to these very foes, and parties that walk it from level 6
-  const marked = []; for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) { const { each, worst } = parties(AR.id(key), f.key, f.lv, 60, 11, true); marked.push([each[worst].win, `${key}/${f.key}`, worst]); check(each[worst].win >= 0.5, `${key}/${f.key} is won ${Math.round(each[worst].win * 100)}% of the time by the party "${worst}" once it is weak to its foes`); }
+  const marked = []; for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) { for (const training of f.format === 'duel' ? ['trained'] : ['trained', 'half']) { // in a duel the player can send somebody else
+    const { each, worst } = parties(AR.id(key), f.key, f.lv, training === 'trained' ? 60 : 30, 11, true, training); marked.push([each[worst].win, `${key}/${f.key}`, worst]); check(each[worst].win >= 0.5, `${key}/${f.key} is won ${Math.round(each[worst].win * 100)}% of the time by the party "${worst}" once it is weak to its foes, ${training}`); } }
   const walked = Object.entries(lived(world, 20, 6)).flatMap(([name, r]) => Object.entries(r).filter(([k]) => k !== 'end').map(([k, v]) => [v.tries, k, name])).sort((a, b) => b[0] - a[0]);
   for (const [n, k, who] of walked) check(n <= 2.2, `${k} takes the party "${who}" ${n.toFixed(1)} tries when it walks the road from level 6`);
   marked.sort((a, b) => a[0] - b[0]); console.log(`weak to its foes: ${marked.slice(0, 3).map(([w, at, who]) => `${Math.round(w * 100)}% ${who}, ${at}`).join('; ')}. Walking from level 6, most tries: ${walked.slice(0, 3).map(([n, at, who]) => `${n.toFixed(1)} ${who}, ${at}`).join('; ')}`);
-  weak.sort((a, b) => a[0] - b[0]); console.log(`worst of six parties: ${weak.slice(0, 4).map(([w, at, who]) => `${Math.round(w * 100)}% ${who}, ${at}`).join('; ')}`);
+  weak.sort((a, b) => a[0] - b[0]); for (const t of Object.keys(TRAINING)) console.log(`worst of six parties: ${weak.filter(w => w[3] === t).slice(0, 3).map(([w, at, who]) => `${Math.round(w * 100)}% ${who}, ${at}`).join('; ')} (${t})`);
   console.log(`a boss lasts ${Math.min(...long)} to ${Math.max(...long)} rounds a part for the usual party; the road ends at level ${walk(world).end}`);
 }
 for (const world of AR.worlds) for (const [key, a] of Object.entries(world.areas)) for (const f of a.fights) if (!f.mission) {

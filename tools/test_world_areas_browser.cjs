@@ -90,6 +90,9 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         // ---- a lost fight: back to this area's own arrival, nothing won
         const reed = await page.evaluate(() => AVWorldAreas.byMap.get('journey:anime:cedarhush').area.fights.find(f => f.key === 'needlefoot').at);
         await start('cedarhush', { x: reed[0], y: reed[1] + 1 }); await walk(...reed); await page.locator('.modal').waitFor(); await shot('tactic'); assert.match(await page.locator('.modal').innerText(), /Fear/i, 'the tactic is announced');
+        // a hurt party is told so before a fight with tactics, a healthy one is not
+        assert.equal(await page.locator('.hurt-tip').count(), 0, 'no word to a healthy party'); await page.locator('#x').click(); await page.evaluate(() => { for (const c of areaTest.state().roster) c.hp = 400; });
+        await walk(...reed); await page.locator('.hurt-tip').waitFor(); await page.waitForTimeout(400); await shot('hurt'); assert.match(await page.locator('.hurt-tip').innerText(), /at \d+% health/); assert.ok(await page.locator('.prebattle-actions .btn').last().evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'the button stays in view');
         await round(false); await settled(`${A}cedarhush`); assert.ok(!await wins('cedarhush:needlefoot'));
         assert.deepEqual(await page.evaluate(() => { const { x, y } = __AVX.p, s = __AVX.map.spawn; return [x - s.x, y - s.y]; }), [0, 0], 'the party wakes at the way in');
         // ---- a one-fighter duel

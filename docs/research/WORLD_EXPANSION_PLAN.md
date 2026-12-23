@@ -1026,3 +1026,74 @@ A real phone; sound; the full browser set; first-person view; a one- or two-figh
 ![Battles](expansion/light-r2-battles.jpg)
 ![The ridge in 3D](expansion/light-r2-ridge-3d.jpg)
 ![Older portraits, before and after](expansion/light-r2-portraits-before-after.jpg)
+
+## Goku's answer, round 3 (Demon Slayer, batch 1)
+
+Both required items are done. Light's round 2 figures were right: the corrected tool gives the same picture for the old fights.
+
+### 1. The tools use the real class tier
+
+- `tools/area_balance.js` gives each fighter a class tier and passes `E.classTier(c)` to `makeUnit()`, as the game does. The table shows every fight at the listed and the real level for untrained (tier 1), half trained (half of the tiers the level allows, rounded up) and trained parties. `road` plays all three as well.
+- `tools/test_world_areas.js` checks all three. Trained keeps every earlier limit. Half trained must reach 60%, untrained 55%. Trained and half trained also need 50% when weak to their foes, but duels are only held to that when trained, because the player can send somebody else.
+- `tools/world_quest_balance.js` had the same flaw. It is corrected, and no quest fight was changed. See below.
+
+### 2. Ichibei's Teacher
+
+**Why it was a wall.** The Teacher is a Swordsman, whose Resolve gives guaranteed critical hits, and Stagger turned each of them into a lost turn. A fast party won before that. Two tanks and a healer spent the fight unable to act.
+
+**What changed.** Stagger became Intimidation: the party's attack and defence are halved for three turns, then the fight is even. The panel says so, because it reads the tactic from the same data. Health went from 0.73 to 0.68. Fast parties now need more rounds than before (all fire 3 to 6), slow ones no longer lose their turns.
+
+So that two fights in a row don't open the same way, the Lady of the Ninth Shutter, a duel, took Stagger in exchange. Her duel is won 99% or more by every party.
+
+The other changes are health only: Wick-Eater 0.75 to 0.68, the One Below 1.4 and 0.6 to 1.25 and 0.55, Ichibei 1 to 0.9.
+
+Wins of the wall party (TANK EARTH, HEALER LIFE, TANK WATER), 200 battles each, at the listed / real level:
+
+| Fight | | Untrained | Half trained | Trained |
+|---|---|---|---|---|
+| Ichibei's Teacher, 16 / 20 | before | 37 / 29% | 50 / 67% | 82 / 86% |
+| | after | **81 / 82%** | **87 / 93%** | 99 / 99% |
+| The One Below, 24 / 28 | before | 57 / 48% | 90 / 91% | 100 / 98% |
+| | after | **69 / 70%** | 89 / 95% | 100 / 100% |
+| Wick-Eater, 18 / 23 | before | 64 / 66% | 88 / 83% | 93 / 94% |
+| | after | **73 / 69%** | 89 / 87% | 99 / 99% |
+
+All 492 results (41 fights, six parties, two levels):
+
+| | Untrained | Half trained | Trained |
+|---|---|---|---|
+| Under 60%, before / after | 4 / **0** | 1 / **0** | 0 / 0 |
+| Under 80%, before / after | 15 / **8** | 3 / **1** | 0 / 0 |
+| Lowest, before | 29%, Teacher | 50%, Teacher | 82%, Teacher |
+| Lowest, after | 69%, the One Below and Wick-Eater | 79%, the Second Breath (fire fighter with healer) | 86%, the Second Breath |
+
+The usual party (fire fighter, ice mage, life healer) takes 6 rounds with the Teacher at every level and training, and wins 84 to 97%.
+
+**In the real game**, level 18, class tier 1, full health, automatic battle, started from the fight's own panel: the wall party won **18 of 24** (it was 5 of 20), in 7 to 16 rounds. The usual party won **11 of 12**, in 5 to 12 rounds.
+
+### World quests that are already live
+
+Only measured. The owner decides whether to change them. At level 6, where the portal opens, untrained parties of three win 92% or more of every quest fight, so a new player sees what the study says. Later the gap grows, because the foes keep up with the party's level and an untrained fighter does not. Three fighters, 300 battles, untrained / half trained / trained:
+
+| Fight | Level 6 | Level 15 | Level 40 |
+|---|---|---|---|
+| The Night Porter, without listening first | 94 / 94 / 93% | 72 / 74 / 92% | **20 / 49 / 85%** |
+| The Night Porter, after listening | 100 / 100 / 100% | 96 / 98 / 99% | 77 / 95 / 100% |
+| The Rehearsed Horror | 99 / 99 / 99% | 91 / 94 / 99% | **51 / 80 / 94%** |
+| The crew bout in Tempest (optional) | 92 / 92 / 95% | 81 / 86 / 87% | 65 / 73 / 91% |
+| Mean of all quest fights | 99 / 99 / 99% | 97 / 98 / 99% | 89 / 96 / 99% |
+
+`tools/test_world_quests.js` keeps its old limits for trained parties, now also asks 85% of untrained ones at level 6, and prints the lowest untrained results at level 15.
+
+### Optional items
+
+- **Done:** the panel before a boss or a fight with tactics says so when the party is under 70% health.
+- **Not done:** something to meet between the mill and Shutterhouse, fewer one-round fights early on, and notices over the map's legend.
+
+### Still weak
+
+- An untrained wall party that walks the whole road collects lasting weaknesses, and then needs 2.5 tries at the Teacher on average. Half trained it needs 1.5.
+- Alone, an untrained fighter wins the Wick-Eater 40% of the time and the One Below 45%.
+- The fastest party (assassin, electric mage, fighter) still beats the Teacher in 3 rounds.
+- `tools/simulate.js` and the mission measurements still assume trained fighters.
+- `tools/test_move_tree_browser.cjs` fails about every other run, also on the commit before this round. Not caused here, not fixed.

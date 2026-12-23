@@ -201,14 +201,17 @@ test('a landmark follows the save and goes back for another save', () => {
 });
 
 test('every fight can be won in one go by three, two or one, and its special rule turns up', () => {
-  let low = 1, alone = 1;
+  // A new player has not paid the Specialist yet (E.classTier is 1), so the first visit is held to the same mark untrained. At level 15 it is only reported.
+  let low = 1, alone = 1; const raw = [];
   for (const w of WQS.worlds) for (const f of balance.fights(w)) {
-    const name = `${w.id}: ${f.step.label} ${f.pick || ''}`, own = balance.measure(f, balance.ENTRY, 90), later = balance.measure(f, 15, 60);
+    const name = `${w.id}: ${f.step.label} ${f.pick || ''}`, own = balance.measure(f, balance.ENTRY, 90, 11, 3, 'trained'), later = balance.measure(f, 15, 60, 11, 3, 'trained');
     assert.ok(own.win >= 0.85, `${name}: three at level ${balance.ENTRY} win ${own.win}`); assert.ok(later.win >= 0.75, `${name}: three at level 15 win ${later.win}`);
     assert.ok(own.rounds <= 8 + 4 * f.step.rounds.length, `${name}: ${own.rounds} rounds`);
-    const two = balance.measure(f, balance.ENTRY, 60, 11, 2), one = balance.measure(f, balance.ENTRY, 90, 11, 1);
+    const two = balance.measure(f, balance.ENTRY, 60, 11, 2, 'trained'), one = balance.measure(f, balance.ENTRY, 90, 11, 1, 'trained');
     assert.ok(two.win >= 0.6, `${name}: two win ${two.win}`); if (!f.step.optional) { assert.ok(one.win >= 0.35, `${name}: one wins ${one.win}`); alone = Math.min(alone, one.win); }
     low = Math.min(low, own.win);
+    const fresh = balance.measure(f, balance.ENTRY, 90, 11, 3, 'untrained').win; assert.ok(fresh >= 0.85, `${name}: three untrained at level ${balance.ENTRY} win ${fresh}`);
+    raw.push([balance.measure(f, 15, 60, 11, 3, 'untrained').win, name.trim()]);
     const rule = (f.step.mechanics || []).find(m => m === 'DAMAGE_CHECK' || m === 'DEATH_BLOW');
     if (rule) {
       const due = rule === 'DAMAGE_CHECK' ? 4 : 5, last = own.runs.filter(logs => logs.length === f.step.rounds.length).map(logs => logs[logs.length - 1]);
@@ -217,6 +220,7 @@ test('every fight can be won in one go by three, two or one, and its special rul
     }
   }
   console.log(`      lowest at level ${balance.ENTRY}: three fighters ${Math.round(low * 100)}%, one fighter ${Math.round(alone * 100)}%`);
+  raw.sort((a, b) => a[0] - b[0]); console.log(`      untrained at level 15, lowest: ${raw.slice(0, 3).map(([w, n]) => `${Math.round(w * 100)}% ${n}`).join('; ')}`);
 });
 
 test('foes hold back only for fewer than three, and never in a duel', () => {
