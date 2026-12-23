@@ -480,3 +480,135 @@ R1–R5 are required and return 16 points (96). O1–O4 are optional.
 ### What is good
 
 3D ground, rock, trees and light now belong together, and the landscape view is lovely. The coast and rivers explain the land. The map finally looks like this game. Safe loading is thorough. The Godot notes are clear.
+
+## 11. Naruto's second pass
+
+Written 2026-12-23 against `fb4719c`, in build order. Everything marked **tried** ran as a prototype against this repo, outside the game files. Numbers without a mark are proposals.
+
+### Step 1. A faster pass (R4) · `js/world_geography.js`, `js/world.js` · tried
+
+**Optimise now; do not bake.** A bake is about 326 KB deflated (435 KB as text), saves only the pass and not the old generator's 0.9 s, and goes stale whenever a source table changes. It suits the Godot export later.
+
+| Costly step (Node, cold, ms) | Cut |
+|---|---|
+| look layer 170 | read the noise tables by index; list the look spots per row |
+| roads 137 | search box margin 24 → 14 tiles; direction tables instead of small arrays |
+| look blending 103 | typed ring buffer |
+| ridges 81, rivers 50 | read costs from arrays, not through functions |
+| high roads 46 | search only a box round the two towns, ±45 tiles |
+| groups | one reused queue; tile classes worked out once |
+| old generator | path search reuses its buffers and resets only touched tiles; `noise2` keeps its last cell; doors use the shared flood fill |
+
+- **Result, Chromium medians:** main 0.96 s, built now 1.8–2.0 s, prototype 1.39 s: **+0.43 s**. An earlier, noisier run gave +0.70 s. With the CPU slowed 4 times: main 4.5 s, now 8.2 s, prototype 6.5 s. The old generator's output is identical by hash.
+- **Loading card** · `js/world.js`, `js/game.js`, `css/`: `AVWorld.ready()` says whether the overworld exists. If not, `withWorld(fn)` in `js/game.js` paints a paper card ("Unrolling the map…", "Rivers first, then roads."), then calls `fn` from `requestAnimationFrame(() => setTimeout(fn))`. Wrap only the three callers: Continue (`:673`), new game (`:1638`), after practice (`:5001`). `enterWorld` stays synchronous because old tests call it. In the slowed browser the card was on screen at 0.22 s, before a 4.5 s freeze. That run had the card inside `enterWorld`; the three wrapped callers were not run.
+- **Check:** paired medians of five runs with and without the pass differ by at most 600 ms; a browser test sees the card before the world exists.
+
+### Step 2. Softer tile shapes and bridges (R1, R3) · `js/world_geography.js` · tried
+
+The painter can round a corner but cannot hide a ten-tile straight edge, so the tiles need work too.
+
+- **Shores** straight for 5 tiles or more and **rock faces** straight for 6 or more get a one-tile bite or spit, in two passes. Never on fixed places, gates, seals, borders or islands. A bite opens into water only if three more water tiles lie beyond.
+- **Look borders** straight for 6 or more sway by a tile, before the scrap clean-up. Remove the random +1 rock height, which made the checkered terraces.
+- **Bridges:** stray planks come from roads and rivers that lay planks before ponds, road widening and small-water filling change the water, and from old link bridges whose water has gone. The clean-up only handled single planks. New rule, after the last water change: a bridge group needs water on two opposite sides, and each plank needs water within 2 tiles. Otherwise it becomes road. Docks within 1.5 tiles of a passage are exempt.
+
+| | Now | Prototype |
+|---|---|---|
+| Straight coast runs ≥10 tiles | 51 | 7 |
+| Straight look borders ≥10 | 24 | 1 |
+| Straight rock faces ≥10 | 39 | 8 |
+| Bridge groups / on dry land | 62 / 26 | 17 / 0 |
+
+All 14 geography checks pass on it: town walks within 10%, and all 54,668 old standing places land on open ground, moved 37.5 tiles at most.
+
+### Step 3. Organic pixel edges (R1, O2) · `js/world_ground.js`, `js/world3d_land.js`, `js/explore.js` · tried
+
+![Borders built now and in the prototype](world/second-pass-borders.jpg)
+
+Stop fringing each tile. **Ask, for each pixel, which land it belongs to.**
+
+1. Give each tile a sort: water (bridges too), path, land, other.
+2. Move the pixel by a noise vector: 0.3 of noise at 2.3 cells a tile plus 0.7 at 0.62 cells a tile, from tables that repeat every 16 tiles.
+3. Add up the 3×3 tiles round it, weight `(1 − r²/1.5²)²`. The tile's own weight gains `1.7 × (1 − 4r²)²`, and 9 within 0.3 tile of its centre, so **the centre always shows the true tile**. Trails count 1.35 times.
+4. Over half water is water. Over half of the dry part path is path. Otherwise the strongest look wins, with grain dithering. Looks meeting along a road blend the same way.
+5. Trim: 1 px dark rim on the land side, a foam line, 3 px of pale shallows, a 1 px lip and 14% shade where a higher look ends.
+
+- **2D rock (O2):** cut the top with the same rule and hang the face from the cut line. Snow rock: top `#cbd8e5`, side `#7f91a8`, dark `#56677f`, line `#3f4d66`.
+- **3D:** the same painter fills the chunk texture. Shore tiles split 4×4, and their height follows the painted wetness (0 at 0.42, sea level at 0.6). Rock corners drift by up to 0.56 tile. Keep each vertex's grid corner id, or the cut that shows the player behind rock breaks; it did once.
+- **Speed:** only tiles with something else within 2 tiles need their own picture (60%). Keep them in one 1024×768 canvas. **Paint every tile of the view first, then draw**; mixing the two cost 140–510 ms a chunk against 7–28 ms. Water tiles have three frames.
+- **Cost:** drawing a 2D frame while moving 9.3 ms against 10.3 now (p95 14.9 / 15.9, desktop Chromium). 3D draw calls unchanged at the three places compared; 6,000–8,000 more triangles at shores.
+- **Paint against walking:** never more than 0.44 tile apart; 99.3% of differing samples are under a quarter tile. No tile lost its centre (0 of 16,518 shore tiles).
+- **Check:** convex corner pixels show the neighbour in at least 97% of cases (prototype 97–99%) and no centre is lost; look at 176,247, 186,300 and 247,336 in 2D and 3D.
+
+### Step 4. World map (R2) · `js/world_map_art.js`, `js/explore.js` · tried
+
+- **World pins:** six towns, goal, player, current fight or boss. Nothing else.
+- **Pins:** towns that touch are pushed a few pixels apart. Goal (radius 15) and player (13) take the nearest free place beside a town pin, never on it.
+- **Town names** touch their own pin: eight directions at gaps of 3, 6, 10 and 14 px. Refuse a place that covers a pin, badge or name, or that is not at least 5 px nearer its own pin than any other town's. Solve all six together with a small search. **No leader lines at all.**
+- **Then** lands (may drift 150 px) and waters (26 px). The goal arrow's place is reserved before any name on Region and Local.
+- **Local** names shops, inns and exits. The legend lists only what the scale shows.
+- **Result:** six places × three scales × 390×844, 375×667 and 844×390 = 54 views, no overlap, six towns and six lands always there. Reopening takes 17–27 ms, the first opening 92 ms.
+- **Weak spot:** at 844×390 "Ember Wastes" drifts off the desert. Start it near 160,300 there. Not tried.
+- **Check:** the test R2 asks for, plus no line elements.
+
+### Step 5. Entering a town (R6) · `js/explore.js`, `css/style.css` · tried
+
+![The old popup and the new place chip](world/second-pass-place-chip.jpg)
+
+**One place chip in the HUD replaces both the popup and the ladder button.** Button `.xplace`, beside `.xgoal` in the markup; remove `.xtown` and `.xladder`.
+
+**Layout.** The goal chip's paper card: 2 px ink outline, radius 12, `0 3px 0` ink shadow, 46 px high, at most 270 px wide (236 in low landscape). From the left: a 28 px icon tile, the name (13 px, 900) over a small line (11 px, muted), and a yellow Bebas 19 px end cut off by an ink line. The whole chip is the button.
+
+| Place | Icon | Small line | End |
+|---|---|---|---|
+| Town | ⌂ mint | Town · safe | Enter |
+| Shop door | ⌂ mint | Shop | Enter |
+| Ladder | ↑ or ↓ mint | Ladder up / down | Climb |
+| Waystone, portal | ✦ blue | To towns you know / To other worlds | Use |
+| Survey hatch, cache | ? grey | Look in first person / Worth a look | Inspect / Search |
+
+Something the player touches comes before a town in reach.
+
+**Position.** 8 px under the goal chip, or in its place when it is hidden. If that would end below 40% of the screen height, the goal chip folds to its icon, arrow and distance, and the place chip sits 8 px to its right on the same row. Recompute whenever the goal chip or party plates change.
+
+**States.** Slides in from the left in 0.16 s (not with reduced motion). Hidden in dialogue, fades, view changes, with the map open, and while the 3.2 s place banner plays, as both use that space. Time the banner with a clock, not `animationend`, which may never fire.
+
+**Passing a town.** Walk on. The chip leaves at 2.5 tiles and nothing needs dismissing. Drop "Keep walking".
+
+**Saves.** Stop writing `dismissedTown` and ignore it on load; no migration or version change. After leaving a town the chip shows at once, which is harmless.
+
+**Keys.** Enter still enters a town; A is unchanged. The chip takes focus, and Enter on it enters once. Its label reads "Enter Willowmere. Town · safe".
+
+**Why not by the thumb.** I also drew it as a ticket above the round buttons (bottom 222 px; centred at the bottom in landscape). It hit nothing in 12 views and is easier to reach, but it covers ground below the player on the way south, which is the owner's complaint. The price of the chip is a reach to the upper left, for something done once every few minutes.
+
+**Result:** 24 views (three sizes, 2D and 3D, plus first person at 375×667 and 844×390, with parties of one, two and three): the chip met no HUD part and never the player. "Starfall Sanctum" fits. A made-up 22-letter ladder name was cut with an ellipsis. Tap, Enter, focus, walking off, dialogue, map, banner and an old save with `dismissedTown` all behaved.
+
+**Check:** move those cases into `tools/test_towns_browser.cjs` and use `.xplace` there and in `test_region_services_browser.cjs`, whose exact text "Enter Ashkeeper’s Stores" becomes the button's label. Assert the round buttons' boxes and styles are unchanged. Godot: one HUD Button; add it to `docs/GODOT_PORT.md`.
+
+### Step 6. Wanted extras
+
+- **O1, empty paving** · `js/world_ground.js` · tried: on overworld paving, paint moss where a noise of 5.5 tiles is above 0.66 with a dithered edge, dark cracks where a second noise of 4 tiles is within 0.011 of a half, and shade 7% of slabs. Paint only: walking and fights stay the same. Reads well at 244,134 and 228,150 in 2D and 3D. In 2D, keep the tiles in the step 3 canvas; the prototype repaints them each frame. The plateau's stepped outer edge remains.
+- **O3, landmark tops** · `js/world3d.js`, `viewPose` · tried: south of a landmark, ease the 3D camera back 45%, lower it 30% and raise its aim 1.9 tiles. Full within 7 tiles south and 3 to the side, gone at 12 and 6. Off in dialogue. All six tops show in portrait, and the three tried in landscape. At 240,387 a row of graves covers the player's legs; check that against now, and re-run the 3D budget.
+- **O4, rock in front of the camera:** not tried. Leave it.
+
+### Step 7. Honest test limits (R5) · `tools/`
+
+| Test | Limit | Prototype |
+|---|---|---|
+| Pass adds | ≤600 ms | 430 |
+| Straight look borders, runs ≥**10** | ≤5 (plan 15) | 1 |
+| Straight coast / rock, runs ≥10 | ≤15 each | 7 / 8 |
+| Inland waters | ≤20, **counting bridges as water** | 12 (24 the old way) |
+| Bridge groups on dry land | 0 | 0 |
+| Map reopening | ≤50 ms | 17–27 |
+| Signal Mast, 3D draw calls | ≤450, its own line | not measured |
+
+The old water count split one river at every bridge, so say so beside the new one.
+
+### Not verified
+
+- A real phone, or 3D frame time with the new edges.
+- The three wrapped callers of the loading card, and its styling.
+- All steps in one build with the browser suite. The Node geography test ran on steps 1 and 2 only.
+- Where each stray bridge came from: the causes are read from the code, not counted.
+- The place chip on screens under 360 px wide.
+- Snow terraces near 305,240 are still a little checkered in 2D.
