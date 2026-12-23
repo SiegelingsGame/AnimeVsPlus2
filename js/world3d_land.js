@@ -39,7 +39,7 @@
         // the top is split along the flatter diagonal and lit by its own slope
         const A = [x, h[0], y], B = [x + 1, h[1], y], C = [x, h[2], y + 1], D = [x + 1, h[3], y + 1];
         if (Math.abs(h[0] - h[3]) < Math.abs(h[1] - h[2])) { tri(stone, A, C, D); tri(stone, A, D, B); } else { tri(stone, A, C, B); tri(stone, B, C, D); }
-        const top = stone.p.length / 3 - from; for (let k = 0; k < top; k++) { color.set(shade[0]); stone.c.push(color.r, color.g, color.b); }
+        const top = stone.p.length / 3 - from; for (let k = 0; k < top; k++) { stone.u[(from + k) * 2] = stone.u[(from + k) * 2 + 1] = 0.01; color.set(shade[0]); stone.c.push(color.r, color.g, color.b); }
         for (const [a, b, ax, ay, bx, by] of SIDE) {
           const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.tiles[Y * m.w + X] === K.CLIFF) continue;
           const ha = h[ax + ay * 2], hb = h[bx + by * 2], low = SEA; const P = [x + ax, ha, y + ay], Q = [x + bx, hb, y + by], R = [x + ax, low, y + ay], S = [x + bx, low, y + by];
@@ -70,7 +70,7 @@
     }
     return { meshes, walls, wet };
   }
-  const tri = (o, a, b, c) => { for (const v of [a, b, c]) { o.p.push(v[0], v[1], v[2]); o.u.push((v[0] + v[2]) * 0.5, v[1] * 0.5 + v[2] * 0.25); } };
+  const tri = (o, a, b, c) => { for (const v of [a, b, c]) { o.p.push(v[0], v[1], v[2]); o.u.push((v[0] + v[2]) * 0.5, v[1] * 0.5); } };
   /** Pale layered stone, tinted by each corner's colour. */
   function strata() {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, 32, 32);
@@ -138,5 +138,32 @@
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(96, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); mesh.position.y = SEA + 0.02; mesh.renderOrder = 1; mesh.frustumCulled = false; return mesh;
   }
 
-  root.AVWorld3DLand = { terrain, trees, TREES, place, shadows, glints, rockTop, SEA };
+  // ---------------------------------------------------------------- landmarks
+  const GROWN = 1.3, molds = new Map();
+  /** A landmark's part list (js/world_landmarks.js) as two geometries: lit stone, and the parts that shine. */
+  function mold(key) {
+    if (molds.has(key)) return molds.get(key);
+    const make = { box: d => new THREE.BoxGeometry(...d), cyl: ([a, b, h, n]) => new THREE.CylinderGeometry(a, b, h, n), ball: r => new THREE.IcosahedronGeometry(r, 1), cone: ([r, h, n]) => new THREE.ConeGeometry(r, h, n), ring: ([r, t]) => new THREE.TorusGeometry(r, t, 5, 20) };
+    const out = [[[], [], []], [[], [], []]], c = new THREE.Color();
+    for (const [shape, dims, color, x, y, z, o = {}] of root.AVWorldLandmarks.MODELS[key]) {
+      let geo = make[shape](dims); if (geo.index) geo = geo.toNonIndexed(); geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(euler.set(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z)); geo.computeVertexNormals(); c.set(color);
+      const [p, n, k] = out[o.glow ? 1 : 0], a = geo.attributes; for (let i = 0; i < a.position.count; i++) { p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); k.push(c.r, c.g, c.b); } geo.dispose();
+    }
+    const geos = out.map(([p, n, k]) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); return geo; });
+    molds.set(key, geos); return geos;
+  }
+  function landmark(o) {
+    const group = new THREE.Group(), mats = [new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true }), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true })];
+    mold(o.key).forEach((geo, i) => { const mesh = new THREE.Mesh(geo, mats[i]); mesh.castShadow = !i; mesh.receiveShadow = !i; mesh.userData.shared = true; group.add(mesh); });
+    group.position.set(o.x + 0.5, 0, o.y + 0.5); group.scale.setScalar(GROWN);
+    return { group, fade(target, off) { const dz = group.position.z - target.z, hides = !off && dz > 0.4 && dz < 7 && Math.abs(group.position.x - target.x) < 2.8; for (const m of mats) m.opacity += ((hides ? 0.16 : 1) - m.opacity) * 0.2; } };
+  }
+  /** Landmarks beyond the fog show as pale shapes on the horizon, in their true direction. */
+  function skyline(m) {
+    const group = new THREE.Group(), NEAR = 33, FAR = 150, AT = 46;
+    const marks = m.landmarks.map(l => { const mat = new THREE.MeshBasicMaterial({ fog: false, transparent: true, depthWrite: false }), mesh = new THREE.Mesh(mold(l.key)[0], mat); mesh.userData.shared = true; mesh.renderOrder = -1; group.add(mesh); return { l, mesh, mat }; });
+    return { group, update(target, sky) { for (const { l, mesh, mat } of marks) { const dx = l.x - target.x, dz = l.y - target.z, d = Math.hypot(dx, dz); mesh.visible = d > NEAR && d < FAR; if (!mesh.visible) continue; const k = Math.min(1, AT / d); mesh.position.set(target.x + dx * k, 0, target.z + dz * k); mesh.scale.setScalar(GROWN * 1.7 * Math.max(0.55, k)); mat.color.copy(sky).multiplyScalar(0.72); mat.opacity = 0.75 * Math.min(1, (d - NEAR) / 12) * Math.min(1, (FAR - d) / 40); } } };
+  }
+
+  root.AVWorld3DLand = { landmark, skyline, terrain, trees, TREES, place, shadows, glints, rockTop, SEA };
 })(window);

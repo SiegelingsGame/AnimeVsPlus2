@@ -580,7 +580,7 @@
       const [x, y] = best; m.landmarks.push({ ...mark, x, y });
       m.objs = m.objs.filter(o => o.keep || Math.abs(o.x - x) > 2 || Math.abs(o.y - y) > 2 || movable(o) && !(Math.abs(o.x - x) < 2 && o.y === y));
       for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) if (T[at(x + a, y + b)] === K.FOREST) T[at(x + a, y + b)] = K.GROUND;
-      for (let a = -1; a <= 1; a++) m.objs.push({ x: x + a, y, key: a ? 'none' : mark.key, scale: a ? 1 : 5, block: true, keep: true, landmark: mark.id, name: mark.name });
+      for (let a = -1; a <= 1; a++) m.objs.push({ x: x + a, y, key: a ? 'none' : mark.key, scale: a ? 1 : 6, block: true, keep: true, landmark: mark.id, name: mark.name });
     }
 
     // ---- 13. last look: bushes and trees may not close off a place that was open

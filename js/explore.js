@@ -1895,6 +1895,8 @@
         root.AVEgypt.draw(g, art, x, base, art === 'pyramid' ? 29 : art === 'pillar' ? 23 : 14);
         return;
       }
+      if (o.key === 'none') return;
+      if (o.landmark) this.labels.push({ x, y: base - 100, text: o.name, color: '#ffe9a8', size: 6, near: Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) < 9 });
       if (o.key === 'town_marker') { this.drawTownMarker(g, o, x, base); return; }
       if (o.key === 'cave_door') {
         g.fillStyle = '#0a0806'; g.beginPath(); g.ellipse(x, base - 6, 7, 9, 0, Math.PI, 0); g.fill(); g.fillRect(x - 7, base - 6, 14, 6);

@@ -525,7 +525,7 @@
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
       this.motes = null; this.treeData = null;
       this.land = !!(Land && m.tileLook); this.air = null;
-      if (this.land) { this.glints = Land.glints(); this.scene.add(this.glints); }
+      if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
       this.chunks = new Map(); this.chunkIndex = new Map(); this.chunkWindow = null; this.cutWalls = new Set();
       this.terrainMaterials = new Map(); this.propMaterials = new Map();
       this.terrainBox = new THREE.BoxGeometry(1, 1, 1);
@@ -921,8 +921,9 @@
         });
         mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
       }
-      const sprites = new Map();
+      const sprites = new Map(), marks = [];
       for (const o of indexed?.props || []) {
+        if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
         let key = o.town != null ? 'sign_guild' : o.key;
         if (m.mapSites && key === 'cave_door') key = 'lm_cave';
@@ -971,7 +972,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings, billboards };
+      return { group, terrain, walls, props, buildings, billboards, marks };
     }
 
     /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
@@ -1681,6 +1682,7 @@
       // Use the camera's actual line to the leader for occlusion in both angles.
       const sight = this.camPos.clone().sub(tgt), distance = sight.length();
       this.cutTrees(tgt, sight, first);
+      if (this.land) { for (const chunk of this.chunks.values()) for (const mark of chunk.marks) mark.fade(tgt, first); this.skyline.update(tgt, this.air.sky); }
       if (this.adventure) this.cutSceneryTrees(tgt, sight, first);  // before `sight` is normalised below
       const ray = new THREE.Ray(tgt, sight.normalize());
       if (this.adventure) this.cutTerrain(ray, distance, first);
@@ -1741,7 +1743,7 @@
 
       for (const material of this.terrainMaterials?.values() || []) { material.map.dispose(); material.dispose(); }
       for (const material of this.propMaterials?.values() || []) material.dispose();
-      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = null; this.land = false; this.floorProp?.dispose();
+      this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
