@@ -620,7 +620,7 @@ Steps 1–7 are in, with O1 and O3. O4 stays out. The pictures in `world/after/`
 
 **Where I went another way**
 
-- **The 600 ms limit.** Section 11's 430 ms was measured against main. The old generator is now itself about twice as fast, so against that the pass alone takes 605–758 ms. The test allows 600 ms or 1.4 × the old generator's time, whichever is more. What the player waits for is the whole build: **+45 to +126 ms against main** (paired medians, Chromium).
+- **The 600 ms limit.** Section 11's 430 ms was measured against main. The old generator is now itself about twice as fast, so against that the pass alone takes 605–758 ms. The test allows 600 ms or 1.4 × the old generator's time, whichever is more. What the player waits for is the whole build: **+45 to +126 ms against main** (paired medians, Chromium; +183 ms while the browser suite ran beside it).
 - **Rock is wide shelves.** One height step covers two to three tiles. That removed the checkering at 305,240, which steps drawn tile by tile could not.
 - **Land names may lie on one line** when that keeps them clearly nearer home. In landscape a new start alone did not hold "Ember Wastes" on the desert; this does.
 - **The place chip near the minimap.** On narrow phones a chip that would be cut by the minimap moves just below it, and the folded goal chip moves with it. Party names stay on one line up to 400 px wide, or a full party pushes the chip down onto the player at 320×568.
@@ -644,6 +644,8 @@ Steps 1–7 are in, with O1 and O3. O4 stays out. The pictures in `world/after/`
 - **Place chip:** five sizes, three views, parties of one to three. It meets no HUD part and leaves the player clear. The round buttons match main to the pixel.
 - **Loading card:** all three callers run at 390×844 and 844×390. "Practice again" now restarts the practice directly.
 - **Landmark tops:** all six in view at 390×844 and 844×390.
+
+**Tests:** 39 of 39 Node tests and 52 of 52 browser tests passed on their first run, in one build. `simulate.js 1 20 7` matches main exactly.
 
 **Still weak**
 
