@@ -1,3 +1,9 @@
+Latest request (2026-12-23, open world rebuild) — Rebuild the open world and World map so they feel realistic, cohesive and beautiful in 2D and 3D, keeping the sprite look. FAB menus and the battle system unchanged. Local commits only; not merged or deployed.
+- **Implementation** — P1–P8 and P10 of [the plan](docs/research/OPEN_WORLD_REBUILD.md): new land pass, ground painter, 3D land, paper map, six landmarks. Section 9 lists the push-back, measures and cuts.
+- **Verification** — `tools/test_world_geography.js` (14 checks) and `tools/test_world_map_browser.cjs` (three screen sizes, 3D budget) are new. The seeded simulation matches main exactly.
+- **Notes for next change** — Edit the tables in `js/world_geography.js`, never tiles. Overworld generation is about 0.7 s slower in Node; baking the arrays is the way out if phones feel it.
+- **Godot impact** — Geography, names and landmark parts are plain data. The painters and 3D chunks are listed in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.
 - **Implementation** — Add the deploy log and correct the old sealed-pass claim in the map guide. The reviewed game files are unchanged.
 - **Verification** — Sakura passed the build at 97/100. The full test results and device limitations are recorded below. Run the release preflight against main and verify the live Pages tags against the merge commit.

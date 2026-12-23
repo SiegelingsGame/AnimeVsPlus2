@@ -1,9 +1,9 @@
 // The open world in a real browser: the paper map at three phone sizes, and the 2D and 3D overworld.
-// Needs `python3 -m http.server 8765` in the repo (or ANIME_VS_URL). Set SHOTS=dir to keep screenshots.
+// Needs `python3 -m http.server 8765` in the repo (or GAME_URL). Set SHOTS=dir to keep screenshots.
 'use strict';
 const assert = require('assert/strict'), fs = require('fs'), path = require('path');
 const { chromium } = (() => { try { return require('playwright'); } catch { return require('/opt/node22/lib/node_modules/playwright'); } })();
-const URL = process.env.ANIME_VS_URL || 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS;
+const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.1:8765/', SHOTS = process.env.SHOTS;
 const SIZES = { '390x844': [390, 844], '375x667': [375, 667], '844x390': [844, 390] };
 // One busy place per kind of land, by tile, and the budget for a phone at each of them.
 const PLACES = [['Willowmere', 257, 320], ['desert', 150, 262], ['snow', 311, 258], ['north ridge', 226, 60], ['graveyard', 248, 372], ['rift', 262, 140], ['coast', 440, 300]];
@@ -48,7 +48,7 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
           }
           seen.names.forEach((a, i) => seen.names.slice(i + 1).forEach(b => assert(!over(a, b), `${at}: ${a.name} covers ${b.name}`)));
           assert(!/\d+×\d+/.test(seen.caption), `${at}: the title is a name, not a size`);
-          if (mode === 'world') { assert.equal(seen.towns, 6, `${at}: all six towns are named`); assert(seen.names.length >= 14, `${at}: lands and waters are named (${seen.names.length})`); }
+          if (mode === 'world') { assert.equal(seen.towns, 6, `${at}: all six towns are named`); for (const land of ['Harrowspine', 'Ember\nWastes', 'Frostpeak\nRange', 'Wildwood\nMarch', 'Azure\nLittoral', 'Gravewind\nReach']) assert(seen.names.some(n => n.name === land), `${at}: ${land.replace('\n', ' ')} is named`); assert(seen.names.length >= 14, `${at}: lands and waters are named (${seen.names.length})`); }
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${size}-${place}-${mode}.png`) });
         }
         const again = await page.evaluate(() => { const ms = []; __AVX.setMapMode('world'); for (let i = 0; i < 5; i++) { __AVX.toggleMap(false); const t = performance.now(); __AVX.toggleMap(true); ms.push(performance.now() - t); } __AVX.toggleMap(false); return ms.sort((a, b) => a - b)[2]; });

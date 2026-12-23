@@ -350,6 +350,52 @@ Written before any code. I checked each claim in the code and re-measured the wo
 
 **Acceptance changes.** "At most 15% of cliff edges within 2 tiles of a grid line" is close to chance (about 9%), and Neon Harbor's city wall is a real square edge, so it is measured outside the city. "Inland water" counts bodies that do not reach the map edge.
 
+### What was built
+
+P1–P8 and P10. Tile meanings that saves and fights depend on (`tileBiome`, `tileRegion`, object ids, quest sites) are byte for byte the same.
+
+| | Where | What |
+|---|---|---|
+| P1, P3, P7 | `js/world_geography.js` | One pass after the old generator. Data tables name the bays, capes, islets, ridges, rivers and roads. 19 ground looks blend through in-between ground |
+| P2 | `js/world.js` | Old saves inside new rock or water move to open ground on the same island |
+| P4 | `js/world_ground.js` | One tile painter for 2D and 3D, with grown-in borders |
+| P5, P6 | `js/world3d_land.js`, `js/world3d.js` | Sloped rock, sunken sea, low-poly trees, sky and light that ease between lands |
+| P8 | `js/world_map_art.js`, `js/explore.js`, `css/style.css` | Paper map, names that never overlap, next-goal strip, landscape layout |
+| P10 | `js/world_landmarks.js` | Six landmarks, drawn from one part list for 2D and 3D, visible on the 3D horizon |
+
+| Measure | Before | After |
+|---|---|---|
+| Land tiles on the map's outer rim | 1332 | 0 |
+| Separate inland waters (smallest) | 163 (1 tile) | 23 (52 tiles) |
+| Cliff edges near old area borders | 40% | 15% (chance is about 9%) |
+| Straight cliff runs of 10 tiles or more | 72 | 36 |
+| Straight coast runs of 10 or more | 217 | 52 |
+| Straight ground borders of 10 or more | 82 | 24 |
+| Ground patches under 12 tiles | 264 | 0 |
+| Willowmere to Sunscar, Rimehold, Neon Harbor, Gloamhaven, Starfall (steps) | 259, 227, 195, 68, 214 | 257, 217, 191, 68, 210 |
+| Expected wild fights over four town walks | 11.0 | 10.2 |
+
+54,947 of the old standing tiles are now rock, water or trees. A save on one moves at most 37.5 tiles.
+
+**Cut or changed, and why**
+
+- **Load time misses its target.** Building the overworld takes about 0.7 s longer in Node (target 0.6 s). It runs once per visit. Baking the arrays with a tool would remove it, at the cost of a large generated file.
+- **Draw calls.** 25 of 26 places checked stay under 350. Beside the Signal Mast, at Neon Harbor's wall, it is 437 (461 on the old build). The city's own buildings cause it.
+- **Neon Harbor stays square.** It is a walled city with three hourly plans (see P12).
+- **No foldable key.** The key fits at all three sizes, and landscape puts it beside the map.
+- **Landmark names** show on Region, not World, where they crowded the towns. In World view, a name that has no free place is left out, except towns and the six regions.
+- **P9, P11, P12, P13** stay deferred for the reasons above.
+
+**Weak spots.** Rock cut down in front of the player can show a thin seam where two 16-tile chunks meet. The town pins of Neon Harbor and Starfall touch on the World map, so their names need lines. Not tested on a physical phone.
+
+![Tiles now](world/after/01-world-tiles.jpg)
+![Map screens at 390×844](world/after/02-map-screens-390x844.jpg)
+![Map screens at 375×667](world/after/03-map-screens-375x667.jpg)
+![2D borders](world/after/04-2d-hard-borders.jpg)
+![3D gate and desert](world/after/05-3d-gate-and-ember.jpg)
+![3D outer ring](world/after/06-3d-outer-ring.jpg)
+![Landmarks](world/after/07-landmarks.jpg)
+
 ## 10. Sakura's review
 
 *(empty)*

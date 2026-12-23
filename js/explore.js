@@ -854,10 +854,10 @@
         lands.replaceChildren();
         for (const q of root.AVWorldMap.names(m, mode, view)) {
           const el = document.createElement('span'); el.className = `xmap-name is-${q.kind}`; el.textContent = q.kind === 'land' ? q.name.replace(' ', '\n') : q.name; lands.appendChild(el);
-          const [x, y] = at(q.x, q.y); items.push({ el, x, y, w: el.offsetWidth, h: el.offsetHeight });
+          const [x, y] = at(q.x, q.y); items.push({ el, x, y, w: el.offsetWidth, h: el.offsetHeight, first: q.kind === 'land' });
         }
       }
-      items.sort((a, b) => !!b.must - !!a.must);
+      items.sort((a, b) => !!b.first - !!a.first || !!b.must - !!a.must);   // lands stay on their land, towns can step aside
       root.AVWorldMap.layout(items, taken, width, height).forEach((spot, i) => {
         const { el, badge, x, y, pin } = items[i];
         if (!spot) { el.remove(); return; }

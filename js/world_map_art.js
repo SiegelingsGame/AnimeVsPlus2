@@ -118,19 +118,23 @@
     if (mode === 'region') for (const l of m.landmarks) list.push({ name: l.name, x: l.x, y: l.y + 4, kind: 'mark' });
     const order = { land: 0, mark: 1, district: 2, water: 3, river: 4 }; return list.filter(inside).sort((a, b) => order[a.kind] - order[b.kind]);
   }
+  const ROUND = Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), Math.sin(i * Math.PI / 12)]);
   /** Give each name a free place near its spot. items: { x, y, w, h, must, pin } in pixels; returns [dx, dy] of the centre, or null
    *  when it would cover something. `must` names always get their least crowded place. Pure, so any renderer can use it. */
   function layout(items, taken, width, height) {
+    const named = [], lines = [], side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])), cross = (a, b, c, d) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+    /** How often a name's line would run over other names and lines. */
+    const tangle = (a, b) => { let n = 0; for (const [l, t, r, u] of named) if (cross(a, b, [l, t], [r, u]) || cross(a, b, [l, u], [r, t])) n++; for (const [c, d] of lines) if (cross(a, b, c, d)) n++; return n; };
     const boxes = [...taken], cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     return items.map(q => {
-      let best = null, cost = Infinity; const gap = q.pin || 0, steps = q.pin ? (q.must ? [1, 1.8, 2.8, 4, 5.5, 7] : [1, 1.5]) : [0, 1, 2, 3];
-      for (const far of steps) for (const [ux, uy] of !far ? [[0, 0]] : [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      let best = null, cost = Infinity; const gap = q.pin || 0, steps = q.pin ? (q.must ? [1, 1.4, 1.8, 2.3, 2.8, 3.4, 4, 4.7, 5.5, 7, 9] : [1, 1.5]) : [0, 0.2, 0.4, 0.7, 1, 1.4];
+      for (const far of steps) for (const [ux, uy] of !far ? [[0, 0]] : q.must ? ROUND : [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
         const reach = q.pin ? gap * far : far * q.h * 0.9, dx = ux * (q.w / 2 * (q.pin ? 1 : 0.4) + reach), dy = uy * (q.h / 2 * (q.pin ? 1 : 0) + reach);
         const x = Math.max(q.w / 2 + 3, Math.min(width - q.w / 2 - 3, q.x + dx)), y = Math.max(q.h / 2 + 3, Math.min(height - q.h / 2 - 3, q.y + dy)), box = [x - q.w / 2 - 1.5, y - q.h / 2 - 1.5, x + q.w / 2 + 1.5, y + q.h / 2 + 1.5];
-        let hit = 0; for (const b of boxes) hit += cover(box, b); const total = hit * 100 + Math.hypot(x - q.x, y - q.y); if (total < cost - 0.01) { cost = total; best = { x, y, box, hit }; }
+        let hit = 0; for (const b of boxes) hit += cover(box, b); const total = hit * 100 + Math.hypot(x - q.x, y - q.y) + (q.must ? 45 * tangle([q.x, q.y], [x, y]) + 45 * lines.filter(([c, d]) => cross(c, d, [box[0], box[1]], [box[2], box[3]]) || cross(c, d, [box[0], box[3]], [box[2], box[1]])).length : 0); if (total < cost - 0.01) { cost = total; best = { x, y, box, hit }; }
       }
       if (!best || best.hit > 0 && !q.must) return null;
-      boxes.push(best.box); return [best.x - q.x, best.y - q.y];
+      boxes.push(best.box); named.push(best.box); if (q.must) lines.push([[q.x, q.y], [best.x, best.y]]); return [best.x - q.x, best.y - q.y];
     });
   }
   root.AVWorldMap = { sheet, base, names, layout };
