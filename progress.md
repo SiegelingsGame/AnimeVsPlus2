@@ -1,3 +1,12 @@
+Latest request (2026-12-23, world quests) — Give every universe behind the portal a quest that a fan of it would enjoy, at the quality of the towns work.
+
+- **Implementation** — 27 quests, one per universe, with new people, clues, remembered answers, fights in rounds, duels and a landmark that changes. The goal chip, map and Quests tab work inside portal worlds. Eighteen portal towns have their own paving. Content is `js/world_quest_data.js`; rules are `js/world_quests.js`.
+- **Saves** — Still v22. All 128 portal maps keep every tile, door, cache, fight and person they had. A save standing where a landmark or person now is loads one step aside.
+- **Verification** — 39/39 Node tests. 47/48 browser suites passed on the first run; `test_move_tree_browser.cjs` timed out, then passed 6 of 9 reruns. It failed 2 of 6 on the base commit too. Nine quests are played from offer to reward in the browser at 390×844, 375×667 and 844×390. Battles there are ended by the test, and the balance table comes from simulated battles.
+- **Remaining issues** — No physical phone test and no reader who knows all 27 series. Name checks are web searches, which prove little when they find nothing. Eighteen quests have only been finished by the Node route test.
+- **Notes for next change** — Read section 9 of the [study](docs/research/WORLD_QUESTS_STUDY.md) before adding people or names. Rerun `node tools/world_quest_balance.js` after changing a fight.
+- **Godot impact** — The data and rules port as they are. The landmarks need baking (2D) and rebuilding (3D); see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.
 - **Implementation** — Add the deploy log and correct the old sealed-pass claim in the map guide. The reviewed game files are unchanged.
 - **Verification** — Sakura passed the build at 97/100. The full test results and device limitations are recorded below. Run the release preflight against main and verify the live Pages tags against the merge commit.

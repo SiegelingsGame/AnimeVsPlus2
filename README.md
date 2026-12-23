@@ -33,6 +33,7 @@ Each region has its own main town, with its own street plan, buildings, paving a
 - **People notice:** townsfolk change what they say once you beat a region's boss or finish their quests. Signs, stalls and landmarks can be read.
 - **Story scenes:** a short scene plays the first time you walk into a town and when you come back after beating its boss, with one more once all six bosses are down. **Skip** ends a scene.
 - **Town quests:** each of the five towns past Willowmere has two linked quests. Someone marked **…** has a question for you; a wrong answer gets a hint, and you can try again.
+- **World quests:** every universe behind Willowmere's portal has one quest of its own (`js/world_quest_data.js`), with new people, a landmark that changes when you help, and a goal chip that points the way there, across ferries and past locked gates. Clues can teach your party a foe's weakness, and some answers change the fight, the reward or what people say later. In Souls nobody asks: look for a stone. If you lose a quest fight you wake up in the same universe. The Quests tab lists the worlds you have visited under **Beyond the portal**.
 
 Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games. Gameplay is unchanged: movement, collision, NPCs, doors and shops still run in `js/explore.js`; only the drawing differs.
 - **Ground:** cobblestone plazas and streets (generated irregular stones), and grass with curbs.
