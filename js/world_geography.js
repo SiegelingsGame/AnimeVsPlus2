@@ -126,7 +126,7 @@
   ];
   /** Names of the lands for the World map: [x, y] is where the label would like to sit. */
   const LANDS = [
-    { name: 'Harrowspine', at: [160, 40], big: true }, { name: 'Ember Wastes', at: [140, 352], big: true }, { name: 'Frostpeak Range', at: [312, 288], big: true },
+    { name: 'Harrowspine', at: [160, 40], big: true }, { name: 'Ember Wastes', at: [160, 300], big: true }, { name: 'Frostpeak Range', at: [312, 288], big: true },
     { name: 'Wildwood March', at: [58, 170], big: true }, { name: 'Azure Littoral', at: [436, 150], big: true }, { name: 'Gravewind Reach', at: [196, 478], big: true },
     { name: 'Cloudbreak Heights', at: [60, 40] }, { name: 'Glassfire Verge', at: [436, 52] }, { name: 'Mirewood Fen', at: [66, 462] }, { name: 'Saltgrave Shore', at: [434, 470] },
     { name: 'Tideglass Isle', at: [137, 412] }, { name: 'Cinderfen', at: [357, 412] },

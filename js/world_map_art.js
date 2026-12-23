@@ -118,24 +118,76 @@
     if (mode === 'region') for (const l of m.landmarks) list.push({ name: l.name, x: l.x, y: l.y + 4, kind: 'mark' });
     const order = { land: 0, mark: 1, district: 2, water: 3, river: 4 }; return list.filter(inside).sort((a, b) => order[a.kind] - order[b.kind]);
   }
-  const ROUND = Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), Math.sin(i * Math.PI / 12)]);
-  /** Give each name a free place near its spot. items: { x, y, w, h, must, pin } in pixels; returns [dx, dy] of the centre, or null
-   *  when it would cover something. `must` names always get their least crowded place. Pure, so any renderer can use it. */
-  function layout(items, taken, width, height) {
-    const named = [], lines = [], side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])), cross = (a, b, c, d) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
-    /** How often a name's line would run over other names and lines. */
-    const tangle = (a, b) => { let n = 0; for (const [l, t, r, u] of named) if (cross(a, b, [l, t], [r, u]) || cross(a, b, [l, u], [r, t])) n++; for (const [c, d] of lines) if (cross(a, b, c, d)) n++; return n; };
-    const boxes = [...taken], cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-    return items.map(q => {
-      let best = null, cost = Infinity; const gap = q.pin || 0, steps = q.pin ? (q.must ? [1, 1.4, 1.8, 2.3, 2.8, 3.4, 4, 4.7, 5.5, 7, 9] : [1, 1.5]) : [0, 0.2, 0.4, 0.7, 1, 1.4];
-      for (const far of steps) for (const [ux, uy] of !far ? [[0, 0]] : q.must ? ROUND : [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-        const reach = q.pin ? gap * far : far * q.h * 0.9, dx = ux * (q.w / 2 * (q.pin ? 1 : 0.4) + reach), dy = uy * (q.h / 2 * (q.pin ? 1 : 0) + reach);
-        const x = Math.max(q.w / 2 + 3, Math.min(width - q.w / 2 - 3, q.x + dx)), y = Math.max(q.h / 2 + 3, Math.min(height - q.h / 2 - 3, q.y + dy)), box = [x - q.w / 2 - 1.5, y - q.h / 2 - 1.5, x + q.w / 2 + 1.5, y + q.h / 2 + 1.5];
-        let hit = 0; for (const b of boxes) hit += cover(box, b); const total = hit * 100 + Math.hypot(x - q.x, y - q.y) + (q.must ? 45 * tangle([q.x, q.y], [x, y]) + 45 * lines.filter(([c, d]) => cross(c, d, [box[0], box[1]], [box[2], box[3]]) || cross(c, d, [box[0], box[3]], [box[2], box[1]])).length : 0); if (total < cost - 0.01) { cost = total; best = { x, y, box, hit }; }
+  // ---- laying out pins and names. Pixels in, pixels out, so any renderer can use it
+  const touch = (a, b) => Math.min(a[2], b[2]) > Math.max(a[0], b[0]) && Math.min(a[3], b[3]) > Math.max(a[1], b[1]);
+  const boxOf = (x, y, w, h, air) => [x - w / 2 - air, y - h / 2 - air, x + w / 2 + air, y + h / 2 + air];
+  const RING = Array.from({ length: 16 }, (_, i) => [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]);
+  /** Push pins { x, y, r } that touch a few pixels apart, along the line between them. Moves x and y. */
+  function part(pins, gap) {
+    for (let n = 0; n < 12; n++) pins.forEach((a, i) => pins.slice(i + 1).forEach(b => {
+      const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, over = a.r + b.r + gap - Math.max(Math.abs(dx), Math.abs(dy)); if (over <= 0) return;
+      const k = over / 2 / far; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k;
+    }));
+  }
+  /** Badges { x, y, r } that must be seen (the goal, the player): moved to the nearest place that touches no pin and not each other. */
+  function beside(badges, pins, width, height) {
+    const set = [...pins];
+    for (const f of badges) {
+      const free = (x, y) => set.every(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) >= p.r + f.r - 1), { x, y } = f;
+      for (let far = 4; !free(f.x, f.y) && far <= 52; far += 2) for (const [a, b] of RING) {
+        const X = x + a * far, Y = y + b * far; if (X < f.r || Y < f.r || X > width - f.r || Y > height - f.r || !free(X, Y)) continue; f.x = X; f.y = Y; break;
       }
-      if (!best || best.hit > 0 && !q.must) return null;
-      boxes.push(best.box); named.push(best.box); if (q.must) lines.push([[q.x, q.y], [best.x, best.y]]); return [best.x - q.x, best.y - q.y];
+      set.push(f);
+    }
+  }
+  const GAPS = [3, 6, 10, 14], EIGHT = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+  /** Names of pins { x, y, r, w, h, must }: each one next to its own pin, so none needs a line. A place is no good if it covers
+   *  something in `taken`, or is not at least 5 px nearer its own pin than any other town's. The towns (must) are solved
+   *  together, the rest one by one. Returns [dx, dy] of the name's centre from its pin, or null. Adds the boxes to `taken`. */
+  function pinNames(items, taken, towns, width, height) {
+    const away = (box, p) => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.y, 0, p.y - box[3]));
+    const places = q => {
+      const list = [];
+      GAPS.forEach((gap, g) => EIGHT.forEach(([ux, uy], side) => {
+        for (const slide of ux && uy ? [0] : [0, -0.4, 0.4]) {   // a name beside a pin may slide along it a little
+          const x = q.x + ux * (q.w / 2 + q.r + (uy ? -q.r * 0.3 : gap)) + (ux ? 0 : slide * q.w), y = q.y + uy * (q.h / 2 + q.r + (ux ? -2 : gap)) + (uy ? 0 : slide * q.h), box = boxOf(x, y, q.w, q.h, 1.5);
+          if (box[0] < 1 || box[1] < 1 || box[2] > width - 1 || box[3] > height - 1 || taken.some(t => touch(t, box))) continue;
+          const own = away(box, q); if (towns.some(p => (p.x !== q.x || p.y !== q.y) && away(box, p) < own + 5)) continue;
+          list.push({ x, y, box, cost: g * 3 + side * 0.6 + Math.abs(slide) * 2 });
+        }
+      }));
+      return list.sort((a, b) => a.cost - b.cost).slice(0, 40);
+    };
+    const result = items.map(() => null), settle = (i, spot) => { if (spot) { taken.push(spot.box); result[i] = [spot.x - items[i].x, spot.y - items[i].y]; } };
+    const search = items.map((q, i) => ({ i, spots: q.must ? places(q) : null })).filter(t => t.spots).sort((a, b) => a.spots.length - b.spots.length), pick = [];
+    let best = [], low = Infinity, tries = 0;
+    const next = (n, cost) => {
+      if (cost >= low || ++tries > 60000) return;
+      if (n === search.length) { low = cost; best = [...pick]; return; }
+      for (const spot of search[n].spots) if (!pick.some(p => p && touch(p.box, spot.box))) { pick.push(spot); next(n + 1, cost + spot.cost); pick.pop(); }
+      pick.push(null); next(n + 1, cost + 200); pick.pop();   // no room: better one name missing than all in a heap
+    };
+    next(0, 0); search.forEach((t, n) => settle(t.i, best[n]));
+    items.forEach((q, i) => { if (!q.must) settle(i, places(q)[0]); });
+    return result;
+  }
+  /** Names of lands and waters { x, y, w, h, wide, flat }: at their spot or the nearest free one. A land is large, so its name
+   *  (wide) may drift further, or lie on one line, flat = [w, h], when that keeps it clearly nearer home. Returns
+   *  [dx, dy, lies flat] or null for each. */
+  function layout(items, taken, width, height) {
+    const boxes = [...taken];
+    const nearest = (q, w, h) => {
+      for (let far = 0; far <= (q.wide ? 150 : 26); far += 4) for (const [a, b] of far ? RING : [[0, 0]]) {
+        const x = q.x + a * far * 1.3, y = q.y + b * far, box = boxOf(x, y, w, h, 2);
+        if (box[0] >= 2 && box[1] >= 2 && box[2] <= width - 2 && box[3] <= height - 2 && !boxes.some(t => touch(t, box))) return { x, y, box, far };
+      }
+      return null;
+    };
+    return items.map(q => {
+      let best = nearest(q, q.w, q.h), flat = false;
+      if (q.flat && (!best || best.far > 12)) { const other = nearest(q, ...q.flat); if (other && (!best || other.far < best.far - 8)) { best = other; flat = true; } }
+      if (!best) return null; boxes.push(best.box); return [best.x - q.x, best.y - q.y, flat];
     });
   }
-  root.AVWorldMap = { sheet, base, names, layout };
+  root.AVWorldMap = { sheet, base, names, part, beside, pinNames, layout };
 })(window);

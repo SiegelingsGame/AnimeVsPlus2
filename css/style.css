@@ -3347,10 +3347,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .goal-map { width: 100%; min-height: 46px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-pink); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
 .goal-row:not(:disabled):active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 
-.xmap.is-open .xmap-player.beside-goal { z-index: 4; width: 18px; height: 18px; margin: -12px 0 0 -12px; }
-.xmap.is-open .xmap-player.beside-goal svg { width: 14px; height: 14px; }
 
-/* The map: a paper sheet. Names are placed by js/world_map_art.js `layout`, which hands each pin --dx/--dy. */
+/* The map: a paper sheet. Names are placed by js/world_map_art.js, which hands each pin --dx/--dy. */
 .xmini { border: 2px solid var(--ink); background: var(--paper-2); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
 .xmap.is-paper .xmini { image-rendering: auto; }
 .xw .xmap.is-open { padding: 12px; gap: 9px; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); }
@@ -3378,7 +3376,6 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xmap.is-open .town-atlas .xmap-poi-town { z-index: 2; width: 21px; height: 21px; background: var(--arc-yellow); }
 .xmap.is-open .xmap-poi b { top: calc(50% + var(--dy, 20px)); left: calc(50% + var(--dx, 0px)); transform: translate(-50%, -50%); padding: 2px 6px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font-size: 11px; line-height: 1.2; }
 .xmap.is-open .xmap-poi-town b { background: var(--arc-yellow); font-size: 12px; }
-.xmap.is-open .xmap-poi::before { content: ''; position: absolute; left: 50%; top: 50%; z-index: -1; width: var(--leader, 0); height: 2px; background: var(--ink); transform-origin: left; transform: rotate(var(--angle, 0rad)); pointer-events: none; }
 .xmap-area-label { background: #fffffff0; color: var(--ink); border: 1.5px solid var(--ink); text-shadow: none; }
 .xmap-name { position: absolute; transform: translate(-50%, -50%); color: var(--ink); font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap; text-shadow: 1px 0 #fff8e2, -1px 0 #fff8e2, 0 1px #fff8e2, 0 -1px #fff8e2, 0 0 4px #fff8e2; }
 .xmap-name.is-land { white-space: pre; text-align: center; font: 400 18px/.95 'Bebas Neue', Impact, sans-serif; letter-spacing: .09em; }

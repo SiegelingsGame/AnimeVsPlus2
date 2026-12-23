@@ -27,14 +27,16 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
         await page.waitForFunction(() => window.__AVX?.map.id === 'world' && !__AVX.switchingView && !__AVX.paused, null, { timeout: 30000 });
       };
 
-      for (const [place, x, y] of [['Willowmere', 257, 320], ['corner', 60, 60], ['Rimehold', 290, 225]]) {
+      for (const [place, x, y] of [['Willowmere', 257, 320], ['Neon Harbor', 232, 220], ['Rimehold', 292, 190], ['corner', 60, 60]]) {
         await start(x, y, '2d');
         for (const mode of ['world', 'region', 'local']) {
           await page.evaluate(m => __AVX.setMapMode(m), mode); await page.waitForTimeout(150);
           const seen = await page.evaluate(() => {
             const box = el => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, name: el.textContent || el.className, cut: el.scrollWidth > el.clientWidth + 1 }; };
             const all = s => [...document.querySelectorAll(s)].map(box);
-            return { names: all('.xmap.is-open .xmap-poi b, .xmap.is-open .xmap-name'), towns: all('.xmap-poi-town b').length, map: box(document.querySelector('.xmini')), panel: box(document.querySelector('.xmap')),
+            return { names: all('.xmap.is-open .xmap-poi b, .xmap.is-open .xmap-name'), towns: all('.xmap-poi-town b').length, key: document.querySelector('.xmap-key').innerText,
+              badges: all('.xmap-poi, .xmap-goal:not([hidden]), .xmap-player'), pins: [...document.querySelectorAll('.xmap-poi')].map(el => ({ ...box(el), kind: /xmap-poi-(\w+)/.exec(el.className)[1], label: el.querySelector('b') && box(el.querySelector('b')) })),
+              lines: [...document.querySelectorAll('.xmap-poi, .xmap-poi b, .xmap-name')].filter(el => ['::before', '::after'].some(p => { const c = getComputedStyle(el, p); return c.content !== 'none' && parseFloat(c.width) > 6 && parseFloat(c.height) <= 4; })).length + document.querySelectorAll('.xmap-stage line, .xmap-stage path.leader').length, map: box(document.querySelector('.xmini')), panel: box(document.querySelector('.xmap')),
               parts: all('.xmap-controls, .xmap-caption, .xmap-next:not([hidden]), .xmap-stage, .xmap-key'), caption: document.querySelector('.xmap-caption').textContent };
           });
           const at = `${size} ${place} ${mode}`, { map, panel } = seen, over = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.5;
@@ -48,11 +50,26 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
           }
           seen.names.forEach((a, i) => seen.names.slice(i + 1).forEach(b => assert(!over(a, b), `${at}: ${a.name} covers ${b.name}`)));
           assert(!/\d+×\d+/.test(seen.caption), `${at}: the title is a name, not a size`);
-          if (mode === 'world') { assert.equal(seen.towns, 6, `${at}: all six towns are named`); for (const land of ['Harrowspine', 'Ember\nWastes', 'Frostpeak\nRange', 'Wildwood\nMarch', 'Azure\nLittoral', 'Gravewind\nReach']) assert(seen.names.some(n => n.name === land), `${at}: ${land.replace('\n', ' ')} is named`); assert(seen.names.length >= 14, `${at}: lands and waters are named (${seen.names.length})`); }
+          // no name lies on a pin, the goal or the player, and no line is needed to tell whose name it is
+          for (const n of seen.names) for (const b of seen.badges) assert(!over(n, b), `${at}: ${n.name} lies on a pin`);
+          assert.equal(seen.lines, 0, `${at}: names have no leader lines`);
+          const gap = (a, b) => Math.hypot(Math.max(a.l - b.r, 0, b.l - a.r), Math.max(a.t - b.b, 0, b.t - a.b)), towns = seen.pins.filter(p => p.kind === 'town');
+          for (const p of seen.pins) if (p.label) for (const q of towns) if (q.l !== p.l || q.t !== p.t) assert(gap(p.label, p) < gap(p.label, q), `${at}: ${p.label.name} is nearer another town's pin`);
+          const key = ['Town', 'Shop', 'Inn', 'Cave / ruins', 'Exit / ladder', 'House / inn', 'Main story'].filter(word => new RegExp(`(^|\\s)${word}(\\s|$)`).test(seen.key.replace(/\s+/g, ' ')));
+          if (mode === 'world') {
+            assert.equal(seen.towns, 6, `${at}: all six towns are named`); assert.deepEqual([...new Set(seen.pins.map(p => p.kind))], ['town'], `${at}: only towns have pins`); assert.equal(seen.pins.length, 6);
+            seen.badges.forEach((a, i) => seen.badges.slice(i + 1).forEach(b => assert(!over(a, { l: b.l + 2.5, t: b.t + 2.5, r: b.r - 2.5, b: b.b - 2.5 }), `${at}: two pins overlap`)));
+            for (const land of ['Harrowspine', 'Ember Wastes', 'Frostpeak Range', 'Wildwood March', 'Azure Littoral', 'Gravewind Reach']) assert(seen.names.some(n => n.name.replace('\n', ' ') === land), `${at}: ${land} is named`);
+            assert(seen.names.length >= 14, `${at}: lands and waters are named (${seen.names.length})`);
+            assert.deepEqual(key, ['Town', 'Main story'], `${at}: the key lists what is shown`);
+            // Ember Wastes stays on the desert, not on the graveyard south of it
+            const ember = seen.names.find(n => /^Ember\sWastes$/.test(n.name)), ty = ((ember.t + ember.b) / 2 - map.t) / (map.b - map.t) * 550; assert(ty > 180 && ty < 350, `${at}: Ember Wastes lies on its desert (row ${ty.toFixed(0)})`);
+          }
+          if (mode === 'local') { for (const p of seen.pins) if (p.label) assert(['shop', 'inn', 'exit'].includes(p.kind), `${at}: a ${p.kind} is named`); assert(!key.includes('Cave / ruins') && !key.includes('Town'), `${at}: the key lists what is shown`); }
           if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${size}-${place}-${mode}.png`) });
         }
         const again = await page.evaluate(() => { const ms = []; __AVX.setMapMode('world'); for (let i = 0; i < 5; i++) { __AVX.toggleMap(false); const t = performance.now(); __AVX.toggleMap(true); ms.push(performance.now() - t); } __AVX.toggleMap(false); return ms.sort((a, b) => a - b)[2]; });
-        assert(again < 120, `${size}: the map reopens at once (${again.toFixed(0)} ms)`);
+        assert(again <= 50, `${size}: the map reopens at once (${again.toFixed(0)} ms)`);
       }
 
       if (size === '390x844') for (const view of ['2d', 'centered']) for (const [place, x, y] of PLACES) {
