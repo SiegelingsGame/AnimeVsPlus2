@@ -452,11 +452,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .xdialog { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); background: linear-gradient(180deg, rgba(18,20,44,.95), rgba(10,12,28,.95)); border: 2px solid #c9b27a; border-radius: 12px; padding: 14px 18px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.06); cursor: pointer; }
 .xdialog[hidden] { display: none; }
-.xtown { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 22vh, 160px); transform: translateX(-50%); display: flex; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 8px; border: 1px solid #c9b27a; border-radius: 12px; background: #11142a; box-shadow: 0 6px 24px #0008; }
-.xtown[hidden] { display: none; }
-.xtown .btn { min-height: 44px; }
-.xladder { position: absolute; z-index: 3; left: 50%; bottom: clamp(96px, 20vh, 148px); transform: translateX(-50%); min-height: 44px; max-width: calc(100% - 28px); }
-.xladder[hidden], .xreticle[hidden] { display: none; }
+.xreticle[hidden] { display: none; }
 .xreticle { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%); border: 1px solid #fff9; border-radius: 50%; box-shadow: 0 0 3px #000; pointer-events: none; }
 .xw[data-climb="down"] :is(.xcanvas, .x3d) { transform: translateY(-24px); transition: transform .25s ease-in; }
 .xw[data-climb="up"] :is(.xcanvas, .x3d) { transform: translateY(24px); transition: transform .25s ease-in; }
@@ -1456,13 +1452,11 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Keep prompts and dialogue clear of the cluster. */
 @media (pointer: coarse), (max-width: 760px) {
   .xw .xdialog { bottom: max(218px, calc(env(safe-area-inset-bottom) + 214px)); }
-  .xw .xtown, .xw .xladder { bottom: max(222px, calc(env(safe-area-inset-bottom) + 218px)); }
   .xw .xmini { width: 104px; }
 }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 560px), (max-width: 980px) and (orientation: landscape) and (max-height: 560px) {
   .xcluster { transform: scale(.82); transform-origin: bottom right; }
   .xw .xdialog { bottom: 14px; }
-  .xw .xtown, .xw .xladder { bottom: 18px; }
   .xsettings { bottom: 14px; right: 190px; }
 }
 @media (pointer: fine) and (min-width: 761px) {
@@ -3347,18 +3341,80 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .goal-map { width: 100%; min-height: 46px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-pink); color: #fff; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
 .goal-row:not(:disabled):active, .goal-close:active, .goal-map:active, .xskip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 
-/* World-scale town callouts. Keep the village and shop pins available underneath. */
-.xmap.is-open .town-atlas .xmap-poi { width: 16px; height: 16px; }
-.xmap.is-open .town-atlas .xmap-poi i { transform: scale(.8); }
-.xmap.is-open .town-atlas .xmap-poi-town { z-index: 2; }
-.xmap.is-open .town-atlas .xmap-poi-town::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: var(--leader); height: 1px;
-  background: #fff1b0; box-shadow: 0 1px 1px #111529; transform-origin: left; transform: rotate(var(--angle)); pointer-events: none;
+
+/* The map: a paper sheet. Names are placed by js/world_map_art.js, which hands each pin --dx/--dy. */
+.xmini { border: 2px solid var(--ink); background: var(--paper-2); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
+.xmap.is-paper .xmini { image-rendering: auto; }
+.xw .xmap.is-open { padding: 12px; gap: 9px; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(160deg, var(--paper), var(--paper-2)); color: var(--arc-text); box-shadow: 0 6px 0 var(--ink); }
+.xmap.is-open .xmini { transition: none; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--ink); }
+.xmap-controls button { min-height: 40px; padding: 5px 13px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.xmap-controls button.active { border-color: var(--ink); background: var(--arc-yellow); color: var(--ink); }
+.xmap-controls .xmap-close { width: 40px; padding: 0; background: var(--arc-pink); color: #fff; }
+.xmap-caption { align-self: flex-start; max-width: 100%; padding: 3px 16px 1px 12px; background: var(--ink); color: #fff; font: 400 23px/1.15 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; text-shadow: 0 2px 0 var(--arc-pink); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); }
+.xmap-next { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--arc-yellow); color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.xmap-next[hidden] { display: none; }
+.xmap-next span { flex: 1; min-width: 0; display: grid; }
+.xmap-next b { font-size: 14px; line-height: 1.2; } .xmap-next small { font-size: 12px; line-height: 1.25; }
+.xmap-next i { font-style: normal; font-size: 18px; } .xmap-next em { font-style: normal; font-weight: 900; font-size: 16px; white-space: nowrap; }
+.xmap.is-open .xmap-key { gap: 5px 11px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--arc-text); }
+.xmap-key[hidden] { display: none !important; }
+.xmap-key span:first-child { color: #c2185f; }
+.xmap-key i { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); font-style: normal; font-size: 11px; }
+.xmap.is-open .xmap-image { aspect-ratio: var(--map-ar, 1); }
+@media not all and (orientation: landscape) and (max-height: 560px) {
+  .xw .xmap.is-open { bottom: auto; max-height: calc(100% - 26px); }
+  .xmap.is-open .xmap-stage { flex: 0 1 calc((100vw - 50px) / var(--map-ar, 1)); }
 }
-.xmap.is-open .town-atlas .xmap-poi-town b {
-  top: calc(50% + var(--dy)); left: calc(50% + var(--dx)); transform: translateY(-50%);
-  background: #17192f; color: #fff7df; border: 1px solid #ffe09b; padding: 2px 5px; line-height: 1.2; pointer-events: auto;
+.xmap.is-open .xmap-poi { border: 2px solid var(--ink); background: #fff8e2; box-shadow: 0 2px 0 var(--ink); }
+.xmap.is-open .town-atlas .xmap-poi { width: 17px; height: 17px; } .xmap.is-open .town-atlas .xmap-poi i { transform: scale(.78); }
+.xmap.is-open .town-atlas .xmap-poi-town { z-index: 2; width: 21px; height: 21px; background: var(--arc-yellow); }
+.xmap.is-open .xmap-poi b { top: calc(50% + var(--dy, 20px)); left: calc(50% + var(--dx, 0px)); transform: translate(-50%, -50%); padding: 2px 6px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font-size: 11px; line-height: 1.2; }
+.xmap.is-open .xmap-poi-town b { background: var(--arc-yellow); font-size: 12px; }
+.xmap-area-label { background: #fffffff0; color: var(--ink); border: 1.5px solid var(--ink); text-shadow: none; }
+.xmap-name { position: absolute; transform: translate(-50%, -50%); color: var(--ink); font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap; text-shadow: 1px 0 #fff8e2, -1px 0 #fff8e2, 0 1px #fff8e2, 0 -1px #fff8e2, 0 0 4px #fff8e2; }
+.xmap-name.is-land { white-space: pre; text-align: center; font: 400 18px/.95 'Bebas Neue', Impact, sans-serif; letter-spacing: .09em; }
+.xmap-name.is-district { font: 400 15px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .06em; }
+.xmap-name:is(.is-water, .is-river) { color: #14506e; font-style: italic; }
+.xmap-name.is-mark { color: #a3154f; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .xw .xmap.is-open { display: grid; grid-template: auto auto auto 1fr / 1fr minmax(230px, 34%); column-gap: 14px; justify-items: stretch; }
+  .xmap.is-open .xmap-stage { grid-column: 1; grid-row: 1 / 5; min-height: 0; }
+  .xmap.is-open > :is(.xmap-controls, .xmap-caption, .xmap-next, .xmap-key) { grid-column: 2; }
+  .xmap.is-open .xmap-caption { justify-self: start; font-size: 20px; }
+  .xmap.is-open .xmap-key { align-self: end; max-height: 100%; overflow: auto; font-size: 11px; pointer-events: auto; }
 }
-.xmap.is-open .town-atlas .label-left b { transform: translate(-100%, -50%); }
-.xmap.is-open .xmap-player.beside-goal { z-index: 4; width: 18px; height: 18px; margin: -12px 0 0 -12px; }
-.xmap.is-open .xmap-player.beside-goal svg { width: 14px; height: 14px; }
+
+/* The card shown while the overworld is built for the first time (withWorld in js/game.js). */
+.world-loading { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: var(--paper-2) radial-gradient(var(--paper-3) 1.6px, transparent 2px) 0 0 / 18px 18px; }
+.world-loading-card { display: grid; justify-items: center; gap: 6px; width: min(320px, 100%); padding: 20px 18px 18px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--arc-text); box-shadow: 0 7px 0 var(--ink); text-align: center; }
+.world-loading svg { width: 150px; margin-bottom: 4px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.world-loading .sheet { fill: #fff; } .world-loading .roll { fill: var(--arc-yellow); } .world-loading circle { fill: var(--arc-pink); }
+.world-loading .river { stroke: #4aa9d8; stroke-width: 6; } .world-loading .road { stroke: var(--arc-pink); stroke-dasharray: 5 7; }
+.world-loading b { font: 400 30px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .04em; text-shadow: 2px 2px 0 var(--arc-yellow); }
+.world-loading span { font-size: 14px; font-weight: 700; color: var(--arc-muted); }
+
+/* The place chip: what you can use from here, a card under the goal chip (js/explore.js `showPlace`, `dockPlace`).
+   Godot: a HUD Button with an icon, two Labels and an end piece. */
+.xplace {
+  position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); max-width: min(270px, calc(100vw - 20px)); height: 46px;
+  display: flex; align-items: stretch; gap: 8px; padding: 0 0 0 6px; overflow: hidden; text-align: left; line-height: 1.1;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--arc-text); box-shadow: 0 3px 0 var(--ink);
+}
+.xplace[hidden], .xw.demo .xplace { display: none; }
+.xplace:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xplace:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
+.xplace > i { align-self: center; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px; background: var(--arc-mint); color: var(--ink); font-style: normal; font-weight: 900; font-size: 17px; }
+.xplace[data-kind="portal"] > i { background: #9fd8ff; }
+.xplace[data-kind="search"] > i { background: var(--paper-3); }
+.xplace-text { align-self: center; min-width: 0; display: grid; gap: 1px; }
+.xplace-text b, .xplace-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xplace-text b { font-size: 13px; font-weight: 900; }
+.xplace-text small { font-size: 11px; font-weight: 700; color: var(--arc-muted); }
+.xplace em { flex: none; display: grid; place-items: center; margin-left: auto; padding: 1px 11px 0; border-left: 2px solid var(--ink); background: var(--arc-yellow); color: var(--ink); font: 400 19px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: 1px; }
+@media (prefers-reduced-motion: no-preference) { .xplace { animation: place-in .16s ease-out; } }
+@keyframes place-in { from { opacity: 0; transform: translateX(-14px); } }
+.xgoal.fold .xgoal-text { display: none; }
+.xgoal.fold em { padding-left: 0; border-left: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .xplace { max-width: 236px; } }
+/* On narrow phones a long party name stays on one line, so the chips keep clear of the player. */
+@media (max-width: 400px) { .xw .xpm > div { min-width: 0; } .xw .xpm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

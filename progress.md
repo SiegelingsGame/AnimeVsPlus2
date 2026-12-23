@@ -1,3 +1,11 @@
+Latest request (2026-12-23, open world rebuild) — Rebuild the open world and World map so they feel realistic, cohesive and beautiful in 2D and 3D, keeping the sprite look. FAB menus and the battle system unchanged. Released in PR #122.
+- **Implementation** — P1–P8 and P10 of [the plan](docs/research/OPEN_WORLD_REBUILD.md): new land pass, ground painter, 3D land, paper map, six landmarks. Section 9 lists the push-back, measures and cuts.
+- **Second pass** — Organic ground borders, shelved rock, a faster build behind a loading card, a World map without leader lines, the place chip instead of the town popup and ladder button, and a 3D camera that shows landmark tops. See section 12.
+- **Third pass** — Whole rock edges in 2D, no sky showing beside rock in 3D, every town in view named without losing useful pins, and land names that stay on their land. See section 15.
+- **Verification** — `tools/test_world_geography.js` (17 checks), `tools/test_world_map_browser.cjs`, `tools/test_world_rock_browser.cjs`, `tools/test_loading_card_browser.cjs` and `tools/test_place_chip_browser.cjs` are new. The seeded simulation matches main exactly. Sakura passed the third build at 96/100 (section 16). No physical phone run.
+- **Notes for next change** — Three small faults are open: see the deploy log entry for PR #122. Edit the tables in `js/world_geography.js`, never tiles. The whole overworld build is within about 0.13 s of main in Chromium; baking the arrays is the way out if phones feel it.
+- **Godot impact** — Geography, names and landmark parts are plain data. The painters and 3D chunks are listed in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-22, PR #120 release) — Merge and deploy the reviewed towns branch.
 - **Implementation** — Add the deploy log and correct the old sealed-pass claim in the map guide. The reviewed game files are unchanged.
 - **Verification** — Sakura passed the build at 97/100. The full test results and device limitations are recorded below. Run the release preflight against main and verify the live Pages tags against the merge commit.
