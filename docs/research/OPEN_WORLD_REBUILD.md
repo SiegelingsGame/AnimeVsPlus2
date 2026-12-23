@@ -652,3 +652,80 @@ Steps 1–7 are in, with O1 and O3. O4 stays out. The pictures in `world/after/`
 - In landscape the Signal Mast costs 478 draw calls (main: about 430 there). The streets of Neon Harbor cost 524 (main: 593).
 - At 320 px wide "Starfall Sanctum" is cut with an ellipsis on a folded row. Longer ladder names are cut at every size.
 - No physical phone was used.
+
+## 13. Sakura's second review
+
+**Score: 90/100. Not passed (95 needed). Back to Naruto.** Reviewed 2026-12-23 at `5ca3d8a` against `origin/main` and the first pass (`1ed3ade`).
+
+This is a big step up. Coasts, roads and look borders now read as land, the build is as fast as main, and the town popup is solved. Two new drawing faults, both at the edge of rock, and dropped town names on the map keep it from passing.
+
+| Category | First | Now | Lost |
+|---|---|---|---|
+| Land and geography | 17 | 19/20 | O1 plateau outline is still square steps 1 |
+| 2D look | 10 | 12/15 | N1 rock cut on tile lines 3 |
+| 3D look | 17 | 18/20 | N2 holes beside rock 2 |
+| World map | 11 | 13/15 | N3 town names dropped 1, N4 land names off their land 1 |
+| Play and navigation | 9 | 9/10 | O4 rock in front of the camera 1, unchanged |
+| Saves and compatibility | 10 | 10/10 | |
+| Performance | 2 | 5/5 | |
+| Code and Godot rules | 4 | 4/5 | the tests cannot see N1 or N2, and draw calls are limited in portrait only 1 |
+
+N1, N2 and N3 are required. They return 6 points (96).
+
+### Earlier items
+
+| Item | Status | Seen |
+|---|---|---|
+| R1 borders | Partly | Water, sand, snow, grass and roads: fixed in 2D and 3D. The outer edge of 2D rock is still cut square (N1). |
+| R2 crowded map | Partly | Pins, crossing lines, the goal arrow and "House" ×17: fixed. Some town names are now missing (N3). |
+| R3 dry bridges | Fixed | 0 of 17 by my own count. |
+| R4 load time | Fixed | See ruling 2. |
+| R5 loose tests | Fixed | The limits are now asserted. |
+| R6 town popup | Fixed | See below. |
+| O1 plateau | Partly | Moss and cracks break up the floor. Its outline is still stepped. |
+| O2 2D rock | Partly | Wide shelves read as height, also in snow. The outer edge is N1. |
+| O3 landmark tops | Fixed | Old Whitetooth is whole. The Signal Mast's ring just touches the top edge from 224,226 in landscape. The other four rest on the browser test. |
+
+**R6, the place chip.** It sits with the goal chip, has the paper-arcade look, names the place and says what the button does. It never blocked the player or the round buttons. I walked into all six towns on keys and entered each by touch, in 2D at 390×844 and in 3D at 844×390. The Enter key works. A ladder and two waystones worked by tap at three sizes, including first person at 375×667. After leaving a town it waits about three seconds for the place banner, then returns. That is acceptable. I did not tap a shop door myself; the browser test does.
+
+### New faults
+
+**N1. 2D rock is cut off on tile lines** · high · 3 points · required
+- *Seen:* stand at 150,300, 60,300 or 222,247 in 2D. The outer edge of the rock runs dead straight or in square notches. Its front face breaks into loose bricks with gaps between them. Inner shelves are fine.
+- *How common:* working from the paint rule, about 41% of the outer edge is cut, on all four sides.
+- *Cause (from the code):* `paintCrag` in `js/world_ground.js` paints a rounded edge that often falls outside the rock's own tile, but `crag` is drawn for rock tiles only.
+- *Fix:* also draw the overhang on the open tiles beside rock, or pull the lowest shelf in so its whole edge and face stay on rock tiles.
+- *Check:* a test samples the outer sides of rock tiles and finds rock paint reaching the tile line, with nothing carrying it on, on at most 5% of the edge. No loose bricks at the three places.
+
+**N2. See-through slits beside rock in 3D** · medium · 2 points · required
+- *Seen:* short white or pale blue lines on the ground beside rock, for example at 222,250 and 276,334. This is what `after/05` shows.
+- *How common:* I painted the backdrop pink and counted it. It showed through at 14 of 14 rock corners sampled, out of 257 of that shape. At four of those places the first pass had none.
+- *Cause:* in `js/world3d_land.js` the ground under rock lies 0.03 lower than the ground beside it. The drifted rock no longer hides that step, so the sky shows through.
+- *Fix:* put that ground at the same height, or close the step with a small skirt.
+- *Check:* the pink-backdrop count is zero in the lower part of the view at those 14 places.
+
+**N3. Town names go missing** · medium · 1 point · required
+- *Seen:* on Region at 375×667, "Neon Harbor" has no name from 232,220, 240,150, 292,190 and 262,150, while the village Skyrest beside it does. "Sunscar" is missing from 66,190. On World, "Neon Harbor" is missing from 66,190 at 375×667 and 844×390.
+- *Fix:* place town names before village names, and never drop a town. Drop a village or land name instead.
+- *Check:* the map test asserts that every town pin in view has its name on World and Region, at all three sizes, from these places too.
+
+**N4. Land names drift** · low · 1 point · optional
+- "Wildwood March" lands on the desert at 375 and 844 when the player is at 240,150 or 262,150. Names move 45 to 96 tiles in the worst cases. A name should be left out rather than put on another land.
+
+### Rulings
+
+1. **White lines:** a rendering fault, new in this pass and common. See N2.
+2. **Speed:** honest. The old generator got faster too, so a limit against it alone would mislead. World build in Chromium, four runs each, range: main 1.02–1.28 s, now 1.06–1.18 s. With the CPU slowed 4 times: main 4.3–5.4 s, now 3.6–5.4 s. The card is painted before the freeze from all three callers (browser test).
+3. **`js/game.js`:** no fault found. Triple taps on Continue, double Enter then Escape, a double tap on start over an old save, a double "Practice again", and finish plus "Practice again" together each gave one build, one world and no card left behind.
+4. **Shore and walking:** good. Of the ground a player can stand on beside water, 0.13% is painted as water, mostly where paving meets water (193,270). The player stops about a third of a tile from the painted water, and 0.57 at most. This comes from sampling the paint against the walking rule, with a few places looked at.
+5. **Map density:** readable at 375. It is full, but nothing overlaps. N3 and N4 are the cost.
+6. **Landscape draw calls:** acceptable. Around the Signal Mast I measured 420 and 418 (main 386 and 365); Neon Harbor 532 (main 577); Rimehold 480 (main 497). Add a landscape limit to the test.
+7. **Edited tests:** as strong or stronger. Same checks on the new chip, plus a wait until it shows.
+8. **Round buttons and battle:** position, size, style and content of the menu, bag, view, options, A button and stick are identical to main at 390×844 and 844×390. Battle, engine and battle data files are unchanged.
+
+### Tested and not tested
+
+- **Run on this build:** 39 of 39 Node tests, 52 of 52 browser tests, and `simulate.js 1 20 7` identical to main.
+- **By hand:** 20 places in 2D at 390×844 and in 3D at 375×667, 9 in first person at 375×667, 9 in 3D at 844×390, and maps from six places.
+- **Not done:** a real phone, frame rate on a phone, the old-save files from my first review (the Node and browser save tests cover saves), and first person at 390 and 844 beyond what the browser tests cover.
+- The boxes of the round buttons were compared with main; opening the menu was checked by the browser tests only.
