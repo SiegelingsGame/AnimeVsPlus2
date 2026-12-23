@@ -560,8 +560,6 @@
     ROT: { key: 'rot', mult: 0.45, mageMult: 0.6, cap: 0.25 },
   };
 
-  // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
-  // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
   // Maps that fill in as you walk (js/map_memory.js). cell: tiles per square of memory. sight: how far you see, in tiles.
   // veil: how strongly the unseen part is covered, 0 to 1. kinds: which map kinds take part, and with which row.
   const MAP_MEMORY = {
@@ -569,6 +567,8 @@
     portal: { cell: 2, sight: 9, veil: 1 },
     kinds: { world: 'world', journey: 'portal', sanctuary: 'portal', expedition: 'portal' },
   };
+  // Random encounters (js/explore.js). Overworld: after `grace` safe steps, each step rolls the tile's chance.
+  // Caves: after `caveGrace` safe steps, each ground step rolls `caveChance`.
   const ENCOUNTERS = { grace: 6, tall: 0.05625, ground: 0.028125, road: 0.010125, caveGrace: 12, caveChance: 0.04 };
 
   const AI = {
