@@ -4,6 +4,15 @@ Latest request (2026-12-23, open world small fixes) — Fix the three faults lef
 - **Notes for next change** — A boulder in front of the player is see-through, so skip it when comparing pixels.
 - **Godot impact** — Presentation only. Y-sorted sprites replace `drawFeet`; the pointer is a Polygon2D.
 
+Latest request (2026-12-23, world quests) — Give every universe behind the portal a quest that a fan of it would enjoy, at the quality of the towns work.
+
+- **Implementation** — 27 quests, one per universe, with new people, clues, remembered answers, fights in rounds, duels and a landmark that changes. The goal chip, map and Quests tab work inside portal worlds. Eighteen portal towns have their own paving. Content is `js/world_quest_data.js`; rules are `js/world_quests.js`.
+- **Saves** — Still v22. All 128 portal maps keep every tile, door, cache, fight and person they had. A save standing where a landmark or person now is loads one step aside.
+- **Verification** — Light scored it 82, then 96 of 100 ([review](docs/research/WORLD_QUESTS_STUDY.md), sections 10 and 12), and played all 27 quests in a browser. After merging the open world rebuild, 40/40 Node tests pass. `test_move_tree_browser.cjs` is flaky on main too.
+- **Remaining issues** — Quest fights ease off for one or two fighters, but League’s and Attack on Titan’s are still hard alone. No physical phone test. Names were checked only by web search, which proves little when it finds nothing.
+- **Notes for next change** — Read section 9 of the [study](docs/research/WORLD_QUESTS_STUDY.md) before adding people or names. Rerun `node tools/world_quest_balance.js` after changing a fight.
+- **Godot impact** — The data and rules port as they are. The landmarks need baking (2D) and rebuilding (3D); see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-23, open world rebuild) — Rebuild the open world and World map so they feel realistic, cohesive and beautiful in 2D and 3D, keeping the sprite look. FAB menus and the battle system unchanged. Released in PR #122.
 - **Implementation** — P1–P8 and P10 of [the plan](docs/research/OPEN_WORLD_REBUILD.md): new land pass, ground painter, 3D land, paper map, six landmarks. Section 9 lists the push-back, measures and cuts.
 - **Second pass** — Organic ground borders, shelved rock, a faster build behind a loading card, a World map without leader lines, the place chip instead of the town popup and ladder button, and a 3D camera that shows landmark tops. See section 12.

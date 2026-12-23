@@ -53,6 +53,11 @@
   LOOK.crypt = { ...LOOK.abyss, grass: ['#4b4b59', '#40414e', '#5a5865', '#373943'], sky: '#52405c', fog: '#4b3b52', night: 0.75 };
   LOOK.ruins = { ...LOOK.cave, grass: ['#77766c', '#68685f', '#8a897c', '#5e6059'], sky: '#a8a293', fog: '#979184', night: 0.42 };
 
+  /** The light for a map. The dark portal cities keep their mood, but bright enough to see a face by. */
+  const lookFor = (m, biome) => {
+    const L = LOOK[biome] || LOOK.outskirts;
+    return m.paving && m.kind === 'journey' && L.sunI < 0.5 ? { ...L, hemiS: L.night > 0.6 ? '#a9b4f0' : '#d8d2dc', hemiG: '#5a4a78', hemiI: 0.95, sunI: 0.65, night: Math.min(L.night, 0.66) } : L;
+  };
   // in-between ground of the open world (js/world_geography.js)
   LOOK.heath = { ...LOOK.highlands, sky: '#bcd2dc', fog: '#b9c9c9', sun: '#ffeccb', night: 0.2 };
   LOOK.steppe = { ...LOOK.meadow, sky: '#ffd9a0', fog: '#f0cd98', night: 0.15 };
@@ -401,7 +406,7 @@
       // Town lighting stays local to the quay. The rest of Stormspire keeps its night palette.
       const L = this.L = m.id === 'town:3'
         ? { ...LOOK.storm, hemiS: '#b6ceff', hemiG: '#675684', hemiI: 0.96, sun: '#b1caff', sunI: 0.7, night: 0.62 }
-        : LOOK[biome] || LOOK.outskirts;
+        : lookFor(m, biome);
       const theme = W.THEMES[m.theme] || W.THEMES.timber;
       const S = this.scene = new THREE.Scene();
       this.warningRings = [];
@@ -523,6 +528,7 @@
 
     buildAdventure(m) {
       this.actors = new Map(); this.cutouts = []; this.lampLights = []; this.buildings = [];
+      this.flames = []; this.orbits = [];
       this.motes = null; this.treeData = null;
       this.land = !!(Land && m.tileLook); this.air = null;
       if (this.land) { this.sunOff.set(-8, 13, 5.5); this.glints = Land.glints(); this.skyline = Land.skyline(m); this.scene.add(this.glints, this.skyline.group); }
@@ -850,7 +856,12 @@
       return floor;
     }
 
-    terrainMaterial(m, biome, kind, art) {
+    terrainMaterial(m, biome, kind, art, paved, variant) {
+      if (paved) {  // a portal town's own ground (js/world_quest_data.js `paving`), as the 2D view draws it
+        const id = `${m.id}|${kind}|${variant}`;
+        if (!this.terrainMaterials.has(id)) this.terrainMaterials.set(id, new THREE.MeshLambertMaterial({ map: canvasTex(PX, PX, (g, w, h) => root.AVTownArt.paving(g, w, h, paved, variant)) }));
+        return this.terrainMaterials.get(id);
+      }
       const key = art ? `${m.groundArtSet || 'verdant'}:${art}` : `${biome}:${kind}`, L = LOOK[biome] || LOOK.outskirts;
       if (!this.terrainMaterials.has(key)) {
         const floors = { wood: ['#926342', '#a37350', '#ad7d55', '#815638'], tatami: ['#bc9e68', '#b09561', '#c9ac75', '#a48655'] };
@@ -904,7 +915,7 @@
           ![[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => W.get(m, x + dx, y + dy) === K.FLOOR)) {
           continue;
         } else if (kind !== K.VOID) {
-          append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, art), [x, y, this.terrainTop(m, x, y, kind)]);
+          append(bins, this.terrainMaterial(m, m.biomeAt(x, y), kind, art, root.AVTownArt?.pavingFor(m, kind), (x * 7 + y * 13) % 5), [x, y, this.terrainTop(m, x, y, kind)]);
         }
       }
       if (roomTiles.length) {
@@ -921,10 +932,17 @@
         });
         mesh.receiveShadow = true; mesh.userData.shared = true; terrain.push(mesh); group.add(mesh);
       }
-      const sprites = new Map(), marks = [];
+      const sprites = new Map(), landmarks = [], marks = [];
       for (const o of indexed?.props || []) {
         if (land && o.landmark) { if (o.key !== 'none') { const mark = Land.landmark(o); marks.push(mark); group.add(mark.group); } continue; }
         if (this.roomProps?.has(o)) continue;
+        const model = m.kind !== 'world' && root.AVTownArt?.models[o.key];
+        if (model) {
+          const top = this.terrainTop(m, o.x, o.y), built = this.landmarkGroup(model, o.x + 0.5 + (o.dx || 0), top, o.y + 0.5);
+          if (o.light) { const pl = new THREE.PointLight(col(o.light), 0.45 + this.L.night * 0.9, 6, 1.7); pl.position.set(0, 1.8, 0.8); built.add(pl); }
+          group.add(built); landmarks.push(built);
+          continue;
+        }
         let key = o.town != null ? 'sign_guild' : o.key;
         if (m.mapSites && key === 'cave_door') key = 'lm_cave';
         const dry = W.get(m, o.x, o.y) !== K.WATER && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => W.get(m, o.x + dx, o.y + dy) !== K.WATER);
@@ -943,7 +961,8 @@
         }
         if (!this.propMaterials.has(id)) {
           const map = key.startsWith('egypt_') ? root.AVEgypt.texture(THREE, key.slice(6)) : spriteTex(key, flip === 'true');
-          const glow = key === 'azure_nexus' || key === 'ember_nexus' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8 } : {};
+          const glow = key === 'azure_nexus' || key === 'ember_nexus' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8 }
+            : m.kind === 'journey' ? { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 } : {};  // street furniture faces away from the sun
           this.propMaterials.set(id, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, ...glow }));
         }
         const mesh = new THREE.InstancedMesh(flat === 'true' ? this.floorProp : land ? this.litPlane() : this.propPlane, this.propMaterials.get(id), objects.length);
@@ -972,7 +991,7 @@
         buildings.push(entry);
       }
       this.scene.add(group);
-      return { group, terrain, walls, props, buildings, billboards, marks, rock: land?.blocks || [] };
+      return { group, terrain, walls, props, buildings, billboards, landmarks, marks, rock: land?.blocks || [] };
     }
 
     /** An upright prop that takes light like the ground it stands on (a plain cut-out is lit from behind here and goes black). */
@@ -1033,11 +1052,7 @@
         }
       }
       for (const [key, chunk] of this.chunks) if (!keep.has(key)) {
-        for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
-        if (chunk.rock.length) Land.forget(this.rocks, chunk.rock);
-        this.disposeObjects(chunk.group);
-        chunk.group.removeFromParent();
-        this.chunks.delete(key);
+        this.dropChunk(key, chunk);
       }
       this.buildings = [...this.chunks.values()].flatMap(chunk => chunk.buildings);
     }
@@ -1119,6 +1134,20 @@
       this.cutWalls = restore;
     }
 
+    dropChunk(key, chunk) {
+      for (const wall of chunk.walls.values()) this.cutWalls.delete(wall);
+      chunk.landmarks.forEach(built => this.dropLandmark(built));
+      if (chunk.rock.length) Land.forget(this.rocks, chunk.rock);
+      this.disposeObjects(chunk.group);
+      chunk.group.removeFromParent();
+      this.chunks.delete(key);
+    }
+    /** An object's `key` changed (a landmark after its quest): build its part of the map again on the next frame. */
+    refreshObject(o) {
+      if (!this.adventure || !this.chunks) return;
+      const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)), chunk = this.chunks.get(key);
+      if (chunk) { this.dropChunk(key, chunk); this.chunkWindow = null; }
+    }
     removeObject(o) {
       if (!this.adventure) return;
       const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK));
@@ -1294,7 +1323,13 @@
     }
     /** A town landmark built from the part list in js/town_props.js. */
     addLandmark(parts, x, z, light) {
-      const group = new THREE.Group(); group.position.set(x, 0, z);
+      const group = this.landmarkGroup(parts, x, 0, z);
+      this.scene.add(group);
+      if (light) { const pl = new THREE.PointLight(col(light), this.L.lampI * 0.7, 6, 1.7); pl.position.set(x, 1.8, z + 0.6); this.scene.add(pl); }
+    }
+    /** A landmark built from its part list. Its moving parts join `flames` and `orbits`; dropLandmark() takes them out again. */
+    landmarkGroup(parts, x, y, z) {
+      const group = new THREE.Group(); group.position.set(x, y, z); group.userData.moving = [];
       const shapes = {
         box: d => new THREE.BoxGeometry(...d), cyl: ([a, b, h, n]) => new THREE.CylinderGeometry(a, b, h, n), ball: r => new THREE.SphereGeometry(r, 14, 10),
         cone: ([r, h, n]) => new THREE.ConeGeometry(r, h, n), ring: ([r, t]) => new THREE.TorusGeometry(r, t, 6, 40),
@@ -1308,11 +1343,14 @@
         const mesh = new THREE.Mesh(shapes[shape](dims), mat);
         mesh.position.set(px, py, pz); mesh.rotation.set(opt.rx || 0, opt.ry || 0, opt.rz || 0);
         mesh.castShadow = !opt.flame; mesh.receiveShadow = !opt.glow; group.add(mesh);
-        if (opt.flame) this.flames.push(mesh);
-        if (opt.orbit) this.orbits.push({ mesh, r: Math.hypot(px, pz), speed: opt.orbit });
+        if (opt.flame) { this.flames.push(mesh); group.userData.moving.push(mesh); }
+        if (opt.orbit) { this.orbits.push({ mesh, r: Math.hypot(px, pz), speed: opt.orbit }); group.userData.moving.push(mesh); }
       }
-      this.scene.add(group);
-      if (light) { const pl = new THREE.PointLight(col(light), this.L.lampI * 0.7, 6, 1.7); pl.position.set(x, 1.8, z + 0.6); this.scene.add(pl); }
+      return group;
+    }
+    dropLandmark(group) {
+      const gone = new Set(group.userData.moving);
+      this.flames = this.flames.filter(mesh => !gone.has(mesh)); this.orbits = this.orbits.filter(o => !gone.has(o.mesh));
     }
     addTrees(spots, L, rnd) {
       if (!spots.length) return;
@@ -1630,7 +1668,7 @@
         if (this.land) this.easeAir(ex.map, now);
         else if ((ex.map.kind === 'world' || ex.map.kind === 'journey') && ex.biome !== this.lightBiome) {
           this.lightBiome = ex.biome;
-          const L = this.L = LOOK[ex.biome] || LOOK.outskirts;
+          const L = this.L = lookFor(ex.map, ex.biome);
           this.scene.background.set(L.sky); this.scene.fog.color.copy(this.scene.background);
           this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
           this.hemi.color.set(L.hemiS); this.hemi.groundColor.set(L.hemiG); this.hemi.intensity = L.hemiI;

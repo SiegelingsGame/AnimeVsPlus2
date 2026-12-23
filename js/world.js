@@ -1357,11 +1357,25 @@
     }
     return seen;
   }
+  /** Portal maps have parts that only a ferry or a stair joins, so a save there never goes back to the spawn. If someone or
+   *  something from a world quest now stands on the saved tile, the player takes the nearest free one. */
+  function stepAside(m, x, y) {
+    const taken = new Set([...m.npcs, ...m.objs.filter(o => o.block)].map(o => key(o.x, o.y)));
+    if (!taken.has(key(x, y))) return { x, y };
+    const free = (tx, ty) => inb(m, tx, ty) && !taken.has(key(tx, ty)) && !m.warps[key(tx, ty)] && !BLOCKING.has(get(m, tx, ty)) &&
+      !m.buildings.some(b => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.d);
+    for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) === r && free(x + dx, y + dy)) return { x: x + dx, y: y + dy };
+    }
+    return { x: m.spawn.x, y: m.spawn.y };
+  }
   /** Where a saved position should load. Town layouts change between versions, so a spot that is now inside a wall,
    *  a prop or the water moves to the nearest tile that can still walk to the gate. Other maps are left alone. */
   function safeSpot(m, x, y) {
     if (m.id === 'world') return safeWorldSpot(m, x, y);
-    if (m.kind !== 'town' || !Number.isInteger(x) || !Number.isInteger(y)) return { x, y };
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return { x, y };
+    if (m.worldQuestsPlaced) return stepAside(m, x, y);
+    if (m.kind !== 'town') return { x, y };
     const open = reachable(m);
     if (open.has(key(x, y))) return { x, y };
     const people = new Set(m.npcs.map(n => key(n.x, n.y)));
@@ -1748,7 +1762,9 @@
     }
     const map = getBaseMap(id);
     const region = services?.records.get(id);
-    return region ? services.decorate(region, map, tools) : map;
+    const m = region ? services.decorate(region, map, tools) : map;
+    // World quests go on last, once everything else on the map has its place.
+    return root.AVWorldQuests ? root.AVWorldQuests.place(m, reachable) : m;
   }
 
   function getBaseMap(id) {
