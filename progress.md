@@ -1,6 +1,6 @@
-Latest request (2026-12-23, open world small fixes) — Fix the three faults left by PR #122: the dark line on snow, boulders cut at the foot, and the player badge shown in the wrong place on the World map.
+Latest request (2026-12-23, open world small fixes) — Fix the three faults left by PR #122: the dark line on snow, boulders cut at the foot, and the player badge shown in the wrong place on the World map. Released in PR #123.
 - **Implementation** — `paintWear` and `soilOver` (`js/world_ground.js`), `drawFeet` and `placeMapNames` (`js/explore.js`), `nudge` (`js/world_map_art.js`), pointer in `css/style.css`. Cache tag `land4` on those files.
-- **Verification** — New checks in `tools/test_world_rock_browser.cjs` and `tools/test_world_map_browser.cjs`; the boulder check fails on the released version. No physical phone run.
+- **Verification** — New checks in `tools/test_world_rock_browser.cjs` and `tools/test_world_map_browser.cjs`; the boulder check fails on the released version. All 39 Node and 53 browser tests passed. No physical phone run.
 - **Notes for next change** — A boulder in front of the player is see-through, so skip it when comparing pixels.
 - **Godot impact** — Presentation only. Y-sorted sprites replace `drawFeet`; the pointer is a Polygon2D.
 

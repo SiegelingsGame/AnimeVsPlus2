@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-23 (open world rebuild, PR #122).
+Last updated: 2026-12-23 (open world fixes, PR #123).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -121,7 +121,7 @@ Last updated: 2026-12-23 (open world rebuild, PR #122).
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-23 Follow-up to PR #122: no dark line on snow over old paving, boulders keep their feet (`drawFeet` redraws them after the nearer rock rows), and a moved player badge on the World map points at the true spot. See section 17 of `docs/research/OPEN_WORLD_REBUILD.md`.
+- 2026-12-23 [PR #123](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/123) (merged via /gamedeploy), follow-up to PR #122: no dark line on snow over old paving, boulders keep their feet (`drawFeet` redraws them after the nearer rock rows), and a moved player badge on the World map points at the true spot. See section 17 of `docs/research/OPEN_WORLD_REBUILD.md`.
 - 2026-12-23 Open world rebuild ([PR #122](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/122), merged via /gamedeploy, review 80 → 90 → 96): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 16 is the latest).
 - 2026-12-22 [PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 scenes, goal chip and waystones. The v22 migration keeps quest coordinates and finds safe spawns. [Sakura’s review](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) went from 89 to 97. All 38 Node tests, 47 browser tests and the touch test passed after retries.
 - 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
