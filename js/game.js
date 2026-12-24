@@ -6142,7 +6142,7 @@
     let xp = 0, gold = 0;
     for (const e of enc.enemies) { xp += E.foeXp(e.level, e.isBoss); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
     if (floor) gold = Math.round(gold * floor.goldMultiplier);
-    if (areaFight) xp = Math.round(xp * AR.xpShare); // a long road of fights: js/areas_demon_slayer.js says why
+    if (areaFight) xp = Math.round(xp * AR.xpRate(areaFight.level, partyTop(), win));
     const encounterXp = xp;
     if (!win) { xp = Math.round(xp * 0.25); gold = 0; }
     const baseXp = xp;

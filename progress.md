@@ -1,3 +1,11 @@
+Latest request — Continue the portal handoff in research, build and independent evaluation roles.
+
+- **Implementation** — Added seeded automatic road runs and portrait review captures. Rebalanced both roads by phase, restored full area XP on wins two or more levels below the listing and moved the ship arrival clear of the wheel. No encounter keys, board rewards, save fields or controls changed.
+- **Review** — [Lamp Road 95, Late Round 96](docs/research/PORTAL_REVIEW.md). All 13 full-route boss phases had medians of four to seven rounds. See [levels and short route](docs/CODEX_HANDOFF.md).
+- **Verification** — Both area browser suites passed at 390×844, 375×667 and 844×390. Area places passed in both views with 25 posts. All 42 Node tests and the simulator passed across runs. Fixed the Windows module cache reset in the geography test and verified the ship fingerprint changes only for the spawn. The final tile was checked again in both views.
+- **Remaining issues** — The short route still produced repeated losses at Kilnbreath and Saltstair. Three early-ending fights remain in the handoff. No physical phone test. No new world, merge or deployment.
+- **Godot impact** — Import the optional phase attack scale and area XP rule. See the port notes.
+
 Latest request (2026-12-24, One Piece islands) — Expand One Piece next, with travel by boat only.
 
 - **Implementation** — The Late Round: 12 new islands and 52 new fights (60 with the 8 that were there), a sea chart to sail by, a building kit, props, and battle places. Then the owner asked for series characters in every fight and boss: all made-up foes are gone from One Piece and from the live Demon Slayer areas. Verdicts on the plan are in [its One Piece section](docs/research/WORLD_EXPANSION_PLAN.md).

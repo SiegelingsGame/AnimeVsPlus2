@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Portal balance on `codex/portal-road-review` — [review](research/PORTAL_REVIEW.md) and [boss results](CODEX_HANDOFF.md). Use `node tools/area_walk.js 11` and `node tools/area_walk.js 11 fire+healer 5 main` to compare routes. Chip alone omits intervening fights. Use `AR.xpRate` for area XP, including in simulators. The gap uses the listed level. Optional fight `atk` is per phase or scalar. No save change. A new spawn can change the generated service door. For the ship arrival at (10, 26), substituting the old spawn (9, 27) reproduces the previous map fingerprint. In Node tests use require.resolve to clear module caches on both Windows and Unix.
+
 This file is the long-term memory for **every** AI working on this repo: Claude Code, Codex, Cursor (Grok, GPT or Claude models), Copilot and others.
 
 Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which holds the rules.

@@ -5,6 +5,10 @@ native mobile, desktop and Steam builds and the full HD-2D look (built-in shadow
 field). This file tracks how each part of the web game maps to Godot. Update it whenever a change adds, moves or
 retires something the port has to handle.
 
+### Portal encounter balance
+
+Import optional `atk` alongside `hp` in each expansion fight Resource. It can be a scalar or an array indexed by phase. Apply the attack multiplier after duel modifiers and before party-size scaling, rounding at each stage. Other quests omit this field. For expansion victories use `AVWorldAreas.xpRate(listed, top, won)` before distributing XP. Use the authored level, never the scaled boss level. A gap of at least `ZONE_SCALE.areaCatchUpGap` restores full XP on a win. Losses keep the normal area share before the loss penalty. The ship arrival is a tile coordinate change. No new save fields or controls. See `tools/area_walk.js` for seeded combat comparisons.
+
 ## Module map
 
 | Web module | What it does | Godot target | Port effort |

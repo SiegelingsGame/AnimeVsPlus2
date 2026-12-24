@@ -70,7 +70,7 @@ function walk(world, from = 8) {
   for (const area of order(world)) for (const f of [...world.areas[area].fights].filter(f => !f.mission).sort((a, b) => a.lv - b.lv || (a.kind === 'boss') - (b.kind === 'boss'))) {
     levels[`${area}/${f.key}`] = me.level;
     AR.roundsOf(f).forEach((foes, n, all) => {
-      const level = E.bandLevel(f.lv, me.level, f.kind === 'boss'); me.xp += Math.round(foes.reduce((t, _, i) => t + E.foeXp(level, f.kind === 'boss' && n === all.length - 1 && !i), 0) * AR.xpShare);
+      const level = E.bandLevel(f.lv, me.level, f.kind === 'boss'); me.xp += Math.round(foes.reduce((t, _, i) => t + E.foeXp(level, f.kind === 'boss' && n === all.length - 1 && !i), 0) * AR.xpRate(f.lv, me.level, true));
       while (me.xp >= E.xpToNext(me.level)) { me.xp -= E.xpToNext(me.level); me.level++; }
     });
   }
@@ -96,7 +96,7 @@ function lived(world, runs = 8, from = 8, seed = 5, tries = 12, list = PARTIES, 
             const turn = E.nextTurn(B); if (!turn || B.over || turn.skipped) continue;
             for (let k = 0; k < 4 && !B.over; k++) { const c = E.aiChoose(B, turn.unit), did = E.act(B, turn.unit, c.action, c.target); if (!did.ok) { E.act(B, turn.unit, 'block'); break; } if (!did.keepTurn) break; }
           }
-          const won = B.winner === 'party', xp = Math.round(foes.reduce((t, u) => t + E.foeXp(u.level, u.isBoss), 0) * AR.xpShare * (won ? 1 : 0.25));
+          const won = B.winner === 'party', xp = Math.round(foes.reduce((t, u) => t + E.foeXp(u.level, u.isBoss), 0) * AR.xpRate(e.level, Math.max(...team.map(c => c.level)), won) * (won ? 1 : 0.25));
           team.forEach((c, i) => { E.recordAffinity(c, party[i]); c.hp = won ? Math.max(0, party[i].hp) : null; if (E.gainXp(c, xp).levels) c.hp = null; });
           if (won) { turns.push(B.round); done = AR.winRound(state, mapId, f.key); } else { n++; turns = []; }
         }

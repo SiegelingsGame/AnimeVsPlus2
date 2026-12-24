@@ -17,8 +17,8 @@ The working loop so far was Luffy (research and plan), Goku (push back and build
 
 | World | Areas | Fights on the map | Review |
 | --- | --- | --- | --- |
-| Demon Slayer, the Lamp Road | 14 (11 new) | 54 (52 new) | 95 **with the earlier made-up foes**. The series foes are not reviewed. |
-| One Piece, the Late Round | 16 (12 new) | 60 (52 new) | **Never reviewed.** |
+| Demon Slayer, the Lamp Road | 14 (11 new) | 54 (52 new) | 95 with the current encounters. |
+| One Piece, the Late Round | 16 (12 new) | 60 (52 new) | 96 with the current encounters. |
 | Solo Leveling | 3 | 6 | Planned in full, not started |
 | Other portal worlds | mostly 3 | 2 to 10 | Outlines only |
 
@@ -48,14 +48,33 @@ The working loop so far was Luffy (research and plan), Goku (push back and build
 
 Muzan is not in the new areas: as last boss, weak parties won at most about half their fights at any setting that lasted long enough. The Mission Board still has its own fights.
 
+## Combat review on codex/portal-road-review
+
+See the [independent portrait review](research/PORTAL_REVIEW.md). The fresh party starts at level 6 with a fire fighter, ice mage and life healer, all at class tier 1. Run `node tools/area_walk.js 11` for all 79 non-board encounters or `node tools/area_walk.js 11 fire+healer 5 main` for the main fights plus chip stops. The tool runs engine AI on both sides, carries XP and weaknesses and rests between fights. It skips travel, board rewards and shopping. It does not check pathfinding. Seeds 5–15 give the following medians for entry level and winning rounds per phase. Losses are totals over the eleven short runs.
+
+| Boss | Old full rounds | Full level | Full rounds | Short level | Short rounds | Short losses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `kilnbreath/bellows` | 6 | 11 | 5 | 8 | 5 | 44 |
+| `papermill/foreman` | 2+6 | 13 | 5+5 | 11 | 5+7 | 0 |
+| `thousandstep/teacher` | 3 | 18 | 5 | 15 | 4 | 5 |
+| `mothhollow/wick` | 4 | 20 | 4 | 17 | 4 | 0 |
+| `snowhorn/note` | 2 | 22 | 4 | 18 | 6 | 13 |
+| `saltstair/below` | 8 | 25 | 7 | 22 | 8 | 25 |
+| `simmerdown/lid` | 7 | 10 | 7 | 9 | 7 | 0 |
+| `ribhollow/heron` | 6 | 12 | 6 | 10 | 7 | 0 |
+| `sayagain/snap` | 6 | 19 | 5 | 14 | 6 | 7 |
+| `finalnotice/arrears` | 5+6 | 22 | 5+6 | 16 | 7+7 | 4 |
+| `standstill/unclaimed` | 5 | 24 | 5 | 18 | 6 | 1 |
+
+The long route meets the 4–7 target for all 13 boss phases. The short route still needs work at Kilnbreath and Saltstair. Only use `chip` to probe extreme underlevelling. It skips intervening fights even when the player needs them.
+
+After tuning, the untrained two-tank healer team won 36/45 at Final Notice level 18 and 31/45 at level 24. At Hitchmarket it won 31/45 at level 12 and 35/45 at level 15. Solo fighters won 19/36 at Moth Hollow level 18 with half training. These are isolated fights with seed 11, as in `test_world_areas.js`.
+
 ## Next steps, in order
 
-1. **Review both worlds with the new foes**, by playing them. Look at every area and boss in 2D and 3D on an upright phone. The rubric is section 9 of `docs/research/WORLD_EXPANSION_PLAN.md`.
-2. **Walk both roads with real automatic battles.** This has not been done since the foes changed. Record level and rounds at each boss. Goal: bosses last 4 to 7 rounds a part for an ordinary party.
-3. **Lengthen fights that end in one or two rounds.** Known: `crackglaze`, `eaves`, `ichibei`, `tolls`, `elder`, and the first part of several two-part fights.
-4. **Weakest numbers to watch:** `finalnotice/arrears` (about 62% for untrained tanks), `hitchmarket/touts` (67%), `mothhollow/wick` (31% alone).
-5. **Then Solo Leveling:** section 7 of the plan has maps, people and fights. Its foes are made up, so replace them with Solo Leveling cards (47 in `js/vs_data.js`) before building.
-6. Then batches 2 to 7 (section 6). Some rosters are small (God Of War 22, Overlord 25, Death Note 26): cut fights rather than repeat characters.
+1. Recheck short-route losses at Kilnbreath and Saltstair, then test on a physical phone. Preserve the small-party and weakness checks. Longer versions of `crackglaze` and `ichibei` locked out some tank teams. Their full-route medians are still two and one. The two parts of `tolls` now last two rounds each.
+2. **Then Solo Leveling:** section 7 of the plan has maps, people and fights. Its foes are made up, so replace them with Solo Leveling cards (47 in `js/vs_data.js`) before building.
+3. Then batches 2 to 7 (section 6). Some rosters are small (God Of War 22, Overlord 25, Death Note 26): cut fights rather than repeat characters.
 
 Not done by anyone: a run on a physical phone.
 
@@ -80,7 +99,7 @@ Not done by anyone: a run on a physical phone.
 - A foe is a card name of that universe. A fight has `foes` or `rounds`, `lv`, `hp` (one number, or one a round), `mechanics` (announced before round one), `opens` and `won`.
 - **Never rename or drop a fight key** (`area/key`), and do not move it. Saves store clears by it.
 - A `board` fight is a Mission Board scenario at a bout post. A win counts in both places and pays its first prize once.
-- New foes stop rising at 8 levels above their listed level, bosses at 10 (`ZONE_SCALE.areaBand`). These areas pay half XP (`xpShare`).
+- New foes stop rising at 8 levels above their listed level, bosses at 10 (`ZONE_SCALE.areaBand`). Area fights pay half XP except for a win at least two levels below the listed level, which pays full XP. See `xpRate` and `ZONE_SCALE.areaCatchUpGap`.
 - A new world: follow "Adding the next world" in the plan. A way in needs a door within five steps of arrival with a resident beside it.
 
 ## Balance

@@ -88,6 +88,8 @@
     return foes.map((f, i) => {
       const u = E.makeEnemy(f, level, { hpMult: f.hpMult, mechanics: f.mechanics, gear: { title: null, arm: null, pet: null } });
       if (!i && step.format) E.applyFormat(u, formats[step.format].foe.boss);
+      // Only expansion encounters supply this multiplier. Keep ordinary quest and board stats intact.
+      if (step.areaAtk != null) E.applyFormat(u, { atk: step.areaAtk });
       return E.applyFormat(u, scale);
     });
   }

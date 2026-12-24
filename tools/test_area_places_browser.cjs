@@ -21,7 +21,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
         start(map, o = {}) {
           S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 40 }));
           for (let i = 1; i < 3; i++) { const c = E.createCharacter({ name: 'Companion ' + i, cls: 'MAGE', element: 'ICE', level: 40 }); S.roster.push(c); S.party.push(c.id); }
-          S.settings.viewMode = o.view || '2d'; S.settings.cutscenes = 'off'; for (const k of AVWorldAreas.byMap.keys()) S.ws.keys['scene-intro:' + k] = true; Object.assign(S.ws.gone, o.gone);
+          S.settings.viewMode = o.view || '2d'; S.settings.cutscenes = 'off'; for (const k of AVWorldAreas.byMap.keys()) S.ws.keys['scene-intro:' + k] = true; Object.assign(S.ws.gone, o.gone); Object.assign(S.ws.keys, o.keys);
           const { x, y } = WD.getMap(map).spawn; S.world = { map, x: o.x ?? x, y: o.y ?? y, dir: 'up' }; save(); enterWorld(true);
         },
         state: () => S, sprite: k => spriteOf?.(k), scene: () => BT && { place: (BT.scene.place && typeof BT.scene.place === 'object' ? BT.scene.place : BT.scene.stage)?.id, flat: !!BT.scene.stage },
@@ -35,6 +35,41 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     return { page, start, quiet, shot, done: async () => { assert.deepEqual(errors, [], `${width}x${height}: no page errors`); await context.close(); } };
   };
   try {
+    // PORTAL_REVIEW=1 with PLACE_SCREENSHOTS=dir captures arrivals and each saved boss phase in portrait.
+    if (process.env.PORTAL_REVIEW) {
+      assert.ok(SHOTS, 'PORTAL_REVIEW needs PLACE_SCREENSHOTS=dir');
+      const review = await open(390, 844), p = review.page;
+      const entries = await p.evaluate(() => [...AVWorldAreas.byMap].map(([map, { key, area }]) => {
+        const boss = area.fights.find(f => f.kind === 'boss');
+        return { map, key, fight: boss?.key, parts: boss ? AVWorldAreas.roundsOf(boss).length : 0 };
+      }));
+      for (const key of ['shibuya', 'train', 'infinity', 'loguetown', 'merry', 'wano', 'onigashima']) {
+        const fight = { infinity: 'akaza', onigashima: 'kaido' }[key];
+        entries.push({ key, map: A + key, fight, parts: fight ? 1 : 0 });
+      }
+      const settle = async () => {
+        await p.waitForTimeout(900);
+        await p.waitForFunction(() => !document.querySelector('.toast'));
+      };
+      for (const view of ['2d', '3d']) {
+        for (const { map, key } of entries) {
+          await review.start(map, { view: view === '3d' ? 'centered' : '2d' });
+          assert.equal(await p.evaluate(() => __AVX.viewMode), view === '3d' ? 'centered' : '2d', key);
+          await review.quiet(); await settle(); await review.shot('map-' + view + '-' + key);
+        }
+        await p.evaluate(v => { window.__B3 ||= AVRender.Battle3D; AVRender.Battle3D = v === '3d' ? window.__B3 : null; }, view);
+        for (const { map, key, fight, parts } of entries) for (let part = 0; part < parts; part++) {
+          await review.start(map, { keys: { [`area-rounds:${map}:${fight}`]: part }, gone: { [A + 'onigashima:king']: true } });
+          await p.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, fight);
+          await review.quiet();
+          if (parts > 1) assert.ok((await p.locator('.modal').innerText()).includes(`Round ${part + 1} of ${parts}`), key);
+          await p.locator('.modal #go, .modal [data-format]').first().tap();
+          await p.locator('.arena-box').waitFor(); await p.waitForFunction(() => placeTest.scene());
+          await p.waitForTimeout(2000); await settle(); await review.shot(`boss-${view}-${key}-${part + 1}`);
+        }
+      }
+      await review.done();
+    }
     // ---- the open map: its close button is whole, on screen and on top, on every size; a tap outside closes it too
     for (const [w, h] of [[390, 844], [375, 667], [844, 390]]) {
       const { page, start, shot, done } = await open(w, h);

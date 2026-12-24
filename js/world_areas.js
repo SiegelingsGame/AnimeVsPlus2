@@ -209,6 +209,8 @@
   }
 
   // ------------------------------------------------------------------ battles
+  // Restore full XP only for wins below the listed level. Never count boss scaling as a gap.
+  const xpRate = (listed, top, won) => won && listed - top >= root.AVData.ZONE_SCALE.areaCatchUpGap ? 1 : xpShare;
   const roundKey = (mapId, key) => `area-rounds:${mapId}:${key}`;
   const roundsWon = (state, mapId, key) => keys(state)[roundKey(mapId, key)] || 0;
   /** One round of a fight as plain values. Tactics belong to the last round's lead. `mechanics` are the ones at work this round and
@@ -220,7 +222,7 @@
       const table = last || f.kind !== 'boss' ? health : hp.pack, lone = i === 0 ? table[Math.min(rounds[n].length, table.length) - 1] : (table.length > 2 ? table[Math.min(rounds[n].length, table.length) - 1] : 0.5);
       return { ...foe(world, text), hpMult: lone * ([].concat(f.hp || 1)[n] ?? [].concat(f.hp || 1)[0]), mechanics: last && i === 0 ? f.mechanics || [] : [] };
     });
-    return { fight: f, step: { format: f.format }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], later: last ? [] : f.mechanics || [], intro: n ? f.between[n - 1] : f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
+    return { fight: f, step: { format: f.format, areaAtk: Array.isArray(f.atk) ? f.atk[n] : f.atk }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], later: last ? [] : f.mechanics || [], intro: n ? f.between[n - 1] : f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
   }
   /** Where a fight is drawn, for both battle views: the area's battle place (or the fight's own) in the light it stands in now.
    *  Plain data: { id, hour, light, ...one of `stages` in the world's file }. Null off the areas. */
@@ -326,7 +328,7 @@
   const placeOf = missionId => { for (const [mapId, { area }] of byMap) { const f = area.fights.find(x => x.mission === missionId); if (f) return { mapId, key: f.key, area: area.name, x: f.at[0], y: f.at[1] }; } return null; };
 
   root.AVWorldAreas = {
-    worlds, byUniverse, byMap, xpShare, LEGEND, KIND, id, uid, scenes, build, finish, landing, cleared, wordsOf, isGone, barOpen, barLine, wins, dawn, standing, hourOf, battlePlace, encounter, roundsWon, winRound, roundsOf,
+    worlds, byUniverse, byMap, xpShare, xpRate, LEGEND, KIND, id, uid, scenes, build, finish, landing, cleared, wordsOf, isGone, barOpen, barLine, wins, dawn, standing, hourOf, battlePlace, encounter, roundsWon, winRound, roundsOf,
     solved, touch, step, carrying, exits, neighbours, nextOnRoad, visit, visited, list, count, fightsOf, placeOf,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

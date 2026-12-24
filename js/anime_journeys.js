@@ -221,7 +221,7 @@
       labels: [[7, 2, 'Marine Base'], [10, 8, 'Execution Square'], [29, 11, 'East Pier']],
     },
     merry: {
-      name: 'Going Merry · Open Sea', size: [19, 33], spawn: [9, 27], look: 'sea', biome: 'coast', base: 'WATER',
+      name: 'Going Merry · Open Sea', size: [19, 33], spawn: [10, 26], look: 'sea', biome: 'coast', base: 'WATER',
       floor: [['FLOOR', 5, 5, 13, 28], ['FLOOR', 7, 3, 11, 4], ['ROAD', 8, 3, 10, 28],
         ['WALL', 4, 5, 4, 29], ['WALL', 14, 5, 14, 29], ['WALL', 5, 29, 13, 29],
         ['WALL', 6, 2, 12, 2], ['WALL', 6, 3, 6, 4], ['WALL', 12, 3, 12, 4], ['WALL', 5, 4, 5, 4], ['WALL', 13, 4, 13, 4],
