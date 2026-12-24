@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
+
 Seoul Crossing replaces the native Gatewatch plaza. Preserve all ten internal keys and beacon IDs for existing saves. Native names and field notes come from tools/gatewatch_districts.json. The offline prototype keeps the old labels. Use the native browser test for the actual city. See docs/CODEX_HANDOFF.md for story sources.
 
 Hunter HQ connects to ten optional Gatewatch survey maps via js/gatewatch.js. Regenerate js/gatewatch_data.js with node tools/build_gatewatch_native.js after layout or note edits. Verify with --check, tools/test_gatewatch_native.js and tools/test_gatewatch_native_browser.cjs on port 8765. The survey uses AJ scenes and the area renderer without adding combat records to AR.byMap. Save only survey:<area>:<beacon> keys in ws.gone. Normal quest routes skip survey gates.
@@ -16,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (PR #131, The Five Bells).
+Last updated: 2026-12-24 (PR #133, enhancer badges).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -161,6 +163,7 @@ Last updated: 2026-12-24 (PR #131, The Five Bells).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 [PR #133](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/133) — Prefer short type and effect badges like Flog: Steal Attack in Gear.
 - 2026-12-24 [PR #131](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/131) — The Five Bells. Gatewatch remains independent. See docs/research/SHINOBI_QA.md for the 95/100 review.
 - 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
 - 2026-12-24 [PR #128](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/128) (merged via /gamedeploy, review 88 → 97): launch, menus and options in the arcade look, a title that is never black, a still per town. The owner wants the Vs Guide design, the arcade retro style and the boombox kept. Plan and ideas for later: `docs/research/MENU_VISION.md`.

@@ -673,6 +673,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Dojo › 💪 Training** (gems):
   - The **General trainer** sells one level at a time (8 + 1.2 × level gems). Levels now go up to **999**, from battles or training.
   - The **Specialist** raises **class tier** (1–10), which powers class perks, Focus and Resolve. Tiers cost 40, 80, 150, 250, 400, 600, 900, 1,300 and 2,000 gems, and tier *t* needs Lv 1 + 4 × (*t* − 1). Tier no longer rises by itself with level; saves from before this update keep the tier their fighters already had, and recruits join at their level's tier.
+- **Enhancer Move Arms** show a short effect badge such as **Flog: Steal Attack** and a separate AP badge in Gear → Arms → Moves, including while selecting arms to dismantle.
 - **Dismantling:** a Move Arm's Essence value scales with move type, base AP and arm level. Dismantling one returns a quarter of that value, rounded down. Older saves convert stored move scrolls and named attack equipment to Move Arms. Eligible unused ordinary moves can still be distilled in Moves.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.

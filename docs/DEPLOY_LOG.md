@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #133 · Enhancer badges in Gear
+- **Shipped** — All 22 enhancer types get a short effect badge in Equip and multi-dismantle. The star shows AP for the selected fighter.
+- **Compatibility** — Save v23 and combat rules stay unchanged. Updated game, data and style cache tags.
+- **Checks** — Move Arm lifecycle and arcade style passed. Checked both inventory modes at 390×844 and 375×667.
+- **Next time** — Check the longest badge text on a physical phone when adding new types.
+
 ## 2026-12-24 · PR #131 · The Five Bells
 
 - Enter Fivegate Market from Shinobi Lands and follow a forged evacuation order through 14 new maps.

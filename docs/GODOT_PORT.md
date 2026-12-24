@@ -1,5 +1,7 @@
 # Godot port plan
 
+In Gear, give enhancer arms a green badge with the type and armLabel. Use the selected fighter’s moveApFor result for the star badge.
+
 The web version stays the main build for now: it's the fastest to test and share. The end goal is **Godot 4**, for
 native mobile, desktop and Steam builds and the full HD-2D look (built-in shadows, volumetric fog, glow, depth of
 field). This file tracks how each part of the web game maps to Godot. Update it whenever a change adds, moves or
