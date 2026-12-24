@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (One Piece expansion, not released yet).
+Last updated: 2026-12-24 (PR #127: One Piece islands, series foes in both expanded worlds).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -140,12 +140,12 @@ Last updated: 2026-12-24 (One Piece expansion, not released yet).
 - The flow is to work on the requested feature branch → open a draft PR → the owner says **"merge and deploy"** → run `/gamedeploy`, or follow its SKILL.md by hand in other tools.
 - Commit and PR notes use the `change-notes` format (`.claude/skills/change-notes/SKILL.md`) with a **Godot impact** line.
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
-- Portal worlds other than Souls (and now Demon Slayer, with One Piece in review) are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
+- Portal worlds other than Souls (and now Demon Slayer, and One Piece) are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
 - **Every fight in every universe, bosses included, uses that universe's own cards** (`js/vs_data.js`), by card name, as Souls does. No made-up foes and no exceptions list: `tools/test_world_areas.js` checks it. Places, residents, story and buildings stay ours; narrate neutrally, with no new lines for famous characters.
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-24 One Piece expansion (local branch, waiting for review): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
+- 2026-12-24 One Piece expansion and series foes (PR #127; the new foes are not reviewed yet, next steps in `docs/CODEX_HANDOFF.md`): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
 - 2026-12-24 [PR #126](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/126) (merged via /gamedeploy): Theatre picks a fight, then a format; New Game swaps cuts on rotation. The local Python server ignores Range requests, so seeking tests must serve the clips themselves (`serveRanges` in `test_intro_browser.cjs`).
 - 2026-12-23 Demon Slayer expansion ([PR #125](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/125), review 72 → 94 → 95): 11 areas, 52 new fights, shared area system. Measure balance at the class tier players really have (`E.classTier`), not only fully trained.
 - 2026-12-23 World quests ([PR #121](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/121), review 82 → 96): 27 quests, 27 landmarks with three looks, portal town paving, goal chip in portal worlds. `test_move_tree_browser.cjs` used to fail about one run in three because it edited the save under a running game, which saved over it; edit saves from the title screen.

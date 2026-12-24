@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #127 · Twelve One Piece islands, and series characters in every new fight
+- **Shipped** — The Late Round: 12 new islands reached by mail boat from Loguetown, a sea chart to explore, 52 new fights (60 in all). Every foe and boss there is a One Piece character.
+- The live Demon Slayer areas change too: all 41 fights with made-up foes now have Demon Slayer characters, with Giyu Tomioka at the end of the road.
+- **Compatibility** — Save stays v23, no migration. All 52 live fight spots keep their key and place; clears and half-won fights carry over (checked with every key of the live version). Cache tags `areas6` and `areas7`.
+- **Checks** — CHECKS
+- **Reflection** — We invented foes for two worlds before asking what "fights and people" meant. Souls already showed the answer: series characters.
+- **Watch** — Released at the owner's request before a design review. Some fights are short with the new foes, and weak parties are close to the limit at The Final Notice.
+- **Next time** — See `docs/CODEX_HANDOFF.md`: review by playing, walk both roads, then Solo Leveling.
+
 ## 2026-12-24 · PR #126 · Theatre formats and an opening that turns with the phone
 - **Shipped** — Turning the phone during the New Game opening swaps to the landscape or portrait cut of the same fight and carries on from the same second. Theatre lists six fights once each, then asks for Landscape or Portrait.
 - **Compatibility** — Save stays v23. Cache tag `theatre2` on style.css, intro.js and game.js. No balance or data changes.

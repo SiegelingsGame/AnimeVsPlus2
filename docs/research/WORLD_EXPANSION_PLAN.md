@@ -902,6 +902,7 @@ Counts now, by the section 1 rule: **14 areas (11 new), 54 fights (52 new, 11 of
 | 4 Door in view | Done | A lit signpost stands two tiles in front of the arrival, with Hatsu, a tram conductor of our own, beside it. It is on screen in 2D and 3D. Nothing that was in Shibuya moved. |
 | 5 Tactics first | Done | Round one shows “Later in this fight”. |
 | 6 The ending | Done | Cause: about 90 foes paid half a level each. Fights in these areas now pay half XP (`xpShare`); XP elsewhere and the band (+8, bosses +10) are as they were. |
+| | | *Replaced on 2026-12-24: every foe is now a series character, see `docs/CODEX_HANDOFF.md`.* |
 | 7 Bodies | Done | Nine pictures of our own from `tools/build_area_foes.py`: six bosses, the Extra Scarecrow, the Straw Hand and the boar. Bosses are drawn about one and a half times larger, in the world and in battle. |
 | 8 Balance | Done | `tools/area_balance.js` plays six parties, three of them awkward (fire fighter with healer, wall, all fire), at the listed level and at the real one. |
 | 9 Road | Done | The order follows the levels, and short cuts open from the tarn to the wood, and from Shutterhouse to the ridge. They are gates you walk through. |
