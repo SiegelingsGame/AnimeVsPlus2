@@ -87,12 +87,25 @@
         // the top is split along the flatter diagonal and lit by its own slope
         // a point of the rock: place, then the grid corner it belongs to, which `lower` needs after the drift
         const off = [drift(m, x, y), drift(m, x + 1, y), drift(m, x, y + 1), drift(m, x + 1, y + 1)], point = (a, b, up) => { const d = off[a + b * 2]; return [x + a + d[0], up, y + b + d[1], x + a, y + b]; };
-        const A = point(0, 0, h[0]), B = point(1, 0, h[1]), C = point(0, 1, h[2]), D = point(1, 1, h[3]);
-        if (Math.abs(h[0] - h[3]) < Math.abs(h[1] - h[2])) { tri(stone, A, C, D); tri(stone, A, D, B); } else { tri(stone, A, C, B); tri(stone, B, C, D); }
-        const top = stone.p.length / 3 - from; for (let k = 0; k < top; k++) { stone.u[(from + k) * 2] = stone.u[(from + k) * 2 + 1] = 0.01; color.set(shade[0]); stone.c.push(color.r, color.g, color.b); }
+        const A = point(0, 0, h[0]), B = point(1, 0, h[1]), E = point(0, 1, h[2]), D = point(1, 1, h[3]);
+        if (Math.abs(h[0] - h[3]) < Math.abs(h[1] - h[2])) { tri(stone, A, E, D); tri(stone, A, D, B); } else { tri(stone, A, E, B); tri(stone, B, E, D); }
+        const top = stone.p.length / 3 - from, C = Ground.COLORS[look], crown = C.crown || (m.areaKey ? look === 'frost' ? ['#ffffff', '#c4d5e6'] : [C.g[3], C.tall[1]] : null);
+        for (let k = 0; k < top; k++) {
+          const n = from + k; color.set(shade[0]);
+          if (crown) { const u = stone.p[n * 3], v = stone.p[n * 3 + 2], grown = Ground.patch(u, v), r = GEO.speck(x, y, 20 + (k / 3 | 0)); stone.u[n * 2] = u * 0.5; stone.u[n * 2 + 1] = v * 0.5; if (grown >= 0) color.set(crown[grown]); color.offsetHSL(0, 0, (r - 0.5) * 0.07); }
+          else stone.u[n * 2] = stone.u[n * 2 + 1] = 0.01;   // the open world's tops stay plain
+          stone.c.push(color.r, color.g, color.b);
+        }
         for (const [a, b, ax, ay, bx, by] of SIDE) {
           const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.tiles[Y * m.w + X] === K.CLIFF) continue;
           const P = point(ax, ay, h[ax + ay * 2]), Q = point(bx, by, h[bx + by * 2]), R = point(ax, ay, SEA), S = point(bx, by, SEA);
+          if (crown) {   // a ledge part of the way down, lit stone above it and dark below
+            const ledge = (p, gx, gy, out) => { const k = 0.42 + GEO.speck(gx, gy, 14) * 0.26, o = out * (0.1 + GEO.speck(gx, gy, 15) * 0.2); return [p[0] + a * o, p[1] * k, p[2] + b * o, gx, gy]; };
+            const ps = ledge(P, x + ax, y + ay, 1), qs = ledge(Q, x + bx, y + by, 1), pt = ledge(P, x + ax, y + ay, 0.1), qt = ledge(Q, x + bx, y + by, 0.1); pt[1] += 0.05; qt[1] += 0.05;
+            const band = (p, q, r, s, ink, k = 0) => { tri(stone, p, r, s); tri(stone, p, s, q); for (let n = 0; n < 6; n++) { color.set(ink); color.offsetHSL(0, 0, k); stone.c.push(color.r, color.g, color.b); } }, r = GEO.speck(x, y, 16 + ax + ay * 2);
+            band(P, Q, pt, qt, shade[2], (r - 0.5) * 0.08); band(pt, qt, ps, qs, r < 0.55 ? crown[0] : shade[1]); band(ps, qs, R, S, shade[2], -0.05 + (r - 0.5) * 0.05);
+            continue;
+          }
           tri(stone, P, R, S); tri(stone, P, S, Q);
           color.set(shade[2]); for (let k = 0; k < 6; k++) stone.c.push(color.r, color.g, color.b);
         }
@@ -128,7 +141,7 @@
     };
     if (flat.p.length) add(flat, new THREE.MeshLambertMaterial({ map: nearest(new THREE.CanvasTexture(canvas)) }));
     if (stone.p.length) {
-      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
+      const mesh = add(stone, new THREE.MeshLambertMaterial({ map: m.areaKey ? crackle() : strata(), vertexColors: true, side: THREE.DoubleSide })); mesh.castShadow = true;
       const home = Float32Array.from(stone.p);
       for (const r of blocks) rocks.set(W.key(r.x, r.y), Object.assign(r, { mesh, home, at: stone.k }));
       for (const wall of walls.values()) wall.lower = top => { wall.share = top / wall.top; };   // the caller settles them together
@@ -145,6 +158,14 @@
     for (let i = 0; i < 26; i++) { const v = GEO.speck(i, 3); g.fillStyle = i % 3 ? '#dcdcdc' : '#ffffff'; g.fillRect((v * 32) | 0, (GEO.speck(i, 9) * 32) | 0, 4 + ((v * 97) % 8 | 0), 1); }
     const t = nearest(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   }
+  /** The same for the expansion areas, with cracks and pebbles, because their rock fills more of the picture. */
+  function crackle() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), S = (n, k) => GEO.speck(n, k); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#dedede' : '#ffffff'; g.fillRect(S(i, 3) * 64 | 0, S(i, 9) * 64 | 0, 2 + S(i, 4) * 5 | 0, 1); }
+    for (let i = 0; i < 9; i++) { let x = S(i, 21) * 64 | 0, y = S(i, 22) * 64 | 0; for (let k = 0; k < 9; k++) { g.fillStyle = '#b4b0b4'; g.fillRect(x & 63, y & 63, 2, 1); x += S(k, 30 + i) < 0.5 ? 1 : 2; y += S(k, 50 + i) < 0.6 ? 1 : -1; } }
+    for (let i = 0; i < 12; i++) { const x = S(i, 71) * 60 | 0, y = S(i, 72) * 60 | 0; g.fillStyle = '#c4c0c4'; g.fillRect(x, y + 1, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(x, y, 3, 1); }
+    const t = nearest(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
   const slabs = new Map();
   function paving(g, px, py, look, n) {
     const key = `${look === 'rift' ? 'rift' : look === 'storm' ? 'storm' : 'stone'}|${n}`;
@@ -159,7 +180,7 @@
   // ---------------------------------------------------------------- trees
   /** Which map sprites stand as solid trees. */
   const TREES = { map_outskirts_a: 'broad', map_outskirts_e: 'pine', map_frost_a: 'snow', map_outskirts_b: 'bush', o_boulder: 'boulder' };
-  const LEAF = { outskirts: '#7fb24c', meadow: '#8fc04f', grove: '#4d9150', heath: '#8f9f5c', steppe: '#a7ab4c', coast: '#9bb158', beach: '#a9b862', highlands: '#7f9c6b', marsh: '#5f8f58', moor: '#7a8262', crypt: '#74738c', abyss: '#6d5f86', ember: '#a8a84c', volcanic: '#8a6a50', frost: '#6fa08a', rift: '#7f9fdc', storm: '#5c8a62', cave: '#86806c', ruins: '#8b9168' };
+  const LEAF = { outskirts: '#7fb24c', meadow: '#8fc04f', grove: '#4d9150', heath: '#8f9f5c', steppe: '#a7ab4c', coast: '#9bb158', beach: '#a9b862', highlands: '#7f9c6b', marsh: '#5f8f58', moor: '#7a8262', crypt: '#74738c', abyss: '#6d5f86', ember: '#a8a84c', volcanic: '#8a6a50', frost: '#6fa08a', rift: '#7f9fdc', storm: '#5c8a62', cave: '#86806c', ruins: '#8b9168', terrace: '#86b347', stair: '#b98b45', moth: '#7f6fb4', salt: '#a08fc0' };
   /** One tree as a single geometry: 60 to 80 faceted triangles, one unit tall, painted by corner colours. */
   function build(kind) {
     const parts = []; const put = (geo, color, sx, sy, sz, x, y, z, ry = 0) => { const q = geo.index ? geo.toNonIndexed() : geo; q.scale(sx, sy, sz); q.rotateY(ry); q.translate(x, y, z); parts.push([q, new THREE.Color(color)]); };

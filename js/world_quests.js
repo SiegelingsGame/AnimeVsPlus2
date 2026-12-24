@@ -201,9 +201,11 @@
   // ------------------------------------------------------------------ the way there
   const STEPS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const beside = (tiles, x, y) => tiles.has(`${x},${y}`) || STEPS.some(([dx, dy]) => tiles.has(`${x + dx},${y + dy}`));
+  const AR = root.AVWorldAreas, WHOLE = new Map();
   const areas = new Map(); // map id -> [{ tiles }], the parts of a map you can walk between without a link
   /** The walkable area around a tile. Foes don't close a road here: the player can beat them. */
   function areaAt(mapId, x, y) {
+    if (AR?.byMap.has(mapId)) return WHOLE.get(mapId) || WHOLE.set(mapId, { has: () => true }).get(mapId); // tested to be one connected place
     const W = root.AVWorld, m = W.getMap(mapId), list = areas.get(mapId) || areas.set(mapId, []).get(mapId);
     const hit = list.find(a => a.has(`${x},${y}`)) || list.find(a => beside(a, x, y));
     if (hit) return hit;
@@ -219,6 +221,7 @@
     return area;
   }
   function exits(mapId, area) {
+    const known = AR?.exits(mapId); if (known) return known; // expansion areas: read from data, no map is built
     const m = root.AVWorld.getMap(mapId), out = [];
     for (const o of m.objs) {
       const to = o.act === 'anime_journey' || o.act === 'region_service_door' ? o.target : o.act === 'maria_ferry' ? o.destination : null;
@@ -231,16 +234,20 @@
     }
     return out;
   }
-  const cleared = state => (mapId, key) => !!state.ws?.gone?.[AJ.uid(mapId, key)];
-  /** The first unbeaten fight behind a locked link, following "beat X first" back to one that can be fought now. */
+  const cleared = state => (mapId, key) => AR ? AR.cleared(state, mapId, key) : !!state.ws?.gone?.[AJ.uid(mapId, key)];
+  /** What stands behind a locked link: a list of places to head for, or null when it is open. A named fight gives one place,
+   *  following "beat X first" back to one that can be fought now. A link that counts wins gives every fight that would count. */
   function gate(o, state) {
     const lock = o && AJ.routeStatus(o, cleared(state));
     if (!lock) return null;
-    let { mapId, key } = lock.hint ? o.guardSet.of.find(g => !cleared(state)(g.mapId, g.key)) : lock;
+    if (lock.hint) return o.guardSet.of.filter(g => !cleared(state)(g.mapId, g.key)).map(g => first(g.mapId, g.key, state, `${lock.remaining} more to win`));
+    return [first(lock.mapId, lock.key, state)];
+  }
+  function first(mapId, key, state, why = 'First beat') {
     for (;;) {
       const fight = AJ.scenes.get(mapId).fights.find(f => f.key === key);
       const before = [].concat(fight.requires || []).find(k => !cleared(state)(mapId, k));
-      if (!before) return { map: mapId, x: fight.x, y: fight.y, label: `First beat ${AJ.fightLabel(fight)}` };
+      if (!before) return { map: mapId, x: fight.x, y: fight.y, label: `${why}${why === 'First beat' ? ' ' : ': '}${AJ.fightLabel(fight)}` };
       key = before;
     }
   }
@@ -252,7 +259,7 @@
       if (goal.length) return { goal, trail: at.trail };
       for (const exit of exits(at.map, at.area)) {
         if (state && gate(exit.o, state)) continue;
-        const { to } = exit.to, m = root.AVWorld.getMap(to), area = areaAt(to, exit.to.x ?? m.spawn.x, exit.to.y ?? m.spawn.y);
+        const { to } = exit.to, m = exit.to.x == null && root.AVWorld.getMap(to), area = areaAt(to, exit.to.x ?? m.spawn.x, exit.to.y ?? m.spawn.y);
         if (!seen.has(area)) { seen.add(area); queue.push({ map: to, area, trail: [...at.trail, exit] }); }
       }
     }
@@ -266,7 +273,7 @@
       return exit ? [{ x: exit.x, y: exit.y, label: exit.label, via: 'exit' }] : open.goal.map(t => ({ ...t, via: t.via || null }));
     }
     const shut = path(here, targets, null)?.trail.map(e => gate(e.o, state)).find(Boolean);
-    return shut && depth < 6 ? spots([{ ...shut, via: 'gate' }], here, state, depth + 1).map(s => s.via === 'gate' ? s : { ...s, label: `${shut.label}: ${s.label}` }) : [];
+    return shut && depth < 24 ? spots(shut.map(t => ({ ...t, via: 'gate' })), here, state, depth + 1).map(s => s.via === 'gate' ? s : { ...s, label: `${shut.length > 1 ? shut[0].label.split(':')[0] : shut[0].label}: ${s.label}` }) : [];
   }
   /** The door back to the main world, somewhere in this universe. */
   function portalOut(universe) {

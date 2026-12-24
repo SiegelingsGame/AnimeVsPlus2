@@ -201,14 +201,17 @@ test('a landmark follows the save and goes back for another save', () => {
 });
 
 test('every fight can be won in one go by three, two or one, and its special rule turns up', () => {
-  let low = 1, alone = 1;
+  // A new player has not paid the Specialist yet (E.classTier is 1), so the first visit is held to the same mark untrained. At level 15 it is only reported.
+  let low = 1, alone = 1; const raw = [];
   for (const w of WQS.worlds) for (const f of balance.fights(w)) {
-    const name = `${w.id}: ${f.step.label} ${f.pick || ''}`, own = balance.measure(f, balance.ENTRY, 90), later = balance.measure(f, 15, 60);
+    const name = `${w.id}: ${f.step.label} ${f.pick || ''}`, own = balance.measure(f, balance.ENTRY, 90, 11, 3, 'trained'), later = balance.measure(f, 15, 60, 11, 3, 'trained');
     assert.ok(own.win >= 0.85, `${name}: three at level ${balance.ENTRY} win ${own.win}`); assert.ok(later.win >= 0.75, `${name}: three at level 15 win ${later.win}`);
     assert.ok(own.rounds <= 8 + 4 * f.step.rounds.length, `${name}: ${own.rounds} rounds`);
-    const two = balance.measure(f, balance.ENTRY, 60, 11, 2), one = balance.measure(f, balance.ENTRY, 90, 11, 1);
+    const two = balance.measure(f, balance.ENTRY, 60, 11, 2, 'trained'), one = balance.measure(f, balance.ENTRY, 90, 11, 1, 'trained');
     assert.ok(two.win >= 0.6, `${name}: two win ${two.win}`); if (!f.step.optional) { assert.ok(one.win >= 0.35, `${name}: one wins ${one.win}`); alone = Math.min(alone, one.win); }
     low = Math.min(low, own.win);
+    const fresh = balance.measure(f, balance.ENTRY, 90, 11, 3, 'untrained').win; assert.ok(fresh >= 0.85, `${name}: three untrained at level ${balance.ENTRY} win ${fresh}`);
+    raw.push([balance.measure(f, 15, 60, 11, 3, 'untrained').win, name.trim()]);
     const rule = (f.step.mechanics || []).find(m => m === 'DAMAGE_CHECK' || m === 'DEATH_BLOW');
     if (rule) {
       const due = rule === 'DAMAGE_CHECK' ? 4 : 5, last = own.runs.filter(logs => logs.length === f.step.rounds.length).map(logs => logs[logs.length - 1]);
@@ -217,6 +220,7 @@ test('every fight can be won in one go by three, two or one, and its special rul
     }
   }
   console.log(`      lowest at level ${balance.ENTRY}: three fighters ${Math.round(low * 100)}%, one fighter ${Math.round(alone * 100)}%`);
+  raw.sort((a, b) => a[0] - b[0]); console.log(`      untrained at level 15, lowest: ${raw.slice(0, 3).map(([w, n]) => `${Math.round(w * 100)}% ${n}`).join('; ')}`);
 });
 
 test('foes hold back only for fewer than three, and never in a duel', () => {
@@ -238,10 +242,13 @@ test('every line a giver has can be heard', () => {
   }
 });
 
-test('a goal followed elsewhere gives way to the quest of the universe you are in', () => {
+test('a goal followed elsewhere gives way to what is in the universe you are in', () => {
   const state = fresh(), here = { map: 'journey:anime:shibuya', x: 18, y: 18 };
   state.quests['road-watch'] = { visited: [], done: false }; J.follow(state, 'quest:road-watch', { map: 'overworld', x: 1, y: 1 });
-  assert.equal(J.followed(state, here).id, 'meet:nine-lamps'); assert.equal(state.follow, 'quest:road-watch', 'the choice is kept');
+  for (const w of WQS.worlds.filter(w => w.giver && w.id !== 'nine-lamps')) assert.equal(J.followed(state, { map: w.giver.map, x: 18, y: 18 }).id, `meet:${w.id}`, 'where there is no long road, whoever has the quest');
+  assert.equal(J.followed(state, here).id, 'road:shibuya', 'an expanded world leads out along its road'); assert.ok(J.goals(state, here).some(g => g.id === 'meet:nine-lamps'), 'and Omasa is still on the list');
+  { const s = JSON.parse(JSON.stringify(state)); J.follow(s, 'meet:nine-lamps', here); assert.equal(J.followed(s, here).id, 'meet:nine-lamps', 'and can be picked'); }
+  assert.equal(state.follow, 'quest:road-watch', 'the choice is kept');
   assert.equal(J.followed(state, { map: 'overworld', x: 1, y: 1 }).id, 'quest:road-watch');
   J.follow(state, 'quest:road-watch', here); assert.equal(J.followed(state, here).id, 'quest:road-watch', 'picked here, it wins here');
 });

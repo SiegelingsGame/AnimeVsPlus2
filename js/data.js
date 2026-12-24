@@ -51,7 +51,8 @@
   // Portal zones (Pokémon, Digital World, Wall Maria, Crystalfront, Anime Journeys) and universe domain bosses
   // scale to the party's highest fighter: a foe is never below its authored level, and rises to
   // top + offset (+ bossOffset for bosses), capped at cap. See AVEngine.zoneLevel.
-  const ZONE_SCALE = { offset: -1, bossOffset: 2, cap: 100 };
+  // areaBand: expansion-area foes stop rising this many levels above their authored level. Set it to null to switch the band off.
+  const ZONE_SCALE = { offset: -1, bossOffset: 2, cap: 100, areaBand: { foe: 8, boss: 10 } };
   // Win spin: beating a card that doubles as a summon in its own zone (wild Pokémon, Digital World Digimon) spins a reel.
   // weights pick the outcome with the seeded RNG; a card you already own as a fighter rerolls 'fighter' to 'summon'.
   // Summons for cards without one in VS.pets are built from the card: power = summonBase + summonPerLevel × foe level.

@@ -1093,3 +1093,14 @@ Original prompt: Bring back the universe selector and show Teleport, Tales, Dung
 - Created fighters can equip Unbound and learned boss traits in Gear without spending Essence. The first boss trait still equips immediately. Additional boss traits cost 40 matching Essence to learn from level 20.
 - Save v19 records learned trait names per created fighter and preserves the boss trait equipped in an older save.
 - Verified Unbound and Solo Leveling on mobile, including Focus behavior, zero-Essence swaps, save reload, and the one-time cost for an additional trait. The battle simulation, paper-arcade browser suite, and Move Arms browser suite passed.
+
+Latest request (2026-12-23, bigger portal worlds) — The worlds behind the portal are far too small beside Souls. Expand them, Demon Slayer first.
+
+- **Implementation** — The Lamp Road: 11 new areas and 52 new fights for Demon Slayer (54 with the two that were there), and the shared system every later world will use. See the table in [the plan](docs/research/WORLD_EXPANSION_PLAN.md) for where the build differs from it. Also: near buildings fade when they would fill the lower 3D view, and Digimon's folder shows through the roof in front of it.
+- **Saves** — No save fields of its own (v23 comes from PR #124). A save made before this work (`tools/fixtures/save_before_areas.json`) loads where it stood, with its clears.
+- **Round 2** — Light's first review gave 72 of 95. Battle places, own boss pictures, a door in view of the arrival, a goal chip that leads in, tactics told first, half XP, a reordered road with short cuts, rock with ledges and growth, mill walls, and the small faults. Answers are under the review in the plan.
+- **Round 3** — Round 2 scored 94. The balance tools now use a fighter's real class tier, and Ichibei's Teacher uses Intimidation in place of Stagger, so slow parties can pass. The Lady of the Ninth Shutter took Stagger. The Wick-Eater, the One Below and Ichibei have a little less health. A boss's panel says when the party is hurt.
+- **Verification** — `node tools/test_world_areas.js`, `node tools/test_world_areas_browser.cjs` (three phone sizes, 2D and 3D) and `node tools/test_area_places_browser.cjs`.
+- **Remaining issues** — No physical phone test. Light has not reviewed round 3. Three live world quest fights are much harder for untrained fighters above level 6 than their study says: see the end of the plan.
+- **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
+- **Godot impact** — Data and rules port as they are; props and the house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).

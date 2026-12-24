@@ -20,6 +20,10 @@ const path = require('node:path');
   for (let i = 0; i < 6 && await page.locator('#step-next').count(); i++) await page.locator('#step-next').click();
   await page.locator('#go').click();
   const level = async xp => {
+    // Edit the save from the title screen: a running game saves on its own and could write over the edit.
+    await page.locator('.xmenu, #confirm-path, [data-tab="moves"]').first().waitFor();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('[data-m="cont"]').waitFor();
     await page.evaluate(xp => {
       const key = 'animevs_adventure_save_v1';
       const state = JSON.parse(localStorage.getItem(key));

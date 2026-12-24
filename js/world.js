@@ -132,6 +132,10 @@
     reachGym:    { wall: ['#e4e1da', '#cfcbc2'], beam: '#6b5a48', roof: ['#b9822f', '#9c6b25', '#d39d42'], door: '#3f3125', window: '#fff0c2', trim: '#7a5a2e', form: { wall: 'stone', roof: 'eaves', extras: ['emblem', 'sign'] } },
     riftLodge:   { wall: ['#7d5639', '#6a482f'], beam: '#4a321f', roof: ['#2f6a6a', '#255858', '#3e8282'], door: '#3a2616', window: '#9ff3ff', trim: '#2c1d12', form: { wall: 'log', roof: 'pitched', extras: ['crystal', 'chimney'] } },
     riftHall:    { wall: ['#dfe6f2', '#c9d2e2'], beam: '#6f84a8', roof: ['#3a5f9c', '#2f4f86', '#5179ba'], door: '#2a3558', window: '#a8f6ff', trim: '#5a6f96', form: { wall: 'stone', roof: 'pitched', extras: ['crystal'] } },
+    // The Lamp Road (js/areas_demon_slayer.js): long low houses of dark plank on a stone skirt, a drawn-down roof, paper slats and a rail of lamps.
+    nightlantern:     { wall: ['#59453f', '#4a3935'], beam: '#2b2428', roof: ['#3f4a63', '#343e55', '#56637f'], door: '#7a8ea6', window: '#ffce8a', trim: '#2b2f3f', form: { wall: 'plank', roof: 'lowhip', extras: ['lamprail'] } },
+    nightlanternTall: { wall: ['#4c4048', '#3f353d'], beam: '#262129', roof: ['#33405e', '#2a3550', '#4b5a7c'], door: '#93a6bd', window: '#ffdca0', trim: '#23273a', form: { wall: 'plank', roof: 'lowhip', extras: ['lamprail', 'chimney'] } },
+    nightlanternRust: { wall: ['#6b4a3c', '#5a3d32'], beam: '#33252a', roof: ['#6e4540', '#5c3935', '#8a5b52'], door: '#4f5c74', window: '#ffc070', trim: '#2f2a35', form: { wall: 'plank', roof: 'lowhip', extras: ['lamprail', 'chimney'] } },
     // Town architecture: each main town past Willowmere builds its own way (js/town_layouts.js names the theme per building).
     townAdobe:       { wall: ['#dba568', '#c99355'], beam: '#8d5a30', roof: ['#d08a4a', '#bd7a3e', '#e2a162'], door: '#3f6f78', window: '#ffcf7a', trim: '#9a5f33', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
     townAdobeWhite:  { wall: ['#f0dfc0', '#e0cca6'], beam: '#9b6a3c', roof: ['#3f9aa0', '#338388', '#5fb8ba'], door: '#2f6f78', window: '#ffcf7a', trim: '#b98450', form: { wall: 'adobe', roof: 'dome', extras: ['awning'] } },
@@ -1764,14 +1768,26 @@
     const region = services?.records.get(id);
     const m = region ? services.decorate(region, map, tools) : map;
     // World quests go on last, once everything else on the map has its place.
-    return root.AVWorldQuests ? root.AVWorldQuests.place(m, reachable) : m;
+    if (root.AVWorldQuests) root.AVWorldQuests.place(m, reachable);
+    if (m.kind === 'journey') { root.AVWorldAreas?.finish(m); trimJourneys(id); }
+    return m;
   }
+  /** Portal maps are cheap to build again, so only the last few are kept. The map being walked is held by the explorer, and the
+   *  one asked for last is never dropped. Godot: free a region scene once it is this many regions behind. */
+  const JOURNEY_MAPS_KEPT = 12;
+  function trimJourneys(asked) {
+    for (const id of animeJourneyMaps.keys()) { if (animeJourneyMaps.size <= JOURNEY_MAPS_KEPT) return; if (id !== asked && id !== heldMap) animeJourneyMaps.delete(id); }
+  }
+  let heldMap = null;
+  /** The explorer says which map it is on, so that map keeps being the same object. */
+  const holdMap = id => { heldMap = id; };
 
   function getBaseMap(id) {
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
-      if (!animeJourneyMaps.has(id)) animeJourneyMaps.set(id, journeys.build(id, { K, makeMap, get, set, key, idx }));
-      return animeJourneyMaps.get(id);
+      const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });
+      animeJourneyMaps.delete(id); animeJourneyMaps.set(id, map); // newest last
+      return map;
     }
     const digital = root.AVDigital;
     if (digital && (id === digital.id || id === digital.caveId)) {
@@ -1831,5 +1847,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, overworld, ready: () => !!OVERWORLD, CITY_AREA: 2, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, holdMap, JOURNEY_MAPS_KEPT, journeyMapsHeld: () => animeJourneyMaps.size, overworld, ready: () => !!OVERWORLD, CITY_AREA: 2, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

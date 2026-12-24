@@ -35,6 +35,8 @@
   //  Characters (persistent, saved)
   // =====================================================================
   function xpToNext(level) { return 100 + 45 * level; }
+  /** XP one beaten foe is worth. */
+  const foeXp = (level, boss) => (30 + level * 22) * (boss ? 3 : 1);
 
   const VS = () => root.AVVS || null;
   const KIND = { basic: 'BASIC', special: 'SPECIAL', ultimate: 'ULTIMATE' };
@@ -747,6 +749,12 @@
   function zoneLevel(base, top, boss) {
     const Z = D.ZONE_SCALE;
     return Math.max(base, Math.min(Z.cap, Math.round(top + Z.offset + (boss ? Z.bossOffset : 0))));
+  }
+  /** Level for a fight in an expansion area: it rises with the party like zoneLevel, but only so far above its authored level,
+   *  so early areas can be outgrown (D.ZONE_SCALE.areaBand; null there gives them the old rule). */
+  function bandLevel(base, top, boss) {
+    const level = zoneLevel(base, top, boss), band = D.ZONE_SCALE.areaBand;
+    return band ? Math.min(level, base + (boss ? band.boss : band.foe)) : level;
   }
   /** The summon a card grants: its own VS.pets entry ("<card>" or "<card> Bud"), else one built from the card's
    *  strongest damaging move, with power from D.WIN_SPIN. Returns a plain pet record. */
@@ -2202,10 +2210,10 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
-    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, moveFromArm, armPool,
+    makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,
     newBattle, nextTurn, roundOrder, act, actionList, movePower, strategyProtection, moveMatchup, aiChoose, estimateHit, knownAffinity, creatureKey, affinityPairs, engagementInfo, engagementMult, losesNextTurn, alive, foesOf, alliesOf, byUid, canResolve, summonUnlocked,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

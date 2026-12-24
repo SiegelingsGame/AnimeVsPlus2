@@ -56,6 +56,7 @@
   /** The light for a map. The dark portal cities keep their mood, but bright enough to see a face by. */
   const lookFor = (m, biome) => {
     const L = LOOK[biome] || LOOK.outskirts;
+    if (m.hourAir?.sky) return { ...L, ...m.hourAir, fog: m.hourAir.sky };
     return m.paving && m.kind === 'journey' && L.sunI < 0.5 ? { ...L, hemiS: L.night > 0.6 ? '#a9b4f0' : '#d8d2dc', hemiG: '#5a4a78', hemiI: 0.95, sunI: 0.65, night: Math.min(L.night, 0.66) } : L;
   };
   // in-between ground of the open world (js/world_geography.js)
@@ -67,6 +68,8 @@
   const OPEN_AIR = { ember: { sky: '#f2d9b2', sun: '#fff6ff', sunI: 0.72, hemiS: '#dfe6ff' }, frost: { sunI: 0.6, hemiI: 0.62 }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
   const Land = root.AVWorld3DLand;
 
+  // the expansion areas' own grounds keep the light of the look they stand in for
+  Object.assign(LOOK, { terrace: LOOK.meadow || LOOK.outskirts, stair: LOOK.highlands || LOOK.outskirts, moth: LOOK.moor || LOOK.outskirts, salt: LOOK.crypt || LOOK.outskirts });
   LOOK.hueco = { ...LOOK.frost, sky: '#151b35', fog: '#303858', sun: '#dbe9ff', sunI: 0.78,
     hemiS: '#bdceff', hemiG: '#41496d', hemiI: 0.6, grade: [0.94, 0.99, 1.09], night: 0.53 };
 
@@ -234,6 +237,9 @@
         for (let y = 0; y < h; y += 5) { px(theme.wall[1], 0, y + 4, w, 1); px('rgba(255,230,190,.16)', 0, y, w, 1); }
       } else if (form.wall === 'stone') {
         for (let y = 0, row = 0; y < h; y += 6, row++) { px('rgba(0,0,0,.15)', 0, y + 5, w, 1); for (let x = (row % 2) * 6; x < w; x += 12) px('rgba(0,0,0,.15)', x, y, 1, 5); }
+      } else if (form.wall === 'plank') {
+        for (let x = 4, k = 0; x < w; x += 5, k++) px(k % 3 ? theme.wall[1] : 'rgba(255,220,190,.12)', x, 0, 1, h);
+        for (let y = h - 12, row = 0; y < h; y += 5, row++) for (let x = -(row % 2) * 4; x < w; x += 8) { px(r() < 0.5 ? '#767c88' : '#686e7b', x, y, 7, 4); px('#949aa6', x, y, 6, 1); }
       } else { px(theme.beam, 0, 0, 2, h); px(theme.beam, w - 2, 0, 2, h); px(theme.beam, 0, 0, w, 2); px(theme.wall[1], 0, h - 6, w, 3); }
       px('rgba(0,0,0,.3)', 0, h - 3, w, 3);
     }
@@ -251,7 +257,7 @@
       if (!emissive) px(theme.trim, wx - 1, wy - 1, ww + 2, wh + 2);
       px(glow, wx, wy, ww, wh);
       const bar = emissive ? '#000' : theme.trim;
-      if (form.wall === 'plaster' && form.roof === 'eaves') for (let k = 2; k < ww; k += 3) px(bar, wx + k, wy, 1, wh);
+      if (form.wall === 'plank' || form.wall === 'plaster' && form.roof === 'eaves') for (let k = 2; k < ww; k += 3) px(bar, wx + k, wy, 1, wh);
       else px(bar, wx + ww / 2 - 0.5, wy, 1, wh);
       px(bar, wx, wy + Math.floor(wh / 2), ww, 1);
       if (!emissive && form.extras?.includes('flowerbox')) { px(theme.beam, wx - 1, wy + wh + 1, ww + 2, 2); for (let k = 0; k < ww; k += 2) px(k % 4 ? '#ff7fa0' : '#ffd25a', wx + k, wy + wh, 2, 1); }
@@ -265,13 +271,15 @@
 
   // ------------------------------------------------------------------ geometry helpers
   /** Pitched roof (ridge along X) as one BufferGeometry: two slopes + two gables. */
-  function roofGeo(w, d, rise, over) {
+  function roofGeo(w, d, rise, over, hip = 0) {
     const x0 = -w / 2 - over, x1 = w / 2 + over, zf = d / 2 + over, zb = -d / 2 - over;
     const v = [], uv = [], gi = [];
     const quad = (a, b, c, e, u0, u1, vv) => { const i = v.length / 3; v.push(...a, ...b, ...c, ...e); uv.push(u0, 0, u1, 0, u1, vv, u0, vv); gi.push(i, i + 1, i + 2, i, i + 2, i + 3); };
     const slope = Math.hypot(d / 2 + over, rise);
-    quad([x0, 0, zf], [x1, 0, zf], [x1, rise, 0], [x0, rise, 0], 0, 1, 1); // front
-    quad([x1, 0, zb], [x0, 0, zb], [x0, rise, 0], [x1, rise, 0], 0, 1, 1); // back
+    const r0 = x0 + hip, r1 = x1 - hip; // a hipped roof has a shorter ridge and two sloping ends
+    quad([x0, 0, zf], [x1, 0, zf], [r1, rise, 0], [r0, rise, 0], 0, 1, 1); // front
+    quad([x1, 0, zb], [x0, 0, zb], [r0, rise, 0], [r1, rise, 0], 0, 1, 1); // back
+    if (hip) for (const [e, r, a, b] of [[x1, r1, zf, zb], [x0, r0, zb, zf]]) quad([e, 0, a], [e, 0, b], [r, rise, 0], [r, rise, 0], 0, 0.4, 1);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(gi); g.computeVertexNormals();
     g.userData.slope = slope;
@@ -705,7 +713,7 @@
       if (cellar) {
         for (const z of [1.22, 1.82]) box(dark, 13.98, 0.052, z, 3.78, 0.10, 0.12);
         for (const z of [1.22, 1.82]) box(wood, 14.0, 0.11, z, 3.82, 0.04, 0.145);
-      } else if (m.kind === 'interior') {
+      } else if (m.kind === 'interior' || m.areaKey) {
         const plinth = timber ? dark : masonry;
         for (let y = 0; y < m.h - 1; y++) for (let x = 0; x < m.w; x++) {
           if (W.get(m, x, y) !== K.WALL) continue;
@@ -1012,7 +1020,10 @@
       }
       // the painted ground already carries each land's colour, so the light only leans that way
       for (const q of colors) want[q].multiplyScalar(1 / n);
+      const hour = m.hourAir; // an expansion area has its own hour of the night: that is its air, whatever the ground
+      if (hour?.sky) { colors.forEach(q => want[q].set(hour[q])); numbers.forEach((q, i) => { sum[i] = hour[q] * n; }); } else {
       want.sun.lerp(c.set('#fffaf0'), 0.72); sum[0] *= 0.8; sum[1] *= 0.96; want.hemiS.lerp(c.set('#f4f6ff'), 0.55); want.hemiG.lerp(c.set('#a3a295'), 0.6);
+      }
       for (let i = 0; i < 3; i++) grade[i] = lerp(grade[i] / n, 1, 0.65) * n;
       const first = !this.air, A = this.air || (this.air = { sky: new THREE.Color(), sun: new THREE.Color(), hemiS: new THREE.Color(), hemiG: new THREE.Color(), n: [0, 0, 0, 0], grade: [0, 0, 0], t: now });
       const k = first ? 1 : 1 - Math.exp(-Math.min(60, now - A.t) / 500); A.t = now;
@@ -1160,16 +1171,33 @@
       const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)), chunk = this.chunks.get(key);
       if (chunk) { this.dropChunk(key, chunk); this.chunkWindow = null; }
     }
+    /** Something came back to the map (js/explore.js syncObj). */
+    addObject(o) {
+      if (!this.adventure) return;
+      const indexed = this.chunkIndex.get(W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)));
+      if (indexed && !indexed.props.includes(o)) indexed.props.push(o);
+      this.refreshObject(o);
+    }
     removeObject(o) {
       if (!this.adventure) return;
       const key = W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK));
       const indexed = this.chunkIndex.get(key);
       if (indexed) indexed.props = indexed.props.filter(prop => prop !== o);
-      const prop = this.chunks.get(key)?.props.get(o);
+      const chunk = this.chunks.get(key), prop = chunk?.props.get(o);
+      if (!prop && chunk && root.AVTownArt?.models[o.key]) return this.refreshObject(o); // a solid model is part of its chunk
       if (prop) {
         prop.mesh.setMatrixAt(prop.i, new THREE.Matrix4().makeScale(0, 0, 0));
         prop.mesh.instanceMatrix.needsUpdate = true;
       }
+    }
+    /** Does a building between the party and the camera fill the lower screen? True when its far top edge, drawn on the screen,
+     *  comes up past the lower third across the middle. Godot: the same test with Camera3D.unproject_position. */
+    fillsView(bd, tgt) {
+      if (bd.z0 < tgt.z + 0.5 || bd.x1 < tgt.x - 6 || bd.x0 > tgt.x + 6) return false;
+      const a = this.edgeA || (this.edgeA = V3(0, 0, 0)), b = this.edgeB || (this.edgeB = V3(0, 0, 0)), mid = (bd.z0 + bd.z1) / 2;
+      const eye = this.camera.position; if (mid > eye.z - 0.5) return bd.z0 < eye.z - 0.5 && bd.x0 < eye.x + 2 && bd.x1 > eye.x - 2;
+      a.set(bd.x0, bd.top, mid).project(this.camera); b.set(bd.x1, bd.top, mid).project(this.camera);
+      return a.y > -0.38 && Math.min(a.x, b.x) < 0.5 && Math.max(a.x, b.x) > -0.5;
     }
     addBuilding(b, theme, L, rnd) {
       if (theme.form) return this.addStyledBuilding(b, theme, L, rnd);
@@ -1243,12 +1271,12 @@
           top = wallH + r + 0.5;
         }
       } else {
-        const eaves = form.roof === 'eaves', rise = Math.min(1.9, d * 0.42 + 0.4), over = eaves ? 0.62 : 0.35;
-        const rg = roofGeo(w, d, rise, over);
+        const eaves = form.roof === 'eaves', low = form.roof === 'lowhip', rise = low ? Math.min(1.25, d * 0.3 + 0.3) : Math.min(1.9, d * 0.42 + 0.4), over = eaves ? 0.62 : low ? 0.5 : 0.35;
+        const rg = roofGeo(w, d, rise, over, low ? Math.min(w * 0.22, 1.1) : 0);
         const rt = shingle(theme, Math.round((w + over * 2) * PX), Math.round(rg.userData.slope * PX), seed);
         add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: rt, side: THREE.DoubleSide, transparent: true })), cx, wallH, cz);
-        const gable = add(new THREE.Mesh(gableGeo(w, d, rise), lambert(theme.wall[0], { side: THREE.DoubleSide })), cx, wallH, cz);
-        gable.castShadow = true;
+        if (low) for (let k = 0; k < Math.floor(w); k++) box(0.3, 0.16, 0.34, k % 2 ? '#7c8290' : '#8d93a0', cx - Math.floor(w) / 2 + 0.5 + k, wallH + rise + 0.05, cz, { flatShading: true }); // stones on the ridge
+        else add(new THREE.Mesh(gableGeo(w, d, rise), lambert(theme.wall[0], { side: THREE.DoubleSide })), cx, wallH, cz);
         if (eaves) {  // ridge beam with end caps, and upturned tips at the four eave corners
           box(w + over * 2 + 0.1, 0.16, 0.2, theme.trim, cx, wallH + rise + 0.04, cz);
           for (const sx of [-1, 1]) {
@@ -1274,6 +1302,11 @@
       if (has('pipes')) for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, wallH, 6), lambert('#6f8c95')), cx + sx * (w / 2 - 0.25), wallH / 2, cz + d / 2 + 0.06);
       if (has('neon')) for (const y of [0.1, wallH - 0.05]) box(w + 0.04, 0.05, 0.05, theme.trim, cx, y, cz + d / 2 + 0.03, { emissive: col(theme.trim), emissiveIntensity: 1.2 });
       if (has('awning') && !b.noDoor) box(1.3, 0.06, 0.6, '#c8553d', b.door.x + 0.5, Math.min(wallH - 0.3, 1.9), cz + d / 2 + 0.3);
+      if (has('lamprail')) {
+        const lz = cz + d / 2 + 0.36, n = Math.max(2, Math.floor(w / 1.5));
+        box(w, 0.06, 0.06, theme.beam, cx, wallH - 0.02, lz);
+        for (let k = 0; k < n; k++) box(0.18, 0.26, 0.18, '#ffb765', b.x + 0.35 + k * (w - 0.7) / (n - 1), wallH - 0.2, lz, { emissive: col('#ff9a3c'), emissiveIntensity: 0.6 + L.night * 0.6 });
+      }
       if (has('lanterns')) for (const sx of [-1, 1]) {
         const lx = cx + sx * (w / 2 - 0.35), lz = cz + d / 2 + 0.35;
         box(0.22, 0.3, 0.22, '#d6402f', lx, wallH - 0.15, lz, { emissive: col('#ff6a3c'), emissiveIntensity: 0.5 + L.night });
@@ -1756,10 +1789,15 @@
       const ray = new THREE.Ray(tgt, sight.normalize());
       if (this.adventure) this.cutTerrain(ray, distance, first);
       const box = new THREE.Box3(), hit = V3(0, 0, 0);
+      const marks = (ex.map.objs || []).filter(o => o.key?.startsWith('wl_') && !o.landmark && Math.hypot(o.x - ex.p.px, o.y - ex.p.py) < 10).map(o => V3(o.x + 0.5, 1.1, o.y + 0.5));
       for (const bd of this.buildings) {
         box.min.set(bd.x0 - 0.3, 0, bd.z0 - 0.3); box.max.set(bd.x1 + 0.3, bd.top, bd.z1 + 0.3);
         const hides = !first && (box.containsPoint(tgt) || (ray.intersectBox(box, hit) && hit.distanceToSquared(tgt) < distance * distance));
-        const op = hides ? 0.08 : 1;
+        const op = hides ? 0.08 : !first && (this.fillsView(bd, tgt) || marks.some(mark => { // a quest landmark close by is worth seeing past a roof
+          ray.origin.copy(mark); ray.direction.copy(this.camPos).sub(mark); const far = ray.direction.length(); ray.direction.normalize();
+          return ray.intersectBox(box, hit) && hit.distanceToSquared(mark) < far * far;
+        })) ? 0.25 : 1;
+        ray.origin.copy(tgt); ray.direction.copy(sight);
         for (const p of bd.parts) for (const mat of [].concat(p.material || [])) {
           mat.opacity += (op - mat.opacity) * (hides ? 0.35 : 0.15);
         }
