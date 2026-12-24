@@ -385,3 +385,55 @@ Six buttons take the same height as today's four.
 1 > 5 > shared look > 3 > 2 > 4 > 6 > 7 > 8. New `?v=` tags for `index.html`, `style.css`, `data.js`, `explore.js`, `world3d.js`, `battle3d.js`, `intro.js`, `audio.js` and `game.js`. Update `README.md` and `docs/GODOT_PORT.md` (still behind the title, the two data tables).
 
 Run the tests in section 5, plus `test_loading_card`, `test_boombox_scratch_touch`, `test_mobile_text_overlay` and `test_card_discovery`, which walk through these screens. Then take the same shots as before in all four sizes and lay them beside the "before" pictures. Any screen that is not clearly better goes back.
+
+## 8. Sasuke's push-back and what was built
+
+All eight items are built. Pictures: [phone](menus/02-after-phone.jpg), [landscape](menus/02-after-landscape.jpg), and before beside after for [title, start, settings](menus/02-pair-phone-title-start-settings.jpg), [look, universe, fighter](menus/02-pair-phone-look-universe-fighter.jpg) and [landscape](menus/02-pair-landscape.jpg).
+
+### Changed from the plan, and why
+
+- **`supported()` keeps only a yes.** The plan kept the first answer. One failed check on a busy phone would then have switched 3D off until the next launch. A no is asked again.
+- **Picture loading moved to one place.** The black town came from a sprite sheet that failed or came late, and five files each loaded it. `AVSprites.load` in `js/sprite_sheet.js` now does it for all of them, with tries after 1 and 4 seconds.
+- **The party stands higher on the title.** Six buttons covered it. The camera aims 1.7 tiles off in landscape (was 0.5) and 1.6 upright (was 1). The view, height and angle are the same.
+- **Three fact chips, not four, on one row.** Universes, fighters and regions, all counted from the data. The old ones used words a new player doesn't know, and took two rows off the town. Phones with little height hide them.
+- **Shorter small lines.** "Create a fighter", "Opening films" and "Pick a class, element and look." fit; the planned ones wrapped. The count is 1,216 fighters, not 1,199.
+- **Landscape Continue** shows the hero's first name and level. Phones under 700 wide show only the words Continue and New Game.
+- **The smallest phones on their side** (568×320, and a 664×390 browser window with a notch) drop the pictures on the Settings tiles. The words stay.
+- **Hidden fault fixed on the way:** leaving the sprite builder while its art was still loading threw an error.
+
+### Small wins added after the owner's "I like this direction"
+
+- **Select A Fighter has the same header as the other screens.** It used three rows on a phone; the 3D fighter now gets that height. The Vs Guide is the 📘 button beside the sound button.
+- **No more "Ganju Shi…".** Names in the fighter and class carousels, and move names on the card, wrap instead of being cut. Narrow landscape phones leave out the names of the neighbours.
+- **Bigger taps without a new layout.** Back, Full details, the round buttons, the arrows and Idle / Walk / Attack in the builder take taps a little outside their edges.
+- **The backdrop fills a wide desktop window** on the studio, builder and fighter screens. There were dark strips at the sides.
+- **Builder tabs on a 667-wide phone** show the words alone; "Outfit" and "Weapon" were cut.
+
+### Measured
+
+- Old build, sprite sheet late or missing, or graphics lost: brightness of the town area 0. New build: never empty in all nine cases of `test_title_never_empty_browser.cjs`. Ten visits to the title leave one graphics context.
+- Stills: 44 KB tall, 73 KB wide. Logo: 146 KB as WebP.
+- Played in the real game in Chromium: Continue, walking in four directions, first person / 2D / 3D, into the Guild Hall, four trips back to the title, a battle. No page errors.
+
+### Not perfect yet
+
+- **Not tried on a real iPhone.** The black title was reproduced and fixed in Chromium. The still covers any cause we did not find.
+- **The still always shows Willowmere.** If the save is in another town, the change to the live town looks like a camera cut.
+- **Sixteen worlds use class or enemy art**, because no picture of their own cast exists yet.
+- **Some studio and builder buttons are still small to look at**, and the colour swatches are about 30 px to tap. Bigger ones need a new layout, which this plan ruled out.
+- **The boombox still cuts one song name** on phones ("Character Bui…"). It is locked, so it was left alone.
+
+### Two choices of taste
+
+The left one is built. The other exists only as a picture.
+
+1. [Universes](menus/03-option-universes.jpg): **picture wall** or list. The wall shows about 14 worlds at once and bigger faces. The list has bigger names and shows nine.
+2. [Settings](menus/03-option-settings.jpg): **a colour for each group** or white tiles with a coloured edge. The full colour is easier to scan and livelier. The white is calmer and closer to the Vs Guide.
+
+### Ideas for later
+
+1. **Bag and shops as a tile wall.** Item art on ray-burst tiles in the item's colour, with the count in the corner and the green screen saying what it does.
+2. **Party as a line-up.** The fighters stand side by side on the stage; tap one to open it.
+3. **More faces for the universe wall.** Draw one fighter for each of the sixteen worlds that still borrow class art, through the asset pipeline.
+4. **In-world Options on the same board.** The small Options panel could use the Settings tiles, so a choice looks the same in both places.
+5. **A title for each town.** Make a still for each of the six towns and start with the one in the save.

@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
+Last updated: 2026-12-24 (menu screens, not merged yet).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -34,6 +34,7 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 | Main towns, waystones and goals | `js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js` and `js/town_props.js`. Travel and save migration live in `js/game.js`. |
 | World quests (one per portal universe) | data `js/world_quest_data.js`, rules `js/world_quests.js` (pure), 2D art `js/world_quest_props.js`, 3D parts `js/world_quest_models.js`, tests `tools/test_world_quests.js` and `tools/test_world_quests_browser.cjs`, fight table `tools/world_quest_balance.js` |
 | Expansion areas (Demon Slayer: the Lamp Road) | content `js/areas_demon_slayer.js`, ground `js/area_layouts.js` (written by `tools/draw_areas.js`), rules `js/world_areas.js` (pure), props `js/area_props.js`, battle places `js/battle_places.js`, own foe pictures `assets/foes/` (written by `tools/build_area_foes.py`, which also writes `js/area_foe_data.js`), tests `tools/test_world_areas.js`, `tools/test_world_areas_browser.cjs`, `tools/test_area_places_browser.cjs`, difficulty `tools/area_balance.js`, plan and verdicts `docs/research/WORLD_EXPANSION_PLAN.md` |
+| Title, start, look, settings and universe screens | words and choices in `js/data.js` (`TITLE_SCREEN`, `START_CARDS`, `LOOK_CARDS`, `SETTINGS_BOARD`, `UNIVERSE_SELECT`, `universeName`), screens in `js/game.js` (`titleScreen`, `fighterStartScreen`, `lookChoiceScreen`, `settingsScreen`, `createScreen`), look in the last part of `css/style.css` (`--arc-stage`, `.arc-*`, `.path-card`, `.setting-tile`, `.uni-tile`), tests `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. Why it looks this way: `docs/research/MENU_VISION.md` |
 | Opening selection and playback, Theatre media | `js/intro.js`, `assets/video/`, `openTheatre` in `js/game.js` |
 | UI, hub menus, saves (`migrate()`), battle flow (`endBattle`) | `js/game.js` (large: search by function name) |
 | Rendering | `js/render.js` (2.5D battle), `js/battle3d.js` (3D battle), `js/explore.js` (2D world), `js/world3d.js` (3D world) |
@@ -53,6 +54,10 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 - **Hub pages never scroll.** Lists use `paged(key, list, per, fitKey)`, and `fitPagedList` measures `[data-fit]` and redraws. It measures real content height from the children's boxes, because `scrollHeight` never drops below the page height; it was fixed for this in PR #71. Changing row padding or height changes rows per page. Verify on iPhone 13 (390×844) and iPhone SE (375×667).
 - **Paper-arcade look:** paper cards, thick ink outlines, hard ink shadows, yellow/pink/mint skewed pills, Bebas headings. No dark navy panels. Run `test_arcade_style_browser.cjs` after UI work.
 - **Sprite icons in HTML:** `R.spriteCss` draws atlas sprites from a cached 16x16 image of the one frame (`frameUrl` in `js/render.js`), not by scaling the whole `sprites.png` as a CSS background. iPhones sliced big icons into strips of the wrong frames that way. `pxIcon` tags icons with `data-px` so ones drawn before the sheet loads switch over when it does. `test_premade_card_browser.cjs` checks it.
+- **Sprite sheets** load through `AVSprites.load` (`js/sprite_sheet.js`), which tries again when a phone fails. Never set `new Image().src` for a sheet yourself: that is how the title went black.
+- **Title town:** the boot card in `index.html` and `titleScreen()` show the same still in the same place. If you move the demo camera (`leaderTarget` in `js/world3d.js`), capture both stills again or the change to the live town will jump.
+- **Universe names:** saves and cards keep the raw key (`7ds`, `Chainsawman`). Show `D.universeName(key)`. A new playable universe needs a row in `UNIVERSE_SELECT`.
+- **Menu keys:** one listener in `js/game.js` handles arrows and Esc for all `.setup-shell` screens. A new screen only needs a `#back` button and real `<button>`s.
 - **Modal focus:** never `.focus()` a `<select>` when a modal opens: iOS pops the native picker unasked (Universe Portal bug). Focus the title (`tabindex="-1"`) or a button instead.
 - **Transient UI state** lives in `UI.*` (e.g. `UI.armView`, `UI.armPick`, `UI.armKind`) and is not saved. Saved state lives in `S.*`.
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).

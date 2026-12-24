@@ -15,9 +15,7 @@
   const REDUCED = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function supported() {
-    if (!THREE) return false;
-    try { const c = document.createElement('canvas'); return !!(root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); }
-    catch (e) { return false; }
+    return !!THREE && !!root.AVWorld3D?.supported();
   }
 
   /** White tiles with coloured creases: thin violet seams, every 4th seam cyan. */

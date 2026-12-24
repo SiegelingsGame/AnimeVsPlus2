@@ -47,7 +47,7 @@
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   const texCache = new Map();
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; return t; }
   /** Billboard texture for a sprite key. mode: '' | 'f' (flipped) | 'w' (white flash) | 'fw'. */
@@ -160,9 +160,8 @@
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const col = c => new THREE.Color(c);
 
-  function supported() {
-    try { const c = document.createElement('canvas'); return !!(root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
-  }
+  // One answer for the whole game (js/world3d.js), so asking never leaves a spare WebGL context behind.
+  const supported = () => !!root.AVWorld3D?.supported();
 
   // ------------------------------------------------------------------ arena layout (world units: 1 = one tile)
   const PARTY = [[-3.2, 0], [-4.7, -2.3], [-4.7, 2.3]];
@@ -1928,7 +1927,7 @@
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
       this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      this.renderer.dispose();
+      this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
       if (this.ov.parentNode) this.ov.parentNode.removeChild(this.ov);
     }
   }

@@ -80,7 +80,21 @@ async function expect(page, screen, sel, rules) {
 
     // 2. Character studio (New Game → Create → class look)
     await page.evaluate(() => { window.AVIntro = null; });
-    await page.click('[data-m="new"]'); await page.click('#create-path'); await page.click('#look-class');
+    await page.click('[data-m="new"]');
+    // the setup screens before it: Create Your Fighter, Settings, Select A Universe, Choose Your Look
+    await expect(page, 'fighter start', '#create-path', { paper: true, ink: true, shadow: true });
+    await expect(page, 'fighter start', '#back', { paper: true, ink: true, shadow: true });
+    await page.click('#settings-path');
+    await expect(page, 'settings', '[data-setting="speed"]', { paper: true, ink: true, shadow: true });
+    await expect(page, 'settings', '#done', { fill: YELLOW, ink: true, shadow: true });
+    await page.click('#done'); await page.click('#premade-path');
+    await expect(page, 'universes', '.uni-tile', { ink: true, shadow: true });
+    await expect(page, 'universes', '.arc-input', { paper: true, ink: true });
+    await expect(page, 'universes', '#uni-random', { fill: YELLOW, ink: true, shadow: true });
+    await page.click('#back'); await page.click('#create-path');
+    await expect(page, 'look', '#look-class', { paper: true, ink: true, shadow: true });
+    await expect(page, 'look', '#look-custom', { paper: true, ink: true, shadow: true });
+    await page.click('#look-class');
     await page.waitForSelector('.custom-studio .studio-detail');
     await expect(page, 'studio', '.custom-studio .studio-detail', { paper: true, ink: true, shadow: true });
     await expect(page, 'studio', '.custom-studio .create-head #back', { paper: true, ink: true, shadow: true });
@@ -92,7 +106,7 @@ async function expect(page, screen, sel, rules) {
     await expect(page, 'studio', '.custom-studio .studio-footer .btn.primary', { fill: PINK, ink: true, shadow: true });
 
     // 2b. Sprite builder (fighter menu → Create → Design your sprite)
-    await page.click('#back'); await page.waitForSelector('#create-path'); await page.click('#create-path');
+    await page.click('#back'); // Back from the class look goes to Choose Your Look now, one step instead of two
     await page.click('#look-custom'); await page.waitForSelector('.sb-tab .sb-group');
     await expect(page, 'sprite builder', '.sb-tab', { paper: true, ink: true, inkSide: 'right', shadow: true });
     await expect(page, 'sprite builder', '.sb-stage', { ink: true, shadow: true });
@@ -113,6 +127,6 @@ async function expect(page, screen, sel, rules) {
 
     if (errors.length) problems.push(`page errors: ${errors.join('; ')}`);
     if (problems.length) { console.error('Paper-arcade style check FAILED:\n  ' + problems.join('\n  ')); process.exitCode = 1; }
-    else console.log('Paper-arcade style check passed: how to play, guide, studio, sprite builder and battle results.');
+    else console.log('Paper-arcade style check passed: how to play, guide, fighter start, settings, universes, look choice, studio, sprite builder and battle results.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

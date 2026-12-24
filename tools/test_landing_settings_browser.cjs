@@ -23,7 +23,7 @@ async function installFixture(page) {
       };
       window.titleCameraPose = () => {
         const v = ex.v3, target = v.leaderTarget(), pose = v.viewPose('centered',target);
-        return {aspect:v.camera.aspect, delta:pose.pos.clone().sub(target).toArray(), anchorZ:target.z-ex.p.py, fov:pose.fov};
+        return {aspect:v.camera.aspect, delta:pose.pos.clone().sub(target).toArray(), anchorZ:+(target.z-ex.p.py).toFixed(3), fov:pose.fov};
       };
       window.titleCameraActor = () => {
         const v = ex.v3;
@@ -46,22 +46,22 @@ async function checkSettingsLayout(page) {
     const box = root.getBoundingClientRect(), bad = [];
     const overlaps = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     const mute = document.querySelector('#global-mute:not([hidden]), #mute-chip:not([hidden])')?.getBoundingClientRect();
-    for (const e of root.querySelectorAll('select,button')) {
+    for (const e of root.querySelectorAll('button')) {
       const r = e.getBoundingClientRect();
-      if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.height < 35) bad.push(e.dataset.setting || e.id);
+      if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.height < 44) bad.push(e.dataset.setting || e.id);
       if (mute && mute.height && overlaps(r,mute)) bad.push('overlaps mute: '+(e.dataset.setting || e.id));
-      if (e.tagName==='SELECT') {
-        const css = getComputedStyle(e), measure = document.createElement('canvas').getContext('2d');
-        measure.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-        if ([...e.options].some(o=>measure.measureText(o.text).width > e.clientWidth - parseFloat(css.paddingLeft) - 21)) bad.push('clipped option: '+e.dataset.setting);
-      }
+      // every word on a tile stays inside it, and no two pieces of text or picture sit on each other
+      const parts = [...e.querySelectorAll('.set-label,.set-value,.set-ico,.set-pips,.set-film')].map(p=>[p.className,p.getBoundingClientRect()]).filter(([,b])=>b.width); // the smallest screens leave the pictures out
+      for (const [name,b] of parts) if (b.left < r.left || b.right > r.right || b.top < r.top || b.bottom > r.bottom) bad.push(`${name} leaves ${e.dataset.setting || e.id}`);
+      parts.forEach(([n,a],i)=>parts.slice(i+1).forEach(([m,b])=>{ if (overlaps(a,b)) bad.push(`${n} over ${m}: ${e.dataset.setting || e.id} at ${innerWidth}×${innerHeight}`); }));
     }
     if (root.scrollHeight > box.height + 1 || document.scrollingElement.scrollHeight > innerHeight + 1) bad.push('vertical scroll');
     if (root.scrollWidth > innerWidth + 1) bad.push('horizontal scroll');
     return bad;
   });
   assert.deepEqual(issues, []);
-  assert.deepEqual(await page.locator('.settings-grid select').evaluateAll(els => els.map(e=>e.dataset.setting)),keys);
+  // The options are tap tiles now (they were drop-down lists).
+  assert.deepEqual(await page.locator('.settings-grid [data-setting]').evaluateAll(els => els.map(e=>e.dataset.setting)),keys);
   assert.equal(await page.locator('.setting-tile').count(),11);
 }
 (async () => {
@@ -81,22 +81,28 @@ async function checkSettingsLayout(page) {
     await installFixture(page);
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>typeof pinTitleShot==='function');
-    assert.equal(await page.evaluate(()=>{titleQa.seedSave();titleQa.landing();return pinTitleShot();}),true,'title must use real WebGL');
+    assert.equal(await page.locator('.lp-menu button').count(),5,'without a save there is no Continue');
+    assert.equal(await page.locator('.lp-menu button').first().getAttribute('data-m'),'new');
+    assert.equal(await page.locator('#mute-chip:visible').count(),0,'sound is on the title once');
+    // The town is built after the title has been painted, so wait until it is really on screen.
+    await page.evaluate(()=>{titleQa.seedSave();titleQa.landing();});
+    await page.waitForSelector('.title-town.live');
+    assert.equal(await page.evaluate(()=>pinTitleShot()),true,'title must use real WebGL');
     const pose = await page.evaluate(()=>titleCameraPose());
     assert.equal(pose.delta[1],12.8);
-    assert.equal(pose.anchorZ,.5);
-    await page.waitForFunction(()=>{const a=titleCameraActor();return Math.abs(a.x)<.4&&a.y<.14&&a.y>-.5});
+    assert.equal(pose.anchorZ,1.7); // the party stands higher (was .5), clear of the six-button menu
+    await page.waitForFunction(()=>{const a=titleCameraActor();return Math.abs(a.x)<.4&&a.y<.3&&a.y>-.3});
     await page.screenshot({animations:'disabled',path:`${out}/${model}-guild-landscape.png`});
     const menu = await page.locator('.lp-menu button').evaluateAll(els => els.map(el => {
       const r=el.getBoundingClientRect(); return {top:r.top,left:r.left,right:r.right,bottom:r.bottom};
     }));
-    assert.equal(menu.length,4);
-    assert.ok(menu.every(r=> Math.abs(r.top-menu[0].top)<10 && r.left>=0 && r.right<=wide.width && r.bottom<=wide.height),'landscape title keeps all four buttons on one row: '+JSON.stringify({wide,menu}));
+    assert.equal(menu.length,6); // Settings and Theatre joined the title
+    assert.ok(menu.every(r=> Math.abs(r.top-menu[0].top)<10 && r.left>=0 && r.right<=wide.width && r.bottom<=wide.height),'landscape title keeps all six buttons on one row: '+JSON.stringify({wide,menu}));
     await insets(false); await page.setViewportSize(p);
     await page.waitForFunction(()=>titleCameraPose().aspect<.8);
     const portrait = await page.evaluate(()=>titleCameraPose());
     assert.deepEqual(portrait.delta,[0,4.4,12]);
-    assert.equal(portrait.anchorZ,1);
+    assert.equal(portrait.anchorZ,1.6); // was 1, see above
     assert.equal(portrait.fov,46);
     await page.evaluate(()=>{titleQa.seedSave(); titleQa.settings();});
     await page.tap('#settings-path');
@@ -105,8 +111,8 @@ async function checkSettingsLayout(page) {
     await insets(true); await page.setViewportSize(wide);
     await checkSettingsLayout(page);
     await page.screenshot({path:`${out}/${model}-settings-landscape.png`});
-    await page.locator('[data-setting="speed"]').selectOption('2');
-    await page.locator('[data-setting="dialogueCamera"]').selectOption('false');
+    await page.tap('[data-setting="speed"]');
+    await page.tap('[data-setting="dialogueCamera"]');
     assert.equal(await page.evaluate(()=>titleQa.saved().speed),2);
     assert.equal(await page.evaluate(()=>titleQa.saved().dialogueCamera),false);
     await page.tap('#open-theatre');
@@ -115,7 +121,7 @@ async function checkSettingsLayout(page) {
     await page.tap('#theatre-close');
     await page.tap('#done');
     await page.tap('#settings-path');
-    assert.equal(await page.locator('[data-setting="speed"]').inputValue(),'2');
+    assert.equal(await page.locator('[data-setting="speed"]').getAttribute('data-value'),'2');
     assert.deepEqual(errors,[]);
     await page.close();
     console.log(`${model}: Guild Hall framing, portrait rotation, 11 visible settings tiles, saved settings and Theatre verified`);

@@ -1,3 +1,10 @@
+Latest request (2026-12-24, opening and menus) — Review the launch, title, menus and options, and build a better version. Keep the Vs Guide design, the arcade retro style and the boombox. Not merged yet.
+- **Implementation** — The title is never empty: a still of the town covers loading and lost graphics, and sprite sheets try again. Settings and Theatre are on the title. Settings is a board of tap tiles. Select a Universe is a wall of 31 worlds. The start, look, builder, studio and fighter screens share one arcade backdrop. Arrow keys, Esc and Back work the same everywhere. Section 8 of [the plan](docs/research/MENU_VISION.md) lists the push-back, extras, measures and weak spots.
+- **Saves** — No change. Setting names, values and universe keys are the same.
+- **Verification** — New: `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. The first two fail on the released version. No physical phone run.
+- **Notes for next change** — If the title camera moves, capture both stills again. A new playable universe needs a row in `UNIVERSE_SELECT`.
+- **Godot impact** — The words and choices are data tables. The screens need one Theme, one backdrop and one card scene; see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-23, open items) — Fix the open items, add a map that reveals itself in the portal worlds, and sort out the conflict with PR #121. Released in PR #124.
 - **Implementation** — `js/map_memory.js` (pure) records what has been seen; `AVWorldMap.fog` paints blank paper over the rest, in the open world and all portal maps. In 3D, rock between the party and the camera sinks out of the view (222,250 and Old Whitetooth). PR #121 is merged into this branch; only notes and cache tags clashed.
 - **Saves** — v23 adds `ws.mapSeen`. Older saves keep the towns they visited and places where they already took something.
