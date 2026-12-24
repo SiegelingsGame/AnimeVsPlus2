@@ -1,3 +1,9 @@
+Latest request (2026-12-24, Focus and Resolve narrative)
+- **Implementation** — Research and story plan only, in `docs/research/narrative/`. Plato studied 15 works. Nolan wrote the story, dialogue, NPCs, and six optional quests. Shakespeare graded 67, then 85, then 93, then **96/100 PASS**. The shipped six voices, payment chain, and ending stay. No game code changed.
+- **Verification** — Continuity checked against `town_life.js`, town quests, `questNpc`, `talkStep`, `playBeat`, and `arriveInTown`. Not implemented, so no simulator or browser run.
+- **Remaining issues** — Four points under 100, listed in `14_SHAKESPEARE_REVIEW.md`: Ilya’s last glaze, house exits counting as a new walk, Willowmere’s later-visit queue, and Hobb’s “before you go north.”
+- **Godot impact** — Plan only. Later lines would stay data and `beat:<id>` keys. No save bump.
+
 Latest request (2026-12-24, short enhancer badges)
 - **Implementation** — Replaced the long effect line and generic Enhancer tag with one green badge, such as Flog: Steal Attack. Kept the AP star.
 - **Verification** — Checked all 22 arm labels, Move Arm browser tests, phone screenshots in both modes and the arcade style suite.

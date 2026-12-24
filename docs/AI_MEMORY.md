@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (PR #133, enhancer badges).
+Last updated: 2026-12-24 (narrative plan, Shakespeare 96/100; not yet in the game).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -163,6 +163,7 @@ Last updated: 2026-12-24 (PR #133, enhancer badges).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 Narrative plan only, not in the game yet: `docs/research/narrative/03_NOLAN_STORY.md` and `04_NOLAN_DIALOGUE_AND_QUESTS.md`. Shakespeare passed revision 4 at 96/100 (`14_SHAKESPEARE_REVIEW.md`; earlier grades 67, 85, 93). Keep the shipped six voices, payment chain, and ending. Later talk loses to `questNpc` while a giver still has a job. `nextBeat` cannot see “prior beat key already set at the start of this walk”; a later-visit beat needs that test and must not chain after Holt or `after:N`. Returning from a house or shop calls `arriveInTown` again. Portal facts: `PORTAL_LEVEL` 6 and `wq-seen:<universe>`. No save bump.
 - 2026-12-24 [PR #133](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/133) — Prefer short type and effect badges like Flog: Steal Attack in Gear.
 - 2026-12-24 [PR #131](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/131) — The Five Bells. Gatewatch remains independent. See docs/research/SHINOBI_QA.md for the 95/100 review.
 - 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
