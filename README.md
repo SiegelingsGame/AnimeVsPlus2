@@ -2,6 +2,12 @@
 
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
+### Gatewatch field survey
+
+Open [gatewatch.html](gatewatch.html) directly in a browser for a standalone route preview. Mark the 52 beacons across ten maps. Tap a tile or use arrow keys or WASD to walk, then press Space beside a marker. **Find next beacon** walks to the nearest unmarked beacon in this area. Use the route buttons to travel or check a lock. Blue pads jump between floors. **Find field note** takes you to a local clue.
+
+The preview runs offline, uses no adventure saves and resets on reload. Beacons stand in for encounter clears. Hunter HQ and battles are outside the preview.
+
 The battle rules are adapted from the Discord version of the game ([simmch/animevs](https://github.com/simmch/animevs)). The main sources were `card_class.damage_cal`, `focusing`, `use_block`, `use_blitz`, `standard_resolve_effect`, `crown_utilities.element_mapping` / `enhancer_mapping`, and the boss tactics in `tactics.txt`.
 
 ## Roadmap: web now, Godot later

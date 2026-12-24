@@ -1,3 +1,10 @@
+Follow-up — Make Gatewatch routes playable for review.
+
+- **Implementation** — The standalone field survey covers ten original maps, 52 beacons, field notes, compound gate conditions and directed jump pads. Tap destinations or use arrows, WASD and Space. Reload resets the session. No changes to adventure saves, live encounters or the hub.
+- **Verification** — Map tests and the arcade style test passed. The browser test completed all ten maps and 52 beacons at 390×844. Controls and layout passed at 375×667 and 1366×768 too. Standalone offline launch checked with touch input. No physical phone run.
+- **Remaining issues** — Beacons simulate progress. The survey does not include combat or travel into Hunter HQ.
+- **Godot impact** — Reuse the framed coordinates and route requirements. The browser survey itself is a review tool.
+
 Follow-up — Continue the short-route balance pass and prepare Gatewatch.
 
 - **Implementation** — Wins at least two levels below the listing now earn 150% of ordinary XP. At 200% a tank party hit the retry limit. The offline Gatewatch tool converts ten original planning grids to terrain and routes, separates arrivals from exits and closes the path around the Tower requirement.

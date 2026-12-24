@@ -72,6 +72,8 @@ After tuning, the untrained two-tank healer team won 36/45 at Final Notice level
 
 ## Next steps, in order
 
+The [offline survey](../gatewatch.html) now lets you walk every Gatewatch map and test the locks using 52 beacons. The full survey is playable without a server. Live world registration, combat and the Hunter HQ connection are still pending. Keep survey progress separate from real clears.
+
 1. Check the remaining short fights and test on a physical phone. Preserve the small-party and weakness checks. Longer versions of `crackglaze` and `ichibei` locked out some tank teams. Their full-route medians are still two and one. The two parts of `tolls` now last two rounds each.
 2. **Gatewatch terrain and travel.** Run `node tools/gatewatch.js gatewatch` for one map or omit the key for all ten layouts with framed coordinates. `node tools/test_gatewatch.js` checks the routes. The draft keeps the original terrain masks, adds independent arrival tiles, and requires the Tower clear before entering the Barracks from either side trail. The reverse routes respect the same locks. These are offline drafts only. Translate the combined requirements and area-specific win counts before using them in the game. The current runtime bar supports a single condition and counts wins across a whole world.
 3. **Then Solo Leveling:** section 7 of the plan has maps, people and fights. Its foes are made up, so replace them with Solo Leveling cards (47 in `js/vs_data.js`) before building.
