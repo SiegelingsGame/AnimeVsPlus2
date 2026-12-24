@@ -77,7 +77,7 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         // ---- the area list, and the way it shows
         await page.locator('.xmini').click(); await page.locator('.xmap-areas').click(); await page.locator('.area-list').waitFor(); await shot('area-list');
         assert.match(await page.locator('.area-total').innerText(), /2 of 54/); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.modal').scrollWidth <= document.querySelector('.modal').clientWidth + 1), true, 'the list fits');
-        await page.locator('.area-card', { hasText: 'Ricebell' }).locator('button').click(); assert.match(await page.locator('.xgoal').innerText(), /Boar in the Beans/); await shot('goal');
+        await page.locator('.area-card', { hasText: 'Ricebell' }).locator('button').click(); assert.match(await page.locator('.xgoal').innerText(), /Something in the Beans/); await shot('goal');
         // ---- on foot into the terraces, then the bell that is not there
         const out = await page.evaluate(() => { const [k] = Object.entries(__AVX.map.warps).find(([, w]) => w.to.endsWith('ricebell')); return k.split(',').map(Number); });
         await walk(...out, () => __AVX.map.id === 'journey:anime:ricebell'); await settled(`${A}ricebell`); await quiet(); await shot('ricebell');
