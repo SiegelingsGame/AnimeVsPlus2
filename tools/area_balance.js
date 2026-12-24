@@ -61,11 +61,13 @@ function parties(mapId, key, partyLevel, battles = 40, seed = 11, marked = false
   const each = {}; for (const name of names) { const base = PARTIES[name]; globalThis.AVEngine.seed(seed); each[name] = sum(Array.from({ length: battles }, (_, n) => play(mapId, key, partyLevel, base, n % 3, 3, marked, training))); }
   return { each, worst: Object.keys(each).reduce((a, b) => each[b].win < each[a].win ? b : a) };
 }
+/** The areas in the order a party comes to them: each once, by its first stop on the road, then any the road does not name. */
+const order = world => [...new Set([...world.road.map(([a]) => a), ...Object.keys(world.areas)])];
 /** The level of a party that wins everything on the road in order, area by area, easiest fight first: { 'area/fight': level }.
  *  Uses the game's own XP (AVEngine.foeXp, xpToNext) and the area share. A bout post is left out: it only makes a party stronger. */
 function walk(world, from = 8) {
   const { AVEngine: E, AVWorldAreas: AR } = globalThis, me = { level: from, xp: 0 }, levels = {};
-  for (const [area] of world.road) for (const f of [...world.areas[area].fights].filter(f => !f.mission).sort((a, b) => a.lv - b.lv || (a.kind === 'boss') - (b.kind === 'boss'))) {
+  for (const area of order(world)) for (const f of [...world.areas[area].fights].filter(f => !f.mission).sort((a, b) => a.lv - b.lv || (a.kind === 'boss') - (b.kind === 'boss'))) {
     levels[`${area}/${f.key}`] = me.level;
     AR.roundsOf(f).forEach((foes, n, all) => {
       const level = E.bandLevel(f.lv, me.level, f.kind === 'boss'); me.xp += Math.round(foes.reduce((t, _, i) => t + E.foeXp(level, f.kind === 'boss' && n === all.length - 1 && !i), 0) * AR.xpShare);
@@ -84,7 +86,7 @@ function lived(world, runs = 8, from = 8, seed = 5, tries = 12, list = PARTIES, 
     E.seed(seed); const rows = {}; out[name] = {};
     for (let run = 0; run < runs; run++) {
       const team = base.map(([cls, element], i) => E.createCharacter({ name: `P${i}`, cls, element, isHero: !i, level: from })), state = { ws: { gone: {}, keys: {} } };
-      for (const [area] of world.road) for (const f of [...world.areas[area].fights].filter(f => !f.mission).sort((a, b) => a.lv - b.lv || (a.kind === 'boss') - (b.kind === 'boss'))) {
+      for (const area of order(world)) for (const f of [...world.areas[area].fights].filter(f => !f.mission).sort((a, b) => a.lv - b.lv || (a.kind === 'boss') - (b.kind === 'boss'))) {
         const row = rows[`${area}/${f.key}`] ||= { level: [], tries: [], rounds: [] }, mapId = AR.id(area); row.level.push(team[0].level); let n = 0, done = false, turns = []; for (const c of team) c.hp = null;
         while (!done && n < tries) {
           const e = AR.encounter(state, mapId, f.key), foes = WQ.units(e.step, e.foes, E.bandLevel(e.level, Math.max(...team.map(c => c.level)), e.boss), 3, E, D.BATTLE_FORMATS), boss = e.boss && e.last; if (boss) foes[0].isBoss = true;
@@ -119,15 +121,15 @@ if (require.main === module && process.argv[2] === 'road') {   // node tools/are
 } else if (require.main === module) {
   require('./portal_tiles.js').load(); const AR = globalThis.AVWorldAreas, battles = +process.argv[2] || 40, only = process.argv[3], pc = v => `${String(Math.round(v * 100)).padStart(3)}%`;
   for (const world of AR.worlds) {
-    const real = walk(world), all = Object.fromEntries(Object.keys(TRAINING).map(t => [t, []])), order = Object.keys(PARTIES);
+    const real = walk(world), all = Object.fromEntries(Object.keys(TRAINING).map(t => [t, []])), names = Object.keys(PARTIES);
     console.log(`${world.name}: a party that starts at level 8 and wins everything ends at level ${real.end}. ${battles} battles for each number.`);
     console.log(`Each party's wins, then the middle number of rounds a part. Untrained: class tier 1. Half: half the tiers the level allows. Trained: all of them.`);
-    console.log(`${''.padEnd(48)}${'training'.padEnd(11)}lv  ${order.map(n => n.padEnd(12)).join('')}| two  one`);
-    for (const [area] of world.road) for (const f of world.areas[area].fights) if (!f.mission && (!only || only === f.kind || `${area}/${f.key}`.includes(only))) {
+    console.log(`${''.padEnd(48)}${'training'.padEnd(11)}lv  ${names.map(n => n.padEnd(12)).join('')}| two  one`);
+    for (const area of order(world)) for (const f of world.areas[area].fights) if (!f.mission && (!only || only === f.kind || `${area}/${f.key}`.includes(only))) {
       const id = AR.id(area), at = `${area}/${f.key}`; let head = `${at.padEnd(26)}${`${f.kind}${f.rounds ? ` x${f.rounds.length}` : ''} ${(f.mechanics || []).join(',')}`.slice(0, 21).padEnd(22)}`;
       for (const [place, lv] of [['listed', f.lv], ['real', real.levels[at]]]) for (const training of Object.keys(TRAINING)) {
-        const { each } = parties(id, f.key, lv, battles, 11, false, training); order.forEach(n => all[training].push([each[n].win, `${n}, ${at} at the ${place} level ${lv}`]));
-        console.log(`${head.padEnd(48)}${training.padEnd(11)}${String(lv).padEnd(4)}${order.map(n => `${pc(each[n].win)} ${each[n].parts.join('+')}`.padEnd(12)).join('')}|${[2, 1].map(n => pc(measure(id, f.key, lv, battles, n, 11, training).win)).join(' ')}`); head = '';
+        const { each } = parties(id, f.key, lv, battles, 11, false, training); names.forEach(n => all[training].push([each[n].win, `${n}, ${at} at the ${place} level ${lv}`]));
+        console.log(`${head.padEnd(48)}${training.padEnd(11)}${String(lv).padEnd(4)}${names.map(n => `${pc(each[n].win)} ${each[n].parts.join('+')}`.padEnd(12)).join('')}|${[2, 1].map(n => pc(measure(id, f.key, lv, battles, n, 11, training).win)).join(' ')}`); head = '';
       }
     }
     for (const [training, rows] of Object.entries(all)) { rows.sort((a, b) => a[0] - b[0]); console.log(`${training}: ${rows.length} party results, ${rows.filter(r => r[0] < 0.6).length} under 60%, ${rows.filter(r => r[0] < 0.8).length} under 80%. Lowest: ${rows.slice(0, 5).map(r => `${pc(r[0]).trim()} ${r[1]}`).join('; ')}`); }

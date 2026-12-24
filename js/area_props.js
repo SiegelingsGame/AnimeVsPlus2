@@ -65,15 +65,20 @@
     nk_drop: [1.5, [box(1.0, 0.06, 0.7, '#2b2433', 0, 0.03, 0.1), box(0.1, 0.9, 0.1, WOOD, -0.42, 0.45, -0.2), box(0.1, 0.9, 0.1, WOOD, 0.42, 0.45, -0.2), box(1.05, 0.1, 0.1, WOOD, 0, 0.9, -0.2), ring(0.11, 0.035, '#d2a24b', 0, 0.76, -0.14), cyl(0.04, 0.04, 0.66, ROPE, 0, 0.36, -0.06)]],
   };
 
-  const SPAN = Object.fromEntries(Object.entries(MODELS).map(([k, [span]]) => [k, span]));
-  root.AVAreaProps = { MODELS, SPAN };
-  if (!root.AVCustom || !root.AVWorldLandmarks) return; // Node: the data is enough
-  const UNIT = 24; // pixels per tile of the 2D pictures
-  for (const [key, [span, parts]] of Object.entries(MODELS)) {
-    const size = Math.round(span * UNIT);
-    root.AVCustom.registerSpecies(key, { size, frames: { idle: 1 }, sideOnly: true, draw: g => root.AVWorldLandmarks.draw(g, parts, size, UNIT, 2) });
-    root.AVTownArt.models[key] = parts;
+  const SPAN = {}, UNIT = 24; // pixels per tile of the 2D pictures
+  /** Give part lists to both views. A later world's file (js/area_props_sea.js) adds its own the same way. */
+  function add(models) {
+    Object.assign(MODELS, models); for (const [key, [span]] of Object.entries(models)) SPAN[key] = span;
+    if (!root.AVCustom || !root.AVWorldLandmarks) return; // Node: the data is enough
+    for (const [key, [span, parts]] of Object.entries(models)) {
+      const size = Math.round(span * UNIT);
+      root.AVCustom.registerSpecies(key, { size, frames: { idle: 1 }, sideOnly: true, draw: g => root.AVWorldLandmarks.draw(g, parts, size, UNIT, 2) });
+      root.AVTownArt.models[key] = parts;
+    }
   }
+  root.AVAreaProps = { MODELS, SPAN, add, tools: { box, cyl, ball, ring, cone, bar, flame, range, G } };
+  add(MODELS);
+  if (!root.AVCustom || !root.AVWorldLandmarks) return;
 
   /* The dust moth: the one new creature of the Lamp Road. Moon-pale wings with a wick mark, and a fur collar. */
   const { rect, oval, line } = root.AVTownArt.brush;

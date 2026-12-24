@@ -224,7 +224,7 @@
     const known = AR?.exits(mapId); if (known) return known; // expansion areas: read from data, no map is built
     const m = root.AVWorld.getMap(mapId), out = [];
     for (const o of m.objs) {
-      const to = o.act === 'anime_journey' || o.act === 'region_service_door' ? o.target : o.act === 'maria_ferry' ? o.destination : null;
+      const to = o.act === 'anime_journey' || o.act === 'region_service_door' || o.act === 'sea_chart' ? o.target : o.act === 'maria_ferry' ? o.destination : null;
       if (to && beside(area, o.x, o.y)) out.push({ x: o.x, y: o.y, label: o.name, to, o });
     }
     for (const [k, to] of Object.entries(m.warps || {})) {

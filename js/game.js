@@ -17,7 +17,7 @@
   const TL = window.AVTownLife;
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
-  const J = window.AVJournal, AR = window.AVWorldAreas;
+  const J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
@@ -3470,11 +3470,14 @@
         arriveInTown(m, exp, arrival);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
+        const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
+        const catchOf = () => v?.got.length && exp.map === m && !exp.dialog && exp.say('Fished out on the way', v.got.flat());
+        if (v && !v.got.length) toast(`⛵ ${esc(v.talk)}`);
         const intro = m.sceneIntro, seen = 'scene-intro:' + m.id;
-        if (!intro || S.ws.keys[seen]) return;
+        if (!intro || S.ws.keys[seen]) { if (v) setTimeout(catchOf, 500); return; }
         S.ws.keys[seen] = 1; save();
         setTimeout(() => {
-          if (exp.map === m && !exp.dialog) m.areaKey ? exp.say(m.name, [intro]) : exp.say(intro.voice, [intro.line, `Defeat every foe in ${m.name} and the road ahead opens.`]);
+          if (exp.map === m && !exp.dialog) m.areaKey ? exp.say(m.name, [intro], catchOf) : exp.say(intro.voice, [intro.line, `Defeat every foe in ${m.name} and the road ahead opens.`]);
         }, 700);
       },
       seen: seenMap,
@@ -3597,28 +3600,42 @@
   function ambush(exp, ri, biome) { exp.say('', ['Something lunges out at you!'], () => { const spec = { type: 'explore', ri, biome, ambush: true, boost: exp.map.levelBoost || 0 }; startBattle(spec, buildEncounter(spec)); }); }
   // ---------------- Expansion areas (rules: js/world_areas.js) ----------------
   const areaWorld = mapId => { const scene = AJ.scenes.get(mapId); return AR.byMap.get(mapId)?.world || scene && AR.byUniverse.get(scene.campaign.universe) || null; };
+  const oldPlaces = world => [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([id, s]) => ({ mapId: id, key: id.split(':').at(-1), name: s.name, exits: (s.links || []).map(l => l[3]), fights: (s.fights || []).filter(f => !f.repeat && !f.rematch).map(f => ({ ...f, name: f.title || AJ.fightLabel(f) })) }));
+  const showArea = value => { J.follow(S, `area:${value}`, VIEW.state()); save(); closeModal(); VIEW.updateGoal(); toast(`📍 Following: ${esc(J.followed(S, VIEW.state()).name)}`); };
+  /** The sea chart (js/sea_chart.js, drawn by js/sea_chart_view.js). `aboard` when the player is at a boat and can sail. */
+  let landed = null; // the voyage just made, told once ashore
+  function seaChart(mapId, aboard) {
+    const world = SC.seaOf(mapId), here = VIEW.state();
+    modal('', panel => window.AVSeaChartView.open(panel, {
+      state: S, mapId, aboard, goal: J.followed(S, here)?.targets[0]?.map, rows: AR.list(S, world, mapId, oldPlaces(world)), sfx: name => AU.sfx(name), close: closeModal, saved: save,
+      list: () => areaList(mapId, true), show: r => showArea(`${r.mapId}|${r.next}`),
+      sail: key => { const v = SC.sail(S, mapId, key); if (v) { v.got = v.finds.map(f => [f.text, grantFinds(f)]); save(); } return v; },
+      arrive: v => { landed = v; closeModal(); VIEW.warpTo({ to: v.to, ...v.landing }); },
+    }));
+  }
   /** Every place of a world on one sheet: how they join up, what is left in each, and the way there. Godot: a Control scene. */
-  function areaList(mapId) {
+  function areaList(mapId, cards = false) {
     const world = areaWorld(mapId); if (!world) return;
-    const old = [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([id, s]) => ({ mapId: id, key: id.split(':').at(-1), name: s.name, exits: (s.links || []).map(l => l[3]), fights: (s.fights || []).filter(f => !f.repeat && !f.rematch).map(f => ({ ...f, name: f.title || AJ.fightLabel(f) })) }));
+    if (world.sea && !cards && SC.seaOf(mapId)) return seaChart(mapId, false);
+    const old = oldPlaces(world);
     const rows = AR.list(S, world, mapId, old), n = AR.count(world, old), won = rows.reduce((t, r) => t + r.won, 0), CELL = 68, at = r => [r.at[0] * CELL + 42, r.at[1] * 60 + 30];
     const w = Math.max(...rows.map(r => r.at[0])) * CELL + 84, h = Math.max(...rows.map(r => r.at[1])) * 60 + 60, seen = new Set(), dim = r => r.state === 'far';
     const lines = rows.flatMap(r => r.exits.map(k => rows.find(x => x.key === k)).filter(x => x && !seen.has([r.key, x.key].sort().join()) && seen.add([r.key, x.key].sort().join())).map(x => { const [a, b] = at(r), [c, d] = at(x); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"${dim(r) || dim(x) ? ' class="far"' : ''}/>`; }));
     const mark = r => r.state === 'here' ? '★' : dim(r) ? '?' : r.won === r.fights ? '✓' : r.fights - r.won;
     const ROLE = { hub: 'Town', town: 'Town', wild: 'Wilds', dungeon: 'Dungeon', finale: 'Last place', first: 'First maps' };
     const card = r => `<article class="area-card ${r.state}"><div><h3>${dim(r) ? 'Somewhere further on' : esc(r.name)}${r.state === 'here' ? ' <span class="tag">You are here</span>' : r.state === 'near' ? ' <span class="tag">Not visited yet</span>' : ''}</h3>
-      <p>${dim(r) ? 'Walk on to find out.' : [ROLE[r.role] || r.role, r.fights ? `${r.won} of ${r.fights} fights won` : 'no fights', r.state !== 'near' && r.secret != null && (r.secret ? 'secret found ✓' : 'a secret is still here')].filter(Boolean).map(esc).join(' · ')}</p>
+      <p>${dim(r) ? world.sea ? 'Sail on to find out.' : 'Walk on to find out.' : [ROLE[r.role] || r.role, r.fights ? `${r.won} of ${r.fights} fights won` : 'no fights', r.state !== 'near' && r.secret != null && (r.secret ? 'secret found ✓' : 'a secret is still here')].filter(Boolean).map(esc).join(' · ')}</p>
       ${!dim(r) && r.bosses.length ? `<p>♛ ${r.bosses.map(b => `${esc(b.name)}${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}
       ${!dim(r) && r.posts.length ? `<p class="area-post">⚔ Story fight${r.posts.length > 1 ? 's' : ''} from the board: ${r.posts.map(b => `<b>${esc(b.name)}</b>${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}</div>
       ${!dim(r) && r.next ? `<button type="button" class="btn primary" data-area-way="${esc(r.mapId)}|${esc(r.next)}" aria-label="Show the way to ${esc(r.name)}">Go</button>` : ''}</article>`;
     modal(`<section class="area-list" aria-labelledby="area-list-title"><h2 id="area-list-title" tabindex="-1">${esc(world.name)}</h2>
       <p class="area-total"><b>${won} of ${n.fights}</b> fights won in ${n.areas} places. ${n.boardOnly} more scenarios are on the Mission Board only.</p>
-      <div class="area-chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="How the places join up">${lines.join('')}${rows.map(r => { const [x, y] = at(r); return `<g class="${r.state}${r.won === r.fights ? ' done' : ''}"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y + 5}">${mark(r)}</text><text class="name" x="${x}" y="${y + 27}">${dim(r) ? '' : esc(r.name.replace(/^The (Old |Long )?/, '').split(' ')[0])}</text></g>`; }).join('')}</svg></div>
+      ${world.sea ? '' : `<div class="area-chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="How the places join up">${lines.join('')}${rows.map(r => { const [x, y] = at(r); return `<g class="${r.state}${r.won === r.fights ? ' done' : ''}"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y + 5}">${mark(r)}</text><text class="name" x="${x}" y="${y + 27}">${dim(r) ? '' : esc(r.name.replace(/^The (Old |Long )?/, '').split(' ')[0])}</text></g>`; }).join('')}</svg></div>`}
       <div class="area-cards">${rows.filter(r => !dim(r)).sort((a, b) => (b.state === 'here') - (a.state === 'here') || (a.role === 'first') - (b.role === 'first')).map(card).join('')}${rows.some(dim) ? `<p class="area-more">${rows.filter(dim).length} more places further on.</p>` : ''}</div>
       <div class="row"><span class="spacer"></span><button type="button" class="btn" id="area-close">Close</button></div></section>`, panel => {
       panel.classList.add('area-list-modal'); on('#area-close', 'click', closeModal, panel);
       on('[data-area-way]', 'click', button => {
-        J.follow(S, `area:${button.dataset.areaWay}`, VIEW.state()); save(); closeModal(); VIEW.updateGoal(); toast(`📍 Following: ${esc(J.followed(S, VIEW.state()).name)}`);
+        showArea(button.dataset.areaWay);
       }, panel);
       panel.querySelector('#area-list-title').focus({ preventScroll: true });
     });
@@ -3684,6 +3701,7 @@
         AU.sfx('item'); exp.updateHud();
         return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
       }
+      case 'sea_chart': return seaChart(exp.map.id, true);
       case 'area_bar': return exp.say(o.name, AR.barLine(S, exp.map.areaKey, o.bar));
       case 'area_item': return done('Something left behind', [grantFinds({ items: { [o.item]: 1 } })]);
       case 'area_secret': return areaSecret(o, exp, AR.touch(S, o.secretOf, o.part));

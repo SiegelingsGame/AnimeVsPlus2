@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the expansion areas' own large foes (keys nk_*): bosses, scarecrow and boar. All of it is our own design.
+"""Draw the expansion areas' own large foes: the Lamp Road's (keys nk_*) here, the Late Round's (op_*) in tools/area_foes_sea.py. All of it is our own design.
 
 Usage:  python3 tools/build_area_foes.py
 Writes  assets/foes/<key>.png     one sheet per foe (rows = states, columns = frames, looking right)
@@ -12,11 +12,13 @@ Requires Pillow and numpy.
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
+sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 OUT, DATA = ROOT / 'assets' / 'foes', ROOT / 'js' / 'area_foe_data.js'
 INK = (28, 22, 34)
@@ -271,6 +273,9 @@ FOES = {  # key: (drawing, cell, start, bulk). Bulk is how many times larger tha
     'nk_breath': (breath, *B, 1.5), 'nk_foreman': (foreman, *B, 1.5), 'nk_teacher': (teacher, *B, 1.35), 'nk_wickeater': (wickeater, *B, 1.5),
     'nk_longnote': (longnote, *B, 1.65), 'nk_below': (below, *B, 1.95), 'nk_scarecrow': (scarecrow, *L, 1.4), 'nk_straw': (straw, *L, 1.25), 'nk_boar': (boar, *L, 1.25),
 }
+
+from area_foes_sea import FOES as SEA  # noqa: E402  (the drawings of the next world)
+FOES.update(SEA)
 
 
 def main():

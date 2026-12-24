@@ -78,9 +78,80 @@ const maps = {
       .path('.', [[21, 0], [21, 4]], 2).blob('~', 21, 18.5, 2, 1, 0.1).blob('~', 5, 22, 2, 1.4, 0.2).blob('~', 35, 13, 1, 1, 0.2).blob('~', 16, 37, 2, 1, 0.1).blob('.', 37, 30, 2, 1.4, 0).blob('.', 37, 5, 2, 1.4, 0.1).path('.', [[29, 5], [37, 5]], 1).path('.', [[32, 30], [37, 30]], 1);
     return b.rows();
   },
+  // ---- One Piece: the Late Post Round. Every one of these is an island in open water, so the rim is sea.
+  // horseshoe: a harbour town bent round its own basin, with the way out to sea at the bottom.
+  pennywharf: () => brush(44, 34, '~', 101)
+    .blob('.', 22, 15, 19, 12.5, 0.16).blob('~', 22, 21, 9, 8, 0.08).rect('~', 15, 25, 29, 33).blob(':', 22, 9, 12, 3, 0).path(':', [[11, 10], [9, 16], [11, 23]], 3).path(':', [[33, 10], [35, 16], [33, 23]], 3)
+    .path('b', [[21, 12], [21, 17]], 2).path('b', [[12, 20], [15, 20]], 2).path('b', [[29, 19], [32, 19]], 2).scatter(',', '.', 0.22).scatter('T', '.', 0.13, 0, 0, 43, 6).rows(),
+  // isles: seven cays on one lagoon. The sandbars between them are never the shortest way.
+  thimblecays: () => {
+    const b = brush(48, 34, '~', 103);
+    for (const [x, y, r, q] of [[7, 26, 5, 4], [18, 20, 4, 3.4], [9, 10, 5, 4], [23, 7, 4, 3], [29, 26, 5, 3.4], [37, 14, 6, 5], [42, 27, 3.4, 3]]) b.blob('.', x, y, r, q, 0.22);
+    b.path('.', [[7, 26], [18, 20], [29, 26], [42, 27]], 2, 1).path('.', [[18, 20], [9, 10], [23, 7], [37, 14]], 2, 1).path('.', [[29, 26], [37, 14]], 2, 1).path('=', [[7, 29], [8, 25], [18, 20], [29, 26], [37, 14], [37, 11]], 1);
+    return b.rect('b', 7, 30, 8, 32).rect('b', 43, 14, 45, 15).scatter(',', '.', 0.16).blob('T', 9, 8, 2, 1, 0.2).blob('T', 40, 11, 1, 1, 0).rows();
+  },
+  // field: open down with a stream through it. Nothing stands in the way but the wind.
+  puffclock: () => {
+    const b = brush(50, 38, '~', 107).blob('.', 25, 19, 22, 16, 0.2);
+    b.path('~', [[30, 0], [29, 9], [33, 16], [29, 24], [32, 37]], 2, 1).path('b', [[28, 13], [35, 13]], 2).path('b', [[27, 26], [33, 26]], 2);
+    b.path('=', [[6, 25], [13, 23], [20, 14], [28, 13], [36, 13], [42, 19], [34, 26], [27, 26], [17, 30], [13, 23]], 1).path('=', [[20, 14], [16, 8]], 1);
+    return b.rect('b', 2, 25, 4, 26).rect('b', 45, 16, 47, 17).path('.', [[5, 25], [8, 25]], 2).scatter(',', '.', 0.4).blob('T', 9, 14, 3, 3, 0.4).blob('T', 41, 27, 3, 2, 0.4).blob('T', 24, 20, 2, 2, 0.3).blob('T', 23, 5, 3, 1, 0.3).rect('T', 32, 4, 37, 4, '.').put('.', [35, 4]).rows();
+  },
+  // ring: a walk round the lip of a hot crater. A causeway goes in to the middle; the outer shelves cool off in the sea.
+  simmerdown: () => brush(44, 38, '~', 109)
+    .blob('.', 22, 19, 19, 16, 0.14).blob('#', 22, 18, 12, 9.5, 0.12).blob('~', 22, 18, 10, 7.5, 0.1).blob('.', 22, 18, 4.4, 3, 0.1).path('.', [[22, 27], [22, 20]], 2).path('.', [[8, 17], [18, 18]], 1)
+    .path('=', [[22, 34], [22, 30], [11, 28], [6, 19], [11, 9], [22, 6], [33, 9], [38, 19], [33, 28], [23, 30]], 1).path('=', [[22, 30], [22, 20]], 1).rect('b', 22, 34, 23, 36).blob('~', 7, 26, 1.4, 1, 0).blob('~', 35, 11, 1.4, 1, 0).blob('#', 29, 32, 2, 1, 0.2).scatter(',', '.', 0.12).rows(),
+  // chain: five old hulls laid end to end on a sandbank. You walk in at one stern and out at the next bow.
+  ribhollow: () => {
+    const b = brush(58, 26, '~', 113).path('.', [[2, 15], [14, 12], [28, 15], [42, 11], [54, 14]], 4, 1.4);
+    for (const [x, y, r, q] of [[9, 14, 6, 3], [21, 12, 5, 4], [33, 15, 6, 3], [45, 11, 6, 4]]) b.blob('b', x, y, r, q, 0);
+    return b.path('=', [[4, 15], [14, 13], [28, 14], [39, 13], [54, 14]], 1, 0, '.').blob('.', 21, 21, 6, 2, 0.2).path('.', [[21, 15], [21, 20]], 1).blob('.', 36, 6, 5, 1.6, 0.2).path('.', [[34, 7], [34, 12]], 1).rect('b', 54, 14, 55, 15).rect('b', 1, 15, 3, 16).put('~', [41, 7]).scatter(',', '.', 0.2).rows();
+  },
+  // streets: nine ships tied side by side until the ropes became streets. Decks are squares, planks are lanes.
+  hitchmarket: () => {
+    const b = brush(48, 36, '~', 127), deck = (x1, y1, x2, y2) => { b.rect('b', x1, y1, x2, y2); b.put('~', [x1, y1], [x2, y1], [x1, y2], [x2, y2]); };
+    for (const d of [[17, 13, 30, 22], [3, 15, 13, 21], [4, 3, 14, 10], [19, 2, 28, 9], [33, 3, 44, 9], [35, 14, 45, 21], [32, 26, 44, 32], [17, 26, 27, 33], [3, 25, 12, 32]]) deck(...d);
+    for (const l of [[14, 17, 16, 18], [31, 16, 34, 17], [23, 10, 24, 12], [22, 23, 22, 25], [15, 6, 18, 6], [29, 5, 32, 6], [40, 10, 40, 13], [38, 22, 39, 25], [28, 29, 31, 30], [13, 28, 16, 28], [8, 11, 8, 14], [46, 28, 46, 30], [45, 29, 45, 29]]) b.rect('b', ...l); // the last two: a raft on one plank, behind the court
+    return b.rows();
+  },
+  // switchback: four green ledges, one above the other, and a flight of steps at alternate ends.
+  kitestring: () => {
+    const b = brush(40, 44, '~', 131).blob('.', 20, 22, 17, 19.5, 0.1);
+    for (const [y, x1, x2] of [[31, 2, 30], [22, 9, 38], [13, 2, 30]]) b.rect('#', x1, y, x2, y + 1, '.');
+    return b.path('=', [[20, 39], [20, 37], [33, 35], [33, 28], [7, 27], [6, 18], [33, 17], [33, 10], [20, 6]], 1).path('.', [[32, 35], [32, 28]], 3).path('.', [[6, 27], [6, 18]], 3).path('.', [[32, 17], [32, 10]], 3).path('=', [[33, 35], [33, 28]], 1).path('=', [[7, 27], [6, 18]], 1).path('=', [[33, 17], [33, 10]], 1)
+      .rect('b', 20, 40, 21, 42).rect('b', 35, 24, 37, 25).scatter(',', '.', 0.28).blob('T', 11, 37, 2, 1, 0.3).blob('T', 27, 25, 1.4, 1, 0.2).blob('T', 14, 9, 2, 1, 0.3).rect('b', 34, 9, 35, 9).rows();
+  },
+  // fork: a floe that split. The left arm is short and thin, the right one wide and slow; they meet at the frozen stern.
+  wanderingnell: () => {
+    const b = brush(46, 36, '~', 137).blob('.', 23, 29, 8, 4, 0.2).blob('.', 9, 17, 6, 5, 0.24).blob('.', 36, 18, 7, 6, 0.24).blob('.', 23, 6, 9, 3.6, 0.2);
+    b.path('.', [[19, 28], [10, 20]], 3, 1).path('.', [[9, 14], [17, 7]], 3, 1).path('.', [[27, 28], [36, 22]], 4, 1).path('.', [[36, 14], [28, 7]], 4, 1).blob('#', 37, 17, 2, 1.4, 0.2).blob('#', 23, 3, 5, 1, 0.1).blob('~', 8, 17, 1.4, 1, 0);
+    return b.path('=', [[23, 32], [23, 29], [10, 19], [10, 14], [18, 6], [23, 7]], 1).path('=', [[23, 29], [33, 24], [33, 14], [27, 7]], 1).rect('b', 23, 32, 24, 34).scatter(',', '.', 0.14).blob('T', 40, 21, 1.4, 1, 0.2).blob('T', 29, 30, 1, 1, 0.1).rows();
+  },
+  // maze: boards nailed over glowing water, between pillars that hold the roof up.
+  sayagain: () => {
+    const b = brush(44, 36, '~', 139), hall = pts => b.path('b', pts, 2, 0);
+    for (const [x, y, r, q] of [[11, 11, 3, 2.4], [22, 14, 2.4, 3], [33, 12, 3, 2.6], [12, 22, 3, 2.4], [24, 24, 3, 2], [35, 23, 2.6, 3], [18, 5, 2, 1], [29, 31, 3, 1.4]]) b.blob('#', x, y, r, q, 0.3);
+    hall([[5, 32], [5, 27], [18, 27], [18, 18], [7, 17], [7, 7]]); hall([[7, 7], [15, 8], [15, 13]]); hall([[18, 18], [28, 18], [28, 8], [38, 7]]); hall([[28, 18], [28, 27], [39, 28], [39, 17]]); hall([[15, 27], [18, 32], [24, 32]]); hall([[28, 8], [22, 6]]); hall([[5, 27], [5, 22]]);
+    return b.blob('.', 7, 5, 3, 2, 0.2).blob('.', 5, 21, 2.4, 1.6, 0.1).blob('.', 38, 6, 3.4, 2.4, 0.2).blob('.', 39, 15, 2.6, 2, 0.2).blob('.', 23, 32, 2.6, 1.4, 0.1).blob('.', 15, 14, 1.6, 1.2, 0).blob('.', 22, 5, 2.4, 1.4, 0.1).rect('b', 5, 34, 6, 34).put('b', [42, 6]).rows();
+  },
+  // rooms: the inside of one long ship, stern at the bottom, bow at the top.
+  finalnotice: () => {
+    const b = brush(34, 52, ' ', 5);
+    for (const r of [[9, 42, 24, 49], [5, 31, 15, 38], [18, 31, 28, 38], [5, 20, 28, 27], [5, 11, 13, 16], [20, 11, 28, 16], [11, 3, 22, 9]]) b.rect('f', ...r);
+    for (const r of [[11, 39, 12, 41], [21, 39, 22, 41], [9, 28, 10, 30], [24, 28, 25, 30], [9, 17, 10, 19], [23, 17, 24, 19], [16, 10, 17, 19], [16, 34, 17, 35]]) b.rect('f', ...r);
+    return b.rows();
+  },
+  // spiral: one white bar of salt that winds in on itself over still water.
+  standstill: () => {
+    const way = [[22, 41], [7, 37], [4, 21], [9, 7], [23, 4], [37, 9], [40, 22], [35, 33], [23, 34], [13, 29], [12, 18], [20, 11], [30, 14], [32, 23], [24, 27], [21, 21]];
+    const b = brush(46, 46, '~', 149).path('.', way, 3, 0.8).path('=', way, 1).blob('.', 22, 20, 4.4, 3.2, 0.1).blob('.', 5, 21, 3, 3, 0.2).blob('.', 37, 9, 3.4, 3, 0.2).blob('.', 23, 35, 3.4, 2.4, 0.2).blob('.', 12, 19, 2.6, 2.6, 0.2);
+    return b.rect('b', 22, 41, 23, 44).rows();
+  },
+  // islet: what the chart leaves out.
+  blankspot: () => brush(26, 22, '~', 151).blob('.', 13, 10, 9, 7, 0.24).path('=', [[13, 18], [13, 13], [9, 9], [15, 6]], 1).rect('b', 13, 17, 14, 19).blob('T', 18, 7, 2, 2, 0.3).blob('~', 8, 12, 1, 1, 0).scatter(',', '.', 0.4).rows(),
 };
 /* Every map gets a rim you can see but not walk on, so the camera never looks past the end of the world. Drawings above are
- * in their own coordinates; js/areas_demon_slayer.js uses the finished ones: add RIM to a tile read off a drawing above. */
+ * in their own coordinates; js/areas_*.js use the finished ones: add RIM to a tile read off a drawing above. */
 const RIM = [6, 8], noise = (x, y) => { let h = Math.imul(x + 5, 374761393) ^ Math.imul(y + 9, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 function framed(rows) {
   const [X, Y] = RIM, w = rows[0].length, h = rows.length, solid = c => '#T~ '.includes(c), edge = [...rows[0], ...rows.at(-1), ...rows.map(r => r[0] + r.at(-1)).join('')], mass = edge.filter(c => c === 'T').length * 2 > edge.filter(c => c === '#').length ? 'T' : '#', clamp = (v, top) => Math.max(0, Math.min(top - 1, v));

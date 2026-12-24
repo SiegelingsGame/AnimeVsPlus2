@@ -1779,6 +1779,7 @@
       const actorRows = new Map(); for (const a of actors) { if (!actorRows.has(a.row)) actorRows.set(a.row, []); actorRows.get(a.row).push(a); }
 
       if (m.tileLook) landArt?.prepare(m, x0, y0, x1, y1, frame);
+      if (m.openSea && landArt) for (let y = Math.floor(this.cam.y / DP); y <= (this.cam.y + VH) / DP; y++) for (let x = Math.floor(this.cam.x / T); x <= (this.cam.x + VW) / T; x++) if (x < 0 || y < 0 || x >= m.w || y >= m.h) landArt.tile(g, m, 1 + (x & 3), 1 + (y & 3), this.sx(x), this.sy(y), frame); // an island's sea runs on past its map
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) this.drawTile(g, x, y, frame);
         if (m.tileLook) this.drawFeet(g, y, x0, x1);
@@ -2127,6 +2128,11 @@
         for (let xx = 3, k = 0; xx < w; xx += 4, k++) { px(k % 3 ? th.wall[1] : 'rgba(255,220,190,.1)', sx + xx, top, 1, H); }
         px(th.beam, sx, top, 2, H); px(th.beam, sx + w - 2, top, 2, H);
         for (let xx = 0; xx < w; xx += 6) { px(rr() < 0.5 ? '#767c88' : '#686e7b', sx + xx, front - 5, 5, 4); px('#949aa6', sx + xx, front - 5, 4, 1); }
+      } else if (form.wall === 'limewash') { // brushed lime over a painted band, standing on short piles
+        for (let k = 0; k < b.w * 4; k++) px(th.wall[1], sx + 2 + Math.floor(rr() * (w - 8)), top + 2 + Math.floor(rr() * (H - 12)), 4, 1);
+        px(th.trim, sx, front - 10, w, 5); px('rgba(255,255,255,.35)', sx, front - 10, w, 1);
+        px('#3a2f33', sx, front - 5, w, 5); for (let xx = 1; xx < w; xx += 7) { px(th.beam, sx + xx, front - 5, 3, 5); px('rgba(255,235,200,.3)', sx + xx, front - 5, 1, 5); }
+        px(th.beam, sx - 1, front - 6, w + 2, 2); px(th.beam, sx, top, 1, H - 5); px(th.beam, sx + w - 1, top, 1, H - 5);
       } else { // plaster: corner posts, a sill band and a lime-washed top edge
         px(th.beam, sx, top, 2, H); px(th.beam, sx + w - 2, top, 2, H); px(th.beam, sx, top, w, 2);
         px(th.wall[1], sx + 2, front - 5, w - 4, 3);
@@ -2143,6 +2149,9 @@
         } else if (form.wall === 'plank') {  // a tall paper window behind upright slats
           px(th.trim, xx - 2, wy - 1, 12, 11); px(th.window, xx - 1, wy, 10, 9); px('#fff0cf', xx + 1, wy + 2, 5, 4);
           for (let k = 1; k < 10; k += 3) px(th.beam, xx - 1 + k, wy, 1, 9);
+        } else if (form.wall === 'limewash') {  // a porthole in a rope ring
+          const cx = xx + 4, cy = wy + 4, round = (r, c) => { for (let dy = -r; dy <= r; dy++) { const half = Math.round(Math.sqrt(r * r + r * 0.6 - dy * dy)); px(c, cx - half, cy + dy, half * 2 + 1, 1); } };
+          round(5, th.beam); round(4, '#fff8e6'); round(3, night ? '#ffd98a' : th.window); px('rgba(255,255,255,.8)', cx - 2, cy - 2, 2, 1); px('rgba(255,255,255,.55)', cx - 2, cy - 1, 1, 1);
         } else if (form.wall === 'plaster' && form.roof === 'eaves') {  // shoji lattice
           px(th.trim, xx - 1, wy - 1, 10, 10); px(th.window, xx, wy, 8, 8);
           for (let k = 2; k < 8; k += 3) px(th.trim, xx + k, wy, 1, 8);
@@ -2193,6 +2202,15 @@
         for (let k = 0; k < b.w; k++) px(th.roof[2], rx + 5 + Math.floor(rr() * (rw - 14)), roofTop + 5 + Math.floor(rr() * Math.max(1, roofBot - roofTop - 10)), 5, 3);
       }
       px('rgba(0,0,0,.35)', rx, roofBot - 2, rw, 2); px(th.beam, rx, roofBot - 1, rw, 1);
+      if (form.roof === 'canvas') {  // sailcloth over a ridge pole: broad stripes, a sagging fold in each, a scalloped hem
+        for (let xx = 0, k = 0; xx < rw; xx += 6, k++) {
+          const ww = Math.min(6, rw - xx), hem = 3 + (ww > 4 ? 1 : 0);
+          px(th.roof[k % 2], rx + xx, roofTop, ww, roofBot - roofTop); px(th.roof[k % 2 ? 1 : 2], rx + xx + 1, ridge + 2, 1, roofBot - ridge - 2); px('rgba(60,30,50,.12)', rx + xx + ww - 1, roofTop, 1, roofBot - roofTop);
+          px(th.roof[k % 2], rx + xx, roofBot, ww, hem - 1); px(th.roof[k % 2], rx + xx + 1, roofBot + hem - 1, Math.max(1, ww - 2), 1); px('rgba(60,30,50,.22)', rx + xx, roofBot, ww, 1);
+        }
+        px('rgba(50,24,60,.2)', rx, roofTop, rw, ridge - roofTop); px(th.beam, rx - 2, ridge - 1, rw + 4, 2); px('rgba(255,240,210,.5)', rx - 2, ridge - 1, rw + 4, 1);
+        px('rgba(60,30,50,.16)', sx, roofBot + 4, w, 2);
+      }
       if (form.roof === 'dome') {  // a lit dome: light ramp on the upper left, shade on the lower right
         const r = Math.max(5, Math.min(14, Math.floor(w * 0.28))), cx = sx + w / 2, cy = Math.round((roofTop + roofBot) / 2) + 2;
         for (let dy = -r; dy <= 0; dy++) {
@@ -2219,6 +2237,15 @@
         const lx = Math.round(sx + 5 + k * (w - 12) / (n - 1)); if (!k) px(th.beam, sx, roofBot, w, 1);
         px(th.beam, lx, roofBot, 1, 2); px('#e98a3c', lx - 1, roofBot + 2, 4, 5); px('#ffdf9c', lx, roofBot + 3, 2, 3); px(th.beam, lx - 1, roofBot + 7, 4, 1);
         this.lights.push({ x: lx + 1, y: roofBot + 4, r: 13, c: '#ffb765', a: night ? 0.7 : 0.25 });
+      }
+      if (has('pennants')) {  // a line of little flags from the ridge pole's end to a mast at the other
+        const mx = rx + rw - 5; px(th.beam, mx, ridge - 15, 2, 15); px('#fff4e0', mx, ridge - 16, 2, 1);
+        for (let k = 0, n = Math.floor((rw - 12) / 7); k < n; k++) { const q = k / n, fx = Math.round(mx - 6 - k * 7), fy = Math.round(ridge - 13 + q * 9 + Math.sin(q * Math.PI) * 3), c = ['#ff7a62', '#ffd45a', '#3fb3b8', '#fff4e0'][k % 4]; px('#6d5648', fx, fy, 7, 1); px(c, fx + 1, fy + 1, 5, 2); px(c, fx + 2, fy + 3, 3, 1); px(c, fx + 3, fy + 4, 1, 1); }
+      }
+      if (has('gallery')) for (let k = 0, n = Math.max(2, Math.round(b.w)); k <= n; k++) {  // posts with a slack rope, open at the door
+        const gx = Math.round(sx + k * (w - 3) / n); if (hasDoor && gx > doorX - 3 && gx < doorX + 17) continue;
+        px(th.beam, gx, front - 7, 3, 9); px('#fff4e0', gx, front - 7, 3, 1);
+        const nx = Math.round(sx + (k + 1) * (w - 3) / n); if (k < n && !(hasDoor && nx > doorX - 3 && gx < doorX + 17)) { px('#e8cf9c', gx + 3, front - 5, 3, 1); px('#e8cf9c', gx + 5, front - 4, nx - gx - 7, 1); px('#e8cf9c', nx - 3, front - 5, 3, 1); }
       }
       if (has('lanterns')) for (const lx of [sx + 4, sx + w - 8]) {
         px('#2b1d16', lx + 1, roofBot - 1, 1, 2); px('#d6402f', lx - 1, roofBot + 1, 5, 6); px('#ff8a5c', lx, roofBot + 2, 2, 4); px('#2b1d16', lx - 1, roofBot + 7, 5, 1);
@@ -2325,6 +2352,8 @@
       const m = this.map;
       const dark = m.kind === 'interior' ? 0.3 : this.darkHere();
       const tint = m.kind === 'interior' ? 'rgba(255,190,120,0.08)' : this.easedTint();
+      const clear = m.areaKey && this.hour?.clear; // a bright hour lifts the colours before its tint. Godot: Environment adjustment brightness and saturation
+      if (clear) { g.globalCompositeOperation = 'soft-light'; g.fillStyle = clear; g.fillRect(0, 0, this.VW, this.VH); g.globalCompositeOperation = 'source-over'; }
       g.fillStyle = tint; g.fillRect(0, 0, this.VW, this.VH);
       if (dark > 0) {
         const L = this.lightG;
