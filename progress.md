@@ -1,3 +1,10 @@
+Follow-up — Connect the Gatewatch survey to Hunter HQ.
+
+- The gate near the HQ desk leads to ten districts with 52 signals, field notes, multi-floor routing, return gates and a closing conversation. Shared gates display one label above the player. Save version unchanged.
+- Verified the generated terrain, all 44 Node tests, simulation (1, 20), arcade style and portrait browser runs. The 2D run collected all signals and reloaded a save. Check on physical hardware before release.
+- Combat remains separate. No survey activity grants battle rewards or clears.
+- Godot impact — Reuse the framed grids and arrival positions, persist survey flags and check locks in both directions.
+
 Follow-up — Make Gatewatch routes playable for review.
 
 - **Implementation** — The standalone field survey covers ten original maps, 52 beacons, field notes, compound gate conditions and directed jump pads. Tap destinations or use arrows, WASD and Space. Reload resets the session. No changes to adventure saves, live encounters or the hub.

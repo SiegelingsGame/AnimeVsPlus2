@@ -3469,7 +3469,7 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: questNpc,
-      linesFor: npc => (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
+      linesFor: npc => npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
       goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
@@ -3726,6 +3726,20 @@
         return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
       }
       case 'sea_chart': return seaChart(exp.map.id, true);
+      case 'survey_gate': {
+        const reason = AVGatewatch.lock(S, o.from, o.to);
+        return reason ? exp.say(o.name, [reason]) : exp.warpTo(o.target);
+      }
+      case 'survey_note': return exp.say(o.name, [AVGatewatch.maps[exp.map.areaKey].note]);
+      case 'survey_beacon': {
+        if (S.ws.gone[o.uid]) return;
+        S.ws.gone[o.uid] = true;
+        if (!save()) { delete S.ws.gone[o.uid]; return exp.say(o.name, ['Could not save this mark. Try again when storage is available.']); }
+        const n = AVGatewatch.count(S);
+        exp.removeObj(o); exp.sparkle(o.x, o.y, '#ffdb63'); exp.updateHud();
+        toast(n === AVGatewatch.total ? 'All signals found! Return to the survey desk.' : o.name + ' · ' + n + '/' + AVGatewatch.total);
+        return;
+      }
       case 'area_bar': return exp.say(o.name, AR.barLine(S, exp.map.areaKey, o.bar));
       case 'area_item': return done('Something left behind', [grantFinds({ items: { [o.item]: 1 } })]);
       case 'area_secret': return areaSecret(o, exp, AR.touch(S, o.secretOf, o.part));

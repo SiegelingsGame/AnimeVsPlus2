@@ -226,7 +226,7 @@
     const known = AR?.exits(mapId); if (known) return known; // expansion areas: read from data, no map is built
     const m = root.AVWorld.getMap(mapId), out = [];
     for (const o of m.objs) {
-      const to = o.act === 'anime_journey' || o.act === 'region_service_door' || o.act === 'sea_chart' ? o.target : o.act === 'maria_ferry' ? o.destination : null;
+      const to = o.act === 'survey_gate' || o.act === 'anime_journey' || o.act === 'region_service_door' || o.act === 'sea_chart' ? o.target : o.act === 'maria_ferry' ? o.destination : null;
       if (to && beside(area, o.x, o.y)) out.push({ x: o.x, y: o.y, label: o.name, to, o });
     }
     for (const [k, to] of Object.entries(m.warps || {})) {
@@ -260,6 +260,11 @@
       const goal = targets.filter(t => t.map === at.map && beside(at.area, t.x, t.y));
       if (goal.length) return { goal, trail: at.trail };
       for (const exit of exits(at.map, at.area)) {
+        if (exit.o?.act === 'survey_gate') {
+          // Keep normal campaign routing out of the optional survey branch.
+          if (!root.AVGatewatch.keyOf(here.map) && !targets.some(t => root.AVGatewatch.keyOf(t.map))) continue;
+          if (root.AVGatewatch.lock(state || {}, exit.o.from, exit.o.to)) continue;
+        }
         if (state && gate(exit.o, state)) continue;
         const { to } = exit.to, m = exit.to.x == null && root.AVWorld.getMap(to), area = areaAt(to, exit.to.x ?? m.spawn.x, exit.to.y ?? m.spawn.y);
         if (!seen.has(area)) { seen.add(area); queue.push({ map: to, area, trail: [...at.trail, exit] }); }

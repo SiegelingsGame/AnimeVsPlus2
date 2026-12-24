@@ -1079,7 +1079,15 @@
       const marks = [...questMarkers, ...this.placeMarkers];
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
       for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
-      for (const route of this.map.routes || []) {
+      // Survey gates can share a platform. Label the closest one above the arriving player.
+      const routes = this.map.routes || [];
+      let nearest, best = Infinity;
+      for (const r of routes) if (r.surveyGate) {
+        const d = Math.hypot(this.p.px - r.x, this.p.py - r.y);
+        if (d < best) { best = d; nearest = r; }
+      }
+      for (const route of routes) {
+        if (route.surveyGate && route !== nearest) continue;
         const arrow = route.dx > 0 ? '→' : route.dx < 0 ? '←' : route.dy > 0 ? '↓' : '↑';
         marks.push({ ...route, kind: 'route', label: `${route.gate && !this.o.gateOpen(route.gate) ? '🔒' : arrow} ${route.name}${route.level ? ` · Lv ${route.level}+` : ''}` });
       }
@@ -1094,7 +1102,7 @@
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
         const themed = kind !== 'route' && kind !== 'ladder';
-        const lift = action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const lift = marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,

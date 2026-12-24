@@ -54,8 +54,8 @@
   const TREES = { grove: ['map_outskirts_e', 'map_outskirts_a'], marsh: ['map_outskirts_a', 'map_outskirts_e'], frost: ['map_frost_a', 'map_frost_a'], moor: ['map_outskirts_e', 'map_outskirts_e'], heath: ['map_outskirts_e', 'map_outskirts_a'] };
   const FLOWERS = { meadow: ['t_tallgrass', 't_lily', 'map_outskirts_c'], grove: ['t_fern', 't_mushroom', 't_fern'], marsh: ['t_reed', 't_fern'], steppe: ['t_tallgrass', 't_tallgrass'], highlands: ['t_tallgrass', 'o_rubble'], heath: ['t_tallgrass'], frost: ['o_rubble'], moor: ['t_mushroom', 'o_rubble'], crypt: ['o_rubble'] };
   const person = (key, p) => ({ x: p.at[0], y: p.at[1], home: { x: p.at[0], y: p.at[1] }, id: uid(key, `who:${p.name}`), name: p.name, key: p.sprite, lines: p.lines, after: p.after && (Array.isArray(p.after[0]) ? p.after : [p.after]), role: p.role, wander: 0, areaTalk: true });
-  function build(scene, W) {
-    const { world, key, area: a, rows } = byMap.get(id(scene.key)), { K, makeMap, idx, key: at } = W, GEO = root.AVWorldGeography;
+  function build(scene, W, record = byMap.get(id(scene.key))) {
+    const { world, key, area: a, rows } = record, { K, makeMap, idx, key: at } = W, GEO = root.AVWorldGeography;
     const [w, h] = scene.size, m = makeMap(id(key), w, h, { kind: 'journey', name: a.name, biome: a.look, outdoor: !a.room });
     const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h, letter = (x, y) => inside(x, y) ? rows[y][x] : '#';
     Object.assign(m, { region: 0, areaKey: key, openSea: !!world.sea && a.hour !== 'hold', journeyTitle: world.name, spawn: { x: scene.spawn[0], y: scene.spawn[1] }, biomeAt: () => a.look, areaAt: () => a.name, hour: a.hour,
@@ -159,6 +159,7 @@
       (m.mapSites ??= []).push({ x: d.at[0], y: d.at[1], name: d.name, icon: 'lm_tower', kind: 'tower' });
     }
     for (const w of worlds) for (const g of w.greeters || []) if (id(g.on) === m.id && !m.npcs.some(n => n.name === g.name)) m.npcs.push({ ...person(g.on, g), areaDoor: true });
+    root.AVGatewatch?.attach(m);
     return m;
   }
 

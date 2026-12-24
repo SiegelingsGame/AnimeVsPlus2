@@ -1471,6 +1471,7 @@
   function build(mapId, W) {
     const a = scenes.get(mapId);
     if (!a) return null;
+    if (a.surveyKey) return root.AVGatewatch.build(a, W);
     if (a.areaMap) return root.AVWorldAreas.build(a, W);
     const { K, makeMap, set, idx, key } = W;
     const [width, height] = a.size, [x, y] = a.spawn;

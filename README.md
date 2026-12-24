@@ -4,7 +4,11 @@ An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based b
 
 ### Gatewatch field survey
 
-Open [gatewatch.html](gatewatch.html) directly in a browser for a standalone route preview. Mark the 52 beacons across ten maps. Tap a tile or use arrow keys or WASD to walk, then press Space beside a marker. **Find next beacon** walks to the nearest unmarked beacon in this area. Use the route buttons to travel or check a lock. Blue pads jump between floors. **Find field note** takes you to a local clue.
+In the adventure, visit **Hunter HQ** and speak to the **Survey desk** near the entrance. Take the brass gate beside the clerk. Walk up to a crystal or obelisk and press **A** to mark it. Follow the flag to the next signal, or tap the goal to find a field note or return to HQ. A locked gate tells you what it needs. Mark five signals across the Plaza, Rust Yard and Fernlight to unlock the next pair of routes.
+
+Find all **52 signals across ten districts** and report back to the clerk. Marks save with your adventure. The survey awards no battle victories, XP or Mission Board credit.
+
+**Standalone preview** — Open [gatewatch.html](gatewatch.html) directly in a browser for a standalone route preview. Mark the 52 beacons across ten maps. Tap a tile or use arrow keys or WASD to walk, then press Space beside a marker. **Find next beacon** walks to the nearest unmarked beacon in this area. Use the route buttons to travel or check a lock. Blue pads jump between floors. **Find field note** takes you to a local clue.
 
 The preview runs offline, uses no adventure saves and resets on reload. Beacons stand in for encounter clears. Hunter HQ and battles are outside the preview.
 

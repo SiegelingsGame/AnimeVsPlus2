@@ -72,6 +72,7 @@
   /** Every goal that can be followed now: the main story, then quests ready to hand in, then the rest.
    *  In a portal universe (`here`) its own quest comes first, or whoever has one, and the main story waits outside. */
   function goals(state, here) {
+    if (root.AVGatewatch?.keyOf(here?.map)) return root.AVGatewatch.goals(state, here.map);
     const local = universe(here);
     if (local) {
       const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.id !== 'main');
