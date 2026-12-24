@@ -5,6 +5,10 @@ native mobile, desktop and Steam builds and the full HD-2D look (built-in shadow
 field). This file tracks how each part of the web game maps to Godot. Update it whenever a change adds, moves or
 retires something the port has to handle.
 
+### Fivegate Relay
+
+Build the 41 × 35 tile grids from the paths, courts and building footprints in js/fivegate.js. Keep the existing Shinobi palette and use the scroll drawn in js/shinobi_art.js. Preserve the separate arrival and interaction coordinates. For each of the five pairs, unlock the delivery site after pickup and commit delivery only after a correct reply. Keep all eleven fivegate flags in ws.gone. The final bell requires five complete pairs. Route the journal through open gates, keeping regular village goals outside the branch.
+
 ### Gatewatch field survey
 
 For Seoul Crossing and Last Train Station, paint city paving and zebra crossings under neon buildings with the existing night street lighting. Keep the initial collision grid and use solid cells for building footprints. Blue, red and fire rifts, the skyline, statues and spires use the original pixel drawings in js/anime_journey_art.js. Render the volcano’s blocked lava with the ember water palette. Show the arrival line once using existing scene-intro flags.

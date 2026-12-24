@@ -1,3 +1,9 @@
+Fivegate Relay — Naruto exploration pass.
+
+- Built a market, five linked roads, five delivery sites and a final bell. The player can choose route order and retry a countersign. The Hidden Leaf captain recognizes the ending. No change to v23 or battle progress.
+- Tested reciprocal gates, reachable landings, side trails, countersign eligibility and journal navigation. Phone checks cover a wrong reply, retry, Continue and both views. Physical hardware and series combat remain pending.
+- Godot impact — Reuse the tile paths and existing Shinobi art, plus a scroll sprite and eleven persistent flags.
+
 Release — PR #129 combines the Seoul survey and portal tuning with the menu and Waystone fixes from #128. Save v23 is unchanged. Check the new tags and both phone views after integration.
 
 Follow-up — Give Solo Leveling an urban hub and contrasting rifts.

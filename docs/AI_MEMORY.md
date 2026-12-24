@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Fivegate is an optional courier mission inside Shinobi Lands. Maps use journey:shinobi:<key> and the bounded journey cache in js/world.js. Attach the Hidden Leaf entrance after world quest placement. Store only fivegate:<key> flags in ws.gone. Run tools/test_fivegate.js and tools/test_fivegate_browser.cjs with FIVEGATE_SCREENSHOTS for captures. Keep existing wave, battle and board progress separate.
+
 Seoul Crossing replaces the native Gatewatch plaza. Preserve all ten internal keys and beacon IDs for existing saves. Native names and field notes come from tools/gatewatch_districts.json. The offline prototype keeps the old labels. Use the native browser test for the actual city. See docs/CODEX_HANDOFF.md for story sources.
 
 Hunter HQ connects to ten optional Gatewatch survey maps via js/gatewatch.js. Regenerate js/gatewatch_data.js with node tools/build_gatewatch_native.js after layout or note edits. Verify with --check, tools/test_gatewatch_native.js and tools/test_gatewatch_native_browser.cjs on port 8765. The survey uses AJ scenes and the area renderer without adding combat records to AR.byMap. Save only survey:<area>:<beacon> keys in ws.gone. Normal quest routes skip survey gates.
