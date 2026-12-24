@@ -7,6 +7,15 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #128 · The launch, menus and options, finished in the arcade look
+- **Shipped** — The title always shows a town, starting with a picture of the one in your save. Settings and Theatre are one tap away. Settings is a board of tap tiles, Select a Universe a wall of 31 worlds, and Create Your Fighter and Choose Your Look are bright paper cards.
+- Searching, naming a fighter, Full details, the end of the tutorial and "Start a new game?" match. Back, Esc and the arrow keys work the same on every menu, and a double tap no longer presses something on the next screen.
+- **Compatibility** — Save stays v23. Setting names, values and universe keys are unchanged. Cache tag `menus8`. No balance change. The Vs Guide, boombox, in-world menu and battles are as they were.
+- **Checks** — 43 Node tests pass. The full browser run gave 59 of 60; the failure was a new bug on this branch, fixed, and that suite passed on its rerun with six more. Reviewed at 88, then 97 of 100. No physical phone run.
+- **Reflection** — The black title had two causes we could reproduce: a sprite sheet that failed or came late, and 3D views that never let go of their graphics. Both reviews missed that a tap could travel with the Waystone list open; only the full run found it.
+- **Watch** — The title on real iPhones, first of all, and typing a search with the phone keyboard up.
+- **Next time** — Bag and shops as a tile wall, the party as a line-up, own art for the sixteen worlds that borrow it, in-world Options on the Settings tiles.
+
 ## 2026-12-24 · PR #127 · Twelve One Piece islands, and series characters in every new fight
 - **Shipped** — The Late Round: 12 new islands reached by mail boat from Loguetown, a sea chart to explore, 52 new fights (60 in all). Every foe and boss there is a One Piece character.
 - The live Demon Slayer areas change too: all 41 fights with made-up foes now have Demon Slayer characters, with Giyu Tomioka at the end of the road.
