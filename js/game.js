@@ -112,6 +112,23 @@
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
     if (onMount) onMount($modal.querySelector('.modal'));
   }
+  /** A panel over a menu screen: the focus goes in, Tab stays in, Escape closes it and the focus returns to `opener`. */
+  function menuPanel(html, opener, first) {
+    guardDoubleTap();
+    modal(html, panel => {
+      panel.classList.add('menu-panel');
+      panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
+      const title = panel.querySelector('h2');
+      if (title) { title.id ||= 'menu-panel-title'; panel.setAttribute('aria-labelledby', title.id); }
+      modalOpener = opener;
+      panel.addEventListener('keydown', e => {
+        if (e.key !== 'Tab') return;
+        const all = [...panel.querySelectorAll('button:not(:disabled)')], at = all.indexOf(document.activeElement);
+        e.preventDefault(); all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
+      });
+      focusQuietly(panel.querySelector(first));
+    });
+  }
   /** Quit to the title screen after a confirmation. The game autosaves, so nothing is lost. */
   function confirmQuit() {
     modal(`<div class="quit-confirm"><div class="quit-icon">⏏</div><h2>Quit to title?</h2>
@@ -123,6 +140,7 @@
     });
   }
   function closeModal() {
+    if ($modal.querySelector('.menu-panel')) guardDoubleTap();
     $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false);
     const opener = modalOpener; modalOpener = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -159,6 +177,16 @@
   let viaKeys = false; // was the last press a key? Only then does a new screen show a focus ring.
   document.addEventListener('keydown', () => { viaKeys = true; }, true);
   document.addEventListener('pointerdown', () => { viaKeys = false; }, true);
+  // The second half of a double tap must not press whatever a new screen has put under the finger. Only a tap within
+  // 350 ms and 24 px of the one that opened the screen is dropped: any other tap, and every key, goes through.
+  // Godot: the same check on InputEventScreenTouch in the scene switcher.
+  let lastTap = null, spentTap = null;
+  const guardDoubleTap = () => { spentTap = lastTap; };
+  addEventListener('click', e => { // on the window, so a dropped tap makes no click sound either
+    if (!e.detail) return; // a key, or a click made by the game
+    if (spentTap && e.timeStamp - spentTap.at < 350 && Math.hypot(e.clientX - spentTap.x, e.clientY - spentTap.y) < 24) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    spentTap = null; lastTap = e.target.closest?.('#back') ? null : { at: e.timeStamp, x: e.clientX, y: e.clientY }; // two quick taps on Back may well mean two steps back
+  }, true);
   const calmEffects = mode => { document.documentElement.dataset.fx = mode === 'reduced' ? 'calm' : ''; }; // no rise, hop or pop in menus
   function focusQuietly(el) { if (!el) return; lastHover = el; lastHoverAt = performance.now(); el.focus({ preventScroll: true }); }
   /**
@@ -167,7 +195,7 @@
    */
   function arrive(first, from) {
     const back = typeof from === 'string' && from, root = $app.firstElementChild;
-    if (!back) root.classList.add('arrive');
+    if (!back) { root.classList.add('arrive'); guardDoubleTap(); }
     if (viaKeys) return focusQuietly(root.querySelector(back || first));
     const title = root.querySelector('h1') || root; // read out by screen readers, no ring after a tap
     title.tabIndex = -1; title.focus({ preventScroll: true });
@@ -204,7 +232,7 @@
     const root = $app.querySelector(':scope > .landing:not(.boot), :scope > .setup-shell');
     if (!root || document.querySelector('.intro-video, .text-entry-overlay, #installGuide.ig-open')) return;
     if ($modal.firstChild) {
-      if (e.key === 'Escape' && $modal.querySelector('.guide-modal')) { e.preventDefault(); hideScanTooltip(); closeModal(); }
+      if (e.key === 'Escape' && $modal.querySelector('.guide-modal, .menu-panel')) { e.preventDefault(); hideScanTooltip(); closeModal(); }
       return;
     }
     const at = document.activeElement, typing = at?.matches('input, textarea, select');
@@ -710,6 +738,8 @@
   // ------------------------------------------------------------------
   const settingTile = key => D.SETTINGS_BOARD.tiles.find(t => t.key === key);
   const soundWords = () => settingTile('sound').options.find(([v]) => v === AU.mode)[1];
+  /** The town of a save, 0 to 5. Anything else counts as the first town. */
+  const homeTown = save => WD.TOWNS[save?.lastInn] ? save.lastInn : 0;
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
     setView(null);
@@ -717,6 +747,7 @@
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     const counts = rosterCounts();
+    const home = document.documentElement.dataset.town = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
     const small = {
       cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
@@ -727,7 +758,7 @@
         <div id="attract-host" class="title-town"></div>
         <div class="lp-shade"></div>
         <div class="lp-dots lp-dots-a"></div><div class="lp-dots lp-dots-b"></div>
-        <div class="lp-loc"><span class="lp-pin">📍</span><div><b id="cap-town">${esc(T.still.town)}</b><small id="cap-what">${esc(T.still.waiting)}</small></div></div>
+        <div class="lp-loc"><span class="lp-pin">📍</span><div><b id="cap-town">${esc(WD.TOWNS[home].name)}</b><small id="cap-what">${esc(T.still.waiting)}</small></div></div>
         <header class="lp-logo">
           <img class="lp-title-logo" src="assets/animevs-title-logo.webp?v=1" width="1520" height="760" alt="Anime Vs Adventure">
         </header>
@@ -1092,7 +1123,7 @@
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-labelledby', 'theatre-title');
       let picked = null; // index of the fight whose formats are showing
-      modalOpener = opener;
+      modalOpener = opener; guardDoubleTap();
       const close = closeModal; // puts the focus back on the opener
       const page = (title, body, back) => {
         panel.innerHTML = `<div class="row">${back ? '<button class="btn" id="theatre-back">← Back</button>' : `<h2 id="theatre-title">${title}</h2>`}
@@ -1201,14 +1232,14 @@
 
   /**
    * Attract mode: the party tours the towns, visiting shops while the camera cuts between characters.
-   * The host shows a still picture of Willowmere (css .title-town). The moving town fades in over it once two frames
+   * The host shows a still picture of the town in the save (css .title-town). The moving town fades in over it once two frames
    * have really been drawn, and the still comes back if the phone takes the graphics away, so the title is never empty.
    * Godot: a TextureRect behind the SubViewport, hidden after its first drawn frame. Losing the graphics is web only.
    */
   function startAttract(host, save) {
     const showParty = save && save.party ? save.party.map(id => save.roster.find(c => c.id === id)).filter(Boolean).map(spriteForChar) : ['rec_kaede', 'cls_MAGE', 'rec_brakk'];
-    const towns = WD.TOWNS.map((t, i) => i), STILL = D.TITLE_SCREEN.still;
-    let townI = save && save.lastInn != null ? save.lastInn : 0;
+    const towns = WD.TOWNS.map((t, i) => i), STILL = { town: WD.TOWNS[homeTown(save)].name, ...D.TITLE_SCREEN.still };
+    let townI = homeTown(save);
     const noop = () => {};
     const narrow = window.innerWidth < 760;
     let ex = null, dead = false, paused = false, live = false, drawn = 0, rebuilds = 0, lossTimer = null;
@@ -1216,7 +1247,7 @@
     const setLive = on => {
       if (live === on) return;
       live = on; host.classList.toggle('live', on);
-      if (on) { clearTimeout(lossTimer); lossTimer = null; townSince = performance.now(); cap(ex.map.name, 'Welcome to town'); }
+      if (on) { clearTimeout(lossTimer); lossTimer = null; townSince = camUntil = performance.now(); /* stay on the party first: the still shows it */ cap(ex.map.name, 'Welcome to town'); }
       else cap(STILL.town, STILL.waiting);
     };
     const build = () => {
@@ -1452,8 +1483,9 @@
     function openTextEntry(field, renderPage) {
       if (document.querySelector('.text-entry-overlay')) return;
       const kind = field.id;
-      const title = { nm: 'Name your fighter', q: `Find a ${D.universeName(st.uf)} fighter`, 'universe-query': 'Find a universe', 'sprite-query': 'Find a sprite' }[kind];
-      if (!title) return;
+      const words = D.MENU_PANELS, own = words.typing[kind];
+      if (!own) return;
+      const title = own.title.replace('{world}', D.universeName(st.uf));
       const startHeight = window.visualViewport?.height || window.innerHeight;
       const scrollY = window.scrollY;
       const oldBody = { position: document.body.style.position, top: document.body.style.top, width: document.body.style.width };
@@ -1461,25 +1493,26 @@
       document.body.style.setProperty('--text-entry-stage-height', `${window.innerHeight}px`);
       document.body.style.position = 'fixed'; document.body.style.top = `-${scrollY}px`; document.body.style.width = '100%';
       const overlay = document.createElement('div'); overlay.className = 'text-entry-overlay'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', title);
-      overlay.innerHTML = `<div class="text-entry-panel"><header class="text-entry-head"><div><small>CHARACTER STUDIO</small><h2>${esc(title)}</h2></div><button type="button" class="text-entry-close" aria-label="Cancel text entry">✕</button></header><div class="text-entry-field"><input id="text-entry-input" type="${kind === 'nm' ? 'text' : 'search'}" autocomplete="off" autocapitalize="${kind === 'nm' ? 'words' : 'off'}" enterkeyhint="done" ${kind === 'nm' ? 'maxlength="24"' : ''} placeholder="${esc(field.placeholder)}" value="${esc(field.value)}" aria-label="${esc(title)}"><button type="button" class="text-entry-clear" aria-label="Clear text">Clear</button></div><div class="text-entry-summary" aria-live="polite"></div><div class="text-entry-results"></div><footer class="text-entry-actions"><button type="button" class="btn ghost" data-text-cancel>Cancel</button><button type="button" class="btn primary" data-text-done>${kind === 'nm' ? 'Save name' : 'Use search'} →</button></footer></div>`;
+      overlay.innerHTML = `<div class="text-entry-panel"><header class="text-entry-head"><div class="text-entry-title"><small>${esc(own.from)}</small><h2>${esc(title)}</h2></div><button type="button" class="text-entry-close" aria-label="Cancel text entry">✕</button></header><div class="text-entry-field"><input id="text-entry-input" type="${kind === 'nm' ? 'text' : 'search'}" autocomplete="off" autocapitalize="${kind === 'nm' ? 'words' : 'off'}" enterkeyhint="done" ${kind === 'nm' ? 'maxlength="24"' : ''} placeholder="${esc(field.placeholder)}" value="${esc(field.value)}" aria-label="${esc(title)}"><button type="button" class="text-entry-clear" aria-label="Clear text" data-word="${esc(words.clear)}"></button></div><div class="text-entry-summary" aria-live="polite"></div><div class="text-entry-results"></div><footer class="text-entry-actions"><button type="button" class="btn ghost" data-text-cancel>${esc(words.cancel)}</button><button type="button" class="btn primary" data-text-done>${esc(own.done)} →</button></footer></div>`;
       document.body.appendChild(overlay);
       const input = overlay.querySelector('#text-entry-input'), results = overlay.querySelector('.text-entry-results'), summary = overlay.querySelector('.text-entry-summary');
       let matches = [], closing = false;
+      const worldColors = u => { const [dark, main, glow] = D.universeColors(u); return `--dark:${dark};--main:${main};--glow:${glow}`; };
       const place = () => { const v = window.visualViewport; overlay.style.top = `${v?.offsetTop || 0}px`; overlay.style.left = `${v?.offsetLeft || 0}px`; overlay.style.width = `${v?.width || window.innerWidth}px`; overlay.style.height = `${v?.height || window.innerHeight}px`; };
       const choices = query => {
         const q = query.trim().toLowerCase();
-        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 34) })) }; }
-        if (kind === 'universe-query') { const found = uniMatches(q); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, label: D.universeName(u), detail: `${presets.filter(c => c.u === u).length} fighters`, icon: pxIcon(uniSprite(u), 34) })) }; }
-        if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 34) })) }; }
+        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, world: c.u, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 44) })) }; }
+        if (kind === 'universe-query') { const found = uniMatches(q); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, world: u, label: D.universeName(u), detail: `${presets.filter(c => c.u === u).length} fighters`, icon: pxIcon(uniSprite(u), 44) })) }; }
+        if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 44) })) }; }
         return { total: 0, items: [] };
       };
       const update = () => {
         const value = input.value;
         overlay.querySelector('.text-entry-clear').hidden = !value;
-        if (kind === 'nm') { summary.textContent = `${value.length} / 24 characters`; results.innerHTML = `<div class="text-entry-name-preview">${pxIcon(st.sprite, 48)}<span><small>YOUR FIGHTER</small><strong>${esc(value.trim() || 'Your fighter')}</strong></span></div>`; return; }
+        if (kind === 'nm') { summary.textContent = words.letters.replace('{n}', value.length).replace('{max}', 24); results.innerHTML = `<div class="text-entry-name-preview"><span class="text-entry-result-icon">${pxIcon(st.sprite, 64)}</span><span><small>${esc(words.yours)}</small><strong>${esc(value.trim() || words.yours)}</strong></span></div>`; return; }
         const found = choices(value); matches = found.items;
-        summary.textContent = `${found.total} ${kind === 'q' ? 'fighters' : kind === 'universe-query' ? 'universes' : 'sprites'} found · tap one to select`;
-        results.innerHTML = matches.length ? matches.map((item, i) => `<button type="button" class="text-entry-result" data-text-pick="${i}"><span class="text-entry-result-icon">${item.icon}</span><span class="text-entry-result-copy"><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span><span class="text-entry-result-arrow">›</span></button>`).join('') : '<p class="text-entry-empty">No matches. Try a shorter search.</p>';
+        summary.textContent = words.found.replace('{n}', found.total).replace('{what}', found.total === 1 ? own.one : own.many) + (found.total ? ` · ${words.pick}` : '');
+        results.innerHTML = matches.length ? matches.map((item, i) => `<button type="button" class="text-entry-result" data-text-pick="${i}"${item.world ? ` style="${worldColors(item.world)}"` : ''}><span class="text-entry-result-icon">${item.icon}</span><span class="text-entry-result-copy"><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span><span class="text-entry-result-arrow">›</span></button>`).join('') : `<p class="text-entry-empty">${esc(words.none)}</p>`;
       };
       const finish = (commit, picked) => {
         if (closing) return; closing = true; input.blur();
@@ -1495,6 +1528,7 @@
           else if (kind === 'universe-query') { st.uq = value; if (picked) { st.uf = picked; st.card = presets.find(c => c.u === picked); st.q = ''; st.presetStage = 'fighter'; } }
           else if (kind === 'sprite-query') { st.spriteQuery = value; if (picked) st.sprite = picked; }
           renderPage();
+          if (kind === 'universe-query' && picked) arrive('#choice-next');
         };
         let done = false;
         const once = () => { if (done) return; done = true; complete(); };
@@ -1726,13 +1760,13 @@
         <div class="studio-progress"><span>STEP ${stepIndex + 1} OF ${studioSteps.length}</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
         <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">ABILITY PREVIEW · ROTATING 3D CAMERA</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
         <div class="studio-namebar"><button type="button" class="studio-icon-btn guide-btn" data-open-guide="${VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}" aria-label="Open the Vs Guide" title="Vs Guide">📘</button><button type="button" class="studio-icon-btn studio-sound" id="studio-sound"></button><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}" aria-label="Fighter name"></div>
-        <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]} · ${index + 1} / ${options.length}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">Full details</button></div><p>${esc(info.desc)}</p></section>
+        <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]}${options.length > 1 ? ` · ${index + 1} / ${options.length}` : ''}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">${esc(D.MENU_PANELS.details.open)}</button></div><p>${esc(info.desc)}</p></section>
         ${st.step === 'uni' ? '' : `<section class="studio-select" aria-label="Choose ${studioSteps[stepIndex][1].toLowerCase()}">
           ${st.step === 'style' ? `<div class="studio-sprite-filters"><select id="style-finisher" aria-label="Ultimate finisher">${FINISHERS.map(([v, l]) => `<option value="${v}" ${st.finisher === v ? 'selected' : ''}>Finisher: ${l}</option>`).join('')}</select><select id="style-aura" aria-label="Aura colour">${AURAS.map(([v, l]) => `<option value="${v}" ${st.aura === v ? 'selected' : ''}>Aura: ${l}</option>`).join('')}</select></div>` : ''}
           ${st.step === 'sprite' ? `<div class="studio-sprite-filters"><select id="sprite-group" aria-label="Sprite category">${['All', 'Classes', 'Heroes', 'Townsfolk', 'Enemies', 'Monsters', 'Pokémon'].map(g => `<option ${st.spriteGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="sprite-query" type="search" placeholder="Find a sprite" value="${esc(st.spriteQuery)}" aria-label="Search sprites"></div>` : ''}
           <div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous ${studioSteps[stepIndex][1]}">‹</button><span class="studio-adjacent">${prev ? esc(studioLabel(prev)) : ''}</span><div class="studio-current">${studioIcon(current)} <b>${esc(studioLabel(current))}</b></div><span class="studio-adjacent">${next ? esc(studioLabel(next)) : ''}</span><button class="studio-arrow" id="choice-next" aria-label="Next ${studioSteps[stepIndex][1]}">›</button></div>
         </section>`}
-        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" ${stepIndex === 0 ? 'disabled' : ''}>← Previous</button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]} →</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary xsound" id="go">Enter The World →</button>`}</footer>
+        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" aria-label="Previous" ${stepIndex === 0 ? 'disabled' : ''}>←<span class="step-word">&nbsp;Previous</span></button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]} →</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary xsound" id="go">Enter The World →</button>`}</footer>
       </main>`;
       mountStudioPreview(info);
       // The studio carries its own sound button beside the name box, so the floating mute chip stays hidden here.
@@ -1740,12 +1774,11 @@
       const sound = document.getElementById('studio-sound'); paintMuteChip(sound);
       sound.addEventListener('click', () => { AU.toggleMute(); paintMuteChip(sound); });
       const nm = document.getElementById('nm'); nm.addEventListener('input', () => { st.name = nm.value; });
-      on('#studio-more', 'click', () => {
+      on('#studio-more', 'click', b => {
         const progression = st.step === 'cls' ? classProgression(current) : '';
-        modal(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer"><button class="btn primary" id="close-studio-detail">Close</button></div>`, m => {
-          m.classList.add('studio-guide-modal');
-          on('#close-studio-detail', 'click', closeModal, m);
-        });
+        menuPanel(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer"><button class="btn primary" id="close-studio-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-studio-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal');
+        on('#close-studio-detail', 'click', closeModal, $modal);
       });
       on('#choice-prev', 'click', () => chooseStudio(-1)); on('#choice-next', 'click', () => chooseStudio(1));
       const carousel = document.querySelector('.studio-carousel'); let touchX = null;
@@ -1754,7 +1787,7 @@
       on('#step-prev', 'click', () => { st.step = studioSteps[stepIndex - 1][0]; keepingFocus(renderCustom); });
       on('#step-next', 'click', () => { st.step = studioSteps[stepIndex + 1][0]; keepingFocus(renderCustom); });
       on('#back', 'click', leave);
-      on('#go', 'click', () => { AU.sfx('start'); begin(false); }); on('#tutorial', 'click', () => begin(true));
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; renderCustom(); });
       on('#style-finisher', 'change', b => { st.finisher = b.value; renderCustom(); });
       on('#style-aura', 'change', b => { st.aura = b.value; renderCustom(); });
@@ -1762,8 +1795,18 @@
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; renderCustom(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderCustom);
     }
-    function begin(tutorial) {
-      if (load() && !confirm('Start a new game? Your current save will be overwritten.')) return;
+    /** Into the world, or the lesson first. With a save, ask before it is replaced. */
+    function begin(tutorial, opener) {
+      if (!load()) return start(tutorial);
+      const ask = D.MENU_PANELS.newGame;
+      AU.sfx('click');
+      menuPanel(`<div class="quit-confirm"><h2>${esc(ask.title)}</h2><p>${esc(ask.text)}</p>
+        <div class="row"><button class="btn" id="newgame-stay">${esc(ask.stay)}</button><span class="spacer"></span><button class="btn primary xsound" id="newgame-go">${esc(ask.go)}</button></div></div>`, opener, '#newgame-stay');
+      on('#newgame-stay', 'click', closeModal, $modal);
+      on('#newgame-go', 'click', () => { closeModal(); start(tutorial); }, $modal);
+    }
+    function start(tutorial) {
+      AU.sfx('start');
       const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
@@ -1863,6 +1906,7 @@
       const choose = u => {
         st.wallTop = document.querySelector('.uni-wall')?.scrollTop || 0;
         st.uf = u; st.card = presets.find(c => c.u === u); st.q = ''; st.presetStage = 'fighter'; renderPremade();
+        arrive('#choice-next');
       };
       // Godot: a GridContainer in a ScrollContainer, filled from AVData.UNIVERSE_SELECT.
       $app.innerHTML = `<main class="setup-shell premade-universe">
@@ -1881,7 +1925,7 @@
       };
       paint();
       query.addEventListener('input', () => { st.uq = query.value; paint(); });
-      query.addEventListener('keydown', e => { const hit = e.key === 'Enter' && !query.readOnly && st.uq.trim() && uniMatches(st.uq)[0]; if (hit) choose(hit); });
+      query.addEventListener('keydown', e => { const hit = e.key === 'Enter' && !query.readOnly && st.uq.trim() && uniMatches(st.uq)[0]; if (hit) { e.preventDefault(); choose(hit); } }); // or the same Enter would press the button that gets the focus
       on('#uni-random', 'click', () => choose(presetUnis[Math.floor(Math.random() * presetUnis.length)]));
       on('#back', 'click', leave);
       bindMobileTextFields(renderPremade);
@@ -1905,7 +1949,7 @@
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
         <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
         <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(D.universeName(st.uf))} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
         <footer class="studio-footer studio-final"><button class="btn" id="tutorial" ${list.length ? '' : 'disabled'}>Play Tutorial</button><button class="btn primary xsound" id="go" ${list.length ? '' : 'disabled'}>Enter The World →</button></footer>
       </main>`;
@@ -1916,11 +1960,11 @@
         carousel?.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
         carousel?.addEventListener('touchend', e => { if (touchX != null && Math.abs(e.changedTouches[0].clientX - touchX) > 35) choosePremade(e.changedTouches[0].clientX < touchX ? 1 : -1); touchX = null; }, { passive: true });
       }
-      on('#premade-more', 'click', () => { modal(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="close-premade-detail">Close</button></div>`); on('#close-premade-detail', 'click', closeModal); });
+      on('#premade-more', 'click', b => { menuPanel(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail'); $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal); });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderPremade);
       on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.uf); });
-      on('#go', 'click', () => { AU.sfx('start'); begin(false); }); on('#tutorial', 'click', () => begin(true));
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
     }
     function render() { return st.mode === 'custom' ? renderCustom() : renderPremade(); }
     render();
@@ -4480,7 +4524,7 @@
     const lvl = partyAvgLevel();
     modal(`<h2>🌀 Crown Rifts</h2>
       <p class="muted">${open ? 'Each rift holds a universe boss with its own tactics, title, arm and summon. Beat one to claim its gear and its universe\'s legendary gear.' : `The rifts are sealed. Clear Abyss floor ${RIFT_FLOOR} first.`}</p>
-      <div class="movelist cardlist">${activeRiftBosses.map(({ boss: b, index: i }) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(b.n)}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
+      <div class="movelist" style="margin:0">${activeRiftBosses.map(({ boss: b, index: i }) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(b.n)}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Back</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-rift]', 'click', b => { closeModal(); preBattle({ type: 'rift', bi: +b.dataset.rift, ri: 5 }); }, m);

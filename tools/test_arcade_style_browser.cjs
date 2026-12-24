@@ -6,6 +6,9 @@
  *
  *   python3 -m http.server 8765 &   node tools/test_arcade_style_browser.cjs
  *
+ * On a small touch phone it also opens the typing screen (search and name), Full details on every studio step and the
+ * new-game question, and checks that nothing is cut off, that the words can be read and that Cancel leaves the save alone.
+ *
  * Exits non-zero and lists every part that drifted. Run it after any UI change to these screens.
  */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -41,6 +44,85 @@ async function expect(page, screen, sel, rules) {
   const [bc, bw] = l.sides[rules.inkSide || 'top'];
   if (rules.ink && !(near(rgb(bc), INK) && bw >= 2)) problems.push(`${screen}: ${sel} has no ink outline (${bc} ${bw}px)`);
   if (rules.shadow && !(l.shadow.includes('rgb(42, 15, 74)') && /rgb\(42, 15, 74\) 0px [3-9]px 0px/.test(l.shadow))) problems.push(`${screen}: ${sel} has no hard ink drop shadow (${l.shadow})`);
+}
+
+/** Words in `sel` that go past the side of the panel or have too little contrast with the card they are on. */
+const unreadable = (page, sel) => page.evaluate(sel => {
+  const root = document.querySelector(sel), box = root.getBoundingClientRect(), out = [];
+  if (root.scrollWidth > root.clientWidth + 1) out.push(`scrolls sideways (${root.scrollWidth} in ${root.clientWidth})`);
+  const nums = c => (c.match(/[\d.]+/g) || []).map(Number);
+  const lum = c => c.slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [.2126, .7152, .0722][i], 0);
+  const back = e => { for (; e; e = e.parentElement) { const cs = getComputedStyle(e), c = nums(cs.backgroundColor); if (c.length === 3 || c[3] > .9) return c; const g = cs.backgroundImage.match(/rgba?\([^)]*\)/); if (g) return nums(g[0]); } return [255, 255, 255]; };
+  for (const e of root.querySelectorAll('*')) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.getClientRects().length) continue;
+    const r = e.getBoundingClientRect(), a = lum(nums(getComputedStyle(e).color)), b = lum(back(e)), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    if (r.right > box.right + 1 || r.left < box.left - 1) out.push(`"${e.textContent.trim()}" is cut off`);
+    if (ratio < 4.5 && !e.matches('.primary')) out.push(`"${e.textContent.trim()}" has contrast ${ratio.toFixed(1)}`);
+  }
+  return out;
+}, sel);
+
+async function phoneScreens(browser, errors) {
+  const say = (screen, list) => list.forEach(t => problems.push(`${screen}: ${t}`)), is = (screen, ok, text) => { if (!ok) problems.push(`${screen}: ${text}`); };
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }), page = await ctx.newPage();
+  page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+  await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('[data-m="new"]');
+  await page.evaluate(() => { window.AVIntro = null; });
+  await page.tap('[data-m="new"]'); await page.tap('#premade-path');
+
+  await page.tap('#universe-query'); await page.waitForSelector('.text-entry-overlay');
+  is('typing screen', (await look(page, '.text-entry-overlay')).bgImage === await page.evaluate(() => getComputedStyle(document.querySelector('.setup-shell')).backgroundImage), 'the stage is not the one of the menus');
+  await expect(page, 'typing screen', '.text-entry-field', { paper: true, ink: true });
+  await expect(page, 'typing screen', '.text-entry-result', { paper: true, ink: true, shadow: true });
+  await expect(page, 'typing screen', '.text-entry-close', { paper: true, ink: true, shadow: true });
+  await expect(page, 'typing screen', '[data-text-cancel]', { paper: true, ink: true, shadow: true });
+  await expect(page, 'typing screen', '[data-text-done]', { fill: PINK, ink: true, shadow: true });
+  const past = () => page.evaluate(() => [...document.querySelectorAll('.text-entry-overlay *')].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.className || e.tagName} goes past the right edge`));
+  const count = () => page.locator('.text-entry-summary').textContent();
+  await page.fill('#text-entry-input', 'bleach'); say('typing screen', await past());
+  is('typing screen', /^1 universe found/.test(await count()), await count());
+  await page.fill('#text-entry-input', 'zzz');
+  is('typing screen', await count() === '0 universes found', await count()); await expect(page, 'typing screen', '.text-entry-empty', { paper: true, ink: true, shadow: true });
+  // on its side with the keyboard up
+  await page.fill('#text-entry-input', ''); await page.setViewportSize({ width: 667, height: 190 }); await page.waitForTimeout(200);
+  const whole = await page.evaluate(() => { const list = document.querySelector('.text-entry-results').getBoundingClientRect(), r = document.querySelector('.text-entry-result').getBoundingClientRect(); return r.top >= list.top && r.bottom <= Math.min(list.bottom, innerHeight); });
+  is('typing screen', whole, 'no whole result over the keyboard at 667×190'); say('typing screen', await past());
+  is('typing screen', await page.locator('[data-text-done]').isVisible() && await page.locator('.text-entry-close').isVisible(), 'Done or Close is missing at 667×190');
+  await page.tap('.text-entry-close'); await page.setViewportSize({ width: 320, height: 568 });
+
+  await page.waitForTimeout(400); await page.tap('#back'); await page.waitForTimeout(400); await page.tap('#create-path'); await page.waitForTimeout(400); await page.tap('#look-class');
+  // side by side on a wider phone: the ultimate paths stay clear of the subclass name and its element
+  for (const width of [402, 320]) {
+    await page.setViewportSize({ width, height: 700 }); await page.tap('#studio-more'); await page.waitForSelector('.profile-branch');
+    say(`full details at ${width}`, await page.evaluate(() => [...document.querySelectorAll('.profile-branch')].flatMap(b => {
+      const box = e => e.getBoundingClientRect(), hit = (a, c) => a.left < c.right - 1 && a.right > c.left + 1 && a.top < c.bottom - 1 && a.bottom > c.top + 1, card = box(b);
+      const right = [...b.querySelectorAll('li, li span, .profile-ultimate-label')];
+      return [...b.querySelectorAll('h4, .tag')].flatMap(l => right.filter(r => hit(box(l), box(r))).map(r => `"${r.textContent.trim()}" is over "${l.textContent.trim()}"`)).concat([...b.querySelectorAll('*')].filter(e => box(e).right > card.right).map(e => `"${e.textContent.trim()}" leaves its card`));
+    })));
+    await page.waitForTimeout(400); await page.tap('#close-studio-detail'); await page.waitForTimeout(400);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const step of ['class', 'element', 'trait']) {
+    await page.tap('#studio-more'); await page.waitForSelector('.studio-guide-modal');
+    await expect(page, `full details, ${step}`, '.studio-guide-modal', { paper: true, ink: true, shadow: true });
+    say(`full details, ${step}`, await unreadable(page, '.studio-guide-modal'));
+    await page.waitForTimeout(400); await page.tap('#close-studio-detail'); await page.waitForTimeout(400); // slower than a double tap
+    if (step !== 'trait') { await page.tap('#step-next'); await page.waitForTimeout(400); }
+  }
+  // starting over asks first, and Cancel changes nothing
+  const KEY = 'animevs_adventure_save_v1', SAVE = '{"v":1, "gold": 77}';
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, SAVE]);
+  await page.tap('#go'); await page.waitForSelector('.quit-confirm');
+  await expect(page, 'new game', '.menu-panel', { paper: true, ink: true, shadow: true });
+  await expect(page, 'new game', '#newgame-stay', { paper: true, ink: true, shadow: true });
+  await expect(page, 'new game', '#newgame-go', { fill: PINK, ink: true, shadow: true });
+  is('new game', await page.evaluate(() => document.activeElement.id) === 'newgame-stay', 'Cancel is not in focus');
+  say('new game', await unreadable(page, '.menu-panel'));
+  await page.waitForTimeout(400); await page.tap('#newgame-stay');
+  is('new game', !await page.locator('.menu-panel').count() && await page.locator('.custom-studio').count() === 1, 'Cancel does not go back to the studio');
+  is('new game', await page.evaluate(k => localStorage.getItem(k), KEY) === SAVE, 'Cancel changed the save');
+  await ctx.close();
 }
 
 (async () => {
@@ -114,6 +196,9 @@ async function expect(page, screen, sel, rules) {
     await expect(page, 'sprite builder', '.sb-tabbtn:not(.sel)', { paper: true, ink: true, shadow: true });
     await expect(page, 'sprite builder', '.sb-foot .btn.primary', { fill: PINK, ink: true, shadow: true });
 
+    // 2c. Typing screen, Full details and the new-game question, on the smallest phone
+    await phoneScreens(browser, errors);
+
     // 3. Battle results (victory wizard)
     await page.evaluate(() => window.__testResult());
     await page.waitForSelector('[data-result-page="Battle results"]');
@@ -127,6 +212,6 @@ async function expect(page, screen, sel, rules) {
 
     if (errors.length) problems.push(`page errors: ${errors.join('; ')}`);
     if (problems.length) { console.error('Paper-arcade style check FAILED:\n  ' + problems.join('\n  ')); process.exitCode = 1; }
-    else console.log('Paper-arcade style check passed: how to play, guide, fighter start, settings, universes, look choice, studio, sprite builder and battle results.');
+    else console.log('Paper-arcade style check passed: how to play, guide, fighter start, settings, universes, look choice, typing screen, studio, full details, new-game question, sprite builder and battle results.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -591,3 +591,30 @@ Install guide, loading card, songs and skins look right. I did not see the start
 ### D. Do not touch
 
 Title layout, picture wall, settings colours, boombox, Vs Guide, install guide, loading card, battle screens, save format. Loosen no test.
+
+## 11. Sasuke's second pass
+
+### Done
+
+- **A, all seven.** The typing screen is on the menu stage with white cards in each world's colours; at 320 wide nothing passes the edge, and at 667×190 the field, Done and Close share one row with a whole result under them. Full details is paper. `menuPanel` gives both Full details and the new-game question the keyboard. The look sprites fit at 667×375, 360×640 and 320×568. Reduced motion holds. A picked world puts the focus on the next-fighter arrow. Cancel keeps the save byte for byte.
+- **B, all five.** The practice end card, paper notices under the header on the menu screens, the last studio step, the small top line at 320, and no sound button over a panel.
+- **C.** A still for each town, checked against the live title in both shapes; the page head picks it before the first paint and the corner tag names the town. The double-tap guard. Colours at least 34 px and pills 36 px in the builder. `.cardlist` is gone.
+- **Also mended:** "Design your …" was cut off at 320; the class names on either side ran under the middle one there; the look tags touched each other; the footer buttons are 44 px high. The landing test waits for the camera to settle, then checks the same exact numbers.
+
+### Pushed back
+
+- **Notices change only on the menu screens.** `.toast` is also used all over the world and in battle, and the in-world menu is locked.
+- **The stills hide the people.** In the first captures they stood still, then jumped when the live town faded in. Willowmere's two pictures are the ones from the first pass; the wide one is 73 KB, over the 65 KB limit.
+- **The double-tap guard leaves Back alone.** Two quick taps on Back can well mean two steps back. Theatre and the panels have the guard too.
+- **`.cardlist` was still used** by the Crown Rifts panel, which kept only its zero margin. That is now on the panel, so it looks the same.
+- **Pills are 32 px, not 36, on upright phones under 700 high.** At 36 the fighter in the preview gets too small.
+- **Reduced motion uses `!important`,** not a longer selector: the hop under a mouse pointer also got past the old rule.
+
+### Still weak
+
+- Not tried on a real phone, with its real keyboard.
+- The wide stills of Sunscar and Rimehold are squeezed hard to stay under 65 KB, and look a little soft until the live town fades in.
+- On a phone 667 wide the builder shows about eight hair styles before you scroll.
+- The sixteen worlds without art of their own still borrow class art.
+
+Added after this pass: the title camera stays on the party for the first seven seconds after the live town appears. On a slow start it could cut to a villager at once, away from what the still shows. That was the real cause of the unsteady landing test, not easing, so the test now lets go of the villager and needs no wait. The builder tabs share their row by the length of the word, so "Weapon" has the same margin as the others.

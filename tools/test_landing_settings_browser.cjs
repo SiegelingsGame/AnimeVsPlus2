@@ -15,7 +15,7 @@ async function installFixture(page) {
     const body = src
       .replace('    const timer = setInterval(tick, 200);', `    const timer = setInterval(tick, 200);
       window.pinTitleShot = () => {
-        clearInterval(timer);
+        clearInterval(timer); ex.camFollow = null; // the tour may be following a villager, and only its timer lets go
         const guild = ex.map.buildings.find(b => b.type === 'guild');
         ex.load(ex.map.id, guild.door.x, guild.door.y + 1, 'up', true);
         cap(ex.map.name, 'Shopping at the Guild Hall');

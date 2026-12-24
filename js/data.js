@@ -1224,8 +1224,8 @@
   // Words, order, art keys and colours of the menus before the world. js/game.js draws them; css/style.css styles them.
   // Godot: these become Resources read by the menu scenes.
   const TITLE_SCREEN = {
-    // The tag in the corner while the still picture of Willowmere stands in for the moving town.
-    still: { town: 'Willowmere', waiting: 'Opening the gates…', resting: 'All quiet tonight' },
+    // The tag in the corner while the still picture stands in for the moving town. It names the town of the save.
+    still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
     menu: [
       { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
@@ -1236,6 +1236,20 @@
       { id: 'sound', icon: '🔊', label: 'Sound' }, // its small line is the current sound mode
     ],
   };
+  // Panels and full screens opened from the menus: typing on a phone, Full details, and starting over a save.
+  const MENU_PANELS = {
+    typing: { // by the id of the field that was tapped
+      nm: { from: 'Create your fighter', title: 'Name your fighter', done: 'Save name' },
+      q: { from: 'Select a premade', title: 'Find a {world} fighter', done: 'Use search', one: 'fighter', many: 'fighters' },
+      'universe-query': { from: 'Select a premade', title: 'Find a universe', done: 'Use search', one: 'universe', many: 'universes' },
+      'sprite-query': { from: 'Create your fighter', title: 'Find a sprite', done: 'Use search', one: 'sprite', many: 'sprites' },
+    },
+    found: '{n} {what} found', pick: 'tap one to select', none: 'No matches. Try a shorter search.',
+    letters: '{n} / {max} characters', yours: 'Your fighter', clear: 'Clear', cancel: 'Cancel',
+    details: { open: 'Full details', close: 'Close' },
+    newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
+  };
+
   // The big cards. `art` lists sprites: { key, size }. {universes} and {fighters} are counted from the cards in play.
   const START_CARDS = {
     create: { step: '1 · Build', title: 'Create Your Vs Fighter', line: 'Pick a class, element and look.', art: [{ key: 'cls_FIGHTER', size: 96 }] },
@@ -1310,7 +1324,7 @@
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
   const NAMES = {
-    TITLE_SCREEN, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    TITLE_SCREEN, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,

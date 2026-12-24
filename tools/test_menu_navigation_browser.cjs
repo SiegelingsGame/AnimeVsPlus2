@@ -78,6 +78,72 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     assert.ok(await page.locator(`#sb-tab [data-part="${pick[0]}"][data-val="${pick[1]}"].sel`).count(), `${pick} was lost`);
     await page.locator('#back').click(); await on('#look-custom');
   });
+  await visit('panels keep the keyboard: Tab stays in, Escape closes, the focus goes back', {}, async (page, at, on) => {
+    await page.evaluate(() => menuQa.seed());
+    await page.locator('[data-m="new"]').focus(); await key(page, 'Enter'); await on('#create-path');
+    await key(page, 'Enter'); await on('#look-class'); await key(page, 'Enter'); await on('.custom-studio');
+    const panel = async (opener, first) => {
+      await page.locator(opener).focus(); await key(page, 'Enter'); await on('.menu-panel');
+      assert.equal(await at(), first);
+      assert.deepEqual(await page.locator('.menu-panel').evaluate(p => [p.getAttribute('role'), p.getAttribute('aria-modal'), !!document.getElementById(p.getAttribute('aria-labelledby'))]), ['dialog', 'true', true]);
+      assert.equal(await page.locator('#mute-chip').isVisible(), false, 'no sound button over a panel');
+      for (const k of ['Tab', 'Tab', 'Shift+Tab']) { await key(page, k); assert.ok(await page.evaluate(() => !!document.activeElement.closest('.menu-panel')), `${k} left the panel`); }
+      await key(page, 'Escape'); assert.equal(await page.locator('.menu-panel').count(), 0, 'Escape closes it');
+      assert.equal('#' + await at(), opener);
+    };
+    await panel('#studio-more', 'close-studio-detail');
+    for (let i = 0; i < 2; i++) await page.locator('#step-next').click();
+    await panel('#go', 'newgame-stay');
+    for (const [b, there] of [['#back', '#look-class'], ['#back', '#create-path']]) { await page.locator(b).click(); await on(there); }
+    await page.locator('#premade-path').click(); await on('.uni-tile');
+    await page.locator('[data-preset-uni="Bleach"]').focus(); await key(page, 'Enter'); await on('.premade-studio');
+    assert.equal(await at(), 'choice-next', 'a world picked with Enter leaves the focus on the next fighter');
+    await panel('#premade-more', 'close-premade-detail');
+    await key(page, 'Escape'); await on('#universe-query'); await page.locator('#universe-query').fill('naruto'); await key(page, 'Enter'); await on('.premade-studio');
+    assert.equal(await at(), 'choice-next', 'the same for a typed world'); assert.match(await page.locator('.studio-detail').textContent(), /1 \/ /, 'and that Enter did not press it');
+  });
+  await visit('a double tap opens one screen, two real taps both count', { viewport: { width: 402, height: 817 }, isMobile: true, hasTouch: true }, async (page, at, on) => {
+    const tap = (x, y, n = 1) => page.evaluate(([x, y, n]) => { // the clicks of one double tap, on whatever is under the finger each time
+      for (let i = 0; i < n; i++) document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: i + 1, clientX: x, clientY: y }));
+    }, [x, y, n]);
+    const mid = async sel => { const r = await page.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    let spot = await mid('[data-m="new"]'); await tap(...spot, 2); await on('#create-path');
+    assert.equal(await page.locator('.path-card').count(), 3, 'still on Create Your Fighter');
+    await page.waitForTimeout(400); spot = await mid('#create-path'); await tap(...spot, 2); await on('#look-class');
+    // a tap somewhere else goes through at once
+    await page.waitForTimeout(400); await tap(...await mid('#back')); await tap(...await mid('#settings-path')); await on('.setting-tile');
+    // two quick taps on one tile are two steps
+    await page.waitForTimeout(400); const pace = page.locator('[data-setting="speed"]'); await tap(...await mid('[data-setting="speed"]'), 2);
+    assert.equal(await pace.getAttribute('data-value'), '4', 'both taps counted');
+    // the same place, later than the window
+    await tap(...await mid('#done')); await on('#create-path'); await page.waitForTimeout(400);
+    spot = await mid('#premade-path'); await tap(...spot); await on('.uni-tile'); await page.waitForTimeout(400); await tap(...spot); await on('.premade-studio');
+  });
+  await visit('reduced motion on the phone: the menus arrive without moving', { reducedMotion: 'reduce' }, async (page, at, on) => {
+    const moving = () => page.evaluate(() => document.getAnimations().filter(a => a.effect?.target?.closest?.('.setup-shell')).map(a => `${a.animationName || a.transitionProperty} on ${a.effect.target.className}`));
+    await page.locator('[data-m="new"]').click(); await on('#create-path'); assert.deepEqual((await moving()).filter(m => m.startsWith('arc')), []);
+    await page.locator('#premade-path').click(); await on('.uni-tile'); assert.deepEqual((await moving()).filter(m => m.startsWith('arc')), []);
+  });
+  for (const [w, h] of [[667, 375], [360, 640], [320, 568]]) await visit(`${w}×${h}: Choose Your Look shows its three fighters and both arrows whole`, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true }, async (page, at, on) => {
+    await page.locator('[data-m="new"]').tap(); await page.locator('#create-path').tap(); await on('#look-class'); await page.waitForTimeout(500);
+    const out = await page.evaluate(() => {
+      const art = document.querySelector('#look-class .path-art').getBoundingClientRect(), all = [...document.querySelectorAll('#look-class .path-row .pxi')].map(e => e.getBoundingClientRect());
+      return { n: all.length, cut: all.filter(r => r.left < art.left || r.right > art.right + 1).length, gaps: all.slice(1).map((r, i) => r.left - all[i].right) };
+    });
+    assert.equal(out.n, 3); assert.equal(out.cut, 0, 'a fighter is cut off'); assert.ok(out.gaps.every(g => g > 8), `no room for the arrows: ${out.gaps}`);
+  });
+  await visit('the title shows the town of the save, and a broken save shows the first one', {}, async (page, at) => {
+    const seen = () => page.evaluate(() => [document.documentElement.dataset.town, getComputedStyle(document.querySelector('.title-town')).backgroundImage.match(/title-town[^.]*/)[0], document.querySelector('.landing').textContent]);
+    const names = await page.evaluate(() => AVWorld.TOWNS.map(t => t.name));
+    for (const [save, town, file] of [[3, 3, 'title-town-3-wide'], [99, 0, 'title-town-wide'], ['not json', 0, 'title-town-wide']]) {
+      await page.evaluate(inn => {
+        const k = 'animevs_adventure_save_v1'; menuQa.seed();
+        localStorage.setItem(k, inn === 'not json' ? inn : JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), lastInn: inn }));
+      }, save);
+      await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.menuQa, null, { timeout: 60000 });
+      const [n, picture, words] = await seen(); assert.equal(+n, town, save); assert.equal(picture, file); assert.ok(words.includes(names[town]), `the tag names ${names[town]}`);
+    }
+  });
   await visit('settings: tap, step, save, stay in step with the corner button', {}, async (page, at, on) => {
     await page.evaluate(() => { menuQa.seed(); menuQa.title(); });
     await page.locator('[data-m="settings"]').click(); await on('.setting-tile');
