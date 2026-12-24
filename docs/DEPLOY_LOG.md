@@ -22,7 +22,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - **Checks** — All Node tests and 57 of 57 browser suites passed. The review scored 72, 94, then 95. No physical phone run.
 - **Reflection** — The first balance tool flattered every fight: it assumed fighters fully trained in their class. Playing one fight for real showed it.
 - **Watch** — An untrained party of two tanks and a healer needs two to three tries at Ichibei's Teacher. Do not make the last boss any lighter. 3D speed on real phones is unmeasured.
-- **Next time** — One Piece and Solo Leveling on the same system. Untrained parties struggle at level 40 with The Night Porter (without listening) and The Rehearsed Horror; the owner decides. Something to meet between the paper mill and Shutterhouse.
+- **Next time** — One Piece and Solo Leveling on the same system. Untrained parties struggle at level 40 with The Night Porter (without listening) and The Rehearsed Horror. The owner has decided: The Rehearsed Horror is not to be made easier, and The Night Porter stays as it is. Something to meet between the paper mill and Shutterhouse.
 
 ## 2026-12-23 · PR #124 · Maps that fill in as you explore, with the portal quests of PR #121
 - **Shipped** — The open world and every portal world start as blank paper on the map and are drawn in as you walk. Goals, the main story and the six towns stay marked. In 3D, rock no longer fills the lower screen at places like Old Whitetooth.

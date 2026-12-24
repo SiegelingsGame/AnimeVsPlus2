@@ -1111,3 +1111,12 @@ Latest request (2026-12-23, bigger portal worlds) — The worlds behind the port
 - **Remaining issues** — No physical phone test. Light has not reviewed round 3. Three live world quest fights are much harder for untrained fighters above level 6 than their study says: see the end of the plan.
 - **Notes for next change** — Do not start another world before the review. `node tools/area_balance.js` after changing a fight.
 - **Godot impact** — Data and rules port as they are; props and the house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-24, One Piece islands) — Expand One Piece next, with travel by boat only.
+
+- **Implementation** — The Late Round: 12 new islands and 52 new fights (60 with the 8 that were there), a sea chart to sail by, a building kit, props, battle places and 14 foe pictures. Verdicts on the plan are in [its One Piece section](docs/research/WORLD_EXPANSION_PLAN.md).
+- **Saves** — No new save fields. Existing maps, fights, quests, routes and board clears are as they were.
+- **Verification** — `node tools/test_world_areas.js`, `node tools/test_one_piece_areas_browser.cjs`, `node tools/test_world_areas_browser.cjs` and `node tools/test_area_places_browser.cjs`.
+- **Remaining issues** — Not reviewed yet. No physical phone test.
+- **Notes for next change** — Solo Leveling waits for the One Piece review.
+- **Godot impact** — Data and rules port as they are; the chart, props, walls and house kit need rebuilding. See [the port notes](docs/GODOT_PORT.md).
