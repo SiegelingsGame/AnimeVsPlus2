@@ -1203,3 +1203,9 @@ Each is optional. A world that does not set it, like Demon Slayer, behaves as be
 6. `js/explore.js`: an hour may lift the colours (`clear`), and the sea runs on past an island's map.
 7. `js/game.js`: the chart, what is told after a voyage, and the area list without its circle chart for a world that has a sea.
 8. Tools: `draw_areas.js`, `area_balance.js`, `build_area_foes.py`, `portal_tiles.js`, and `test_world_areas.js`, whose sections on the chip, the road, the way in and the ending now run for every world.
+
+## Naruto implementation update
+
+[The Five Bells](SHINOBI.md) supersedes the batch 2 outline. Shinobi Lands plus 14 new maps gives 15 areas and 60 placements, including all 44 board IDs. Twelve rank objectives open the five routes and four return shortcuts. Echo Vault is the thirteenth, optional operation. Five A/S red sheets revise the ordinary signals. For subsequent worlds, audit the source board flags and existing portal ID first. Keep Souls largest and design a different traversal or exploration rule.
+
+[Independent review and screenshots](SHINOBI_QA.md) record the initial failed build, fixes and 95/100 re-review. Test local renderer changes again when extending the shared battle places.
