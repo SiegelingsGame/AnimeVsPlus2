@@ -482,29 +482,30 @@
 
   // ---------- Enhancers (20 stamina) ----------
   // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
+  // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
   const ENHANCERS = {
-    ATK:      { emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    DEF:      { emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
-    STAM:     { emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
-    HLT:      { emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
-    DRAIN:    { emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
-    FLOG:     { emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
-    WITHER:   { emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
-    RAGE:     { emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BRACE:    { emoji: '🧱', target: 'self',  desc: 'Lose AP% ATK; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
-    BZRK:     { emoji: '🩸', target: 'self',  desc: 'Lose AP% current HP; gain that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    CRYSTAL:  { emoji: '💎', target: 'self',  desc: 'Lose AP% current HP; gain that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
-    GROWTH:   { emoji: '🌱', target: 'self',  desc: 'Lose 10% max HP; gain flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
-    STANCE:   { emoji: '🔃', target: 'self',  desc: 'Swap your ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
-    CONFUSE:  { emoji: '😵', target: 'enemy', desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
-    FEAR:     { emoji: '😱', target: 'enemy', desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
-    WAVE:     { emoji: '🌊', target: 'enemy', desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
-    BLAST:    { emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
-    CREATION: { emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
-    DESTRUCTION: { emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
-    SOULCHAIN: { emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
-    GAMBLE:   { emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
+    ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
+    STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
+    HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
+    LIFE:     { armLabel: 'Give HP to Ally', emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
+    DRAIN:    { armLabel: 'Take Ally Stamina', emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
+    FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
+    WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
+    RAGE:     { armLabel: 'Trade Defense for AP', emoji: '😡', target: 'self',  desc: 'Lose AP% DEF; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BRACE:    { armLabel: 'Trade Attack for AP', emoji: '🧱', target: 'self',  desc: 'Lose AP% ATK; all your moves gain that much AP.', ap: l => 30 + Math.floor(l / 2) },
+    BZRK:     { armLabel: 'Trade HP for Attack', emoji: '🩸', target: 'self',  desc: 'Lose AP% current HP; gain that much ATK (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    CRYSTAL:  { armLabel: 'Trade HP for Defense', emoji: '💎', target: 'self',  desc: 'Lose AP% current HP; gain that much DEF (scaled).', ap: l => 12 + Math.floor(l / 4) },
+    GROWTH:   { armLabel: 'Trade HP for Stats', emoji: '🌱', target: 'self',  desc: 'Lose 10% max HP; gain flat AP to ATK, DEF and move AP.', ap: l => 30 + 3 * l },
+    STANCE:   { armLabel: 'Swap Attack and Defense', emoji: '🔃', target: 'self',  desc: 'Swap your ATK and DEF, then gain flat AP DEF.', ap: l => 30 + 3 * l },
+    CONFUSE:  { armLabel: 'Swap Enemy Stats', emoji: '😵', target: 'enemy', desc: 'Swap target ATK and DEF, then lower their DEF by flat AP.', ap: l => 30 + 3 * l },
+    FEAR:     { armLabel: 'Weaken Enemy', emoji: '😱', target: 'enemy', desc: 'Lose 10% max HP; lower target ATK, DEF and move AP by flat AP.', ap: l => 25 + 3 * l },
+    WAVE:     { armLabel: 'Fading Damage', emoji: '🌊', target: 'enemy', desc: 'Deal flat damage. Power halves after each of your non-Focus turns, including when cast. Focus doubles it up to this move’s AP.', ap: l => 400 + 40 * l },
+    BLAST:    { armLabel: 'Growing Damage', emoji: '💥', target: 'enemy', desc: 'Deal flat damage that grows every turn (capped).', ap: l => 30 + 3 * l },
+    CREATION: { armLabel: 'Raise Max HP and Heal', emoji: '✨', target: 'ally',  desc: 'Raise max HP and heal for flat AP that weakens as turns pass.', ap: l => 400 + 40 * l },
+    DESTRUCTION: { armLabel: 'Lower Max HP', emoji: '🕳️', target: 'enemy', desc: 'Lower target max HP by flat damage that grows each round (capped).', ap: l => 25 + 3 * l },
+    SOULCHAIN: { armLabel: 'Set Both Stamina Levels', emoji: '⛓️', target: 'enemy', desc: 'You and the target\'s ST both become AP.', ap: l => 90 },
+    GAMBLE:   { armLabel: 'Randomize Both HP Totals', emoji: '🎲', target: 'enemy', desc: 'Costs ALL stamina. You and the target\'s HP both become a random value between 500 and AP.', ap: l => 2500 + 60 * l },
   };
   /** An enhancer's rule with its own numbers, for somebody choosing their first one ("AP" is the move's power). */
   const enhancerWords = (type, ap) => ENHANCERS[type].desc.replace('flat damage', `${ap} damage`).replaceAll('flat AP', String(ap)).replaceAll('AP%', `${ap}%`)
@@ -738,7 +739,7 @@
       walk: { keys: '1 of 3 · Walk: WASD, arrow keys, or click the ground.', touch: '1 of 3 · Walk: use the stick, or tap the ground.' },
       talk: { keys: '2 of 3 · Walk up to a person and press Space to talk.', touch: '2 of 3 · Walk up to a person and tap the pink A button to talk.' },
       guide: ['Hurt after a fight? The Inn heals everyone for {inn} gold. If you lose, you wake up there with a fifth of your gold gone.',
-        'Win fights to level up. The Arcana sells new moves. Tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
+        'Win fights to level up. The Arcana sells new moves. Click or tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
       go: { keys: '3 of 3 · The card on the left is your next fight. Follow its arrow. Click the small map to see it all.', touch: '3 of 3 · The white card on the left is your next fight. Follow its arrow. Tap the small map to see it all.' },
       wild: 'Wild fights can start as you walk out here. The dot by your gold warns you: yellow, then red.',
     },
@@ -1390,6 +1391,13 @@
 
   const NAMES = {
     TITLE_SCREEN, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    SHINOBI: {
+      signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
+      quiet: 0.18, loud: 0.06, backupHP: 0.3,
+      arms: ['128 palms', 'Air Current Wild Dance', 'Adamantine Sealing Chains'],
+      prizes: { lowmoss: [['titles','Genin']], bellcourt: [['titles','Jonin']], inkwell: [['pets','Akamaru']],
+        watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
+    },
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,

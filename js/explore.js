@@ -1389,6 +1389,7 @@
     finishDialog(next) {
       const replies = this.$('.xreplies');
       replies.hidden = true;
+      replies.classList.remove('signal-choices');
       replies.replaceChildren();
       this.$('.xdialog').hidden = true;
       this.dialog = null;

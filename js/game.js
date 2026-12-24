@@ -17,7 +17,7 @@
   const TL = window.AVTownLife;
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
-  const J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
+  const OPS = window.AVOperations, J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
   const AU = window.AVAudio || { music() {}, stopMusic() {}, sfx() {}, cycle() {}, icon: () => '', label: () => '' };
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
@@ -2494,19 +2494,24 @@
             const key = m ? m.element || m.type : r.e || r.k;
             const essence = m ? E.armEssence(m) : E.gearArmEssence(r);
             const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
+            const en = m?.slot === 'enhancer' && ENHANCERS[m.type];
+            const ap = en ? E.moveApFor(c, m) : m?.ap || 0;
+            const effect = en && `${m.type[0]}${m.type.slice(1).toLowerCase()}: ${en.armLabel}`;
             // AP (moves) or Power (protections) as a starburst / shield badge on the name line.
             const badge = m
-              ? `<span class="arm-ap" title="Attack Power ${fmt(m.ap || 0)}" aria-label="AP ${fmt(m.ap || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(m.ap || 0)}</b></span>`
+              ? `<span class="arm-ap" title="Attack Power ${fmt(ap)}" aria-label="AP ${fmt(ap)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(ap)}</b></span>`
               : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
+            const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
+              ${en ? `<span class="slot-tag arm-effect" style="--slotc:${D.SLOT_COLOR.enhancer}" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
               return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key)}
-                <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}${badge}</div>
+                <div class="arm-main">${heading}
                   <div class="arm-sub">${esc(armSub)}</div></div>
                 <span class="arm-acts">${worn ? '<span class="tag">Worn</span>' : `<span class="arm-essence">✨+${essence}</span><span class="pick-box" aria-hidden="true">${on ? '✓' : ''}</span>`}</span></button>`;
             }
             return `<div class="mv el-flair arm-row" style="${elFlairStyle(key)}">${elFlairBg(key)}
-              <div class="arm-main"><div class="arm-name"><b>${ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}${badge}</div>
+              <div class="arm-main">${heading}
                 <div class="arm-sub" title="${esc(armSub)}">${esc(armSub)}</div>
                 ${user ? `<div class="arm-sub arm-worn">Worn by ${esc(user.name)}</div>` : ''}</div>
               <span class="arm-acts">${equip}
@@ -3093,7 +3098,7 @@
   }
   function regionMarkers(map) {
     const journey = AJ.scenes.get(map.id);
-    if (journey) return (journey.fights || []).filter(f => !journeyCleared(map.id, f.key)).map(f => ({
+    if (journey) return (journey.fights || []).filter(f => f.area ? !AR.isGone(S, AJ.uid(map.id,f.key)) : !journeyCleared(map.id, f.key)).map(f => ({
       x: f.x, y: f.y, kind: f.boss ? 'boss' : 'side', label: AJ.fightLabel(f), mapSize: 1,
     }));
     if (map.id === DW.caveId) {
@@ -3624,7 +3629,15 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
-      linesFor: npc => npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
+      linesFor: npc => {
+        const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
+        const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
+        if (!op) return lines;
+        const reset = OPS.scout(S,key); save(); VIEW.updateGoal();
+        if (reset) return ['The alarm is off. Cross the watch again and use this signal.',op.clue];
+        const words = lines.includes(op.clue) ? lines : [...lines, 'Signal clue · ' + op.clue];
+        return op.drop && !op.found ? [...words, 'Find a red sheet to the '+(op.drop.x<21?'west':'east')+' for a second, more rewarding signal.'] : words;
+      },
       goal: here => lessonOn() && !['go', 'wild'].includes(lesson.phase) ? null : goalChip(here), onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
@@ -3775,8 +3788,8 @@
   function healParty(frac) { for (const c of partyChars()) { const mx = maxHpOf(c), cur = hpOf(c); if (cur > 0) { c.hp = Math.min(mx, cur + Math.round(mx * frac)); if (c.hp >= mx) c.hp = null; } } }
   function ambush(exp, ri, biome) { exp.say('', ['Something lunges out at you!'], () => { const spec = { type: 'explore', ri, biome, ambush: true, boost: exp.map.levelBoost || 0 }; startBattle(spec, buildEncounter(spec)); }); }
   // ---------------- Expansion areas (rules: js/world_areas.js) ----------------
-  const areaWorld = mapId => { const scene = AJ.scenes.get(mapId); return AR.byMap.get(mapId)?.world || scene && AR.byUniverse.get(scene.campaign.universe) || null; };
-  const oldPlaces = world => [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([id, s]) => ({ mapId: id, key: id.split(':').at(-1), name: s.name, exits: (s.links || []).map(l => l[3]), fights: (s.fights || []).filter(f => !f.repeat && !f.rematch).map(f => ({ ...f, name: f.title || AJ.fightLabel(f) })) }));
+  const areaWorld = mapId => { if (mapId === SH.id) return OPS.world; const scene = AJ.scenes.get(mapId); return AR.byMap.get(mapId)?.world || scene && AR.byUniverse.get(scene.campaign.universe) || null; };
+  const oldPlaces = world => world === OPS.world ? [{ mapId:SH.id, key:'shinobi', name:SH.name, exits:[], fights:[] }] : [...AJ.scenes].filter(([, s]) => !s.areaMap && s.campaign.universe === world.universe).map(([id, s]) => ({ mapId: id, key: id.split(':').at(-1), name: s.name, exits: (s.links || []).map(l => l[3]), fights: (s.fights || []).filter(f => !f.repeat && !f.rematch).map(f => ({ ...f, name: f.title || AJ.fightLabel(f) })) }));
   const showArea = value => { J.follow(S, `area:${value}`, VIEW.state()); save(); closeModal(); VIEW.updateGoal(); toast(`📍 Following: ${esc(J.followed(S, VIEW.state()).name)}`); };
   /** The sea chart (js/sea_chart.js, drawn by js/sea_chart_view.js). `aboard` when the player is at a boat and can sail. */
   let landed = null; // the voyage just made, told once ashore
@@ -3799,16 +3812,31 @@
     const lines = rows.flatMap(r => r.exits.map(k => rows.find(x => x.key === k)).filter(x => x && !seen.has([r.key, x.key].sort().join()) && seen.add([r.key, x.key].sort().join())).map(x => { const [a, b] = at(r), [c, d] = at(x); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"${dim(r) || dim(x) ? ' class="far"' : ''}/>`; }));
     const mark = r => r.state === 'here' ? '★' : dim(r) ? '?' : r.won === r.fights ? '✓' : r.fights - r.won;
     const ROLE = { hub: 'Town', town: 'Town', wild: 'Wilds', dungeon: 'Dungeon', finale: 'Last place', first: 'First maps' };
+    const here = AR.byMap.get(mapId)?.key, op = OPS.status(S,here);
+    const next = AR.nextOnRoad(S,world);
+    const orders = world !== OPS.world ? '' : `<article class="area-card here"><div><h3>Shinobi Operations · ${op?.rank || (next ? OPS.status(S,AR.byMap.get(next.mapId).key)?.rank || 'D' : 'S')}</h3>
+      <p>${op ? esc(op.brief) : 'Ask a resident for the bell clue. Cross the five flags with the right count or slip around either end.'}</p>
+      ${op ? `<p>Alert ${op.alert}/2 · ${op.route || 'Patrol on watch'} · ${op.runs} completed</p><p>${op.intel ? esc(op.clue) : 'Find a local informant south of the patrol.'}</p>` : ''}
+      <p>Signals solved · ${OPS.decoded(S)} / 13. Earn Copy Ninja at 3 and Aoda at 5 distinct signals.</p>
+      ${op?.drop ? '<p>Hidden orders · '+(op.bonus ? 'Arm claimed' : op.found ? 'Found' : 'Look for a red sheet to the '+(op.drop.x<21?'west':'east')+' before crossing. Solve its revised signal for an arm.')+'</p>' : ''}
+      ${op?.alert ? '<p>Return to the informant to clear the alert.</p>' : ''}
+      <p>${next ? 'Next · '+esc(next.area+' / '+next.fight.name) : 'Evacuation line secured.'}</p>
+      ${op?.done && (!op.decoded || ['A','S'].includes(op.rank)) && !OPS.active(S,here) ? '<button class="btn primary" id="ops-repeat">Run again · retry patrol</button>' : ''}</div></article>`;
     const card = r => `<article class="area-card ${r.state}"><div><h3>${dim(r) ? 'Somewhere further on' : esc(r.name)}${r.state === 'here' ? ' <span class="tag">You are here</span>' : r.state === 'near' ? ' <span class="tag">Not visited yet</span>' : ''}</h3>
       <p>${dim(r) ? world.sea ? 'Sail on to find out.' : 'Walk on to find out.' : [ROLE[r.role] || r.role, r.fights ? `${r.won} of ${r.fights} fights won` : 'no fights', r.state !== 'near' && r.secret != null && (r.secret ? 'secret found ✓' : 'a secret is still here')].filter(Boolean).map(esc).join(' · ')}</p>
       ${!dim(r) && r.bosses.length ? `<p>♛ ${r.bosses.map(b => `${esc(b.name)}${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}
       ${!dim(r) && r.posts.length ? `<p class="area-post">⚔ Story fight${r.posts.length > 1 ? 's' : ''} from the board: ${r.posts.map(b => `<b>${esc(b.name)}</b>${b.won ? ' ✓' : ''}`).join(' · ')}</p>` : ''}</div>
       ${!dim(r) && r.next ? `<button type="button" class="btn primary" data-area-way="${esc(r.mapId)}|${esc(r.next)}" aria-label="Show the way to ${esc(r.name)}">Go</button>` : ''}</article>`;
     modal(`<section class="area-list" aria-labelledby="area-list-title"><h2 id="area-list-title" tabindex="-1">${esc(world.name)}</h2>
-      <p class="area-total"><b>${won} of ${n.fights}</b> fights won in ${n.areas} places. ${n.boardOnly} more scenarios are on the Mission Board only.</p>
+      ${orders}<p class="area-total"><b>${won} of ${n.fights}</b> fights won in ${n.areas} places. ${n.boardOnly} more scenarios are on the Mission Board only.</p>
       ${world.sea ? '' : `<div class="area-chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="How the places join up">${lines.join('')}${rows.map(r => { const [x, y] = at(r); return `<g class="${r.state}${r.won === r.fights ? ' done' : ''}"><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y + 5}">${mark(r)}</text><text class="name" x="${x}" y="${y + 27}">${dim(r) ? '' : esc(r.name.replace(/^The (Old |Long )?/, '').split(' ')[0])}</text></g>`; }).join('')}</svg></div>`}
       <div class="area-cards">${rows.filter(r => !dim(r)).sort((a, b) => (b.state === 'here') - (a.state === 'here') || (a.role === 'first') - (b.role === 'first')).map(card).join('')}${rows.some(dim) ? `<p class="area-more">${rows.filter(dim).length} more places further on.</p>` : ''}</div>
       <div class="row"><span class="spacer"></span><button type="button" class="btn" id="area-close">Close</button></div></section>`, panel => {
+      on('#ops-repeat','click',() => {
+        if (!OPS.retry(S,here)) return;
+        save(); closeModal(); VIEW.syncObj(AR.uid(here,op.target)); VIEW.updateHud();
+        toast('Patrol reset · cross the flags again or flank them.');
+      },panel);
       panel.classList.add('area-list-modal'); on('#area-close', 'click', closeModal, panel);
       on('[data-area-way]', 'click', button => {
         showArea(button.dataset.areaWay);
@@ -3838,6 +3866,22 @@
   }
   /** A step on an area map: trodden rings and burning candles. True when it stops the walk to say something. */
   function areaStep(x, y, exp) {
+    const key = exp.map.areaKey, crossing = OPS.cross(S,key,x,y);
+    if (crossing === 'flank') { save(); exp.updateGoal(); toast('Quiet crossing · patrol bypassed'); }
+    if (crossing === 'patrol') {
+      const op = OPS.status(S,key);
+      const choose = choice => {
+        OPS.resolve(S,key,choice); save(); exp.updateGoal();
+        const alert = OPS.status(S,key).alert;
+        toast(alert === 2 ? 'Alert 2 · backup called! Return to the informant to reset.' : alert ? 'Alert 1 · cross outside the flags to shake pursuit.' : 'Patrol diverted · route clear');
+      };
+      exp.path = []; exp.keys.clear(); exp.stick = {x:0,y:0};
+      exp.choose('Patrol · '+op.rank,[op.intel ? op.clue : 'Five flags mark the watch. Ask a resident for the bell signal, or cross outside the flags.'],
+        [...(op.intel ? [1,2,3].map(n=>({label:n+' bell'+(n===1?'':'s'),next:()=>choose(n)})) : []), {label:'Engage',next:()=>choose('engage')},
+          {label:'Withdraw',next:()=>choose('withdraw')}]);
+      exp.$('.xreplies').classList.add('signal-choices');
+      return true;
+    }
     const r = AR.step(S, exp.map.id, exp.map.secretTiles, x, y); if (!r) return false;
     if (r.left != null) { exp.updateHud(); if (r.left % 10 === 0 || r.left < 6) toast(`${esc(AR.carrying(S, exp.map.id).name)}: ${r.left} steps left`); return false; }
     const o = exp.objs.find(o => o.act === 'area_secret' && o.x === x && o.y === y) || { name: exp.map.name, x, y };
@@ -3877,6 +3921,14 @@
         AU.sfx('item'); exp.updateHud();
         return exp.say(o.name, ['Survey recorded. Return to the Regional Steward to claim your reward.']);
       }
+      case 'field_orders': {
+        const key = exp.map.areaKey;
+        OPS.findDrop(S,key); save();
+        const op = OPS.status(S,key);
+        return exp.say('Hidden orders',[op.intel ? op.clue : 'A correction to the bell count! Ask the local runner for the original.', 'The first win with this corrected signal earns an arm.']);
+      }
+      case 'operations': return areaList(exp.map.id);
+      case 'field_arms': return openRegionalArms(exp,o);
       case 'sea_chart': return seaChart(exp.map.id, true);
       case 'survey_gate': {
         const reason = AVGatewatch.lock(S, o.from, o.to);
@@ -3908,6 +3960,8 @@
       case 'anime_journey_battle': {
         const mapId = exp.map.id;
         const f = journeyFight(mapId, o.fight);
+        const op = OPS.status(S,exp.map.areaKey);
+        if (op?.target === f.key && !op.route) return exp.say('Patrol on watch',['Cross the row of flags first. Walk outside the ends to stay unseen, or signal at a flag.']);
         if (f.mission) { // a bout post plays its Mission Board scenario, picking up at the round reached there
           const m = missionOf({ universe: AR.byMap.get(mapId).world.universe, id: f.mission });
           return preBattle({ ...missionSpec(m, MS.roundsWon(S.ws.keys, m)), area: mapId });
@@ -4182,7 +4236,7 @@
     });
   }
   function openRegionalArms(exp, npc) {
-    const r = RS.records.get(exp.map.service);
+    const r = RS.records.get(exp.map.areaKey === 'fivegate' ? exp.map.id : exp.map.service);
     if (!r) return;
     const lvl = Math.max(1, partyAvgLevel());
     const goods = RS.stock(r, VS, D).map(a => {
@@ -6316,6 +6370,12 @@
       if (sceneReward.essence) progress.essence[sceneDone.universe] = (progress.essence[sceneDone.universe] || 0) + sceneReward.essence;
     }
     const missionGear = [];
+    if (win && areaWon && areaFight && AR.byMap.get(spec.mapId).area.operation?.target === spec.fight) {
+      for (const [kind,name] of OPS.reward(S,journey.key,E)) {
+        const gear = grantGear(kind,name);
+        if (gear) missionGear.push(gear);
+      }
+    }
     if (win && mission) {
       const chapterWasOpen = MS.board(mission.universe).chapters.map((c, i) => MS.chapterOpen(S.ws.keys, MS.board(mission.universe), i + 1));
       missionResult = MS.winRound(S.ws.keys, mission, spec.round);
@@ -6457,7 +6517,7 @@
       ...(missionReward?.essence ? [{ title: `${portalName(mission.universe)} Essence`, detail: `+${fmt(missionReward.essence)}`, icon: '💠' }] : []),
       ...(sceneDone ? [{ title: sceneDone.title, detail: 'Scenario cleared · the road ahead is open', icon: '🔥' }] : []),
       ...(sceneReward?.essence ? [{ title: `${portalName(sceneDone.universe)} Essence`, detail: `+${fmt(sceneReward.essence)}`, icon: '💠' }] : []),
-      ...missionGear.map(gear => ({ title: gear.rec.n, detail: `Scenario reward · ${gear.kind === 'pets' ? 'Summon' : gear.kind === 'arms' ? 'Arm' : 'Title'}${gear.isNew ? '' : ' · Duplicate'}`, icon: '🎁' })),
+      ...missionGear.map(gear => ({ title: gear.rec.n, detail: `${areaFight ? "Operation" : "Scenario"} reward · ${gear.kind === 'pets' ? 'Summon' : gear.kind === 'arms' ? 'Arm' : 'Title'}${gear.isNew ? '' : ' · Duplicate'}`, icon: '🎁' })),
       ...(traitAward ? [{ title: traitOf(traitAward.universe).name, detail: traitAward.equipped ? 'Universe trait equipped' : 'Universe trait unlocked', icon: '✴️' }] : []),
       ...itemDrops.map(item => ({ title: ITEMS[item.id].name, detail: `×${item.count}`, icon: '✦' })),
       ...armsFound.map(move => ({ title: move.name, detail: 'Move Arm', icon: '🦾' })),

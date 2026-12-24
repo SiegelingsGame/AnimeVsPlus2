@@ -12,7 +12,7 @@
   'use strict';
   const LIGHTS = { nk_lamp: '#ffb765', nk_stonelamp: '#ffcf8a', nk_saltlamp: '#ffb7a0', nk_kiln: '#ff8a4a', nk_wax: '#ffc877', nk_candle: '#ffc877' };
   const { worlds, hours, hp, xpShare } = root.AVAreaData, layouts = root.AVAreaLayouts;
-  const id = key => `journey:anime:${key}`, uid = (key, thing) => `${id(key)}:${thing}`;
+  const id = key => key === 'shinobi' ? 'journey:shinobi' : `journey:anime:${key}`, uid = (key, thing) => `${id(key)}:${thing}`;
   /** Letters of a drawn map -> tile kinds (AVWorld.K). `=` is a road painted on open ground. */
   const LEGEND = { '#': 'CLIFF', T: 'FOREST', '~': 'WATER', '.': 'GROUND', ',': 'TALL', '=': 'GROUND', ':': 'PLAZA', b: 'BRIDGE', f: 'FLOOR', ' ': 'VOID' };
   const OPEN = new Set(['GROUND', 'TALL', 'PLAZA', 'BRIDGE', 'FLOOR']);
@@ -100,6 +100,23 @@
     }
     const lit = s => lights[s] && { light: lights[s] };
     for (const [sprite, x, y, scale] of a.props || []) prop(x, y, sprite, { ...(scale && { scale }), ...lit(sprite), ...(TREE.has(sprite) && { tree: true, scale: 1.75 }) });
+    if (a.operation) {
+      const [x,y] = a.operation.zone, drop = a.operation.drop;
+      if (drop) {
+        prop(drop.x,drop.y,'nk_sheetred',{name:'Hidden orders',act:'field_orders',light:'#ff9159'});
+        site(drop.x,drop.y,'Hidden orders','nk_sheetred','tower');
+      }
+      for(let i=-2;i<=2;i++) prop(x+i,y,'leaf_banner',{block:false,scale:0.85,light:'#ff5938',name:'Patrol · cross outside the flags'});
+      site(x,y,'Patrol · flank or signal','lm_tower','tower');
+    }
+    if (key === 'fivegate') {
+      prop(18,18,'leaf_stall',{act:'field_arms',name:'Tool stall',scale:1.6});
+      prop(21,18,'nk_post',{act:'scenario_missions',universe:'Naruto',name:'Mission Board'});
+      prop(24,18,'npc_captain',{act:'operations',name:'Shinobi Operations'});
+      site(18,18,'Tool stall','leaf_stall','shop');
+      site(21,18,'Mission Board','nk_post','tower');
+      site(24,18,'Shinobi Operations','npc_captain','tower');
+    }
     if (a.rest) { prop(...a.rest, 'lm_campfire', { name: 'Warm Embers', act: 'field_rest', light: '#ffb873', scale: 1.3 }); site(...a.rest, 'Warm Embers', 'lm_campfire', 'inn'); }
     for (const e of a.exits.filter(e => e.boat)) { // one boat to a mooring, whatever lanes leave from it
       if (!used.has(at(...e.at[0]))) { prop(...e.at[0], world.doors[0].sprite, { name: world.sea.boat.replace(/^t/, 'T'), act: 'sea_chart' }); site(...e.at[0], 'Mooring', 't_boat', 'tower'); m.routes.push({ x: e.at[0][0], y: e.at[0][1], name: 'The sea chart' }); }
@@ -135,7 +152,7 @@
         const stone = r < 0.05, pit = a.hour === 'pit'; if (pit && r > 0.09) continue;
         m.objs.push({ x, y, key: stone ? 'o_boulder' : pit ? 'o_rubble' : r < 0.11 ? 'map_outskirts_b' : trees[0], scale: stone ? 1.4 + speck(x, y, 3) * 0.5 : pit ? 0.9 : r < 0.11 ? 1.1 : 1.3, block: true, onCliff: true, tree: !stone && !pit });
       }
-      else if ((c === '.' || c === ',') && r < 0.055) { const f = world.flowers?.[a.look] || FLOWERS[a.look]; m.objs.push({ x, y, key: f[(speck(x, y, 2) * f.length) | 0], scale: 0.9, block: false }); }
+      else if ((c === '.' || c === ',') && r < 0.055) { const f = world.flowers?.[a.look] || FLOWERS[a.look] || FLOWERS.highlands; m.objs.push({ x, y, key: f[(speck(x, y, 2) * f.length) | 0], scale: 0.9, block: false }); }
     }
     // snow and salt throw lamplight back, so every light burns lower there
     const pale = { frost: 0.42, crypt: 0.5 }[a.look];
@@ -187,6 +204,7 @@
   function isGone(state, thing) {
     const hit = /^(journey:anime:[^:]+):(.+)$/.exec(thing); if (!hit || !byMap.has(hit[1])) return null;
     const [, mapId, rest] = hit, key = byMap.get(mapId).key;
+    if (byMap.get(mapId).area.operation?.target === rest && root.AVOperations.active(state,key)) return false;
     if (rest.startsWith('left:')) return !cleared(state, mapId, rest.slice(5)) || !!gone(state)[thing];
     if (rest === 'lifted') return solved(state, key) || !!carrying(state, mapId);
     return rest.startsWith('bar:') ? barOpen(state, key, rest.slice(4)) : cleared(state, mapId, rest);
@@ -223,7 +241,10 @@
       const table = last || f.kind !== 'boss' ? health : hp.pack, lone = i === 0 ? table[Math.min(rounds[n].length, table.length) - 1] : (table.length > 2 ? table[Math.min(rounds[n].length, table.length) - 1] : 0.5);
       return { ...foe(world, text), hpMult: lone * ([].concat(f.hp || 1)[n] ?? [].concat(f.hp || 1)[0]), mechanics: last && i === 0 ? f.mechanics || [] : [] };
     });
-    return { fight: f, step: { format: f.format, areaAtk: Array.isArray(f.atk) ? f.atk[n] : f.atk }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], later: last ? [] : f.mechanics || [], intro: n ? f.between[n - 1] : f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
+    const op = area.operation?.target === key && root.AVOperations.status(state, byMap.get(mapId).key);
+    const ambush = op && op.alert === 2 && !n && foes.length < 3 && f.format !== 'duel';
+    if (ambush) foes.push({ ...foe(world,op.ambush), hpMult: root.AVData.SHINOBI.backupHP, mechanics: [] });
+    return { fight: f, step: { format: f.format, areaAtk: Array.isArray(f.atk) ? f.atk[n] : f.atk }, number: n, total: rounds.length, last, foes, level: f.lv, boss: f.kind === 'boss', mechanics: last ? f.mechanics || [] : [], later: last ? [] : f.mechanics || [], intro: n ? f.between[n - 1] : (ambush ? 'Alarm! Reinforcements arrive. ' : '') + f.intro, title: `${f.name}${rounds.length > 1 ? ` · Round ${n + 1} of ${rounds.length}` : ''}` };
   }
   /** Where a fight is drawn, for both battle views: the area's battle place (or the fight's own) in the light it stands in now.
    *  Plain data: { id, hour, light, ...one of `stages` in the world's file }. Null off the areas. */
@@ -291,6 +312,8 @@
     if (!graph.has(mapId)) graph.set(mapId, hit.area.exits.map(e => {
       const bar = e.bar && hit.area.bars.find(b => b.key === e.bar), back = landing(hit.world, e.to, hit.key), opener = bar && !bar.by && hit.area.fights.find(f => f.opens === bar.key);
       const o = !bar ? {} : bar.need ? { guardSet: { of: fightsOf(hit.world).map(([a, k]) => ({ mapId: id(a), key: k })), count: bar.need.count, hint: bar.need.hint } } : { guard: bar.by ? { mapId: id(bar.by[0]), key: bar.by[1] } : { mapId, key: opener.key } };
+      // A return shortcut unlocked at its own destination cannot explain how to reach it.
+      if (bar?.by?.[0] === e.to) o.returnShortcut = true;
       return { x: e.at[0][0], y: e.at[0][1], label: e.name, to: { to: id(e.to), x: back.x, y: back.y }, o };
     }));
     return graph.get(mapId);

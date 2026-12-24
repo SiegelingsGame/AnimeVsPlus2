@@ -22,14 +22,19 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
           S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 40 }));
           for (let i = 1; i < 3; i++) { const c = E.createCharacter({ name: 'Companion ' + i, cls: 'MAGE', element: 'ICE', level: 40 }); S.roster.push(c); S.party.push(c.id); }
           S.settings.viewMode = o.view || '2d'; S.settings.cutscenes = 'off'; for (const k of AVWorldAreas.byMap.keys()) S.ws.keys['scene-intro:' + k] = true; Object.assign(S.ws.gone, o.gone); Object.assign(S.ws.keys, o.keys);
+          const area = AVWorldAreas.byMap.get(map);
+          if (area?.area.operation) {
+            const [cx,cy] = area.area.operation.zone;
+            AVOperations.cross(S, area.key, cx - 3, cy);
+          }
           const { x, y } = WD.getMap(map).spawn; S.world = { map, x: o.x ?? x, y: o.y ?? y, dir: 'up' }; save(); enterWorld(true);
         },
-        state: () => S, sprite: k => spriteOf?.(k), scene: () => BT && { place: (BT.scene.place && typeof BT.scene.place === 'object' ? BT.scene.place : BT.scene.stage)?.id, flat: !!BT.scene.stage },
+        closeModal, state: () => S, sprite: k => spriteOf?.(k), scene: () => BT && { place: (BT.scene.place && typeof BT.scene.place === 'object' ? BT.scene.place : BT.scene.stage)?.id, flat: !!BT.scene.stage },
       }; titleScreen();\n})();`.replace('sprite: k => spriteOf?.(k), ', ''));
       assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
     });
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.placeTest);
-    const start = async (map, o) => { await page.evaluate(([m, o]) => placeTest.start(m, o), [map, o]); await page.waitForFunction(id => window.__AVX?.map.id === id && !__AVX.switchingView && !__AVX.paused, map); await page.waitForTimeout(250); };
+    const start = async (map, o) => { await page.evaluate(([m, o]) => placeTest.start(m, o), [map, o]); await page.waitForFunction(id => window.__AVX?.map.id === id && !__AVX.switchingView && !__AVX.paused, map); if (SHOTS) await page.waitForTimeout(250); };
     const quiet = () => page.evaluate(() => { for (let i = 0; i < 40 && __AVX.dialog; i++) { const d = __AVX.dialog; d.shown = d.lines[d.i].length; __AVX.advanceDialog(); } });
     const shot = async name => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${width}x${height}-${name}.png`) }); };
     return { page, start, quiet, shot, done: async () => { assert.deepEqual(errors, [], `${width}x${height}: no page errors`); await context.close(); } };
@@ -100,7 +105,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       await page.evaluate(v => { window.__B3 ||= AVRender.Battle3D; AVRender.Battle3D = v === '3d' ? window.__B3 : null; }, view);
       for (const { map, key, fight, tells } of fights) {
         await start(map); await page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, fight); await quiet(); await page.locator('.modal #go, .modal [data-format]').first().waitFor();
-        if (view === '2d') await page.waitForTimeout(350); if (view === '2d') await shot(`panel-${key}`);
+        if (SHOTS && view === '2d') await page.waitForTimeout(350); if (view === '2d') await shot(`panel-${key}`);
         if (tells) assert.match(await page.locator('.modal').innerText(), /Later in this fight/i, 'later tactics are told first');
         await page.locator('.modal #go, .modal [data-format]').first().click(); await page.locator('.arena-box').waitFor(); await page.waitForFunction(() => placeTest.scene()); const s = await page.evaluate(() => placeTest.scene());
         assert.ok(s.place, `${key} ${view}: has a place`); assert.equal(s.flat, view === '2d', `${key}: the ${view} renderer drew it`); places[view].add(s.place); battle3d[key] ??= s.place; assert.equal(s.place, battle3d[key], `${key}: both views agree`);
@@ -124,10 +129,17 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     // ---- bout posts on the narrowest phone: the scenario's own title, and nothing runs out of the panel
     const small = await open(375, 667); const posts = await small.page.evaluate(() => [...AVWorldAreas.byMap].flatMap(([map, { area, world }]) => area.fights.filter(f => f.mission).map(f => ({ map, key: f.key, title: AVMissions.board(world.universe).byId.get(f.mission).title }))));
     assert.ok(posts.length >= 25);
+    // Close each panel and continue on the same map until the next area.
+    let currentMap;
     for (const p of posts) {
-      await small.start(p.map); await small.page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, p.key); await small.quiet(); await small.page.locator('.modal').waitFor(); await small.page.waitForTimeout(350); await small.shot(`post-${p.map.split(":").pop()}`);
+      if (currentMap !== p.map) { await small.start(p.map); currentMap = p.map; }
+      await small.page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, p.key); await small.quiet(); await small.page.locator('.modal').waitFor(); await small.page.locator('.modal').evaluate(async panel => {
+        await document.fonts.ready;
+        await Promise.all(panel.getAnimations().map(animation => animation.finished));
+      }); await small.shot(`post-${p.map.split(":").pop()}`);
       const m = await small.page.evaluate(() => { const m = document.querySelector('.modal'), r = m.getBoundingClientRect(); return { text: m.innerText, wide: [...m.querySelectorAll('*')].filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().right > r.right + 1).map(e => e.className) }; });
       assert.ok(m.text.toLowerCase().includes(p.title.toLowerCase()), `${p.key} shows "${p.title}"`); assert.deepEqual(m.wide, [], `${p.key} fits`);
+      await small.page.evaluate(() => placeTest.closeModal());
     }
     await small.done(); console.log(`Area places browser: ${places['3d'].size} places in 2 views, ${posts.length} bout posts, map, way in and carried things passed`);
   } finally { await browser.close(); }

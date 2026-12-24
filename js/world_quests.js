@@ -265,7 +265,7 @@
           if (!root.AVGatewatch.keyOf(here.map) && !targets.some(t => root.AVGatewatch.keyOf(t.map))) continue;
           if (root.AVGatewatch.lock(state || {}, exit.o.from, exit.o.to)) continue;
         }
-        if (state && gate(exit.o, state)) continue;
+        if (state ? gate(exit.o, state) : exit.o?.returnShortcut) continue;
         const { to } = exit.to, m = exit.to.x == null && root.AVWorld.getMap(to), area = areaAt(to, exit.to.x ?? m.spawn.x, exit.to.y ?? m.spawn.y);
         if (!seen.has(area)) { seen.add(area); queue.push({ map: to, area, trail: [...at.trail, exit] }); }
       }

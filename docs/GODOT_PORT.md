@@ -1,5 +1,7 @@
 # Godot port plan
 
+In Gear, give enhancer arms a green badge with the type and armLabel. Use the selected fighter’s moveApFor result for the star badge.
+
 The web version stays the main build for now: it's the fastest to test and share. The end goal is **Godot 4**, for
 native mobile, desktop and Steam builds and the full HD-2D look (built-in shadows, volumetric fog, glow, depth of
 field). This file tracks how each part of the web game maps to Godot. Update it whenever a change adds, moves or
@@ -173,3 +175,7 @@ Add an entry whenever a change adds presentation work with no direct Godot equiv
 - **Sea chart (no save bump):** `js/sea_chart.js` is pure (ports, lanes, one voyage, bearings, looking at a square) and becomes a `SeaChart` autoload; its data is `sea` in `js/areas_one_piece.js`. Kept in `ws.gone` (`sea:<start>:found`, `:fished:<n>`) and `ws.keys` (`:trips`). `js/sea_chart_view.js` is presentation: rebuild as a Control scene with the boat on a PathFollow2D and each island's outline baked from its map.
 - **Late Round art (redo in the port):** `js/area_props_sea.js` (props), `js/battle_places_sea.js` (12 wall kinds), and the `saltbright` house themes, which need the `limewash` wall, `canvas` roof, `gallery` and `pennants` in the building kit. An hour's `clear` colour is a soft-light lift of the 2D view: use Environment brightness and saturation. `openSea` lets the sea run past the edge of an island's map.
 - **Area rock (redo in the port):** `js/world3d_land.js` gives rock in the areas a ledge, a cracked texture and growth on top (`COLORS[look].crown`, `AVWorldGround.patch`). Do it in the rock shader with the same noise, so 2D and 3D agree.
+
+### Five Bells
+
+Export the resolved Naruto area records and tile rows after loading areas_naruto and shinobi_operations, before world_areas. Preserve the dedicated journey:shinobi portal ID. Map the five flags to nonblocking cells and call cross on tile entry. The choice dialog invokes resolve. Restore patrol and gate visibility from ws.keys and ws.gone, including the temporary replay override. Keep the scenario board as the sole owner of scenario progress. Existing shop, encounter, journal, map memory and gear systems apply. Recreate the orders card in the map panel and emit a visibility update on replay.

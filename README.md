@@ -675,6 +675,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
 - **Dojo › 💪 Training** (gems):
   - The **General trainer** sells one level at a time (8 + 1.2 × level gems). Levels now go up to **999**, from battles or training.
   - The **Specialist** raises **class tier** (1–10), which powers class perks, Focus and Resolve. Tiers cost 40, 80, 150, 250, 400, 600, 900, 1,300 and 2,000 gems, and tier *t* needs Lv 1 + 4 × (*t* − 1). Tier no longer rises by itself with level; saves from before this update keep the tier their fighters already had, and recruits join at their level's tier.
+- **Enhancer Move Arms** show a short effect badge such as **Flog: Steal Attack** and a separate AP badge in Gear → Arms → Moves, including while selecting arms to dismantle.
 - **Dismantling:** a Move Arm's Essence value scales with move type, base AP and arm level. Dismantling one returns a quarter of that value, rounded down. Older saves convert stored move scrolls and named attack equipment to Move Arms. Eligible unused ordinary moves can still be distilled in Moves.
 - A move's AP scales with its user's level, so old favorites stay useful.
 - **Party:** up to 3 active fighters. Eight recruitable allies join as you clear stages, and benched fighters earn half XP.
@@ -734,3 +735,9 @@ Use Willowmere’s Universe Portal to travel to **Tempest**, **Kira Task Force H
 ### Chainsaw Man
 
 Pick **Chainsaw Man** in the Universe Portal to land at **Public Safety Tokyo HQ** (spar with Power, then the Zombie Devil opens the van into the city). **Tokyo at Night** holds the Eternity Devil, the Katana Devil and Reze, who guards Hell’s door. In **Hell**, beat Santa Claus and the Gun Devil (it drops an ultimate Arm) to reach the **Makima** boss; the Darkness Devil is optional. Hell’s Contract Stall sells Chainsaw Man Arms at half price, so fists-only parties can buy an element before Santa and Makima.
+
+### Shinobi Operations
+
+Enter Naruto through the Universe Portal. From the Shinobi Lands arrival, walk two steps right and two up to the Fivegate post. The five north gates in the market lead to D, C, B, A and S routes from left to right. The western gate starts the story. Check the map’s area list or the market captain for orders and use Go to track a fight.
+
+Ask a local for the bell clue. Cross the flags and choose a count, walk past the end of the line, or engage the patrol. A wrong count calls backup. Speak to the informant again to clear the alert. On A and S routes, a red sheet changes the code and offers an arm for the first correct win. Use Run again in the local area list to replay a high-rank assignment or recover a missed signal. Three different solved signals earn Copy Ninja and five earn Aoda. Mission Board and field post victories share progress.
