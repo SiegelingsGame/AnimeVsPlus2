@@ -5,6 +5,13 @@ Latest request (2026-12-24, opening and menus) — Review the launch, title, men
 - **Notes for next change** — If the title camera moves, capture both stills again. A new playable universe needs a row in `UNIVERSE_SELECT`.
 - **Godot impact** — The words and choices are data tables. The screens need one Theme, one backdrop and one card scene; see [the port notes](docs/GODOT_PORT.md).
 
+Latest request (2026-12-24, Theatre formats): "You should select the video then the format. Also in the opening screen if you rotate horizontal it should swap to the horizontal version and vice versa." Released in PR #126.
+- **Implementation** — `js/intro.js` lists each fight once; `openTheatre` in `js/game.js` has a format step. New Game swaps cuts on rotation at the same second. New 216×384 portrait stills. Cache tag `theatre2`.
+- **Verification** — `test_intro_browser.cjs` (rotation both ways, quick turns, every format), landing settings and arcade style tests pass in Chromium. No physical iPhone run.
+- **Remaining issues** — Swordsman vs Ranger has no portrait file, so Portrait is greyed out there.
+- **Notes for next change** — To add that cut, drop `swordsman-vs-ranger-portrait.mp4` and `.webp` in `assets/video/`, set `portrait: true`, and change the five-clip upright count in `test_intro_browser.cjs`.
+- **Godot impact** — Presentation only; see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-23, open items) — Fix the open items, add a map that reveals itself in the portal worlds, and sort out the conflict with PR #121. Released in PR #124.
 - **Implementation** — `js/map_memory.js` (pure) records what has been seen; `AVWorldMap.fog` paints blank paper over the rest, in the open world and all portal maps. In 3D, rock between the party and the camera sinks out of the view (222,250 and Old Whitetooth). PR #121 is merged into this branch; only notes and cache tags clashed.
 - **Saves** — v23 adds `ws.mapSeen`. Older saves keep the towns they visited and places where they already took something.

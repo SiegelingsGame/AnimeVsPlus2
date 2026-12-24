@@ -1966,17 +1966,23 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   padding: 5px 10px 5px 5px; text-align: left; line-height: 1.15; }
 .theatre-list .btn:is(:hover, :focus-visible) { background: var(--arc-yellow); }
 .theatre-list img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
-.theatre-list em { display: block; margin-top: 2px; font: 700 10px/1 system-ui, sans-serif; font-style: normal;
-  letter-spacing: .08em; text-transform: uppercase; color: #60407c; }
 .theatre-list small { font-variant-numeric: tabular-nums; color: #60407c; }
 @media (max-width: 410px), (max-height: 650px) {
   .theatre-list .btn { grid-template-columns: 58px 1fr auto; font-size: 13px; gap: 7px; }
 }
+/* Format step: each still keeps the shape of its cut. */
+.theatre .row + h2 { margin-top: 14px; }
+.theatre-formats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 6px; }
+.theatre-formats .btn { display: grid; grid-template-rows: 1fr auto; gap: 8px; justify-items: center; align-items: center; padding: 10px; }
+.theatre-formats .btn:is(:hover, :focus-visible):not(:disabled) { background: var(--arc-yellow); }
+.theatre-formats img { max-width: 100%; height: min(200px, 38dvh); aspect-ratio: 9 / 16; object-fit: cover; border-radius: 5px; }
+.theatre-formats [data-format="wide"] img { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.theatre-formats i { font: 700 12px/1.2 system-ui, sans-serif; color: #60407c; }
 .intro-video { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; background: #000;
   width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; overflow: hidden; animation: intro-in .25s ease both; }
 @keyframes intro-in { from { opacity: 0 } to { opacity: 1 } }
 .intro-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-/* Fill matching orientations. A sideways phone still shows the whole vertical cut. */
+/* Fill matching orientations. A Theatre replay held the other way still shows the whole frame. */
 @media (orientation: landscape) {
   /* The closing titles sit high in the frame. Keep their lettering visible on wide phones. */
   .intro-video:not(.portrait-clip) .intro-vid { object-fit: cover; object-position: 50% 25%; }
@@ -1985,6 +1991,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   .intro-video.portrait-clip { top: calc(0px - var(--intro-gap, 0px)); }
   .portrait-clip .intro-vid { object-fit: cover; }
 }
+.intro-video:not(.portrait-clip) .intro-expand { display: none; }
 .intro-hint { position: absolute; bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; background: #1a0b30d9;
   color: #fff; font: 700 14px/1.2 Inter, system-ui, sans-serif; white-space: nowrap; animation: intro-hint 5.5s ease forwards; pointer-events: none; }
 @keyframes intro-hint { 0%, 55% { opacity: .85 } 100% { opacity: 0 } }

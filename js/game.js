@@ -1084,30 +1084,54 @@
     toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);
   }
 
+  /** Theatre: pick a fight, then its landscape or portrait cut. Closing it returns to `opener`. */
   function openTheatre(opener) {
     const intro = window.AVIntro;
-    const rows = intro.clips.map((clip, i) => `
-      <button type="button" class="btn" data-film="${i}">
-        <img src="assets/video/${clip.id}.webp" alt="">
-        <span>${clip.title}${clip.portrait ? '<em>Portrait</em>' : ''}</span><small>${clip.time}</small>
-      </button>`).join('');
-    modal(`<div class="row"><h2 id="theatre-title">Theatre</h2><span class="spacer"></span>
-        <button class="btn" id="theatre-close">Close ✕</button></div>
-      <div class="theatre-list">${rows}</div>`, panel => {
+    modal('', panel => {
       panel.classList.add('theatre');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-labelledby', 'theatre-title');
+      let picked = null; // index of the fight whose formats are showing
       modalOpener = opener;
-      const close = closeModal;
-      on('#theatre-close', 'click', close, panel);
-      panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
-      on('[data-film]', 'click', button => {
-        intro.play(failed => {
-          button.focus({ preventScroll: true });
-          if (failed) toast('This video could not play. Try again.');
-        }, intro.clips[button.dataset.film]);
-      }, panel);
-      panel.querySelector('#theatre-close').focus();
+      const close = closeModal; // puts the focus back on the opener
+      const page = (title, body, back) => {
+        panel.innerHTML = `<div class="row">${back ? '<button class="btn" id="theatre-back">← Back</button>' : `<h2 id="theatre-title">${title}</h2>`}
+            <span class="spacer"></span><button class="btn" id="theatre-close">Close ✕</button></div>
+          ${back ? `<h2 id="theatre-title">${title}</h2>` : ''}${body}`;
+        on('#theatre-close', 'click', close, panel);
+      };
+      const list = () => {
+        const from = picked;
+        picked = null;
+        page('Theatre', `<div class="theatre-list">${intro.clips.map((clip, i) => `
+          <button type="button" class="btn" data-film="${i}">
+            <img src="assets/video/${clip.id}.webp" alt="">
+            <span>${clip.title}</span><small>${clip.time}</small>
+          </button>`).join('')}</div>`);
+        on('[data-film]', 'click', button => formats(+button.dataset.film), panel);
+        panel.querySelector(from === null ? '#theatre-close' : `[data-film="${from}"]`).focus();
+      };
+      const formats = i => {
+        const clip = intro.clips[picked = i];
+        page(clip.title, `<div class="theatre-formats">
+          <button type="button" class="btn" data-format="wide"><img src="assets/video/${clip.id}.webp" alt=""><span>Landscape</span></button>
+          ${clip.portrait
+            ? `<button type="button" class="btn" data-format="tall"><img src="assets/video/${clip.id}-portrait.webp?v=2" alt=""><span>Portrait</span></button>`
+            : '<button type="button" class="btn" data-format="tall" disabled><i>Not added yet</i><span>Portrait</span></button>'}
+        </div>`, true);
+        on('#theatre-back', 'click', list, panel);
+        on('[data-format]', 'click', button => {
+          intro.play(failed => {
+            button.focus({ preventScroll: true });
+            if (failed) toast('This video could not play. Try again.');
+          }, clip, button.dataset.format);
+        }, panel);
+        panel.querySelector('[data-format]').focus();
+      };
+      panel.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); if (picked === null) close(); else list(); }
+      });
+      list();
     });
   }
 
