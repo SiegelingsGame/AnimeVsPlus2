@@ -1,3 +1,40 @@
+Release — PR #129 combines the Seoul survey and portal tuning with the menu and Waystone fixes from #128. Save v23 is unchanged. Check the new tags and both phone views after integration.
+
+Follow-up — Give Solo Leveling an urban hub and contrasting rifts.
+
+- Reworked the native hub as Seoul Crossing. Added a metro district, neon city blocks, lighted rifts, lava, colossal statues and castle spires. First visits and field reports follow a missing night crew.
+- Kept survey IDs, travel requirements and routes. The standalone prototype remains available with the original labels. Browser coverage now includes the central crossing in both views.
+- Verified all 44 Node tests including isolated geography timing, the 1–20 simulator, arcade styling and the full 52-mark rescue in 2D. Checked all ten maps in 3D and both phone sizes in Playwright. Physical hardware remains untested.
+- Godot impact — Reuse the original grid with separate city and dungeon art, street lighting, portal colors and first-visit flags.
+
+Follow-up — Connect the Gatewatch survey to Hunter HQ.
+
+- The gate near the HQ desk leads to ten districts with 52 signals, field notes, multi-floor routing, return gates and a closing conversation. Shared gates display one label above the player. Save version unchanged.
+- Verified the generated terrain, all 44 Node tests, simulation (1, 20), arcade style and portrait browser runs. The 2D run collected all signals and reloaded a save. Check on physical hardware before release.
+- Combat remains separate. No survey activity grants battle rewards or clears.
+- Godot impact — Reuse the framed grids and arrival positions, persist survey flags and check locks in both directions.
+
+Follow-up — Make Gatewatch routes playable for review.
+
+- **Implementation** — The standalone field survey covers ten original maps, 52 beacons, field notes, compound gate conditions and directed jump pads. Tap destinations or use arrows, WASD and Space. Reload resets the session. No changes to adventure saves, live encounters or the hub.
+- **Verification** — Map tests and the arcade style test passed. The browser test completed all ten maps and 52 beacons at 390×844. Controls and layout passed at 375×667 and 1366×768 too. Standalone offline launch checked with touch input. No physical phone run.
+- **Remaining issues** — Beacons simulate progress. The survey does not include combat or travel into Hunter HQ.
+- **Godot impact** — Reuse the framed coordinates and route requirements. The browser survey itself is a review tool.
+
+Follow-up — Continue the short-route balance pass and prepare Gatewatch.
+
+- **Implementation** — Wins at least two levels below the listing now earn 150% of ordinary XP. At 200% a tank party hit the retry limit. The offline Gatewatch tool converts ten original planning grids to terrain and routes, separates arrivals from exits and closes the path around the Tower requirement.
+- **Verification** — All 43 Node tests and the simulator passed. The 11-seed shorter run dropped from 128 losses to 79 on Lamp Road and 32 to 20 on Late Round. Full-route boss medians stayed unchanged. See [the handoff](docs/CODEX_HANDOFF.md).
+- **Remaining issues** — The shorter route still has a three-round Moth Hollow fight. Gatewatch is an offline draft, with no live content or new opponents. No physical device test or deployment.
+- **Godot impact** — Use the area catch-up multiplier in data. Gatewatch coordinates already include the map rim.
+
+Latest request — Continue the portal handoff in research, build and independent evaluation roles.
+
+- **Implementation** — Added seeded automatic road runs and portrait review captures. Rebalanced both roads by phase, restored full area XP on wins two or more levels below the listing and moved the ship arrival clear of the wheel. No encounter keys, board rewards, save fields or controls changed.
+- **Review** — [Lamp Road 95, Late Round 96](docs/research/PORTAL_REVIEW.md). All 13 full-route boss phases had medians of four to seven rounds. See [levels and short route](docs/CODEX_HANDOFF.md).
+- **Verification** — Both area browser suites passed at 390×844, 375×667 and 844×390. Area places passed in both views with 25 posts. All 42 Node tests and the simulator passed across runs. Fixed the Windows module cache reset in the geography test and verified the ship fingerprint changes only for the spawn. The final tile was checked again in both views.
+- **Remaining issues** — The short route still produced repeated losses at Kilnbreath and Saltstair. Three early-ending fights remain in the handoff. No physical phone test. No new world, merge or deployment.
+- **Godot impact** — Import the optional phase attack scale and area XP rule. See the port notes.
 Latest request (2026-12-24, opening and menus) — Review the launch, title, menus and options, and build a better version. Keep the Vs Guide design, the arcade retro style and the boombox. Released in PR #128.
 - **Implementation** — The title is never empty: a still of the town covers loading and lost graphics, and sprite sheets try again. Settings and Theatre are on the title. A second pass brought the typing screen, Full details, the tutorial's end card and menu notices into the paper look, asks before a save is replaced, keeps the keyboard inside panels, drops the second half of a double tap, and gives every town its own still. Settings is a board of tap tiles. Select a Universe is a wall of 31 worlds. The start, look, builder, studio and fighter screens share one arcade backdrop. Arrow keys, Esc and Back work the same everywhere. Section 8 of [the plan](docs/research/MENU_VISION.md) lists the push-back, extras, measures and weak spots.
 - **Saves** — No change. Setting names, values and universe keys are the same.

@@ -7,7 +7,7 @@ globalThis.window = globalThis;
 const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'adventure_maps', 'willowmere_quests', 'town_quests', 'town_life', 'town_layouts', 'world_geography', 'world', 'world_ground'];
 /** A fresh world for one city hour (Neon Harbor has three plans). raw = before the geography pass. */
 function build(hour, raw) {
-  for (const k of Object.keys(require.cache)) if (/\/js\/[a-z_]+\.js$/.test(k)) delete require.cache[k];
+  for (const f of MODULES) delete require.cache[require.resolve(`../js/${f}.js`)];
   delete globalThis.AVWorldGeography;
   Date.prototype.getHours = () => hour;
   for (const f of MODULES) require(`../js/${f}.js`);

@@ -5,6 +5,18 @@ native mobile, desktop and Steam builds and the full HD-2D look (built-in shadow
 field). This file tracks how each part of the web game maps to Godot. Update it whenever a change adds, moves or
 retires something the port has to handle.
 
+### Gatewatch field survey
+
+For Seoul Crossing and Last Train Station, paint city paving and zebra crossings under neon buildings with the existing night street lighting. Keep the initial collision grid and use solid cells for building footprints. Blue, red and fire rifts, the skyline, statues and spires use the original pixel drawings in js/anime_journey_art.js. Render the volcano’s blocked lava with the ember water palette. Show the arrival line once using existing scene-intro flags.
+
+Build the ten survey maps from the framed rows in js/gatewatch_data.js. Each gate has its own interaction tile and a separate arrival on the other side. Check required seals and regional totals on every crossing, including shortcuts. On shared platforms, label only the nearest gate. Store each signal as survey:<area>:<beacon> in ws.gone and roll back the mark if saving fails. Use the local journal to route through open gates and Tower stairs, ending at the Hunter HQ desk. Keep these flags out of encounter and campaign counts.
+
+### Portal encounter balance
+
+The standalone Gatewatch preview compiles existing tile coordinates and draft route requirements into an offline HTML file. The canvas, survey markers and temporary progress are review tools only. Reuse the framed grid and landing coordinates for a future TileMap. Keep offline preview marks separate from the in-game survey.
+
+Import optional `atk` alongside `hp` in each expansion fight Resource. It can be a scalar or an array indexed by phase. Apply the attack multiplier after duel modifiers and before party-size scaling, rounding at each stage. Other quests omit this field. For expansion victories use `AVWorldAreas.xpRate(listed, top, won)` before distributing XP. Use the authored level, never the scaled boss level. A gap of at least `ZONE_SCALE.areaCatchUpGap` pays `ZONE_SCALE.areaCatchUpRate` times ordinary XP on a win. Losses keep the normal area share before the loss penalty. The ship arrival is a tile coordinate change. No new save fields or controls. See `tools/area_walk.js` for seeded combat comparisons.
+
 ## Module map
 
 | Web module | What it does | Godot target | Port effort |

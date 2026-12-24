@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #129 · Seoul Crossing and the portal roads
+**Shipped**
+- Follow a missing night crew from Hunter HQ through ten districts. The survey remembers 52 signals and keeps combat credit separate.
+- Explore neon streets, cross a glacier and descend through a burning city.
+- Get 50% more ordinary XP for expansion wins at least two levels below the listing. Demon Slayer and One Piece encounters have also been tuned.
+
+**Compatibility** — Save v23 uses existing world flags. No migration. New cache tags include the menu changes in #128.
+**Checks** — Node suites, simulation, both portrait views, a full rescue and save restoration passed before integrating #128. Repeat the release checks against main.
+**Reflect**
+- Keeping the same map IDs let the new art reuse every route. Adjacent portals needed a single label to keep the player visible.
+- Watch tank parties on short routes and street lighting on small phones.
+
+**Next time** — Try physical phones and revisit short boss rounds without making the world quests easier.
+
 ## 2026-12-24 · PR #128 · The launch, menus and options, finished in the arcade look
 - **Shipped** — The title always shows a town, starting with a picture of the one in your save. Settings and Theatre are one tap away. Settings is a board of tap tiles, Select a Universe a wall of 31 worlds, and Create Your Fighter and Choose Your Look are bright paper cards.
 - Searching, naming a fighter, Full details, the end of the tutorial and "Start a new game?" match. Back, Esc and the arrow keys work the same on every menu, and a double tap no longer presses something on the next screen.
