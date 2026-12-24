@@ -3609,7 +3609,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .menu-panel .quit-confirm .btn.primary { flex-grow: 1.35; border-color: var(--ink); background: var(--arc-pink); color: #fff; text-shadow: 0 1px 0 var(--ink); }
 .menu-panel .btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--arc-pink); }
 /* the corner sound button would sit on the dimmed screen, over the panel's edge */
-body:has(.menu-panel) #mute-chip { visibility: hidden; }
+body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
 /* Notices on the menu screens are paper and hang under the header, off the buttons at the foot. The world and the
    battle keep their own. */
@@ -3623,7 +3623,7 @@ body:has(.menu-panel) #mute-chip { visibility: hidden; }
 .tutorial-result h1 { margin: 6px 0 0; color: var(--ink); font: 400 40px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; text-shadow: 3px 3px 0 var(--arc-yellow); }
 .tutorial-result p { margin: 12px 0 0; font: 600 16px/1.45 Inter, sans-serif; }
 .tutorial-result .row { margin-top: 18px; gap: 11px; }
-.tutorial-result .btn { flex: 1 1 150px; min-height: 48px; padding: 0 10px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font: 900 16px/1 Inter, sans-serif; box-shadow: 0 4px 0 var(--ink); }
+.tutorial-result .btn { flex: 1 1 auto; white-space: nowrap; min-height: 48px; padding: 0 10px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font: 900 15px/1 Inter, sans-serif; box-shadow: 0 4px 0 var(--ink); }
 .tutorial-result .btn:hover { background: #fff; border-color: var(--ink); }
 .tutorial-result .btn.primary, .tutorial-result .btn.primary:hover { background: var(--arc-pink); color: #fff; text-shadow: 0 1px 0 var(--ink); }
 .tutorial-result .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }

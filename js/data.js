@@ -1313,7 +1313,7 @@
     Pokemon: { name: 'Pokémon', sprite: 'pk_Pikachu' },
     Siegelings: { sprite: 'sg_draco', colors: ['#123c3a', '#1f7a70', '#7be0a8'] },
     'Solo Leveling': { sprite: 'sc_shadowblade', stand: true },
-    'Soul Eater': { sprite: 'sc_soulmender', stand: true },
+    'Soul Eater': { sprite: 'sc_nightmare', stand: true },
     Souls: { sprite: 'en_Grave Knight', stand: true },
     'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'mon_slime_blue' },
     'The Eminence in Shadow': { sprite: 'sc_bloodknight', stand: true, colors: ['#120d26', '#34236b', '#a463ff'] },

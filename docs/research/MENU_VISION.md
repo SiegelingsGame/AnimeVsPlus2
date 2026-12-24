@@ -618,3 +618,58 @@ Title layout, picture wall, settings colours, boombox, Vs Guide, install guide, 
 - The sixteen worlds without art of their own still borrow class art.
 
 Added after this pass: the title camera stays on the party for the first seven seconds after the live town appears. On a slow start it could cut to a villager at once, away from what the still shows. That was the real cause of the unsteady landing test, not easing, so the test now lets go of the villager and needs no wait. The builder tabs share their row by the length of the word, so "Weapon" has the same margin as the others.
+
+## 12. Sakura's second review
+
+**Score: 97 / 100. Verdict: passed.** Nothing left blocks 95 and no cap applies. The seven required fixes are all done. The leftovers are small, and most are a line or two of work.
+
+Picture: [the two leftovers you can see most easily](menus/05-small-leftovers.jpg).
+
+### Score
+
+| Line | First | Now | Why |
+|---|---|---|---|
+| One arcade world | 15 | 19 / 20 | Typing, Full details, the new-game question, notices and the tutorial end card now belong with the rest. No navy screen is left on the path. One point off: with Theatre open from Settings, the corner sound button still shines on the dimmed screen, while the other panels hide it. |
+| First impression | 14 | 15 / 15 | All six towns open on their own picture, upright and on its side. I laid each still beside the first live frame: the view is the same and only the people appear. |
+| Create Your Fighter, Choose Your Look | 14 | 15 / 15 | The three class sprites and both arrows are whole at 667×375, 568×320, 360×640 and 320×568. The boombox is untouched. |
+| Settings | 12 | 12 / 12 | Still right. Seven fast taps on one tile gave seven steps. |
+| Select a Universe | 11 | 11 / 12 | One point off, for a new reason: Solo Leveling and Soul Eater stand side by side with what looks like the same hooded grey knight. |
+| Navigation | 8 | 10 / 10 | Tab stays inside panels, Escape closes them and the focus goes back to the button. Picking a world leaves the focus on the next-fighter arrow. |
+| Arcade feel | 7 | 8 / 8 | With reduced motion on, nothing rises or hops. Only the soft change of a button's shadow is left. |
+| Fit and solidity | 7 | 7 / 8 | One point off: on the tutorial end card, the arrow of "Enter the world →" drops to a line of its own at 390, 393, 402 and 412 wide, which is most phones. "Next: Starting trait →" does the same at 667×375, 568×320 and 320×568. |
+
+### The checks
+
+- **Seven fixes and Naruto's finds:** seen at all six sizes. The typing screen shows a whole result with the keyboard up at 667×190, and three at 402×480. Cancel on the new-game question kept the save exactly as it was, at every size.
+- **Towns:** one picture is loaded per visit. The tag names the right town. A save that can't be read, or a town number that doesn't exist, gives Willowmere.
+- **Double-tap guard:** it never took a tap I meant. I tried fast tiles, Done then New Game after 50 to 800 ms, three quick Backs, Theatre, two quick Nexts, five quick arrows and three quick Enters. All counted.
+- **Shared parts against origin/main:** notices in the world and in battle have the same place, size and look. The Vs Guide markup is the same. The boombox has the same size and styles, apart from values that move while it plays. The in-world options menu looks the same.
+- **New and returning player:** install steps, opening film, sprite, name, world, reload and Continue all worked, with no page errors. After losing its graphics the title showed the still and then came back to life.
+- **Tests:** all 43 `tools/test_*.js` and 17 browser tests pass, and so does the simulator. They include the menu set, the text overlay, the combat tutorial, the loading card and the One Piece areas.
+- **Were tests weakened?** No. The loading-card test now presses the new panel's button, not the browser's box. The title-picture test lets go of the camera before its shot. The rest are extra checks.
+
+### The sixteen borrowed worlds
+
+They should not cost a point. No such art exists, original art is a rule, and names and colours tell the worlds apart. Two neighbours that look like the same person is different. That can be fixed with art the game has.
+
+### What remains
+
+**Required:** nothing.
+
+**Worth doing before the merge (minutes):**
+
+1. `js/game.js finishPractice` and the studio's Next button: keep the arrow with the last word. Done when no arrow stands alone from 320 to 430 wide and at 667×375.
+2. Theatre: hide the sound button while it is open, as in the other panels.
+3. `js/data.js UNIVERSE_SELECT`: give Solo Leveling or Soul Eater a clearly different sprite.
+
+**Optional:**
+
+- At 320 wide, "Weapon" on the last builder tab sits 1 px from both edges. It is 3 px at 360.
+- The Back arrow is thinner on Choose Your Look, Settings and Select a Universe than in the studio and builder.
+- A save that can be read but has no fighters in it leaves the title without buttons. Normal play can't make one, and origin/main fails too. A fallback to New Game would be kinder.
+
+### Not tested
+
+A real phone (the arrow may wrap a little differently there), real keyboards on iPhone and Android, sound by ear, slow networks, a screen reader, and campaign browser tests outside the menus.
+
+**After the review:** the three small items above are done. The arrows stay with their words, Theatre hides the sound button, and Soul Eater has its own face (the Nightmare's purple skull).

@@ -1766,7 +1766,7 @@
           ${st.step === 'sprite' ? `<div class="studio-sprite-filters"><select id="sprite-group" aria-label="Sprite category">${['All', 'Classes', 'Heroes', 'Townsfolk', 'Enemies', 'Monsters', 'Pokémon'].map(g => `<option ${st.spriteGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="sprite-query" type="search" placeholder="Find a sprite" value="${esc(st.spriteQuery)}" aria-label="Search sprites"></div>` : ''}
           <div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous ${studioSteps[stepIndex][1]}">‹</button><span class="studio-adjacent">${prev ? esc(studioLabel(prev)) : ''}</span><div class="studio-current">${studioIcon(current)} <b>${esc(studioLabel(current))}</b></div><span class="studio-adjacent">${next ? esc(studioLabel(next)) : ''}</span><button class="studio-arrow" id="choice-next" aria-label="Next ${studioSteps[stepIndex][1]}">›</button></div>
         </section>`}
-        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" aria-label="Previous" ${stepIndex === 0 ? 'disabled' : ''}>←<span class="step-word">&nbsp;Previous</span></button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]} →</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary xsound" id="go">Enter The World →</button>`}</footer>
+        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" aria-label="Previous" ${stepIndex === 0 ? 'disabled' : ''}>←<span class="step-word">&nbsp;Previous</span></button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]}&nbsp;→</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary xsound" id="go">Enter The World →</button>`}</footer>
       </main>`;
       mountStudioPreview(info);
       // The studio carries its own sound button beside the name box, so the floating mute chip stays hidden here.
@@ -5385,7 +5385,7 @@
     $app.innerHTML = `<main class="tutorial-result"><section class="panel"><small>ANIME VS+ · TRAINING</small>
       <h1>${won ? 'Tutorial victory!' : 'Practice ended'}</h1>
       <p>${won ? 'You used all four moves, Block, Focus, Blitz, Resolve, your Souls trait and a Summon.' : 'Try the lesson again whenever you like.'} Your adventure save hasn’t changed.</p>
-      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world →', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
+      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world\u00a0→', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
       </section></main>`;
     on('#practice-finish', 'click', () => leavePractice());
     on('#practice-retry', 'click', () => leavePractice(true));
