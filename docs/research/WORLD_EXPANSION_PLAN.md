@@ -1017,7 +1017,9 @@ Party level at the start of the fight, then rounds. My script healed the party b
 
 ### The pattern for the next worlds
 
-Keep: battle places by area and hour; own pictures for bosses; a door within five steps with somebody beside it; the goal chip on the road; levels measured from the real walk; six parties; a result for every fight; one secret an area. Add: **measure trained, half trained and untrained**, and run any boss under 70% in the real game before calling it done.
+**Owner's rule, later than the text below and above it: every fight, bosses included, uses that universe's own cards, by name, with no exceptions.** Tables above that name foes of our own are history; the data files are the truth.
+
+Keep: battle places by area and hour; bosses with the card's own sprite, drawn larger; a door within five steps with somebody beside it; the goal chip on the road; levels measured from the real walk; six parties; a result for every fight; one secret an area. Add: **measure trained, half trained and untrained**, and run any boss under 70% in the real game before calling it done.
 
 ### Not checked
 

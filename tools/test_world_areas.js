@@ -22,9 +22,12 @@ const grown = (world, key, m) => { const s = blank(), a = world.areas[key]; for 
 const everything = world => { const s = blank(); for (const [a, k] of AR.fightsOf(world)) s.ws.gone[AR.uid(a, k)] = true; for (const a of Object.keys(world.areas)) s.ws.gone[AR.uid(a, 'secret')] = true; return s; };
 
 const { RIM } = require('./draw_areas');
+/** One character with several cards counts as one. */
+const SELF = { 'Tankman Luffy': 'Luffy', 'Bounceman Luffy': 'Luffy', 'Snakeman Luffy': 'Luffy', 'Gear 5 Luffy': 'Luffy', 'Monkey D. Luffy': 'Luffy', 'X Drake': 'X-Drake', 'Demon King Tanjiro': 'Tanjiro Kamado' }, self = n => SELF[n] || n;
+const ART = new Set(Object.keys(require('../assets/sprites.json').frames));
 const problems = [], check = (ok, text) => { if (!ok) problems.push(text); };
 for (const world of AR.worlds) {
-  const lineups = new Map(), leads = {}, names = new Set(), stagesUsed = new Map(), secretKinds = {};
+  const lineups = new Map(), leads = {}, bosses = [], names = new Set(), stagesUsed = new Map(), secretKinds = {};
   let onRoad = 0, total = 0;
   for (const [key, a] of Object.entries(world.areas)) {
     const mapId = AR.id(key), m = W.getMap(mapId), fresh = flood(m, [m.spawn.x, m.spawn.y]), open = flood(m, [m.spawn.x, m.spawn.y], everything(world)), t = (...args) => check(args[0], `${key}: ${args[1]}`);
@@ -54,9 +57,13 @@ for (const world of AR.worlds) {
     // --- quality rules
     const own = a.fights.filter(f => !f.mission);
     for (const f of own) {
-      const line = AR.roundsOf(f).map(r => r.map(x => x.split(':')[0]).sort().join('+')).join('/') + (f.foes?.[0]?.includes(':') || AR.roundsOf(f).at(-1)[0].includes(':') ? `:${AR.roundsOf(f).at(-1)[0]}` : '');
-      t(!lineups.has(line), `${f.key} repeats the line-up of ${lineups.get(line)}`); lineups.set(line, `${key}/${f.key}`);
-      const lead = AR.roundsOf(f).at(-1)[0].split(':')[0]; leads[lead] = (leads[lead] || 0) + 1; for (const x of AR.roundsOf(f).flat()) t(world.foes[x.split(':')[0]], `${x} is no foe`);
+      // everybody you fight is one of that universe's own cards, bosses too: no exceptions (docs/AI_MEMORY.md, the owner's preferences)
+      const who = AR.roundsOf(f), cards = globalThis.AVVS.cards.filter(c => c.u === world.universe); t(who.length && who.every(r => r.length), `${f.key} has nobody in it`);
+      for (const x of who.flat()) t(cards.some(c => c.n === x), `${x} in ${f.key} is no ${world.universe} card`);
+      AR.roundsOf(f).forEach((r, i) => { const s = blank(); s.ws.keys[`area-rounds:${mapId}:${f.key}`] = i; for (const u of AR.encounter(s, mapId, f.key).foes) { const made = E.makeEnemy(u, f.lv, { gear: { title: null, arm: null, pet: null } }); t(made.card === u.name && made.universe === world.universe && made.moves.basic, `${u.name} does not fight as the card`); } });
+      const line = who.map(r => [...r].sort().join('+')).join('/'), lead = self(who.at(-1)[0]);
+      t(!lineups.has(line), `${f.key} repeats the line-up of ${lineups.get(line)}`); lineups.set(line, `${key}/${f.key}`); leads[lead] = (leads[lead] || 0) + 1;
+      if (f.kind === 'boss') bosses.push([f.lv, cards.find(c => c.n === who.at(-1)[0])]);
       for (const x of f.mechanics || []) t(D.MECHANICS[x], `${x} is no mechanic`); t(f.intro && (AR.roundsOf(f).length === 1 || f.between.length === AR.roundsOf(f).length - 1), `${f.key} misses its words`);
       if (f.kind === 'boss') t(f.mechanics?.length, `boss ${f.key} has no tactic`); if (f.opens) t(a.bars.some(b => b.key === f.opens), `${f.key} opens nothing`);
       t(!names.has(f.name), `two fights called ${f.name}`); names.add(f.name);
@@ -71,7 +78,13 @@ for (const world of AR.worlds) {
     const kinds = [a.fights.some(f => f.kind === 'boss' || f.mechanics), a.people?.length, a.secret, (a.bars || []).some(b => !b.need), a.rest || a.services].filter(Boolean).length; t(kinds >= 3, 'has fewer than three things to do');
     const seen = [...fresh], off = seen.filter(k => { const [x, y] = k.split(',').map(Number); return !(rows[y][x] === '=' || STEPS.some(([p, q]) => rows[y + q]?.[x + p] === '=')); }).length; if (!a.room && a.shape !== 'chain') t(off / seen.length >= 0.25, `only ${Math.round(off / seen.length * 100)}% off the road`);
   }
-  for (const [lead, n] of Object.entries(leads)) check(n <= 7, `${lead} leads ${n} fights`);
+  for (const [lead, n] of Object.entries(leads)) check(n <= 3, `${lead} leads ${n} fights`);
+  { // nobody leads two fights in a row, by place or along the road; bosses rise with the level; a card without art is on the list of plain ones
+    const row = AR.fightsOf(world).map(([a, k]) => [a, world.areas[a].fights.find(f => f.key === k)]), leader = f => self(AR.roundsOf(f).at(-1)[0]), pairs = list => list.slice(1).forEach((f, i) => check(leader(f) !== leader(list[i]), `${leader(f)} leads ${list[i].key} and then ${f.key}`));
+    for (const a of Object.values(world.areas)) pairs(a.fights.filter(f => !f.mission)); pairs(world.road.map(([a, k]) => world.areas[a].fights.find(f => f.key === k)));
+    bosses.sort((x, y) => x[0] - y[0]).slice(1).forEach(([, c], i) => check(c.t >= bosses[i][1].t, `${c.n} (tier ${c.t}) comes after ${bosses[i][1].n} (tier ${bosses[i][1].t})`)); check(bosses.at(-1)[1].t === 10, 'the last boss is not of the top tier');
+    for (const n of new Set(row.filter(([, f]) => !f.mission).flatMap(([, f]) => AR.roundsOf(f).flat()))) check(ART.has(`cd_${n}`) !== (world.plain || []).includes(n), `${n} is on the wrong side of the list of cards without art`);
+  }
   for (const [kind, n] of Object.entries(secretKinds)) check(n <= 2, `${n} secrets of the kind "${kind}"`);
   check(onRoad / total <= 0.4, `${Math.round(onRoad / total * 100)}% of fights stand on the way`);
   if (process.argv[2] === '-v') console.log(leads, `${onRoad}/${total} on the way`);

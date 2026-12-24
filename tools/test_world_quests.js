@@ -245,7 +245,7 @@ test('every line a giver has can be heard', () => {
 test('a goal followed elsewhere gives way to what is in the universe you are in', () => {
   const state = fresh(), here = { map: 'journey:anime:shibuya', x: 18, y: 18 };
   state.quests['road-watch'] = { visited: [], done: false }; J.follow(state, 'quest:road-watch', { map: 'overworld', x: 1, y: 1 });
-  for (const w of WQS.worlds.filter(w => w.giver && w.id !== 'nine-lamps')) assert.equal(J.followed(state, { map: w.giver.map, x: 18, y: 18 }).id, `meet:${w.id}`, 'where there is no long road, whoever has the quest');
+  for (const w of WQS.worlds.filter(w => w.giver && !globalThis.AVWorldAreas.worlds.some(a => a.universe === w.universe))) assert.equal(J.followed(state, { map: w.giver.map, x: 18, y: 18 }).id, `meet:${w.id}`, 'where there is no long road, whoever has the quest');
   assert.equal(J.followed(state, here).id, 'road:shibuya', 'an expanded world leads out along its road'); assert.ok(J.goals(state, here).some(g => g.id === 'meet:nine-lamps'), 'and Omasa is still on the list');
   { const s = JSON.parse(JSON.stringify(state)); J.follow(s, 'meet:nine-lamps', here); assert.equal(J.followed(s, here).id, 'meet:nine-lamps', 'and can be picked'); }
   assert.equal(state.follow, 'quest:road-watch', 'the choice is kept');

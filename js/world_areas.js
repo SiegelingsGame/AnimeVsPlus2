@@ -23,18 +23,20 @@
   const speck = (x, y, n = 0) => { let h = Math.imul(x + 11, 374761393) ^ Math.imul(y + 7, 668265263) ^ Math.imul(n + 3, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 
   // ------------------------------------------------------------------ fights
-  /** A foe written as 'type' or 'type:Own Name', as AVEngine.makeEnemy wants it. */
-  function foe(world, text) {
-    const [type, name] = text.split(':');
-    return { ...world.foes[type], type, ...(name && { name, sprite: world.faces?.[name] || world.foes[type].sprite }) };
+  /** A foe, written as the name of one of the universe's own cards, as AVEngine.makeEnemy wants it. */
+  function foe(world, name) {
+    const card = root.AVMissions?.card(world.universe, name); if (!card) throw new Error(`${name} is no ${world.universe} card`);
+    return { card, name };
   }
+  /** The picture on the map: the card's own, or the plain one of its class, which is what battles fall back to as well. */
+  const pictureOf = (world, card) => (world.plain || []).includes(card.n) ? `cls_${card.c}` : `cd_${card.n}`;
   const roundsOf = f => f.rounds || (f.foes ? [f.foes] : []);
   const KIND = { roam: 'Roaming', guard: 'Guard', pack: 'Pack', duel: 'Challenger', boss: 'Area boss', board: 'Bout post' };
   const missionOf = (world, f) => root.AVMissions?.board(world.universe)?.byId.get(f.mission);
   function fightRecord(world, f) {
     const m = f.mission && missionOf(world, f), lead = f.mission ? null : foe(world, roundsOf(f).at(-1)[0]);
     return { key: f.key, x: f.at[0], y: f.at[1], area: true, kind: f.kind, main: !!f.main, level: m ? m.level : f.lv, boss: f.kind === 'boss', opens: f.opens,
-      ...(f.mission ? { mission: f.mission, title: m?.title || 'Bout Post', sprite: world.post || 'nk_post' } : { title: f.name, name: lead.name, cls: lead.cls, element: lead.element, sprite: lead.sprite }) };
+      ...(f.mission ? { mission: f.mission, title: m?.title || 'Bout Post', sprite: world.post || 'nk_post' } : { title: f.name, name: lead.name, card: lead.name, cls: lead.card.c, sprite: pictureOf(world, lead.card) }) };
   }
 
   // ------------------------------------------------------------------ scenes for js/anime_journeys.js
@@ -113,7 +115,7 @@
       prop(x, y, world.jump || 'nk_drop', { name, block: false }); m.warps[at(x, y)] = { to: id(key), x: tx, y: ty, dir: 'down' }; site(x, y, name, 'lm_tower', 'tower'); used.add(at(tx, ty));
     }
     for (const b of a.bars || []) for (const [x, y] of b.at) prop(x, y, b.sprite, { name: b.name, act: 'area_bar', bar: b.key, uid: uid(key, `bar:${b.key}`), scale: 1.4 });
-    for (const f of scene.fights) prop(f.x, f.y, f.sprite, { name: f.title, uid: uid(key, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.mission ? 1.5 : (f.boss ? 2.1 : f.kind === 'duel' ? 1.7 : 1.45) * (root.AVAreaFoeData?.[f.sprite]?.bulk || 1), ...(f.mission && { light: '#ffe9b0' }) });
+    for (const f of scene.fights) prop(f.x, f.y, f.sprite, { name: f.title, uid: uid(key, f.key), act: 'anime_journey_battle', fight: f.key, scale: f.mission ? 1.5 : (f.boss ? 2.1 : f.kind === 'duel' ? 1.7 : 1.45), ...(f.mission && { light: '#ffe9b0' }) });
     for (const [n, [item, x, y]] of [...(a.items || []), ...(a.stash || [])].entries()) prop(x, y, root.AVWorld?.ITEMS?.[item] ? 'o_chest' : 'o_sack', { name: 'Something left behind', act: 'area_item', item, uid: uid(key, `item:${n}`), scale: 1 });
     // what a beaten foe leaves lies where it stood, and is there from the win until it is picked up
     for (const f of a.fights) if (f.leaves) prop(f.at[0], f.at[1], 'o_sack', { name: `Left behind: ${f.name}`, act: 'area_item', item: f.leaves, uid: uid(key, `left:${f.key}`), scale: 1 });

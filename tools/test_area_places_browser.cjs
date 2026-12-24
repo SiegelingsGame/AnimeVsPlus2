@@ -74,9 +74,9 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       assert.equal(places[view].size, many, `${view}: ${many} areas, ${many} places`);
     }
     await page.evaluate(() => { AVRender.Battle3D = window.__B3; });
-    // ---- pictures: every foe of our own loads from its sheet, and no portrait is cut from beyond its picture
-    const art = await page.evaluate(async () => { const out = []; for (const [k, d] of Object.entries(AVAreaFoeData)) { const i = new Image(); i.src = d.sheet; const ok = await i.decode().then(() => i.width > 0, () => false); if (!ok) out.push(k); } return out; });
-    assert.deepEqual(art, [], 'own foe sheets load');
+    // ---- pictures: every resident of our own loads from its sheet, and no portrait is cut from beyond its picture
+    const art = await page.evaluate(async () => { const out = []; for (const [k, d] of Object.entries(AVAreaPeopleData)) { const i = new Image(); i.src = d.sheet; const ok = await i.decode().then(() => i.width > 0, () => false); if (!ok) out.push(k); } return out; });
+    assert.deepEqual(art, [], 'own resident sheets load');
     // ---- carry: the lamp leaves the ground, shows on screen, and lies there again when it is lost
     for (const view of ['2d', 'centered']) {
       await start(A + 'mothhollow', { view, x: 23, y: 25 }); const there = () => page.evaluate(() => __AVX.objs.some(o => o.act === 'area_secret' && o.part === 0));
