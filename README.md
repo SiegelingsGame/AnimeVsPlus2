@@ -2,6 +2,20 @@
 
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
+### Fivegate Relay in Shinobi Lands
+
+From the Hidden Leaf arrival, head three tiles east and one north to the gate by the **Relay captain**. Choose **Courier Practice** to enter the training market and pick any of the five roads. For ranked Shinobi Operations, use the separate Fivegate post one tile northwest of the practice gate. Press **A** at the scroll, read its clue and take the far gate to the relay post. Choose the countersign to deliver the message. A wrong reply leaves the scroll with you. Side trails connect neighboring roads.
+
+| Pick up | Deliver to |
+| --- | --- |
+| Rainhook Gorge | Inkwell Library |
+| Glassdune Flats | Emberleaf Bathtown |
+| Kitefall Cliffs | Paper Lantern Caves |
+| Lowmoss Ferry | Frostreed Lake |
+| Hollow Log Trail | Watchbell Tower |
+
+The goal tracks five pickups and five deliveries. At **10/10**, go through the market’s north gate to the Quiet Proving Ground. Ring the all-clear bell and return to the captain. The relay saves your progress independently of battles and the village quest.
+
 ### Seoul Crossing and the Gate survey
 
 At 02:13, eight Gates opened along a Seoul boulevard. The last train came in empty. Find the night crew by following the signals they left across the rifts.

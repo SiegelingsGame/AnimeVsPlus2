@@ -70,6 +70,10 @@ The long route meets the 4–7 target for all 13 boss phases. The shorter route 
 
 After tuning, the untrained two-tank healer team won 36/45 at Final Notice level 18 and 31/45 at level 24. At Hitchmarket it won 31/45 at level 12 and 35/45 at level 15. Solo fighters won 19/36 at Moth Hollow level 18 with half training. These are isolated fights with seed 11, as in `test_world_areas.js`.
 
+## Batch 2 progress
+
+The optional Courier Practice entrance leads to twelve training locations inspired by section 8. Its progress is separate from the ranked Five Bells campaign shipped in #131. Bleach follows Naruto in the exploration order, then Dragon Ball Z. The earlier survey and the relay are separate from campaign clears.
+
 ## Next steps, in order
 
 The blue rift at Hunter HQ now opens onto Seoul Crossing. The ten districts are a rescue story created for this game. The station, missing commuters, ghost voices and evacuation route are original. Tokyo appears in the field reports, with the [S-rank gate from volume 9](https://yenpress.com/titles/9798400901942-solo-leveling-vol-9-comic) providing context for the giants. The glacier follows a cleared [Red Gate](https://www.crunchyroll.com/news/features/2025/1/6/solo-leveling-episode-13-recap) to keep return travel safe. The burning city and ant nest draw on the [second season](https://www.crunchyroll.com/id/news/guides/2025/4/15/solo-leveling-season-2-anime-recap). The new districts and their layout are original interpretations. The optional survey saves 52 marks independently of combat. The [offline survey](../gatewatch.html) remains a separate preview. Combat integration is pending.

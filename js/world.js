@@ -1773,7 +1773,7 @@
     const m = region ? services.decorate(region, map, tools) : map;
     // World quests go on last, once everything else on the map has its place.
     if (root.AVWorldQuests) root.AVWorldQuests.place(m, reachable);
-    if (m.kind === 'journey') { root.AVWorldAreas?.finish(m); trimJourneys(id); }
+    if (m.kind === 'journey') { root.AVWorldAreas?.finish(m); root.AVFivegate?.attach(m); trimJourneys(id); }
     return m;
   }
   /** Portal maps are cheap to build again, so only the last few are kept. The map being walked is held by the explorer, and the
@@ -1787,9 +1787,10 @@
   const holdMap = id => { heldMap = id; };
 
   function getBaseMap(id) {
-    const journeys = root.AVAnimeJourneys;
-    if (journeys?.scenes.has(id)) {
-      const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });
+    const journeys = root.AVAnimeJourneys, district = root.AVFivegate?.keyOf(id);
+    if (district || journeys?.scenes.has(id)) {
+      const tools = { K, makeMap, get, set, key, idx };
+      const map = animeJourneyMaps.get(id) || (district ? root.AVFivegate.build(district,tools) : journeys.build(id,tools));
       animeJourneyMaps.delete(id); animeJourneyMaps.set(id, map); // newest last
       return map;
     }

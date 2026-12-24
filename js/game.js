@@ -3599,6 +3599,8 @@
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: questNpc,
       linesFor: npc => {
+        if (npc.id === 'fivegate:captain' && AVFivegate.complete(S))
+          return ['I heard all five posts answer. Every patrol made it home before dark. The night watch can stand down.'];
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
         if (!op) return lines;
@@ -3902,6 +3904,24 @@
       case 'operations': return areaList(exp.map.id);
       case 'field_arms': return openRegionalArms(exp,o);
       case 'sea_chart': return seaChart(exp.map.id, true);
+      case 'courier_gate': {
+        const reason = AVFivegate.lock(S,o.from,o.to);
+        return reason ? exp.say(o.name,[reason]) : exp.warpTo(o.target);
+      }
+      case 'courier_mark': {
+        if (S.ws.gone[o.uid]) return;
+        const msg = AVFivegate.message(S,o.district);
+        if (msg.blocked) return exp.say(o.name,[msg.blocked]);
+        const finish = () => {
+          S.ws.gone[o.uid] = true;
+          if (!save()) { delete S.ws.gone[o.uid]; return exp.say(o.name,['Could not save the dispatch. Please try again.']); }
+          exp.removeObj(o); exp.sparkle(o.x,o.y,'#ffbe52'); exp.updateHud();
+          exp.say(o.name,[msg.text]);
+        };
+        if (!msg.choices) return finish();
+        return exp.choose('Countersign',[msg.hint,'Which word opens the seal?'],msg.choices.map(label=>({label,
+          next:()=>label===msg.word ? finish() : exp.say('Relay post',['The seal stays shut. Read the clue and try again. Your scroll is safe.'])})));
+      }
       case 'survey_gate': {
         const reason = AVGatewatch.lock(S, o.from, o.to);
         return reason ? exp.say(o.name, [reason]) : exp.warpTo(o.target);

@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #132 · Courier Practice in Hidden Leaf
+
+- Pick up five dispatches, follow side trails and answer countersigns across twelve practice locations.
+- Retry missed answers without losing a scroll. Sound the final bell and return to the relay captain.
+- The existing Fivegate post still opens ranked Shinobi Operations.
+
+**Compatibility** — Save v23 keeps practice flags separate from ranked orders. No migration or balance changes. Shared scripts have fresh cache tags.
+**Checks** — Both phone views, save restoration, wrong answers and the journal route passed before integrating #131. See the PR for final verification.
+**Reflection** — The two routes used the same destination name. Distinct labels now identify the adjacent gates.
+**Watch** — Check entrance labels on small phones and verify the two progress records stay independent.
+**Next time** — Test physical devices and continue the exploration plan with Bleach.
+
 ## 2026-12-24 · PR #131 · The Five Bells
 
 - Enter Fivegate Market from Shinobi Lands and follow a forged evacuation order through 14 new maps.

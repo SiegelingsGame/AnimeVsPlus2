@@ -47,3 +47,20 @@
     },
   });
 })(window);
+
+// A rolled courier dispatch with a vermilion seal and gold end caps.
+globalThis.AVCustom.registerSpecies('fivegate_scroll', {
+  size:24, frames:{idle:1}, sideOnly:true, outline:false,
+  draw(g) {
+    const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    rect('#402533',3,8,18,13);rect('#c98542',4,9,16,11);
+    rect('#ffe8ac',5,10,14,8);rect('#fff6da',5,10,14,2);
+    for(const y of [7,18]){
+      rect('#392035',1,y,22,4);rect('#bd3f36',3,y,18,3);
+      rect('#ff9461',3,y,18,1);
+      for(const x of [2,20])rect('#ffdb76',x,y,2,3);
+    }
+    rect('#6a2934',11,7,2,15);rect('#8a2436',9,11,6,6);
+    rect('#f74c3f',10,11,4,5);rect('#ffdc71',11,12,2,2);
+  }
+});
