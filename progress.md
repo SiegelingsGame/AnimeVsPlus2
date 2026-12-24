@@ -1,8 +1,14 @@
+PR #132 — Courier Practice coexists with The Five Bells. Kept the ranked entrance and scouting dialogue from #131. The separate practice gate uses eleven independent flags in v23. Check both entrances after any village changes.
+
 Fivegate Relay — Naruto exploration pass.
 
 - Built a market, five linked roads, five delivery sites and a final bell. The player can choose route order and retry a countersign. The Hidden Leaf captain recognizes the ending. No change to v23 or battle progress.
-- Tested reciprocal gates, reachable landings, side trails, countersign eligibility and journal navigation. Phone checks cover a wrong reply, retry, Continue and both views. Physical hardware and series combat remain pending.
+- Tested reciprocal gates, reachable landings, side trails, countersign eligibility and journal navigation. Phone checks cover a wrong reply, retry, Continue and both views. Physical hardware remains untested. The separate ranked campaign provides combat.
 - Godot impact — Reuse the tile paths and existing Shinobi art, plus a scroll sprite and eleven persistent flags.
+Latest request (2026-12-24, The Five Bells, PR #131)
+- **Implementation** — Added 14 Naruto maps to the existing Shinobi Lands, 60 placed encounters, 13 operations and five secrets. The 44 scenarios retain their original IDs. No new save fields.
+- **Verification** — Fresh and legacy rule checks passed, including two-way board rewards. See docs/research/SHINOBI.md for the route and roster. Light’s independent review reached 95/100. The final clean --quick preflight on 9575eed passed 45/45 and all three browser suites. Checks used emulation, including phone portrait, landscape and desktop. No physical-device or uninterrupted New Game run.
+- **Notes for next change** — When a gate unlocks from its far end, exclude that shortcut from prerequisite routing. Preserve the separate survey gate rules from #129.
 
 Release — PR #129 combines the Seoul survey and portal tuning with the menu and Waystone fixes from #128. Save v23 is unchanged. Check the new tags and both phone views after integration.
 

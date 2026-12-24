@@ -126,7 +126,7 @@ async function phoneScreens(browser, errors) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));

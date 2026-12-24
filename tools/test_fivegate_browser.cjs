@@ -164,7 +164,7 @@ async function check(browser, width, height, view) {
     await gate('shinobi'); await verify();
     assert.deepEqual(await page.evaluate(() => [__AVX.p.x, __AVX.p.y]), [51,39], 'Shinobi Lands return tile');
     const ending = await walk('captain');
-    assert.match(ending.dialog,view==='2d'?/Every patrol made it home/:/Fivegate Market/);
+    assert.match(ending.dialog,view==='2d'?/Every patrol made it home/:/Courier Practice/);
     await shot('captain'); await quiet();
     // The 2D run traverses every road. Start the remaining 3D views individually.
     if (view === 'centered') for (const key of areas.filter(k => !['market','rain'].includes(k))) {

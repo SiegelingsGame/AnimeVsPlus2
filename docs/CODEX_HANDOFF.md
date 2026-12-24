@@ -72,7 +72,7 @@ After tuning, the untrained two-tank healer team won 36/45 at Final Notice level
 
 ## Batch 2 progress
 
-The first Naruto exploration pass connects the existing Hidden Leaf to Fivegate Market, five roads, five delivery posts and the Quiet Proving Ground. This implements the twelve new locations in section 8 as a courier mission. The combat roster is still pending. Bleach follows Naruto in the exploration order, then Dragon Ball Z. The earlier survey and the relay are separate from campaign clears.
+The optional Courier Practice entrance leads to twelve training locations inspired by section 8. Its progress is separate from the ranked Five Bells campaign shipped in #131. Bleach follows Naruto in the exploration order, then Dragon Ball Z. The earlier survey and the relay are separate from campaign clears.
 
 ## Next steps, in order
 
@@ -133,3 +133,11 @@ bash .claude/skills/gamedeploy/scripts/preflight.sh
 Edit a save from the title screen in a browser test: a running game can save over the edit.
 
 `docs/research/CODEX_HANDOFF.md` is the older handoff for the six towns. It is finished work.
+
+## The Five Bells handoff
+
+Naruto uses its original arrival plus 14 maps, 16 local fights and 44 existing scenarios (60 placements). Neither board entry with Raid in its title has the export’s raid flag. The two shops and five secrets are separate from the 13 operations. See [graph and roster](research/SHINOBI.md). Preserve the dedicated old map ID and the existing Three Sealed Notes quest. Check both the old-save and fresh-save paths with node tools/test_shinobi_operations.js and run the browser test with AREA_ALL=1. Next, audit Solo Leveling cards and board assignments before replacing the invented foes in the old plan. Give that world its own mechanic.
+
+Light’s [independent review](research/SHINOBI_QA.md) reached 95/100 after the entry collision, defensive balance, patrol recovery, corrected rewards and landscape controls were fixed. The weakest listed-level untrained sample was 52/60. Browser emulation covered four viewport sizes, with a full 14-area sweep on upright phone and separate boss panels. No physical-device or uninterrupted campaign run.
+
+Final verification on 9575eed used CHROMIUM_PATH=/tmp/chromium and the repository preflight with --quick. READY TO MERGE, 45/45 including the simulator, with the arcade-style, area-places and Shinobi browser suites passing. Quick mode skips the separate main baseline. The 37 battle places and 69 bout posts span all expanded worlds. No deployment was performed.

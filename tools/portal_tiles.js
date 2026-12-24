@@ -6,7 +6,7 @@
 const path = require('path'), crypto = require('crypto');
 const MODULES = ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'scenario_data', 'scenario_quests', 'missions', 'adventure_maps',
   'willowmere_quests', 'region_props', 'pokemon_region', 'crystalfront', 'shinobi_region', 'wall_maria', 'digital_world', 'souls_overworld',
-  'souls_journey', 'area_layouts', 'areas_demon_slayer', 'areas_one_piece', 'world_geography', 'world_areas', 'sea_chart', 'anime_journeys', 'region_services', 'town_quests', 'town_life', 'town_layouts', 'world_quest_data', 'world_quests', 'gatewatch_data', 'gatewatch', 'fivegate'];
+  'souls_journey', 'area_layouts', 'areas_demon_slayer', 'areas_one_piece', 'areas_naruto', 'shinobi_operations', 'world_geography', 'world_areas', 'sea_chart', 'anime_journeys', 'region_services', 'town_quests', 'town_life', 'town_layouts', 'world_quest_data', 'world_quests', 'gatewatch_data', 'gatewatch', 'fivegate'];
 function load(extra = []) {
   globalThis.window ??= globalThis;
   globalThis.AVCustom ??= { registerSpecies() {} };

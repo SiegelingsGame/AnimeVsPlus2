@@ -17,7 +17,7 @@
   const count=s=>runs.reduce((n,[a,b])=>n+Number(done(s,a))+Number(done(s,b)),0);
   // Name, ground palette, border, dispatch coordinate, landmark, route directions.
   const locations={
-    market:['Fivegate Market','meadow','trees',null,'leaf_stall','Five roads, five missing dispatches. Collect a scroll on each road and deliver it beyond the far gate.'],
+    market:['Courier Practice','meadow','trees',null,'leaf_stall','Five roads, five missing dispatches. Collect a scroll on each road and deliver it beyond the far gate.'],
     rain:['Rainhook Gorge','storm','water',[9,11],'shinobi_rain_pipe','The courier left a waterproof case by the upper bend.'],
     sand:['Glassdune Flats','coast','rock',[30,12],'sand_awning','Follow the sunken road east to a caravan stranded in the sand.'],
     kite:['Kitefall Cliffs','highlands','void',[20,16],'leaf_banner','The winds have torn the signal flags free. Follow the ridge to the inner landing.'],
@@ -55,14 +55,14 @@
     if(m.id!==village || m.objs.some(o=>o.act==='courier_gate'))return;
     gate(m,home,market);
     m.npcs.push({x:50,y:38,home:{x:50,y:38},name:'Relay captain',key:'npc_captain',id:'fivegate:captain',areaDoor:true,wander:0,
-      lines:['The gate beside me leads to Fivegate Market. The patrols are waiting for five sealed dispatches.']});
+      lines:['The gate beside me leads to Courier Practice. For ranked operations, take the Fivegate post just north of me.']});
   }
   function goals(s,map){
     const here=keyOf(map), n=count(s);
     function goal(key,title,step,label,x,y,code='courier'){
       return {id:code,kind:'side',name:title,where:name(key),step,ready:false,targets:[{map:id(key),x,y,label}]};
     }
-    const back=goal(home,done(s,last)?'Relay complete':'Return to Leaf','Return through Fivegate Market.','Relay captain',50,38,'courier-home');
+    const back=goal(home,done(s,last)?'Relay complete':'Return to Leaf','Return through the practice market.','Relay captain',50,38,'courier-home');
     if(done(s,last))return [back];
     const pending=([,b])=>!done(s,b);
     const run=runs.find(r=>pending(r)&&r.slice(0,2).includes(here))||runs.find(r=>pending(r)&&done(s,r[0]))||runs.find(pending);
@@ -89,7 +89,7 @@
     const [title,biome,edge,at,prop,intro]=locations[k],{K,makeMap,set,get,idx}=W;
     const m=makeMap(id(k),41,35,{name:title,kind:'journey',biome,outdoor:true});
     Object.assign(m,{region:0,spawn:{x:21,y:k===market?29:28},music:'forest',biomeAt:()=>biome,areaAt:()=>title,
-      journeyTitle:'Fivegate Relay',areaLabels:[],mapSites:[],routes:[],groundArtSet:'shinobi',groundArt:new Uint8Array(m.w*m.h),
+      journeyTitle:'Courier Practice',areaLabels:[],mapSites:[],routes:[],groundArtSet:'shinobi',groundArt:new Uint8Array(m.w*m.h),
       journeyLegend:['👑 You','⛩ Trail','✉ Dispatch'],areaKey:k,sceneIntro:intro});
     const base=edge==='water'?K.WATER:edge==='void'?K.VOID:K.CLIFF;
     const palette=biome==='coast'?24:['storm','crypt','frost'].includes(biome)?12:0;

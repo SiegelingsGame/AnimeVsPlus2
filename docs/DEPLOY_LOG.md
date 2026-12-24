@@ -7,6 +7,31 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #132 · Courier Practice in Hidden Leaf
+
+- Pick up five dispatches, follow side trails and answer countersigns across twelve practice locations.
+- Retry missed answers without losing a scroll. Sound the final bell and return to the relay captain.
+- The existing Fivegate post still opens ranked Shinobi Operations.
+
+**Compatibility** — Save v23 keeps practice flags separate from ranked orders. No migration or balance changes. Shared scripts have fresh cache tags.
+**Checks** — Both phone views, save restoration, wrong answers and the journal route passed before integrating #131. See the PR for final verification.
+**Reflection** — The two routes used the same destination name. Distinct labels now identify the adjacent gates.
+**Watch** — Check entrance labels on small phones and verify the two progress records stay independent.
+**Next time** — Test physical devices and continue the exploration plan with Bleach.
+
+## 2026-12-24 · PR #131 · The Five Bells
+
+- Enter Fivegate Market from Shinobi Lands and follow a forged evacuation order through 14 new maps.
+- Choose how to cross each patrol. Recover clues, open four shortcuts and replay A/S assignments for arms.
+- All 44 Naruto board scenarios share progress with field posts among 60 encounters.
+
+**Compatibility** — Save v23, no migration. Updated script and style cache tags. SHINOBI tuning uses existing gear, level bands and XP sharing.
+**Checks** — Independent review 95/100. Before integrating #129, 45/45 checks and three browser suites passed. Both campaigns’ focused route checks passed after integration. See PR #131 for the final baseline and browser results. No physical-device run.
+**Reflection** — Shared scenario IDs prevented double rewards. Return gates initially sent the journal back to a locked shortcut. Check both directions on fresh saves.
+**Watch** — Reinforcements can punish defensive teams. Return to the local informant to reset the alarm.
+**Next time** — Vary arrival directions and clue types. Audit the source board before planning encounters.
+
+
 ## 2026-12-24 · PR #129 · Seoul Crossing and the portal roads
 **Shipped**
 - Follow a missing night crew from Hunter HQ through ten districts. The survey remembers 52 signals and keeps combat credit separate.
