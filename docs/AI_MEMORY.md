@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
+Last updated: 2026-12-24 (One Piece expansion, not released yet).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -34,6 +34,7 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 | Main towns, waystones and goals | `js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js` and `js/town_props.js`. Travel and save migration live in `js/game.js`. |
 | World quests (one per portal universe) | data `js/world_quest_data.js`, rules `js/world_quests.js` (pure), 2D art `js/world_quest_props.js`, 3D parts `js/world_quest_models.js`, tests `tools/test_world_quests.js` and `tools/test_world_quests_browser.cjs`, fight table `tools/world_quest_balance.js` |
 | Expansion areas (Demon Slayer: the Lamp Road) | content `js/areas_demon_slayer.js`, ground `js/area_layouts.js` (written by `tools/draw_areas.js`), rules `js/world_areas.js` (pure), props `js/area_props.js`, battle places `js/battle_places.js`, own foe pictures `assets/foes/` (written by `tools/build_area_foes.py`, which also writes `js/area_foe_data.js`), tests `tools/test_world_areas.js`, `tools/test_world_areas_browser.cjs`, `tools/test_area_places_browser.cjs`, difficulty `tools/area_balance.js`, plan and verdicts `docs/research/WORLD_EXPANSION_PLAN.md` |
+| Expansion areas (One Piece: the Late Round) | content `js/areas_one_piece.js`, travel `js/sea_chart.js` (pure) and `js/sea_chart_view.js`, props `js/area_props_sea.js`, battle places `js/battle_places_sea.js`, foe drawings `tools/area_foes_sea.py`, test `tools/test_one_piece_areas_browser.cjs`; ground, rules and Node tests are the shared ones above |
 | Opening selection and playback, Theatre media | `js/intro.js`, `assets/video/`, `openTheatre` in `js/game.js` |
 | UI, hub menus, saves (`migrate()`), battle flow (`endBattle`) | `js/game.js` (large: search by function name) |
 | Rendering | `js/render.js` (2.5D battle), `js/battle3d.js` (3D battle), `js/explore.js` (2D world), `js/world3d.js` (3D world) |
@@ -139,10 +140,11 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 - The flow is to work on the requested feature branch → open a draft PR → the owner says **"merge and deploy"** → run `/gamedeploy`, or follow its SKILL.md by hand in other tools.
 - Commit and PR notes use the `change-notes` format (`.claude/skills/change-notes/SKILL.md`) with a **Godot impact** line.
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
-- Portal worlds other than Souls (and now Demon Slayer) are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
+- Portal worlds other than Souls (and now Demon Slayer, with One Piece in review) are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 One Piece expansion (local branch, waiting for review): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
 - 2026-12-23 Demon Slayer expansion ([PR #125](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/125), review 72 → 94 → 95): 11 areas, 52 new fights, shared area system. Measure balance at the class tier players really have (`E.classTier`), not only fully trained.
 - 2026-12-23 World quests ([PR #121](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/121), review 82 → 96): 27 quests, 27 landmarks with three looks, portal town paving, goal chip in portal worlds. `test_move_tree_browser.cjs` used to fail about one run in three because it edited the save under a running game, which saved over it; edit saves from the title screen.
 - 2026-12-23 [PR #124](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/124) (merged via /gamedeploy): maps that fill in, open 3D views beside rock, and PR #121 (world quests) in the same release. `drawMinimap` now has two tests: `inView` (inside the window) and `visible` (also explored).

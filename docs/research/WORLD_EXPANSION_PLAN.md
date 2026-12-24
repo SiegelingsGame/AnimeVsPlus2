@@ -1165,3 +1165,38 @@ Goku's figures are confirmed.
 ### Not checked
 
 The whole road again in play, the other four changed fights in the browser as real battles, one or two fighters, a real phone, and the full browser set, which the coordinator was running.
+
+## Goku's push back and what was built (One Piece, batch 1)
+
+Built on the shared system from Demon Slayer. Luffy's One Piece draft in section 7 was written before the three reviews; where it disagrees with this section, this section is what the code does. Counted by `node tools/test_world_areas.js`: **16 areas (12 new), 60 fights (52 new, 14 of them at bout posts, 81 battle rounds), 29 scenarios on the Mission Board only.**
+
+The idea: Dilly Wren carries the letters nobody else would, on a mail boat called the Tuesday. A firm called the Final Notice buys other people's debts and collects them. The last letter is addressed to whatever has kept all the undelivered ones.
+
+| Plan | Verdict | What the code does, and why |
+| --- | --- | --- |
+| 60 new fights (68 with the old 8) | **Cut to 52** | 38 of our own and 14 bout posts. Demon Slayer passed with the same number. Most islands have three or four fights of their own with different jobs (a pack, a guard, a one-on-one, a boss); more would have repeated one of them. The chart gives the trip between two fights something of its own instead. |
+| Harbor, atoll, jungle, wrecks, court, lighthouse and so on, each with an exit menu | **Reworked** | Every island needs a shape you can name on the chart and one reason to land: a horseshoe harbour, seven sandbanks, a hill of dandelion clocks, a crater, ribs of old hulls, a market of lashed ships, five ledges, a drifting ice ring, a cave that repeats you, a ship's hold, a salt spiral, a painter's islet. |
+| Parasol Jungle, Salt Court, Thunderhead Light, Drumfish, Ironclad Flotilla | **Dropped** | Too near to places, peoples or fleets in the series. Nothing here is an iron fleet, a sky, desert or fish kingdom, a drum island or a sea king. |
+| Exits as signs on the shore | **No** | The only way off an island is its boat, which opens the sea chart. |
+| Chart as a plain list of stops | **Made a place** | Islands appear in their own outline once you have stood on them. The rest is fog. There is something afloat on every lane the first time. Wandering Nell moves after every three wins. The White Square is found by crossing two bearings that people give you and tapping where the lines meet. |
+| A way in from the Merry | **Moved** | From Loguetown's own quay, two steps from arrival, with Dilly beside it and the goal chip on it. |
+| Board scenarios placed where their story happens | **No** | Each stands at a plain bout post (two crossed oars). The area round it never mentions it. Pennywharf, the first island, has two, so what a fan comes for is there within a minute. |
+| One dock an island | **Two where it saves a walk** | Six islands have a second dock or a jump down, so no leg is over 144 steps and at most 14 are walked twice. |
+| Four secrets of the lamp-lighting kind | **Six kinds, two of each at most** | Count, carry, run, order, find and loop, plus the chart's own. |
+| Levels 5 to 28, set for a party that fights everything | **Lowered from the fifth island on** | A real voyage that only followed the chip was short of levels by the middle and lost there again and again. The road now has 20 stops in place of 17, and islands from Ribhollow on are one or two levels lower (last boss 20). |
+| Morning when the last boss falls | **Its own ending** | A world can now set the ending's line, light and places. |
+
+Names were checked against the series' wiki by search. One hit was close enough to change (Edda to Hettie). Four foe pictures were redrawn because their hair read as hats, and the gull lost its cap, because the series has a famous gull with one.
+
+### Changes to the shared system
+
+Each is optional. A world that does not set it, like Demon Slayer, behaves as before.
+
+1. `js/world_areas.js`: exits and doors by boat, a landing when you come from further than the next island, per-world legend, lights, trees, flowers, post, jump and area music, `ending`, `openSea`, and a hidden area stays unnamed in the list until it is found.
+2. `js/world_quests.js`: a boat counts as an exit for the goal chip.
+3. `js/area_props.js`: `add()` and `tools`, so a second file can bring props.
+4. `js/battle_places.js`: `tools` for a second file of walls. A place counts as daylight when its hour is not dark, not only when the hour is called `dawn`.
+5. `js/world.js`, `js/explore.js`, `js/world3d.js`: the limewash wall, canvas roof, rope gallery and pennants.
+6. `js/explore.js`: an hour may lift the colours (`clear`), and the sea runs on past an island's map.
+7. `js/game.js`: the chart, what is told after a voyage, and the area list without its circle chart for a world that has a sea.
+8. Tools: `draw_areas.js`, `area_balance.js`, `build_area_foes.py`, `portal_tiles.js`, and `test_world_areas.js`, whose sections on the chip, the road, the way in and the ending now run for every world.
