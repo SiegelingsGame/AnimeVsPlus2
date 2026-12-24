@@ -133,7 +133,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     assert.equal(out.n, 3); assert.equal(out.cut, 0, 'a fighter is cut off'); assert.ok(out.gaps.every(g => g > 8), `no room for the arrows: ${out.gaps}`);
   });
   await visit('the title shows the town of the save, and a broken save shows the first one', {}, async (page, at) => {
-    const seen = () => page.evaluate(() => [document.documentElement.dataset.town, getComputedStyle(document.querySelector('.title-town')).backgroundImage.match(/title-town[^.]*/)[0], document.querySelector('.landing').textContent]);
+    const seen = () => page.evaluate(() => [document.documentElement.dataset.homeTown, getComputedStyle(document.querySelector('.title-town')).backgroundImage.match(/title-town[^.]*/)[0], document.querySelector('.landing').textContent]);
     const names = await page.evaluate(() => AVWorld.TOWNS.map(t => t.name));
     for (const [save, town, file] of [[3, 3, 'title-town-3-wide'], [99, 0, 'title-town-wide'], ['not json', 0, 'title-town-wide']]) {
       await page.evaluate(inn => {

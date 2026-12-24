@@ -932,18 +932,18 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
    Godot: a TextureRect under the SubViewport. */
 .title-town { position: absolute; inset: 0; background: #57406f url(../assets/title-town-wide.webp?v=1) 50% 50% / cover no-repeat; image-rendering: pixelated; }
 @media (max-aspect-ratio: 1/1) { .title-town { background-image: url(../assets/title-town-tall.webp?v=1); } }
-/* data-town: the town the save rests in (index.html before the first paint, then js/game.js titleScreen); none is Willowmere */
-[data-town="1"] .title-town { background-image: url(../assets/title-town-1-wide.webp?v=1); }
-[data-town="2"] .title-town { background-image: url(../assets/title-town-2-wide.webp?v=1); }
-[data-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=1); }
-[data-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=1); }
-[data-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=1); }
+/* data-home-town: the town the save rests in (index.html before the first paint, then js/game.js titleScreen); none is Willowmere */
+[data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-wide.webp?v=1); }
+[data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-wide.webp?v=1); }
+[data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-wide.webp?v=1); }
+[data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-wide.webp?v=1); }
+[data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-wide.webp?v=1); }
 @media (max-aspect-ratio: 1/1) {
-  [data-town="1"] .title-town { background-image: url(../assets/title-town-1-tall.webp?v=1); }
-  [data-town="2"] .title-town { background-image: url(../assets/title-town-2-tall.webp?v=1); }
-  [data-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=1); }
-  [data-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=1); }
-  [data-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=1); }
+  [data-home-town="1"] .title-town { background-image: url(../assets/title-town-1-tall.webp?v=1); }
+  [data-home-town="2"] .title-town { background-image: url(../assets/title-town-2-tall.webp?v=1); }
+  [data-home-town="3"] .title-town { background-image: url(../assets/title-town-3-tall.webp?v=1); }
+  [data-home-town="4"] .title-town { background-image: url(../assets/title-town-4-tall.webp?v=1); }
+  [data-home-town="5"] .title-town { background-image: url(../assets/title-town-5-tall.webp?v=1); }
 }
 .title-town .xw { background: none; }
 .title-town canvas { opacity: 0; transition: opacity .35s linear; }

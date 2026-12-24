@@ -673,3 +673,5 @@ They should not cost a point. No such art exists, original art is a rule, and na
 A real phone (the arrow may wrap a little differently there), real keyboards on iPhone and Android, sound by ear, slow networks, a screen reader, and campaign browser tests outside the menus.
 
 **After the review:** the three small items above are done. The arrows stay with their words, Theatre hides the sound button, and Soul Eater has its own face (the Nightmare's purple skull).
+
+**Found by the full test run, missed by both reviews:** the town still put `data-town` on the page itself, the label the Waystone list listens to, so with that list open a tap anywhere could travel. It is `data-home-town` now, and `test_towns` checks it.

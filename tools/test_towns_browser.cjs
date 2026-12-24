@@ -264,6 +264,10 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       await page.waitForFunction(() => /Waystone/.test(document.querySelector('.xplace:not([hidden])')?.textContent || ''));
       await page.locator('.xplace').click(); await shot('waystone');
       assert.equal(await page.locator('[data-town]:not([disabled])').count(), 2);
+      // only the list travels: the page itself must never carry its label (a tap anywhere would then leave town)
+      assert.equal(await page.evaluate(() => document.documentElement.matches('[data-town]')), false);
+      await page.locator('.modal h2').first().click(); await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => __AVX.map.id), 'town:1');
       await page.locator('[data-town="4"]').click();
       await page.waitForFunction(() => __AVX.map.id === 'town:4' && __AVX.dialog, null, { timeout: 8000 });
       assert.deepEqual(await page.evaluate(() => __AVX.worldMapPosition()), await page.evaluate(() => AVJournal.worldSpot('town:4')));

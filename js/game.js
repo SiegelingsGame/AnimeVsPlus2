@@ -747,7 +747,7 @@
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     const counts = rosterCounts();
-    const home = document.documentElement.dataset.town = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
+    const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
     const small = {
       cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
