@@ -61,9 +61,9 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         // ---- a fight of two rounds, the first one really fought
         const crowd = await thing("o.fight === 'gatecrash'"); await walk(crowd.x, crowd.y); await page.locator('.modal').waitFor(); await shot('before');
         const one = await round(true, true); assert.match(one.title, /Round 1 of 2/); assert.ok(one.foes.length === 2 && one.foes.every(f => f[1] === 13), `foes stop at level 13, ${JSON.stringify(one.foes)}`);
-        assert.ok(one.result.includes('A man in a borrowed collar'), 'the story between the rounds'); assert.ok(!await wins('lanternfold:gatecrash'), 'one round is not the fight');
+        assert.ok(one.result.includes('the Swamp Demon comes up out of it'), 'the story between the rounds'); assert.ok(!await wins('lanternfold:gatecrash'), 'one round is not the fight');
         await page.waitForTimeout(300); if (!await page.evaluate(() => areaTest.battle()) && !await page.locator('.modal').count()) await walk(crowd.x, crowd.y);
-        const two = await round(true); assert.match(two.title, /Round 2 of 2/); assert.ok(two.result.includes('tablecloth'), 'the story after'); await settled(`${A}lanternfold`);
+        const two = await round(true); assert.match(two.title, /Round 2 of 2/); assert.ok(two.result.includes('The road east is clear'), 'the story after'); await settled(`${A}lanternfold`);
         assert.ok(await wins('lanternfold:gatecrash') && !await thing("o.fight === 'gatecrash'"), 'the crowd is gone');
         // ---- a gate: shut, then open, and what was behind it
         const gate = await thing("o.act === 'area_bar'"); await walk(gate.x, gate.y); assert.match(await text(), /Locked/); await quiet();
@@ -77,7 +77,7 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         // ---- the area list, and the way it shows
         await page.locator('.xmini').click(); await page.locator('.xmap-areas').click(); await page.locator('.area-list').waitFor(); await shot('area-list');
         assert.match(await page.locator('.area-total').innerText(), /2 of 54/); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.modal').scrollWidth <= document.querySelector('.modal').clientWidth + 1), true, 'the list fits');
-        await page.locator('.area-card', { hasText: 'Ricebell' }).locator('button').click(); assert.match(await page.locator('.xgoal').innerText(), /Boar in the Beans/); await shot('goal');
+        await page.locator('.area-card', { hasText: 'Ricebell' }).locator('button').click(); assert.match(await page.locator('.xgoal').innerText(), /Something in the Beans/); await shot('goal');
         // ---- on foot into the terraces, then the bell that is not there
         const out = await page.evaluate(() => { const [k] = Object.entries(__AVX.map.warps).find(([, w]) => w.to.endsWith('ricebell')); return k.split(',').map(Number); });
         await walk(...out, () => __AVX.map.id === 'journey:anime:ricebell'); await settled(`${A}ricebell`); await quiet(); await shot('ricebell');
@@ -116,11 +116,9 @@ const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_befor
         const [candle, sconce] = await page.evaluate(() => AVWorldAreas.byMap.get('journey:anime:mothhollow').area.secret.parts.map(p => p.slice(1)));
         await start('mothhollow', { x: candle[0], y: candle[1] + 1 }); await walk(...candle); assert.match(await text(), /candle is lit/); await quiet();
         await walk(...sconce); assert.match(await text(), /🎁/, 'the way is short enough'); await quiet();
-        // ---- the last boss: two rounds, then morning everywhere
+        // ---- the last boss, then morning everywhere
         await start('saltstair', { view: 'centered' }); const below = await thing("o.fight === 'below'"); await start('saltstair', { view: 'centered', x: below.x, y: below.y - 1 }); const dark = await page.evaluate(() => __AVX.hour.dark); await shot('last-boss');
-        await page.evaluate(({ x, y }) => __AVX.interact({ x, y }), below); await page.locator('.modal').waitFor(); await shot('last-panel'); await round(true); await page.waitForTimeout(300);
-        if (!await page.evaluate(() => areaTest.battle()) && !await page.locator('.modal').count()) await page.evaluate(({ x, y }) => __AVX.interact({ x, y }), below);
-        const last = await round(true); assert.match(last.result, /morning/); await settled(`${A}saltstair`); await page.waitForTimeout(1800);
+        await page.evaluate(({ x, y }) => __AVX.interact({ x, y }), below); await page.locator('.modal').waitFor(); await shot('last-panel'); const last = await round(true); assert.match(last.result, /morning/); await settled(`${A}saltstair`); await page.waitForTimeout(1800);
         assert.ok(dark > 0.2 && await page.evaluate(() => __AVX.hour.dark) < 0.1, 'morning has come'); await shot('dawn');
         // ---- every area in both views: loads, nothing throws, how long it takes
         const slow = [];

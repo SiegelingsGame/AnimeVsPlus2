@@ -65,31 +65,17 @@
     nk_drop: [1.5, [box(1.0, 0.06, 0.7, '#2b2433', 0, 0.03, 0.1), box(0.1, 0.9, 0.1, WOOD, -0.42, 0.45, -0.2), box(0.1, 0.9, 0.1, WOOD, 0.42, 0.45, -0.2), box(1.05, 0.1, 0.1, WOOD, 0, 0.9, -0.2), ring(0.11, 0.035, '#d2a24b', 0, 0.76, -0.14), cyl(0.04, 0.04, 0.66, ROPE, 0, 0.36, -0.06)]],
   };
 
-  const SPAN = Object.fromEntries(Object.entries(MODELS).map(([k, [span]]) => [k, span]));
-  root.AVAreaProps = { MODELS, SPAN };
-  if (!root.AVCustom || !root.AVWorldLandmarks) return; // Node: the data is enough
-  const UNIT = 24; // pixels per tile of the 2D pictures
-  for (const [key, [span, parts]] of Object.entries(MODELS)) {
-    const size = Math.round(span * UNIT);
-    root.AVCustom.registerSpecies(key, { size, frames: { idle: 1 }, sideOnly: true, draw: g => root.AVWorldLandmarks.draw(g, parts, size, UNIT, 2) });
-    root.AVTownArt.models[key] = parts;
+  const SPAN = {}, UNIT = 24; // pixels per tile of the 2D pictures
+  /** Give part lists to both views. A later world's file (js/area_props_sea.js) adds its own the same way. */
+  function add(models) {
+    Object.assign(MODELS, models); for (const [key, [span]] of Object.entries(models)) SPAN[key] = span;
+    if (!root.AVCustom || !root.AVWorldLandmarks) return; // Node: the data is enough
+    for (const [key, [span, parts]] of Object.entries(models)) {
+      const size = Math.round(span * UNIT);
+      root.AVCustom.registerSpecies(key, { size, frames: { idle: 1 }, sideOnly: true, draw: g => root.AVWorldLandmarks.draw(g, parts, size, UNIT, 2) });
+      root.AVTownArt.models[key] = parts;
+    }
   }
-
-  /* The dust moth: the one new creature of the Lamp Road. Moon-pale wings with a wick mark, and a fur collar. */
-  const { rect, oval, line } = root.AVTownArt.brush;
-  root.AVCustom.registerSpecies('nk_moth', {
-    size: 32, sideOnly: true, frames: { idle: 4, walk: 4, attack: 4, hurt: 2 }, durations: { idle: [160, 160, 160, 160], walk: [100, 100, 100, 100], attack: [90, 90, 130, 140], hurt: [180, 180] },
-    draw(g, state, i) {
-      const lift = state === 'hurt' ? 3 : [0, -3, -5, -2][i % 4], y = 15 + (state === 'idle' ? [0, 1, 0, -1][i % 4] : 0), x = 16 - (state === 'attack' ? [0, -1, 4, 2][i] : 0);
-      const W = ['#6e6480', '#9b90ac', '#c8bfd2', '#f0eaf2'], B = ['#4a3b4e', '#75607a', '#a68cab', '#e0cddf'];
-      for (const s of [1, -1]) { // far wings first, then near
-        oval(g, s > 0 ? W : ['#584f6a', '#83789a', '#aea4bd', '#d6cede'], x + s * 8, y - 3 + lift, 7, 5); oval(g, W, x + s * 6, y + 5 + Math.round(lift / 2), 5, 4);
-        oval(g, '#3f3350', x + s * 9, y - 3 + lift, 2, 2, true); rect(g, '#ffcf6e', x + s * 9, y - 4 + lift, 1, 2);
-        for (let k = 0; k < 4; k++) rect(g, '#5a4e6c', x + s * (4 + k * 3), y + 1 + lift + k % 2, 1, 1);
-      }
-      oval(g, B, x, y + 3, 2, 6); for (let k = 0; k < 3; k++) rect(g, B[0], x - 2, y + 4 + k * 2, 5, 1);
-      oval(g, '#f4ead6', x, y - 2, 3, 2, true); oval(g, B, x, y - 5, 2, 2); rect(g, state === 'hurt' ? '#ffffff' : '#ff6a5c', x - 2, y - 5, 1, 1); rect(g, state === 'hurt' ? '#ffffff' : '#ff6a5c', x + 1, y - 5, 1, 1);
-      line(g, '#d9cbe0', x - 1, y - 7, x - 5, y - 11); line(g, '#d9cbe0', x + 1, y - 7, x + 5, y - 11);
-    },
-  });
+  root.AVAreaProps = { MODELS, SPAN, add, tools: { box, cyl, ball, ring, cone, bar, flame, range, G } };
+  add(MODELS);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -533,3 +533,61 @@ Then `test_arcade_style` should check 1, 2 and 7, so they can't slip back.
 - A battle played by hand; the browser tests start battles and check the results screen.
 - Every one of the later town and campaign browser tests.
 - A screen reader.
+
+## 10. Naruto's second pass
+
+Played at 402×817, 320×568 and 667×375. Build in this order. Use the shared look in section 7. New words go in `js/data.js`.
+
+### A. The seven fixes
+
+**1. Typing screen** (`openTextEntry`, `.text-entry-*`).
+- Overlay: `--arc-stage`. Panel: no fill, no shadow, `min-width: 0`. Overlay grid: `minmax(0, 1fr)`. At 320 the panel grows to 345 px once Clear shows, cutting Close.
+- Title: shared heading. Small line: "Select a premade" for `q` and `universe-query`, "Create your fighter" for `nm`.
+- Close: white circle, 44 px. Field: white, 3 px ink, radius 14, `0 4px 0` ink, pink ring on focus. Text `--arc-text`, 16 px. Clear: yellow pill, 44 px tap area. Hide the browser's blue × (`::-webkit-search-cancel-button`).
+- Results: white cards, 3 px ink, radius 14, at least 62 high. Left 60 px is a ray-burst panel in `D.universeColors(key)`, sprite 44 px. Fighters use their world's colours.
+- Count line: white. "1 universe found". For none: a paper card, "No matches. Try a shorter search.", and no "tap one to select".
+- Cancel: white pill. Done: pink pill. Both at least 46 high. Name preview: paper card with a pink ray-burst.
+- **Landscape with the keyboard up:** at 667×190 the results are 8 px high. Below 260 px height, hide title, count line and footer. Put the field, Done and Close in one row.
+- Keep every id and `data-` name; `test_mobile_text_overlay.cjs` needs them.
+- Test: no element past the right edge at 320 with "bleach" typed; "1 universe found"; one whole result at 667×190; overlay and result not navy.
+
+**2. Studio Full details** (`.studio-guide-modal`, `.profile-*`, `.class-progression`, `.studio-modal-footer`).
+- Delete the light `--text` and `--muted` and the navy gradient.
+- Stage cards: `--paper-2`, 2 px ink, radius 12. LV badge: yellow pill, ink edge. Elements: white pills, ink text, coloured edge.
+- Subclass cards: white, 2 px ink, 5 px top in `--elc`, ink text. "Ultimate paths" label `#b3126b`.
+- Up to 380 px wide, put the ultimate paths under the subclass name.
+- Footer: `--paper`, 3 px ink top line, yellow Close.
+- If the Vs Guide shares `.profile-*`, it must not change.
+- Test all three steps: light panel, contrast 4.5 or more, no sideways overflow at 320.
+
+**3. Keyboard in both Full details.** Wrap `modal()` in `menuPanel(html, opener, first)`. It sets `modalOpener`, `role="dialog"` and `aria-modal`, focuses `first`, and keeps Tab inside. Let the menu key listener close any `.menu-panel` on Escape. Use it for `#studio-more`, `#premade-more` and fix 7. Test: focus on Close, Tab twice stays inside, Escape closes, focus back on the opener.
+
+**4. Choose Your Look.** Before the 300 px rule, add `@container (max-width: 360px) { .look-choice .path-row { scale: .78 } }`. Test at 667×375, 360×640 and 320×568: three sprites and two arrows sit inside `.path-art`.
+
+**5. Reduced motion.** Give the media query the same strength as the arrival rule: `.setup-shell.arrive :is(...)`. Test with the browser's reduced motion: no running animation on Universes.
+
+**6. Focus after a world.** In the `[data-preset-uni]` handler, after drawing, call the same `arrive()` the studio uses, aimed at the next-fighter arrow. Same after a typed pick. Test: Enter on a tile, then `document.activeElement` is the arrow.
+
+**7. New game question.** Replace `confirm()` in `begin()` with fix 3's panel. "Start a new game?" / "Your saved adventure will be replaced." Cancel (white, focused) and "Start new game" (pink). Play the start sound only after yes. Test: Cancel keeps the save byte for byte.
+
+### B. What Sakura missed
+
+1. **Tutorial end card** (`.tutorial-result`). "Practice again" is unreadable: dark on navy. Use `--arc-stage`, the shared heading, a white and a pink pill. **Required.**
+2. **Notices** (`.toast`) are navy with a cyan line and cover the footer buttons. Use the paper version from `battle-hud.css` line 400 everywhere. On menu screens show it under the header.
+3. **Last studio step at 667×375 and 320:** "← Previous" and "Enter The World →" spill out of their buttons. Show "←" alone there, with `aria-label="Previous"`, and use 12 px text.
+4. At 320 the studio's small top line runs off the screen: hide it. Hide the "1 / 1" count, which wraps.
+5. The sound button sits on top of panels. Hide it while a `.menu-panel` is open.
+
+Install guide, loading card, songs and skins look right. I did not see the start-up error screen.
+
+### C. Cheap wins
+
+- **Town stills: yes.** I captured all six at 547×1189 and 1200×552, quality 60: 21–61 KB each. Five new towns add about 360 KB, but a visit loads one file. Limit: 65 KB each. Hide the menu, load `town:n`, wait, capture. A tiny script in the `index.html` head reads `lastInn` and sets `data-town` and the preload; bad data means town 0. The corner tag names that town.
+- **Double tap.** In `arrive()` and when Theatre opens, ignore a pointer click within 350 ms and 24 px of the last one. 250 ms is too short. Not for keys or studio steps.
+- **Builder:** swatches at least 32 px, pills at least 36 px, only if the preview stays whole at 667×375.
+- **World pictures:** no cast sprites exist yet for the sixteen borrowed worlds. Keep the class art.
+- Remove `.cardlist`.
+
+### D. Do not touch
+
+Title layout, picture wall, settings colours, boombox, Vs Guide, install guide, loading card, battle screens, save format. Loosen no test.

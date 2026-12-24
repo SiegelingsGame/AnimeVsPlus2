@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* What the expansion areas look like and how they are reached, in the real game: every area fights in a place of its own in both battle
- * views, every own boss picture loads, no sprite is torn, the open map can always be closed (three phone sizes, button and tap outside),
+/* What the expansion areas look like and how they are reached, in the real game: every area of every world fights in a place of its own in both
+ * battle views, every own boss picture loads, no sprite is torn, the open map can always be closed (three phone sizes, button and tap outside),
  * the way in stands beside Shibuya's arrival with the chip pointing at it, tactics that come later are told first, bout posts carry
  * their scenario's title, and what you carry leaves the ground, shows on screen and comes back when it is lost.
  * Serve the repo with python3 -m http.server 8765 first. PLACE_SCREENSHOTS=dir saves shots. */
@@ -59,24 +59,24 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       assert.ok(d.steps <= 5 && d.greeter <= 2, JSON.stringify(d)); assert.match(await page.locator('.xgoal').innerText(), /Walk the Lamp Road/, 'the chip leads in');
     }
     // ---- every area fights in a place of its own, in both views
-    const fights = await page.evaluate(() => [...AVWorldAreas.byMap].map(([map, { key, area }]) => { const own = area.fights.filter(f => !f.mission), f = own.find(f => f.kind === 'boss') || own[0]; return { map, key, fight: f.key, tells: AVWorldAreas.roundsOf(f).length > 1 }; }));
-    assert.equal(fights.length, 11); const battle3d = {}, places = { '3d': new Set(), '2d': new Set() };
+    const fights = await page.evaluate(() => [...AVWorldAreas.byMap].map(([map, { key, area }]) => { const own = area.fights.filter(f => !f.mission), f = own.find(f => f.kind === 'boss') || own[0]; return { map, key, fight: f.key, tells: AVWorldAreas.roundsOf(f).length > 1 && !!f.mechanics }; }));
+    const many = await page.evaluate(() => AVWorldAreas.byMap.size); assert.ok(many >= 23 && fights.length === many); const battle3d = {}, places = { '3d': new Set(), '2d': new Set() };
     for (const view of ['3d', '2d']) {
       await page.evaluate(v => { window.__B3 ||= AVRender.Battle3D; AVRender.Battle3D = v === '3d' ? window.__B3 : null; }, view);
-      for (const { map, key, fight } of fights) {
-        await start(map); await page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, fight); await quiet(); await page.locator('.modal #go').waitFor();
+      for (const { map, key, fight, tells } of fights) {
+        await start(map); await page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, fight); await quiet(); await page.locator('.modal #go, .modal [data-format]').first().waitFor();
         if (view === '2d') await page.waitForTimeout(350); if (view === '2d') await shot(`panel-${key}`);
-        if (fight === 'below') assert.match(await page.locator('.modal').innerText(), /Later in this fight/i, 'later tactics are told first');
-        await page.locator('.modal #go').click(); await page.locator('.arena-box').waitFor(); await page.waitForFunction(() => placeTest.scene()); const s = await page.evaluate(() => placeTest.scene());
+        if (tells) assert.match(await page.locator('.modal').innerText(), /Later in this fight/i, 'later tactics are told first');
+        await page.locator('.modal #go, .modal [data-format]').first().click(); await page.locator('.arena-box').waitFor(); await page.waitForFunction(() => placeTest.scene()); const s = await page.evaluate(() => placeTest.scene());
         assert.ok(s.place, `${key} ${view}: has a place`); assert.equal(s.flat, view === '2d', `${key}: the ${view} renderer drew it`); places[view].add(s.place); battle3d[key] ??= s.place; assert.equal(s.place, battle3d[key], `${key}: both views agree`);
         if (SHOTS) { await page.waitForTimeout(2200); await shot(`battle-${view}-${key}`); }
       }
-      assert.equal(places[view].size, 11, `${view}: eleven areas, eleven places`);
+      assert.equal(places[view].size, many, `${view}: ${many} areas, ${many} places`);
     }
     await page.evaluate(() => { AVRender.Battle3D = window.__B3; });
-    // ---- pictures: every foe of our own loads from its sheet, and no portrait is cut from beyond its picture
-    const art = await page.evaluate(async () => { const out = []; for (const [k, d] of Object.entries(AVAreaFoeData)) { const i = new Image(); i.src = d.sheet; const ok = await i.decode().then(() => i.width > 0, () => false); if (!ok) out.push(k); } return out; });
-    assert.deepEqual(art, [], 'own foe sheets load');
+    // ---- pictures: every resident of our own loads from its sheet, and no portrait is cut from beyond its picture
+    const art = await page.evaluate(async () => { const out = []; for (const [k, d] of Object.entries(AVAreaPeopleData)) { const i = new Image(); i.src = d.sheet; const ok = await i.decode().then(() => i.width > 0, () => false); if (!ok) out.push(k); } return out; });
+    assert.deepEqual(art, [], 'own resident sheets load');
     // ---- carry: the lamp leaves the ground, shows on screen, and lies there again when it is lost
     for (const view of ['2d', 'centered']) {
       await start(A + 'mothhollow', { view, x: 23, y: 25 }); const there = () => page.evaluate(() => __AVX.objs.some(o => o.act === 'area_secret' && o.part === 0));
@@ -87,13 +87,13 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     await done();
 
     // ---- bout posts on the narrowest phone: the scenario's own title, and nothing runs out of the panel
-    const small = await open(375, 667); const posts = await small.page.evaluate(() => [...AVWorldAreas.byMap].flatMap(([map, { area }]) => area.fights.filter(f => f.mission).map(f => ({ map, key: f.key, title: AVMissions.board('Demon Slayer').byId.get(f.mission).title }))));
-    assert.ok(posts.length >= 8);
+    const small = await open(375, 667); const posts = await small.page.evaluate(() => [...AVWorldAreas.byMap].flatMap(([map, { area, world }]) => area.fights.filter(f => f.mission).map(f => ({ map, key: f.key, title: AVMissions.board(world.universe).byId.get(f.mission).title }))));
+    assert.ok(posts.length >= 25);
     for (const p of posts) {
       await small.start(p.map); await small.page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, p.key); await small.quiet(); await small.page.locator('.modal').waitFor(); await small.page.waitForTimeout(350); await small.shot(`post-${p.map.split(":").pop()}`);
       const m = await small.page.evaluate(() => { const m = document.querySelector('.modal'), r = m.getBoundingClientRect(); return { text: m.innerText, wide: [...m.querySelectorAll('*')].filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().right > r.right + 1).map(e => e.className) }; });
       assert.ok(m.text.toLowerCase().includes(p.title.toLowerCase()), `${p.key} shows "${p.title}"`); assert.deepEqual(m.wide, [], `${p.key} fits`);
     }
-    await small.done(); console.log(`Area places browser: 11 places in 2 views, ${posts.length} bout posts, map, way in and carried things passed`);
+    await small.done(); console.log(`Area places browser: ${places['3d'].size} places in 2 views, ${posts.length} bout posts, map, way in and carried things passed`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

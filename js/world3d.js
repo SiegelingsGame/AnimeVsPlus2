@@ -179,6 +179,10 @@
 
   const shingle = (theme, wpx, hpx, seed) => canvasTex(wpx, hpx, (g, w, h) => {
     const r = rng(seed);
+    if (theme.form?.roof === 'canvas') { // sailcloth: broad stripes, a fold in each
+      for (let x = 0, k = 0; x < w; x += 8, k++) { g.fillStyle = theme.roof[k % 2]; g.fillRect(x, 0, 8, h); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 1, 0, 2, h); g.fillStyle = 'rgba(60,30,50,.14)'; g.fillRect(x + 7, 0, 1, h); }
+      return;
+    }
     for (let y = 0; y < h; y += 4) for (let x = -(y / 4 % 2) * 4; x < w; x += 8) { g.fillStyle = pick(r, theme.roof); g.fillRect(x, y, 8, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x, y + 3, 8, 1); g.fillRect(x + 7, y, 1, 4); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y, 7, 1); }
   });
   /** Wall face: plaster/stone + timber beams + windows (+ door on the front). Returns colour and emissive (lit windows) maps. */
@@ -240,6 +244,11 @@
       } else if (form.wall === 'plank') {
         for (let x = 4, k = 0; x < w; x += 5, k++) px(k % 3 ? theme.wall[1] : 'rgba(255,220,190,.12)', x, 0, 1, h);
         for (let y = h - 12, row = 0; y < h; y += 5, row++) for (let x = -(row % 2) * 4; x < w; x += 8) { px(r() < 0.5 ? '#767c88' : '#686e7b', x, y, 7, 4); px('#949aa6', x, y, 6, 1); }
+      } else if (form.wall === 'limewash') {
+        for (let k = 0; k < wTiles * 5; k++) px(theme.wall[1], r() * (w - 6), r() * (h - 14), 5, 1);
+        px(theme.trim, 0, h - 13, w, 6); px('rgba(255,255,255,.35)', 0, h - 13, w, 1);
+        px('#3a2f33', 0, h - 7, w, 7); for (let x = 2; x < w; x += 9) { px(theme.beam, x, h - 7, 4, 7); px('rgba(255,235,200,.3)', x, h - 7, 1, 7); }
+        px(theme.beam, 0, h - 8, w, 2); px(theme.beam, 0, 0, 1, h); px(theme.beam, w - 1, 0, 1, h);
       } else { px(theme.beam, 0, 0, 2, h); px(theme.beam, w - 2, 0, 2, h); px(theme.beam, 0, 0, w, 2); px(theme.wall[1], 0, h - 6, w, 3); }
       px('rgba(0,0,0,.3)', 0, h - 3, w, 3);
     }
@@ -253,6 +262,12 @@
       if (opts.door != null && Math.abs(cx - (opts.door + 0.5) * PX) < PX) continue;
       if (form.wall === 'glass') continue;
       const wx = cx - 5, wy = Math.round(ry * h), ww = 10, wh = 9, glow = emissive ? opts.glow : theme.window;
+      if (form.wall === 'limewash') { // a porthole
+        const round = (rad, c) => { for (let dy = -rad; dy <= rad; dy++) { const half = Math.round(Math.sqrt(rad * rad + rad * 0.6 - dy * dy)); px(c, cx - half, wy + 4 + dy, half * 2, 1); } };
+        if (!emissive) { round(6, theme.beam); round(5, '#fff8e6'); }
+        round(4, glow); if (!emissive) px('rgba(255,255,255,.8)', cx - 2, wy + 2, 2, 1);
+        continue;
+      }
       if (form.wall === 'adobe') { px(emissive ? '#000' : theme.trim, wx + 1, wy - 1, 8, wh + 2); px(glow, wx + 2, wy, 6, wh); continue; }
       if (!emissive) px(theme.trim, wx - 1, wy - 1, ww + 2, wh + 2);
       px(glow, wx, wy, ww, wh);
@@ -1271,7 +1286,8 @@
       const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; S.add(mesh); parts.push(mesh); return mesh; };
       const box = (bw, bh, bd, c, x, y, z, extra) => add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), lambert(c, extra)), x, y, z);
       add(new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d), [mat(side), mat(side), plain, plain, mat(front), mat(back)]), cx, wallH / 2, cz);
-      box(w + 0.12, 0.28, d + 0.12, form.wall === 'adobe' ? theme.wall[1] : L.mortar, cx, 0.14, cz);
+      if (form.wall === 'limewash') box(w + 0.16, 0.1, d + 0.16, theme.beam, cx, 0.42, cz); // the deck the house stands on, over its piles
+      else box(w + 0.12, 0.28, d + 0.12, form.wall === 'adobe' ? theme.wall[1] : L.mortar, cx, 0.14, cz);
       let top = wallH;
       if (form.roof === 'flat' || form.roof === 'dome') {
         box(w + 0.1, 0.16, d + 0.1, theme.roof[0], cx, wallH + 0.08, cz);
@@ -1294,6 +1310,19 @@
         add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ map: rt, side: THREE.DoubleSide, transparent: true })), cx, wallH, cz);
         if (low) for (let k = 0; k < Math.floor(w); k++) box(0.3, 0.16, 0.34, k % 2 ? '#7c8290' : '#8d93a0', cx - Math.floor(w) / 2 + 0.5 + k, wallH + rise + 0.05, cz, { flatShading: true }); // stones on the ridge
         else add(new THREE.Mesh(gableGeo(w, d, rise), lambert(theme.wall[0], { side: THREE.DoubleSide })), cx, wallH, cz);
+        if (form.roof === 'canvas') { // the hem hangs in scallops front and back; a ridge pole sticks out at both ends
+          const W2 = w + over * 2, hem = canvasTex(Math.round(W2 * PX), 7, (g, tw, th) => { for (let x = 0, k = 0; x < tw; x += 8, k++) { g.fillStyle = theme.roof[k % 2]; g.fillRect(x, 0, 8, th - 2); g.fillRect(x + 1, th - 2, 6, 1); g.fillRect(x + 2, th - 1, 4, 1); g.fillStyle = 'rgba(60,30,50,.2)'; g.fillRect(x, 0, 8, 1); } });
+          for (const sz of [-1, 1]) add(new THREE.Mesh(new THREE.PlaneGeometry(W2, 0.32), new THREE.MeshLambertMaterial({ map: hem, side: THREE.DoubleSide, transparent: true, alphaTest: 0.4 })), cx, wallH - 0.15, cz + sz * (d / 2 + over));
+          box(W2 + 0.4, 0.1, 0.1, theme.beam, cx, wallH + rise + 0.03, cz);
+        }
+        if (has('pennants')) { // flags on one sagging line, from a mast on the ridge to its far end
+          const x1 = cx + w / 2, n = Math.floor(w / 0.55), tone = ['#ff7a62', '#ffd45a', '#3fb3b8', '#fff4e0'], y0 = wallH + rise;
+          box(0.09, 1.2, 0.09, theme.beam, x1, y0 + 0.6, cz);
+          const geo = new THREE.BufferGeometry(), v = [], c = [];
+          for (let k = 0; k < n; k++) { const q = (k + 0.5) / n, x = x1 - q * w, y = y0 + 1.1 - q * 0.8 - Math.sin(q * Math.PI) * 0.25, t = col(tone[k % 4]); v.push(x - 0.18, y, cz, x + 0.18, y, cz, x, y - 0.34, cz); for (let i = 0; i < 3; i++) c.push(t.r, t.g, t.b); }
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals();
+          add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true })), 0, 0, 0);
+        }
         if (eaves) {  // ridge beam with end caps, and upturned tips at the four eave corners
           box(w + over * 2 + 0.1, 0.16, 0.2, theme.trim, cx, wallH + rise + 0.04, cz);
           for (const sx of [-1, 1]) {
@@ -1323,6 +1352,10 @@
         const lz = cz + d / 2 + 0.36, n = Math.max(2, Math.floor(w / 1.5));
         box(w, 0.06, 0.06, theme.beam, cx, wallH - 0.02, lz);
         for (let k = 0; k < n; k++) box(0.18, 0.26, 0.18, '#ffb765', b.x + 0.35 + k * (w - 0.7) / (n - 1), wallH - 0.2, lz, { emissive: col('#ff9a3c'), emissiveIntensity: 0.6 + L.night * 0.6 });
+      }
+      if (has('gallery')) { // rope rail along the front, open at the door
+        const gz = cz + d / 2 + 0.2, n = Math.max(2, Math.round(w)), xs = Array.from({ length: n + 1 }, (_, k) => b.x + 0.1 + k * (w - 0.2) / n), by = x => !b.noDoor && Math.abs(x - b.door.x - 0.5) < 0.75;
+        for (const [k, x] of xs.entries()) { if (!by(x)) box(0.1, 0.62, 0.1, theme.beam, x, 0.31, gz); if (k < n && !by(x) && !by(xs[k + 1])) box(xs[k + 1] - x, 0.05, 0.05, '#e8cf9c', (x + xs[k + 1]) / 2, 0.48, gz); }
       }
       if (has('lanterns')) for (const sx of [-1, 1]) {
         const lx = cx + sx * (w / 2 - 0.35), lz = cz + d / 2 + 0.35;
