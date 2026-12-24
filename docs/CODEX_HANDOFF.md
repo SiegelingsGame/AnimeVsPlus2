@@ -129,3 +129,11 @@ bash .claude/skills/gamedeploy/scripts/preflight.sh
 Edit a save from the title screen in a browser test: a running game can save over the edit.
 
 `docs/research/CODEX_HANDOFF.md` is the older handoff for the six towns. It is finished work.
+
+## The Five Bells handoff
+
+Naruto uses its original arrival plus 14 maps, 16 local fights and 44 existing scenarios (60 placements). Neither board entry with Raid in its title has the export’s raid flag. The two shops and five secrets are separate from the 13 operations. See [graph and roster](research/SHINOBI.md). Preserve the dedicated old map ID and the existing Three Sealed Notes quest. Check both the old-save and fresh-save paths with node tools/test_shinobi_operations.js and run the browser test with AREA_ALL=1. Next, audit Solo Leveling cards and board assignments before replacing the invented foes in the old plan. Give that world its own mechanic.
+
+Light’s [independent review](research/SHINOBI_QA.md) reached 95/100 after the entry collision, defensive balance, patrol recovery, corrected rewards and landscape controls were fixed. The weakest listed-level untrained sample was 52/60. Browser emulation covered four viewport sizes, with a full 14-area sweep on upright phone and separate boss panels. No physical-device or uninterrupted campaign run.
+
+Final verification on 9575eed used CHROMIUM_PATH=/tmp/chromium and the repository preflight with --quick. READY TO MERGE, 45/45 including the simulator, with the arcade-style, area-places and Shinobi browser suites passing. Quick mode skips the separate main baseline. The 37 battle places and 69 bout posts span all expanded worlds. No deployment was performed.

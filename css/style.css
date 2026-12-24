@@ -3654,3 +3654,9 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 @media (orientation: landscape) and (min-width: 721px) and (max-width: 960px) { .sb-tabs { grid-template-columns: repeat(6, auto) auto; gap: 4px; } .sb-tabbtn { gap: 2px; font-size: 10.5px; } .sb-tabbtn span { font-size: 13px; } }
 @media (max-width: 345px) { .sb-tabbtn { font-size: 9.5px; } }
 .custom-studio .studio-footer .btn { min-height: 44px; }
+
+/* Bell counts and both escape choices fit without scrolling on a short phone. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .xreplies.signal-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: none; }
+  .xreplies.signal-choices button { padding: 4px; text-align: center; }
+}

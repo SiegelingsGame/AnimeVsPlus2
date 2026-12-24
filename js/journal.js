@@ -66,7 +66,8 @@
     const scene = asked && !AR.byMap.has(asked[1]) && root.AVAnimeJourneys?.scenes.get(asked[1]), old = scene?.campaign?.universe === local && scene.fights?.find(f => f.key === asked[2]);
     if (old && !AR.cleared(state, asked[1], asked[2])) { const name = old.title || root.AVAnimeJourneys.fightLabel(old); out.push({ id: state.follow, kind: 'side', name, where: scene.name, ready: false, step: scene.name, targets: [{ map: asked[1], x: old.x, y: old.y, label: name }] }); }
     const next = AR.nextOnRoad(state, world);
-    if (next) out.push(goal(`road:${world.start}`, world.roadName, next.mapId, next.key, `${next.area}: ${next.fight.name}`));
+    const op = next && root.AVOperations?.status(state, AR.byMap.get(next.mapId).key);
+    if (next) out.push(goal(`road:${world.start}`, world.roadName, next.mapId, next.key, op ? `${op.rank} · ${next.area} · ${op.route ? next.fight.name : op.intel ? "Signal or flank" : "Find the runner"} · Alert ${op.alert}` : `${next.area}: ${next.fight.name}`));
     return out;
   }
   /** Every goal that can be followed now: the main story, then quests ready to hand in, then the rest.

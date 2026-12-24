@@ -732,3 +732,9 @@ Use Willowmere’s Universe Portal to travel to **Tempest**, **Kira Task Force H
 ### Chainsaw Man
 
 Pick **Chainsaw Man** in the Universe Portal to land at **Public Safety Tokyo HQ** (spar with Power, then the Zombie Devil opens the van into the city). **Tokyo at Night** holds the Eternity Devil, the Katana Devil and Reze, who guards Hell’s door. In **Hell**, beat Santa Claus and the Gun Devil (it drops an ultimate Arm) to reach the **Makima** boss; the Darkness Devil is optional. Hell’s Contract Stall sells Chainsaw Man Arms at half price, so fists-only parties can buy an element before Santa and Makima.
+
+### Shinobi Operations
+
+Enter Naruto through the Universe Portal. From the Shinobi Lands arrival, walk two steps right and two up to the Fivegate post. The five north gates in the market lead to D, C, B, A and S routes from left to right. The western gate starts the story. Check the map’s area list or the market captain for orders and use Go to track a fight.
+
+Ask a local for the bell clue. Cross the flags and choose a count, walk past the end of the line, or engage the patrol. A wrong count calls backup. Speak to the informant again to clear the alert. On A and S routes, a red sheet changes the code and offers an arm for the first correct win. Use Run again in the local area list to replay a high-rank assignment or recover a missed signal. Three different solved signals earn Copy Ninja and five earn Aoda. Mission Board and field post victories share progress.
