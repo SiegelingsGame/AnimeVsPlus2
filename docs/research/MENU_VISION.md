@@ -437,3 +437,99 @@ The left one is built. The other exists only as a picture.
 3. **More faces for the universe wall.** Draw one fighter for each of the sixteen worlds that still borrow class art, through the asset pipeline.
 4. **In-world Options on the same board.** The small Options panel could use the Settings tiles, so a choice looks the same in both places.
 5. **A title for each town.** Make a still for each of the six towns and start with the one in the save.
+
+## 9. Sakura's review
+
+**Score: 88 / 100. Verdict: not passed yet.** Three old navy screens are still on the main path, so the 94 cap applies too. What has been rebuilt is very good. The fixes are small.
+
+Pictures: [old navy panels](menus/04-old-navy-panels.jpg) · [cut sprites](menus/04-look-cut-landscape.jpg).
+
+### Score
+
+| Line | Points | Why |
+|---|---|---|
+| One arcade world | 15 / 20 | Title, start, look, settings, wall, builder, studio and fighter screens now clearly belong together. But on a phone, searching for a world or fighter and naming a fighter open a full navy screen with thin lines. So does Full details in the studio. All three look the same as in the old build. New Game over a save still ends in the browser's own grey question box. |
+| First impression | 14 / 15 | Never empty in any test. First paint about 0.3 s. In Willowmere the still becomes the live town without a jump. One point off: a save in another town starts in Willowmere and then melts into, for example, snow. |
+| Create Your Fighter, Choose Your Look | 14 / 15 | Clear, bright, no cut text. The boombox is untouched. One point off: at 667×375 the first and last class sprites are cut. |
+| Settings | 12 / 12 | All nine options save, apply, survive a reload and show right from the in-world menu. Keys and values are the same as before. |
+| Select a Universe | 11 / 12 | Proper names, strong colours, worlds you want to tap. One point off: sixteen worlds borrow a class or enemy sprite. |
+| Navigation | 8 / 10 | Back, Esc and focus on return work on every full screen. Two points off: Full details can't be used by keyboard, and focus is lost when a world opens. |
+| Arcade feel | 7 / 8 | Press, value drop and sounds suit it. One point off: the universe tiles still rise when the phone asks for reduced motion. |
+| Fit and solidity | 7 / 8 | No page errors, all listed tests pass, safe areas are clean. One point off: some builder buttons look 25 to 30 px high, and a fast double tap falls through to the next screen. |
+
+### Side by side with the old build
+
+| Screen | Ruling |
+|---|---|
+| Boot | Clearly better (was a plain dark page) |
+| Title, portrait and landscape | Clearly better |
+| Create Your Fighter | Clearly better |
+| Choose Your Look | Clearly better, except the cut at 667×375 |
+| Settings | Clearly better |
+| Select a Universe | Clearly better |
+| **Search screen on phones** | **Same.** Only the names and small pictures improved |
+| **Name your fighter on phones** | **Same** |
+| Select a Fighter | Clearly better: more room for the fight, whole names |
+| Sprite builder, studio | Better: same layout, right backdrop |
+| **Studio Full details** | **Same**, still navy |
+| Premade Full details | Same. It was paper already |
+| Opening buttons | Clearly better |
+| Theatre, install guide | Same, and already right. Theatre is now closer |
+| How to Play, Vs Guide, boombox | Same on purpose. The Vs Guide page has the same markup in both builds, and the boombox the same markup, styles and size |
+
+Nothing got worse, and no feature is lost or deeper.
+
+### Required fixes, in this order
+
+1. **The phone typing screen** (`openTextEntry` in `js/game.js`; `.text-entry-*` in `css/style.css`, from line 1100).
+   - Seen: tap Search on Select a Universe, Search on Select a Fighter, or the name box in the studio at 402×817. The wall of worlds turns back into the old navy list from the owner's screenshot.
+   - Done: `--arc-stage` behind it, white input with an ink edge, paper result cards with ink edges and hard shadows, yellow or pink main button, white Cancel and close buttons. Results for worlds use their own colours. "1 universe found", not "1 universes". Keep the layout, sizes and keyboard handling; `test_mobile_text_overlay` must pass.
+2. **Studio Full details** (`#studio-more`, class `studio-guide-modal`), all three steps.
+   - Seen: navy panel, blue-grey line, navy cards inside. The title is hard to read, because the ink shadow sits on navy.
+   - Done: the same paper panel as the premade Full details, with paper cards for elements, enhancers and subclass paths.
+3. **Both Full details panels by keyboard.**
+   - Seen: Enter opens the panel but focus stays on the button behind it. Tab goes on to buttons behind it. Esc does nothing, because the menu key listener only closes `.guide-modal`.
+   - Done: focus moves to Close, Tab stays in the panel, Esc closes it, focus returns to Full details. A test covers it.
+4. **Choose Your Look at 667×375** (`.look-choice .path-row`; the `max-width: 300px` rule just misses).
+   - Seen: the picture area runs from 23 to 324 px, the sprites from 3 to 343. The last sword is cut off.
+   - Done: all three sprites and both arrows fit whole at 667×375 and 360×640.
+5. **Reduced motion on the wall.**
+   - Seen: with the phone's own switch on, 12 tiles still play `arcRise`. The rule for the reduced-motion media query (line 3496) is weaker than `.arrive .uni-tile:nth-child(...)`. The game's own Effects = Reduced works.
+   - Done: no tile rises. A test covers it.
+6. **Focus after picking a world.**
+   - Seen: Enter on a tile opens Select a Fighter with focus on the page itself.
+   - Done: focus lands on the next-fighter arrow, as in the studio.
+7. **The "Start a new game?" question** (`begin` in `js/game.js`).
+   - Seen: the browser's own `confirm` box, on the last step before the world, for anyone with a save.
+   - Done: a small paper panel in the style of the in-world Quit question, with the same warning. Cancel is focused first.
+
+Then `test_arcade_style` should check 1, 2 and 7, so they can't slip back.
+
+### Optional
+
+- A still for the town in the save, at least a quick swap by town.
+- Ignore a second tap for about 250 ms after a new screen. A double tap on the title's Settings opens Theatre. A double tap on its Theatre opens and closes it. A double tap on Create Your Vs Fighter skips the look choice. No setting was changed by accident in my tests.
+- Drop the 2 px that "Weapon" is over its tab at 874×381. It was so before.
+- Bigger builder swatches and Idle / Walk / Attack pills when that layout is next opened.
+- Remove `.cardlist` (style.css lines 726 and 727); its screen is gone.
+
+### The two choices of taste
+
+- **Universes: keep the picture wall.** Fourteen worlds at once and bigger faces suit an arcade select screen. The list is tidy, but it is the old idea in new paint.
+- **Settings: keep a colour for each group.** You can find sound or battle by colour, and it matches the pastel tiles in How to Play. The white version is calmer but flatter.
+
+### What I checked
+
+- Every screen at five sizes, new and returning player, with emulated safe areas at 402×817 and 874×381, beside a copy of the old build.
+- Title: 6x slower processor, saves in another town, graphics lost before the first picture and behind How to Play, 15 fast bounces, quitting back from the game. One graphics context left each time.
+- World: walking, 18 view switches, options. No page errors.
+- Tests: all the plain Node tests, the simulator, the 14 menu browser tests, `test_area_places`, `test_world_areas` and `test_battle_format`. All passed. The changed tests were not weakened; most got stricter. The two that expected raw names or drop-down lists changed for a real reason.
+- Code: words and choices are in data tables, cache tags are new, replaced rules are gone, documents match the game.
+
+### What I did not test
+
+- A real iPhone, Safari, or a real loss of graphics by a phone.
+- How the sounds sound.
+- A battle played by hand; the browser tests start battles and check the results screen.
+- Every one of the later town and campaign browser tests.
+- A screen reader.
