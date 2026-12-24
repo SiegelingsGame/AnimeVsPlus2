@@ -14,7 +14,7 @@ const path = require('node:path');
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
       await page.route('**/js/game.js*', async route => {
         const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
-        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.__dojo = () => { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe: 'Naruto' })); S.inDojo = true; save(); hub('dojo'); }; titleScreen();
+        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.__dojo = () => { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe: 'Naruto' })); S.inDojo = true; save(); hub('dojo'); }; window.__world = () => { S.inDojo = false; withWorld(() => enterWorld(true)); }; titleScreen();
     })();`);
         if (body === source) throw Error('Dojo hook not installed');
         await route.fulfill({ contentType: 'text/javascript', body });
@@ -47,6 +47,10 @@ const path = require('node:path');
           await hint.locator('[data-practice-next]').click();
           continue;
         }
+        await page.locator('.tutorial-next[data-act="'+action+'"]').waitFor();
+        // The lesson says "at 50 ST or less, after your first Focus": the button has to agree in every step.
+        const [st, focused, open] = await page.evaluate(() => [parseInt(document.querySelector('.ah-fab-st').textContent), !/^Lesson [12]\//.test(document.querySelector('#ah-practice').textContent), !document.querySelector('[data-act="blitz"]').disabled]);
+        assert.equal(open, focused && st <= 50, `Blitz at ${st} ST in the ${action} lesson`);
         if (action === 'blitz') {
           const blitz = await page.locator('.tutorial-next[data-act="blitz"]').textContent();
           assert.match(blitz, /ends turn/, 'Blitz says that it ends the turn');
@@ -58,6 +62,13 @@ const path = require('node:path');
       assert.deepEqual(await save(),before);
       await page.locator('#practice-finish').click();
       await page.locator('#train-practice').waitFor();
+      // The thumbstick's area covers the lower left of the ground: a quick tap there walks, too.
+      await page.evaluate(() => window.__world());
+      await page.waitForFunction(() => window.__AVX?.v3?.active && !__AVX.dialog && !__AVX.paused, null, { timeout: 90000 });
+      await page.waitForTimeout(1500);
+      const zone = await page.locator('.xstick').boundingBox();
+      await page.touchscreen.tap(zone.x + zone.width * 0.6, zone.y + 20);
+      await page.waitForFunction(() => __AVX.path.length || __AVX.p.mv, null, { timeout: 5000 });
       assert.deepEqual(errors,[]);
       await page.close();
     }
@@ -103,6 +114,23 @@ const path = require('node:path');
     await speak(false); await page.waitForFunction(() => /Guide/.test(__AVX.dialog?.name)); await readOn();
     await page.waitForFunction(() => /3 of 3/.test(document.querySelector('.xtutorial')?.textContent));
     await page.locator('.xgoal').first().waitFor(); // the step talks about this card, so it has to be there
+    // "Click the small map": in a town that is the town's own map, with the way out on it and the tip out of the way.
+    if (await page.evaluate(() => !!__AVX.dialog)) await readOn();
+    await page.locator('.xmini').click();
+    assert.equal(await page.locator('[data-map-mode="local"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.xmap-goal').isVisible(), true);
+    assert.equal(await page.locator('.xtutorial').isVisible(), false, 'The tip does not cover the map');
+    await page.locator('.xmap-close').click();
+    // A spot nobody can stand on: walk as near as possible, and show a cross when already there.
+    const near = await page.evaluate(() => {
+      const x = __AVX, inside = []; x.path = [];
+      for (let ty = 1; ty < x.map.h - 1; ty++) for (let tx = 1; tx < x.map.w - 1; tx++) if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => x.blocked(tx + a, ty + b, true))) inside.push([tx, ty]);
+      const [tx, ty] = inside[0];
+      return { straight: x.walkTo(tx, ty), near: x.walkNear(tx, ty), steps: x.path.length };
+    });
+    assert.deepEqual([near.straight, near.near, near.steps > 0], [false, true, true], 'A tap on a blocked spot walks towards it');
+    await page.evaluate(() => { __AVX.path = []; __AVX.showNoWay({ clientX: 200, clientY: 200 }); });
+    assert.equal(await page.locator('.xnoway').count(), 1);
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser.close(); }

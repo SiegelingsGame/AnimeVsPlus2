@@ -347,12 +347,12 @@
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
       const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
-      let sid = null, ox = 0, oy = 0;
+      let sid = null, ox = 0, oy = 0, tapFrom = 0;
       const RAD = 46;
       const home = () => { base.style.left = ''; base.style.top = ''; base.classList.remove('live'); knob.style.transform = ''; };
       zone.addEventListener('pointerdown', ev => {
         if (this.o.demo) return;
-        ev.preventDefault(); sid = ev.pointerId; zone.setPointerCapture(sid);
+        ev.preventDefault(); sid = ev.pointerId; tapFrom = performance.now(); zone.setPointerCapture(sid);
         const r = zone.getBoundingClientRect(); ox = ev.clientX; oy = ev.clientY;
         base.style.left = (ox - r.left) + 'px'; base.style.top = (oy - r.top) + 'px'; base.classList.add('live');
         this.path = []; this.pendingInteract = null;
@@ -360,12 +360,16 @@
       zone.addEventListener('pointermove', ev => {
         if (ev.pointerId !== sid) return;
         let dx = ev.clientX - ox, dy = ev.clientY - oy; const d = Math.hypot(dx, dy);
+        if (d > 10) tapFrom = 0;
         if (d > RAD) { dx *= RAD / d; dy *= RAD / d; }
         knob.style.transform = `translate(${dx}px, ${dy}px)`;
         const m = Math.min(1, d / RAD);
         this.stick = m < 0.18 ? { x: 0, y: 0 } : { x: dx / RAD, y: dy / RAD };
       });
-      const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home(); };
+      const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home();
+        // The stick covers the lower left of the view: a quick tap there, without a push, is a tap on the ground under it.
+        if (ev.type === 'pointerup' && performance.now() - tapFrom < 300 && this.viewMode !== 'first') this.onClick(ev);
+      };
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
       this.$('.xmini').addEventListener('click', () => this.toggleMap());
       this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
@@ -545,6 +549,8 @@
     load(id, x, y, dir, initial) {
       const from = this.map?.id || null, m = W.getMap(id);
       if (m.areaLabels) this.mapMode = 'region';
+      else if (m.kind === 'town') this.mapMode = 'local'; // the way out of town is on the town's own map
+      else if (from?.startsWith('town:') && m.kind === 'world') this.mapMode = 'world';
       this.map = m;
       if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
@@ -1027,8 +1033,7 @@
         g.fill(); g.stroke();
         if (action) {
           g.fillStyle = color;
-          g.fillRect(cx - 0.5, cy - size + 0.5, 1, size * 2 - 1);
-          g.fillRect(cx - size + 0.5, cy - 0.5, size * 2 - 1, 1);
+          g.beginPath(); g.arc(cx, cy, size / 2, 0, Math.PI * 2); g.fill(); // a dot: a plus read as "heal here"
         }
       }
       // The followed goal: a badge above the location icons, held at the map's edge when it is out of view.
@@ -1174,7 +1179,7 @@
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
       if (this.paused || this.switchingView) return;
-      if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (t) this.walkTo(t.x, t.y); return; }
+      if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (!t || !this.walkTo(t.x, t.y) && !this.walkNear(t.x, t.y)) this.showNoWay(e); return; }
       const r = this.canvas.getBoundingClientRect();
       const ix = (e.clientX - r.left) * (this.canvas.width / r.width) / this.scale + this.cam.x;
       const iy = (e.clientY - r.top) * (this.canvas.height / r.height) / this.scale + this.cam.y;
@@ -1183,27 +1188,43 @@
       const n = this.npcs.find(nn => Math.abs(nn.px * T + 8 - ix) < 8 && iy > nn.py * DP - 8 && iy < (nn.py + 1) * DP);
       if (n) { tx = n.x; ty = n.y; }
       else { const o = this.objs.find(oo => oo.act && !oo.search && Math.abs(oo.x * T + 8 - ix) < 8 && iy > (oo.y - 0.6 * oo.scale) * DP && iy < (oo.y + 1) * DP); if (o) { tx = o.x; ty = o.y; } }
-      this.walkTo(tx, ty);
+      if (!this.walkTo(tx, ty) && !this.walkNear(tx, ty)) this.showNoWay(e);
     }
-    /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. */
+    /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. False: no way there. */
     walkTo(tx, ty, inspect = false) {
       const target = { x: tx, y: ty };
       // Service doors and survey props are deliberately passable so they never cut off a route.
       const service = !!this.serviceAt(tx, ty);
       if (tx === this.p.x && ty === this.p.y) {
         if (inspect || service) this.interact(target);
-        return;
+        return true;
       }
       const l = this.ladderAt(tx, ty);
       const interactTarget = inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
+      return !!path;
     }
-    findPath(sx, sy, tx, ty, adjacent) {
+    /** No way to (tx, ty) itself (trees, water, a roof): walk to the reachable tile closest to it. False: already there. */
+    walkNear(tx, ty) {
+      const reached = [], { x, y } = this.p, far = ([a, b]) => Math.hypot(a - tx, b - ty);
+      this.findPath(x, y, -1, -1, false, reached);
+      const best = reached.reduce((a, b) => far(b) < far(a) ? b : a, [x, y]);
+      return !(best[0] === x && best[1] === y) && this.walkTo(...best);
+    }
+    /** A small cross where the player tapped a spot they can't get any closer to. Godot: a one-shot Sprite2D with a Tween. */
+    showNoWay(e) {
+      const box = this.$('.xw').getBoundingClientRect(), mark = document.createElement('span');
+      mark.className = 'xnoway'; mark.textContent = '✕'; mark.setAttribute('aria-hidden', 'true');
+      mark.style.left = `${e.clientX - box.left}px`; mark.style.top = `${e.clientY - box.top}px`;
+      this.$('.xw').appendChild(mark); setTimeout(() => mark.remove(), 700);
+    }
+    /** `reached` collects every tile the search could stand on. */
+    findPath(sx, sy, tx, ty, adjacent, reached) {
       const m = this.map; const q = [[sx, sy]]; const prev = new Map([[W.key(sx, sy), null]]);
       let found = null, n = 0;
       while (q.length && n++ < 40000) {
-        const [x, y] = q.shift();
+        const [x, y] = q.shift(); reached?.push([x, y]);
         if ((!adjacent && x === tx && y === ty) || (adjacent && Math.abs(x - tx) + Math.abs(y - ty) === 1)) { found = [x, y]; break; }
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);

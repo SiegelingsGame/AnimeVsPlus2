@@ -3510,6 +3510,12 @@
     const beat = TL.nextBeat('town:0', S);
     if (beat) playBeat(exp, beat);
   }
+  /** Whoever speaks first in the opening does so when talked to before it has played, instead of their usual words. */
+  function openingFrom(npc, exp) {
+    if (!openingDue || exp.map.id !== 'town:0' || TL.nextBeat('town:0', S)?.voice !== npc.name) return false;
+    playOpening(exp);
+    return true;
+  }
   function waystone(exp) {
     const here = exp.map.id, open = S.ws.visited;
     modal(`<div class="goal-picker"><header><h2>Waystone</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
@@ -3617,7 +3623,7 @@
           if (cache) sites.push({ x: cache.x, y: cache.y, kind: 'questCache', label: 'Survey Cache' });
         }
         return markers.concat(sites);
-      }, questNpcMark, onQuestNpc: questNpc,
+      }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
       linesFor: npc => npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
       goal: here => lessonOn() && lesson.phase !== 'go' ? null : goalChip(here), onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
@@ -6218,7 +6224,7 @@
   }
   function endBattle() {
     if (!BT || BT.ended) return;
-    if (BT.practice) return finishPractice(false);
+    if (BT.practice) return finishPractice(BT.B.winner === 'party');
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
       const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);

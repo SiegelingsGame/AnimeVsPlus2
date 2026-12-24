@@ -180,7 +180,7 @@ Your class offers six starting elements that determine your Basic move. A create
 
 Choose **Play Tutorial** at the end of character select (pink until you have a save; it runs before your first steps in the world), **Practice fight** in How to Play (title screen, or ⚙ Options in the world), or **Train with the dummy** in the Dojo's Training tab. It is a real, no-stakes fight: you borrow Erdtree Tarnished and must bring the Training Dummy to 0 HP. Nine short lessons follow the unlock order, each marked "Yours from level 1" (Basic, Block, Focus) or "Unlocks at level N" (Enhancer, Special, Blitz, Resolve, Summon, Ultimate). After your Block the dummy swings hard and the card shows how much the Block saved; the Ultimate finishes the fight. The last page lists what your own hero gets at each level. **Leave** in the battle menu skips the lesson.
 
-After the tutorial a three-step walking lesson (walk, talk to a person, follow the goal card) says where to heal, how to get stronger and that the game saves as you walk. Your first real fight shows one tip, once per adventure.
+After the tutorial a three-step walking lesson (walk, talk to a person, follow the goal card) says where to heal, how to get stronger and that the game saves as you walk. Tapping or clicking a spot you can't stand on walks you as near as possible, and in a town the small map opens on the town itself. Your first real fight shows one tip, once per adventure.
 
 ## Battle stadium (3D)
 

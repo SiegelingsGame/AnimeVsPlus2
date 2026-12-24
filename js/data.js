@@ -238,7 +238,7 @@
   // ---------- Elements ----------
   // weak = takes 1.6x from these, resist = takes 0.45x from these.
   const ELEMENTS = {
-    PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 ST deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
+    PHYSICAL: { emoji: '👊', color: '#d9a066', desc: 'Ultimates used above 80 stamina (ST) deal 1.5x damage. Every 3rd strike grants a Parry.', weak: ['PSYCHIC', 'GUN'], resist: ['RECKLESS'] },
     FIRE:     { emoji: '🔥', color: '#ff5a36', desc: 'Burns for 50% of damage dealt at the start of each of the target\'s turns, halving each time until a tick would be 5 or less. Burn bypasses shields and stacks.', weak: ['WATER', 'EARTH'], resist: ['ICE', 'NATURE'] },
     ICE:      { emoji: '❄️', color: '#8fd8ff', desc: 'Every 3rd ice strike freezes the target (they lose a turn) and lowers their ATK & DEF.', weak: ['FIRE', 'PHYSICAL'], resist: ['WATER', 'WIND'] },
     WATER:    { emoji: '💧', color: '#3d8bff', desc: 'Each strike raises all your Water AP. Every 3rd strike grants a Shield.', weak: ['ELECTRIC', 'NATURE'], resist: ['FIRE', 'ICE'] },
@@ -696,7 +696,7 @@
   const TUTORIAL = {
     now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue',
     fight: {
-      fighter: 'Erdtree Tarnished', summon: 'Wartortle Bud', title: 'Ashen Archer', // the title's Sharpshooter: no lesson is lost to a miss
+      fighter: 'Erdtree Tarnished', summon: 'Wartortle Bud', title: 'The Will of Fire', // Sharpshooter and nothing else: no lesson is lost to a miss, and Blitz keeps its normal limit
       dummy: { name: 'Training Dummy', hpMult: 1.96, tap: { name: 'Practice Tap', ap: 34 }, swing: { name: 'Big Swing', ap: 470 } },
     },
     meet: { small: 'Battle Tutorial', title: 'Meet Erdtree Tarnished', button: 'Start',
@@ -705,22 +705,22 @@
     // In level order, so what a new hero already has comes first. The stamina adds up: see `encounter`.
     steps: [
       { action: 'basic', name: 'Basic', title: 'Basic: your cheap attack', hint: 'Moves cost stamina (ST), the blue number. The star number is the move’s power.',
-        done: 'You take turns with the dummy. The fighter with more speed (💨) goes first.' },
+        done: 'You take turns with the dummy. Higher speed (💨) goes first; a tie is random.' },
       { action: 'block', name: 'Block', title: 'Block: take less damage', hint: 'The dummy is about to swing hard. Block doubles your defense (DEF) until your next turn. Real foes rarely warn you, so Block when your HP is low.',
         done: 'Here comes the big swing…' },
       { action: 'focus', name: 'Focus', title: 'Focus: get your stamina back', hint: 'You had too little ST for any move, so you Focused by yourself. It uses a turn, but you’re back at 90 ST, healed, with more ATK and DEF. The Block has worn off.',
         done: 'Back to full strength.' },
-      { action: 'enhancer', name: 'Enhancer', title: 'Enhancer: help yourself', hint: 'Not an attack. This one heals you and raises your max HP. It gets weaker each round, so use it early.',
-        done: 'Your own hero picks a different one. Tap a fighter’s picture any time to see what its icons mean.' },
+      { action: 'enhancer', name: 'Enhancer', title: 'Enhancer: your class’s extra', hint: 'Each class has its own. This one heals you, less each round. Yours may boost you or hit the foe.',
+        done: 'Tap a fighter’s picture any time to see what its icons mean.' },
       { action: 'special', name: 'Special', title: 'Special: hit harder', hint: 'Stronger than Basic, for 30 ST. A 🌐 Shield, like the dummy’s, soaks up damage until it breaks.',
         done: 'This Special also burns: the dummy loses HP when its turn starts.' },
       { action: 'blitz', name: 'Blitz', title: 'Blitz: Focus early', hint: 'At 50 ST or less, after your first Focus, you can Blitz. No healing, but a bigger boost to ATK and DEF. It ends your turn, and you start the next one at 90 ST.',
         done: 'You’re stronger now. The dummy gets its turn.' },
       { action: 'resolve', name: 'Resolve', title: 'Resolve: once per fight', hint: 'Also needs a Focus first. You heal, gain 60 ST and more ATK, but lose some DEF. It ends your turn and frees your summon.',
-        done: 'Your summon is ready.' },
+        done: '“Second Phase” is this fighter’s own trait: stronger Basic and Special. Your summon is ready.' },
       { action: 'summon', name: 'Summon', title: 'Summon: a free attack', hint: 'Your summon attacks and you still get your turn. After your next Focus you can call it again.',
         done: 'It’s still your turn.' },
-      { action: 'ultimate', name: 'Ultimate', title: 'Ultimate: finish it!', hint: 'Your biggest hit, for 80 ST. Use it now to win.',
+      { action: 'ultimate', name: 'Ultimate', title: 'Ultimate: finish it!', hint: 'It costs the most, 80 ST, and wins this fight. Use it now.',
         done: 'That’s the finishing blow!' },
     ],
     result: { won: 'You won!', wonText: 'The dummy is at 0 HP. Real fights work the same way.', lost: 'Practice over', lostText: 'Try the lesson again whenever you like.',
