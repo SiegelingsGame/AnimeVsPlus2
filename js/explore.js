@@ -13,7 +13,7 @@
   // ---------------------------------------------------------------- sprites
   const SHEET = new Image(); let ready = false; const waiters = [];
   SHEET.onload = () => { ready = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   const flipC = new Map();
   const modernTiles = new Map();
   for (let i = 0; i < 6; i++) { const im = new Image(); im.src = `assets/expansion/rug_${i}.png`; modernTiles.set(`modern_rug_${i}`, im); }
@@ -229,7 +229,7 @@
       this.resize();
       this.load(opts.state.map, opts.state.x, opts.state.y, opts.state.dir || 'down', true);
       this.last = performance.now();
-      const go = () => this.frame();
+      const go = () => { this._started = true; if (!this._still) this.frame(); };
       if (ready) go(); else waiters.push(go);
     }
 
@@ -1644,7 +1644,14 @@
       const now = performance.now(); const dt = Math.min(50, now - this.last); this.last = now;
       this.update(dt);
       this.draw();
-      this._raf = requestAnimationFrame(() => this.frame());
+      this.o.onFrame?.(this.v3?.active ? this.v3.drawing : true); // did this frame really reach the screen?
+      if (!this._still) this._raf = requestAnimationFrame(() => this.frame());
+    }
+    /** Stop or go on drawing and moving altogether, for a view that is covered. (`pause` keeps drawing.) */
+    halt(still) {
+      if (this._dead || !!still === !!this._still) return;
+      this._still = !!still; cancelAnimationFrame(this._raf);
+      if (!still && this._started) { this.last = performance.now(); this._raf = requestAnimationFrame(() => this.frame()); }
     }
     /* The camera is read in 64ths of a pixel. An eased camera can stop a hair beside a half pixel (12.499999999999986); then
      * x * 16 - cam loses that hair for some x and not for others, two neighbour tiles round apart, and a dark line runs down the map. */

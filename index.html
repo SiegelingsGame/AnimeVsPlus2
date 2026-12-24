@@ -16,19 +16,43 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/animevs-icon-180.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=areas7">
-  <link rel="stylesheet" href="css/battle-hud.css?v=wave1">
+  <!-- the fonts never hold up the first picture -->
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <!-- The town the save rests in, before the first paint: css .title-town shows its still picture. No save, or a bad one:
+       the first town. js/game.js homeTown does the same. Godot: the boot scene reads the save. -->
+  <script>
+    (function () {
+      var town = 0;
+      try { town = JSON.parse(localStorage.getItem('animevs_adventure_save_v1')).lastInn; } catch (e) { /* no save, or none that can be read */ }
+      if ([1, 2, 3, 4, 5].indexOf(town) < 0) town = 0;
+      document.documentElement.dataset.homeTown = town;
+      var picture = document.createElement('link');
+      picture.rel = 'preload'; picture.as = 'image';
+      picture.href = 'assets/title-town' + (town ? '-' + town : '') + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '-tall' : '-wide') + '.webp?v=1';
+      document.head.appendChild(picture);
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=menus8">
+  <link rel="stylesheet" href="css/battle-hud.css?v=menus8">
   <link rel="stylesheet" href="css/install-guide.css?v=2">
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <!-- What you see while the game loads: the title's own picture and logo, in the same places (js/game.js titleScreen).
+         Godot: the boot splash. -->
+    <div class="landing boot">
+      <div class="title-town"></div><div class="lp-shade"></div>
+      <div class="lp-dots lp-dots-a"></div><div class="lp-dots lp-dots-b"></div>
+      <header class="lp-logo"><img class="lp-title-logo" src="assets/animevs-title-logo.webp?v=1" width="1520" height="760" alt="Anime Vs Adventure"></header>
+      <p class="lp-boot" role="status">Loading…</p>
+    </div>
+  </div>
   <div id="modal-root"></div>
   <div id="toast-root"></div>
   <script src="js/install-guide.js?v=2"></script>
   <script src="assets/sprites.js?v=sheet2"></script>
-  <script src="js/sprite_sheet.js?v=1"></script>
-  <script src="js/custom_sprites.js?v=areas3"></script>
+  <script src="js/sprite_sheet.js?v=menus8"></script>
+  <script src="js/custom_sprites.js?v=menus8"></script>
   <script src="js/crystalfront_art.js"></script>
   <script src="js/shinobi_art.js"></script>
   <script src="js/wall_maria_art.js"></script>
@@ -39,7 +63,7 @@
   <script src="js/creatures_hd.js"></script>
   <script src="js/siegeling_data.js"></script>
   <script src="js/siegeling_sprites.js"></script>
-  <script src="js/data.js?v=areas9"></script>
+  <script src="js/data.js?v=seoul129"></script>
   <script src="js/sprite_anim.js"></script>
   <script src="js/vs_data.js"></script>
   <script src="js/siegelings.js"></script>
@@ -51,7 +75,7 @@
   <script src="js/scenario_data.js?v=missions1"></script>
   <script src="js/scenario_quests.js?v=soulsscenes2"></script>
   <script src="js/missions.js?v=soulsscenes1"></script>
-  <script src="js/audio.js?v=theatre1"></script>
+  <script src="js/audio.js?v=menus8"></script>
   <script src="js/music_waves.js?v=music7"></script>
   <script src="js/status.js?v=tactician1"></script>
   <script src="js/expansion_fx.js"></script>
@@ -63,7 +87,7 @@
   <script src="js/lpc_kit_data.js?v=headwear-weapons1"></script>
   <script src="js/lpc_custom.js?v=headwear-weapons1"></script>
   <script src="js/attack_styles.js?v=throw1"></script>
-  <script src="js/render.js?v=areas3"></script>
+  <script src="js/render.js?v=menus8"></script>
   <script src="js/vendor/three.min.js"></script>
   <script src="js/fx_data.js"></script>
   <script src="js/pfx_data.js"></script>
@@ -71,8 +95,8 @@
   <script src="js/cutscene_data.js"></script>
   <script src="js/cutscene.js"></script>
   <script src="js/defense_fx.js"></script>
-  <script src="js/battle3d.js?v=areas3"></script>
-  <script src="js/training_room.js?v=armrow1"></script>
+  <script src="js/battle3d.js?v=menus8"></script>
+  <script src="js/training_room.js?v=menus8"></script>
   <script src="js/adventure_maps.js"></script>
   <script src="js/willowmere_quests.js?v=quests5"></script>
   <script src="js/pokemon_region.js?v=lit1"></script>
@@ -108,14 +132,14 @@
   <script src="js/battle_places.js?v=areas6"></script>
   <script src="js/battle_places_sea.js?v=areas6"></script>
   <script src="js/world3d_land.js?v=areas3"></script>
-  <script src="js/world3d.js?v=seoul1"></script>
+  <script src="js/world3d.js?v=seoul129"></script>
   <script src="js/world_map_art.js?v=fog1"></script>
-  <script src="js/explore.js?v=survey1"></script>
-  <script src="js/intro.js?v=theatre2"></script>
+  <script src="js/explore.js?v=seoul129"></script>
+  <script src="js/intro.js?v=menus8"></script>
   <script src="js/combat_tutorial.js?v=dummy1"></script>
   <script src="js/journal.js?v=survey1"></script>
   <script src="js/sea_chart.js?v=areas6"></script>
   <script src="js/sea_chart_view.js?v=areas6"></script>
-  <script src="js/game.js?v=survey1"></script>
+  <script src="js/game.js?v=seoul129"></script>
 </body>
 </html>

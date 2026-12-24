@@ -20,7 +20,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
   try {
     for (const [width, height] of [[390, 844], [844, 390]]) {
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
-      page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
+      page.on('pageerror', e => errors.push(e.message));
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       const open = async () => {
         await page.goto(URL, { waitUntil: 'load' });
@@ -51,6 +51,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       await open(); await page.locator('[data-m="cont"]').click(); await inWorld('Continue');
 
       await open(); await toStudio(); await lastStep('#tutorial'); await page.locator('#tutorial').click();
+      await page.locator('#newgame-go').click(); // with a save the game asks first, in a panel of its own (it was the browser's confirm box)
       const lessons = async () => {
         for (const [n, action] of ['basic', 'special', 'enhancer', 'block', 'focus', 'ultimate', 'blitz', 'resolve', 'summon'].entries()) {
           await page.locator('#ah-practice').getByText(`Lesson ${n + 1}/9`).waitFor();

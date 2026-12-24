@@ -1,3 +1,5 @@
+Release — PR #129 combines the Seoul survey and portal tuning with the menu and Waystone fixes from #128. Save v23 is unchanged. Check the new tags and both phone views after integration.
+
 Follow-up — Give Solo Leveling an urban hub and contrasting rifts.
 
 - Reworked the native hub as Seoul Crossing. Added a metro district, neon city blocks, lighted rifts, lava, colossal statues and castle spires. First visits and field reports follow a missing night crew.
@@ -33,6 +35,12 @@ Latest request — Continue the portal handoff in research, build and independen
 - **Verification** — Both area browser suites passed at 390×844, 375×667 and 844×390. Area places passed in both views with 25 posts. All 42 Node tests and the simulator passed across runs. Fixed the Windows module cache reset in the geography test and verified the ship fingerprint changes only for the spawn. The final tile was checked again in both views.
 - **Remaining issues** — The short route still produced repeated losses at Kilnbreath and Saltstair. Three early-ending fights remain in the handoff. No physical phone test. No new world, merge or deployment.
 - **Godot impact** — Import the optional phase attack scale and area XP rule. See the port notes.
+Latest request (2026-12-24, opening and menus) — Review the launch, title, menus and options, and build a better version. Keep the Vs Guide design, the arcade retro style and the boombox. Released in PR #128.
+- **Implementation** — The title is never empty: a still of the town covers loading and lost graphics, and sprite sheets try again. Settings and Theatre are on the title. A second pass brought the typing screen, Full details, the tutorial's end card and menu notices into the paper look, asks before a save is replaced, keeps the keyboard inside panels, drops the second half of a double tap, and gives every town its own still. Settings is a board of tap tiles. Select a Universe is a wall of 31 worlds. The start, look, builder, studio and fighter screens share one arcade backdrop. Arrow keys, Esc and Back work the same everywhere. Section 8 of [the plan](docs/research/MENU_VISION.md) lists the push-back, extras, measures and weak spots.
+- **Saves** — No change. Setting names, values and universe keys are the same.
+- **Verification** — New: `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. The first two fail on the released version. No physical phone run.
+- **Notes for next change** — Labels on `<html>` or `<body>` must not reuse a `data-` name that a list listens to: `data-town` there made every tap travel. If the title camera moves, capture the stills of all six towns again. A new playable universe needs a row in `UNIVERSE_SELECT`.
+- **Godot impact** — The words and choices are data tables. The screens need one Theme, one backdrop and one card scene; see [the port notes](docs/GODOT_PORT.md).
 
 Latest request (2026-12-24, One Piece islands) — Expand One Piece next, with travel by boat only.
 

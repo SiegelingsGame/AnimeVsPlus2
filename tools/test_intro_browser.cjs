@@ -169,6 +169,16 @@ async function testHomeScreen(browser) {
       await page.tap('#theatre-close');
       await page.tap('#done');
       await page.tap('#back');
+      // Theatre is on the title too: a film plays, closes back to the list, and the list closes back to the title.
+      await page.tap('[data-m=theatre]');
+      await page.tap('[data-film="0"]');
+      await page.tap('[data-format="wide"]');
+      await playing();
+      await page.tap('.intro-skip');
+      await player.waitFor({ state: 'detached' });
+      await page.tap('#theatre-close');
+      assert.equal(await page.locator('.theatre-list').count(), 0);
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.m), 'theatre');
       await page.setViewportSize(landscape);
       await page.evaluate(() => AVAudio.setMode('off'));
       await page.tap('[data-m=new]');
