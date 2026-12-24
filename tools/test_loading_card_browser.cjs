@@ -53,7 +53,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       await open(); await toStudio(); await lastStep('#tutorial'); await page.locator('#tutorial').click();
       await page.locator('#newgame-go').click(); // with a save the game asks first, in a panel of its own (it was the browser's confirm box)
       const lessons = async () => {
-        await page.locator('#ah-practice').getByText('Meet Erdtree Tarnished').waitFor(); await page.locator('#ah-practice [data-practice-next]').click();
+        await page.locator('#ah-practice').getByText('Meet Sakura Haruno').waitFor(); await page.locator('#ah-practice [data-practice-next]').click();
         for (const [n, action] of ['basic', 'block', 'focus', 'enhancer', 'special', 'blitz', 'resolve', 'summon', 'ultimate'].entries()) {
           await page.locator('#ah-practice').getByText(`Lesson ${n + 1}/9`).waitFor();
           if (action === 'focus') await page.locator('#ah-practice [data-practice-next]').click(); else await page.locator(`.ahud [data-act="${action}"]:not([disabled])`).click();
@@ -62,7 +62,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       };
       await lessons();
       if (width < height) {
-        await page.locator('#practice-retry').click(); await page.locator('#ah-practice').getByText('Meet Erdtree Tarnished').waitFor(); await page.waitForTimeout(2500);
+        await page.locator('#practice-retry').click(); await page.locator('#ah-practice').getByText('Meet Sakura Haruno').waitFor(); await page.waitForTimeout(2500);
         assert.equal(await page.locator('.world-loading, #world-host').count(), 0, 'the world does not cut into the second try'); await lessons();
       }
       await page.locator('#practice-finish').click(); await inWorld('after the tutorial');

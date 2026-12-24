@@ -27,7 +27,7 @@ const path = require('node:path');
       await page.locator('#train-practice').click();   // saves the adventure first, then lends the tutorial fighter
       const before = await save();
       const hint = page.locator('#ah-practice');
-      await hint.getByText(/Meet Erdtree Tarnished/).waitFor();
+      await hint.getByText(/Meet Sakura Haruno/).waitFor();
       // Start in the very moment the entry banner goes: this once started the turns twice, and the lesson could not be won.
       await page.evaluate(() => new Promise(done => {
         const press = () => { document.querySelector('#ah-practice [data-practice-next]').click(); done(); };
@@ -48,6 +48,15 @@ const path = require('node:path');
           continue;
         }
         await page.locator('.tutorial-next[data-act="'+action+'"]').waitFor();
+        // The card names the button to press in the button's own words, and the outline is there to be seen.
+        const [asks, move, width] = await page.evaluate(() => { const b = document.querySelector('.tutorial-next'); return [document.querySelector('#ah-practice .press').textContent, b.textContent, parseFloat(getComputedStyle(b).outlineWidth)]; });
+        const name = asks.match(/^Press (.+?)(?: \([A-Z][a-z]+\))?\.$/)?.[1];
+        assert.ok(name && move.includes(name), `"${asks}" names the outlined button "${move}"`);
+        assert.ok(width >= 4, `The outline is ${width}px`);
+        if (action === 'ultimate') { // "Your biggest hit": the numbers on the buttons have to say so too
+          const [special, ultimate] = await page.evaluate(() => ['special', 'ultimate'].map(a => +document.querySelector(`#actions [data-act="${a}"]`).getAttribute('aria-label').match(/AP ([\d,]+)/)[1].replace(',', '')));
+          assert.ok(ultimate > special * 1.5, `Ultimate ${ultimate}, Special ${special}`);
+        }
         // The lesson says "at 50 ST or less, after your first Focus": the button has to agree in every step.
         const [st, focused, open] = await page.evaluate(() => [parseInt(document.querySelector('.ah-fab-st').textContent), !/^Lesson [12]\//.test(document.querySelector('#ah-practice').textContent), !document.querySelector('[data-act="blitz"]').disabled]);
         assert.equal(open, focused && st <= 50, `Blitz at ${st} ST in the ${action} lesson`);
@@ -100,6 +109,9 @@ const path = require('node:path');
     assert.equal(await page.locator('#auto').isVisible(), false, 'The lesson cannot play itself');
     await page.locator('#flee').click();
     await page.waitForFunction(() => window.__AVX?.dialog, null, { timeout: 90000 });
+    // One order at a time: no step while somebody is speaking.
+    const banner = () => page.locator('.xtutorial').isVisible();
+    assert.equal(await banner(), false, 'The welcome comes first, then step 1');
     const step = () => page.locator('.xtutorial').textContent();
     const readOn = async () => { for (let i = 0; i < 20 && await page.evaluate(() => !!__AVX.dialog); i++) { await page.keyboard.press('Space'); await page.waitForTimeout(250); } };
     await readOn();
@@ -114,6 +126,14 @@ const path = require('node:path');
     await speak(false); await page.waitForFunction(() => /Guide/.test(__AVX.dialog?.name)); await readOn();
     await page.waitForFunction(() => /3 of 3/.test(document.querySelector('.xtutorial')?.textContent));
     await page.locator('.xgoal').first().waitFor(); // the step talks about this card, so it has to be there
+    if (await page.evaluate(() => !!__AVX.dialog)) await readOn();
+    assert.equal(await banner(), true);
+    assert.deepEqual(await page.evaluate(() => { // the card goes when somebody speaks, so the words about it go as well
+      const x = __AVX, seen = () => [!document.querySelector('.xgoal').hidden, getComputedStyle(document.querySelector('.xtutorial')).visibility === 'visible'], out = [seen()];
+      const { goal } = x.o; x.o.goal = () => null; x.updateGoal(); out.push(seen()); x.o.goal = goal; x.updateGoal(); out.push(seen());
+      x.say('Guard Holt', ['Wait there.']); x.updateGoal(); out.push(seen()); return out;
+    }), [[true, true], [false, false], [true, true], [false, false]]);
+    await readOn();
     // "Click the small map": in a town that is the town's own map, with the way out on it and the tip out of the way.
     if (await page.evaluate(() => !!__AVX.dialog)) await readOn();
     await page.locator('.xmini').click();

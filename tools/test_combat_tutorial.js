@@ -9,7 +9,7 @@ assert.deepEqual(T.steps.map(s => s.action).sort(), ['basic', 'blitz', 'block', 
 for (let seed = 1; seed <= 200; seed++) {
   E.seed(seed);
   const {units: [learner], enemies: [dummy]} = T.encounter(E, D);
-  assert.equal(learner.universe, 'Souls');
+  assert.equal(learner.name, D.TUTORIAL.fight.name);
   assert.equal(learner.tier, 10);
   assert.equal(learner.summon.name, 'Wartortle Bud');
   const battle = E.newBattle([learner], [dummy]);
@@ -32,12 +32,16 @@ for (let seed = 1; seed <= 200; seed++) {
     }
     const action = unit === learner ? T.current(practice).action : T.foeAction(practice);
     const hp = learner.hp;
+    if (action === 'ultimate') { // what the buttons show has to agree with "your biggest hit"
+      const [special, ultimate] = ['special', 'ultimate'].map(slot => E.movePower(battle, learner, learner.moves[slot]).ap);
+      assert.ok(ultimate > special * 1.5, `Ultimate ${ultimate} is visibly more than Special ${special}`);
+    }
     const result = E.act(battle, unit, action, unit === learner ? dummy.uid : learner.uid);
     assert.equal(result.ok, true, 'Real combat allows ' + action);
     if (unit === learner) {
       assert.equal(T.complete(practice, action), true);
       T.begin(practice, battle);
-      if (action === 'resolve') assert.ok(learner.tr.originalBasic);
+      if (action === 'resolve') assert.ok(learner.resolved);
       if (action === 'summon') assert.ok(result.keepTurn);
     } else if (action === 'special') {
       assert.ok(learner.blocking, 'The big swing always meets the Block');

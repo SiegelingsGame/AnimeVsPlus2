@@ -489,10 +489,10 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .xreplies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* One line of the walking lesson. Clear of the party card, the goal card and the small map, which all sit above it on a phone. */
-.xw:has(.xsettings:not([hidden]), .xmap.is-open) .xtutorial { visibility: hidden; } /* Options and the map open over it */
+.xw:has(.xsettings:not([hidden]), .xmap.is-open, .xdialog:not([hidden])) .xtutorial, .xw:has(.xgoal[hidden]) .xtutorial[data-phase="go"] { visibility: hidden; } /* one thing at a time: Options, the map or somebody speaking; and "the card on the left" needs that card */
 .xnoway { position: absolute; z-index: 15; transform: translate(-50%, -50%); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; font: 900 26px/1 Inter, sans-serif; pointer-events: none; }
 .xtutorial { position: absolute; z-index: 16; top: 76px; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(520px, calc(100% - 380px)); padding: 8px 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); text-align: center; font-size: 14px; line-height: 1.3; font-weight: 800; pointer-events: none; }
-@media (max-width: 760px) and (orientation: portrait) { .xtutorial { top: 172px; width: calc(100% - 24px); max-width: none; } }
+@media (max-width: 760px) and (orientation: portrait) { .xtutorial { top: 172px; width: calc(100% - 24px); max-width: none; } .xw:has(.xplace:not([hidden])) .xtutorial { top: 224px; } }
 .xfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .xfade.on { opacity: 1; }
 .xpad, .xa { display: none; }
@@ -504,7 +504,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .xpad [data-d=right] { grid-column: 3; grid-row: 2; } .xpad [data-d=down] { grid-column: 2; grid-row: 3; }
   .xa { display: block; position: absolute; right: 180px; bottom: 40px; width: 58px; height: 58px; border-radius: 50%; background: rgba(255,61,127,.75); border: 2px solid rgba(255,255,255,.4); color: #fff; font-weight: 800; font-size: 20px; }
   .xparty { bottom: 180px; max-width: calc(100vw - 28px); }
-  .xpm { min-width: 0; } .xpm .xpbar { width: 70px; } .xpm .muted { display: none; }
+  .xpm { min-width: 0; } .xpm .xpbar { width: 70px; }
   .xmap { top: 60px; }
   .xmini { width: 100px; height: auto; }
   .xdialog { bottom: 180px; }
@@ -3350,7 +3350,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xgoal.fold em { padding-left: 0; border-left: 0; }
 @media (orientation: landscape) and (max-height: 560px) { .xplace { max-width: 236px; } }
 /* On narrow phones a long party name stays on one line, so the chips keep clear of the player. */
-@media (max-width: 400px) { .xw .xpm > div { min-width: 0; } .xw .xpm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 400px) { .xw .xpm > div { min-width: 0; } .xw .xpm:not(.xheld) > div { display: grid; grid-template-columns: minmax(0, max-content) max-content; column-gap: 4px; align-items: baseline; } .xw .xpm .xpbar { grid-column: 1 / -1; } .xw .xpm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 
 /* Areas of an expanded world (js/game.js areaList): a chart of how they join up, then one card each. */
 .area-list h2 { margin: 0 0 6px; }

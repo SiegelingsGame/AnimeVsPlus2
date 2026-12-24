@@ -1758,7 +1758,7 @@
       $app.innerHTML = `<main class="create setup-shell custom-studio" data-stage="${st.step}" style="--studio-accent:${info.color}">
         <header class="create-head studio-head"><button class="btn ghost" id="back">← Back</button><div class="create-title"><small>ANIME VS+ / CHARACTER STUDIO</small><h1>Create Your Vs Fighter</h1></div></header>
         <div class="studio-progress"><span>STEP ${stepIndex + 1} OF ${studioSteps.length}</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
-        <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">ABILITY PREVIEW · ROTATING 3D CAMERA</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
+        <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">${esc(D.STUDIO_EASE.studio)}</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
         <div class="studio-namebar"><button type="button" class="studio-icon-btn guide-btn" data-open-guide="${VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}" aria-label="Open the Vs Guide" title="Vs Guide">📘</button><button type="button" class="studio-icon-btn studio-sound" id="studio-sound"></button><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}" aria-label="Fighter name"></div>
         <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]}${options.length > 1 ? ` · ${index + 1} / ${options.length}` : ''}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">${esc(D.MENU_PANELS.details.open)}</button></div><p>${esc(info.desc)}</p></section>
         ${st.step === 'uni' ? '' : `<section class="studio-select" aria-label="Choose ${studioSteps[stepIndex][1].toLowerCase()}">
@@ -1952,9 +1952,9 @@
       const T = traitOf(c.u);
       const sc = E.charStats({ level: 1, cls: c.c, statMul: null, spd: c.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, c); return ch; })() });
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
-        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
+        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['Basic', 'Special', 'Ultimate'][i] || 'Move'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">Enhancer · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
         <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(D.universeName(st.uf))} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
         <footer class="studio-footer studio-final">${lastStepButtons(!list.length)}</footer>
       </main>`;
@@ -3583,17 +3583,17 @@
     const lessonOn = () => lesson && walking === lesson;
     const lessonStep = phase => {
       lesson.phase = phase; host.querySelector('.xtutorial')?.remove();
-      const tip = { intro: W.walk, walk: W.walk, talk: W.talk, heard: W.talk, go: W.go }[phase];
-      if (tip) host.querySelector('.xw').insertAdjacentHTML('beforeend', `<div class="xtutorial" role="status">${esc(tip[hand])}</div>`);
-      else walking = null;
+      const tip = { walk: W.walk, talk: W.talk, go: W.go, wild: W.wild }[phase]; // nothing while somebody is speaking (intro, heard)
+      if (tip) host.querySelector('.xw').insertAdjacentHTML('beforeend', `<div class="xtutorial" data-phase="${phase}" role="status">${esc(tip[hand] || tip)}</div>`);
+      else if (!phase) walking = null;
       if (VIEW) ex.updateGoal();
     };
     /** Somebody was spoken to (a shopkeeper's counter counts, a sheep doesn't): once they are done, the guide adds what to do next. */
     const lessonTalked = name => {
       if (!lessonOn() || lesson.phase !== 'talk' || !name || !ex.npcs.some(n => n.name === name)) return;
-      lesson.phase = 'heard';
+      lessonStep('heard');
       const wait = setInterval(() => {
-        if (VIEW !== ex || !lessonOn()) { clearInterval(wait); if (lessonOn()) lesson.phase = 'talk'; return; }
+        if (VIEW !== ex || !lessonOn()) { clearInterval(wait); if (lessonOn()) lesson.phase = 'talk'; return; } // a menu closed this view: the next one asks again
         if (ex.dialog || $modal.firstChild) return;
         clearInterval(wait);
         lesson.x = ex.p.x; lesson.y = ex.p.y;
@@ -3625,7 +3625,7 @@
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
       linesFor: npc => npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S),
-      goal: here => lessonOn() && lesson.phase !== 'go' ? null : goalChip(here), onGoal: exp => goalPicker(exp),
+      goal: here => lessonOn() && !['go', 'wild'].includes(lesson.phase) ? null : goalChip(here), onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
@@ -3665,8 +3665,9 @@
         if (!lesson) return;
         const far = Math.hypot(st.x - lesson.x, st.y - lesson.y);
         if (lessonOn() && lesson.phase === 'walk' && far >= 2) lessonStep('talk');
-        else if (lessonOn() && lesson.phase === 'go' && (far >= 10 || st.map !== lesson.map)) lessonStep(null);
-        if (openingDue && (!lessonOn() || lesson.phase === 'go')) setTimeout(() => playOpening(ex), 400);
+        else if (lessonOn() && lesson.phase === 'go' && st.map === 'world') { lesson.x = st.x; lesson.y = st.y; lessonStep('wild'); }
+        else if (lessonOn() && lesson.phase === 'wild' && (far >= 10 || st.map !== 'world')) lessonStep(null);
+        if (openingDue && (!lessonOn() || ['go', 'wild'].includes(lesson.phase))) setTimeout(() => playOpening(ex), 400);
       },
       onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
       onBag: () => { S.inDojo = false; hub('bag'); },
@@ -3743,7 +3744,7 @@
     if (!lessonOn()) return;
     lesson.map = S.world.map;
     if (lesson.phase === 'heard') lesson.phase = 'talk';
-    lessonStep(lesson.phase);
+    lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
     if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
   }
 
@@ -5877,8 +5878,8 @@
   }
 
   function firstFightTip() {
-    const T = D.TUTORIAL.firstFight, free = BT.B.units.some(u => u.side === 'party' && u.unboundStarter && u.universe === 'Unbound');
-    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(free ? T.free : T.cost)}</p></aside>`;
+    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' '), free = BT.B.units.some(u => u.side === 'party' && u.unboundStarter && u.universe === 'Unbound');
+    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(free ? T.free : T.cost)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
   function buildBattleLayout() {
     const B = BT.B;
@@ -6147,10 +6148,10 @@
   function renderPracticeHint() {
     const host = document.getElementById('ah-practice');
     if (!host || !BT.practice) return;
-    const t = window.AVCombatTutorial, p = BT.practice, step = t.current(p), card = t.card(p, !BT.waiting);
+    const t = window.AVCombatTutorial, p = BT.practice, step = t.current(p), card = t.card(p, !BT.waiting, BT.B.units[0]);
     if (card && host.dataset.lesson !== card.key) {
       host.dataset.lesson = card.key;
-      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${esc(card.text)}</p>${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
+      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${esc(card.text)}</p>${card.press ? `<p class="press">${esc(card.press)}</p>` : ''}${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
     }
     for (const b of document.querySelectorAll('.ahud [data-act]')) {
       b.classList.toggle('tutorial-next', BT.waiting && !p.pause && b.dataset.act === step?.action);

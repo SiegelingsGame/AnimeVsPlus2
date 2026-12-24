@@ -427,4 +427,8 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 @media (max-width: 999px) { .ahud .ah-practice ~ .battle-status-ribbon { display:none; } }
 /* One line for the slot, so a long enhancer kind never pushes the move's name out of its card. */
 .ahud .ah-move .ah-slot { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ahud .tutorial-next:not(:disabled) { outline:3px solid #29d092; outline-offset:-5px; }
+.ahud .ah-practice .press { margin-top:4px; font-weight:900; }
+.ahud .ah-practice .press::before { content:'👉 '; }
+.ahud .tutorial-next:not(:disabled) { position:relative; z-index:1; outline:5px solid #00a565; outline-offset:-2px; animation:tutorial-next .8s ease-in-out infinite alternate; }
+@keyframes tutorial-next { from { outline-offset:-4px; } to { outline-offset:1px; } }
+@media (prefers-reduced-motion: reduce) { .ahud .tutorial-next:not(:disabled) { animation:none; } }

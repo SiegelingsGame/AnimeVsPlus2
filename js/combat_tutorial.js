@@ -20,14 +20,19 @@
     for (const { action, name } of steps) { const at = unlockLevel(action); levels.set(at, [...(levels.get(at) || []), name]); }
     return [...levels].sort(([a], [b]) => a - b).map(([level, names]) => [level, names.join(', ')]);
   }
+  /** "Press Agilao (Special).": the button's own words, for the fighter who is learning. */
+  function press(step, unit) {
+    const move = step.action === 'summon' ? unit?.summon?.name : unit?.moves[step.action]?.name;
+    return (move ? TEXT.press.replace('{move}', move) : TEXT.pressPlain).replace('{name}', step.name);
+  }
   /** What the lesson card says. `acting` is true while the player cannot press anything. */
-  function card(practice, acting) {
-    if (practice.meet) return { key: 'meet', small: TEXT.meet.small, title: TEXT.meet.title, text: TEXT.meet.text, button: TEXT.meet.button };
+  function card(practice, acting, unit) {
+    if (practice.meet) return { key: 'meet', small: TEXT.meet.small, title: TEXT.meet.title.replace('{fighter}', TEXT.fight.name), text: TEXT.meet.text, button: TEXT.meet.button };
     const done = practice.pause || acting ? steps[practice.step - 1] : null, step = done || current(practice);
     if (!step) return null;
     const at = unlockLevel(step.action), n = steps.indexOf(step) + 1;
     return { key: `${n}${practice.pause ? ':pause' : done ? ':done' : ''}`, small: `Lesson ${n}/${steps.length}`, tag: at > 1 ? TEXT.later.replace('{n}', at) : TEXT.now, later: at > 1,
-      title: step.title, note: practice.pause ? practice.note : null, text: done && !practice.pause ? step.done : step.hint, button: practice.pause ? TEXT.next : null };
+      title: step.title, note: practice.pause ? practice.note : null, text: done && !practice.pause ? step.done : step.hint, press: done ? null : press(step, unit), button: practice.pause ? TEXT.next : null };
   }
 
   /** Sets the scene for the lesson that is about to be played. Both use the engine's own Critical Strike charge, which
@@ -49,7 +54,7 @@
 
   function encounter(E, D) {
     const F = TEXT.fight, found = E.findCard(F.fighter);
-    const hero = E.createCharacter({ name: found.n, cls: found.c, element: 'ELECTRIC', level: Math.max(...Object.values(D.SLOT_UNLOCK), D.RESOLVE_UNLOCK), card: found,
+    const hero = E.createCharacter({ name: F.name, cls: found.c, element: 'ELECTRIC', level: Math.max(...Object.values(D.SLOT_UNLOCK), D.RESOLVE_UNLOCK), card: found,
       gear: { pet: F.summon, title: F.title } });
     // Practice borrows the full kit regardless of the player's own levels or gear.
     hero.classTier = 10;
@@ -61,5 +66,5 @@
     foe.moves = { basic: { ...F.dummy.tap, element: 'RANGED', slot: 'basic' }, special: { ...F.dummy.swing, element: 'RANGED', slot: 'special' } };
     return { hero, units: [u], enemies: [foe], title: F.dummy.name, level: 1 };
   }
-  root.AVCombatTutorial = { steps, start, current, complete, unlockLevel, ladder, card, begin, foeAction, noteBlock, encounter };
+  root.AVCombatTutorial = { steps, start, press, current, complete, unlockLevel, ladder, card, begin, foeAction, noteBlock, encounter };
 })(typeof window !== 'undefined' ? window : globalThis);

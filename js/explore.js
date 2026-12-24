@@ -1179,6 +1179,8 @@
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
       if (this.paused || this.switchingView) return;
+      const thing = this.v3?.active && this.v3.pickThing(e);
+      if (thing && this.walkTo(thing.x, thing.y, true)) return;
       if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (!t || !this.walkTo(t.x, t.y) && !this.walkNear(t.x, t.y)) this.showNoWay(e); return; }
       const r = this.canvas.getBoundingClientRect();
       const ix = (e.clientX - r.left) * (this.canvas.width / r.width) / this.scale + this.cam.x;
@@ -1187,20 +1189,30 @@
       // clicks on sprites standing on the tile below (sprites are tall)
       const n = this.npcs.find(nn => Math.abs(nn.px * T + 8 - ix) < 8 && iy > nn.py * DP - 8 && iy < (nn.py + 1) * DP);
       if (n) { tx = n.x; ty = n.y; }
-      else { const o = this.objs.find(oo => oo.act && !oo.search && Math.abs(oo.x * T + 8 - ix) < 8 && iy > (oo.y - 0.6 * oo.scale) * DP && iy < (oo.y + 1) * DP); if (o) { tx = o.x; ty = o.y; } }
+      else { // a battle site is drawn as wide and tall as its landmark, with the goal's pin above it
+        const site = oo => oo.site && oo.block, wide = oo => site(oo) ? 8 * oo.scale : 8, tall = oo => (site(oo) ? 1.2 : 0.6) * oo.scale;
+        const o = this.objs.find(oo => (oo.act || oo.site) && !oo.search && Math.abs(oo.x * T + 8 - ix) < wide(oo) && iy > (oo.y - tall(oo)) * DP && iy < (oo.y + 1) * DP); if (o) ({ x: tx, y: ty } = this.standAt(o)); }
       if (!this.walkTo(tx, ty) && !this.walkNear(tx, ty)) this.showNoWay(e);
+    }
+    /** Where to walk when `o` is tapped: a battle site opens from the ring in front of its landmark. */
+    standAt(o) { const [x, y] = o.site ? this.map.pois[o.site.ri].stages[o.site.si] : [o.x, o.y]; return { x, y }; }
+    /** The story battle whose ring is within two steps, once its road is open. */
+    nearbySite() {
+      const o = this.map.pois && this.objs.find(o => o.site && o.key === 'site_marker' && Math.max(Math.abs(o.x - this.p.x), Math.abs(o.y - this.p.y)) <= 2);
+      return o && this.o.regionOpen(o.site.ri) && o.site.si <= this.o.cleared(o.site.ri) ? o : null;
     }
     /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. False: no way there. */
     walkTo(tx, ty, inspect = false) {
       const target = { x: tx, y: ty };
       // Service doors and survey props are deliberately passable so they never cut off a route.
-      const service = !!this.serviceAt(tx, ty);
+      const service = !!this.serviceAt(tx, ty) || this.objs.some(o => o.site && !o.block && o.x === tx && o.y === ty);
       if (tx === this.p.x && ty === this.p.y) {
         if (inspect || service) this.interact(target);
         return true;
       }
       const l = this.ladderAt(tx, ty);
-      const interactTarget = inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      const stage = this.map.triggers?.[W.key(tx, ty)]?.type === 'stage'; // stepping on it is enough
+      const interactTarget = stage ? null : inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
       return !!path;
@@ -1271,6 +1283,8 @@
       if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Portal', note: 'To other worlds' }), verb: 'Use', at: portal };
       if (service?.act === 'region_service_door') return { kind: 'door', icon: '⌂', name: service.name, note: 'Shop', verb: 'Enter', at: service };
       if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
+      const site = still && this.nearbySite(), stage = site && root.AVData.REGIONS[site.site.ri].stages[site.site.si];
+      if (stage) return { kind: 'stage', icon: '⚔', name: stage.name, note: `Battle · Lv ${stage.level}`, verb: 'Fight', at: site };
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1343,10 +1357,11 @@
       // A (or Space) while standing on a passable service door or cache uses it.
       const act = this.objs.find(o => o.x === x && o.y === y && o.act) || (!target && this.serviceAt(this.p.x, this.p.y));
       if (act) { this.o.onObject(act, this, false); return; }
-      if (this.tile(x, y) === K.WATER) { this.o.onFish(this); return; }
+      const ring = !target && this.nearbySite(); // the battle that is due comes before the fish; a beaten one doesn't
+      if (this.tile(x, y) === K.WATER && !(ring && ring.site.si === this.o.cleared(ring.site.ri))) { this.o.onFish(this); return; }
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);
       if (b) { this.say(b.name, [b.noDoor ? (b.type === 'ruin' ? 'A crumbling ruin. Nobody has lived here for a long time.' : 'The door is shut tight.') : `The ${b.name}. The door is at the front.`]); return; }
-      const ob = this.objs.find(o => o.x === x && o.y === y && o.site);
+      const ob = this.objs.find(o => o.x === x && o.y === y && o.site) || ring;
       if (ob) this.o.onStage(ob.site.ri, ob.site.si, this);
     }
 
