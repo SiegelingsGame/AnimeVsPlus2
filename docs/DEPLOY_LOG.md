@@ -7,6 +7,14 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-24 · PR #126 · Theatre formats and an opening that turns with the phone
+- **Shipped** — Turning the phone during the New Game opening swaps to the landscape or portrait cut of the same fight and carries on from the same second. Theatre lists six fights once each, then asks for Landscape or Portrait.
+- **Compatibility** — Save stays v23. Cache tag `theatre2` on style.css, intro.js and game.js. No balance or data changes.
+- **Checks** — Opening, landing settings and arcade style browser tests pass at iPhone SE and 13 sizes; Node tests ran in the preflight. No physical iPhone run.
+- **Reflection** — Both cuts share a timeline, so a swap only needs the current time. `python3 -m http.server` cannot seek, so the test serves clips with ranges itself.
+- **Watch** — On real iPhones: sound after a turn, and a short black gap while the other cut loads. The iOS full screen player keeps the cut it started with.
+- **Next time** — Add the portrait cut of Swordsman vs Ranger; its Portrait button is greyed out.
+
 ## 2026-12-23 · PR #125 · Demon Slayer grows to 14 areas and 54 fights
 - **Shipped** — The Lamp Road: 11 new, original areas from Shibuya, with 52 new fights, bosses with their own pictures and battle places, gates, shortcuts and one secret each. 11 of the fights are bout posts, where a Mission Board scenario can be won; it counts in both places and pays its first prize once. The map has an Areas list with Go.
 - Everywhere: notices no longer take taps, the map closes with a tap outside, near walls fade in 3D, seven portraits are cut right, and a boss panel says when the party is under 70% health.
