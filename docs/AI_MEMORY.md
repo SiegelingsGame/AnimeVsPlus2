@@ -8,7 +8,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
+Last updated: 2026-12-24 (PR #126: Theatre formats and intro rotation).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -142,6 +142,7 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 - Portal worlds other than Souls (and now Demon Slayer) are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 [PR #126](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/126) (merged via /gamedeploy): Theatre picks a fight, then a format; New Game swaps cuts on rotation. The local Python server ignores Range requests, so seeking tests must serve the clips themselves (`serveRanges` in `test_intro_browser.cjs`).
 - 2026-12-23 Demon Slayer expansion ([PR #125](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/125), review 72 → 94 → 95): 11 areas, 52 new fights, shared area system. Measure balance at the class tier players really have (`E.classTier`), not only fully trained.
 - 2026-12-23 World quests ([PR #121](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/121), review 82 → 96): 27 quests, 27 landmarks with three looks, portal town paving, goal chip in portal worlds. `test_move_tree_browser.cjs` used to fail about one run in three because it edited the save under a running game, which saved over it; edit saves from the title screen.
 - 2026-12-23 [PR #124](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/124) (merged via /gamedeploy): maps that fill in, open 3D views beside rock, and PR #121 (world quests) in the same release. `drawMinimap` now has two tests: `inView` (inside the window) and `visible` (also explored).
@@ -149,7 +150,6 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 - 2026-12-23 Open world rebuild ([PR #122](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/122), merged via /gamedeploy, review 80 → 90 → 96): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 16 is the latest).
 - 2026-12-22 [PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 scenes, goal chip and waystones. The v22 migration keeps quest coordinates and finds safe spawns. [Sakura’s review](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) went from 89 to 97. All 38 Node tests, 47 browser tests and the touch test passed after retries.
 - 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
-- 2026-12-18 PR #118: five portrait openings shuffled on upright screens (`*-portrait` in `js/intro.js`); Theatre lists 11 with a Portrait tag. Theatre row counts live in the intro and landing settings tests.
 - 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
 - 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
 - 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.

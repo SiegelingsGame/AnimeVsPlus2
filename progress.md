@@ -1,4 +1,4 @@
-Latest request (2026-12-24, Theatre formats): "You should select the video then the format. Also in the opening screen if you rotate horizontal it should swap to the horizontal version and vice versa."
+Latest request (2026-12-24, Theatre formats): "You should select the video then the format. Also in the opening screen if you rotate horizontal it should swap to the horizontal version and vice versa." Released in PR #126.
 - **Implementation** — `js/intro.js` lists each fight once; `openTheatre` in `js/game.js` has a format step. New Game swaps cuts on rotation at the same second. New 216×384 portrait stills. Cache tag `theatre2`.
 - **Verification** — `test_intro_browser.cjs` (rotation both ways, quick turns, every format), landing settings and arcade style tests pass in Chromium. No physical iPhone run.
 - **Remaining issues** — Swordsman vs Ranger has no portrait file, so Portrait is greyed out there.

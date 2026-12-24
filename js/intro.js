@@ -112,6 +112,7 @@
         start(from);
       });
     }
+    // Godot: on a viewport resize, load the other stream and restore stream_position.
     function followScreen() {
       if (!vid.webkitDisplayingFullscreen) load(upright());
     }
