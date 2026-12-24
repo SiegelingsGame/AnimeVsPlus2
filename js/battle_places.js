@@ -63,7 +63,7 @@
   /** The place's palette as an entry of AVRender.BIOMES, in the light of its hour. Returns the entry's name. */
   function biome(p) {
     const name = `place:${p.id}:${p.hour}`; if (R.BIOMES[name]) return name;
-    const h = p.light, dim = c => mix(c, h.sky, h.dark * 0.9), day = p.hour === 'dawn';
+    const h = p.light, dim = c => mix(c, h.sky, h.dark * 0.9), day = h.dark < 0.1;
     R.BIOMES[name] = { top: (wallOf(p).floor === 'boards' ? p.path : p.ground).map(dim), path: p.path.map(dim), side: p.side.map(dim), sky: [mix(h.sky, day ? '#8fb0e0' : '#000010', day ? 0.45 : 0.25), mix(h.sky, h.hemiS, p.inside ? 0.12 : 0.4)], water: mix('#4f93a8', h.sky, h.dark), deco: ['a'], big: [], dark: !day, inside: !!p.inside, motes: wallOf(p).motes };
     return name;
   }
@@ -96,7 +96,7 @@
     }
   }
   /** What stands on the 2D island: the area's own props. */
-  const deco = p => p.props.map(key => ({ key, big: /^nk_/.test(key) }));
+  const deco = p => p.props.map(key => ({ key, big: /^(nk|op)_/.test(key) }));
 
   // ------------------------------------------------------------------ 3D
   /** Part lists as two geometries with their colours baked in: what is lit, and what shines. */
@@ -141,5 +141,5 @@
       for (const v of views) { const along = x * v.x + z * v.z; v.mesh.visible = !(v.reach ? along > v.r * 0.6 && along / d > v.reach : along > v.r - 2 && along / d > 0.3); }
     };
   }
-  root.AVBattlePlaces = { WALLS, biome, paint, deco, floor, build };
+  root.AVBattlePlaces = { tools: { box, cyl, ball, cone, each, mix, LIT }, WALLS, biome, paint, deco, floor, build };
 })(window);

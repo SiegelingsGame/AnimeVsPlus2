@@ -1,40 +1,19 @@
 /* The Lamp Road: eleven areas that hang off the Demon Slayer maps, one long night walked towards morning.
- * Everything here is ours: places, people, foes and bosses. A fight with `mission` plays a Mission Board scenario the game
- * already had, at a bout post; the area round it never stages that scenario's scene.
+ * The places, residents and lamps are ours; everyone you fight is one of the game's own Demon Slayer cards, by name.
+ * A fight with `mission` plays a Mission Board scenario the game already had, at a bout post; the area round it never stages that
+ * scenario's scene.
  * Pure data, read by js/world_areas.js; the ground is js/area_layouts.js. Tiles are [x, y]. Godot: one Resource per area.
  *
  * area   { name, role, shape, look, hour, stage, room, note, exits, houses, people, props, items, fights, bars, jumps, secret, rest }
  *        `stage` names the battle place (see `stages`) its fights are drawn in, at the area's own hour.
  * fight  { key, at, kind, lv, foes | rounds, main, name, mechanics, intro, between, won, opens, leaves, stage } or { key, at, kind: 'board', mission }
- *        `hp` multiplies the usual health of its kind (default 1; a list gives one for each round). A foe is 'type' or 'type:Own Name'. `main` marks a fight that stands on the way through. `opens` names a bar; `leaves` is an item found where the foe stood.
+ *        `hp` multiplies the usual health of its kind (default 1; a list gives one for each round). A foe is the name of a card of that universe
+ *        (js/vs_data.js), never one of our own; the first of the last round leads and stands on the map. `plain` in the world lists the cards without a picture. `main` marks a fight that stands on the way through. `opens` names a bar; `leaves` is an item found where the foe stood.
  * person { at, name, role, sprite, lines, after: [area, fight or 'secret', lines] or a list of those, the last one that has happened is said }
  * bar    { key, at: [tiles], sprite, name, line, by } blocks tiles until the fight, secret or gate that opens it; `by: [area, fight]` when that is elsewhere
  * exit   { to, at: [tiles you walk onto], land: where you arrive when you come from there, face, name, need } */
 (function (root) {
   'use strict';
-  const foes = {
-    lantern: { name: 'Hollow Lantern', cls: 'MAGE', element: 'FIRE', sprite: 'mon_wisp_red' },
-    ronin: { name: 'Toll Ronin', cls: 'SWORDSMAN', element: 'SWORD', sprite: 'en_Hill Bandit' },
-    boar: { name: 'Thorn-Coat Boar', cls: 'MONSTROSITY', element: 'NATURE', sprite: 'nk_boar' },
-    straw: { name: 'Straw Hand', cls: 'FIGHTER', element: 'NATURE', sprite: 'nk_straw' },
-    reed: { name: 'Reed Walker', cls: 'ASSASSIN', element: 'WATER', sprite: 'en_Moss Sprite' },
-    tarnback: { name: 'Tarnback', cls: 'TANK', element: 'WATER', sprite: 'mon_beetle_teal' },
-    husk: { name: 'Kiln Husk', cls: 'TANK', element: 'FIRE', sprite: 'mon_golem_brown' },
-    shade: { name: 'Paper Shade', cls: 'ASSASSIN', element: 'DARK', sprite: 'mon_ghost_white' },
-    ink: { name: 'Inkblot', cls: 'MAGE', element: 'DARK', sprite: 'mon_slime_purple' },
-    moth: { name: 'Dust Moth', cls: 'RANGER', element: 'WIND', sprite: 'nk_moth' },
-    howler: { name: 'Snow Howler', cls: 'ASSASSIN', element: 'ICE', sprite: 'en_Frost Wolf' },
-    horn: { name: 'Horn Giant', cls: 'TANK', element: 'ICE', sprite: 'en_Yeti Brute' },
-    brine: { name: 'Brine Digger', cls: 'FIGHTER', element: 'EARTH', sprite: 'en_Grave Knight' },
-    salt: { name: 'Salt Eye', cls: 'MAGE', element: 'ICE', sprite: 'mon_eye_gold' },
-  };
-
-  /* Named foes with a picture of their own (tools/build_area_foes.py). Everyone else looks like their kind. */
-  const faces = {
-    'The Extra Scarecrow': 'nk_scarecrow', 'The Second Breath': 'nk_breath', 'The Foreman of Blank Pages': 'nk_foreman', 'Ichibei’s Teacher': 'nk_teacher',
-    'Wick-Eater': 'nk_wickeater', 'The Long Note': 'nk_longnote', 'The One Below the Stair': 'nk_below',
-  };
-
   /* Battle places: what stands round the party when a fight starts (js/battle_places.js draws them in both battle views).
    * wall    what closes the view: houses, trees, terraces, lake, kilns, mill, ridge, cave, peaks, shaft
    * ground, path, side, wallC, accent    its own colours; trees: leaf colours
@@ -66,6 +45,7 @@
       ],
       houses: [[17, 16, 5, 3, 'The Early Loaf', 'nightlantern', 17], [31, 16, 6, 3, 'Lampkeeper’s Inn', 'nightlanternTall', 21], [36, 28, 5, 3, 'Tin and Tongs', 'nightlanternRust', 17], [15, 29, 5, 3, 'Hem & Thread', 'nightlantern', 17]],
       people: [
+        { at: [18, 23], name: 'Wen', role: 'gate porter', sprite: 'npc_villager', lines: ['I open this gate for people who can close one behind them.', 'Don’t show me. Show him.'], after: ['lanternfold', 'wen', ['Shed’s all yours. Shut it after you.']] },
         { at: [24, 27], name: 'Osen', role: 'lantern mender', sprite: 'npc_oldwoman', lines: ['Blue wick means the road’s been walked tonight. Red means wait for me.', 'You follow the lamps out, one place at a time. Somebody has to get to the end of them.', 'See a post with two crossed staves? That’s a bout post. The old bouts are fought again there, by name. The first one’s just south of my well.'], after: ['saltstair', 'below', ['Every lamp on the road went pale at once. I thought they’d failed. Then I saw why.']] },
         { at: [30, 20], name: 'Tobe', role: 'night cook', sprite: 'npc_innkeeper', lines: ['Eat first. Nobody ever ran well on pride.'] },
         { at: [23, 22], name: 'Mame', role: 'bell child', sprite: 'npc_child', lines: ['I’ve got a song for the lamps. “Water, then bread. Thread, then iron. Then bed.”', 'I ring the bell when somebody comes back. I like ringing it.'] },
@@ -74,8 +54,8 @@
       rest: [31, 22], services: ['Lamp Road Supply', 'Clear the East Gate', 'Mizunoe', 'Kasugai Crow', 'gatecrash'],
       items: [['herb', 19, 12], ['potion', 36, 34], ['wood', 13, 18]],
       fights: [
-        { key: 'wen', at: [16, 24], kind: 'duel', lv: 5, foes: ['ronin:Wen the Gate Porter'], name: 'Wen the Gate Porter', opens: 'store', intro: '“I open this gate for people who can close one behind them. Show me.”', won: 'Wen hangs the store key on your finger. “The pond shed. It’s been waiting for somebody quick.”' },
-        { key: 'gatecrash', at: [41, 24], kind: 'pack', lv: 5, rounds: [['lantern', 'lantern'], ['ronin', 'lantern']], main: true, name: 'The East Gate Crowd', intro: 'Two lamps have come loose from their posts and are looking for a face to wear.', between: ['A man in a borrowed collar steps out from behind them. “They work for me. Sort of.”'], won: 'The lamps drift back to their posts. The collar turns out to be a tablecloth.' },
+        { key: 'wen', at: [16, 24], kind: 'duel', lv: 5, hp: 1.11, foes: ['Sakonji Urokodaki'], name: 'A Lesson at the Gate', opens: 'store', intro: 'Wen opens the pond shed for people who can close a gate behind them. Sakonji Urokodaki is standing at this one, to see whether you can.', won: 'Wen hangs the store key on your finger. “The pond shed. It’s been waiting for somebody quick.”' },
+        { key: 'gatecrash', at: [41, 24], kind: 'pack', lv: 5, hp: [2.61, 2.61], rounds: [['Temple Demon', 'Tongue Demon'], ['Swamp Demon', 'Tongue Demon']], main: true, name: 'The East Gate Crowd', intro: 'Two demons have come in past the last lamp, and the lamp nearest them has gone out.', between: ['The ground by the gatepost goes soft and dark, and the Swamp Demon comes up out of it.'], won: 'The lamp by the gate catches again, by itself. The road east is clear.' },
         { key: 'post', at: [31, 32], kind: 'board', mission: 's044f898f' },
       ],
       bars: [{ key: 'store', at: [[36, 14]], sprite: 'nk_gate', name: 'Pond Shed Gate', line: 'Locked. A tag on it reads “Ask Wen, if Wen likes you.”' }],
@@ -92,21 +72,21 @@
       ],
       houses: [[23, 11, 5, 2, 'Seed Store', 'nightlantern', 13]],
       people: [
-        { at: [17, 39], name: 'Goro', role: 'terrace farmer', sprite: 'npc_farmer', lines: ['One bell to a terrace. My grandmother hung them. She was careful about everything but counting.', 'If you hear a terrace that doesn’t ring, tell me. I stopped hearing them years ago.'], after: [['ricebell', 'boar', ['One whole row, gone, and as straight as a ruler. I’ve asked it back for the harvest.']], ['ricebell', 'secret', ['Five bells again. She’d never have admitted it was the apron.']]] },
+        { at: [17, 39], name: 'Goro', role: 'terrace farmer', sprite: 'npc_farmer', lines: ['One bell to a terrace. My grandmother hung them. She was careful about everything but counting.', 'If you hear a terrace that doesn’t ring, tell me. I stopped hearing them years ago.'], after: [['ricebell', 'boar', ['One whole row, gone, and as straight as a ruler. I’ve left the string up, so I can copy it.']], ['ricebell', 'secret', ['Five bells again. She’d never have admitted it was the apron.']]] },
         { at: [34, 15], name: 'Fumi', role: 'seed keeper', sprite: 'npc_girl', lines: ['The scarecrow on the second terrace asked me the time yesterday. We don’t have a scarecrow on the second terrace.'], after: ['ricebell', 'scarecrow', ['It left its hat. I’ve put it on a real one.']] },
       ],
       props: [['nk_bell', 31, 38], ['nk_bell', 36, 32], ['nk_bell', 30, 26], ['nk_bell', 20, 14], ['nk_rack', 13, 38], ['t_cart', 33, 27], ['t_hay', 38, 21], ['nk_bale', 14, 32], ['nk_stonelamp', 42, 15]],
       items: [['herb', 25, 32], ['acorn', 16, 12], ['fish', 36, 27]],
       fights: [
-        { key: 'boar', at: [33, 39], kind: 'roam', lv: 5, hp: 2.2, foes: ['boar'], main: true, leaves: 'herb', name: 'A Boar in the Beans', intro: 'It has eaten one row neatly from end to end and is about to start the next.', won: 'It trots off with one last pod, very upright. The row it ate is the straightest on the terrace. Goro will want to hear about that.' },
-        { key: 'bales', at: [23, 38], kind: 'guard', lv: 6, hp: 1.4, foes: ['boar', 'boar'], name: 'Two Boars, One Bale', opens: 'cut1', intro: 'They have wedged a straw bale into the gap between the terraces and are extremely proud of it.', won: 'The bale rolls free. You can climb straight up to the second terrace now.' },
-        { key: 'scarecrow', at: [37, 33], kind: 'duel', lv: 6, foes: ['straw:The Extra Scarecrow'], mechanics: ['ENRAGE'], main: true, name: 'The Extra Scarecrow', intro: 'One of these is not stuffed. It is holding its breath, badly.', won: 'It bows, takes itself apart into a tidy heap, and leaves the hat.' },
+        { key: 'boar', at: [33, 39], kind: 'roam', lv: 5, hp: 3.76, foes: ['Hand Demon'], main: true, leaves: 'herb', name: 'Something in the Beans', intro: 'One row has been pulled up neatly from end to end. There are a great many hands in the next one.', won: 'The beans stop shaking. The row it pulled up is the straightest on the terrace. Goro will want to hear about that.' },
+        { key: 'bales', at: [23, 38], kind: 'guard', lv: 6, hp: 2.38, foes: ['Rokuro', 'Kamanue'], name: 'Two Demons, One Bale', opens: 'cut1', intro: 'There is a straw bale wedged into the gap between the terraces. Rokuro and Kamanue are in front of it, and neither of them is a farmer.', won: 'The bale rolls free. You can climb straight up to the second terrace now.' },
+        { key: 'scarecrow', at: [37, 33], kind: 'duel', lv: 6, hp: 1.7, foes: ['Tongue Demon'], main: true, mechanics: ['ENRAGE'], name: 'The Extra Scarecrow', intro: 'One of these is not stuffed. It is a Tongue Demon, holding its breath, badly.', won: 'It goes over the terrace wall and does not come back. It has left the hat.' },
         { key: 'post', at: [15, 27], kind: 'board', mission: 's020b87de' },
-        { key: 'toll', at: [27, 21], kind: 'pack', lv: 7, rounds: [['ronin'], ['ronin', 'straw']], name: 'The Shortcut Toll', opens: 'cut2', intro: '“Shortcut’s ours. Long way’s free. We’re not monsters.”', between: ['“All right. Both of us, then.”'], won: 'They untie their rope and take the sign down. The cut between the terraces is open.' },
+        { key: 'toll', at: [27, 21], kind: 'pack', lv: 7, hp: [2.45, 2.45], rounds: [['Mukago'], ['Wakuraba', 'Mukago']], name: 'The Shortcut Toll', opens: 'cut2', intro: 'There is a rope across the shortcut, and a sign to say so. Mukago is at the other end of the rope.', between: ['Wakuraba has been standing there the whole time.'], won: 'The rope comes down, and so does the sign. The cut between the terraces is open.' },
       ],
       bars: [
-        { key: 'cut1', at: [[24, 36], [25, 36]], sprite: 'nk_bale', name: 'Wedged Bale', line: 'Packed in solid. Whoever did this had tusks.' },
-        { key: 'cut2', at: [[24, 24], [25, 24]], sprite: 'nk_rope', name: 'Toll Rope', line: 'A rope and a sign: “Short way, pay. See the men above.”' },
+        { key: 'cut1', at: [[24, 36], [25, 36]], sprite: 'nk_bale', name: 'Wedged Bale', line: 'Packed in solid. Whoever did this was not thinking about the farmer.' },
+        { key: 'cut2', at: [[24, 24], [25, 24]], sprite: 'nk_rope', name: 'Toll Rope', line: 'A rope and a sign: “Short way, pay. Ask above.”' },
         { key: 'cut3', at: [[29, 18]], sprite: 'nk_gate', name: 'Sluice Gate', line: 'The sluice between the top terraces. There is a bell-shaped hole where the handle goes.' },
       ],
       secret: { kind: 'find', name: 'The Terrace With No Bell', hint: 'One terrace has no bell over it. Dig there.', right: 3, parts: [['Loose Earth', 19, 39], ['Loose Earth', 19, 33], ['Loose Earth', 19, 27], ['Loose Earth', 19, 21], ['Loose Earth', 18, 15]], sprite: 'nk_mound', step: 'Only mud. Somewhere on this terrace a bell rings, unimpressed.', done: 'No bell rings here. A hand’s depth down is one, wrapped in a school apron, and it fits the sluice above.', opens: 'cut3', reward: { gold: 90, items: { potion: 2 } } },
@@ -129,9 +109,9 @@
       rest: [30, 21],
       items: [['honey', 43, 34], ['acorn', 35, 37], ['tent', 48, 19]],
       fights: [
-        { key: 'reed', at: [17, 27], kind: 'roam', lv: 8, hp: 2.2, foes: ['reed'], leaves: 'honey', name: 'The Quiet One', intro: 'You only see it because everything else moved in the wind.', won: 'It holds up one finger, listens, and hears you after all. It leaves its supper behind, as people do when they lose a bet with themselves.' },
-        { key: 'resin', at: [32, 36], kind: 'guard', lv: 9, hp: 1.4, foes: ['ronin', 'reed'], name: 'Resin Thieves', opens: 'log', intro: '“We’re not stealing it. We’re relocating it. In buckets.”', won: 'They roll their log off the south bridge on the way out. The low road is open to the west.' },
-        { key: 'needlefoot', at: [37, 19], kind: 'duel', lv: 10, hp: 0.72, foes: ['reed:Needlefoot'], mechanics: ['PETRIFIED_FEAR'], main: true, name: 'Needlefoot', intro: 'Not one needle bends under it. By the time you have understood that, it has already moved.', won: 'It leaves one deep footprint, on purpose, so you’ll know it was there.' },
+        { key: 'reed', at: [17, 27], kind: 'roam', lv: 8, hp: 3.88, foes: ['Spider Demon Son'], leaves: 'honey', name: 'The Quiet One', intro: 'You only see him because everything else moved in the wind.', won: 'Something overhead goes slack, and the wood lets its breath out. There is honey in the crook of the tree he was standing by.' },
+        { key: 'resin', at: [32, 36], kind: 'guard', lv: 9, hp: 1.98, foes: ['Spider Demon Father', 'Spider Demon Mom'], name: 'Spilled Resin', opens: 'log', intro: 'Every bucket on the south bridge has been tipped over. The Spider Demon Father is standing in the last of it, and the Spider Demon Mom is a little way behind.', won: 'The cedar goes off the south bridge with a long splash. The low road is open to the west.' },
+        { key: 'needlefoot', at: [37, 19], kind: 'duel', lv: 10, hp: 0.98, foes: ['Rui'], main: true, mechanics: ['PETRIFIED_FEAR'], name: 'Not One Needle', intro: 'Not one needle bends under him. By the time you have understood that, Rui has already moved.', won: 'A thread falls across the path, and it is only a thread. Past it the needles lie flat, and the road goes on.' },
         { key: 'post', at: [47, 15], kind: 'board', mission: 's020b87eb' },
       ],
       bars: [
@@ -157,9 +137,9 @@
       props: [['nk_boat', 19, 33], ['nk_boat', 37, 20], ['nk_stonelamp', 24, 38], ['nk_stonelamp', 14, 26], ['nk_stonelamp', 41, 24], ['nk_stonelamp', 26, 13], ['t_reed', 16, 28], ['t_reed', 38, 29], ['t_reed', 18, 17], ['nk_rack', 36, 36]],
       items: [['fish', 10, 22], ['fish', 43, 29], ['orb', 30, 23]],
       fights: [
-        { key: 'reeds', at: [10, 27], kind: 'pack', lv: 8, foes: ['reed', 'reed'], leaves: 'fish', name: 'Reeds, Walking', intro: 'Two of the reeds are carrying an oar between them. They stop when you look. The oar does not, quite.', won: 'They set the oar down on the bank and go back to being reeds, badly. It has ICHIYO burned into the handle.' },
-        { key: 'elder', at: [42, 26], kind: 'duel', lv: 9, foes: ['tarnback:Elder Tarnback'], mechanics: ['DAMAGE_CHECK'], main: true, opens: 'shells', name: 'Elder Tarnback', intro: 'It has seen four hundred autumns and would like to be shown something new.', won: 'It considers you for a long time, and then it moves over. Behind it the little ones wake up and move over too, and there are boards under them, going east.' },
-        { key: 'drowned', at: [26, 24], kind: 'pack', lv: 10, foes: ['lantern', 'tarnback', 'lantern'], name: 'The Lit Island', intro: 'From the bank it looked like a village. From here it looks like bait.', won: 'The lights wink out. Under them somebody long ago left a very good orb.' },
+        { key: 'reeds', at: [10, 27], kind: 'pack', lv: 8, hp: 2.24, foes: ['Susamaru', 'Yahaba'], leaves: 'fish', name: 'A Ball in the Reeds', intro: 'A ball comes bouncing out of the reeds by itself, and rolls back in. Susamaru and Yahaba come out after it.', won: 'The reeds stand up straight again. Behind them is a fish, and an oar with ICHIYO burned into the handle.' },
+        { key: 'elder', at: [42, 26], kind: 'duel', lv: 9, hp: 0.48, foes: ['Sabito'], main: true, mechanics: ['INTIMIDATION'], name: 'Watched from the Water', opens: 'shells', intro: 'The oldest tarnback has come up on the bank to watch, and so have half the eels. Sabito is waiting at the end of the boards.', won: 'The old tarnback considers you for a long time, and then it moves over. Behind it the little ones wake up and move over too, and there are boards under them, going east.' },
+        { key: 'drowned', at: [26, 24], kind: 'pack', lv: 10, hp: 1.25, foes: ['Temple Demon', 'Swamp Demon', 'Hand Demon'], name: 'The Lit Island', intro: 'From the bank it looked like a village. From here it looks like bait.', won: 'The lights wink out. Under them somebody long ago left a very good orb.' },
         { key: 'post', at: [38, 33], kind: 'board', mission: 's9ca6e6ed' },
       ],
       bars: [{ key: 'shells', at: [[45, 26], [45, 27]], sprite: 'mon_beetle_teal', name: 'Sleeping Shells', line: 'Two young tarnbacks, asleep across a boardwalk that runs off east into the trees. They will move when their elder does.' }],
@@ -179,12 +159,12 @@
         { at: [20, 15], name: 'Sakuzo', role: 'bellows hand', sprite: 'npc_miner', lines: ['If the kiln breathes twice, step back once.'], after: ['kilnbreath', 'bellows', ['Breathing once again. That’s all I ever asked of it.']] },
       ],
       props: [['nk_kiln', 24, 13, 2.6], ['nk_kiln', 30, 12, 2.6], ['nk_kiln', 18, 13, 2.2], ['nk_rack', 13, 27], ['nk_rack', 37, 24], ['nk_pot', 39, 27], ['nk_pot', 18, 23], ['nk_potblue', 42, 24], ['nk_pot', 36, 17], ['nk_potblue', 42, 17], ['nk_pot', 39, 18], ['nk_pot', 35, 19], ['f_barrel', 38, 33], ['t_cart', 12, 32], ['nk_lamp', 18, 33], ['nk_lamp', 32, 33], ['nk_lamp', 32, 24], ['nk_lamp', 18, 27]],
-      rest: [30, 27], services: ['Kilnbreath Hardware', 'Still the Second Breath', 'Kanoto', 'Kasugai Crow', 'bellows'],
+      rest: [30, 27], services: ['Kilnbreath Hardware', 'Cool the Top Kiln', 'Kanoto', 'Kasugai Crow', 'bellows'],
       items: [['shard', 14, 17], ['shard', 42, 19], ['potion', 39, 32]],
       fights: [
-        { key: 'shift', at: [22, 24], kind: 'pack', lv: 11, leaves: 'shard', rounds: [['husk', 'lantern'], ['husk']], name: 'The Night Shift', intro: 'The town sleeps because something else has agreed to stay up.', between: ['The last one puts down its tray very carefully first.'], won: 'It hands you its tray. The cups on it are perfect.' },
-        { key: 'crackglaze', at: [41, 21], kind: 'duel', lv: 11, leaves: 'shard', foes: ['husk:Crackglaze'], mechanics: ['OVERWHELMING_POWER'], name: 'Crackglaze', intro: 'Every crack in it has been filled with gold. It would like more gold.', won: 'It cools with a sound like far-off cutlery.' },
-        { key: 'bellows', at: [27, 15], kind: 'boss', lv: 12, hp: 0.75, foes: ['husk:The Second Breath', 'lantern'], mechanics: ['ABSORB_FIRE'], main: true, name: 'The Second Breath', opens: 'cold', intro: 'The kiln breathes out. Then, from behind it, something else does.', won: 'One breath, then quiet. The cold kiln at the end of the row ticks open.' },
+        { key: 'shift', at: [22, 24], kind: 'pack', lv: 11, hp: [1.92, 1.92], rounds: [['Wakuraba', 'Rokuro'], ['Kamanue']], leaves: 'shard', name: 'The Night Shift', intro: 'The town sleeps because somebody else stays up. Tonight that is Wakuraba and Rokuro, and they are not here for the pots.', between: ['Kamanue comes out from behind the woodpile.'], won: 'A whole tray of cups has come through it without a crack. You set them somewhere safe, and keep the shard of something much older.' },
+        { key: 'crackglaze', at: [41, 21], kind: 'duel', lv: 11, hp: 0.16, foes: ['Genya Shinazugawa'], mechanics: ['DAMAGE_CHECK'], leaves: 'shard', name: 'Quiet Among the Cups', intro: 'Every pot on the wall is cracked, and every crack is filled with gold. Genya Shinazugawa is standing with his back to them, which is brave of the pots.', won: 'One last cup rocks on its shelf, thinks about it, and stays. Something has come loose at your feet.' },
+        { key: 'bellows', at: [27, 15], kind: 'boss', lv: 12, hp: 0.35, foes: ['Kyojuro Rengoku'], main: true, mechanics: ['ABSORB_FIRE'], name: 'The Top Kiln, Wide Open', opens: 'cold', intro: 'The kiln breathes out, and then it breathes out again. Kyojuro Rengoku is standing in front of the top fire, and it is hard to say which of them is the warmer.', won: 'One breath, then quiet. The cold kiln at the end of the row ticks open.' },
         { key: 'post', at: [12, 29], kind: 'board', mission: 's020b8805' },
       ],
       bars: [{ key: 'cold', at: [[31, 10], [32, 10]], sprite: 'nk_gate', name: 'Cold Kiln Door', line: 'Bricked up from inside, still faintly warm.' }],
@@ -200,11 +180,11 @@
       props: [['nk_press', 26, 32, 1.9], ['nk_press', 32, 32, 1.9], ['nk_press', 32, 38, 1.9], ['nk_vat', 39, 37, 1.6], ['nk_vat', 44, 37, 1.6], ['nk_sheet', 37, 20], ['nk_sheet', 39, 20], ['nk_sheet', 43, 20], ['nk_sheet', 45, 20], ['nk_sheet', 23, 19], ['nk_sheet', 27, 19], ['nk_sheet', 31, 19], ['nk_stack', 10, 21], ['nk_stack', 17, 21], ['nk_stack', 10, 28], ['nk_stack', 17, 28], ['nk_stack', 19, 32], ['nk_stack', 9, 32], ['f_bookshelf', 10, 11], ['f_bookshelf', 12, 11], ['f_bookshelf', 18, 11], ['nk_lamp', 18, 38], ['nk_lamp', 24, 38], ['nk_lamp', 44, 31], ['nk_lamp', 37, 25], ['nk_lamp', 23, 26], ['nk_lamp', 11, 22], ['nk_lamp', 19, 16], ['nk_lamp', 26, 12], ['nk_lamp', 42, 12]],
       items: [['potion', 44, 39], ['orb', 45, 26], ['pelt', 9, 25]],
       fights: [
-        { key: 'press', at: [28, 35], kind: 'guard', lv: 11, hp: 1.5, foes: ['shade', 'ink'], main: true, leaves: 'potion', name: 'Fresh Off the Press', intro: 'The top sheet peels itself off the pile and stands up. It is still a little damp.', won: 'It lies back down on the pile, face up, and waits to be useful. The presses do not seem to have noticed.' },
-        { key: 'dryers', at: [41, 23], kind: 'pack', lv: 12, rounds: [['shade'], ['shade', 'shade']], name: 'Folded Twice', opens: 'curtain', intro: 'A sheet on the drying line has a shoulder.', between: ['It tears down the middle. Now there are two, and both are offended.'], won: 'They fold themselves up small. The last curtain falls, and the way to the long hall is clear.' },
-        { key: 'sorter', at: [14, 25], kind: 'duel', lv: 13, foes: ['shade:The Sorter'], mechanics: ['BLOODLUST'], main: true, name: 'The Sorter', intro: '“Good. Good. Spoiled. Good.” It looks up at you. “Spoiled.”', won: '“...Good,” it says, and puts itself on that pile.' },
+        { key: 'press', at: [28, 35], kind: 'guard', lv: 11, hp: 2.38, foes: ['Kyogai', 'Swamp Demon'], main: true, leaves: 'potion', name: 'Fresh Off the Press', intro: 'There are pages all over the press room floor. Kyogai is standing in the middle of them. Mind where you tread.', won: 'You pick the pages up and stack them, face up, in order. The presses do not seem to have noticed.' },
+        { key: 'dryers', at: [41, 23], kind: 'pack', lv: 12, hp: [3.04, 2.53], rounds: [['Susamaru'], ['Yahaba', 'Kyogai']], name: 'Folded Twice', opens: 'curtain', intro: 'Behind the drying sheets, somebody is bouncing a ball.', between: ['All the sheets pull to the left at once. Yahaba is on that side, and Kyogai is on the other.'], won: 'The last curtain falls, and the way to the long hall is clear.' },
+        { key: 'sorter', at: [14, 25], kind: 'duel', lv: 13, hp: 0.67, foes: ['Nakime'], main: true, mechanics: ['STAGGER'], name: 'The Sorting Room', intro: 'Somewhere in the stacks one string is plucked, and the room is a different shape. Nakime is sitting at the far end of it. Then at the near end.', won: 'One more note, and the shelves are back where the mill left them.' },
         { key: 'post', at: [31, 36], kind: 'board', mission: 's9ca6e6f3' },
-        { key: 'foreman', at: [35, 13], kind: 'boss', lv: 14, hp: [1.4, 0.8], rounds: [['ink', 'shade'], ['ink:The Foreman of Blank Pages']], mechanics: ['REGENERATION'], main: true, name: 'The Foreman of Blank Pages', opens: 'chute', intro: 'Two clerks bar the hall. Behind them somebody who was never hired is writing nobody’s name, over and over.', between: ['The Foreman puts the pen down. “You’re not in the book,” it says. “Blot me out if you like. I keep copies.”'], won: 'The wheel slows, and slows, and stops. Under the desk a paper chute hangs open, all the way down to the door.' },
+        { key: 'foreman', at: [35, 13], kind: 'boss', lv: 14, hp: [1.4, 0.41], rounds: [['Mukago', 'Wakuraba'], ['Enmu']], main: true, mechanics: ['INTIMIDATION'], name: 'The Blank Pages', opens: 'chute', intro: 'Nobody works in the long hall, and the wheel turns all the same. Mukago and Wakuraba have the door.', between: ['It is very quiet, and you have been standing here a good while. Enmu has been watching you do it.'], won: 'You are properly awake. So is the mill: the wheel slows, and slows, and stops. Under the desk a paper chute hangs open, all the way down to the door.' },
       ],
       bars: [
         { key: 'curtain', at: [[40, 18]], sprite: 'nk_sheet', name: 'Hanging Sheet', line: 'Wet paper, pulled tight as a drum skin. The dryers upstairs would have to let it down.' },
@@ -231,12 +211,12 @@
       rest: [13, 26], services: ['Shutterhouse Sundries', 'See the Ninth Shutter Shut', 'Hinoto', 'Nezuko Companion', 'lady'],
       items: [['potion', 10, 34], ['herb', 48, 34], ['orb', 23, 35]],
       fights: [
-        { key: 'towpath', at: [14, 34], kind: 'roam', lv: 12, leaves: 'herb', foes: ['reed', 'shade'], name: 'Under the Row', intro: 'Something is walking along the canal at the same pace as you, on the side with no path.', won: 'Two wet lines of footprints lead back into the water. Upstairs, somebody opens a shutter to see what the noise was, and shuts it again.' },
-        { key: 'bell', at: [23, 23], kind: 'pack', lv: 12, rounds: [['ronin', 'reed'], ['lantern', 'ronin']], main: true, name: 'The Third Bell Boys', intro: '“Third bell’s gone. Row’s shut.” There are four of them, and they take it in turns to be brave.', between: ['The brave ones sit down. The other two discover it’s their turn.'], won: '“Fine. Fourth bell, then.”' },
-        { key: 'eaves', at: [30, 28], kind: 'roam', lv: 13, foes: ['moth', 'moth'], name: 'Under the Eaves', intro: 'Every moth on the row is on this one wall, and they all open their eyes together. The ones on their wings.', won: 'The whole wall lifts off and goes. Under it, in chalk, in a child’s hand: nine shutters in a row, and the seventh with a face on it, saying nothing.' },
+        { key: 'towpath', at: [14, 34], kind: 'roam', lv: 12, hp: 2.69, foes: ['Yushiro', 'Kyogai'], leaves: 'herb', name: 'Under the Row', intro: 'Something is walking along the canal at the same pace as you, on the side with no path.', won: 'Upstairs, somebody opens a shutter to see what the noise was, and shuts it again. There is a bunch of herbs on the wall, tied up in paper.' },
+        { key: 'bell', at: [23, 23], kind: 'pack', lv: 12, hp: [1.42, 1.42], rounds: [['Kanao Tsuyuri'], ['Aoi Kanzaki', 'Kanao Tsuyuri']], main: true, name: 'After the Third Bell', intro: '“Third bell’s gone,” calls somebody from a window. “Row’s shut.” Kanao Tsuyuri is practising in the middle of the lane, and has left room for you.', between: ['Aoi Kanzaki puts the washing down and joins in.'], won: 'The window opens again. “Fine,” it says. “Fourth bell, then.”' },
+        { key: 'eaves', at: [30, 28], kind: 'roam', lv: 13, hp: 0.57, foes: ['Mitsuri Kanroji', 'Obanai Iguro'], name: 'Under the Eaves', intro: 'Every moth on the row is on this one wall. Mitsuri Kanroji has stopped to look at them, and Obanai Iguro has stopped too.', won: 'The whole wall lifts off and goes. Under it, in chalk, in a child’s hand: nine shutters in a row, and the seventh with a face on it, saying nothing.' },
         { key: 'post', at: [28, 20], kind: 'board', mission: 's020b881f' },
-        { key: 'doorman', at: [32, 34], kind: 'guard', lv: 14, hp: 1.4, foes: ['ronin:The Ninth Shutter’s Doorman', 'shade'], name: 'The Ninth Shutter’s Doorman', opens: 'canal', intro: '“She is not at home.” Something behind him, thin as paper, nods.', won: 'He unhooks the canal gate for you. “If she asks, you were taller.”' },
-        { key: 'lady', at: [42, 19], kind: 'duel', lv: 15, hp: 1.3, foes: ['shade:The Lady of the Ninth Shutter'], mechanics: ['STAGGER'], opens: 'tenth', name: 'The Lady of the Ninth Shutter', intro: 'The ninth shutter is open. It was not open when you started crossing the court.', won: 'The shutter closes, gently, by itself. After a moment, it creaks. Up the lane behind the row a tenth one, that nobody hung, swings open.' },
+        { key: 'doorman', at: [32, 34], kind: 'guard', lv: 14, hp: 1.01, foes: ['Gyutaro', 'Rokuro'], name: 'Nobody at Home', opens: 'canal', intro: 'The quiet way round goes under the last house, and the last house is not empty. Gyutaro is in the doorway. Rokuro is behind him, keeping well back.', won: 'The hook on the canal gate has been knocked clean off. It swings open.' },
+        { key: 'lady', at: [42, 19], kind: 'duel', lv: 15, hp: 0.68, foes: ['Daki'], mechanics: ['ENRAGE'], name: 'The Ninth Shutter', opens: 'tenth', intro: 'The ninth shutter is open. It was not open when you started crossing the court. A sash comes out of it, and keeps coming, and then Daki does.', won: 'The shutter closes, gently, by itself. After a moment, it creaks. Up the lane behind the row a tenth one, that nobody hung, swings open.' },
       ],
       bars: [
         { key: 'canal', at: [[36, 34], [36, 35]], sprite: 'nk_gate', name: 'Canal Gate', line: 'Hooked from the other side. The quiet way round is somebody’s, apparently.' },
@@ -255,6 +235,7 @@
         { to: 'shutterhouse', at: [[26, 43], [27, 43]], land: [26, 40], face: 'up', name: 'Lane to the row', bar: 'lane' },
       ],
       people: [
+        { at: [35, 27], name: 'The Old Teacher', role: 'mender of one sandal', sprite: 'npc_oldman', lines: ['I had a pupil once with very good manners. I never got the stair finished.', 'The hook’s in my belt. Go and see about that cloud.'], after: ['thousandstep', 'teacher', ['Nine hundred and ninety-eight. I counted while you were busy.']] },
         { at: [14, 38], name: 'Yasu', role: 'step counter', sprite: 'npc_scholar', lines: ['Nine hundred and ninety-eight. I’ve asked it to stop doing that.', 'I’ve lost count of the stone lamps, too. Four to eight, depending on the evening. If you find out, write it in the book by the top.'] },
         { at: [29, 27], name: 'Hoshi', role: 'rope tender', sprite: 'npc_miner', lines: ['It’s a long way down and I built a short one. The old teacher has the hook, and won’t give it to anybody who asks.'], after: ['thousandstep', 'teacher', ['Rope’s down. Mind your hands.']] },
       ],
@@ -262,11 +243,11 @@
       rest: [30, 38],
       items: [['feather', 40, 13], ['arrowhead', 10, 23], ['potion', 18, 20]],
       fights: [
-        { key: 'tolls', at: [41, 33], kind: 'pack', lv: 13, rounds: [['ronin'], ['reed'], ['reed', 'ronin']], main: true, name: 'Three Tolls, One Stair', intro: '“First toll.” He holds out a hand.', between: ['Around the bend, a second hand.', 'The third hand is both of them again, out of breath from running round.'], won: '“You could have just paid,” says one. “We’d have had to make change,” says the other.' },
-        { key: 'ichibei', at: [26, 13], kind: 'duel', format: 'duel', lv: 14, hp: 0.9, foes: ['ronin:Ichibei of the Lower Steps'], main: true, name: 'Ichibei of the Lower Steps', intro: '“One of you. One of me. The stair is narrow, and I was taught manners.”', won: 'Ichibei bows so low the topknot sweeps a step. “My teacher is above. My teacher will not have manners.”' },
-        { key: 'kettle', at: [11, 21], kind: 'roam', lv: 14, hp: 1.4, foes: ['lantern', 'husk'], leaves: 'honey', name: 'The Tea Stop', intro: 'Somebody has left a kettle on. Then you notice what it has been left on.', won: 'It settles back down, embarrassed, and the kettle comes to the boil. There are two cups. One of them is yours, apparently.' },
+        { key: 'tolls', at: [41, 33], kind: 'pack', lv: 13, hp: [0.17, 0.2], rounds: [['Inosuke Hashibira'], ['Tanjiro Kamado', 'Nezuko Kamado']], main: true, name: 'Two Bends, One Stair', intro: 'Somebody is coming down the stair three steps at a time. It is Inosuke Hashibira, and he is not going to slow down for the bend.', between: ['Tanjiro Kamado is waiting round the next one, and bows. Nezuko Kamado is with him.'], won: 'Everybody sits down on the same step to get their breath back. Then the stair goes on, because it does.' },
+        { key: 'ichibei', at: [26, 13], kind: 'duel', format: 'duel', lv: 14, hp: 0.5, foes: ['Tengen Uzui'], main: true, name: 'The Narrow Bend', intro: 'The stair is narrow here, and Tengen Uzui takes up all of it. One of you will have to go first.', won: 'The bend is clear. Every stone lamp on it is still rattling.' },
+        { key: 'kettle', at: [11, 21], kind: 'roam', lv: 14, hp: 0.48, foes: ['Kanao Tsuyuri', 'Mitsuri Kanroji'], leaves: 'honey', name: 'The Tea Stop', intro: 'Somebody has left a kettle on, and three cups. Kanao Tsuyuri and Mitsuri Kanroji have two of them. The third will have to be earned.', won: 'The kettle comes to the boil. The third cup is yours, and there is honey to go in it.' },
         { key: 'post', at: [21, 19], kind: 'board', mission: 's020b883f' },
-        { key: 'teacher', at: [33, 28], kind: 'boss', lv: 16, hp: 0.68, foes: ['ronin:Ichibei’s Teacher'], mechanics: ['INTIMIDATION'], main: true, name: 'Ichibei’s Teacher', opens: 'rope', intro: 'Sat on the last step, mending a sandal. “All of you at once. I haven’t got all night. Well. I have.”', won: 'The sandal is finished. “Take the rope,” says the teacher, unhooking it. “Knees.”' },
+        { key: 'teacher', at: [33, 28], kind: 'boss', lv: 16, hp: 0.3, foes: ['Muichiro Tokito'], main: true, mechanics: ['INTIMIDATION'], name: 'Cloud on the Last Step', opens: 'rope', intro: 'Cloud has come down over the last step. The old teacher is sat at the edge of it, mending a sandal, and points into it with the needle. Muichiro Tokito is somewhere inside.', won: 'The cloud goes off down the valley. The sandal is finished. “Take the rope,” says the old teacher, unhooking it. “Knees.”' },
       ],
       bars: [
         { key: 'rope', at: [[26, 28]], sprite: 'nk_rope', name: 'Hookless Rope', line: 'A rope over the edge, coiled and useless. The hook is missing.' },
@@ -287,10 +268,10 @@
       props: [['nk_cocoon', 12, 20], ['nk_cocoon', 15, 28], ['nk_cocoon', 29, 12], ['nk_cocoon', 35, 20], ['nk_cocoon', 33, 33], ['nk_cocoon', 40, 28], ['nk_cocoon', 21, 25], ['nk_cocoon', 30, 24], ['nk_wax', 22, 20], ['nk_wax', 28, 20], ['nk_wax', 22, 24], ['nk_wax', 28, 24], ['t_mushroom', 11, 27], ['t_mushroom', 39, 33]],
       items: [['honey', 11, 21], ['orb', 41, 35], ['potion', 33, 15]],
       fights: [
-        { key: 'pair', at: [16, 29], kind: 'roam', lv: 15, foes: ['moth', 'lantern'], main: true, name: 'Moth and Flame', intro: 'It’s an old story. You are standing in the middle of it.', won: 'The flame goes one way and the moth the other. For once neither of them follows. Sute claps, somewhere behind you, and drops something.' },
-        { key: 'dust', at: [26, 13], kind: 'guard', lv: 16, foes: ['shade', 'moth', 'ink'], leaves: 'orb', name: 'The Dust Keepers', intro: 'They sweep the gallery towards you, very slowly, and do not stop when they arrive.', won: 'They lean their brooms on the wall and hold the gallery open.' },
-        { key: 'wick', at: [25, 21], kind: 'boss', lv: 18, hp: 0.68, foes: ['lantern:Wick-Eater', 'moth'], mechanics: ['ALMIGHTY_WILL'], main: true, name: 'Wick-Eater', opens: 'web', intro: 'Every lamp that ever went out on the road went somewhere. It opens its mouth, and it is noon in there.', won: 'It breathes out a hundred small lights. They go up the north gallery together, and the silk there comes down.' },
-        { key: 'east', at: [38, 22], kind: 'roam', lv: 16, leaves: 'honey', foes: ['moth:Left Wing', 'moth:Right Wing'], name: 'Two Halves of a Moth', intro: 'It is one moth, the size of a cart. Then you walk round it, and it is two.', won: 'They fold up side by side on the wall, and it is one moth again. It looks relieved.' },
+        { key: 'pair', at: [16, 29], kind: 'roam', lv: 15, hp: 1.25, foes: ['Shinobu Kocho', 'Kanao Tsuyuri'], main: true, name: 'Wings in the Dark', intro: 'A white moth goes by, and a brown one. The next pair of wings is patterned, and belongs to Shinobu Kocho. Kanao Tsuyuri is a step behind.', won: 'It is only moths again. Sute claps, somewhere behind you, and drops something.' },
+        { key: 'dust', at: [26, 13], kind: 'guard', lv: 16, hp: 0.87, foes: ['Enmu', 'Rui', 'Daki'], leaves: 'orb', name: 'No Footprints', intro: 'Nobody has walked on the dust in this gallery for years. Enmu, Rui and Daki are standing in the middle of it.', won: 'The dust comes down again, slowly. When it has, the gallery is empty, and there is an orb on the floor.' },
+        { key: 'wick', at: [25, 21], kind: 'boss', lv: 18, hp: 0.39, foes: ['Nezuko Kamado'], main: true, mechanics: ['REGENERATION', 'DAMAGE_CHECK'], name: 'Every Lost Lamp', opens: 'web', intro: 'Every lamp that ever went out on the road was brought here, and not one of them is lit. Then there is a pink light, low down between them, and Nezuko Kamado is standing in it.', won: 'The pink fire has gone from wick to wick, and every lamp in the hollow is burning. They go up the north gallery together, a hundred small lights, and the silk there comes down.' },
+        { key: 'east', at: [38, 22], kind: 'roam', lv: 16, hp: 0.47, foes: ['Tanjiro Kamado', 'Zenitsu Agatsuma'], leaves: 'honey', name: 'One Shadow, Two People', intro: 'It is one shadow on the wall, the size of a cart. Then you walk round it, and it is two people: Tanjiro Kamado and Zenitsu Agatsuma, sharing one lamp.', won: 'The moths settle back on the wall. There is honey on the ledge by the lamp, and nobody has told the moths.' },
         { key: 'post', at: [39, 35], kind: 'board', mission: 's020b8852' },
       ],
       bars: [{ key: 'web', at: [[40, 10], [41, 10]], sprite: 'nk_silk', name: 'Lamp Silk', line: 'Silk, spun wall to wall and warm to the touch. All of it runs back towards the big chamber.' }],
@@ -314,11 +295,11 @@
       rest: [48, 34],
       items: [['pelt', 30, 29], ['tent', 17, 20], ['ammonite', 47, 21]],
       fights: [
-        { key: 'pack', at: [33, 25], kind: 'pack', lv: 17, hp: 1.8, foes: ['howler', 'howler'], main: true, name: 'The Loud Way', intro: 'You were told it was loud. You were not told it was in harmony.', won: 'They finish the chord, because it would be rude not to, and lope off either side of the road. The middle way is only quite loud now.' },
-        { key: 'horn', at: [19, 18], kind: 'guard', lv: 17, hp: 1.6, foes: ['horn', 'howler'], leaves: 'pelt', name: 'The Short Way', intro: 'The giant is asleep across the path. The wolf on its shoulder is not.', won: 'The giant rolls over, politely, still asleep.' },
-        { key: 'leaddog', at: [46, 26], kind: 'duel', lv: 18, hp: 2.6, foes: ['howler:Lead Dog'], mechanics: ['BLOODLUST'], name: 'Lead Dog', opens: 'sled', intro: 'He has a harness, a torn rope and opinions.', won: 'He sits. Then he goes and stands by the sled run at the top, and looks at you as if you were late.' },
+        { key: 'pack', at: [33, 25], kind: 'pack', lv: 17, hp: 0.89, foes: ['Inosuke Hashibira', 'Zenitsu Agatsuma'], main: true, name: 'The Loud Way', intro: 'You were told it was loud. Inosuke Hashibira is at one end of it and Zenitsu Agatsuma is at the other, and the pass is saying everything twice.', won: 'The pass gets the last word. The middle way is only quite loud now.' },
+        { key: 'horn', at: [19, 18], kind: 'guard', lv: 17, hp: 1.2, foes: ['Mitsuri Kanroji'], leaves: 'pelt', name: 'The Short Way', intro: 'You were told to go left if you were in a hurry. Mitsuri Kanroji has laid a picnic across the whole of it, in the snow.', won: 'The rug is rolled up and the path is clear. There is a pelt left over the wall for whoever comes by cold.' },
+        { key: 'leaddog', at: [46, 26], kind: 'duel', lv: 18, hp: 1.01, foes: ['Kanao Tsuyuri'], mechanics: ['DAMAGE_CHECK'], name: 'Two of Few Words', opens: 'sled', intro: 'Aya’s dog is at the top of the right-hand road, with a torn rope and opinions. Kanao Tsuyuri is standing next to him. Neither of them says anything.', won: 'The dog sits. Then he goes and stands by the sled run at the top, and looks at you as if you were late.' },
         { key: 'post', at: [29, 41], kind: 'board', mission: 's020b885f' },
-        { key: 'note', at: [44, 14], kind: 'boss', lv: 20, hp: 0.9, foes: ['horn:The Long Note'], mechanics: ['INTIMIDATION'], main: true, name: 'The Long Note', opens: 'drift', intro: 'It has been blowing the same note since the snow began. It draws breath, and for three heartbeats you forget how hands work.', won: 'The note stops. The whole pass leans into the quiet, and the drift on the white road slides away.' },
+        { key: 'note', at: [44, 14], kind: 'boss', lv: 20, hp: 0.39, foes: ['Doma', 'Wakuraba'], main: true, mechanics: ['INTIMIDATION', 'DAMAGE_CHECK'], name: 'The Long Note', opens: 'drift', intro: 'It has been one note since the snow began, and from here you can see what makes it: the wind, going through a bank of ice flowers as tall as you. Doma is standing among them, smiling. Wakuraba is a long way behind him.', won: 'The ice flowers go, one after another, and the note stops. The whole pass leans into the quiet, and the drift on the white road slides away.' },
       ],
       bars: [
         { key: 'drift', at: [[44, 10], [45, 10]], sprite: 'nk_drift', name: 'Singing Drift', line: 'The snow is humming, one note, and packing itself tighter. Whatever holds the note holds the road.' },
@@ -340,12 +321,12 @@
       rest: [34, 12],
       items: [['elixir', 10, 33], ['orb', 39, 20], ['potion', 19, 37], ['trilobite', 19, 46]],
       fights: [
-        { key: 'diggers', at: [12, 22], kind: 'guard', lv: 20, hp: 1.3, foes: ['brine', 'brine'], leaves: 'ammonite', name: 'Still Digging', intro: 'Their shift ended before there was a word for hour. No one has been down to tell them.', won: 'You tell them. They put down their picks and stand there, not sure what comes next.' },
-        { key: 'looks', at: [40, 28], kind: 'duel', lv: 21, hp: 2.6, foes: ['salt:The Lamp That Looks Back'], mechanics: ['STAGGER'], main: true, name: 'The Lamp That Looks Back', intro: 'You raise your lamp to see it better. It does the same.', won: 'It blinks, and there is a little salt water on the floor where it was.' },
-        { key: 'sump', at: [15, 31], kind: 'pack', lv: 22, foes: ['tarnback', 'ink', 'reed'], leaves: 'elixir', name: 'What the Sump Kept', intro: 'Everything that ever fell in the water on the Lamp Road came out here, and has been making friends.', won: 'They let go of each other, and of everything they had collected: one glove, a bell clapper, a bottle that never opened. It is only things, now, drying on a step.' },
-        { key: 'shift', at: [27, 38], kind: 'pack', lv: 22, rounds: [['brine', 'husk'], ['brine', 'horn']], main: true, name: 'The Last Shift', intro: 'A bell goes, somewhere under you. The next shift is coming up to work.', between: ['The bell goes again. So does the wall.'], won: 'No third bell. You find you’ve been listening for one.' },
+        { key: 'diggers', at: [12, 22], kind: 'guard', lv: 20, hp: 0.92, foes: ['Akaza', 'Enmu'], leaves: 'ammonite', name: 'Still Digging', intro: 'The old crew’s picks are still in the wall. One of them has just been driven in up to the handle. Akaza is standing in front of it, and Enmu is sitting on the step behind.', won: 'The pick falls out of the wall, and something very old falls out after it.' },
+        { key: 'looks', at: [40, 28], kind: 'duel', lv: 21, hp: 0.35, foes: ['Kokushibo'], main: true, mechanics: ['INTIMIDATION'], name: 'The Lamp That Looks Back', intro: 'You raise your lamp to see better. Six eyes look back at you. Kokushibo had seen you some time ago.', won: 'Your lamp steadies. There is a little salt water on the floor where he was.' },
+        { key: 'sump', at: [15, 31], kind: 'pack', lv: 22, hp: 0.77, foes: ['Sanemi Shinazugawa', 'Kanao Tsuyuri'], leaves: 'elixir', name: 'What the Sump Kept', intro: 'Everything that ever fell in the water on the Lamp Road came out here. Sanemi Shinazugawa and Kanao Tsuyuri have the step it washed up on.', won: 'You lay it all out to dry: one glove, a bell clapper, a bottle that never opened. The bottle, you keep.' },
+        { key: 'shift', at: [27, 38], kind: 'pack', lv: 22, hp: [0.36, 0.3], rounds: [['Nakime', 'Gyutaro'], ['Demon King Tanjiro', 'Nakime']], main: true, name: 'The Last Shift', intro: 'A string is plucked, somewhere under you, and the stair has one more landing than it had. Nakime is on it, and so is Gyutaro.', between: ['The string again. This time the landing brings up Demon King Tanjiro.'], won: 'No third note. You find you’ve been listening for one.' },
         { key: 'post', at: [43, 38], kind: 'board', mission: 's9ca6e6e4' },
-        { key: 'below', at: [28, 45], kind: 'boss', lv: 24, hp: [1.25, 0.55], rounds: [['salt', 'brine'], ['brine:The One Below the Stair']], mechanics: ['DEATH_BLOW', 'ENRAGE'], main: true, name: 'The One Below the Stair', opens: 'lift', intro: 'The stair ends. Something at the bottom has been asking the sea to come down to it, politely, for a thousand years.', between: ['“It never answered,” it says, getting up. It takes some time, because there is a lot of it. “You did.”'], won: 'It sits back down, smaller, and for once it is listening. Far above you, a line of light runs round the edge of the lift shaft. It is not a lamp.' },
+        { key: 'below', at: [28, 45], kind: 'boss', lv: 24, hp: 0.5, foes: ['Giyu Tomioka'], main: true, mechanics: ['INTIMIDATION', 'DAMAGE_CHECK'], name: 'The Bottom of the Stair', opens: 'lift', intro: 'The stair ends. The sea was here once, and there is a little of it left, as wide as a courtyard and as flat as glass. Giyu Tomioka is standing on the far side of it, and there is no way round.', won: 'The water settles until it is flat again. Far above you, a line of light runs round the edge of the lift shaft. It is not a lamp.' },
       ],
       bars: [{ key: 'lift', at: [[34, 46]], sprite: 'nk_gate', name: 'Lift Cage', line: 'A lift cage, rusted shut. The chain hums as if something below were leaning on it.' }],
       jumps: [[34, 46, 25, 13, 'Lift up']],
@@ -359,7 +340,8 @@
      * about as many levels as the road climbs. Measured by `node tools/area_balance.js`. */
     xpShare: 0.5,
     worlds: [{
-      universe: 'Demon Slayer', name: 'The Lamp Road', start: 'shibuya', hub: 'lanternfold', foes, faces, stages, areas,
+      universe: 'Demon Slayer', name: 'The Lamp Road', start: 'shibuya', hub: 'lanternfold', stages, areas,
+      plain: ['Swamp Demon', 'Temple Demon', 'Tongue Demon', 'Hand Demon', 'Kamanue', 'Kyogai', 'Mukago', 'Rokuro', 'Spider Demon Mom', 'Susamaru', 'Wakuraba', 'Yushiro', 'Sakonji Urokodaki', 'Spider Demon Father', 'Spider Demon Son', 'Yahaba', 'Aoi Kanzaki', 'Rui', 'Daki', 'Genya Shinazugawa', 'Gyutaro', 'Nakime', 'Kanao Tsuyuri', 'Obanai Iguro', 'Demon King Tanjiro', 'Sanemi Shinazugawa'],
       // The one new door on a map that was already there. It is placed after everything else on that map.
       doors: [{ on: 'shibuya', at: [14, 22], land: [14, 23], face: 'down', to: 'lanternfold', name: 'Lamp Road to Lanternfold', sprite: 'nk_waymark' }],
       // Somebody new beside that door who says where it goes. Placed last too, on free tiles.

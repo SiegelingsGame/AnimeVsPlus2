@@ -3502,3 +3502,54 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .area-chart text.name { paint-order: stroke; stroke: var(--paper-2); stroke-width: 3px; }
 .modal.prebattle .mv { flex-wrap: wrap; row-gap: 3px; }
 #toast-root { pointer-events: none; } /* a notice never takes the tap meant for what is under it */
+
+/* The sea chart (js/sea_chart_view.js): paper with the sea washed in, islands you have stood on inked, the rest in fog. */
+.modal.sea-modal { width: min(560px, calc(100vw - 16px)); max-width: none; padding: 10px; }
+.sea header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.sea header h2 { flex: 1; margin: 0; }
+.sea header .btn { min-height: 44px; padding: 4px 12px; }
+.sea header .sea-close { width: 44px; padding: 0; }
+.sea-sheet { position: relative; width: min(calc(100% - 14px), calc((100dvh - var(--sea-rest, 300px)) * .75)); aspect-ratio: 6 / 8; margin: 0 auto 12px; padding: 0; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper-2); box-shadow: 0 5px 0 var(--ink); }
+.sea-water { position: absolute; inset: 0 0 0 16px; bottom: 16px; overflow: hidden; border: solid var(--ink); border-width: 0 0 2px 2px; border-radius: 0 7px 0 0; background: radial-gradient(circle at 78% 82%, #ffe9b8 0, #ffe9b800 34%), linear-gradient(200deg, #bfe6ee, #8fd0dc 55%, #9edccf); cursor: crosshair; }
+.sea-water svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sea-water .grid path { stroke: #fff8e7; stroke-opacity: .5; stroke-width: .02; fill: none; }
+.sea-water .lanes path { fill: none; stroke: var(--ink); stroke-width: .055; stroke-linecap: round; stroke-dasharray: .001 .15; }
+.sea-water .lanes .shut { opacity: .3; }
+.sea-water .lanes .pencil { stroke: #d2456f; stroke-width: .035; stroke-dasharray: .16 .1; }
+.sea-water .lanes .glint { fill: var(--arc-yellow); stroke: var(--ink); stroke-width: .03; stroke-dasharray: none; }
+.sea-isle { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 17%; min-width: 44px; aspect-ratio: 1; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.sea-isle img { display: block; max-width: 100%; max-height: 100%; filter: drop-shadow(0 2px 0 rgba(42, 15, 74, .35)); }
+.sea-isle b { position: absolute; top: 84%; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: 5px; background: #fffdf4e0; font: 800 10px/1.3 Inter, sans-serif; white-space: nowrap; }
+.sea-isle.east b { left: auto; right: -4px; transform: none; }
+.sea-isle.west b { left: -4px; transform: none; }
+.sea-isle.near b { opacity: .8; font-style: italic; }
+.sea-isle.sea-isle.far b { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); background: none; font-size: 15px; opacity: .55; }
+.sea-isle .fog { width: 100%; height: 72%; border-radius: 50%; background: radial-gradient(ellipse, #fffdf4 20%, #fffdf400 72%); }
+.sea-isle.picked { box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--arc-yellow); background: #fff8; }
+.sea-isle.goal::after { content: ''; position: absolute; inset: -4px; border: 4px solid var(--arc-pink); border-radius: 50%; pointer-events: none; }
+.sea-isle:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
+.sea-boat { position: absolute; z-index: 3; width: 26px; height: 26px; margin: -24px 0 0 -13px; pointer-events: none; }
+.sea-boat u { position: absolute; left: 1px; right: 1px; bottom: 2px; height: 9px; border: 2px solid var(--ink); border-radius: 2px 2px 11px 11px; background: #c98a5a; }
+.sea-boat s { position: absolute; left: 12px; bottom: 12px; width: 0; height: 0; border: solid transparent; border-width: 8px 0 6px 12px; border-left-color: #fffdf4; filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(1px 1px 0 var(--ink)) drop-shadow(-1px -1px 0 var(--ink)); }
+.sea-boat.west { transform: scaleX(-1); }
+.sea-sheet .col, .sea-sheet .row { position: absolute; font: 800 10px/16px Inter, sans-serif; color: var(--ink); }
+.sea-sheet .col { bottom: 0; margin-left: 5px; } .sea-sheet .row { left: 5px; margin-top: -14px; }
+.sea-rose { position: absolute; right: 8px; bottom: 24px; width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font: 400 17px/1 'Bebas Neue', Impact, sans-serif; color: var(--arc-pink); pointer-events: none; }
+.sea-rose::before { content: ''; position: absolute; top: -9px; border: solid transparent; border-width: 0 5px 8px; border-bottom-color: var(--ink); }
+.sea.puzzling { --sea-rest: 356px; }
+.sea aside { min-width: 0; }
+.sea h2:focus { outline: none; }
+.sea-log { margin: 0 0 8px; min-height: 2.6em; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.sea-card { display: flex; align-items: center; gap: 10px; min-height: 74px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+.sea-card > div, .sea-card > p { flex: 1; min-width: 0; margin: 0; }
+.sea-card h3 { margin: 0 0 2px; color: var(--ink); font: 800 15px/1.2 Inter, sans-serif; }
+.sea-card p { margin: 0; color: var(--arc-muted); font-size: 12px; line-height: 1.35; }
+.sea-card .btn { flex: none; min-height: 44px; }
+.sea-modal .btn:not(.primary):hover { background: #fff; color: var(--ink); }
+.sea-look { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; color: var(--ink); font-weight: 700; }
+.sea-look select { min-height: 44px; margin-left: 6px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .modal.sea-modal { width: min(820px, calc(100vw - 16px)); }
+  .sea { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 14px; }
+  .sea header { grid-column: 2; } .sea-sheet { grid-row: 1 / 3; width: auto; height: calc(100dvh - 60px); margin: 0; }
+}
