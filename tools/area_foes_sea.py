@@ -9,12 +9,12 @@ SKIN, LINE = '#d9a07a', '#2a2433'
 
 # ------------------------------------------------------------------ small (drawn on 56 x 56, feet at row 52)
 def gull(p, m):
-    """A Toll Gull: a stout white bird with a brass collar, a cap of soot and somebody's sandwich."""
+    """A Toll Gull: a stout white bird with a brass collar, a tuft that won’t lie down and somebody's sandwich."""
     b, a, h, s = m['b'], m['a'], m['h'], m['s']; x, y = 25 + 6 * a - 3 * h, 31 - b - 2 * m['lift'] - 3 * max(0, a) + 2 * h; flap = m['i'] % 2 * 5 if m['state'] != 'idle' else b * 2
     for f, k in ((s, -3), (-s, 5)): p.limb([(x + k, 41), (x + k + f * 3, 50 - 2 * max(0, f))], 1.5, 1.2, '#f0913c'); p.poly([(x + k + f * 3 - 2, 52), (x + k + f * 3 + 6, 52), (x + k + f * 3, 48)], '#f0913c')
     p.poly([(x - 14, y + 1), (x - 24, y + 1 - b), (x - 24, y + 6 - b), (x - 12, y + 7)], '#5b6478'); p.ball(x, y, 16, 12, '#f5f7f8'); p.ball(x + 2, y + 5, 11, 6, '#dfe6ec', edge=False)
     p.poly([(x - 4, y - 8), (x + 5, y - 2), (x - 6, y + 5 - flap), (x - 21, y - 2 - flap * 2), (x - 14, y - 7 - flap)], '#8d9aae', grad=.7); p.poly([(x - 13, y - 5 - flap), (x - 21, y - 2 - flap * 2), (x - 14, y + 1 - flap)], '#4d566a')
-    hx, hy = x + 12 + 2 * a, y - 12 + 2 * max(0, a); p.ball(hx, hy, 8.5, 8.5, '#ffffff'); p.ball(hx - 2, hy - 5, 6.5, 3.5, '#5b6478', edge=False); p.limb([(hx - 8, hy + 7), (hx + 5, hy + 8)], 2, 2, '#e6b048'); p.ball(hx, hy + 10, 2.4, 2.6, '#ffd56a')
+    hx, hy = x + 12 + 2 * a, y - 12 + 2 * max(0, a); p.ball(hx, hy, 8.5, 8.5, '#ffffff'); [p.dot(hx - 6 + k * 3, hy - 5 + k % 2 * 3, '#b9a58c', 2, 1) for k in range(4)]; [p.limb([(hx - 5 - k, hy - 7 + k * 2), (hx - 9 - k, hy - 11 + k * 3)], 1.2, .8, '#ffffff') for k in range(2)]; p.limb([(hx - 8, hy + 7), (hx + 5, hy + 8)], 2, 2, '#e6b048'); p.ball(hx, hy + 10, 2.4, 2.6, '#ffd56a')
     gape = 3 if a > .5 else 0; p.poly([(hx + 6, hy - 3 - gape), (hx + 18, hy + 1 - gape), (hx + 16, hy + 4 - gape), (hx + 6, hy + 2)], '#ffb03a'); p.poly([(hx + 6, hy + 2), (hx + 15, hy + 3 + gape), (hx + 6, hy + 5 + gape * .5)], '#e08a2a')
     if a <= .5: p.box(hx + 13, hy + 6, 9, 3, '#f0d6a0', rot=.2); p.box(hx + 13, hy + 7.5, 8, 1.5, '#7cb850', rot=.2, edge=False)
     p.line((hx, hy - 4), (hx + 5, hy - 2), LINE); p.dot(hx + 2, hy - 2, LINE, 2, 1 if h else 3)
@@ -111,7 +111,7 @@ def lou(p, m):
     """Ledger Lou, gunner: long, unhurried, a pencil behind the ear and a rifle as long as the ledge she sits on."""
     a, s = m['a'], m['s']; x, y, hx, hy, sh = folk(p, m, '#4a6a78', '#3a3f55', '#2a2433', long=10, high=4)
     p.poly([(x - 3, 25 + y), (x + 8, 25 + y), (x + 5, 46 + y), (x, 46 + y)], '#f0e6cf', edge=False); p.limb([(x - 10, 26 + y), (x + 8, 50 + y)], 1.8, 1.8, '#a8744a'); p.box(x - 12, 52 + y, 11, 13, '#c8504a', rot=.1); p.box(x - 11, 52 + y, 8, 10, '#f4ead2', rot=.1, edge=False); [p.line((x - 14, 48 + y + k * 3), (x - 8, 48.6 + y + k * 3), LINE) for k in range(3)]
-    p.limb([(hx - 5, hy), (hx - 9, hy + 11), (hx - 6, hy + 21)], 5, 3, '#2b2a3a'); face(p, m, hx, hy, '#8f5f46', LINE, 0); p.ball(hx - 2, hy - 6, 10, 6, '#2b2a3a'); p.poly([(hx + 2, hy - 11), (hx + 11, hy - 7), (hx + 10, hy - 2), (hx + 6, hy - 5)], '#2b2a3a'); p.limb([(hx - 9, hy - 3), (hx + 1, hy - 7)], 1.3, 1.3, '#ffc93f'); p.dot(hx + 2, hy - 8, '#ff8f73', 2, 2)
+    p.limb([(hx - 5, hy), (hx - 9, hy + 11), (hx - 6, hy + 21)], 5, 3, '#2b2a3a'); face(p, m, hx, hy, '#8f5f46', LINE, 0); p.ball(hx - 2, hy - 6, 10, 6, '#2b2a3a'); p.poly([(hx + 2, hy - 11), (hx + 11, hy - 7), (hx + 10, hy - 2), (hx + 6, hy - 5)], '#2b2a3a'); p.ball(hx - 9, hy + 1, 4.6, 5, '#2b2a3a'); p.dot(hx - 5, hy - 9, '#4c4a62', 5); p.limb([(hx - 9, hy + 1), (hx - 3, hy - 1)], 1, 1, '#ffc93f')
     up = -5 * max(0, a) - 3 * max(0, -a) + m['b'] * .5; gy = 40 + y + up; tilt = -.05 - .12 * max(0, -a) + (.1 if a == 1 else 0); back = 4 if a == 1 else 0
     q = lambda k, o=0: (x + 4 + k - back, gy + k * math.sin(tilt) + o)
     p.limb([q(-16, 5), q(-4, 1)], 4.4, 2.8, '#a8744a'); p.limb([q(-6), q(16)], 3, 2.6, '#8a5a3c'); p.limb([q(8, -1), q(38, -1)], 1.7, 1.5, '#6a7690'); p.box(*q(39, -1), 5, 5, '#8a96b0'); p.limb([q(-2, -5), q(9, -5)], 1.7, 1.7, '#d8a848')
@@ -139,7 +139,7 @@ def arrears(p, m):
     p.poly([(x - 12, 24 + y), (x - 4, 22 + y), (x - 9, 70 + y), (x - 23 - 4 * s - 5 * max(0, a), 72 + y)], '#8796b0'); p.poly([(x + 1, 22 + y), (x + 8, 22 + y), (x + 6, 48 + y), (x + 2, 48 + y)], '#f3f0ea', edge=False); p.poly([(x + 2, 23 + y), (x + 7, 23 + y), (x + 5, 42 + y)], '#a83a44'); p.box(x, 48 + y, 25, 3.6, '#2f3448'); p.box(x + 4, 48 + y, 5, 5, '#d8dce6')
     for k in range(4): p.line((x - 9 + k * 6, 54 + y), (x - 11 + k * 8, 67 + y), '#5b6a84')
     p.poly([(hx - 10, hy + 6), (hx - 13, hy + 17), (hx + 2, hy + 14)], '#8796b0'); p.poly([(hx + 5, hy + 12), (hx + 12, hy + 6), (hx + 12, hy + 16)], '#8796b0')
-    face(p, m, hx, hy, '#efd2be', '#4a4358', 2, 8.4); p.ball(hx - 2, hy - 6, 9.4, 5.6, '#cfd3e0'); p.ball(hx - 8, hy - 12, 6.4, 6, '#dfe3ee'); p.poly([(hx - 10, hy - 4), (hx - 6, hy - 5), (hx - 7, hy + 6), (hx - 10, hy + 5)], '#cfd3e0'); p.limb([(hx - 16, hy - 7), (hx + 2, hy - 18)], 1.2, 1.2, '#33304a'); p.poly([(hx + 1, hy - 19), (hx + 7, hy - 24), (hx + 4, hy - 16)], '#e6b048'); p.dot(hx + 4, hy + 5, '#a83a44', 4)
+    face(p, m, hx, hy, '#efd2be', '#4a4358', 2, 8.4); p.ball(hx - 2, hy - 6, 9.4, 5.6, '#cfd3e0'); p.ball(hx - 8, hy - 12, 6.4, 6, '#dfe3ee'); p.poly([(hx - 10, hy - 4), (hx - 6, hy - 5), (hx - 7, hy + 6), (hx - 10, hy + 5)], '#cfd3e0'); p.limb([(hx - 12, hy - 8), (hx - 5, hy - 21)], .9, .9, '#e6b048'); p.dot(hx + 4, hy + 5, '#a83a44', 4)
     arm(p, x - 11, sh, x - 17, 45 + y, '#8796b0', 4.4, '#2f3448')
     ex, ey = x + 18 + 10 * max(0, a), 40 + y - 5 * a - 12 * max(0, -a); r = .5 + 1.1 * max(0, a) - 1.0 * max(0, -a); dx, dy = math.sin(r), -math.cos(r)
     p.limb([(ex, ey), (ex + dx * 40, ey + dy * 40)], 1.5, .8, '#eef4ff'); p.box(ex + dx * 4, ey + dy * 4, 9, 2.4, '#e6b048', rot=r); arm(p, x + 11, sh, ex, ey, '#7f8fab', 4.6, '#2f3448')
@@ -151,7 +151,7 @@ def nobody(p, m):
     a, h, s = m['a'], m['h'], m['s']; x, y, hx, hy, sh = folk(p, m, '#f2ead6', '#8a7a66', '#6d5a49', long=6, wide=3, high=-4)
     for dx, dy, c, r in ((-8, 44, '#e2574c', 3), (3, 52, '#2fa3a8', 3.6), (9, 42, '#ffc93f', 2.6), (-4, 57, '#6f8fd0', 2.8), (10, 57, '#7cb850', 2.4), (-11, 53, '#ffc93f', 2)): p.ball(x + dx, dy + y, r, r * .8, c, edge=False)
     for k in range(5): p.line((x - 16 + k * 2, 40 + y + k * 5), (x - 11 + k * 2, 36 + y + k * 5), '#8c8296')
-    face(p, m, hx, hy, '#dba884', '#f7f4ec', -1); p.ball(hx - 3, hy - 6, 9.4, 4.6, '#f7f4ec'); [p.limb([(hx - 9 + k * 4, hy - 8), (hx - 12 + k * 5, hy - 15 + (k % 2) * 3)], 2.4, 1.2, '#ffffff') for k in range(4)]; p.poly([(hx + 1, hy + 4), (hx + 10, hy + 4), (hx + 8, hy + 10), (hx + 3, hy + 11)], '#ffffff'); [p.ball(hx + e, hy, 3.2, 3.2, '#fff8e0') for e in (1.5, 7.5)]; [p.dot(hx + e, hy, LINE, 2, 1 if h else 2) for e in (1, 7)]
+    face(p, m, hx, hy, '#dba884', '#f7f4ec', -1); p.ball(hx - 3, hy - 6, 9.4, 4.6, '#f7f4ec'); [p.ball(hx + ox, hy + oy, r, r, '#ffffff') for ox, oy, r in ((-10, 1, 4.4), (-8, -6, 4.6), (-2, -9, 4.2), (4, -8, 3))]; p.poly([(hx + 1, hy + 4), (hx + 10, hy + 4), (hx + 8, hy + 10), (hx + 3, hy + 11)], '#ffffff'); [p.ball(hx + e, hy, 3.2, 3.2, '#fff8e0') for e in (1.5, 7.5)]; [p.dot(hx + e, hy, LINE, 2, 1 if h else 2) for e in (1, 7)]
     arm(p, x - 13, sh + 3, x - 18, 47 + y, '#fff8e8'); p.ball(x - 21, 47 + y, 9, 6.4, '#b98a5c'); [p.ball(x - 26 + k * 4, 45 + y + k % 2 * 3, 1.8, 1.6, c, edge=False) for k, c in enumerate(('#e2574c', '#2fa3a8', '#ffc93f', '#6f8fd0'))]
     ex, ey = x + 19 + 10 * max(0, a), 44 + y - 8 * a - 12 * max(0, -a); r = .5 + .9 * max(0, a); dx, dy = math.sin(r), -math.cos(r); arm(p, x + 13, sh + 3, ex, ey, '#fff8e8', 5)
     p.limb([(ex - dx * 9, ey - dy * 9), (ex + dx * 16, ey + dy * 16)], 1.6, 1.8, '#a8744a'); p.ball(ex + dx * 19, ey + dy * 19, 3.2, 5.4, '#e2574c', rot=r)
