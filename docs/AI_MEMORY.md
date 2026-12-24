@@ -1,5 +1,13 @@
 # Shared AI memory
 
+Seoul Crossing replaces the native Gatewatch plaza. Preserve all ten internal keys and beacon IDs for existing saves. Native names and field notes come from tools/gatewatch_districts.json. The offline prototype keeps the old labels. Use the native browser test for the actual city. See docs/CODEX_HANDOFF.md for story sources.
+
+Hunter HQ connects to ten optional Gatewatch survey maps via js/gatewatch.js. Regenerate js/gatewatch_data.js with node tools/build_gatewatch_native.js after layout or note edits. Verify with --check, tools/test_gatewatch_native.js and tools/test_gatewatch_native_browser.cjs on port 8765. The survey uses AJ scenes and the area renderer without adding combat records to AR.byMap. Save only survey:<area>:<beacon> keys in ws.gone. Normal quest routes skip survey gates.
+
+Gatewatch also has a separate playable survey at `gatewatch.html`. Edit `tools/gatewatch.template.html`, `tools/gatewatch_view.js` or `tools/gatewatch_notes.json`, then run `node tools/build_gatewatch.js` and verify with `--check`. The builder embeds the route predicate and only the keys needed to count clears. Run `node tools/test_gatewatch_browser.cjs` against port 8765. No live game registration or save access.
+
+Portal balance on `codex/portal-road-review` — [review](research/PORTAL_REVIEW.md) and [boss results](CODEX_HANDOFF.md). Use `node tools/area_walk.js 11` and `node tools/area_walk.js 11 fire+healer 5 main` to compare routes. Chip alone omits intervening fights. Use `AR.xpRate` for area XP, including in simulators. The gap uses the listed level. A win two or more levels below it pays 150% of ordinary XP. Keep Gatewatch offline until its compound gates are supported. See `tools/test_gatewatch.js`. Optional fight `atk` is per phase or scalar. No save change. A new spawn can change the generated service door. For the ship arrival at (10, 26), substituting the old spawn (9, 27) reproduces the previous map fingerprint. In Node tests use require.resolve to clear module caches on both Windows and Unix.
+
 This file is the long-term memory for **every** AI working on this repo: Claude Code, Codex, Cursor (Grok, GPT or Claude models), Copilot and others.
 
 Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which holds the rules.
@@ -8,7 +16,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (PR #128: launch, menus and options).
+Last updated: 2026-12-24 (PR #129, Seoul Crossing and portal balance).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -153,6 +161,7 @@ Last updated: 2026-12-24 (PR #128: launch, menus and options).
 
 ## Session log (newest first, keep about 10 lines)
 - 2026-12-24 Tutorial rework, round 1 of a designer/new-player loop: lessons in unlock order, a dummy that is really beaten, Block shown working, first-fight tip, three-step walking lesson, Practice fight and How to Play reachable from Options, Blitz text says it ends the turn (it always did).
+- 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
 - 2026-12-24 [PR #128](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/128) (merged via /gamedeploy, review 88 → 97): launch, menus and options in the arcade look, a title that is never black, a still per town. The owner wants the Vs Guide design, the arcade retro style and the boombox kept. Plan and ideas for later: `docs/research/MENU_VISION.md`.
 - 2026-12-24 One Piece expansion and series foes (PR #127; the new foes are not reviewed yet, next steps in `docs/CODEX_HANDOFF.md`): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
 - 2026-12-24 [PR #126](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/126) (merged via /gamedeploy): Theatre picks a fight, then a format; New Game swaps cuts on rotation. The local Python server ignores Range requests, so seeking tests must serve the clips themselves (`serveRanges` in `test_intro_browser.cjs`).
@@ -162,7 +171,3 @@ Last updated: 2026-12-24 (PR #128: launch, menus and options).
 - 2026-12-23 [PR #123](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/123) (merged via /gamedeploy), follow-up to PR #122: no dark line on snow over old paving, boulders keep their feet (`drawFeet` redraws them after the nearer rock rows), and a moved player badge on the World map points at the true spot. See section 17 of `docs/research/OPEN_WORLD_REBUILD.md`.
 - 2026-12-23 Open world rebuild ([PR #122](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/122), merged via /gamedeploy, review 80 → 90 → 96): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 16 is the latest).
 - 2026-12-22 [PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 scenes, goal chip and waystones. The v22 migration keeps quest coordinates and finds safe spawns. [Sakura’s review](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) went from 89 to 97. All 38 Node tests, 47 browser tests and the touch test passed after retries.
-- 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
-- 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
-- 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
-- 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
