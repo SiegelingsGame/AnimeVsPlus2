@@ -59,14 +59,14 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       assert.ok(d.steps <= 5 && d.greeter <= 2, JSON.stringify(d)); assert.match(await page.locator('.xgoal').innerText(), /Walk the Lamp Road/, 'the chip leads in');
     }
     // ---- every area fights in a place of its own, in both views
-    const fights = await page.evaluate(() => [...AVWorldAreas.byMap].map(([map, { key, area }]) => { const own = area.fights.filter(f => !f.mission), f = own.find(f => f.kind === 'boss') || own[0]; return { map, key, fight: f.key, tells: AVWorldAreas.roundsOf(f).length > 1 }; }));
+    const fights = await page.evaluate(() => [...AVWorldAreas.byMap].map(([map, { key, area }]) => { const own = area.fights.filter(f => !f.mission), f = own.find(f => f.kind === 'boss') || own[0]; return { map, key, fight: f.key, tells: AVWorldAreas.roundsOf(f).length > 1 && !!f.mechanics }; }));
     const many = await page.evaluate(() => AVWorldAreas.byMap.size); assert.ok(many >= 23 && fights.length === many); const battle3d = {}, places = { '3d': new Set(), '2d': new Set() };
     for (const view of ['3d', '2d']) {
       await page.evaluate(v => { window.__B3 ||= AVRender.Battle3D; AVRender.Battle3D = v === '3d' ? window.__B3 : null; }, view);
-      for (const { map, key, fight } of fights) {
+      for (const { map, key, fight, tells } of fights) {
         await start(map); await page.evaluate(k => { const o = __AVX.objs.find(o => o.fight === k); __AVX.interact({ x: o.x, y: o.y }); }, fight); await quiet(); await page.locator('.modal #go, .modal [data-format]').first().waitFor();
         if (view === '2d') await page.waitForTimeout(350); if (view === '2d') await shot(`panel-${key}`);
-        if (fight === 'below') assert.match(await page.locator('.modal').innerText(), /Later in this fight/i, 'later tactics are told first');
+        if (tells) assert.match(await page.locator('.modal').innerText(), /Later in this fight/i, 'later tactics are told first');
         await page.locator('.modal #go, .modal [data-format]').first().click(); await page.locator('.arena-box').waitFor(); await page.waitForFunction(() => placeTest.scene()); const s = await page.evaluate(() => placeTest.scene());
         assert.ok(s.place, `${key} ${view}: has a place`); assert.equal(s.flat, view === '2d', `${key}: the ${view} renderer drew it`); places[view].add(s.place); battle3d[key] ??= s.place; assert.equal(s.place, battle3d[key], `${key}: both views agree`);
         if (SHOTS) { await page.waitForTimeout(2200); await shot(`battle-${view}-${key}`); }
