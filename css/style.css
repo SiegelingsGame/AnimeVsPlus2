@@ -2939,6 +2939,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Gear › Arms: one compact two-line row per arm on its element backdrop (name on top; info + buttons below).
    Dismantle is a small 🔨 icon with the Essence it pays. */
 .hub-shell .mv.arm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "sub acts"; align-items: center; column-gap: 6px; row-gap: 2px; padding: 5px 8px; min-height: 0; }
+.hub-shell .mv.arm-row:has(.arm-effect) { grid-template-areas: "name name" "effect effect" "sub acts"; }
+.mv.arm-row .arm-effect { grid-area: effect; font: 500 12px/1.3 Inter, sans-serif; color: var(--arc-text); white-space: normal; }
 .mv.arm-row .arm-main { display: contents; }
 .mv.arm-row .arm-name { grid-area: name; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mv.arm-row .arm-name b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -2970,8 +2972,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 }
 /* Multi-dismantle pick mode: the whole row toggles; worn arms can't be picked. */
 .hub-shell .mv.arm-row.picking { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.mv.arm-row.picking .arm-name, .mv.arm-row.picking .arm-sub { grid-area: auto; grid-column: 1; }
-.mv.arm-row.picking .arm-acts { grid-column: 2; grid-row: 1 / span 2; }
+.mv.arm-row.picking:not(:has(.arm-effect)) :is(.arm-name, .arm-sub) { grid-area: auto; grid-column: 1; }
+.mv.arm-row.picking:not(:has(.arm-effect)) .arm-acts { grid-column: 2; grid-row: 1 / span 2; }
 .mv.arm-row.picking:disabled { opacity: .55; cursor: default; }
 .mv.arm-row.picked { outline: 3px solid var(--arc-pink); outline-offset: -3px; }
 .mv.arm-row .arm-essence { font: 800 12px/1 Inter, sans-serif; color: var(--arc-text); }

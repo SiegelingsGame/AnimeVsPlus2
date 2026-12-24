@@ -185,6 +185,30 @@ const hook = `
     });
     assert.deepEqual(combat, { canEquipEarly: false, level: 10, xp: 0, ap: 442, cost: 80,
       autoFocused: true, usable: true, enhancerApplied: true, enhancerCost: 20, enhancerTarget: 'ally' });
+    await page.evaluate(key => {
+      const state = JSON.parse(localStorage.getItem(key));
+      state.moveArms = ['FLOG', 'ATK'].map((type, i) => ({
+        id: 'preview' + i, name: i ? 'Crew Morale' : 'Copy Technique', slot: 'enhancer',
+        type, ap: i ? 19 : 15, learnedAt: 5, armLevel: 1, armXp: 0, universe: i ? 'One Piece' : 'Naruto'
+      }));
+      state.roster[0].gear.arm = null;
+      localStorage.setItem(key, JSON.stringify(state));
+    }, key);
+    for (const [width, height] of [[390, 844], [375, 667]]) {
+      await page.setViewportSize({ width, height });
+      await openGear();
+      for (const mode of ['gear', 'pick']) {
+        if (mode === 'pick') await page.locator('#arm-pick').click();
+        for (const [name, pattern] of [['Copy Technique', /FLOG · Enemy — Steal (\d+)%/], ['Crew Morale', /ATK · Self or ally — Increase ATK by (\d+)%/]]) {
+          const row = page.locator('.arm-row').filter({ hasText: name });
+          const effect = row.locator('.arm-effect');
+          await effect.waitFor({ timeout: 4000 });
+          assert.equal((await effect.innerText()).match(pattern)?.[1], await row.locator('.arm-ap').innerText());
+          assert(await effect.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+        }
+        if (process.env.ARM_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, mode + width + '.png') });
+      }
+    }
     assert.deepEqual(errors, []);
     console.log('Move Arm migration, battle XP, dismantling, learning by use, ReArm and enemy drops passed.');
   } finally {

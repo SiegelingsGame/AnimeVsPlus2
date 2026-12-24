@@ -1,3 +1,8 @@
+Latest request (2026-12-24, enhancer Move Arm details)
+- **Implementation** — Show type, target and effect before equipping or dismantling. Use the selected fighter's enhancer AP for the badge and effect.
+- **Verification** — Move Arm lifecycle and paper-arcade tests passed. Checked Copy Technique and Crew Morale at 390×844 and 375×667 in Chromium.
+- **Godot impact** — Use the same wrapping effect label in both inventory modes. No combat or save changes.
+
 Latest request (2026-12-24, The Five Bells, PR #131)
 - **Implementation** — Added 14 Naruto maps to the existing Shinobi Lands, 60 placed encounters, 13 operations and five secrets. The 44 scenarios retain their original IDs. No new save fields.
 - **Verification** — Fresh and legacy rule checks passed, including two-way board rewards. See docs/research/SHINOBI.md for the route and roster. Light’s independent review reached 95/100. The final clean --quick preflight on 9575eed passed 45/45 and all three browser suites. Checks used emulation, including phone portrait, landscape and desktop. No physical-device or uninterrupted New Game run.
