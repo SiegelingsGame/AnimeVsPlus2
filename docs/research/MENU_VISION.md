@@ -86,3 +86,302 @@ Caps: a locked item lost or changed, a black or empty title, or a failing test t
 - Tests: `test_arcade_style`, `test_landing_settings`, `test_intro`, `test_install_guide`, `test_studio_layout`, `test_premade_card`, `test_lpc` (all `tools/*_browser.cjs`, need `python3 -m http.server 8765`).
 - Follow `CLAUDE.md`: content in data tables, new `?v=` tags, `// Godot:` comments, simulators untouched.
 - Settings must also keep passing on iPhone SE landscape: option labels of about 10 characters or less.
+
+---
+
+## 6. Naruto's review
+
+Pictures: [black title reproduced](menus/01-black-title-reproduced.jpg) · [target: title and Create Your Fighter](menus/01-target-title-start.jpg) · [target: Settings and Select a Universe](menus/01-target-settings-universe.jpg). The targets are mock-ups drawn over the running game with its real fonts, colours and sprites. They show the look, not every pixel.
+
+### 6.1 The black title
+
+**Proven, from the owner's screenshot**
+- The empty area is pure black, `0,0,0`. The title's own background is `#0b0d1c`; only the town viewer (`.xw`) is `#000`. So the viewer was there and had no picture in it.
+- The tag says "Quartermaster Reed is out and about". That line can only appear about 7 seconds or more after the page starts, and only if the viewer was built. So this is not a short loading blink. The game logic ran while nothing was drawn.
+
+**Proven, by making it happen here.** Two different faults give the owner's exact picture, tag included:
+
+| Fault | What happens now | Evidence |
+|---|---|---|
+| **A. The sprite sheet is late or fails.** `js/explore.js` line 14: the viewer draws nothing until `sprites.png` (2.1 MB) has loaded. There is no error handler, so one failed download means black for the whole visit. The tag's timer does not wait. | With the sheet held back: 0 frames drawn after 9.8 s, brightness 0, tag reads "Pip is out and about". It drew normally once the sheet arrived. | left picture |
+| **B. The phone takes the graphics context away.** Nothing in our code listens for `webglcontextlost`. three.js stops drawing and the canvas goes black. The tag keeps walking. | Forced loss: brightness 69.6 to 0 in under a second, still black 9 s later. It came back only when the browser gave the context back. | middle and right |
+
+**Proven: we leak contexts.** Ten trips title > start > studio > title made **42** WebGL contexts, about 4 a trip. Only the studio's one is released on purpose. 12 were still alive at the end.
+- `World3D.destroy()` disposes the renderer but never calls `forceContextLoss()`.
+- `supported()` in `world3d.js` and `battle3d.js` makes a throw-away context **every time it is asked**.
+- The title still drew on all ten visits here. Browsers limit live contexts, so on a phone this makes fault B more likely.
+
+**Not the cause:** the camera following Reed (all 14 Willowmere townsfolk were tried, all drew), or a slow processor alone. First town frame, on a local server: 1.6 s at full speed, 2.3 s at 4x slow, 3.2 s at 6x slow. The first draw blocks the page for about 0.9 to 1.2 s.
+
+**Guess:** which of A and B the owner hit. B fits a phone that switched apps; there are public reports of iOS Safari losing contexts after backgrounding ([three.js forum](https://discourse.threejs.org/t/context-lost-when-backgrounding-safari-on-ios-17-developer-beta-8/55772), [WebKit bug 262628](https://bugs.webkit.org/show_bug.cgi?id=262628)). A fits a weak connection. Memory is a further guess: the hidden 2D canvas is kept at 3x phone resolution. **Fix both; do not pick one.**
+
+**Before the title** the page is a plain dark screen: 7.3 MB of scripts (1.7 MB zipped) must load before `titleScreen()` runs. The logo file is 1.2 MB; the same art as WebP is 146 KB.
+
+### 6.2 Navigation
+
+```
+Title ─ Continue ─────────────────────────────> World
+  ├─ New Game > Opening (Skip) > Create Your Fighter
+  │      ├─ Build > Choose Your Look ─ class sprite ─────> Studio (3 steps) > World
+  │      │                         └─ design > Builder ─> Studio
+  │      ├─ Premade > Universe > Fighter ────────────────> World or Tutorial
+  │      ├─ Settings > Theatre
+  │      └─ Boombox
+  ├─ How to Play (Guide)
+  └─ Sound
+World menu > All settings > back to World     World menu > Quit > Title
+```
+
+Taps to play: returning player **1**. New player with a premade **5** (New Game, Skip, Premade, universe, Enter). Settings from the title **3**, through an opening.
+
+Faults, all tested unless marked:
+
+1. **Keyboard: the wrong button fires on the title.** Tab to How to Play, press Enter: the game *continues the save*. Space on the corner sound chip does the same. The highlight and the real focus are two separate things.
+2. **Back skips a step.** Choose Your Look > class sprite > Studio > Back lands on Create Your Fighter. From the code, a sprite made in the builder is dropped on the same path.
+3. **Escape does nothing** on Create Your Fighter, Settings, Choose Your Look, Select a Universe and the Studio. It also does not close How to Play from the title.
+4. **Focus is lost** on every screen change (it falls back to the page).
+5. **Sound twice** on the title: a button and the corner chip.
+6. **How to Play does not stop the town** drawing behind it: the title's `pause()` is empty.
+7. No true dead ends were found.
+
+### 6.3 Corrections to section 3
+
+- Item 5: the Chainsaw Man, Demon Slayer and Slime tiles use the green orc because the tile shows the *first card in the list*, not the best one. Chainsaw Man has 4 card sprites and Demon Slayer has 17. Proper names for some worlds already exist in `portalNames` in `game.js`, and 24 worlds already have theme colours in `D.MISSIONS.themes`.
+- The guide titled "UNDEFINED" in our before pictures is a mistake in the picture script (`'creation'` is not a page). No button in the game opens it.
+- Also: the builder, studio and Select a Fighter have paper cards on a dark navy backdrop, so the backdrop needs changing there too, or there will still be two worlds.
+
+### 6.4 What makes arcade front ends feel good
+
+- **The machine sells itself while nobody plays.** A demo shows the fun before a coin is spent ([Game Developer](https://www.gamedeveloper.com/programming/handsome-meat-creating-an-attract-mode-for-nes-games)). Our town does this, so a blank one costs more here than anywhere else.
+- **Options are reachable from the first screen** ([Xbox guideline index](https://learn.microsoft.com/en-us/gaming/accessibility/guidelines)).
+- **Say what a choice does, beside the choice** ([Xbox guideline 114](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/114)).
+- **Focus is always obvious, moves in a predictable way and wraps** ([Xbox guideline 113](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/113)).
+- **A select screen is a wall of faces**, with one loud marker and art big enough to know at a glance. My judgement, not a cited fact.
+- **Every press answers at once**: the tile drops, a short sound plays, the value changes. My judgement too.
+
+## 7. Build plan
+
+In order of score. Do 1 to 5 whatever happens.
+
+### The one look, used by every item
+
+All `.setup-shell` screens share one backdrop: the title band's pink and violet with its slanted lines, plus halftone dots. Paper cards sit on it. I tried white paper dots first: it looked like a document. The violet looks like the logo, and the boombox stands out on it.
+
+```css
+/* put in the tokens block at the end of style.css */
+--arc-stage: radial-gradient(#ffffff2e 1.3px, transparent 1.7px) 0 0/11px 11px,
+  repeating-linear-gradient(100deg, #ffffff12 0 2px, transparent 2px 22px),
+  linear-gradient(165deg, #6a3fd6 0, #8f3cc4 46%, #e8408f 100%);
+```
+
+- Heading: white Bebas, `text-shadow: 2px 2px 0 var(--ink), 4px 4px 0 var(--arc-pink)`, as in the studio.
+- Card: 3px `--ink` edge, radius 14 to 16, `0 5px 0 var(--ink)`. Back button: white pill, 3px edge, at least 44 high.
+- Focus and selected: `0 0 0 3px #fff, 0 0 0 6px var(--arc-pink)`. Leave 6px of room so a scroller never cuts it.
+- Art panel: ray burst, `repeating-conic-gradient(from 0deg at 50% 110%, <colour 75%> 0 9deg, <colour 40%> 9deg 18deg)`.
+- Apply the backdrop to the studio, builder and Select a Fighter as well. **Backdrop only there.** Small text that sat on navy must stay readable: white, 4.5:1 or better.
+- Godot: one Theme and one shared backdrop scene.
+
+### 1. The title is never empty (First impression 15; removes the 80 cap)
+
+**Player sees:** the logo and a town from the first moment. The town starts to move when it is ready. If the graphics fail, the still stays.
+
+1. **Still pictures.** Capture the running title town with the page furniture hidden: `assets/title-town-tall.webp` (804×1634) and `assets/title-town-wide.webp` (1748×762), 80 KB or less each. Fill any holes: no black pixels at the edges.
+2. **Boot card in `index.html`.** Put the still, the logo and "Loading…" inside `#app` with a few lines of inline CSS, so they show before the scripts. `titleScreen()` replaces them with the same picture in the same place. Hide "Loading…" for the first 400 ms. No `lpPop` on the logo the second time, or it jumps.
+3. **Logo** as `assets/animevs-title-logo.webp`, 1520 wide (146 KB). Same art. Keep the PNG for other uses.
+4. **`titleScreen()`**: `#attract-host` has the still as its background. `.xw.demo { background: none }`. The town canvases start at `opacity: 0`; class `live` on the host sets 1 over .35 s.
+5. **When is it live?** Add `onFrame(ok)` to the Explorer options, called at the end of `frame()`. `ok` is true when a 2D draw happened, or a 3D draw with `!renderer.getContext().isContextLost()`. Set `live` on the **second** ok frame.
+6. **Loss.** `World3D` listens for `webglcontextlost` and `webglcontextrestored` on its canvas and calls `ex.o.onGraphics?.('lost' | 'restored')`. On lost: remove `live`; the still shows. On restored: rebuild the tour, wait for ok, set `live`. If nothing is restored in 3 s, or the page becomes visible again while lost, rebuild the tour with a new canvas. Two tries per title visit, then keep the still.
+   Remove the listeners in `destroy()` **before** releasing the context, or leaving the title counts as a loss.
+7. **Sheet errors.** In `explore.js`: `SHEET.onerror` retries after 1 s and 4 s, then stops. The still covers it. Do not start `startAttract`'s tag timer until live. Until then the tag says **"Willowmere / Opening the gates…"**, so it never talks about someone who can't be seen.
+8. **Leaks.** `World3D.destroy()` ends with `renderer.forceContextLoss()`. Both `supported()` functions keep their first answer and release the test context with `WEBGL_lose_context`.
+9. **Pause.** `startAttract().pause(v)` stops `update` and `draw` while a guide or video covers the title.
+
+- **Reduced motion:** no crossfade; show the still, then switch. The town still moves.
+- **Godot:** a TextureRect behind the SubViewport, hidden after the first drawn frame. Context loss is web only: mark it `// Godot:`.
+- **New test** `tools/test_title_never_empty_browser.cjs`. Brightness of the town area is over 15 in all of these: first paint, sheet held back 6 s, sheet blocked, context lost, context lost and never restored, WebGL off, fourth return to the title. Also: 10 visits leave 3 or fewer live contexts.
+
+### 2. Select a Universe: a wall of worlds (Universe 12, One world 20)
+
+**Player sees:** bright tiles, each world with its own colours, a fighter and its proper name.
+
+Change `renderPremade()`'s universe stage. Tapping a tile still goes straight to its fighters. Add no preview step.
+
+| Screen | Columns | Tile | Notes |
+|---|---|---|---|
+| 402×817 | 3 | 119×142 | art 86 high; 4½ rows show, so it is clear there is more |
+| 375×667 | 3 | 110×128 | art 76 |
+| 874×381 | 6 | about 122×116 | art 70, name one or two lines at 16px |
+| 667×375 | 5 | about 120×116 | same |
+| desktop | auto-fill, 132 minimum | 142 high | at most 1100 wide |
+
+- Row 1: Back, heading, corner chip. Row 2: search (44 high, "Search 31 worlds…", number from data), 📘 Vs Guide (44×44, `aria-label="Vs Guide"`), 🎲 (44×44, `aria-label="Surprise me: a random world"`). In landscape put both rows on one line.
+- Tile: ray-burst art on top, name on a dark strip in the world's colours below. White count pill in the corner. Under the name, 11px: **"10 to find"**, only when it is above 0. The whole tile is the button; its label is "Bleach, 109 fighters, 6 to find".
+- Sprites at 72px, `image-rendering: pixelated`, feet on the line.
+- Only the grid scrolls. Going back from a fighter returns to the same scroll place with that tile focused.
+- No match: **"No world by that name. Try a shorter word."** and a Clear button.
+
+**Data.** New table in `data.js`, exported as `D.UNIVERSE_SELECT`, and `D.universeName(key)`. Replace `portalNames` in `game.js` with it so there is one list. Keys never change: saves use them. Colours come from `D.MISSIONS.themes[key].colors`; give `colors` here only for the seven worlds without a theme.
+
+I drew every sprite below at 72px and looked at it. "Class art" means there is no picture of that world's own cast, so it shows the class or enemy sprite that fits.
+
+| Key | Name (if different) | Sprite |
+|---|---|---|
+| 7ds | Seven Deadly Sins | `cd_Ban` |
+| Attack On Titan | Attack on Titan | `cd_Captain Levi` |
+| Black Clover | | `cd_Noelle Silva` |
+| Bleach | | `cd_Ichigo Kurosaki` |
+| Chainsawman | Chainsaw Man | `cd_Makima` (Denji is cropped and hard to read) |
+| Death Note | | `npc_detective` class art |
+| Demon Slayer | | `cd_Kyojuro Rengoku` |
+| Digimon | | `cd_Agumon` · `#0d3b66 #1c6ea4 #ff9f1c` |
+| Dragon Ball Z | | `cd_Goku` |
+| Fairy Tail | | `sc_pyromancer` class art |
+| Fate | | `sc_swordsaint` class art · `#1b2a5c #33509e #e3b341` |
+| Full Metal Alchemist | Fullmetal Alchemist | `en_Riot Mech` class art |
+| God Of War | God of War | `sc_ravager` class art · `#3a0f12 #7d1f22 #e0503a` |
+| Jujutsu Kaisen | | `sc_controller` class art |
+| Katekyo Hitman Reborn | Hitman Reborn! | `sc_hitman` class art · `#2b1d10 #7a4a16 #ff9d2e` |
+| League Of Legends | League of Legends | `sc_marksman` class art |
+| My Hero Academia | | `cd_All Might` |
+| Naruto | | `cd_Naruto Uzumaki` |
+| One Piece | | `cd_Luffy` |
+| One Punch Man | | `sc_brawler` class art |
+| Overlord | | `en_Bone Colossus` class art |
+| Persona | | `sc_trapper` class art |
+| Pokemon | Pokémon | `pk_Pikachu` |
+| Siegelings | | `sg_draco` · `#123c3a #1f7a70 #7be0a8` |
+| Solo Leveling | | `sc_shadowblade` class art |
+| Soul Eater | | `sc_soulmender` class art |
+| Souls | | `en_Grave Knight` class art |
+| That Time I Got Reincarnated as a Slime | Reincarnated as a Slime | `mon_slime_blue` |
+| The Eminence in Shadow | | `sc_bloodknight` class art · `#120d26 #34236b #a463ff` |
+| Unbound | | `rec_kaede` · `#4b1140 #a3277f #ff4fa7` |
+| YuYu Hakusho | Yu Yu Hakusho | `rec_onimaru` class art |
+
+- Sort by shown name. Search matches the name and the key, so "7ds" and "Slime" both work.
+- Use `universeName` on Select a Fighter ("Seven Deadly Sins · 31 fighters", placeholder too) and in the phone search overlay.
+- `sg_` and custom sprites load late: fall back to the first card's sprite if `R.has()` is false.
+- **Godot:** GridContainer in a ScrollContainer; the table becomes a Resource.
+- **Tests:** a small Node test: every playable world has a row, no sprite is used twice, every row has colours. Keep `data-preset-uni`, `#universe-query` and `#back`; other tests use them.
+
+### 3. Settings as an options board (Settings 12, One world 20)
+
+**Player sees:** twelve cells' worth of bright tiles that click over when tapped, and a little green screen that says what the choice does.
+
+- Each setting is a **tile button. Tap = next choice**, wrapping round. No list has more than three choices, so nothing is more than two taps away.
+- Tile: icon, small label, big value in Bebas, and pips below (2 or 3 bars, pink = chosen).
+- Under the heading, a **dark green display** in the boombox's style (copy its colours, do not touch its code). Yellow line: `BATTLE PACE · 2 OF 3`. Green line: what it does. It changes on tap, focus and hover. At rest: **"Tap a tile to change it. Saved at once."**
+- Colours by group: battle `#fff4c2`, sound and talk `#def7ea`, picture `#e6e8ff`, app white, Theatre pink.
+- Theatre is the wide tile (2 cells). Draw its film strip with CSS. **Do not load video thumbnails here**: `test_intro` checks that nothing from `assets/video` loads before Theatre opens.
+- Order: control, enemy cards, pace, sound, beeps, camera, effects, cutscenes, graphics, app, Theatre. If `AVIntro` or the install guide is missing, stretch the neighbour.
+
+| Screen | Grid | Tile height | Display | Done |
+|---|---|---|---|---|
+| 402×817 | 2×6 | about 97 | 52 | 46, centred |
+| 375×667 | 2×6 | about 72 | 48 | 44 |
+| 874×381 | 4×3 | about 72 | 44, same row as Done | 44 |
+| 667×375 | 4×3 | about 70 | same | 44 |
+| test: 320×568 less 47 and 34 | 2×6 | 48 or more | 36 | 40 |
+
+Below 60px tile height, put label and pips on one line and the value under it, with an 18px icon. Values stay at 20px or more in portrait and 17px or more in landscape.
+
+**Accessible:** a real `<button>` in a `role="group"`, `data-setting`, `data-value`, `aria-label="Battle pace: Fast ×2, 2 of 3"`, `aria-describedby` the display. Left and Right on a focused tile step back and forward. The display is `aria-live="polite"`. Re-label the tile in place; never rebuild the grid, or focus is lost.
+
+**Data:** `D.SETTINGS_BOARD` in `data.js`: `{ key, group, icon, label, options: [[value, text, says]] }`. Same keys and saved values. Graphics takes its order and text from `D.GRAPHICS`.
+
+| Label | Choices and what the display says |
+|---|---|
+| Battle control | **Manual** You pick every move. · **Auto battle** Your team fights by itself. |
+| Enemy cards | **Show** Enemy cards stay on screen. · **Hide** Tap a foe in the arena to target or scan it. |
+| Battle pace | **Normal ×1** Fights play at normal speed. · **Fast ×2** Double speed. · **Quick ×4** Four times as fast. |
+| Sound | **Music + FX** Songs and sound effects. · **FX only** No songs, just effects. · **Mute** Silent. |
+| Dialogue beeps | **On** Voices blip as people talk. · **Off** Text appears without blips. |
+| Dialogue camera | **On** The camera moves in when people talk. · **Off** The camera stays put. |
+| Effects | **Full** All flashes and screen shake. · **Reduced** Fewer flashes, no shake. |
+| Cutscenes | **Every Ult.** Every Ultimate gets its cut-in. · **First only** Once per fighter. · **Off** No cut-ins. |
+| Graphics | **Sharp / Balanced / Retro** the preset's `blurb` |
+| Play as an app | **Show steps**, **Install app** or **Installed** · Put the game on your Home Screen. |
+| Theatre | **Watch the openings** · All the opening films, any time. |
+
+- Changing Sound must repaint the corner chip, and the chip must repaint the tile.
+- **Godot:** Buttons in a GridContainer and one Label, all from the table.
+- **Tests:** in `test_landing_settings`, replace `selectOption` with taps and read `data-value`. Keep the saved-value, one-screen, 11-tile and overlap checks. Add: tap round returns to the start; Left arrow steps back; the display changes. The reason to change it: there are no `<select>`s any more. Keep `#open-theatre`, `#install-guide`, `#done` and `#back`.
+
+### 4. Create Your Fighter and Choose Your Look (that line 15, One world 20)
+
+**Player sees:** three paper cards on the violet stage with the boombox at home below them.
+
+**Create Your Fighter.** `fighterStartScreen()`, `.fighter-path`.
+- Card: pastel paper on the left, ink line, ray-burst art panel on the right (118 wide in portrait, 104 in landscape). Number pill, Bebas title, one line of text. The arrow goes.
+- 402×817: header 48, three cards about 138 high, boombox as today. 375×667: cards about 84. Landscape: cards in the left column, boombox on the right as today; cards about 88 at 381 high.
+- **No "…" anywhere.** The text is short enough. Below 78px card height, hide the line instead of cutting it.
+
+| Pill | Title | Line | Colours | Art |
+|---|---|---|---|---|
+| 1 · BUILD | Create Your Vs Fighter | Pick a class, an element and a look. | `#ffe1f0`, pink rays | `cls_FIGHTER` 96 |
+| 2 · CHOOSE | Select A Premade | {31} universes, {1,199} fighters. | `#e0f4ff`, blue rays | today's trio |
+| 3 · TUNE | Settings | Sound, speed and picture. | `#fff4c2`, yellow rays | 🎛️ 52px |
+
+- Count both numbers from the cards in play. Keep the trio (`#premade-path .trio .pxi`): `test_premade_card` checks that it is not cut. "Create Your Vs Fighter" must fit on one line at 375: 23px or smaller there.
+- **The boombox: do not touch `mountBoombox`, its CSS, size or place.** Allowed: nothing but the backdrop behind it.
+
+**Choose Your Look.** `lookChoiceScreen()`. The same cards, filled with something to look at.
+- Portrait: two cards, art panel across the **top** (55% of the card), text below. Landscape: side by side.
+- 1 · CLASS LOOK, "Use the class sprite", "Your fighter's look grows with its class." Art: three sprites at 96, `cls_SWORDSMAN` > `sc_duelist` > `sc_swordsaint`, with small pink arrows.
+- 2 · DESIGN, "Design your sprite", "Pick hair, outfit, weapon and every colour." Art: `cls_MAGE` at 120 with six small pills around it: Head, Hair, Outfit, Legs, Feet, Weapon.
+- Keep the footnote, on one line: "You can switch looks later in the Party menu."
+- **Godot:** one PathCard scene used five times.
+- **Tests:** keep all the ids. Update `test_arcade_style` to check these two screens, Settings and the universe wall for ink edges and hard shadows, as it does for the guide.
+
+### 5. Title menu: Settings and Theatre one tap away (Navigation 10, First impression 15)
+
+Six buttons take the same height as today's four.
+
+- **Portrait:** Continue full width (yellow, as now). New Game full width. Then a 2×2 of half buttons, 52 high: **How to Play** "The basics" · **Settings** "Set it your way" · **Theatre** "Watch the openings" · **Sound** (current mode). Gap 10×14.
+- **Landscape, one row:** widths 1.5 / 1.3 / 1 / 1 / 1 / 1. The last four have the icon above the word. Below 700 wide, hide the small text. Word size 14 or more. No line may wrap ("Lv 1" does today): cut the hero's name, never the level.
+- **First launch:** no Continue; New Game is first and yellow.
+- **Sound once:** hide the corner chip on the title, since the Sound button is there. The chip stays on every other menu.
+- 375×667: hide the four fact chips so the town keeps at least 180px.
+- `run('settings')` is `settingsScreen(titleScreen)`. `run('theatre')` is `openTheatre()`; closing it returns focus to the button that opened it. If the still or town is rebuilding, that must not close Theatre.
+- **Godot:** the same buttons in a GridContainer.
+- **Tests:** `test_landing_settings` expects 4 buttons on one row; now 6 with a save and 5 without, still on one row in landscape. `test_intro`: Theatre from the title plays and closes back to the title.
+
+### 6. Keys, focus and Back (Navigation 10)
+
+- **Title:** one truth. Arrow keys call `.focus()` on the button; `focusin` sets `.on`. Remove Enter and Space from the key handler, so the focused button's own click runs. This fixes the wrong-button fault.
+- **One helper**, `menuKeys(root)`, for all setup screens: Escape clicks `#back`; arrows move focus to the nearest button in that direction, wrapping; ignore keys while a text field, modal, opening or phone keyboard overlay is open. Add one listener for the page, not one per screen. Escape also closes How to Play and the guide from the title.
+- **Focus on arrival:** the first card or tile after a keyboard action, with `preventScroll`. When going back, focus the button that was used. No ring after a tap (`:focus-visible`).
+- **Back:** `createScreen` takes `opts.onBack`. From the class look it returns to Choose Your Look. From the builder it returns to the builder with the same look loaded. Universe Back still goes to Create Your Fighter.
+- **Godot:** `ui_cancel` and focus neighbours.
+- **Test:** new cases for each fault in 6.2.
+
+### 7. The opening's buttons (One world 20)
+
+- `.intro-skip` and `.intro-expand`: white pill, 3px ink edge, `0 4px 0 var(--ink)`, 44 high, `--ink` text at 14px. Skip is yellow. Focus is the white and pink ring, not the browser's blue.
+- Keep the places and `--intro-gap` sums exactly: `test_intro` measures them. The hint stays; give it a dark pill so it reads on bright film.
+
+### 8. Motion and sound (Arcade feel 8)
+
+- **Press:** every card and tile drops 4px and its shadow shrinks to 1px, 70 ms. Same rule for all; no scaling.
+- **Change a setting:** the value drops in from 8px above in 120 ms, the new pip pops once, sound `blip` one step higher for each choice. Give those buttons class `xsound` so the general click does not play too.
+- **New screen:** cards rise 14px and appear, 160 ms, 30 ms apart, 6 steps at most, so 340 ms in all. Taps work from the first frame. Universe tiles: only the first two rows. Back does not replay it.
+- **Start sound:** a new named effect `start` in `audio.js`, two rising notes under 250 ms, for Continue, New Game and Enter The World.
+- **Hover on desktop:** the sprite in an art panel hops 3px once.
+- **Reduced motion, or Effects = Reduced:** no rise, hop or pop. Presses still drop and values still change.
+- **Godot:** Tweens on the shared card scene.
+
+### Do not
+
+- Do not touch the boombox, the guide pages, the studio's or builder's layout, the in-world menu, battles, save keys or setting values.
+- Do not add a "press start" gate, a preview step on the universe wall, a second settings page or a scrolling settings list.
+- Do not replace the live town with the still. The still is a safety net.
+- Do not put gold, coins or prices in menus. Nothing here costs anything.
+- Do not download art, and do not copy a named game's screen.
+- Do not put emoji inside pixel-art panels, except the 🎛️ on Settings.
+- Do not leave old navy rules behind. Delete the replaced `.fighter-path`, `.setting-tile` and `.universe-choice` rules; do not stack overrides on top.
+
+### Order of work and final check
+
+1 > 5 > shared look > 3 > 2 > 4 > 6 > 7 > 8. New `?v=` tags for `index.html`, `style.css`, `data.js`, `explore.js`, `world3d.js`, `battle3d.js`, `intro.js`, `audio.js` and `game.js`. Update `README.md` and `docs/GODOT_PORT.md` (still behind the title, the two data tables).
+
+Run the tests in section 5, plus `test_loading_card`, `test_boombox_scratch_touch`, `test_mobile_text_overlay` and `test_card_discovery`, which walk through these screens. Then take the same shots as before in all four sizes and lay them beside the "before" pictures. Any screen that is not clearly better goes back.
