@@ -76,7 +76,7 @@
   // ------------------------------------------------------------------ textures
   const SHEET = new Image(); let sheetReady = false; const waiters = [];
   SHEET.onload = () => { sheetReady = true; waiters.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
@@ -333,7 +333,19 @@
     }`;
   const POST_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-  function supported() { try { const c = document.createElement('canvas'); return !!(root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } }
+  // Asked on every map load. A yes is kept and the test context released at once: browsers allow only a few live
+  // WebGL contexts, and a phone takes one away when there are too many. A no is asked again, it may have been a busy moment.
+  // Godot: not needed, there is one rendering device.
+  let canDraw = false;
+  function supported() {
+    if (canDraw) return true;
+    try {
+      const c = document.createElement('canvas'), gl = root.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'));
+      canDraw = !!gl;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch (e) { canDraw = false; }
+    return canDraw;
+  }
 
   class World3D {
     /** ex: the Explorer (owns map, player, party, NPCs). */
@@ -343,6 +355,11 @@
       this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
       this.bindLook();
+      // Phones may take the WebGL context away (app switch, low memory). The canvas is then black until the browser
+      // gives it back, so whoever owns the view is told. `destroy()` stops listening before it lets the context go.
+      // Godot: web only, no counterpart.
+      this.onLost = () => ex.o.onGraphics?.('lost'); this.onRestored = () => ex.o.onGraphics?.('restored');
+      this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -1629,7 +1646,7 @@
     }
     leaderTarget() {
       const ex = this.ex, f = ex.dialogFocus?.()?.actor || ex.camFollow || ex.p;
-      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? (this.camera.aspect > 1 ? 0.5 : 1) : 0.55));
+      return V3(f.px + 0.5, 0.62, f.py + (ex.o.demo ? (this.camera.aspect > 1 ? 1.7 : 1.6) : 0.55)); // on the title the menu covers the lower half, so the party stands higher
     }
     viewPose(mode, target, yaw = this.firstAim?.yaw ?? HEADING[this.ex.p.dir]) {
       const indoors = isRoom(this.ex.map), portrait = this.camera.aspect < 0.8;
@@ -1889,7 +1906,14 @@
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
-    destroy() { this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose(); this.renderer.dispose(); this.canvas.remove(); }
+    /** False while the browser has taken the context away and the canvas shows nothing. */
+    get drawing() { return !this.renderer.getContext().isContextLost(); }
+    destroy() {
+      this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+      this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose();
+      this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
+      this.canvas.remove();
+    }
   }
   const LIGHT_OF = o => o.light || (o.key === 't_torch' ? '#ff9a3a' : '#ffc46a');
   root.AVWorld3D = World3D;

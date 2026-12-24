@@ -10,7 +10,7 @@
   let sheetReady = false;
   const readyCbs = [];
   SHEET.onload = () => { sheetReady = true; readyCbs.splice(0).forEach(f => f()); };
-  SHEET.src = window.AVSprites.url;
+  window.AVSprites.load(SHEET);
   const onReady = f => (sheetReady ? f() : readyCbs.push(f));
 
   const verdantTiles = new Image();

@@ -1220,7 +1220,111 @@
     scale: 0.62,
   };
 
+  // ------------------------------------------------------------------ front end (title, start cards, settings, universes)
+  // Words, order, art keys and colours of the menus before the world. js/game.js draws them; css/style.css styles them.
+  // Godot: these become Resources read by the menu scenes.
+  const TITLE_SCREEN = {
+    // The tag in the corner while the still picture stands in for the moving town. It names the town of the save.
+    still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
+    chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
+    menu: [
+      { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
+      { id: 'new', icon: '✦', label: 'New Game', small: 'Create a fighter' },
+      { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
+      { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
+      { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },
+      { id: 'sound', icon: '🔊', label: 'Sound' }, // its small line is the current sound mode
+    ],
+  };
+  // Panels and full screens opened from the menus: typing on a phone, Full details, and starting over a save.
+  const MENU_PANELS = {
+    typing: { // by the id of the field that was tapped
+      nm: { from: 'Create your fighter', title: 'Name your fighter', done: 'Save name' },
+      q: { from: 'Select a premade', title: 'Find a {world} fighter', done: 'Use search', one: 'fighter', many: 'fighters' },
+      'universe-query': { from: 'Select a premade', title: 'Find a universe', done: 'Use search', one: 'universe', many: 'universes' },
+      'sprite-query': { from: 'Create your fighter', title: 'Find a sprite', done: 'Use search', one: 'sprite', many: 'sprites' },
+    },
+    found: '{n} {what} found', pick: 'tap one to select', none: 'No matches. Try a shorter search.',
+    letters: '{n} / {max} characters', yours: 'Your fighter', clear: 'Clear', cancel: 'Cancel',
+    details: { open: 'Full details', close: 'Close' },
+    newGame: { title: 'Start a new game?', text: 'Your saved adventure will be replaced.', stay: 'Cancel', go: 'Start new game' },
+  };
+
+  // The big cards. `art` lists sprites: { key, size }. {universes} and {fighters} are counted from the cards in play.
+  const START_CARDS = {
+    create: { step: '1 · Build', title: 'Create Your Vs Fighter', line: 'Pick a class, element and look.', art: [{ key: 'cls_FIGHTER', size: 96 }] },
+    // Three premade fighters, left, middle (in front), right. Picked by looking at the frames: each is a whole standing
+    // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
+    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
+    settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
+  };
+  const LOOK_CARDS = {
+    class: { step: '1 · Class look', title: 'Use the class sprite', line: 'Your fighter’s look grows with its class.', art: [{ key: 'cls_SWORDSMAN', size: 96 }, { key: 'sc_duelist', size: 96 }, { key: 'sc_swordsaint', size: 96 }] },
+    design: { step: '2 · Design', title: 'Design your sprite', line: 'Pick hair, outfit, weapon and every colour.', art: [{ key: 'cls_MAGE', size: 128 }], tags: ['Head', 'Hair', 'Outfit', 'Legs', 'Feet', 'Weapon'] },
+    note: 'You can switch looks later in the Party menu.',
+  };
+
+  // Settings, in the order of the board. Each option is [saved value, words on the tile, what it does].
+  // The keys and saved values are the ones in the save file: never rename them.
+  const ON_OFF = (on, off) => [[true, 'On', on], [false, 'Off', off]];
+  const SETTINGS_BOARD = {
+    rest: 'Tap a tile to change it. Saved at once.',
+    tiles: [
+      { key: 'auto', group: 'battle', icon: '⚔️', label: 'Battle control', options: [[false, 'Manual', 'You pick every move.'], [true, 'Auto battle', 'Your team fights by itself.']] },
+      { key: 'showFoeCards', group: 'battle', icon: '🃏', label: 'Enemy cards', options: [[true, 'Show', 'Enemy cards stay on screen.'], [false, 'Hide', 'Tap a foe in the arena to target or scan it.']] },
+      { key: 'speed', group: 'battle', icon: '⏩', label: 'Battle pace', options: [[1, 'Normal ×1', 'Fights play at normal speed.'], [2, 'Fast ×2', 'Fights play at double speed.'], [4, 'Quick ×4', 'Fights play four times as fast.']] },
+      { key: 'sound', group: 'talk', icon: '🎵', label: 'Sound', options: [['all', 'Music + FX', 'Songs and sound effects.'], ['sfx', 'FX only', 'No songs, just effects.'], ['off', 'Mute', 'Silent.']] },
+      { key: 'dialogueBeeps', group: 'talk', icon: '💬', label: 'Dialogue beeps', options: ON_OFF('Voices blip as people talk.', 'Text appears without blips.') },
+      { key: 'dialogueCamera', group: 'talk', icon: '🎥', label: 'Dialogue camera', options: ON_OFF('The camera moves in when people talk.', 'The camera stays put.') },
+      { key: 'effects', group: 'picture', icon: '💥', label: 'Effects', options: [['full', 'Full', 'All flashes and screen shake.'], ['reduced', 'Reduced', 'Fewer flashes, no shake.']] },
+      { key: 'cutscenes', group: 'picture', icon: '🎞️', label: 'Cutscenes', options: [['all', 'Every Ult.', 'Every Ultimate gets its cut-in.'], ['first', 'First only', 'Once per fighter.'], ['off', 'Off', 'No cut-ins.']] },
+      { key: 'graphics', group: 'picture', icon: '🖥️', label: 'Graphics', options: GRAPHICS.order.map(k => [k, GRAPHICS.presets[k].label, `${GRAPHICS.presets[k].blurb}.`]) },
+    ],
+    app: { group: 'app', icon: '📲', label: 'Play as an app', says: 'Put the game on your Home Screen.', steps: 'Show steps', install: 'Install app', installed: 'Installed' },
+    theatre: { group: 'theatre', icon: '🎬', label: 'Theatre', value: 'Watch the openings', says: 'All the opening films, any time.' },
+  };
+
+  // Every world on Select A Universe. The key is the universe as cards and saves spell it: never change one.
+  // `name` only where the shown name differs. `sprite` is the face of the world: one of its own cast where we have a
+  // readable picture, else the class or enemy sprite that fits (marked `stand`). `colors` only where MISSIONS.themes has none.
+  const UNIVERSE_SELECT = {
+    '7ds': { name: 'Seven Deadly Sins', sprite: 'cd_Ban' },
+    'Attack On Titan': { name: 'Attack on Titan', sprite: 'cd_Captain Levi' },
+    'Black Clover': { sprite: 'cd_Noelle Silva' },
+    Bleach: { sprite: 'cd_Ichigo Kurosaki' },
+    Chainsawman: { name: 'Chainsaw Man', sprite: 'cd_Makima' },
+    'Death Note': { sprite: 'npc_detective', stand: true },
+    'Demon Slayer': { sprite: 'cd_Kyojuro Rengoku' },
+    Digimon: { sprite: 'cd_Agumon', colors: ['#0d3b66', '#1c6ea4', '#ff9f1c'] },
+    'Dragon Ball Z': { sprite: 'cd_Goku' },
+    'Fairy Tail': { sprite: 'sc_pyromancer', stand: true },
+    Fate: { sprite: 'sc_swordsaint', stand: true, colors: ['#1b2a5c', '#33509e', '#e3b341'] },
+    'Full Metal Alchemist': { name: 'Fullmetal Alchemist', sprite: 'en_Riot Mech', stand: true },
+    'God Of War': { name: 'God of War', sprite: 'sc_ravager', stand: true, colors: ['#3a0f12', '#7d1f22', '#e0503a'] },
+    'Jujutsu Kaisen': { sprite: 'sc_controller', stand: true },
+    'Katekyo Hitman Reborn': { name: 'Hitman Reborn!', sprite: 'sc_hitman', stand: true, colors: ['#2b1d10', '#7a4a16', '#ff9d2e'] },
+    'League Of Legends': { name: 'League of Legends', sprite: 'sc_marksman', stand: true },
+    'My Hero Academia': { sprite: 'cd_All Might' },
+    Naruto: { sprite: 'cd_Naruto Uzumaki' },
+    'One Piece': { sprite: 'cd_Luffy' },
+    'One Punch Man': { sprite: 'sc_brawler', stand: true },
+    Overlord: { sprite: 'en_Bone Colossus', stand: true },
+    Persona: { sprite: 'sc_trapper', stand: true },
+    Pokemon: { name: 'Pokémon', sprite: 'pk_Pikachu' },
+    Siegelings: { sprite: 'sg_draco', colors: ['#123c3a', '#1f7a70', '#7be0a8'] },
+    'Solo Leveling': { sprite: 'sc_shadowblade', stand: true },
+    'Soul Eater': { sprite: 'sc_nightmare', stand: true },
+    Souls: { sprite: 'en_Grave Knight', stand: true },
+    'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'mon_slime_blue' },
+    'The Eminence in Shadow': { sprite: 'sc_bloodknight', stand: true, colors: ['#120d26', '#34236b', '#a463ff'] },
+    Unbound: { sprite: 'rec_kaede', colors: ['#4b1140', '#a3277f', '#ff4fa7'] },
+    'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'rec_onimaru', stand: true },
+  };
+  const universeName = key => UNIVERSE_SELECT[key]?.name || key;
+  const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
+
   const NAMES = {
+    TITLE_SCREEN, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
     SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,

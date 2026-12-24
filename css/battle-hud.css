@@ -418,6 +418,3 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 .ahud .ah-practice p { margin:2px 0; }
 .ahud .ah-practice button { padding:2px 9px; min-height:32px; margin-top:3px; }
 .ahud .tutorial-next:not(:disabled) { outline:3px solid #29d092; outline-offset:-5px; }
-.tutorial-result { min-height:100dvh; display:grid; place-items:center; padding:14px; background:var(--paper-2); color:var(--ink); }
-.tutorial-result .panel { width:min(100%, 29rem); box-sizing:border-box; padding:20px; background:var(--paper); color:var(--ink); border:3px solid var(--ink); box-shadow:0 5px 0 var(--ink); }
-.tutorial-result .row { flex-wrap:wrap; }

@@ -22,7 +22,7 @@
   // Soft UI click on every button (battle actions and dialog have their own sounds).
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && !b.closest('.actions') && !b.classList.contains('xsound')) AU.sfx('click'); }, true);
   // Highlight blip when the selection moves onto a menu button, by pointer or by keyboard focus.
-  const SELECTABLE = '.land-menu button, .fighter-path, .setup-shell button, .panel button, .seg button';
+  const SELECTABLE = '.land-menu button, .setup-shell button, .panel button, .seg button';
   let lastHover = null, lastHoverAt = 0;
   function selectSound(b) {
     if (!b || b.disabled || b === lastHover && performance.now() - lastHoverAt < 400) return;
@@ -112,6 +112,23 @@
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
     if (onMount) onMount($modal.querySelector('.modal'));
   }
+  /** A panel over a menu screen: the focus goes in, Tab stays in, Escape closes it and the focus returns to `opener`. */
+  function menuPanel(html, opener, first) {
+    guardDoubleTap();
+    modal(html, panel => {
+      panel.classList.add('menu-panel');
+      panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true');
+      const title = panel.querySelector('h2');
+      if (title) { title.id ||= 'menu-panel-title'; panel.setAttribute('aria-labelledby', title.id); }
+      modalOpener = opener;
+      panel.addEventListener('keydown', e => {
+        if (e.key !== 'Tab') return;
+        const all = [...panel.querySelectorAll('button:not(:disabled)')], at = all.indexOf(document.activeElement);
+        e.preventDefault(); all[(at + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
+      });
+      focusQuietly(panel.querySelector(first));
+    });
+  }
   /** Quit to the title screen after a confirmation. The game autosaves, so nothing is lost. */
   function confirmQuit() {
     modal(`<div class="quit-confirm"><div class="quit-icon">⏏</div><h2>Quit to title?</h2>
@@ -122,7 +139,13 @@
       panel.querySelector('#quit-stay')?.focus();
     });
   }
-  function closeModal() { $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false); }
+  function closeModal() {
+    if ($modal.querySelector('.menu-panel')) guardDoubleTap();
+    $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false);
+    const opener = modalOpener; modalOpener = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  }
+  let modalOpener = null; // the menu button a panel was opened from; it gets the focus back
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
   let VIEW = null;
   function setView(v) { if (VIEW && VIEW !== v) VIEW.destroy(); VIEW = v; if (v) window.scrollTo(0, 0); }
@@ -146,10 +169,80 @@
     el.title = text;
     el.setAttribute('aria-label', text);
     el.setAttribute('aria-pressed', String(off));
-    // keep the title screen's Sound entry in step with the chip
-    const land = document.getElementById('land-snd');
-    if (land) land.textContent = AU.label();
+    document.dispatchEvent(new CustomEvent('sound-changed')); // the Sound tile in Settings follows the chip
   }
+
+  // ---------------- Menu screens before the world: keys, focus and arrival ----------------
+  // Godot: Control focus neighbours, `ui_cancel` for Back and a Tween on the shared card scene for the arrival.
+  let viaKeys = false; // was the last press a key? Only then does a new screen show a focus ring.
+  document.addEventListener('keydown', () => { viaKeys = true; }, true);
+  document.addEventListener('pointerdown', () => { viaKeys = false; }, true);
+  // The second half of a double tap must not press whatever a new screen has put under the finger. Only a tap within
+  // 350 ms and 24 px of the one that opened the screen is dropped: any other tap, and every key, goes through.
+  // Godot: the same check on InputEventScreenTouch in the scene switcher.
+  let lastTap = null, spentTap = null;
+  const guardDoubleTap = () => { spentTap = lastTap; };
+  addEventListener('click', e => { // on the window, so a dropped tap makes no click sound either
+    if (!e.detail) return; // a key, or a click made by the game
+    if (spentTap && e.timeStamp - spentTap.at < 350 && Math.hypot(e.clientX - spentTap.x, e.clientY - spentTap.y) < 24) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    spentTap = null; lastTap = e.target.closest?.('#back') ? null : { at: e.timeStamp, x: e.clientX, y: e.clientY }; // two quick taps on Back may well mean two steps back
+  }, true);
+  const calmEffects = mode => { document.documentElement.dataset.fx = mode === 'reduced' ? 'calm' : ''; }; // no rise, hop or pop in menus
+  function focusQuietly(el) { if (!el) return; lastHover = el; lastHoverAt = performance.now(); el.focus({ preventScroll: true }); }
+  /**
+   * Call when a menu screen has been drawn. `from` is the button that was used to leave it, when coming back: that
+   * button gets the focus and the cards do not rise again.
+   */
+  function arrive(first, from) {
+    const back = typeof from === 'string' && from, root = $app.firstElementChild;
+    if (!back) { root.classList.add('arrive'); guardDoubleTap(); }
+    if (viaKeys) return focusQuietly(root.querySelector(back || first));
+    const title = root.querySelector('h1') || root; // read out by screen readers, no ring after a tap
+    title.tabIndex = -1; title.focus({ preventScroll: true });
+  }
+  /** Redraw a screen without losing the button a keyboard player is on. */
+  function keepingFocus(draw) {
+    const id = viaKeys && $app.contains(document.activeElement) && document.activeElement.id;
+    draw();
+    const el = id && document.getElementById(id);
+    if (el && !el.disabled) focusQuietly(el);
+  }
+  const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+  /** The button to step to from `from`: the nearest one that way, or round to the far side. */
+  function nextButton(root, from, [dx, dy]) {
+    const all = [...root.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
+    if (!all.includes(from)) return root.querySelector('[data-first]') || all[0];
+    if (root.dataset.keys === 'list') return all[(all.indexOf(from) + dx + dy + all.length) % all.length];
+    const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; };
+    const [x, y, r] = mid(from);
+    const spots = all.filter(b => b !== from).map(b => {
+      const [bx, by, br] = mid(b);
+      const ahead = (bx - x) * dx + (by - y) * dy;
+      const clear = dx ? (dx > 0 ? br.left - r.right : r.left - br.right) : (dy > 0 ? br.top - r.bottom : r.top - br.bottom);
+      const aside = dx ? Math.max(0, br.top - r.bottom, r.top - br.bottom) : Math.max(0, br.left - r.right, r.left - br.right);
+      return { b, ahead, clear, aside, off: Math.abs(dx ? by - y : bx - x) };
+    });
+    const best = list => list.sort((p, q) => p.score - q.score)[0]?.b;
+    return best(spots.filter(s => s.clear > -8 && s.ahead > 0).map(s => ({ ...s, score: s.ahead + s.aside * 3 + s.off * 0.5 })))
+      || best(spots.map(s => ({ ...s, score: s.ahead + s.aside * 3 + s.off * 0.5 }))); // wrap: the farthest the other way
+  }
+  // One listener for every menu screen. Enter and Space are left to the focused button itself.
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const root = $app.querySelector(':scope > .landing:not(.boot), :scope > .setup-shell');
+    if (!root || document.querySelector('.intro-video, .text-entry-overlay, #installGuide.ig-open')) return;
+    if ($modal.firstChild) {
+      if (e.key === 'Escape' && $modal.querySelector('.guide-modal, .menu-panel')) { e.preventDefault(); hideScanTooltip(); closeModal(); }
+      return;
+    }
+    const at = document.activeElement, typing = at?.matches('input, textarea, select');
+    if (e.key === 'Escape') { const b = root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
+    const way = ARROWS[e.key];
+    if (!way || (typing && e.key !== 'ArrowDown') || (typing && at.type !== 'search')) return;
+    if (way[0] && at?.dataset.setting) return; // Left and Right change the setting itself
+    const to = nextButton(root, at, way);
+    if (to) { e.preventDefault(); to.focus(); }
+  }, true);
   // Card art takes precedence over generic class and enemy art when available.
   function cardSprite(c) {
     const key = 'cd_' + (c.card || c.name);
@@ -331,7 +424,7 @@
   const gearLabel = g => `${{ titles: '🎖️ Title', arms: ARM_EMOJI[g.rec.k] + ' Arm', pets: '🧬 Summon' }[g.kind]}: <b>${esc(g.rec.n)}</b>${g.isNew ? '' : ' <span class="muted small">(duplicate)</span>'}`;
 
   // Any [data-open-guide] button opens the Vs Guide on that tab (Character Studio and premade headers).
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-open-guide]'); if (b) openGuide('vs', b.dataset.openGuide || 'start'); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-open-guide]'); if (b) { openGuide('vs', b.dataset.openGuide || 'start'); modalOpener = b; } });
   function on(sel, evt, fn, rootEl) { (rootEl || document).querySelectorAll(sel).forEach(el => el.addEventListener(evt, e => fn(el, e))); }
 
   // ------------------------------------------------------------------
@@ -434,6 +527,7 @@
   function saveDefaults(value) { try { localStorage.setItem(DEFAULTS_KEY, JSON.stringify(value)); } catch (e) { /* storage unavailable */ } }
   // Effects intensity ('full' | 'reduced'): js/battle3d.js drops screen flashes, shake, flicker and vignettes when reduced.
   window.AVEffectsMode = defaultSettings().effects || 'full';
+  calmEffects(window.AVEffectsMode);
 
   function newState(hero) {
     return {
@@ -642,89 +736,104 @@
   // ------------------------------------------------------------------
   //  Title & creation
   // ------------------------------------------------------------------
-  function titleScreen() {
-    muteChip(true);
+  const settingTile = key => D.SETTINGS_BOARD.tiles.find(t => t.key === key);
+  const soundWords = () => settingTile('sound').options.find(([v]) => v === AU.mode)[1];
+  /** The town of a save, 0 to 5. Anything else counts as the first town. */
+  const homeTown = save => WD.TOWNS[save?.lastInn] ? save.lastInn : 0;
+  function titleScreen(from) {
+    muteChip(false); // the title has its own Sound button
     setView(null);
     AU.music('title');
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
-    const nUni = TR ? Object.keys(TR.TRAITS).filter(u => !DISABLED_UNIVERSES.has(u)).length : 0;
+    const counts = rosterCounts();
+    const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
+    const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
+    const small = {
+      cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
+    };
     $app.innerHTML = `
-      <div class="landing">
-        <div id="attract-host"></div>
+      <div class="landing${booted ? '' : ' from-boot'}">
+        <div id="attract-host" class="title-town"></div>
         <div class="lp-shade"></div>
         <div class="lp-dots lp-dots-a"></div><div class="lp-dots lp-dots-b"></div>
-        <div class="lp-loc"><span class="lp-pin">📍</span><div><b id="cap-town"></b><small id="cap-what"></small></div></div>
+        <div class="lp-loc"><span class="lp-pin">📍</span><div><b id="cap-town">${esc(WD.TOWNS[home].name)}</b><small id="cap-what">${esc(T.still.waiting)}</small></div></div>
         <header class="lp-logo">
-          <img class="lp-title-logo" src="assets/animevs-title-logo.png?v=4" alt="Anime Vs Adventure">
+          <img class="lp-title-logo" src="assets/animevs-title-logo.webp?v=1" width="1520" height="760" alt="Anime Vs Adventure">
         </header>
         <div class="lp-band">
-          <ul class="lp-chips">
-            <li>⚔️ 80 / 30 / 10 combat</li><li>🧭 Open-world adventure</li><li>✴️ ${nUni} universe traits</li><li>🗺️ 6 regions</li>
-          </ul>
-          <nav class="land-menu lp-menu">
-            ${existing ? `<button data-m="cont"><i>▶</i><span>Continue<small>${esc(hero ? hero.name : 'Hero')} · Lv ${hero ? hero.level : 1}</small></span></button>` : ''}
-            <button data-m="new"><i>✦</i><span>New Game<small>Create your fighter</small></span></button>
-            <button data-m="rules"><i>📖</i><span>How to Play<small>Battle basics</small></span></button>
-            <button data-m="sound"><i>🔊</i><span>Sound<small id="land-snd">${esc(AU.label())}</small></span></button>
+          <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
+          <nav class="land-menu lp-menu" aria-label="Main menu">
+            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
           </nav>
         </div>
       </div>`;
-    // Live attract mode in the background
-    const attract = startAttract(document.getElementById('attract-host'), existing);
-    setView(attract);
+    // The live town, over the still picture that is the background of #attract-host.
+    setView(startAttract(document.getElementById('attract-host'), existing));
     const items = [...$app.querySelectorAll('.land-menu button')];
-    let sel = 0;
-    const focus = i => { sel = (i + items.length) % items.length; items.forEach((b, j) => b.classList.toggle('on', j === sel)); };
-    focus(0);
-    const run = m => {
-      if (m === 'cont') { S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
+    // The highlight is the focus, or the button under the mouse. There is no second idea of "selected".
+    const light = b => items.forEach(x => x.classList.toggle('on', x === b));
+    const run = (m, b) => {
+      if (m === 'cont') { AU.sfx('start'); S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
       else if (m === 'new') {
         // Opening music video, then the character-select screen.
+        AU.sfx('start');
         setView(null);  // Stop rendering the title tour while the video plays.
-        muteChip(false);
-        if (window.AVIntro) window.AVIntro.play(fighterStartScreen); else fighterStartScreen();
+        if (window.AVIntro) window.AVIntro.play(() => fighterStartScreen()); else fighterStartScreen();
       } else if (m === 'rules') {
-        openGuide('start');
-      } else if (m === 'sound') { AU.cycle(); const label = document.getElementById('land-snd'); if (label) label.textContent = AU.label(); }
+        openGuide('start'); modalOpener = b;
+        if (viaKeys) $modal.querySelector('#start-go')?.focus({ preventScroll: true });
+      } else if (m === 'settings') settingsScreen(() => titleScreen('.lp-settings'));
+      else if (m === 'theatre') openTheatre(b);
+      else if (m === 'sound') { AU.cycle(); document.getElementById('land-snd').textContent = soundWords(); b.querySelector('i').textContent = AU.icon(); }
     };
-    items.forEach((b, i) => { b.addEventListener('mouseenter', () => focus(i)); b.addEventListener('click', () => run(b.dataset.m)); });
-    const kd = e => {
-      if (!document.querySelector('.landing')) return root.removeEventListener('keydown', kd);
-      if ($modal.innerHTML || document.querySelector('.intro-video')) return;
-      const k = e.key;
-      if (['ArrowDown', 'ArrowRight', 's', 'd'].includes(k)) { e.preventDefault(); focus(sel + 1); AU.sfx('blip'); }
-      else if (['ArrowUp', 'ArrowLeft', 'w', 'a'].includes(k)) { e.preventDefault(); focus(sel - 1); AU.sfx('blip'); }
-      else if (k === 'Enter' || k === ' ') { e.preventDefault(); AU.sfx('click'); run(items[sel].dataset.m); }
-    };
-    const root = window;
-    root.addEventListener('keydown', kd);
+    items.forEach(b => {
+      b.addEventListener('mouseenter', () => light(b)); b.addEventListener('focus', () => light(b));
+      b.addEventListener('click', () => run(b.dataset.m, b));
+    });
+    if (typeof from === 'string') arrive('[data-first]', from);
+    else if (booted) arrive('[data-first]');
   }
 
-  // Card art fanned on the "Select A Premade" path (atlas keys of three premade fighters), left, middle (in front), right.
-  // Picked by looking at the frames: each is a whole standing figure that clears both side edges of its 16px cell and
-  // reads clearly on the blue card. Naruto's frame is a wide action pose cut off at the cell's left edge, so it's out.
-  const PREMADE_FAN = ['cd_Goku', 'cd_Luffy', 'cd_Roronoa Zoro'];
-  function fighterStartScreen() {
+  /** The fighters on Select A Premade: playable, not a boss or a skin, from a universe that is switched on. */
+  const premadeCards = () => VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u));
+  const rosterCounts = () => {
+    const cards = premadeCards();
+    return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length };
+  };
+  const arcHead = (back, title) => `<header class="arc-head"><button type="button" class="arc-back" id="back">← ${back}</button><h1>${title}</h1></header>`;
+  /** One of the big paper cards: words on the left (or below), a ray-burst panel with sprites beside them. */
+  function pathCard(id, kind, card, i, counts = {}) {
+    const words = text => esc(text.replace(/\{(\w+)\}/g, (_, k) => counts[k]));
+    const sprites = list => list.filter(a => R.has(a.key)).map(a => pxIcon(a.key, a.size)).join('');
+    const art = card.trio ? `<span class="trio">${sprites(card.trio)}</span>` : card.icon ? `<span class="path-icon">${card.icon}</span>` : `<span class="path-row">${sprites(card.art)}</span>`;
+    return `<button type="button" class="path-card arc-press ${kind}" id="${id}" style="--i:${i}"${i ? '' : ' data-first'}>
+      <span class="path-copy"><span class="path-step">${esc(card.step)}</span><strong>${esc(card.title)}</strong><small>${words(card.line)}</small></span>
+      <span class="path-art" aria-hidden="true">${art}${(card.tags || []).map((t, n) => `<span class="path-tag" style="--n:${n}">${esc(t)}</span>`).join('')}</span></button>`;
+  }
+  function fighterStartScreen(from) {
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
+    const C = D.START_CARDS, counts = rosterCounts();
     $app.innerHTML = `<main class="setup-shell fighter-start">
       <div class="fighter-start-inner">
-        <header class="fighter-start-head"><button class="btn ghost" id="back">← Title</button><div><small>ANIME VS+ / NEW ADVENTURE</small><h1>Create your fighter</h1><p>Choose how your adventure begins.</p></div></header>
+        ${arcHead('Title', 'Create your fighter')}
         <div class="fighter-start-grid">
-          <button class="fighter-path custom-path" id="create-path"><span class="path-number">01 / BUILD</span><span class="path-art">${pxIcon('cls_FIGHTER', 112)}</span><span class="path-copy"><strong>Create Your Vs Fighter</strong><small>Pick a class, starter element and sprite. Begin with the Unbound trait.</small></span><span class="path-arrow">↗</span></button>
-          <button class="fighter-path premade-path" id="premade-path"><span class="path-number">02 / CHOOSE</span><span class="path-art path-trio"><span class="trio">${PREMADE_FAN.filter(k => R.has(k)).map(k => pxIcon(k, 96)).join('')}</span></span><span class="path-copy"><strong>Select A Premade</strong><small>Explore the universes and choose a fighter from the roster.</small></span><span class="path-arrow">↗</span></button>
-          <button class="fighter-path settings-path" id="settings-path"><span class="path-number">03 / TUNE</span><span class="path-symbol">⚙</span><span class="path-copy"><strong>Settings</strong><small>Set battle control, sound, dialogue, camera and graphics options.</small></span><span class="path-arrow">↗</span></button>
+          ${pathCard('create-path', 'custom-path', C.create, 0)}
+          ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
+          ${pathCard('settings-path', 'settings-path', C.settings, 2)}
           <div class="fighter-boombox" id="bb-inline"></div>
         </div>
       </div>
     </main>`;
-    on('#back', 'click', titleScreen);
-    on('#create-path', 'click', lookChoiceScreen);
+    on('#back', 'click', () => titleScreen('.lp-new'));
+    on('#create-path', 'click', () => lookChoiceScreen());
     on('#premade-path', 'click', () => createScreen('card'));
-    on('#settings-path', 'click', () => settingsScreen(fighterStartScreen));
+    on('#settings-path', 'click', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
+    arrive('[data-first]', from);
   }
 
   // ---------------- Boombox (music player) ----------------
@@ -1006,15 +1115,16 @@
     toast(`You need a ${D.MUSIC.player.emoji} ${D.MUSIC.player.name}. General Stores (🏪) sell them.`);
   }
 
-  /** Theatre: pick a fight, then its landscape or portrait cut. */
-  function openTheatre() {
+  /** Theatre: pick a fight, then its landscape or portrait cut. Closing it returns to `opener`. */
+  function openTheatre(opener) {
     const intro = window.AVIntro;
     modal('', panel => {
       panel.classList.add('theatre');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-labelledby', 'theatre-title');
       let picked = null; // index of the fight whose formats are showing
-      const close = () => { closeModal(); document.getElementById('open-theatre')?.focus(); };
+      modalOpener = opener; guardDoubleTap();
+      const close = closeModal; // puts the focus back on the opener
       const page = (title, body, back) => {
         panel.innerHTML = `<div class="row">${back ? '<button class="btn" id="theatre-back">← Back</button>' : `<h2 id="theatre-title">${title}</h2>`}
             <span class="spacer"></span><button class="btn" id="theatre-close">Close ✕</button></div>
@@ -1050,68 +1160,120 @@
         panel.querySelector('[data-format]').focus();
       };
       panel.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { if (picked === null) close(); else list(); }
+        if (e.key === 'Escape') { e.preventDefault(); if (picked === null) close(); else list(); }
       });
       list();
     });
   }
 
-  function settingsScreen(back = fighterStartScreen) {
+  /** The options board. Every tile is a button: a tap moves to the next choice and the green screen says what it does. */
+  function settingsScreen(back = () => fighterStartScreen('#settings-path')) {
     muteChip(true);
     setView(null);
-    const prefs = defaultSettings(), IG = window.AVInstallGuide;
-    const toggles = [[true, 'On'], [false, 'Off']];
-    const choice = (field, label, options, value, hint = '') => `<label class="setting-tile"${hint ? ` title="${esc(hint)}"` : ''}>
-      <span>${esc(label)}</span><select data-setting="${field}">${options.map(([v, name]) =>
-        `<option value="${esc(String(v))}"${value === v ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
-    $app.innerHTML = `<main class="setup-shell settings-shell">
-      <header class="setup-header settings-header"><button class="btn ghost" id="back">← Back</button><h1>Settings</h1></header>
-      <div class="settings-grid">
-        ${choice('auto', 'Battle control', [[false, 'Manual'], [true, 'Auto battle']], prefs.auto)}
-        ${choice('showFoeCards', 'Enemy cards', [[true, 'Show'], [false, 'Hide']], prefs.showFoeCards === true, 'When hidden, tap foes in the arena to target or scan.')}
-        ${choice('speed', 'Battle pace', [[1, 'Normal ×1'], [2, 'Fast ×2'], [4, 'Quick ×4']], prefs.speed)}
-        ${choice('sound', 'Sound', [['all', 'Music + FX'], ['sfx', 'FX only'], ['off', 'Mute']], AU.mode)}
-        ${choice('dialogueBeeps', 'Dialogue beeps', toggles, prefs.dialogueBeeps)}
-        ${choice('dialogueCamera', 'Dialogue camera', toggles, prefs.dialogueCamera)}
-        ${choice('effects', 'Effects intensity', [['full', 'Full'], ['reduced', 'Reduced']], prefs.effects || 'full', 'Reduced cuts flashes, camera shake and other battle effects.')}
-        ${choice('cutscenes', 'Cutscenes', [['all', 'Every Ult.'], ['first', 'First only'], ['off', 'Off']], prefs.cutscenes || 'all', 'Show every Ultimate cut-in, only the first per fighter, or none.')}
-        ${choice('graphics', 'Graphics', D.GRAPHICS.order.map(k => [k, D.GRAPHICS.presets[k].label]), prefs.graphics || 'sharp', 'Retro is easier on older phones.')}
-        ${window.AVIntro ? `<div class="setting-tile"><span>Theatre</span><button class="btn" id="open-theatre">Open Theatre</button></div>` : ''}
-        ${IG ? `<div class="setting-tile"><span>Play as an app</span><button class="btn" id="install-guide" ${IG.isStandalone() ? 'disabled' : ''}>${IG.isStandalone() ? 'Installed' : IG.canInstall() ? 'Install app' : 'Show steps'}</button></div>` : ''}
-      </div>
-      <footer class="setup-footer settings-footer"><span>Changes save immediately.</span><button class="btn primary" id="done">Done</button></footer>
+    const prefs = defaultSettings(), IG = window.AVInstallGuide, B = D.SETTINGS_BOARD;
+    const now = key => key === 'sound' ? AU.mode : key === 'showFoeCards' ? prefs[key] === true : prefs[key];
+    const at = t => Math.max(0, t.options.findIndex(([v]) => v === now(t.key)));
+    const face = (t, value, pips = '') => `<i class="set-ico" aria-hidden="true">${t.icon}</i><span class="set-label">${esc(t.label)}</span><b class="set-value">${esc(value)}</b>${pips}`;
+    const app = IG && (IG.isStandalone() ? B.app.installed : IG.canInstall() ? B.app.install : B.app.steps);
+    const tiles = [
+      ...B.tiles.map(t => ({ t, attrs: `data-setting="${t.key}"`, html: face(t, '', `<span class="set-pips" aria-hidden="true">${t.options.map(() => '<u></u>').join('')}</span>`) })),
+      ...(IG ? [{ t: B.app, attrs: `id="install-guide"${IG.isStandalone() ? ' disabled' : ''}`, html: face(B.app, app) }] : []),
+      ...(window.AVIntro ? [{ t: B.theatre, attrs: 'id="open-theatre"', html: face(B.theatre, B.theatre.value, '<span class="set-film" aria-hidden="true"></span>') }] : []),
+    ];
+    // Godot: a GridContainer of Buttons and one Label, all from AVData.SETTINGS_BOARD.
+    $app.innerHTML = `<main class="setup-shell settings-shell" data-keys="list">
+      ${arcHead('Back', 'Settings')}
+      <div class="settings-grid" role="group" aria-label="Settings">${tiles.map(({ t, attrs, html }, i) =>
+        `<button type="button" class="setting-tile arc-press xsound" data-group="${t.group}" ${attrs} aria-describedby="set-says" style="--i:${Math.floor(i / 2)}">${html}</button>`).join('')}</div>
+      <p class="set-screen" id="set-says" aria-live="polite"><b></b><span>${esc(B.rest)}</span></p>
+      <button type="button" class="arc-go" id="done">Done</button>
     </main>`;
-    on('#back, #done', 'click', back);
-    on('#install-guide', 'click', () => IG.open());
-    on('#open-theatre', 'click', openTheatre);
-    on('select[data-setting]', 'change', select => {
-      const field = select.dataset.setting, raw = select.value;
-      const value = raw === 'true' ? true : raw === 'false' ? false : field === 'speed' ? Number(raw) : raw;
-      if (field === 'sound') AU.setMode(value);
+    const screen = document.getElementById('set-says');
+    const say = (head, text) => { screen.firstChild.textContent = head; screen.lastChild.textContent = text; };
+    const words = t => { const i = at(t); say(`${t.label} · ${i + 1} of ${t.options.length}`, t.options[i][2]); };
+    /** Put the current choice on a tile. The tile itself stays, so it keeps the focus. */
+    const paint = tile => {
+      const t = settingTile(tile.dataset.setting), i = at(t), [value, name] = t.options[i];
+      tile.dataset.value = value;
+      tile.setAttribute('aria-label', `${t.label}: ${name}, ${i + 1} of ${t.options.length}`);
+      tile.querySelector('.set-value').textContent = name;
+      tile.querySelectorAll('.set-pips u').forEach((pip, n) => pip.classList.toggle('on', n === i));
+    };
+    const change = (tile, step) => {
+      const t = settingTile(tile.dataset.setting), n = t.options.length, i = (at(t) + step + n) % n, value = t.options[i][0], field = t.key;
+      if (field === 'sound') { AU.setMode(value); paintMuteChip(document.getElementById('mute-chip')); }
       else {
-        if (field === 'effects') window.AVEffectsMode = value;
+        if (field === 'effects') { window.AVEffectsMode = value; calmEffects(value); }
         prefs[field] = value; saveDefaults(prefs);
         const existing = load();
         if (existing) { existing.settings = { ...existing.settings, [field]: value }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(existing)); } catch (e) { /* storage unavailable */ } }
         if (S) { S.settings[field] = value; save(); }
       }
+      paint(tile); words(t);
+      AU.sfx('blip', 0, i);
+      tile.classList.remove('changed'); void tile.offsetWidth; tile.classList.add('changed');
+    };
+    const board = [...$app.querySelectorAll('[data-setting]')];
+    board.forEach(tile => {
+      paint(tile);
+      tile.addEventListener('click', () => change(tile, 1));
+      // Left and Right step through the choices; Up and Down go to the next tile (the menu key handler).
+      tile.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); change(tile, e.key === 'ArrowLeft' ? -1 : 1); } });
+      for (const ev of ['focus', 'mouseenter']) tile.addEventListener(ev, () => words(settingTile(tile.dataset.setting)));
     });
+    for (const [id, t] of [['install-guide', B.app], ['open-theatre', B.theatre]]) for (const ev of ['focus', 'mouseenter']) on(`#${id}`, ev, () => say(t.label, t.says));
+    const follow = () => { if (screen.isConnected) paint(board.find(b => b.dataset.setting === 'sound')); else document.removeEventListener('sound-changed', follow); };
+    document.addEventListener('sound-changed', follow);
+    on('#back, #done', 'click', () => back());
+    on('#install-guide', 'click', () => { AU.sfx('click'); IG.open(); });
+    on('#open-theatre', 'click', b => { AU.sfx('click'); openTheatre(b); });
+    arrive('.setting-tile');
   }
 
-  /** Attract mode: the party tours the towns, visiting shops while the camera cuts between characters. */
+  /**
+   * Attract mode: the party tours the towns, visiting shops while the camera cuts between characters.
+   * The host shows a still picture of the town in the save (css .title-town). The moving town fades in over it once two frames
+   * have really been drawn, and the still comes back if the phone takes the graphics away, so the title is never empty.
+   * Godot: a TextureRect behind the SubViewport, hidden after its first drawn frame. Losing the graphics is web only.
+   */
   function startAttract(host, save) {
     const showParty = save && save.party ? save.party.map(id => save.roster.find(c => c.id === id)).filter(Boolean).map(spriteForChar) : ['rec_kaede', 'cls_MAGE', 'rec_brakk'];
-    const towns = WD.TOWNS.map((t, i) => i);
-    let townI = save && save.lastInn != null ? save.lastInn : 0;
+    const towns = WD.TOWNS.map((t, i) => i), STILL = { town: WD.TOWNS[homeTown(save)].name, ...D.TITLE_SCREEN.still };
+    let townI = homeTown(save);
     const noop = () => {};
     const narrow = window.innerWidth < 760;
-    const ex = new window.AVExplore.Explorer(host, {
-      state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'centered', zoom: narrow ? 1.15 : 1.35,
-      partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
-      onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
-      onObject: noop, onFish: noop, caveName: () => 'Cave',
-    });
+    let ex = null, dead = false, paused = false, live = false, drawn = 0, rebuilds = 0, lossTimer = null;
     const cap = (town, what) => { const a = document.getElementById('cap-town'), b = document.getElementById('cap-what'); if (a) { a.textContent = town; b.textContent = what; } };
+    const setLive = on => {
+      if (live === on) return;
+      live = on; host.classList.toggle('live', on);
+      if (on) { clearTimeout(lossTimer); lossTimer = null; townSince = camUntil = performance.now(); /* stay on the party first: the still shows it */ cap(ex.map.name, 'Welcome to town'); }
+      else cap(STILL.town, STILL.waiting);
+    };
+    const build = () => {
+      if (dead) return;
+      ex?.destroy();
+      drawn = 0; target = null; waitUntil = 0; camUntil = 0;
+      ex = new window.AVExplore.Explorer(host, {
+        state: { map: `town:${townI}`, dir: 'down' }, quiet: true, demo: true, dusk: 0.42, viewMode: () => 'centered', zoom: narrow ? 1.15 : 1.35,
+        partyKeys: () => showParty, cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '',
+        onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, isGone: () => false, isSearched: () => false,
+        onObject: noop, onFish: noop, caveName: () => 'Cave',
+        onFrame: ok => { drawn = ok ? drawn + 1 : 0; if (drawn === 2) setLive(true); },
+        onGraphics: what => { if (what === 'lost') lost(); },   // given back: three.js starts again by itself and onFrame notices
+      });
+      if (paused) ex.halt(true);
+    };
+    const graphicsGone = () => !!ex?.v3?.active && !ex.v3.drawing;
+    /** The browser took the graphics. It often gives them back; if not, start over on a new canvas, twice at most. */
+    const renew = () => {
+      lossTimer = null;
+      if (dead || !graphicsGone() || document.hidden) return;
+      if (rebuilds++ < 2) build(); else { ex.destroy(); cap(STILL.town, STILL.resting); }
+    };
+    const lost = () => { drawn = 0; setLive(false); lossTimer ||= setTimeout(renew, 3000); };
+    const seen = () => { if (!document.hidden && graphicsGone()) { clearTimeout(lossTimer); renew(); } };
+    document.addEventListener('visibilitychange', seen);
     const NAMES = { inn: 'the Inn', item: 'the Item Shop', arcana: 'the Arcana', dojo: 'the Dojo', guild: 'the Guild Hall', general: 'the General Store', outfitter: 'the Outfitter', healer: 'the Clinic' };
     let target = null, waitUntil = 0, townSince = performance.now(), camUntil = 0;
     const doors = () => ex.map.buildings.filter(b => b.door && !b.noDoor).map(b => ({ x: b.door.x, y: b.door.y + 1, name: NAMES[b.type] || (b.name ? `the ${b.name}` : 'a house'), type: b.type }));
@@ -1130,7 +1292,7 @@
       waitUntil = performance.now() + 800;
     };
     const tick = () => {
-      if (ex._dead) return;
+      if (!live || paused || ex._dead) return; // nobody is said to be about while nobody can be seen
       const now = performance.now();
       // camera cuts: sometimes follow a villager for a few seconds
       if (ex.camFollow && now > camUntil) { ex.camFollow = null; }
@@ -1154,28 +1316,38 @@
       pick();
     };
     const timer = setInterval(tick, 200);
-    cap(ex.map.name, 'Welcome to town');
-    return { destroy() { clearInterval(timer); ex.destroy(); }, pause() {} };
+    // No picture after a while (the sprite sheet will not load): stop promising one.
+    const restTimer = setTimeout(() => { if (!live) cap(STILL.town, STILL.resting); }, 15000);
+    // Building the town holds the page for about a second, so let the still, logo and buttons be painted first.
+    requestAnimationFrame(() => setTimeout(build));
+    return {
+      destroy() { dead = true; clearInterval(timer); clearTimeout(restTimer); clearTimeout(lossTimer); document.removeEventListener('visibilitychange', seen); ex?.destroy(); },
+      // A guide or an opening covers the title: the town stands still until it is closed.
+      pause(v) { paused = !!v; ex?.halt(paused); },
+    };
   }
 
   // ---------------- Sprite builder (custom LPC look) ----------------
   /** After "Create your VS fighter": keep the class look (the classic studio) or design a custom sprite first. */
-  function lookChoiceScreen() {
+  function lookChoiceScreen(from) {
     muteChip(true);
     setView(null);
-    $app.innerHTML = `<main class="setup-shell fighter-start">
+    const C = D.LOOK_CARDS;
+    $app.innerHTML = `<main class="setup-shell fighter-start look-choice">
       <div class="fighter-start-inner">
-        <header class="fighter-start-head"><button class="btn ghost" id="back">← Back</button><div><small>ANIME VS+ / CREATE YOUR VS FIGHTER</small><h1>Choose your look</h1><p>Wear your class's sprite, or build your own and pick a class after.</p></div></header>
+        ${arcHead('Back', 'Choose your look')}
         <div class="fighter-start-grid">
-          <button class="fighter-path custom-path" id="look-class"><span class="path-number">01 / CLASS LOOK</span><span class="path-art">${pxIcon('cls_SWORDSMAN', 112)}</span><span class="path-copy"><strong>Use the class sprite</strong><small>Go straight to the creator. Your fighter wears its class, subclass and speciality looks as it grows.</small></span><span class="path-arrow">↗</span></button>
-          <button class="fighter-path premade-path" id="look-custom"><span class="path-number">02 / DESIGN</span><span class="path-art">${pxIcon('cls_MAGE', 112)}</span><span class="path-copy"><strong>Design your sprite</strong><small>Pick head, hair, body, legs and weapon, and colour everything, skin and eyes included. Your weapon sets your attack animation.</small></span><span class="path-arrow">↗</span></button>
+          ${pathCard('look-class', 'custom-path', C.class, 0)}
+          ${pathCard('look-custom', 'premade-path', C.design, 1)}
         </div>
-        <p class="fighter-start-note">You can switch between your custom sprite and your class looks later in the Party menu.</p>
+        <p class="look-note">${esc(C.note)}</p>
       </div>
     </main>`;
-    on('#back', 'click', fighterStartScreen);
-    on('#look-class', 'click', () => createScreen('custom'));
-    on('#look-custom', 'click', () => spriteBuilder({ onBack: lookChoiceScreen, onDone: look => createScreen('custom', { look }) }));
+    const builder = look => spriteBuilder({ look, onBack: () => lookChoiceScreen('#look-custom'), onDone: made => createScreen('custom', { look: made, onBack: () => builder(made) }) });
+    on('#back', 'click', () => fighterStartScreen('#create-path'));
+    on('#look-class', 'click', () => createScreen('custom', { onBack: () => lookChoiceScreen('#look-class') }));
+    on('#look-custom', 'click', () => builder());
+    arrive('[data-first]', from);
   }
 
   /** The builder: tabs for each body area, colour swatches, and a live animated preview. */
@@ -1238,9 +1410,10 @@
     function rebuild() {
       clearTimeout(timer);
       timer = setTimeout(async () => {
-        const id = ++ui.busy; document.getElementById('sb-busy').hidden = false;
+        const sign = document.getElementById('sb-busy'); if (!sign) return; // left the builder meanwhile
+        const id = ++ui.busy; sign.hidden = false;
         const r = await CU.compose(L, { cls: 'FIGHTER' });
-        if (id === ui.busy) { ui.cur = r; ui.t0 = performance.now(); document.getElementById('sb-busy').hidden = true; }
+        if (id === ui.busy) { ui.cur = r; ui.t0 = performance.now(); sign.hidden = true; }
       }, 60);
     }
     // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
@@ -1272,6 +1445,7 @@
     on('#back', 'click', onBack);
     on('#sb-done', 'click', () => onDone(CU.normalize(L)));
     renderTab(); rebuild(); requestAnimationFrame(frameLoop);
+    arrive('#sb-tabs .sel');
   }
 
   function previewEnhancer(scene, type, actor, target, now) {
@@ -1285,14 +1459,15 @@
     AU.music('create');
     setView(null);
     const st = { look: opts.look || null, mode, step: 'cls', name: '', cls: 'FIGHTER', element: D.STARTER_ELEMENTS.FIGHTER[0], enh: 'ATK', universe: 'Unbound', sprite: 'cls_FIGHTER', fight: 'mixed', finisher: 'auto', aura: '', spriteGroup: 'All', spriteQuery: '', card: null, uf: 'Naruto', q: '', uq: '', presetStage: 'universe' };
-    const presets = VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u)).sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
-    const unis = [...new Set(VS.universes.map(u => u.n).filter(u => !DISABLED_UNIVERSES.has(u)))].sort((a, b) => (!!traitOf(b) - !!traitOf(a)) || a.localeCompare(b));
-    const presetUnis = [...new Set(presets.map(c => c.u))].sort();
+    const presets = premadeCards().sort((a, b) => a.t - b.t || a.n.localeCompare(b.n));
+    const presetUnis = [...new Set(presets.map(c => c.u))].sort((a, b) => D.universeName(a).localeCompare(D.universeName(b)));
+    const uniMatches = query => { const q = query.trim().toLowerCase(); return presetUnis.filter(u => !q || u.toLowerCase().includes(q) || D.universeName(u).toLowerCase().includes(q)); };
+    const leave = () => opts.onBack ? opts.onBack() : fighterStartScreen(mode === 'card' ? '#premade-path' : '#create-path');
     // LPC class loadouts (weapon variants) first, then the atlas sprites.
     const lpcKeys = window.AVLpc ? window.AVLpc.allKeys() : [];
     // animated monsters drawn in code (js/custom_sprites.js) join the atlas sprites
     // a look designed in the sprite builder is offered first, as the draft key 'cu_draft'
-    if (st.look && window.AVLpcCustom) { st.sprite = 'cu_draft'; window.AVLpcCustom.register('draft', st.look, { cls: st.cls, label: 'Your custom sprite' }).then(() => { if (document.querySelector('.studio, .create-shell, .setup-shell')) render(); }); }
+    if (st.look && window.AVLpcCustom) { st.sprite = 'cu_draft'; window.AVLpcCustom.register('draft', st.look, { cls: st.cls, label: 'Your custom sprite' }).then(() => { if (document.querySelector('.custom-studio')) render(); }); }
     const spriteChoices = (st.look ? ['cu_draft'] : []).concat(lpcKeys).concat(Object.keys(window.AVSprites.frames).filter(k => /^(rec_|npc_|en_|pk_|cd_)/.test(k) || (/^cls_/.test(k) && !lpcKeys.length)), window.AVCustom ? window.AVCustom.MONSTERS : []);
     const spriteGroup = k => k === 'cu_draft' ? 'Classes' : k.startsWith('lpc:') ? 'Classes' : ({ cls: 'Classes', rec: 'Heroes', npc: 'Townsfolk', en: 'Enemies', pk: 'Pokémon', cd: 'Roster', mon: 'Monsters' })[k.split('_')[0]] || 'Other';
     const spriteLabel = k => (window.AVLpc && window.AVLpc.label(k)) || (window.AVCustom && window.AVCustom.label(k)) || k.replace(/^[a-z]+_/, '').replaceAll('_', ' ');
@@ -1308,8 +1483,9 @@
     function openTextEntry(field, renderPage) {
       if (document.querySelector('.text-entry-overlay')) return;
       const kind = field.id;
-      const title = { nm: 'Name your fighter', q: `Find a ${st.uf} fighter`, 'universe-query': 'Find a universe', 'sprite-query': 'Find a sprite' }[kind];
-      if (!title) return;
+      const words = D.MENU_PANELS, own = words.typing[kind];
+      if (!own) return;
+      const title = own.title.replace('{world}', D.universeName(st.uf));
       const startHeight = window.visualViewport?.height || window.innerHeight;
       const scrollY = window.scrollY;
       const oldBody = { position: document.body.style.position, top: document.body.style.top, width: document.body.style.width };
@@ -1317,25 +1493,26 @@
       document.body.style.setProperty('--text-entry-stage-height', `${window.innerHeight}px`);
       document.body.style.position = 'fixed'; document.body.style.top = `-${scrollY}px`; document.body.style.width = '100%';
       const overlay = document.createElement('div'); overlay.className = 'text-entry-overlay'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', title);
-      overlay.innerHTML = `<div class="text-entry-panel"><header class="text-entry-head"><div><small>CHARACTER STUDIO</small><h2>${esc(title)}</h2></div><button type="button" class="text-entry-close" aria-label="Cancel text entry">✕</button></header><div class="text-entry-field"><input id="text-entry-input" type="${kind === 'nm' ? 'text' : 'search'}" autocomplete="off" autocapitalize="${kind === 'nm' ? 'words' : 'off'}" enterkeyhint="done" ${kind === 'nm' ? 'maxlength="24"' : ''} placeholder="${esc(field.placeholder)}" value="${esc(field.value)}" aria-label="${esc(title)}"><button type="button" class="text-entry-clear" aria-label="Clear text">Clear</button></div><div class="text-entry-summary" aria-live="polite"></div><div class="text-entry-results"></div><footer class="text-entry-actions"><button type="button" class="btn ghost" data-text-cancel>Cancel</button><button type="button" class="btn primary" data-text-done>${kind === 'nm' ? 'Save name' : 'Use search'} →</button></footer></div>`;
+      overlay.innerHTML = `<div class="text-entry-panel"><header class="text-entry-head"><div class="text-entry-title"><small>${esc(own.from)}</small><h2>${esc(title)}</h2></div><button type="button" class="text-entry-close" aria-label="Cancel text entry">✕</button></header><div class="text-entry-field"><input id="text-entry-input" type="${kind === 'nm' ? 'text' : 'search'}" autocomplete="off" autocapitalize="${kind === 'nm' ? 'words' : 'off'}" enterkeyhint="done" ${kind === 'nm' ? 'maxlength="24"' : ''} placeholder="${esc(field.placeholder)}" value="${esc(field.value)}" aria-label="${esc(title)}"><button type="button" class="text-entry-clear" aria-label="Clear text" data-word="${esc(words.clear)}"></button></div><div class="text-entry-summary" aria-live="polite"></div><div class="text-entry-results"></div><footer class="text-entry-actions"><button type="button" class="btn ghost" data-text-cancel>${esc(words.cancel)}</button><button type="button" class="btn primary" data-text-done>${esc(own.done)} →</button></footer></div>`;
       document.body.appendChild(overlay);
       const input = overlay.querySelector('#text-entry-input'), results = overlay.querySelector('.text-entry-results'), summary = overlay.querySelector('.text-entry-summary');
       let matches = [], closing = false;
+      const worldColors = u => { const [dark, main, glow] = D.universeColors(u); return `--dark:${dark};--main:${main};--glow:${glow}`; };
       const place = () => { const v = window.visualViewport; overlay.style.top = `${v?.offsetTop || 0}px`; overlay.style.left = `${v?.offsetLeft || 0}px`; overlay.style.width = `${v?.width || window.innerWidth}px`; overlay.style.height = `${v?.height || window.innerHeight}px`; };
       const choices = query => {
         const q = query.trim().toLowerCase();
-        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 34) })) }; }
-        if (kind === 'universe-query') { const found = presetUnis.filter(u => !q || u.toLowerCase().includes(q)); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, label: u, detail: `${presets.filter(c => c.u === u).length} fighters`, icon: '✴️' })) }; }
-        if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 34) })) }; }
+        if (kind === 'q') { const found = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(c => ({ key: c.n, world: c.u, label: c.n, detail: `Tier ${c.t} · ${c.c} · ${E.cardElement(c)}`, icon: pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 44) })) }; }
+        if (kind === 'universe-query') { const found = uniMatches(q); return { total: found.length, items: found.slice(0, 100).map(u => ({ key: u, world: u, label: D.universeName(u), detail: `${presets.filter(c => c.u === u).length} fighters`, icon: pxIcon(uniSprite(u), 44) })) }; }
+        if (kind === 'sprite-query') { const found = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!q || spriteLabel(k).toLowerCase().includes(q))); return { total: found.length, items: found.slice(0, 100).map(k => ({ key: k, label: spriteLabel(k), detail: spriteGroup(k), icon: pxIcon(k, 44) })) }; }
         return { total: 0, items: [] };
       };
       const update = () => {
         const value = input.value;
         overlay.querySelector('.text-entry-clear').hidden = !value;
-        if (kind === 'nm') { summary.textContent = `${value.length} / 24 characters`; results.innerHTML = `<div class="text-entry-name-preview">${pxIcon(st.sprite, 48)}<span><small>YOUR FIGHTER</small><strong>${esc(value.trim() || 'Your fighter')}</strong></span></div>`; return; }
+        if (kind === 'nm') { summary.textContent = words.letters.replace('{n}', value.length).replace('{max}', 24); results.innerHTML = `<div class="text-entry-name-preview"><span class="text-entry-result-icon">${pxIcon(st.sprite, 64)}</span><span><small>${esc(words.yours)}</small><strong>${esc(value.trim() || words.yours)}</strong></span></div>`; return; }
         const found = choices(value); matches = found.items;
-        summary.textContent = `${found.total} ${kind === 'q' ? 'fighters' : kind === 'universe-query' ? 'universes' : 'sprites'} found · tap one to select`;
-        results.innerHTML = matches.length ? matches.map((item, i) => `<button type="button" class="text-entry-result" data-text-pick="${i}"><span class="text-entry-result-icon">${item.icon}</span><span class="text-entry-result-copy"><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span><span class="text-entry-result-arrow">›</span></button>`).join('') : '<p class="text-entry-empty">No matches. Try a shorter search.</p>';
+        summary.textContent = words.found.replace('{n}', found.total).replace('{what}', found.total === 1 ? own.one : own.many) + (found.total ? ` · ${words.pick}` : '');
+        results.innerHTML = matches.length ? matches.map((item, i) => `<button type="button" class="text-entry-result" data-text-pick="${i}"${item.world ? ` style="${worldColors(item.world)}"` : ''}><span class="text-entry-result-icon">${item.icon}</span><span class="text-entry-result-copy"><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span><span class="text-entry-result-arrow">›</span></button>`).join('') : `<p class="text-entry-empty">${esc(words.none)}</p>`;
       };
       const finish = (commit, picked) => {
         if (closing) return; closing = true; input.blur();
@@ -1351,6 +1528,7 @@
           else if (kind === 'universe-query') { st.uq = value; if (picked) { st.uf = picked; st.card = presets.find(c => c.u === picked); st.q = ''; st.presetStage = 'fighter'; } }
           else if (kind === 'sprite-query') { st.spriteQuery = value; if (picked) st.sprite = picked; }
           renderPage();
+          if (kind === 'universe-query' && picked) arrive('#choice-next');
         };
         let done = false;
         const once = () => { if (done) return; done = true; complete(); };
@@ -1419,7 +1597,7 @@
       else if (st.step === 'enh') st.enh = next;
       else if (st.step === 'style') st.fight = next;
       else st.sprite = next;
-      renderCustom();
+      keepingFocus(renderCustom);
     }
     function previewStrike(scene, element, actor, target, now, options = {}) {
       if (element === 'DRACONIC' && options.comboElements) {
@@ -1564,7 +1742,7 @@
         };
         action();
         const timer = setInterval(action, st.step === 'cls' ? 5500 : st.step === 'el' ? 5600 : st.step === 'style' ? 6200 : 4300);
-        setView({ destroy() { clearInterval(timer); for (const pending of delayed) clearTimeout(pending); scene.destroy(); scene.renderer.forceContextLoss?.(); } });
+        setView({ destroy() { clearInterval(timer); for (const pending of delayed) clearTimeout(pending); scene.destroy(); } });
       } catch (e) { console.warn('Studio battle preview unavailable', e); canvas.parentElement.classList.add('studio-preview-fallback'); canvas.parentElement.insertAdjacentHTML('beforeend', pxIcon(st.sprite, 128)); }
     }
     function renderCustom() {
@@ -1582,13 +1760,13 @@
         <div class="studio-progress"><span>STEP ${stepIndex + 1} OF ${studioSteps.length}</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
         <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">ABILITY PREVIEW · ROTATING 3D CAMERA</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
         <div class="studio-namebar"><button type="button" class="studio-icon-btn guide-btn" data-open-guide="${VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}" aria-label="Open the Vs Guide" title="Vs Guide">📘</button><button type="button" class="studio-icon-btn studio-sound" id="studio-sound"></button><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}" aria-label="Fighter name"></div>
-        <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]} · ${index + 1} / ${options.length}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">Full details</button></div><p>${esc(info.desc)}</p></section>
+        <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]}${options.length > 1 ? ` · ${index + 1} / ${options.length}` : ''}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">${esc(D.MENU_PANELS.details.open)}</button></div><p>${esc(info.desc)}</p></section>
         ${st.step === 'uni' ? '' : `<section class="studio-select" aria-label="Choose ${studioSteps[stepIndex][1].toLowerCase()}">
           ${st.step === 'style' ? `<div class="studio-sprite-filters"><select id="style-finisher" aria-label="Ultimate finisher">${FINISHERS.map(([v, l]) => `<option value="${v}" ${st.finisher === v ? 'selected' : ''}>Finisher: ${l}</option>`).join('')}</select><select id="style-aura" aria-label="Aura colour">${AURAS.map(([v, l]) => `<option value="${v}" ${st.aura === v ? 'selected' : ''}>Aura: ${l}</option>`).join('')}</select></div>` : ''}
           ${st.step === 'sprite' ? `<div class="studio-sprite-filters"><select id="sprite-group" aria-label="Sprite category">${['All', 'Classes', 'Heroes', 'Townsfolk', 'Enemies', 'Monsters', 'Pokémon'].map(g => `<option ${st.spriteGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="sprite-query" type="search" placeholder="Find a sprite" value="${esc(st.spriteQuery)}" aria-label="Search sprites"></div>` : ''}
           <div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous ${studioSteps[stepIndex][1]}">‹</button><span class="studio-adjacent">${prev ? esc(studioLabel(prev)) : ''}</span><div class="studio-current">${studioIcon(current)} <b>${esc(studioLabel(current))}</b></div><span class="studio-adjacent">${next ? esc(studioLabel(next)) : ''}</span><button class="studio-arrow" id="choice-next" aria-label="Next ${studioSteps[stepIndex][1]}">›</button></div>
         </section>`}
-        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" ${stepIndex === 0 ? 'disabled' : ''}>← Previous</button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]} →</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary" id="go">Enter The World →</button>`}</footer>
+        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" aria-label="Previous" ${stepIndex === 0 ? 'disabled' : ''}>←<span class="step-word">&nbsp;Previous</span></button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]}&nbsp;→</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary xsound" id="go">Enter The World →</button>`}</footer>
       </main>`;
       mountStudioPreview(info);
       // The studio carries its own sound button beside the name box, so the floating mute chip stays hidden here.
@@ -1596,21 +1774,20 @@
       const sound = document.getElementById('studio-sound'); paintMuteChip(sound);
       sound.addEventListener('click', () => { AU.toggleMute(); paintMuteChip(sound); });
       const nm = document.getElementById('nm'); nm.addEventListener('input', () => { st.name = nm.value; });
-      on('#studio-more', 'click', () => {
+      on('#studio-more', 'click', b => {
         const progression = st.step === 'cls' ? classProgression(current) : '';
-        modal(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer"><button class="btn primary" id="close-studio-detail">Close</button></div>`, m => {
-          m.classList.add('studio-guide-modal');
-          on('#close-studio-detail', 'click', closeModal, m);
-        });
+        menuPanel(`<h2>${esc(studioLabel(current))}</h2><p class="class-profile-description">${esc(info.desc)}</p>${progression}<div class="studio-modal-footer"><button class="btn primary" id="close-studio-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-studio-detail');
+        $modal.querySelector('.modal').classList.add('studio-guide-modal');
+        on('#close-studio-detail', 'click', closeModal, $modal);
       });
       on('#choice-prev', 'click', () => chooseStudio(-1)); on('#choice-next', 'click', () => chooseStudio(1));
       const carousel = document.querySelector('.studio-carousel'); let touchX = null;
       carousel?.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
       carousel?.addEventListener('touchend', e => { if (touchX != null && Math.abs(e.changedTouches[0].clientX - touchX) > 35) chooseStudio(e.changedTouches[0].clientX < touchX ? 1 : -1); touchX = null; }, { passive: true });
-      on('#step-prev', 'click', () => { st.step = studioSteps[stepIndex - 1][0]; renderCustom(); });
-      on('#step-next', 'click', () => { st.step = studioSteps[stepIndex + 1][0]; renderCustom(); });
-      on('#back', 'click', fighterStartScreen);
-      on('#go', 'click', () => begin(false)); on('#tutorial', 'click', () => begin(true));
+      on('#step-prev', 'click', () => { st.step = studioSteps[stepIndex - 1][0]; keepingFocus(renderCustom); });
+      on('#step-next', 'click', () => { st.step = studioSteps[stepIndex + 1][0]; keepingFocus(renderCustom); });
+      on('#back', 'click', leave);
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
       on('#sprite-group', 'change', b => { st.spriteGroup = b.value; renderCustom(); });
       on('#style-finisher', 'change', b => { st.finisher = b.value; renderCustom(); });
       on('#style-aura', 'change', b => { st.aura = b.value; renderCustom(); });
@@ -1618,46 +1795,18 @@
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; renderCustom(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderCustom);
     }
-    function cardPanel(c) {
-      const T = traitOf(c.u);
-      const aff = (lbl, l) => l.length ? `<div class="small"><b>${lbl}:</b> ${l.map(e => ELEMENTS[e] ? ELEMENTS[e].emoji + ' ' + e : e).join(', ')}</div>` : '';
-      return `<div class="panel" style="${elc(E.cardElement(c))};border-left:4px solid var(--elc)">
-        <div class="selection-viewport" style="${elc(E.cardElement(c))}"><span class="selection-glow"></span>${pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 120)}<div class="viewport-caption">PREMADE FIGHTER · ${esc(c.u)}</div></div>
-        <h3>${esc(c.n)} <span class="tag">Tier ${c.t}</span></h3>
-        <div class="row" style="gap:4px">${clsTag(c.c)}${elTag(E.cardElement(c))}${uniTag(c.u)}<span class="tag">SPD ${c.spd}</span></div>
-        <div class="movelist" style="margin-top:8px">
-          ${c.m.map((m, i) => { const el = ELEMENTS[m[2]] ? m[2] : 'PHYSICAL'; return `<div class="mv" style="${elc(el)}">${ELEMENTS[el].emoji} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i]} · ${el} · Lv ${D.SLOT_UNLOCK[['basic', 'special', 'ultimate'][i]]}</span><span class="cost">${[10, 30, 80][i]}</span></div>`; }).join('')}
-          <div class="mv">${(ENHANCERS[c.e[1]] || ENHANCERS.ATK).emoji} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${c.e[1]} · Lv ${D.SLOT_UNLOCK.enhancer}</span><span class="cost">20</span></div>
-        </div>
-        ${aff('Weak', c.w)}${aff('Resists', c.r)}${aff('Repels', c.rp)}${aff('Immune', c.im)}${aff('Absorbs', c.ab)}
-        <div class="small" style="margin-top:6px"><b>✴️ ${esc(c.u)} trait:</b> ${T ? `<b>${esc(T.name)}</b> — ${esc(T.desc)}` : '<span class="muted">none</span>'}</div>
-        <p class="muted small">Signature moves unlock as you level (Special Lv ${D.SLOT_UNLOCK.special}, Enhancer Lv ${D.SLOT_UNLOCK.enhancer}, Ultimate Lv ${D.SLOT_UNLOCK.ultimate}); the stats follow this fighter's HP/ATK/DEF profile.</p>
-      </div>`;
+    /** Into the world, or the lesson first. With a save, ask before it is replaced. */
+    function begin(tutorial, opener) {
+      if (!load()) return start(tutorial);
+      const ask = D.MENU_PANELS.newGame;
+      AU.sfx('click');
+      menuPanel(`<div class="quit-confirm"><h2>${esc(ask.title)}</h2><p>${esc(ask.text)}</p>
+        <div class="row"><button class="btn" id="newgame-stay">${esc(ask.stay)}</button><span class="spacer"></span><button class="btn primary xsound" id="newgame-go">${esc(ask.go)}</button></div></div>`, opener, '#newgame-stay');
+      on('#newgame-stay', 'click', closeModal, $modal);
+      on('#newgame-go', 'click', () => { closeModal(); start(tutorial); }, $modal);
     }
-    function customPanel() {
-      const T = traitOf(st.universe), C = CLASSES[st.cls], El = ELEMENTS[st.element], En = ENHANCERS[st.enh];
-      return `<div class="panel" style="${elc(st.element)};border-left:4px solid var(--elc)">
-        <div class="selection-viewport" style="${elc(st.element)}"><span class="selection-glow"></span>${pxIcon(st.sprite, 120)}<div class="viewport-caption">YOUR SPRITE · ${esc(spriteLabel(st.sprite))}</div></div>
-        <h3>${esc(st.name.trim() || 'Your fighter')}</h3>
-        <div class="row" style="gap:4px">${clsTag(st.cls)}${elTag(st.element)}${uniTag(st.universe)}</div>
-        <div class="small" style="margin-top:8px"><b>✴️ ${esc(st.universe)}:</b> ${T ? `<b>${esc(T.name)}</b> — ${esc(T.desc)}` : '<span class="muted">no trait</span>'}</div>
-        <div class="small" style="margin-top:6px"><b>${C.emoji} ${st.cls}:</b> ${esc(C.desc)}</div>
-        <div class="small" style="margin-top:6px"><b>${El.emoji} ${st.element}:</b> ${esc(El.desc)} <span class="muted">Weak: ${El.weak.map(w => ELEMENTS[w].emoji).join(' ')} · Resists: ${El.resist.map(w => ELEMENTS[w].emoji).join(' ')}</span></div>
-        <div class="small" style="margin-top:6px"><b>${En.emoji} ${st.enh} enhancer</b> <span class="muted">(Lv ${D.SLOT_UNLOCK.enhancer})</span>: ${esc(En.desc)}</div>
-      </div>`;
-    }
-    function chips() {
-      if (st.step === 'sprite') {
-        const keys = spriteChoices.filter(k => (st.spriteGroup === 'All' || spriteGroup(k) === st.spriteGroup) && (!st.spriteQuery || spriteLabel(k).toLowerCase().includes(st.spriteQuery.toLowerCase()))).slice(0, 180);
-        return `<div class="sprite-filters"><select class="name-input" id="sprite-group">${['All', 'Classes', 'Heroes', 'Townsfolk', 'Enemies', 'Pokémon'].map(g => `<option ${st.spriteGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input class="name-input" id="sprite-query" placeholder="Search sprites" value="${esc(st.spriteQuery)}"></div><div class="sprite-grid">${keys.map(k => `<button class="sprite-choice ${st.sprite === k ? 'sel' : ''}" data-sprite="${esc(k)}" title="${esc(spriteLabel(k))}">${pxIcon(k, 48)}<span>${esc(spriteLabel(k))}</span></button>`).join('')}</div>`;
-      }
-      if (st.step === 'uni') return unis.map(u => `<button class="chip ${st.universe === u ? 'sel' : ''}" data-uni="${esc(u)}" title="${esc(traitDesc(u))}">✴️ ${esc(u)}${traitOf(u) ? '' : ' <span class="muted">·</span>'}</button>`).join('');
-      if (st.step === 'cls') return Object.entries(CLASSES).map(([k, c]) => `<button class="chip ${st.cls === k ? 'sel' : ''}" data-cls="${k}" title="${esc(c.desc)}">${c.emoji} ${k}</button>`).join('');
-      if (st.step === 'el') return D.STARTER_ELEMENTS[st.cls].map(k => `<button class="chip ${st.element === k ? 'sel' : ''}" data-el="${k}" style="${elc(k)}" title="${esc(ELEMENTS[k].desc)}">${ELEMENTS[k].emoji} ${k}</button>`).join('');
-      return allowedEnh(st.cls).map(k => `<button class="chip ${st.enh === k ? 'sel' : ''}" data-enh="${k}" title="${esc(ENHANCERS[k].desc)}">${ENHANCERS[k].emoji} ${k}${masteredEnh(st.cls, k) ? ' ★' : ''}</button>`).join('');
-    }
-    function begin(tutorial) {
-      if (load() && !confirm('Start a new game? Your current save will be overwritten.')) return;
+    function start(tutorial) {
+      AU.sfx('start');
       const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
       const hero = st.mode === 'card'
         ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
@@ -1677,7 +1826,7 @@
       const list = premadeRoster(); if (!list.length) return;
       const index = Math.max(0, list.indexOf(st.card));
       st.card = list[(index + delta + list.length) % list.length];
-      renderPremade();
+      keepingFocus(renderPremade);
     }
     function mountPremadePreview(c) {
       const canvas = document.getElementById('premade-arena');
@@ -1737,22 +1886,60 @@
         };
         play();
         const timer = setInterval(play, 3000);
-        setView({ destroy() { clearInterval(timer); for (const id of delayed) clearTimeout(id); scene.destroy(); scene.renderer.forceContextLoss?.(); } });
+        setView({ destroy() { clearInterval(timer); for (const id of delayed) clearTimeout(id); scene.destroy(); } });
       } catch (e) { console.warn('Premade battle preview unavailable', e); canvas.parentElement.classList.add('studio-preview-fallback'); canvas.parentElement.insertAdjacentHTML('beforeend', pxIcon(sprite, 128)); }
     }
-    function renderPremade() {
-      setView(null);
-      const chooseUniverse = st.presetStage === 'universe';
-      const shownUnis = presetUnis.filter(u => u.toLowerCase().includes(st.uq.trim().toLowerCase()));
-      if (chooseUniverse) {
-        $app.innerHTML = `<main class="create setup-shell premade-universe"><header class="create-head"><button class="btn ghost" id="back">← Back</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Universe</h1></div></header><section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}${unfoundCount(u) ? ` · ${unfoundCount(u)} to find` : ''}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section></main>`;
-        on('#back', 'click', fighterStartScreen);
-        on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; renderPremade(); });
-        const uq = document.getElementById('universe-query');
-        uq.addEventListener('input', () => { st.uq = uq.value; renderPremade(); const next = document.getElementById('universe-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
-        bindMobileTextFields(renderPremade);
-        return;
+    /** The face of a world on its tile. Late sprites (own drawings) fall back to the first fighter's picture. */
+    function uniSprite(u) {
+      const key = D.UNIVERSE_SELECT[u]?.sprite;
+      if (key && R.has(key)) return key;
+      const lead = presets.find(c => c.u === u);
+      return spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c });
+    }
+    /** Select A Universe: a wall of worlds. Only the wall scrolls; a tap goes straight to that world's fighters. */
+    function renderWall(from) {
+      const tile = (u, i) => {
+        const n = presets.filter(c => c.u === u).length, more = unfoundCount(u), [dark, main, glow] = D.universeColors(u), name = D.universeName(u);
+        return `<button type="button" class="uni-tile arc-press" data-preset-uni="${esc(u)}" aria-label="${esc(name)}, ${n} fighter${n === 1 ? '' : 's'}${more ? `, ${more} to find` : ''}" style="--dark:${dark};--main:${main};--glow:${glow};--i:${Math.min(5, i % 6)}">
+          <span class="uni-art">${pxIcon(uniSprite(u), 72)}</span><em class="uni-count">${n}</em><span class="uni-name"><b>${esc(name)}</b>${more ? `<small>${more} to find</small>` : ''}</span></button>`;
+      };
+      const choose = u => {
+        st.wallTop = document.querySelector('.uni-wall')?.scrollTop || 0;
+        st.uf = u; st.card = presets.find(c => c.u === u); st.q = ''; st.presetStage = 'fighter'; renderPremade();
+        arrive('#choice-next');
+      };
+      // Godot: a GridContainer in a ScrollContainer, filled from AVData.UNIVERSE_SELECT.
+      $app.innerHTML = `<main class="setup-shell premade-universe">
+        ${arcHead('Back', 'Select A Universe')}
+        <div class="uni-tools"><input id="universe-query" class="arc-input" type="search" placeholder="Search ${presetUnis.length} worlds…" value="${esc(st.uq)}" aria-label="Search worlds" enterkeyhint="go">
+          <button type="button" class="arc-icon" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button><button type="button" class="arc-icon lucky" id="uni-random" aria-label="Surprise me: a random world" title="Surprise me">🎲</button></div>
+        <div class="uni-wall"></div></main>`;
+      const wall = document.querySelector('.uni-wall'), query = document.getElementById('universe-query');
+      const paint = () => {
+        const shown = uniMatches(st.uq);
+        wall.innerHTML = shown.length ? `<div class="uni-grid">${shown.map(tile).join('')}</div>`
+          : '<div class="uni-none"><p>No world by that name. Try a shorter word.</p><button type="button" class="arc-back" id="uni-clear">Clear</button></div>';
+        wall.querySelector('[data-preset-uni]')?.setAttribute('data-first', '');
+        on('[data-preset-uni]', 'click', b => choose(b.dataset.presetUni), wall);
+        on('#uni-clear', 'click', () => { st.uq = query.value = ''; paint(); if (!query.readOnly) query.focus(); }, wall);
+      };
+      paint();
+      query.addEventListener('input', () => { st.uq = query.value; paint(); });
+      query.addEventListener('keydown', e => { const hit = e.key === 'Enter' && !query.readOnly && st.uq.trim() && uniMatches(st.uq)[0]; if (hit) { e.preventDefault(); choose(hit); } }); // or the same Enter would press the button that gets the focus
+      on('#uni-random', 'click', () => choose(presetUnis[Math.floor(Math.random() * presetUnis.length)]));
+      on('#back', 'click', leave);
+      bindMobileTextFields(renderPremade);
+      const back = from && `[data-preset-uni="${CSS.escape(from)}"]`, seat = back && wall.querySelector(back);
+      if (seat) {
+        wall.scrollTop = st.wallTop || 0;
+        const r = seat.getBoundingClientRect(), w = wall.getBoundingClientRect(), y = r.top + r.height / 2;
+        if (y < w.top || y > w.bottom) seat.scrollIntoView({ block: 'center' }); // reached by the dice or the search
       }
+      arrive('[data-first]', seat && back);
+    }
+    function renderPremade(from) {
+      setView(null);
+      if (st.presetStage === 'universe') return renderWall(from);
       const list = premadeRoster();
       if (!list.includes(st.card) && list.length) st.card = list[0];
       const c = st.card, index = Math.max(0, list.indexOf(c)), prev = list.length ? list[(index - 1 + list.length) % list.length] : null, next = list.length ? list[(index + 1) % list.length] : null;
@@ -1760,11 +1947,11 @@
       const T = traitOf(c.u);
       const sc = E.charStats({ level: 1, cls: c.c, statMul: null, spd: c.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, c); return ch; })() });
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
-        <header class="create-head"><button class="btn ghost" id="back">← Universes</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / PREMADE ROSTER</small><h1>Select A Fighter</h1><p class="premade-crumb">${esc(st.uf)} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div></header>
+        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(c.u)}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">Full details</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
-        <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
-        <footer class="studio-footer studio-final"><button class="btn" id="tutorial" ${list.length ? '' : 'disabled'}>Play Tutorial</button><button class="btn primary" id="go" ${list.length ? '' : 'disabled'}>Enter The World →</button></footer>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(D.universeName(st.uf))} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
+        <footer class="studio-footer studio-final"><button class="btn" id="tutorial" ${list.length ? '' : 'disabled'}>Play Tutorial</button><button class="btn primary xsound" id="go" ${list.length ? '' : 'disabled'}>Enter The World →</button></footer>
       </main>`;
       mountPremadePreview(c);
       on('#choice-prev', 'click', () => choosePremade(-1)); on('#choice-next', 'click', () => choosePremade(1));
@@ -1773,73 +1960,15 @@
         carousel?.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
         carousel?.addEventListener('touchend', e => { if (touchX != null && Math.abs(e.changedTouches[0].clientX - touchX) > 35) choosePremade(e.changedTouches[0].clientX < touchX ? 1 : -1); touchX = null; }, { passive: true });
       }
-      on('#premade-more', 'click', () => { modal(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="close-premade-detail">Close</button></div>`); on('#close-premade-detail', 'click', closeModal); });
+      on('#premade-more', 'click', b => { menuPanel(`<h2>${esc(c.n)} · Tier ${c.t}</h2><p>${CLASSES[c.c].emoji} <b>${esc(c.c)}</b> — ${esc(CLASSES[c.c].desc)}</p><p>✴️ <b>${esc(T?.name || c.u)}</b> — ${esc(T?.desc || 'No unique battle trait.')}</p><div class="movelist">${c.m.map((m, i) => `<div class="mv">${ELEMENTS[m[2]]?.emoji || '🥊'} <b>${esc(m[0])}</b> <span class="muted small">${['Basic', 'Special', 'Ultimate'][i] || 'Attack'} · ${esc(m[2] || 'PHYSICAL')}</span></div>`).join('')}<div class="mv">${ENHANCERS[c.e[1]]?.emoji || '✴️'} <b>${esc(c.e[0])}</b> <span class="muted small">Enhancer · ${esc(c.e[1])}</span></div></div><p>HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</p><div class="studio-modal-footer"><button class="btn primary" id="close-premade-detail">${esc(D.MENU_PANELS.details.close)}</button></div>`, b, '#close-premade-detail'); $modal.querySelector('.modal').classList.add('studio-guide-modal'); on('#close-premade-detail', 'click', closeModal); });
       const q = document.getElementById('q'); q.addEventListener('input', () => { st.q = q.value; renderPremade(); const next = document.getElementById('q'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderPremade);
-      on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(); });
-      on('#go', 'click', () => begin(false)); on('#tutorial', 'click', () => begin(true));
+      on('#back', 'click', () => { st.presetStage = 'universe'; renderPremade(st.uf); });
+      on('#go', 'click', b => begin(false, b)); on('#tutorial', 'click', b => begin(true, b));
     }
-    function render() {
-      if (st.mode === 'custom') return renderCustom();
-      if (st.mode === 'card') return renderPremade();
-      const mobilePremade = st.mode === 'card' && window.innerWidth <= 760;
-      const chooseUniverse = mobilePremade && st.presetStage === 'universe';
-      const sc = st.mode === 'card' ? E.charStats({ level: 1, cls: st.card.c, statMul: null, spd: st.card.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, st.card); return ch; })() }) : D.baseStats(1, st.cls);
-      const q = st.q.trim().toLowerCase();
-      const list = presets.filter(c => c.u === st.uf && (!q || c.n.toLowerCase().includes(q))).slice(0, 160);
-      const shownUnis = presetUnis.filter(u => u.toLowerCase().includes(st.uq.trim().toLowerCase()));
-      const steps = [['sprite', '01 Sprite'], ['cls', '02 Class'], ['enh', '03 Enhancer'], ['el', '04 Attack Element'], ['uni', '05 Universe Trait']];
-      $app.innerHTML = `
-        <div class="create setup-shell ${chooseUniverse ? 'premade-universe' : mobilePremade ? 'premade-fighters' : ''}" data-stage="${chooseUniverse ? 'universe' : 'fighter'}">
-          <div class="create-head">
-            <button class="btn ghost" id="back">${mobilePremade && !chooseUniverse ? '← Universes' : '← Back'}</button><button class="btn ghost guide-btn" data-open-guide="${st.mode === 'custom' && VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}">📘 Vs Guide</button><div class="create-title"><small>ANIME VS+ / ${st.mode === 'card' ? 'PREMADE ROSTER' : 'CHARACTER STUDIO'}</small><h1>${mobilePremade ? chooseUniverse ? 'Select A Universe' : `Select A Fighter` : st.mode === 'card' ? 'Select A Premade' : 'Create Your Vs Fighter'}</h1>${mobilePremade && !chooseUniverse ? `<p class="premade-crumb">${esc(st.uf)} · ${presets.filter(c => c.u === st.uf).length} fighters</p>` : ''}</div>
-            ${st.mode === 'custom' ? `<input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}">` : ''}
-          </div>
-          <div class="create-main">
-            ${chooseUniverse ? `<section class="premade-universe-pick"><p>Choose a universe to browse its fighters.</p><input id="universe-query" class="name-input" type="search" placeholder="Search universes…" value="${esc(st.uq)}" aria-label="Search universes"><div class="universe-grid">${shownUnis.map(u => { const roster = presets.filter(c => c.u === u); const lead = roster[0]; return `<button class="universe-choice" data-preset-uni="${esc(u)}"><span class="universe-art">${pxIcon(spriteForUnit({ name: lead.n, card: lead.n, universe: lead.u, cls: lead.c }), 52)}</span><span class="universe-copy"><b>${esc(u)}</b><small>${roster.length} fighter${roster.length === 1 ? '' : 's'}${unfoundCount(u) ? ` · ${unfoundCount(u)} to find` : ''}</small></span><span class="universe-chevron">›</span></button>`; }).join('') || '<p class="muted">No universes match.</p>'}</div></section>` : st.mode === 'card' ? `
-            <div class="panel cpick">
-              ${mobilePremade ? '' : `<div class="setup-label">1 · Select a universe</div><div class="preset-universes scroll">${presetUnis.map(u => `<button class="chip ${st.uf === u ? 'sel' : ''}" data-preset-uni="${esc(u)}">${esc(u)}</button>`).join('')}</div>`}
-              <div class="setup-label">${mobilePremade ? esc(st.uf) + ' fighters' : '2 · Select a fighter'}</div><div class="filters"><input id="q" class="name-input" placeholder="Search ${esc(st.uf)} fighters…" value="${esc(st.q)}"></div>
-              <div class="movelist cardlist scroll">${list.map(c => `<button class="btn mv ${st.card === c ? 'sel' : ''}" data-card="${esc(c.n)}" style="${elc(E.cardElement(c))}">${pxIcon(spriteForUnit({ name: c.n, card: c.n, universe: c.u, cls: c.c }), 28)} <b>${esc(c.n)}</b> <span class="muted small">T${c.t} · ${esc(c.u)}</span><span class="spacer"></span>${ELEMENTS[E.cardElement(c)].emoji}</button>`).join('') || '<div class="muted small">No fighters match.</div>'}</div>
-            </div>
-            <div class="cdetail scroll">${cardPanel(st.card)}</div>` : `
-            <div class="panel cpick">
-              <div class="seg steps">${steps.map(([k, l]) => `<button class="btn ${st.step === k ? 'sel' : ''}" data-step="${k}">${l}</button>`).join('')}</div>
-              <div class="chips scroll">${chips()}</div>
-            </div>
-            <div class="cdetail scroll">${customPanel()}</div>`}
-          </div>
-          ${chooseUniverse ? '' : `<div class="create-foot">
-            <div class="ftags">${st.mode === 'card' ? `${clsTag(st.card.c)} ${elTag(E.cardElement(st.card))} ${uniTag(st.card.u)}` : `${clsTag(st.cls)} ${elTag(st.element)} ${uniTag(st.universe)}`} <span class="muted small">HP ${fmt(sc.maxHp)} · ATK ${sc.atk} · DEF ${sc.def} · SPD ${sc.spd}</span></div>
-            <span class="spacer"></span>
-            <button class="btn" id="tutorial">Play Tutorial</button>
-            <button class="btn primary" id="go">Enter The World →</button>
-          </div>`}
-        </div>`;
-      const nm = document.getElementById('nm');
-      if (nm) nm.addEventListener('input', () => { st.name = nm.value; });
-      on('[data-card]', 'click', b => { st.card = presets.find(c => c.n === b.dataset.card); render(); });
-      on('[data-preset-uni]', 'click', b => { st.uf = b.dataset.presetUni; st.card = presets.find(c => c.u === st.uf); st.q = ''; st.presetStage = 'fighter'; render(); });
-      const uq = document.getElementById('universe-query');
-      if (uq) uq.addEventListener('input', () => { st.uq = uq.value; render(); const next = document.getElementById('universe-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
-      const qi = document.getElementById('q');
-      if (qi) qi.addEventListener('input', () => { st.q = qi.value; render(); const q2 = document.getElementById('q'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); });
-      on('[data-step]', 'click', b => { st.step = b.dataset.step; render(); });
-      on('[data-sprite]', 'click', b => { st.sprite = b.dataset.sprite; render(); });
-      on('#sprite-group', 'change', b => { st.spriteGroup = b.value; render(); });
-      const sq = document.getElementById('sprite-query');
-      if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; render(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
-      bindMobileTextFields(render);
-      const sel = $app.querySelector('.cardlist .sel, .chips .sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
-      on('[data-uni]', 'click', b => { st.universe = b.dataset.uni; render(); });
-      on('[data-cls]', 'click', b => { chooseStarterClass(b.dataset.cls); render(); });
-      on('[data-el]', 'click', b => { st.element = b.dataset.el; render(); });
-      on('[data-enh]', 'click', b => { st.enh = b.dataset.enh; render(); });
-      on('#back', 'click', () => { if (mobilePremade && !chooseUniverse) { st.presetStage = 'universe'; render(); } else fighterStartScreen(); });
-      on('#go', 'click', () => begin(false));
-      on('#tutorial', 'click', () => begin(true));
-    }
+    function render() { return st.mode === 'custom' ? renderCustom() : renderPremade(); }
     render();
+    if (st.mode === 'custom') arrive(opts.look ? '#step-next' : '#choice-next');
   }
 
 
@@ -2473,7 +2602,7 @@
     let preview = null, previewTimer = null;
     const stopPreview = () => {
       clearInterval(previewTimer); previewTimer = null;
-      if (preview) { preview.destroy(); preview.renderer?.forceContextLoss?.(); preview = null; }
+      if (preview) { preview.destroy(); preview = null; }
     };
     section.innerHTML = `<div class="level-choice-head"><span>LEVEL ${D.SLOT_UNLOCK[slot]} · ${esc(fighter.name)}</span><h3 tabindex="-1">${heading[0]}</h3><p>${esc(heading[1])}</p></div>
       <div class="level-choice-stage" style="--elc:${colorOf(selected)}"><canvas id="level-choice-arena" aria-label="Battle preview"></canvas><div class="level-choice-fallback">${pxIcon(spriteOf(selected), 96)}</div><span class="level-choice-caption"></span></div>
@@ -4160,8 +4289,7 @@
     ['Digimon', { name: DW.name, icon: 'cd_Agumon', detail: 'Choose a partner and restore the network', warp: { to: DW.id, ...DW.home } }],
     ...AJ.campaigns.map(c => [c.universe, { name: c.universe === 'Bleach' ? c.name : AJ.scenes.get(AJ.id(c.start)).name, icon: c.icon, detail: c.detail.replace(/^Bleach · /, ''), warp: AJ.warp(c.start) }]),
   ]);
-  const portalNames = { Pokemon: 'Pokémon', 'League Of Legends': 'League of Legends', 'Attack On Titan': 'Attack on Titan', '7ds': 'Seven Deadly Sins', Chainsawman: 'Chainsaw Man' };
-  const portalName = universe => portalNames[universe] || universe;
+  const portalName = D.universeName;
   const portalTrials = P.entries.filter(entry => !portalWorlds.has(entry.name)).map(entry => entry.name);
   let lastPortalUniverse = null;
 
@@ -4396,7 +4524,7 @@
     const lvl = partyAvgLevel();
     modal(`<h2>🌀 Crown Rifts</h2>
       <p class="muted">${open ? 'Each rift holds a universe boss with its own tactics, title, arm and summon. Beat one to claim its gear and its universe\'s legendary gear.' : `The rifts are sealed. Clear Abyss floor ${RIFT_FLOOR} first.`}</p>
-      <div class="movelist cardlist">${activeRiftBosses.map(({ boss: b, index: i }) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(b.n)}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
+      <div class="movelist" style="margin:0">${activeRiftBosses.map(({ boss: b, index: i }) => `<div class="mv" style="${open ? '' : 'opacity:.5'}"><div><b>${esc(b.n)}</b> ${uniTag(b.u)} ${S.rifts[b.n] ? '<span class="tag">✔ Cleared</span>' : ''}<div class="small muted">${b.tac.filter(k => D.MECHANICS[k]).map(k => D.MECHANICS[k].name).join(' · ')} · Lv ${riftLevel(b, lvl)}</div></div><span class="spacer"></span><button class="btn small" data-rift="${i}" ${open ? '' : 'disabled'}>Enter</button></div>`).join('')}</div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn ghost" id="x">Back</button></div>`, m => {
       on('#x', 'click', close, m);
       on('[data-rift]', 'click', b => { closeModal(); preBattle({ type: 'rift', bi: +b.dataset.rift, ri: 5 }); }, m);
@@ -5257,7 +5385,7 @@
     $app.innerHTML = `<main class="tutorial-result"><section class="panel"><small>ANIME VS+ · TRAINING</small>
       <h1>${won ? 'Tutorial victory!' : 'Practice ended'}</h1>
       <p>${won ? 'You used all four moves, Block, Focus, Blitz, Resolve, your Souls trait and a Summon.' : 'Try the lesson again whenever you like.'} Your adventure save hasn’t changed.</p>
-      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world →', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
+      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world\u00a0→', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
       </section></main>`;
     on('#practice-finish', 'click', () => leavePractice());
     on('#practice-retry', 'click', () => leavePractice(true));
@@ -6583,7 +6711,7 @@
 
   window.render_game_to_text = () => JSON.stringify({
     screen: document.querySelector('.landing') ? 'title' : document.querySelector('.fighter-start') ? 'fighter-start' : document.querySelector('.settings-shell') ? 'settings' : document.querySelector('.create') ? 'fighter-selection' : BT ? 'battle' : VIEW instanceof window.AVExplore.Explorer ? 'world' : 'menu',
-    selectionStage: document.querySelector('.premade-universe') ? 'universe' : document.querySelector('.premade-fighters') ? 'fighter' : null,
+    selectionStage: document.querySelector('.premade-universe') ? 'universe' : document.querySelector('.premade-studio') ? 'fighter' : null,
     studioStep: document.querySelector('.custom-studio')?.dataset.stage || null,
     studioChoice: document.querySelector('.custom-studio .studio-detail h2')?.textContent || null,
     fighter: S ? partyChars()[0]?.name : null,
