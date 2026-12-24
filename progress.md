@@ -1,4 +1,7 @@
-The Five Bells — Added 14 Naruto maps to the existing Shinobi Lands, 60 placed encounters, 13 operations and five secrets. The 44 scenarios retain their original IDs. No new save fields. Fresh and legacy rule checks passed, including two-way board rewards. See docs/research/SHINOBI.md for the route and roster. Light’s independent review reached 95/100. The final clean --quick preflight on 9575eed passed 45/45 and all three browser suites. Checks used emulation, including phone portrait, landscape and desktop. No physical-device or uninterrupted New Game run.
+Latest request (2026-12-24, The Five Bells, PR #131)
+- **Implementation** — Added 14 Naruto maps to the existing Shinobi Lands, 60 placed encounters, 13 operations and five secrets. The 44 scenarios retain their original IDs. No new save fields.
+- **Verification** — Fresh and legacy rule checks passed, including two-way board rewards. See docs/research/SHINOBI.md for the route and roster. Light’s independent review reached 95/100. The final clean --quick preflight on 9575eed passed 45/45 and all three browser suites. Checks used emulation, including phone portrait, landscape and desktop. No physical-device or uninterrupted New Game run.
+- **Notes for next change** — When a gate unlocks from its far end, exclude that shortcut from prerequisite routing. Preserve the separate survey gate rules from #129.
 
 Release — PR #129 combines the Seoul survey and portal tuning with the menu and Waystone fixes from #128. Save v23 is unchanged. Check the new tags and both phone views after integration.
 

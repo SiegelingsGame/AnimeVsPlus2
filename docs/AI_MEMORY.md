@@ -16,7 +16,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (PR #129, Seoul Crossing and portal balance).
+Last updated: 2026-12-24 (PR #131, The Five Bells).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -72,6 +72,8 @@ Last updated: 2026-12-24 (PR #129, Seoul Crossing and portal balance).
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+
+- Naruto adds 14 maps to Shinobi Lands, with 13 patrol assignments and 60 placements. Preserve the original portal ID and the 44 linked scenario IDs.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
 - **Intros** (`js/intro.js`): New Game shuffles the wide clips on landscape screens and the `*-portrait` clips on upright ones, each without replacement. `clips` has one row per fight; `portrait: true` means `<id>-portrait.mp4`/`.webp` exist (Swordsman vs Ranger has none yet). Rotating during New Game swaps cuts on the same `<video>` element (iOS keeps sound only on the tapped one) at the same second, so both cuts must share a timeline. Theatre picks a fight, then a format that ignores rotation; WebP stills load per step and an MP4 only on selection. Portrait stills are 216×384 and wide ones 192×108. The `portrait-clip` class identifies the actual clip. CSS fills matching orientations and keeps mismatched replays fully visible. Landscape framing favors the top to preserve title lettering. On iPhone Home Screen launches, measure the missing height only for portrait clips. Chromium can check the layout and mock the native player, but only iOS can verify status bar coverage. Keep matching filenames in `assets/video/` and update the displayed duration when replacing a clip. Run `tools/test_intro_browser.cjs` with real media for this flow.
 - **Souls world** (`js/souls_journey.js`, `js/souls_overworld.js`): the 50 ordered Dark Souls III scenario fights use the imported Discord Tales catalog, not the original database-only Scenario/Raid rows. Route through Firelink after Cinder into the walkable Lands Between atlas; raids return to their atlas pins. `guardSet` counts boss clears (e.g. two Great Runes for Leyndell, both Mohg/Radahn for Shadow). `fieldEncounters` are optional walked tile triggers cleared via existing encounter flags, separate from scenario fights. Firelink’s independent Bloodborne level is Yharnam. `rematch` retains a raid boss prop while still storing clear credit. Save v20 is unchanged.
@@ -159,6 +161,7 @@ Last updated: 2026-12-24 (PR #129, Seoul Crossing and portal balance).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 [PR #131](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/131) — The Five Bells. Gatewatch remains independent. See docs/research/SHINOBI_QA.md for the 95/100 review.
 - 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
 - 2026-12-24 [PR #128](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/128) (merged via /gamedeploy, review 88 → 97): launch, menus and options in the arcade look, a title that is never black, a still per town. The owner wants the Vs Guide design, the arcade retro style and the boombox kept. Plan and ideas for later: `docs/research/MENU_VISION.md`.
 - 2026-12-24 One Piece expansion and series foes (PR #127; the new foes are not reviewed yet, next steps in `docs/CODEX_HANDOFF.md`): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
