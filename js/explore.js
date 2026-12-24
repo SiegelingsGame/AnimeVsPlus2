@@ -206,6 +206,7 @@
             <button class="xs-row xs-music" type="button" role="menuitem" hidden><i>📻</i><span>Music Player<small>Pick any song in the game</small></span></button>
             <button class="xs-row xs-view" type="button" role="menuitem"></button>
             <button class="xs-row xs-gfx" type="button" role="menuitem"></button>
+            <button class="xs-row xs-help" type="button" role="menuitem"><i>📖</i><span>How to Play<small>The basics, and a practice fight</small></span></button>
             <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes, graphics</small></span></button>
             <button class="xs-row xs-quit" type="button" role="menuitem"><i>⏏</i><span>Quit to title<small>Your progress is saved</small></span></button>
           </div>
@@ -321,6 +322,7 @@
       pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
       pop.querySelector('.xs-gfx').addEventListener('click', () => this.cycleGraphics());
       pop.querySelector('.xs-music').addEventListener('click', () => { this.toggleOptions(false); this.o.onMusic?.(); });
+      pop.querySelector('.xs-help').addEventListener('click', () => { this.toggleOptions(false); this.o.onHelp?.(); });
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xplace').addEventListener('click', e => { e.stopPropagation(); this.usePlace(); });

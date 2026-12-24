@@ -488,7 +488,10 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 @media (orientation: landscape) and (max-height: 560px) {
   .xreplies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.xtutorial { position: absolute; z-index: 16; top: 76px; left: 50%; transform: translateX(-50%); width: min(570px, calc(100% - 30px)); padding: 10px 16px; border: 1px solid #f8d873; border-radius: 8px; background: #14132ee8; color: #fff4ca; box-shadow: 0 8px 28px #0009; text-align: center; font-size: 13px; font-weight: 700; pointer-events: none; }
+/* One line of the walking lesson. Clear of the party card, the goal card and the small map, which all sit above it on a phone. */
+.xw:has(.xsettings:not([hidden])) .xtutorial { visibility: hidden; } /* Options opens over it */
+.xtutorial { position: absolute; z-index: 16; top: 76px; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(520px, calc(100% - 380px)); padding: 8px 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink); text-align: center; font-size: 14px; line-height: 1.3; font-weight: 800; pointer-events: none; }
+@media (max-width: 760px) and (orientation: portrait) { .xtutorial { top: 172px; width: calc(100% - 24px); max-width: none; } }
 .xfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .xfade.on { opacity: 1; }
 .xpad, .xa { display: none; }
@@ -2078,6 +2081,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .bguide .d-high { background: #8fd9a8; } .bguide .d-crit { background: #ffe066; }
 .bg-legend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .bg-legend span { font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 6px; border: 1.5px solid #2a0f4a; }
+.bg-short { margin: 0; padding-left: 20px; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.35; font-weight: 600; color: var(--arc-text); }
 .bg-foot { margin: 8px 0 0; font-size: 12px; color: #7a5a96; }
 .bg-costcols { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; margin-top: 4px; }
 .bg-costcols h4 { margin: 0 0 4px; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #7a5a96; }
@@ -2289,7 +2293,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .custom-studio .studio-footer .btn { border: 3px solid var(--ink); border-radius: 12px; transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); background: #fff; color: #2a1840; font-weight: 900; transition: transform .1s, box-shadow .1s; }
 .custom-studio .studio-footer .btn > * { transform: skewX(10deg); }
 .custom-studio .studio-footer .btn.primary { background: var(--arc-pink); color: #fff; text-shadow: 0 2px 0 var(--ink); }
-.custom-studio .studio-footer #tutorial { background: var(--arc-yellow); }
+.custom-studio .studio-final #tutorial:not(.primary), .custom-studio .studio-final #tutorial.primary ~ #go { background: var(--arc-yellow); }
 .custom-studio .studio-footer .btn:active:not(:disabled) { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .custom-studio .studio-footer .btn:disabled { background: #d9cfe9; color: #6d5d8c; box-shadow: 0 3px 0 var(--ink); opacity: .85; }
 
@@ -2446,14 +2450,17 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .start-tile b { color: var(--ink); font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(19px, 5vw, 24px); line-height: 1; letter-spacing: .03em; text-shadow: 2px 2px 0 #fff; }
 .start-tile p { margin: 0; color: var(--arc-text); font-size: 12.5px; font-weight: 600; line-height: 1.25; }
 .start-outro { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.start-go { min-width: 60%; padding: 9px 26px; border: 3px solid var(--ink); border-radius: 14px; background: var(--arc-pink); color: #fff; font: 400 26px/1 'Bebas Neue', sans-serif; letter-spacing: .06em; text-shadow: 0 2px 0 var(--ink); transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
-.start-go:active { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+:is(.start-go, .start-try) { min-width: 60%; padding: 9px 26px; border: 3px solid var(--ink); border-radius: 14px; background: var(--arc-pink); color: #fff; font: 400 26px/1 'Bebas Neue', sans-serif; letter-spacing: .06em; text-shadow: 0 2px 0 var(--ink); transform: skewX(-10deg); box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+.start-buttons { display: flex; gap: 14px; width: 100%; justify-content: center; }
+.start-buttons > button { flex: 0 1 260px; min-width: 0; padding-inline: 8px; font-size: clamp(16px, min(5.2vw, 4.6vh), 26px); white-space: nowrap; }
+.start-buttons .start-try { background: var(--arc-yellow); color: var(--ink); text-shadow: none; }
+:is(.start-go, .start-try):active { transform: skewX(-10deg) translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .start-outro > span { color: var(--arc-muted); font-size: 12px; font-weight: 700; }
 .start-link { padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font-size: 11px; font-weight: 800; line-height: 1.5; cursor: pointer; }
 /* wide or landscape: three across, two rows; the steps and tiles tighten on short screens */
 @media (min-width: 720px), (orientation: landscape) { .start-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-height: 700px) { .start-tile p { font-size: 11.5px; } .gd-page.gd-single { gap: 7px; } .start-go { padding: 7px 22px; font-size: 22px; } }
-@media (max-height: 460px) { .start-headline { font-size: 24px; } .start-steps { display: none; } .start-ico { font-size: 22px; } .start-tile { padding: 4px 6px; gap: 1px; } .start-tile b { font-size: 17px; } .start-tile p { font-size: 11px; } .start-outro > span { display: none; } .start-go { padding: 5px 20px; font-size: 19px; } }
+@media (max-height: 700px) { .start-tile p { font-size: 11.5px; } .gd-page.gd-single { gap: 7px; } :is(.start-go, .start-try) { padding: 7px 22px; font-size: 22px; } }
+@media (max-height: 460px) { .start-headline { font-size: 24px; } .start-steps { display: none; } .start-ico { font-size: 22px; } .start-tile { padding: 4px 6px; gap: 1px; } .start-tile b { font-size: 17px; } .start-tile p { font-size: 11px; } .start-outro > span { display: none; } :is(.start-go, .start-try) { padding: 5px 20px; font-size: 19px; } }
 @media (max-width: 420px) { .start-step { padding: 3px 7px; font-size: 11px; gap: 3px; } .start-arrow { font-size: 11px; } }
 @media (max-width: 400px) { .start-step i { display: none; } }
 /* shorter phones: the icon sits beside the name so each tile keeps room for its line */
@@ -3622,6 +3629,16 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .tutorial-result small { color: var(--arc-muted); font: 800 12px/1.2 Inter, sans-serif; letter-spacing: .08em; }
 .tutorial-result h1 { margin: 6px 0 0; color: var(--ink); font: 400 40px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; text-shadow: 3px 3px 0 var(--arc-yellow); }
 .tutorial-result p { margin: 12px 0 0; font: 600 16px/1.45 Inter, sans-serif; }
+.tutorial-result h2 { margin: 16px 0 8px; color: var(--ink); font: 400 22px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; }
+.tutorial-ladder { margin: 0; padding: 0; display: grid; gap: 5px; list-style: none; text-align: left; }
+.tutorial-ladder li { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; padding: 5px 10px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; }
+.tutorial-ladder li.now { background: #def7ea; }
+.tutorial-ladder b { font: 800 14px/1.25 Inter, sans-serif; color: var(--ink); }
+@media (max-height: 500px) { /* a phone on its side: levels in two columns, so the buttons stay on screen */
+  .tutorial-result .panel { width: min(100%, 40rem); padding: 12px 18px; }
+  .tutorial-result h1 { font-size: 32px; margin: 0; } .tutorial-result p { margin-top: 6px; font-size: 14.5px; } .tutorial-result h2 { margin: 8px 0 6px; }
+  .tutorial-ladder { grid-template-columns: 1fr 1fr; } .tutorial-ladder li.now { grid-column: 1 / -1; }
+}
 .tutorial-result .row { margin-top: 18px; gap: 11px; }
 .tutorial-result .btn { flex: 1 1 auto; white-space: nowrap; min-height: 48px; padding: 0 10px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font: 900 15px/1 Inter, sans-serif; box-shadow: 0 4px 0 var(--ink); }
 .tutorial-result .btn:hover { background: #fff; border-color: var(--ink); }
