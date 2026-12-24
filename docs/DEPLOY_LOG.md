@@ -11,7 +11,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - **Shipped** — The Late Round: 12 new islands reached by mail boat from Loguetown, a sea chart to explore, 52 new fights (60 in all). Every foe and boss there is a One Piece character.
 - The live Demon Slayer areas change too: all 41 fights with made-up foes now have Demon Slayer characters, with Giyu Tomioka at the end of the road.
 - **Compatibility** — Save stays v23, no migration. All 52 live fight spots keep their key and place; clears and half-won fights carry over (checked with every key of the live version). Cache tags `areas6` and `areas7`.
-- **Checks** — CHECKS
+- **Checks** — All 42 Node tests and all 58 browser suites passed; one suite needed a fight's new title and passed on its rerun. No design review, no full walk of either road since the foes changed, and no physical phone run.
 - **Reflection** — We invented foes for two worlds before asking what "fights and people" meant. Souls already showed the answer: series characters.
 - **Watch** — Released at the owner's request before a design review. Some fights are short with the new foes, and weak parties are close to the limit at The Final Notice.
 - **Next time** — See `docs/CODEX_HANDOFF.md`: review by playing, walk both roads, then Solo Leveling.
