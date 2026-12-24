@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (PR #131, The Five Bells).
+Last updated: 2026-12-24 (PR #133, enhancer badges).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -163,6 +163,7 @@ Last updated: 2026-12-24 (PR #131, The Five Bells).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 [PR #133](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/133) — Prefer short type and effect badges like Flog: Steal Attack in Gear.
 - 2026-12-24 [PR #131](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/131) — The Five Bells. Gatewatch remains independent. See docs/research/SHINOBI_QA.md for the 95/100 review.
 - 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
 - 2026-12-24 [PR #128](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/128) (merged via /gamedeploy, review 88 → 97): launch, menus and options in the arcade look, a title that is never black, a still per town. The owner wants the Vs Guide design, the arcade retro style and the boombox kept. Plan and ideas for later: `docs/research/MENU_VISION.md`.

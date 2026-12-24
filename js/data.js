@@ -482,6 +482,7 @@
 
   // ---------- Enhancers (20 stamina) ----------
   // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
+  // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
   const ENHANCERS = {
     ATK:      { armLabel: 'Increase Attack', emoji: '🗡️', target: 'ally',  desc: 'Increase ATK by AP%.', ap: l => 18 + Math.floor(l / 2) },
     DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
