@@ -1,3 +1,10 @@
+Follow-up — Continue the short-route balance pass and prepare Gatewatch.
+
+- **Implementation** — Wins at least two levels below the listing now earn 150% of ordinary XP. At 200% a tank party hit the retry limit. The offline Gatewatch tool converts ten original planning grids to terrain and routes, separates arrivals from exits and closes the path around the Tower requirement.
+- **Verification** — All 43 Node tests and the simulator passed. The 11-seed shorter run dropped from 128 losses to 79 on Lamp Road and 32 to 20 on Late Round. Full-route boss medians stayed unchanged. See [the handoff](docs/CODEX_HANDOFF.md).
+- **Remaining issues** — The shorter route still has a three-round Moth Hollow fight. Gatewatch is an offline draft, with no live content or new opponents. No physical device test or deployment.
+- **Godot impact** — Use the area catch-up multiplier in data. Gatewatch coordinates already include the map rim.
+
 Latest request — Continue the portal handoff in research, build and independent evaluation roles.
 
 - **Implementation** — Added seeded automatic road runs and portrait review captures. Rebalanced both roads by phase, restored full area XP on wins two or more levels below the listing and moved the ship arrival clear of the wheel. No encounter keys, board rewards, save fields or controls changed.

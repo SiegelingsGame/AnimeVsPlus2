@@ -19,7 +19,7 @@ The working loop so far was Luffy (research and plan), Goku (push back and build
 | --- | --- | --- | --- |
 | Demon Slayer, the Lamp Road | 14 (11 new) | 54 (52 new) | 95 with the current encounters. |
 | One Piece, the Late Round | 16 (12 new) | 60 (52 new) | 96 with the current encounters. |
-| Solo Leveling | 3 | 6 | Planned in full, not started |
+| Solo Leveling | 3 | 6 | Ten original maps compiled offline. No new live encounters. |
 | Other portal worlds | mostly 3 | 2 to 10 | Outlines only |
 
 ### Bosses now
@@ -54,27 +54,28 @@ See the [independent portrait review](research/PORTAL_REVIEW.md). The fresh part
 
 | Boss | Old full rounds | Full level | Full rounds | Short level | Short rounds | Short losses |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `kilnbreath/bellows` | 6 | 11 | 5 | 8 | 5 | 44 |
-| `papermill/foreman` | 2+6 | 13 | 5+5 | 11 | 5+7 | 0 |
-| `thousandstep/teacher` | 3 | 18 | 5 | 15 | 4 | 5 |
-| `mothhollow/wick` | 4 | 20 | 4 | 17 | 4 | 0 |
-| `snowhorn/note` | 2 | 22 | 4 | 18 | 6 | 13 |
-| `saltstair/below` | 8 | 25 | 7 | 22 | 8 | 25 |
-| `simmerdown/lid` | 7 | 10 | 7 | 9 | 7 | 0 |
-| `ribhollow/heron` | 6 | 12 | 6 | 10 | 7 | 0 |
-| `sayagain/snap` | 6 | 19 | 5 | 14 | 6 | 7 |
-| `finalnotice/arrears` | 5+6 | 22 | 5+6 | 16 | 7+7 | 4 |
-| `standstill/unclaimed` | 5 | 24 | 5 | 18 | 6 | 1 |
+| `kilnbreath/bellows` | 6 | 11 | 5 | 8 | 6 | 16 |
+| `papermill/foreman` | 2+6 | 13 | 5+5 | 12 | 5+5 | 0 |
+| `thousandstep/teacher` | 3 | 18 | 5 | 16 | 4 | 3 |
+| `mothhollow/wick` | 4 | 20 | 4 | 17 | 3 | 3 |
+| `snowhorn/note` | 2 | 22 | 4 | 18 | 7 | 12 |
+| `saltstair/below` | 8 | 25 | 7 | 22 | 7 | 19 |
+| `simmerdown/lid` | 7 | 10 | 7 | 9 | 6 | 0 |
+| `ribhollow/heron` | 6 | 12 | 6 | 10 | 7 | 1 |
+| `sayagain/snap` | 6 | 19 | 5 | 14 | 6 | 1 |
+| `finalnotice/arrears` | 5+6 | 22 | 5+6 | 17 | 6+6 | 2 |
+| `standstill/unclaimed` | 5 | 24 | 5 | 19 | 6 | 1 |
 
-The long route meets the 4–7 target for all 13 boss phases. The short route still needs work at Kilnbreath and Saltstair. Only use `chip` to probe extreme underlevelling. It skips intervening fights even when the player needs them.
+The long route meets the 4–7 target for all 13 boss phases. The shorter route had 16 losses at Kilnbreath and 19 at Saltstair, down from 44 and 25 with the first catch-up rule. Moth Hollow took only three rounds. Only use `chip` to probe extreme underlevelling. It skips intervening fights even when the player needs them.
 
 After tuning, the untrained two-tank healer team won 36/45 at Final Notice level 18 and 31/45 at level 24. At Hitchmarket it won 31/45 at level 12 and 35/45 at level 15. Solo fighters won 19/36 at Moth Hollow level 18 with half training. These are isolated fights with seed 11, as in `test_world_areas.js`.
 
 ## Next steps, in order
 
-1. Recheck short-route losses at Kilnbreath and Saltstair, then test on a physical phone. Preserve the small-party and weakness checks. Longer versions of `crackglaze` and `ichibei` locked out some tank teams. Their full-route medians are still two and one. The two parts of `tolls` now last two rounds each.
-2. **Then Solo Leveling:** section 7 of the plan has maps, people and fights. Its foes are made up, so replace them with Solo Leveling cards (47 in `js/vs_data.js`) before building.
-3. Then batches 2 to 7 (section 6). Some rosters are small (God Of War 22, Overlord 25, Death Note 26): cut fights rather than repeat characters.
+1. Check the remaining short fights and test on a physical phone. Preserve the small-party and weakness checks. Longer versions of `crackglaze` and `ichibei` locked out some tank teams. Their full-route medians are still two and one. The two parts of `tolls` now last two rounds each.
+2. **Gatewatch terrain and travel.** Run `node tools/gatewatch.js gatewatch` for one map or omit the key for all ten layouts with framed coordinates. `node tools/test_gatewatch.js` checks the routes. The draft keeps the original terrain masks, adds independent arrival tiles, and requires the Tower clear before entering the Barracks from either side trail. The reverse routes respect the same locks. These are offline drafts only. Translate the combined requirements and area-specific win counts before using them in the game. The current runtime bar supports a single condition and counts wins across a whole world.
+3. **Then Solo Leveling:** section 7 of the plan has maps, people and fights. Its foes are made up, so replace them with Solo Leveling cards (47 in `js/vs_data.js`) before building.
+4. Then batches 2 to 7 (section 6). Some rosters are small (God Of War 22, Overlord 25, Death Note 26): cut fights rather than repeat characters.
 
 Not done by anyone: a run on a physical phone.
 
@@ -99,7 +100,7 @@ Not done by anyone: a run on a physical phone.
 - A foe is a card name of that universe. A fight has `foes` or `rounds`, `lv`, `hp` (one number, or one a round), `mechanics` (announced before round one), `opens` and `won`.
 - **Never rename or drop a fight key** (`area/key`), and do not move it. Saves store clears by it.
 - A `board` fight is a Mission Board scenario at a bout post. A win counts in both places and pays its first prize once.
-- New foes stop rising at 8 levels above their listed level, bosses at 10 (`ZONE_SCALE.areaBand`). Area fights pay half XP except for a win at least two levels below the listed level, which pays full XP. See `xpRate` and `ZONE_SCALE.areaCatchUpGap`.
+- New foes stop rising at 8 levels above their listed level, bosses at 10 (`ZONE_SCALE.areaBand`). Area fights pay half XP except for a win at least two levels below the listed level, which pays 150% of ordinary XP. See `xpRate` and `ZONE_SCALE.areaCatchUpGap`.
 - A new world: follow "Adding the next world" in the plan. A way in needs a door within five steps of arrival with a resident beside it.
 
 ## Balance

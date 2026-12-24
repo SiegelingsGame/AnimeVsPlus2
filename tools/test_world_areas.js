@@ -136,7 +136,7 @@ for (const world of AR.worlds) {
   console.log(`most alike pair: ${worst[1]} and ${worst[2]} at ${worst[0].toFixed(2)} (limit 0.88)`);
 }
 
-check(AR.xpRate(12, 10, true) === 1 && AR.xpRate(12, 11, true) === AR.xpShare &&
+check(AR.xpRate(12, 10, true) === 1.5 && AR.xpRate(12, 6, true) === 1.5 && AR.xpRate(12, 11, true) === AR.xpShare &&
   AR.xpRate(12, 10, false) === AR.xpShare, 'area catch-up XP requires a win two or more levels below the listing');
 // --- 3. every fight builds and is fair: three plain parties of its level, and one or two fighters are never shut out
 const { measure, parties, walk, lived, TRAINING } = require('./area_balance.js'), hard = [];

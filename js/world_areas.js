@@ -209,8 +209,8 @@
   }
 
   // ------------------------------------------------------------------ battles
-  // Restore full XP only for wins below the listed level. Never count boss scaling as a gap.
-  const xpRate = (listed, top, won) => won && listed - top >= root.AVData.ZONE_SCALE.areaCatchUpGap ? 1 : xpShare;
+  // Boost XP only for wins below the listed level. Never count boss scaling as a gap.
+  const xpRate = (listed, top, won) => won && listed - top >= root.AVData.ZONE_SCALE.areaCatchUpGap ? root.AVData.ZONE_SCALE.areaCatchUpRate : xpShare;
   const roundKey = (mapId, key) => `area-rounds:${mapId}:${key}`;
   const roundsWon = (state, mapId, key) => keys(state)[roundKey(mapId, key)] || 0;
   /** One round of a fight as plain values. Tactics belong to the last round's lead. `mechanics` are the ones at work this round and

@@ -23,6 +23,10 @@ Independent review against [section 9 of the expansion plan](WORLD_EXPANSION_PLA
 - **World feel.** The candle trail in Moth Hollow and the changing light give the road an identity. The sea chart, mail boat, drifting island and two bearings give sailing its own purpose. Lamp Road loses a point because 26 opposing cards use fallback art, including both members of the first mill wave. See the plain list in `js/areas_demon_slayer.js`.
 - **Looks and speed.** The Going Merry wheel hid the entire leader at the original 3D spawn. The revised arrival at (10, 26) puts the leader visibly to its right and preserves the service door at (13, 28). In both worlds unlock notices can cover the first moments of battle. I could not verify subsecond loads on a physical midrange phone. Software-rendered Chromium under concurrent test load often took multiple seconds to settle in 3D.
 
+## Follow-up on shorter routes
+
+The scores above cover the first review. A second trial raised catch-up XP from 100% to 150% of normal XP. Across seeds 5–15 the fire fighter, ice mage and life healer now lost 79 times instead of 128 on the shorter Lamp Road and 20 instead of 32 on the shorter Late Round. Saltstair took seven rounds, Moth Hollow three. All full-route boss medians stayed unchanged. The plain, fire-and-healer and two-tank parties finished both short routes. At 200% the tank party hit the retry limit at Moth Hollow on seed 5. The handoff table uses the 150% results.
+
 ## Evidence and limits
 
 - Chromium with touch enabled at 390 × 844. I inspected all 30 arrivals in 2D and centered 3D, opened the 11 expansion bosses plus Akaza and Kaido through the encounter UI, and inspected each battle view, including saved second phases. The browser fixture starts a fresh level-40 party at each map and advances introductory text. It tests presentation separately from combat balance. It does not simulate an uninterrupted playthrough or a physical device.
