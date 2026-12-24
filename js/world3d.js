@@ -426,8 +426,8 @@
     build(m) {
       if (this.scene) this.dispose();
       const biome = m.biomeAt(this.ex.p.x, this.ex.p.y);
-      // Town lighting stays local to the quay. The rest of Stormspire keeps its night palette.
-      const L = this.L = m.id === 'town:3'
+      // Lit streets share the quay's night palette without brightening the wilds.
+      const L = this.L = m.id === 'town:3' || m.litStreets
         ? { ...LOOK.storm, hemiS: '#b6ceff', hemiG: '#675684', hemiI: 0.96, sun: '#b1caff', sunI: 0.7, night: 0.62 }
         : lookFor(m, biome);
       const theme = W.THEMES[m.theme] || W.THEMES.timber;

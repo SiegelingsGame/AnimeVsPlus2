@@ -1,3 +1,10 @@
+Follow-up — Give Solo Leveling an urban hub and contrasting rifts.
+
+- Reworked the native hub as Seoul Crossing. Added a metro district, neon city blocks, lighted rifts, lava, colossal statues and castle spires. First visits and field reports follow a missing night crew.
+- Kept survey IDs, travel requirements and routes. The standalone prototype remains available with the original labels. Browser coverage now includes the central crossing in both views.
+- Verified all 44 Node tests including isolated geography timing, the 1–20 simulator, arcade styling and the full 52-mark rescue in 2D. Checked all ten maps in 3D and both phone sizes in Playwright. Physical hardware remains untested.
+- Godot impact — Reuse the original grid with separate city and dungeon art, street lighting, portal colors and first-visit flags.
+
 Follow-up — Connect the Gatewatch survey to Hunter HQ.
 
 - The gate near the HQ desk leads to ten districts with 52 signals, field notes, multi-floor routing, return gates and a closing conversation. Shared gates display one label above the player. Save version unchanged.

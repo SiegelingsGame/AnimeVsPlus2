@@ -11,6 +11,17 @@ const marks = [];
 for (const key of keys) {
   const map = AJ.id(key), m = W.getMap(map);
   assert.equal(G.keyOf(map),key);
+  assert.ok(m.sceneIntro && G.maps[key].note,key+' needs both dispatch and field text');
+  if (key==='gatewatch') {
+    assert.ok(m.litStreets && m.buildings.length>=4);
+    assert.ok(m.groundArt.includes(73) && m.groundArt.includes(74));
+    assert.equal(m.objs.find(o=>o.to==='coldwell').key,'survey_red');
+    assert.equal(m.objs.find(o=>o.to==='tower').key,'survey_fire');
+  }
+  if (key==='emberworks') assert.ok(m.tiles.includes(W.K.WATER) && m.waterBiome==='ember');
+  if (key==='sandglass') assert.ok(m.objs.some(o=>o.key==='survey_colossus'));
+  for (const b of m.buildings) for(let y=b.y;y<b.y+b.d;y++) for(let x=b.x;x<b.x+b.w;x++)
+    assert.ok(W.BLOCKING.has(W.get(m,x,y)),key+' building obstructs an old path');
   const here = {map,...m.spawn};
   assert.ok(J.route(J.followed(state,here),here,state),key+' needs an initial waypoint');
   for (const o of m.objs.filter(o=>o.act==='survey_beacon')) {

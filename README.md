@@ -2,13 +2,15 @@
 
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
-### Gatewatch field survey
+### Seoul Crossing and the Gate survey
 
-In the adventure, visit **Hunter HQ** and speak to the **Survey desk** near the entrance. Take the brass gate beside the clerk. Walk up to a crystal or obelisk and press **A** to mark it. Follow the flag to the next signal, or tap the goal to find a field note or return to HQ. A locked gate tells you what it needs. Mark five signals across the Plaza, Rust Yard and Fernlight to unlock the next pair of routes.
+At 02:13, eight Gates opened along a Seoul boulevard. The last train came in empty. Find the night crew by following the signals they left across the rifts.
+
+In the adventure, visit **Hunter HQ** and speak to the **Survey desk** near the entrance. Take the blue rift beside the clerk to Seoul Crossing. Walk up to a crystal or obelisk and press **A** to mark it. Follow the flag to the next signal, or tap the goal to find a field note or return to HQ. A locked gate tells you what it needs. Start south at Last Train Station or east in Goblin Forest. Five signals across those two districts and Seoul Crossing open Red Gate Glacier and Ghost Castle. Both lead into Hollow Ant Nest. At 16 marks, investigate Volcano Caves and the Halls of Giants. At 24, enter the Infernal Tower. Follow its stairs to reach Hell’s Throne. A red rift marks a cleared Red Gate site, so you can return safely.
 
 Find all **52 signals across ten districts** and report back to the clerk. Marks save with your adventure. The survey awards no battle victories, XP or Mission Board credit.
 
-**Standalone preview** — Open [gatewatch.html](gatewatch.html) directly in a browser for a standalone route preview. Mark the 52 beacons across ten maps. Tap a tile or use arrow keys or WASD to walk, then press Space beside a marker. **Find next beacon** walks to the nearest unmarked beacon in this area. Use the route buttons to travel or check a lock. Blue pads jump between floors. **Find field note** takes you to a local clue.
+**Original terrain prototype** — This uses the earlier district names and art. Open [gatewatch.html](gatewatch.html) directly in a browser for a standalone route preview. Mark the 52 beacons across ten maps. Tap a tile or use arrow keys or WASD to walk, then press Space beside a marker. **Find next beacon** walks to the nearest unmarked beacon in this area. Use the route buttons to travel or check a lock. Blue pads jump between floors. **Find field note** takes you to a local clue.
 
 The preview runs offline, uses no adventure saves and resets on reload. Beacons stand in for encounter clears. Hunter HQ and battles are outside the preview.
 

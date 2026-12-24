@@ -3,12 +3,14 @@
 const fs = require('node:fs'), path = require('node:path');
 const { areas, source } = require('./gatewatch');
 const { RIM } = require('./draw_areas');
-const notes = require('./gatewatch_notes.json');
+const districts = require('./gatewatch_districts.json');
 const offset = ([x,y]) => [x + RIM[0], y + RIM[1]];
 const maps = {};
 for (const a of source) {
-  const { name, rows, exits, jumps } = areas[a.key];
-  maps[a.key] = { name, rows, exits, jumps, ...notes[a.key], noteAt: offset(a.secret.at),
+  const { rows, jumps } = areas[a.key];
+  const [name,hint,note] = districts[a.key];
+  const exits = areas[a.key].exits.map(e=>({...e,name:districts[e.to]?.[0] || e.name}));
+  maps[a.key] = { name, rows, exits, jumps, hint, note, noteAt: offset(a.secret.at),
     beacons: a.fights.map(f => ({ key: f.key, at: offset(f.at), seal: f.kind === 'boss' })),
     desks: a.who.map(p => offset(p.at)), props: a.items.map(p => offset(p.at)) };
 }

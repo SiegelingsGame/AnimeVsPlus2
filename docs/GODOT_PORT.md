@@ -7,6 +7,8 @@ retires something the port has to handle.
 
 ### Gatewatch field survey
 
+For Seoul Crossing and Last Train Station, paint city paving and zebra crossings under neon buildings with the existing night street lighting. Keep the initial collision grid and use solid cells for building footprints. Blue, red and fire rifts, the skyline, statues and spires use the original pixel drawings in js/anime_journey_art.js. Render the volcano’s blocked lava with the ember water palette. Show the arrival line once using existing scene-intro flags.
+
 Build the ten survey maps from the framed rows in js/gatewatch_data.js. Each gate has its own interaction tile and a separate arrival on the other side. Check required seals and regional totals on every crossing, including shortcuts. On shared platforms, label only the nearest gate. Store each signal as survey:<area>:<beacon> in ws.gone and roll back the mark if saving fails. Use the local journal to route through open gates and Tower stairs, ending at the Hunter HQ desk. Keep these flags out of encounter and campaign counts.
 
 ### Portal encounter balance

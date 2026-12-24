@@ -19,11 +19,11 @@ async function check(browser, width, height, view) {
   await page.route('**/js/game.js*', route => {
     const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
     const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.surveyTest = {
-      start(map, view) {
+      start(map, view, position) {
         S = newState(E.createCharacter({name:'Nara', cls:'FIGHTER', element:'FIRE', isHero:true, level:1}));
         S.settings.cutscenes = 'off'; S.settings.viewMode = view;
         S.ws.gone['journey:anime:hunterhq:dongsuk'] = true;
-        S.world = { map, ...WD.getMap(map).spawn, dir:'up' };
+        S.world = { map, ...WD.getMap(map).spawn, ...position, dir:'up' };
         save(); enterWorld(true);
       },
       state: () => S, saved: () => JSON.parse(localStorage.getItem(SAVE_KEY))
@@ -156,6 +156,8 @@ async function check(browser, width, height, view) {
     assert.match(desk.dialog, view === '2d' ? /All 52 lights.*constellation/ : /1 of 52 signals/, 'desk recognises survey progress');
     await shot('desk'); await quiet();
     // Separate fresh starts only for checking every map renderer.
+    await page.evaluate(([map,view]) => surveyTest.start(map,view,{x:29,y:26}), [prefix+'gatewatch',view]);
+    await settled('gatewatch'); await shot('crossing');
     const all = await page.evaluate(() => Object.keys(AVGatewatch.maps));
     assert.equal(all.length, 10);
     for (const key of all.filter(k => k !== 'gatewatch')) {
