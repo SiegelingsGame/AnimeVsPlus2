@@ -2491,14 +2491,13 @@
             const armSub = m ? [`📘 ${m.armUses || 0}/${E.armUsesToLearn(m)} uses`, `Lv ${m.armLevel}`, detail, r.u].filter(Boolean).join(' · ') : desc(r);
             const en = m?.slot === 'enhancer' && ENHANCERS[m.type];
             const ap = en ? E.moveApFor(c, m) : m?.ap || 0;
-            const target = en && { ally: 'Self or ally', enemy: 'Enemy', self: 'Self' }[en.target];
-            const effect = en ? en.desc.replace(/flat AP|AP(?=%)/g, fmt(ap)) : '';
+            const effect = en && `${m.type[0]}${m.type.slice(1).toLowerCase()}: ${en.armLabel}`;
             // AP (moves) or Power (protections) as a starburst / shield badge on the name line.
             const badge = m
               ? `<span class="arm-ap" title="Attack Power ${fmt(ap)}" aria-label="AP ${fmt(ap)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 6.3 6.9-1.6-4.9 5.1 4.9 5.1-6.9-1.6L12 22.5l-2.6-7.7-6.9 1.6 4.9-5.1-4.9-5.1 6.9 1.6z"/></svg><b>${fmt(ap)}</b></span>`
               : `<span class="arm-ap guard" title="Power ${fmt(r.v || 0)}" aria-label="Power ${fmt(r.v || 0)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><b>${fmt(r.v || 0)}</b></span>`;
-            const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m ? slotTag(m.slot) : ''}${badge}</div>
-              ${en ? `<div class="arm-effect"><strong>${esc(m.type)} · ${target}</strong> — ${esc(effect)}</div>` : ''}`;
+            const heading = `<div class="arm-name"><b>${en ? en.emoji : ARM_EMOJI[r.k] || '🦾'} ${esc(r.n)}</b>${m && !en ? slotTag(m.slot) : ''}${badge}</div>
+              ${en ? `<span class="slot-tag arm-effect" style="--slotc:${D.SLOT_COLOR.enhancer}" title="${esc(en.desc)}">${esc(effect)}</span>` : ''}`;
             if (picking) {
               const worn = armWorn(n), on = UI.armPick.includes(n);
               return `<button type="button" class="mv el-flair arm-row picking ${on ? 'picked' : ''}" style="${elFlairStyle(key)}" ${worn ? 'disabled' : `data-pick-arm="${esc(n)}"`} role="checkbox" aria-checked="${on}">${elFlairBg(key)}

@@ -199,11 +199,12 @@ const hook = `
       await openGear();
       for (const mode of ['gear', 'pick']) {
         if (mode === 'pick') await page.locator('#arm-pick').click();
-        for (const [name, pattern] of [['Copy Technique', /FLOG · Enemy — Steal (\d+)%/], ['Crew Morale', /ATK · Self or ally — Increase ATK by (\d+)%/]]) {
+        for (const [name, label, ap] of [['Copy Technique', 'Flog: Steal Attack', '15'], ['Crew Morale', 'Atk: Increase Attack', '19']]) {
           const row = page.locator('.arm-row').filter({ hasText: name });
-          const effect = row.locator('.arm-effect');
+          const effect = row.locator('.slot-tag.arm-effect');
           await effect.waitFor({ timeout: 4000 });
-          assert.equal((await effect.innerText()).match(pattern)?.[1], await row.locator('.arm-ap').innerText());
+          assert.equal(await effect.innerText(), label);
+          assert.equal(await row.locator('.arm-ap').innerText(), ap);
           assert(await effect.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
         }
         if (process.env.ARM_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.ARM_SCREENSHOTS, mode + width + '.png') });

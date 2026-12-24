@@ -1,3 +1,8 @@
+Latest request (2026-12-24, short enhancer badges)
+- **Implementation** — Replaced the long effect line and generic Enhancer tag with one green badge, such as Flog: Steal Attack. Kept the AP star.
+- **Verification** — Checked all 22 arm labels, Move Arm browser tests, phone screenshots in both modes and the arcade style suite.
+- **Godot impact** — Render the type and armLabel together in the slot badge.
+
 Latest request (2026-12-24, enhancer Move Arm details)
 - **Implementation** — Show type, target and effect before equipping or dismantling. Use the selected fighter's enhancer AP for the badge and effect.
 - **Verification** — Move Arm lifecycle and paper-arcade tests passed. Checked Copy Technique and Crew Morale at 390×844 and 375×667 in Chromium.
