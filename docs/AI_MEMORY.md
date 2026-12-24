@@ -140,6 +140,7 @@ Last updated: 2026-12-23 (PR #125: Demon Slayer expansion).
 - Commit and PR notes use the `change-notes` format (`.claude/skills/change-notes/SKILL.md`) with a **Godot impact** line.
 - Report honestly: what passed, what was pre-existing, and what wasn't run.
 - Portal worlds other than Souls (and now Demon Slayer) are too small for the owner: 3 or 4 maps and 2 to 10 fights against Souls' 49 maps and 155. They want them expanded. Souls should stay the largest.
+- **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
 - 2026-12-23 Demon Slayer expansion ([PR #125](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/125), review 72 → 94 → 95): 11 areas, 52 new fights, shared area system. Measure balance at the class tier players really have (`E.classTier`), not only fully trained.
