@@ -5,9 +5,9 @@ const path = require('node:path');
 // The tutorial lives at the end of character select and in the Dojo's Training tab (not on the title screen).
 // This test starts it from the Dojo through a small hook, then checks the save is untouched and Back returns to the Dojo.
 (async () => {
-  const browser = await chromium.launch({headless:true, executablePath: process.env.CHROMIUM_PATH});
+  const start = () => chromium.launch({headless:true, executablePath: process.env.CHROMIUM_PATH});
   /** Lose the first real fight: the page says what to do, and the first-fight card is there again next time, until a win. */
-  const firstLoss = async () => {
+  const firstLoss = async browser => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
@@ -35,7 +35,8 @@ const path = require('node:path');
     await page.evaluate(() => __first.fight()); await page.locator('.ah-deck.waiting').waitFor(); assert.equal(await tip.count(), 0, 'Not after a win');
     assert.deepEqual(errors, []); await page.close();
   };
-  try {
+  /** The whole lesson from the Dojo, on both phones. */
+  const lessons = async browser => {
     for (const device of ['iPhone 13','iPhone SE']) {
       const page = await browser.newPage({ ...devices[device], reducedMotion: 'reduce' });
       const errors=[];
@@ -126,6 +127,8 @@ const path = require('node:path');
       assert.deepEqual(errors,[]);
       await page.close();
     }
+  };
+  const newGame = async browser => {
     // Desktop, from a new game: the outline survives a mouse on the foe, and only a person ends the talk step.
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
     const errors = [];
@@ -210,7 +213,10 @@ const path = require('node:path');
     assert.equal(await page.locator('.xnoway').count(), 1);
     assert.deepEqual(errors, []);
     await page.close();
-    await firstLoss();
-  } finally { await browser.close(); }
+  };
+  // Two lanes with a browser each: the parts share nothing, and one after another they take longer than the preflight allows.
+  const lane = async (...parts) => { const browser = await start(); try { for (const part of parts) await part(browser); } finally { await browser.close(); } };
+  const failed = (await Promise.allSettled([lane(lessons), lane(newGame, firstLoss)])).find(r => r.status === 'rejected');
+  if (failed) throw failed.reason;
   console.log('Training Dummy starts from the Dojo, teaches all nine steps, and leaves both save records alone on iPhone 13 and SE; the outline, talk step and goal card hold on desktop.');
 })().catch(error => { console.error(error); process.exitCode=1; });
