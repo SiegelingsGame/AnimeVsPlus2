@@ -3638,7 +3638,12 @@
         const words = lines.includes(op.clue) ? lines : [...lines, 'Signal clue · ' + op.clue];
         return op.drop && !op.found ? [...words, 'Find a red sheet to the '+(op.drop.x<21?'west':'east')+' for a second, more rewarding signal.'] : words;
       },
-      goal: here => lessonOn() && !['go', 'wild'].includes(lesson.phase) ? null : goalChip(here), onGoal: exp => goalPicker(exp),
+      goal: here => {
+        if (lessonOn() && !['go', 'wild'].includes(lesson.phase)) return null;
+        const chip = goalChip(here), tip = chip && host.querySelector('.xtutorial[data-phase="go"]');
+        if (tip) tip.textContent = W.go[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
+        return chip;
+      }, onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
@@ -5495,7 +5500,6 @@
     document.getElementById('practice-finish').focus();
   }
 
-  const FIRST_FIGHT = 'tip:first-fight';
   function startBattle(spec, enc, practice = null) {
     muteChip(false);
     const units = practice ? enc.units : battlers(spec).map(c => { const u = E.makeUnit(c, 'party', { tier: E.classTier(c), gear: { ...gearOf(c), arm: ownedArm(gearOf(c).arm), chickMode: S.chickMode } }); u.sprite = spriteForChar(c); return u; });
@@ -5505,8 +5509,8 @@
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
     const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    // Once per adventure: a few words in the first real fight, gone after the first move.
-    const firstTip = !practice && !S.settings.auto && !S.wins && !S.losses && !S.ws.keys[FIRST_FIGHT];
+    // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
+    const firstTip = !practice && !S.settings.auto && !S.wins;
     if (practice) window.AVCombatTutorial.begin(practice, B);
     BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
@@ -5604,7 +5608,7 @@
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
-    if (BT.firstTip) { BT.firstTip = false; S.ws.keys[FIRST_FIGHT] = 1; save(); document.getElementById('ah-tip')?.remove(); }
+    if (BT.firstTip) { BT.firstTip = false; document.getElementById('ah-tip')?.remove(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
@@ -5655,7 +5659,7 @@
   const clsName = c => c ? c[0] + c.slice(1).toLowerCase() : '';
   /** Status icons for a plate: the shared status list plus the per-fighter counters it does not carry. */
   function plateEffects(u) {
-    const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label }));
+    const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
     if (u.sneak > 0) list.unshift({ icon: '🥷', n: u.sneak > 1 ? u.sneak : '', tone: 'buff', label: `Sneak Attack ${u.sneak}` });
     if (u.dmgCheck && u.dmgCheck.turns > 0) list.unshift({ icon: '⏱️', n: u.dmgCheck.turns, tone: 'debuff', label: `Damage check: ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}` });
     return list;
@@ -5663,7 +5667,7 @@
   /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
   function unitStatChips(u, cls) {
     const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]];
-    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
+    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
   /** Phone held sideways: party cards sit in the right-hand column, always shown (matches the CSS media query). */
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
@@ -5713,7 +5717,7 @@
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
         ${u.side === 'party' ? unitStatChips(u, 'bp-stats') : ''}
-        ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}" title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
+        ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}"${f.term ? ` data-term="${f.term}"` : ''} title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
   }
@@ -5932,8 +5936,8 @@
   }
 
   function firstFightTip() {
-    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' '), free = BT.B.units.some(u => u.side === 'party' && u.unboundStarter && u.universe === 'Unbound');
-    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(free ? T.free : T.cost)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
+    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
+    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
   function buildBattleLayout() {
     const B = BT.B;
@@ -6051,7 +6055,19 @@
       const battle = BT;
       BT.peekTimer = setTimeout(() => { if (BT === battle && !BT.ended && BT.peek?.uid === uid) { BT.peek = null; renderBattleReadouts(); } }, 2000);
     };
-    field.addEventListener('click', e => { const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el); });
+    // An icon or number on a card that is up (or in the strip below) explains itself; the rest of the card opens the scan.
+    const explain = el => {
+      const card = el?.closest('[data-uid]'), u = card && E.byUid(BT.B, card.dataset.uid);
+      if (!u || BT.pending || card.matches('.bp.party:not(.up)')) return false;
+      useTips(scanGlossary(u, window.AVStatus.list(u)), el); hideScanTooltip(); showScanTooltip(el.dataset.term, el, false, true);
+      const pop = tipEl(), r = el.getBoundingClientRect();
+      pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`; pop.style.top = `${Math.max(8, r.top - pop.offsetHeight - 8)}px`;
+      return true;
+    };
+    field.addEventListener('click', e => {
+      if (explain(e.target.closest('[data-term]'))) return;
+      const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el);
+    });
     field.addEventListener('keydown', e => {
       const el = e.target.closest('.bp[data-uid]');
       if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapPlate(el); }
@@ -6614,6 +6630,7 @@
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
+      lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story, storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
@@ -6765,7 +6782,7 @@
         if (stage === 'Battle results') {
           const spin = report.spin, W = D.WIN_SPIN;
           panel.innerHTML = `<header class="results-header"><h2 tabindex="-1">${report.win ? 'Victory' : 'Defeat'}</h2><p>${esc(report.title)}</p></header>
-            ${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
+            ${report.lost ? `<div class="result-story" id="result-lost"><p>${esc(report.lost)}</p></div>` : ''}${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
             ${spin ? `<article class="result-report-item win-spin">${pxIcon(spriteForUnit(spin.foe), 42)}
               <div class="ws-body"><b>Win spin · ${esc(spin.foe.name)} Lv ${spin.foe.level}</b>
                 <div class="ws-reel" role="list">${W.outcomes.map((o, k) => `<span role="listitem" class="ws-slot ws-${o.key} ${spin.done && k === spin.index ? 'on won' : ''}">${o.icon} ${esc(o.label)}</span>`).join('')}</div>

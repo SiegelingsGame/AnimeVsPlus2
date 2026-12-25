@@ -685,12 +685,12 @@
   };
 
   // On the fighter builder's 3D preview, and beside the universe on the premade picker.
-  const STUDIO_EASE = { studio: 'Any choice works. The tutorial explains the words.', premade: 'Any choice works' };
+  const STUDIO_EASE = { studio: 'Pick what you like. You can learn the words later.', premade: 'Pick who you like' };
   // The first lines of the Battle tab, before its tables.
   const GUIDE_BATTLE_SHORT = [
     'The fastest fighter goes first. On your turn, pick one move.',
     'Moves cost stamina (ST). When you can’t pay for any, you Focus: you lose a turn and get your ST back.',
-    'Block when your HP is low. Foes don’t show their next move.',
+    'Keep attacking: Block deals no damage. Save it for a hit that could beat you.',
     'You win when every foe is at 0 HP. You lose when your whole party is.',
   ];
   // Everything the tutorials say: the Battle Tutorial (order and rules in js/combat_tutorial.js), the tip in the first
@@ -699,7 +699,7 @@
   const TUTORIAL = {
     now: 'Yours from level 1', later: 'Unlocks at level {n}', next: 'Continue', press: 'Press {move} ({name}).', pressPlain: 'Press {name}.',
     fight: {
-      fighter: '100 Seal Sakura Haruno', name: 'Sakura Haruno', summon: 'Wartortle Bud', title: 'The Will of Fire', // Sharpshooter and nothing else: no lesson is lost to a miss, and Blitz keeps its normal limit
+      fighter: '100 Seal Sakura Haruno', name: 'Sakura Haruno', summon: 'Magnemite Bud', title: 'The Will of Fire', // Sharpshooter and nothing else: no lesson is lost to a miss, and Blitz keeps its normal limit
       dummy: { name: 'Training Dummy', hpMult: 1.96, tap: { name: 'Practice Tap', ap: 34 }, swing: { name: 'Big Swing', ap: 470 } },
     },
     meet: { small: 'Battle Tutorial', title: 'Meet {fighter}', button: 'Start',
@@ -707,18 +707,18 @@
     blocked: '🛡️ Your Block cut that hit from {full} to {took}.',
     // In level order, so what a new hero already has comes first. The stamina adds up: see `encounter`.
     steps: [
-      { action: 'basic', name: 'Basic', title: 'Basic: your cheap attack', hint: 'Moves cost stamina (ST), the blue number. The star number is power. Hits vary: some miss, some hit extra hard.',
-        done: 'You take turns with the dummy. Higher speed (💨) goes first.' },
-      { action: 'block', name: 'Block', title: 'Block: take less damage', hint: 'The dummy will swing hard. Block doubles your defense (DEF) until your next turn. Real foes hide their next move, though a boss may warn you of a big one. Block when your HP is low.',
+      { action: 'basic', name: 'Basic', title: 'Basic: your cheap attack', hint: 'Higher speed (💨) goes first: you. Moves cost stamina (ST), the blue number. The star number is power. Hits vary: some miss, some hit extra hard.',
+        done: 'Now the dummy’s turn.' },
+      { action: 'block', name: 'Block', title: 'Block: take less damage', hint: 'The dummy will swing hard. Block doubles your defense (DEF) until your next turn. But it deals no damage, so in real fights keep attacking. Block only a hit that could beat you, or one a boss warns you about.',
         done: 'Here comes the big swing…' },
-      { action: 'focus', name: 'Focus', title: 'Focus: get your stamina back', hint: 'You had too little ST for any move, so you Focused by yourself. It uses a turn, but you’re back at 90 ST, healed, with more ATK and DEF. The Block has worn off.',
+      { action: 'focus', name: 'Focus', title: 'Focus: get your stamina back', hint: 'You had too little ST for any move, so you Focused. It takes a turn, but heals you and brings back 90 ST, with more ATK and DEF.',
         done: 'Back to full strength.' },
       { action: 'enhancer', name: 'Enhancer', title: 'Enhancer: your class’s extra', hint: 'Each class has its own. This one heals you. Yours may boost you or hit the foe.',
-        done: 'Tap a fighter’s picture any time to see what its icons mean.' },
-      { action: 'special', name: 'Special', title: 'Special: hit harder', hint: 'Stronger than Basic, for 30 ST. A 🌐 Shield, like the dummy’s, soaks up damage until it breaks.',
+        done: 'Healed.' },
+      { action: 'special', name: 'Special', title: 'Special: hit harder', hint: 'Stronger than Basic, for 30 ST. Tap an icon or number on your card to see what it means.',
         done: 'The bar above the dummy is its HP.' },
       { action: 'blitz', name: 'Blitz', title: 'Blitz: Focus early', hint: 'For 50 ST or less, after your first Focus. No healing, but a bigger boost to ATK and DEF. It ends your turn; you start the next at 90 ST.',
-        done: 'You’re stronger now. The dummy gets its turn.' },
+        done: 'You’re stronger now.' },
       { action: 'resolve', name: 'Resolve', title: 'Resolve: once per fight', hint: 'After a Focus. You heal, gain 60 ST and more ATK, but lose some DEF. It ends your turn and frees your summon.',
         done: 'Your summon is ready.' },
       { action: 'summon', name: 'Summon', title: 'Summon: a free attack', hint: 'Your summon attacks and you still get your turn. After your next Focus you can call it again.',
@@ -726,21 +726,23 @@
       { action: 'ultimate', name: 'Ultimate', title: 'Ultimate: finish it!', hint: 'Your biggest hit, for 80 ST.',
         done: 'That’s the finishing blow!' },
     ],
-    result: { won: 'You won!', wonText: 'The dummy is at 0 HP. Real fights work the same way.', lost: 'Practice over', lostText: 'Try the lesson again whenever you like.',
+    result: { won: 'You won!', wonText: 'The dummy is at 0 HP.', lost: 'Practice over', lostText: 'Try the lesson again whenever you like.',
       ladder: 'Your own hero starts with less', level: 'Level {n}', again: 'Practice again', saved: 'Your adventure hasn’t changed.',
       finish: { world: 'Enter the world →', dojo: 'Back to Dojo', back: 'Back to the game', title: 'Back to title' } },
     skip: { label: 'Leave', small: 'Skip the lesson' },
-    firstFight: { small: 'Your first real fight', title: 'Attack with Basic', text: 'Win to level up and unlock your next move.', cost: 'If your HP gets low, Block.', free: 'Basic is free, so keep your ST for Block when your HP gets low.',
+    firstFight: { small: 'Your first real fight', title: 'Attack with Basic', text: 'Win to level up and unlock your next move.', tip: 'Keep attacking, even on low HP: Block deals no damage.',
       // Only for what is on a card in this fight. Keys are the fighters' own fields.
       guards: { shield: '🌐 Shield soaks up damage.', barrier: '💠 Barrier cancels a hit.', parry: '🔄 Parry sends part of a hit back to the attacker.' } },
+    // On the defeat page, while the party is level {until} or lower.
+    lost: { until: 3, text: 'You’re healed, so try again. Some wild foes are too strong for level {n}: leave with ☰ → Flee.' },
     // The walking lesson. Tips stay on screen; the guide's lines play once, after the first chat.
     world: {
       welcome: { keys: 'Welcome to {place}, {name}! Press Space to go on.', touch: 'Welcome to {place}, {name}! Tap here to go on.' },
       walk: { keys: '1 of 3 · Walk: WASD, arrow keys, or click the ground.', touch: '1 of 3 · Walk: use the stick, or tap the ground.' },
       talk: { keys: '2 of 3 · Walk up to a person and press Space to talk.', touch: '2 of 3 · Walk up to a person and tap the pink A button to talk.' },
-      guide: ['Hurt after a fight? The Inn heals everyone for {inn} gold. If you lose, you wake up there with a fifth of your gold gone.',
-        'Win fights to level up. The Arcana sells new moves. Click or tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
-      go: { keys: '3 of 3 · The card on the left is your next fight. Follow its arrow. Click the small map to see it all.', touch: '3 of 3 · The white card on the left is your next fight. Follow its arrow. Tap the small map to see it all.' },
+      guide: ['Hurt after a fight? Use a Healing Herb from your 🎒 Bag, or pay {inn} gold at the Inn. If you lose, you wake up there with a fifth of your gold gone.',
+        'The Arcana sells new moves. Click or tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
+      go: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Click the small map to see it all.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Tap the small map to see it all.' },
       wild: 'Wild fights can start as you walk out here. The dot by your gold warns you: yellow, then red.',
     },
   };

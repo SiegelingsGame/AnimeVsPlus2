@@ -11,7 +11,7 @@ for (let seed = 1; seed <= 200; seed++) {
   const {units: [learner], enemies: [dummy]} = T.encounter(E, D);
   assert.equal(learner.name, D.TUTORIAL.fight.name);
   assert.equal(learner.tier, 10);
-  assert.equal(learner.summon.name, 'Wartortle Bud');
+  assert.equal(learner.summon.name, D.TUTORIAL.fight.summon);
   const battle = E.newBattle([learner], [dummy]);
   const practice = T.start();
   assert.equal(T.card(practice, true).button, D.TUTORIAL.meet.button, 'The lesson opens by saying whose fighter this is');

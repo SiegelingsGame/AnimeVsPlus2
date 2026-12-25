@@ -6,6 +6,35 @@ const path = require('node:path');
 // This test starts it from the Dojo through a small hook, then checks the save is untouched and Back returns to the Dojo.
 (async () => {
   const browser = await chromium.launch({headless:true, executablePath: process.env.CHROMIUM_PATH});
+  /** Lose the first real fight: the page says what to do, and the first-fight card is there again next time, until a win. */
+  const firstLoss = async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
+    await page.route('**/js/game.js*', async route => {
+      const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
+      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.__first = {
+        begin() { S = newState(E.createCharacter({ name: 'Hero', cls: 'FIGHTER', element: 'PHYSICAL', isHero: true, gear: { ...STARTER_GEAR } })); S.settings.cutscenes = 'off'; this.fight(); },
+        fight() { const spec = { type: 'stage', ri: 0, si: 0 }; closeModal(); startBattle(spec, buildEncounter(spec)); },
+        end(winner) { clearTimeout(BT.timer); BT.B.winner = winner; BT.B.over = true; endBattle(); },
+        state: () => ({ wins: S.wins, losses: S.losses, hurt: S.roster.some(c => c.hp != null) }),
+      }; titleScreen();\n})();`);
+      if (body === source) throw Error('First-fight hook not installed');
+      await route.fulfill({ contentType: 'text/javascript', body });
+    });
+    await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765'); await page.waitForFunction(() => window.__first);
+    const tip = page.locator('#ah-tip');
+    await page.evaluate(() => __first.begin()); await tip.getByText(/Keep attacking/).waitFor();
+    await page.locator('.ah-deck.waiting [data-act="basic"]').click(); assert.equal(await tip.count(), 0, 'It goes after the first move');
+    await page.evaluate(() => __first.end('enemy'));
+    await page.locator('#result-lost').getByText(/You’re healed, so try again.*☰ → Flee/).waitFor();
+    assert.deepEqual(await page.evaluate(() => __first.state()), { wins: 0, losses: 1, hurt: false }, 'Healed, as the page says');
+    await page.evaluate(() => __first.fight()); await tip.waitFor();
+    await page.locator('.ah-deck.waiting').waitFor(); await page.evaluate(() => __first.end('party'));
+    await page.locator('.results-header').getByText('Victory').waitFor(); assert.equal(await page.locator('#result-lost').count(), 0);
+    await page.evaluate(() => __first.fight()); await page.locator('.ah-deck.waiting').waitFor(); assert.equal(await tip.count(), 0, 'Not after a win');
+    assert.deepEqual(errors, []); await page.close();
+  };
   try {
     for (const device of ['iPhone 13','iPhone SE']) {
       const page = await browser.newPage({ ...devices[device], reducedMotion: 'reduce' });
@@ -44,6 +73,16 @@ const path = require('node:path');
         if (action === 'focus') {
           await hint.locator('[data-practice-next]').waitFor();
           assert.match(await hint.textContent(), /Your Block cut that hit from [\d,]+ to [\d,]+/);
+          // The arena behind the card is drawn to the top (Chromium once left it black here): look at a picture of a strip beside the card.
+          await page.waitForTimeout(700);
+          const box = await hint.boundingBox(), { width } = page.viewportSize();
+          const strip = (await page.screenshot({ clip: { x: width - 5, y: box.y + 20, width: 4, height: box.height } })).toString('base64');
+          const dark = await page.evaluate(async src => {
+            const img = new Image(); img.src = 'data:image/png;base64,' + src; await img.decode();
+            const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+            const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2] < 12; return n / (d.length / 4);
+          }, strip);
+          assert.ok(dark < 0.2, `${Math.round(dark * 100)}% of the arena beside the card is black`);
           await hint.locator('[data-practice-next]').click();
           continue;
         }
@@ -53,6 +92,12 @@ const path = require('node:path');
         const name = asks.match(/^Press (.+?)(?: \([A-Z][a-z]+\))?\.$/)?.[1];
         assert.ok(name && move.includes(name), `"${asks}" names the outlined button "${move}"`);
         assert.ok(width >= 4, `The outline is ${width}px`);
+        if (action === 'special') { // "Tap an icon or number on your card": the card's icon and the strip's speed both answer
+          const told = page.locator('#scan-tooltip');
+          for (const [at, words] of [['.ah-statline [data-term="spd"]', /Speed influences turn order/], ['.bp.party .bp-fx [data-term="status:focus"]', /Focus 1/]]) {
+            await page.locator(at).click(); assert.match(await told.textContent(), words, at); await told.locator('[data-scan-close]').click();
+          }
+        }
         if (action === 'ultimate') { // "Your biggest hit": the numbers on the buttons have to say so too
           const [special, ultimate] = await page.evaluate(() => ['special', 'ultimate'].map(a => +document.querySelector(`#actions [data-act="${a}"]`).getAttribute('aria-label').match(/AP ([\d,]+)/)[1].replace(',', '')));
           assert.ok(ultimate > special * 1.5, `Ultimate ${ultimate}, Special ${special}`);
@@ -134,6 +179,14 @@ const path = require('node:path');
       x.say('Guard Holt', ['Wait there.']); x.updateGoal(); out.push(seen()); return out;
     }), [[true, true], [false, false], [true, true], [false, false]]);
     await readOn();
+    assert.match(await step(), new RegExp(await page.locator('.xgoal b').textContent()), 'The step names the card');
+    // Whatever opens over the world, the step steps aside: panels, the map, the menu's pages and Options.
+    for (const [open, shut] of [['wallet', () => __AVX.closeSheet()], ['party', () => __AVX.closeSheet()], ['place', () => __AVX.closeSheet()], ['options', () => __AVX.toggleOptions(false)]]) {
+      await page.evaluate(kind => kind === 'options' ? __AVX.toggleOptions(true) : __AVX.openSheet(kind), open);
+      assert.equal(await banner(), false, `${open} is open`);
+      await page.evaluate(shut); assert.equal(await banner(), true, `${open} is closed`);
+    }
+    await page.evaluate(() => __AVX.pause(true)); assert.equal(await banner(), false, 'Any window of the game pauses the world'); await page.evaluate(() => __AVX.pause(false));
     // "Click the small map": in a town that is the town's own map, with the way out on it and the tip out of the way.
     if (await page.evaluate(() => !!__AVX.dialog)) await readOn();
     await page.locator('.xmini').click();
@@ -153,6 +206,7 @@ const path = require('node:path');
     assert.equal(await page.locator('.xnoway').count(), 1);
     assert.deepEqual(errors, []);
     await page.close();
+    await firstLoss();
   } finally { await browser.close(); }
   console.log('Training Dummy starts from the Dojo, teaches all nine steps, and leaves both save records alone on iPhone 13 and SE; the outline, talk step and goal card hold on desktop.');
 })().catch(error => { console.error(error); process.exitCode=1; });

@@ -2476,7 +2476,8 @@
       this.labels = [];
     }
 
-    pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
+    /** Every panel, menu page and fight over the world pauses it: css `.xw.is-paused` puts the lesson's tip away. */
+    pause(v) { this.paused = v; this.$('.xw')?.classList.toggle('is-paused', !!v); if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
     /** A landmark changed its look: 2D draws `key` every frame, 3D has to rebuild it. */
     redrawProp(o) { this.v3?.refreshObject(o); }
     removeObj(o) {

@@ -165,6 +165,7 @@ Last updated: 2026-12-24 (PR #133, enhancer badges).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-24 Tutorial rework, round 4: measured at level 1 over all 60 class and element starts, attacking beats Blocking at low HP (74% against 69% in wild fights). A start with a POISON or ROT Basic can't win Road Ambush at all and RECKLESS rarely does (reported, not changed). The lessons now say keep attacking. The black top of the arena on phones was a Chromium occlusion fault, cured by the stage's 1px corner radius: keep it.
 - 2026-12-24 Tutorial rework, round 3: every lesson names its button, tips wait for dialogue, Sakura Haruno is the lent fighter, first-fight line on Shield/Parry, danger-dot tip, and a story battle opens from its tent, the ⚔ place card or A within two steps.
 - 2026-12-24 Tutorial rework, round 1 of a designer/new-player loop: lessons in unlock order, a dummy that is really beaten, Block shown working, first-fight tip, three-step walking lesson, Practice fight and How to Play reachable from Options, Blitz text says it ends the turn (it always did).
 - 2026-12-24 [PR #133](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/133) — Prefer short type and effect badges like Flog: Steal Attack in Gear.
