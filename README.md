@@ -131,13 +131,13 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 - **Layout:** a preview stage (with a 🎲 Random button and Idle / Walk / Attack / Cast / Hurt pills along its floor), seven coloured part tabs that always fit in one row, and an options card tinted by the open tab. Phones stack the stage over the editor; landscape puts them side by side. It uses the paper-arcade look.
 - **Look closer:** tap the stage (or 🔍) to see the sprite full screen, still animated. **← Back** or Escape returns to the builder with everything as you left it.
 - **Builder tabs:**
-  - **Body:** build and skin, plus **Quick looks**: one tap for a whole anime-style outfit (Straw hat captain, Hidden ninja, Soul reaper, Cloaked rogue, Golden fighter, Twin blade ace). Build, skin and eyes stay yours.
-  - **Head:** human or orc, eye colour, 31 kinds of headwear and their colour: a straw hat with a ribbon, a ninja headband with a steel plate, pirate, wizard and Santa hats, viking, winged and knight helms, cat and wolf ears and more. Full helmets tuck away your hairstyle. Hats let it hang out below the rim. Headbands and bandanas sit over visible hair.
+  - **Body:** build and skin, plus **Quick looks**: one tap for a whole outfit (Cloaked rogue, Golden fighter, Twin blade ace). **Universe heroes** has a costume for the main character of each of the 28 story universes, such as Luffy, Naruto, Ichigo, Goku and Tanjiro. Build, skin and eyes stay yours.
+  - **Head:** human, bearded, orc or skull, eye colour, 33 kinds of headwear and their colour: a straw hat with a ribbon, a ninja headband with a steel plate, a trainer cap, goggles, pirate, wizard and Santa hats, viking, winged and knight helms, cat and wolf ears and more. Full helmets tuck away your hairstyle. Hats let it hang out below the rim. Headbands and bandanas sit over visible hair.
   - **Hair:** 42 styles plus bald, and hair colour.
-  - **Outfit:** top (shirt, leather, plate, reaper robe, long cloak, fighting gi, vest, T-shirt or chainmail) and cape (plain, tattered or trimmed), with colours. Robes and cloaks start out black.
+  - **Outfit:** top (17 kinds, from shirts and armour to a reaper robe, checkered haori, open coat and fighting gi), cape (plain, tattered or trimmed) and gloves, wristbands or bracers, with colours. Robes and cloaks start out black.
   - **Legs:** legs, with colour.
   - **Feet:** shoes, boots or plate, with colour.
-  - **Weapon:** 23 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash). They include two-weapon sets (twin katanas, scimitars, longswords, daggers, energy swords and maces, or rapier & dagger). A fighter with two weapons strikes once more in a melee attack; it only shows, damage is the same.
+  - **Weapon:** bare fists or 24 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash). They include a scythe and two-weapon sets (twin katanas, scimitars, longswords, daggers, energy swords and maces, or rapier & dagger). A fighter with two weapons strikes once more in a melee attack; it only shows, damage is the same.
 - **Preview and Randomize:** a live preview plays Idle, Walk, Attack, Cast and Hurt. The bow's Attack preview shows the arrow fly before the shot resets. 🎲 Randomize rolls a whole look.
 - **No sprite step in the creator:** the look choice settles it. The class sprite follows the class you pick; a designed sprite stays your sprite.
 - **Party menu → Sprite:** pick how a fighter appears.
@@ -147,7 +147,7 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 - **How it works:**
   - The parts are LPC layers exported once by `tools/build_lpc_kit.js` (spec: `tools/lpc_kit.js`) into `assets/lpc/kit/`.
   - `js/lpc_custom.js` stacks and recolours them in the browser into a normal LPC sheet (`cu_<id>`), so battles, the world and portraits animate it like any class sprite.
-  - LPC has no straw hat, ninja plate or second weapon hand, so the build script makes them from other LPC parts. `node tools/test_lpc_kit.js` and `node tools/test_sprite_builder_browser.cjs` check the kit and the builder.
+  - LPC has no openly licensed straw hat, ninja plate, cap, goggles, haori, scythe or second weapon hand, so the build script makes them from other LPC parts. `node tools/test_lpc_kit.js` and `node tools/test_sprite_builder_browser.cjs` check the kit and the builder.
   - The look is saved as plain data on the fighter (`look`, `spriteMode`).
 
 ## Subclass sprites and signature attacks

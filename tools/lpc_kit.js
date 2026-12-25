@@ -7,6 +7,7 @@
  *
  * Item shorthand: 'definition', 'definition:variant' (a fixed colour variant) or 'definition:white@cloth' (art that ships
  * in fixed colours, but whose white variant is the cloth base ramp, so it takes the option's colour picker).
+ * 'definition:>cloth.white' dyes an item for good, and 'definition:@cloth' gives it another material's colour picker.
  * Headwear `fit`: 'cover' hides the hair, 'hat' keeps the hair below the rim and trims what would poke through the crown;
  * without it the hair stays whole (headbands, ears, masks).
  * `art` names a repaint the builder does on an item, `over` lists skirts worn over the legs, and `tint` is the colour the
@@ -24,6 +25,8 @@ module.exports = {
     head: [
       { id: 'human', label: 'Human', items: { male: ['heads_human_male'], female: ['heads_human_female'] } },
       { id: 'orc', label: 'Orc', items: { male: ['heads_orc_male'], female: ['heads_orc_female'] } },
+      { id: 'bearded', label: 'Bearded', items: { male: ['heads_human_male', 'beards_medium'], female: ['heads_human_female', 'beards_medium'] } },
+      { id: 'skull', label: 'Skull', items: ['heads_skeleton'] },
     ],
     hair: [
       { id: 'none', label: 'Bald', items: [] },
@@ -97,6 +100,8 @@ module.exports = {
       { id: 'spiked', label: 'Spiked helm', items: ['hat_helmet_maximus'], fit: 'cover' },
       { id: 'visor', label: 'Visor helm', items: ['hat_helmet_xeon'], fit: 'cover' },
       { id: 'ninjaband', label: 'Ninja headband', items: ['hat_headband_tied', 'hat_headband_thick'], art: { hat_headband_thick: 'ninja' }, tint: 'navy' },
+      { id: 'cap', label: 'Trainer cap', items: ['hat_helmet_pointed:@cloth'], fit: 'hat', art: { hat_helmet_pointed: 'cap' }, tint: 'red' },
+      { id: 'goggles', label: 'Goggles', items: ['hat_headband_thick'], art: { hat_headband_thick: 'goggles' }, tint: 'blue' },
       { id: 'wideband', label: 'Wide headband', items: ['hat_headband_thick'] },
       { id: 'catears', label: 'Cat ears', items: ['head_ears_cat', 'head_ears_cat_skin'] },
       { id: 'wolfears', label: 'Wolf ears', items: ['head_ears_wolf', 'head_ears_wolf_skin'] },
@@ -112,6 +117,14 @@ module.exports = {
       { id: 'longcloak', label: 'Long cloak', items: ['torso_clothes_longsleeve', 'legs_skirts_plain', 'cape_trim'], over: ['legs_skirts_plain'], tint: 'black' },
       { id: 'gi', label: 'Fighting gi', items: { male: ['torso_clothes_shortsleeve_cardigan', 'belt_obi:navy'], female: ['torso_clothes_shortsleeve', 'belt_obi:navy'] }, tint: 'orange' },
       { id: 'vest', label: 'Vest', items: { male: ['torso_clothes_sleeveless2_cardigan'], female: ['torso_clothes_sleeveless2'] }, tint: 'red' },
+      { id: 'scarfvest', label: 'Vest & scarf', items: { male: ['torso_clothes_sleeveless2_cardigan', 'neck_capetie:>cloth.white'], female: ['torso_clothes_sleeveless2', 'neck_capetie:>cloth.white'] }, tint: 'maroon' },
+      { id: 'waistcoat', label: 'Waistcoat', items: ['torso_clothes_longsleeve:>cloth.white', 'torso_clothes_sleeveless2_buttoned'], tint: 'charcoal' },
+      { id: 'buttoned', label: 'Buttoned shirt', items: ['torso_clothes_longsleeve2_buttoned'], tint: 'white' },
+      { id: 'jacket', label: 'Open jacket', items: ['torso_clothes_longsleeve:>cloth.white', 'torso_clothes_longsleeve2_cardigan'], tint: 'navy' },
+      { id: 'hoodjacket', label: 'Jacket & red hood', items: ['torso_clothes_longsleeve', 'neck_capetie:>cloth.red'], tint: 'navy' },
+      { id: 'coat', label: 'Open coat', items: ['torso_clothes_longsleeve:>cloth.black', 'legs_skirts_slit', 'torso_clothes_longsleeve2_cardigan'], over: ['legs_skirts_slit'], tint: 'red' },
+      { id: 'haori', label: 'Checkered haori', items: ['torso_clothes_longsleeve:>cloth.black', 'torso_clothes_longsleeve2_cardigan', 'belt_leather:brown'], art: { torso_clothes_longsleeve2_cardigan: 'checker' }, tint: 'green' },
+      { id: 'warrior', label: 'Warrior straps', items: { male: ['legs_skirts_plain:>cloth.brown', 'belt_leather:leather', 'bauldron'], female: ['torso_clothes_tshirt:>cloth.brown', 'legs_skirts_plain:>cloth.brown', 'belt_leather:leather', 'bauldron'] }, over: ['legs_skirts_plain'], tint: 'red' },
       { id: 'tee', label: 'T-shirt', items: ['torso_clothes_tshirt'] },
       { id: 'chainmail', label: 'Chainmail', items: ['torso_clothes_longsleeve', 'torso_chainmail'] },
     ],
@@ -120,6 +133,12 @@ module.exports = {
       { id: 'cape', label: 'Cape', items: ['cape_solid'] },
       { id: 'tattered', label: 'Tattered cloak', items: ['cape_tattered'], tint: 'black' },
       { id: 'trimmed', label: 'Trimmed cloak', items: ['cape_solid', 'cape_trim'], tint: 'black' },
+    ],
+    hands: [
+      { id: 'none', label: 'Bare hands', items: [] },
+      { id: 'gloves', label: 'Gloves', items: ['arms_gloves:@cloth'], tint: 'white' },
+      { id: 'cuffs', label: 'Wristbands', items: ['wrists_cuffs'], tint: 'navy' },
+      { id: 'bracers', label: 'Bracers', items: ['arms_bracers'], tint: 'bronze' },
     ],
     legs: [
       { id: 'pants', label: 'Pants', items: ['legs_pants'] },
@@ -137,6 +156,7 @@ module.exports = {
     ],
     // Weapons decide the attack animation (the first motion each weapon supports, oversize swings first).
     weapon: [
+      { id: 'none', label: 'Bare fists', items: [], motion: 'thrust', style: 'hands' },
       { id: 'longsword', label: 'Longsword', items: ['weapon_sword_longsword'] },
       { id: 'katana', label: 'Katana', items: ['weapon_sword_katana'] },
       { id: 'rapier', label: 'Rapier', items: ['weapon_sword_rapier'] },
@@ -151,6 +171,7 @@ module.exports = {
       { id: 'slingshot', label: 'Slingshot', items: ['weapon_ranged_slingshot'] },
       { id: 'boomerang', label: 'Boomerang', items: ['weapon_ranged_boomerang'] },
       { id: 'scimitar', label: 'Scimitar', items: ['weapon_sword_scimitar'] },
+      { id: 'scythe', label: 'Scythe', items: ['weapon_sword_longsword_alt'], style: 'longsword_alt', art: { weapon_sword_longsword_alt: 'scythe' } },
       { id: 'energysword', label: 'Energy sword', items: ['weapon_sword_glowsword:blue'], style: 'glowsword' },
       { id: 'knight', label: 'Sword & heater shield', items: ['weapon_sword_arming:steel', 'shield_heater_revised_wood', 'shield_heater_revised_trim', 'shield_heater_revised_paint'], style: 'arming', shield: 'heater', tint: 'blue' },
       { id: 'dualkatana', label: 'Twin katanas', items: ['weapon_sword_katana'], offhand: ['weapon_sword_katana'], style: 'katana' },
@@ -170,15 +191,41 @@ module.exports = {
     cloth: ['white', 'gray', 'charcoal', 'black', 'red', 'maroon', 'orange', 'yellow', 'green', 'forest', 'teal', 'blue', 'navy', 'purple', 'lavender', 'pink', 'brown', 'tan'],
     metal: ['steel', 'iron', 'bronze', 'brass', 'copper', 'gold', 'silver', 'ceramic'],
   },
-  // One-tap starting points (Body tab): each sets the parts and colours it names and leaves build, skin and eyes alone.
+  // One-tap outfits (Body tab): each sets the parts and colours it names, takes off headwear, capes and gloves it doesn't,
+  // and leaves build, skin and eyes alone. Those with a `universe` dress the fighter as that universe's main character.
   presets: [
-    { id: 'strawcaptain', label: 'Straw hat captain', look: { hair: 'messy', headwear: 'straw', torso: 'vest', cape: 'none', legs: 'shorts', feet: 'shoes', weapon: 'club', colors: { hair: 'black', headwear: 'red', torso: 'red', legs: 'blue', feet: 'tan' } } },
-    { id: 'hiddenninja', label: 'Hidden ninja', look: { hair: 'spiked', headwear: 'ninjaband', torso: 'shirt', cape: 'none', legs: 'pants', feet: 'shoes', weapon: 'dualdagger', colors: { hair: 'blonde', headwear: 'navy', torso: 'orange', legs: 'orange', feet: 'navy' } } },
-    { id: 'soulreaper', label: 'Soul reaper', look: { hair: 'spiked', headwear: 'none', torso: 'robe', cape: 'tattered', legs: 'hakama', feet: 'shoes', weapon: 'katana', colors: { hair: 'ginger', torso: 'black', cape: 'black', legs: 'black', feet: 'white' } } },
+    { id: 'hero_7ds', universe: '7ds', label: 'Meliodas', look: { hair: 'short', torso: 'waistcoat', legs: 'cuffed', feet: 'boots', weapon: 'dagger', colors: { hair: 'blonde', torso: 'charcoal', legs: 'white', feet: 'black' } } },
+    { id: 'hero_attackontitan', universe: 'Attack On Titan', label: 'Eren Jaeger', look: { hair: 'curtains', torso: 'jacket', cape: 'cape', legs: 'pants', feet: 'boots', weapon: 'dualkatana', colors: { hair: 'dark_brown', torso: 'tan', cape: 'forest', legs: 'white', feet: 'brown' } } },
+    { id: 'hero_blackclover', universe: 'Black Clover', label: 'Asta', look: { hair: 'spiked', headwear: 'wideband', torso: 'tee', cape: 'cape', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'longsword', colors: { hair: 'platinum', headwear: 'black', torso: 'white', cape: 'black', hands: 'brown', legs: 'navy', feet: 'brown' } } },
+    { id: 'hero_bleach', universe: 'Bleach', label: 'Ichigo Kurosaki', look: { hair: 'spiked', torso: 'robe', legs: 'hakama', feet: 'shoes', weapon: 'katana', colors: { hair: 'ginger', torso: 'black', legs: 'black', feet: 'white' } } },
+    { id: 'hero_chainsawman', universe: 'Chainsawman', label: 'Denji', look: { hair: 'idol', torso: 'buttoned', legs: 'pants', feet: 'shoes', weapon: 'dualscimitar', colors: { hair: 'blonde', torso: 'white', legs: 'black', feet: 'black' } } },
+    { id: 'hero_deathnote', universe: 'Death Note', label: 'Light Yagami', look: { hair: 'idol', torso: 'jacket', legs: 'pants', feet: 'shoes', weapon: 'wand', colors: { hair: 'chestnut', torso: 'tan', legs: 'tan', feet: 'brown' } } },
+    { id: 'hero_demonslayer', universe: 'Demon Slayer', label: 'Tanjiro Kamado', look: { hair: 'spiked', torso: 'haori', legs: 'pantaloons', feet: 'shoes', weapon: 'katana', colors: { hair: 'redhead', torso: 'green', legs: 'black', feet: 'white' } } },
+    { id: 'hero_digimon', universe: 'Digimon', label: 'Tai Kamiya', look: { hair: 'superspikes', headwear: 'goggles', torso: 'tee', hands: 'gloves', legs: 'shorts', feet: 'shoes', weapon: 'none', colors: { hair: 'dark_brown', headwear: 'blue', torso: 'blue', hands: 'white', legs: 'brown', feet: 'gray' } } },
+    { id: 'hero_dragonballz', universe: 'Dragon Ball Z', label: 'Goku', look: { hair: 'superspikes', torso: 'gi', hands: 'cuffs', legs: 'pantaloons', feet: 'boots', weapon: 'none', colors: { hair: 'black', torso: 'orange', hands: 'navy', legs: 'orange', feet: 'navy' } } },
+    { id: 'hero_fairytail', universe: 'Fairy Tail', label: 'Natsu Dragneel', look: { hair: 'spiked', torso: 'scarfvest', legs: 'pantaloons', feet: 'shoes', weapon: 'none', colors: { hair: 'pink', torso: 'maroon', legs: 'white', feet: 'black' } } },
+    { id: 'hero_fate', universe: 'Fate', label: 'Shirou Emiya', look: { hair: 'short', torso: 'shirt', legs: 'pants', feet: 'shoes', weapon: 'dualscimitar', colors: { hair: 'ginger', torso: 'white', legs: 'blue', feet: 'charcoal' } } },
+    { id: 'hero_fullmetalalchemist', universe: 'Full Metal Alchemist', label: 'Edward Elric', look: { hair: 'ponytail', torso: 'coat', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { hair: 'blonde', torso: 'red', hands: 'white', legs: 'black', feet: 'black' } } },
+    { id: 'hero_godofwar', universe: 'God Of War', label: 'Kratos', look: { head: 'bearded', hair: 'none', torso: 'warrior', hands: 'bracers', legs: 'pants', feet: 'boots', weapon: 'dualscimitar', colors: { hair: 'dark_brown', torso: 'red', hands: 'bronze', legs: 'brown', feet: 'brown' } } },
+    { id: 'hero_jujutsukaisen', universe: 'Jujutsu Kaisen', label: 'Yuji Itadori', look: { hair: 'cowlick', torso: 'hoodjacket', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { hair: 'pink', torso: 'navy', legs: 'navy', feet: 'red' } } },
+    { id: 'hero_leagueoflegends', universe: 'League Of Legends', label: 'Garen', look: { hair: 'short', torso: 'plate', cape: 'cape', legs: 'plate', feet: 'plate', weapon: 'longsword', colors: { hair: 'dark_brown', torso: 'steel', cape: 'blue', legs: 'steel', feet: 'steel' } } },
+    { id: 'hero_myheroacademia', universe: 'My Hero Academia', label: 'Deku', look: { hair: 'bigcurls', torso: 'shirt', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { hair: 'green', torso: 'green', hands: 'white', legs: 'green', feet: 'red' } } },
+    { id: 'hero_naruto', universe: 'Naruto', label: 'Naruto Uzumaki', look: { hair: 'spiked', headwear: 'ninjaband', torso: 'shirt', legs: 'pants', feet: 'shoes', weapon: 'dualdagger', colors: { hair: 'blonde', headwear: 'navy', torso: 'orange', legs: 'orange', feet: 'navy' } } },
+    { id: 'hero_onepiece', universe: 'One Piece', label: 'Monkey D. Luffy', look: { hair: 'messy', headwear: 'straw', torso: 'vest', legs: 'shorts', feet: 'shoes', weapon: 'none', colors: { hair: 'black', headwear: 'red', torso: 'red', legs: 'blue', feet: 'tan' } } },
+    { id: 'hero_onepunchman', universe: 'One Punch Man', label: 'Saitama', look: { hair: 'none', torso: 'shirt', cape: 'cape', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'none', colors: { torso: 'yellow', cape: 'white', hands: 'red', legs: 'yellow', feet: 'red' } } },
+    { id: 'hero_overlord', universe: 'Overlord', label: 'Ainz Ooal Gown', look: { head: 'skull', hair: 'none', headwear: 'none', torso: 'robe', cape: 'trimmed', legs: 'hakama', feet: 'boots', weapon: 'crystal', colors: { torso: 'black', cape: 'purple', legs: 'black', feet: 'black' } } },
+    { id: 'hero_persona', universe: 'Persona', label: 'Ren Amamiya', look: { hair: 'bigcurls', torso: 'coat', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'dagger', colors: { hair: 'black', torso: 'black', hands: 'red', legs: 'charcoal', feet: 'black' } } },
+    { id: 'hero_pokemon', universe: 'Pokemon', label: 'Ash Ketchum', look: { hair: 'spiked', headwear: 'cap', torso: 'jacket', hands: 'gloves', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { hair: 'black', headwear: 'red', torso: 'blue', hands: 'green', legs: 'navy', feet: 'black' } } },
+    { id: 'hero_sololeveling', universe: 'Solo Leveling', label: 'Sung Jin Woo', look: { hair: 'curtains', torso: 'longcloak', cape: 'tattered', legs: 'pants', feet: 'boots', weapon: 'dualdagger', colors: { hair: 'black', torso: 'black', cape: 'navy', legs: 'black', feet: 'black' } } },
+    { id: 'hero_souleater', universe: 'Soul Eater', label: 'Maka Albarn', look: { hair: 'sidebraid', torso: 'coat', hands: 'gloves', legs: 'hakama', feet: 'boots', weapon: 'scythe', colors: { hair: 'blonde', torso: 'charcoal', hands: 'white', legs: 'maroon', feet: 'white' } } },
+    { id: 'hero_souls', universe: 'Souls', label: 'Chosen Undead', look: { hair: 'none', headwear: 'crusader', torso: 'plate', cape: 'tattered', legs: 'plate', feet: 'plate', weapon: 'knight', colors: { headwear: 'steel', torso: 'steel', cape: 'maroon', legs: 'steel', feet: 'steel', weapon: 'blue' } } },
+    { id: 'hero_thattimeigotreincarnatedasaslime', universe: 'That Time I Got Reincarnated as a Slime', label: 'Rimuru Tempest', look: { hair: 'xlong', torso: 'coat', legs: 'pants', feet: 'boots', weapon: 'katana', colors: { hair: 'blue', torso: 'navy', legs: 'black', feet: 'black' } } },
+    { id: 'hero_theeminenceinshadow', universe: 'The Eminence in Shadow', label: 'Cid Kagenou', look: { hair: 'none', headwear: 'hood', torso: 'longcloak', cape: 'cape', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'longsword', colors: { headwear: 'black', torso: 'black', cape: 'black', hands: 'black', legs: 'black', feet: 'black' } } },
+    { id: 'hero_yuyuhakusho', universe: 'YuYu Hakusho', label: 'Yusuke Urameshi', look: { hair: 'sidebangs', torso: 'jacket', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { hair: 'black', torso: 'forest', legs: 'forest', feet: 'brown' } } },
     { id: 'cloakedrogue', label: 'Cloaked rogue', look: { hair: 'xlong', headwear: 'ninjaband', torso: 'longcloak', cape: 'cape', legs: 'pants', feet: 'boots', weapon: 'scimitar', colors: { hair: 'black', headwear: 'black', torso: 'black', cape: 'black', legs: 'charcoal', feet: 'black' } } },
     { id: 'goldenfighter', label: 'Golden fighter', look: { hair: 'superspikes', headwear: 'none', torso: 'gi', cape: 'none', legs: 'pantaloons', feet: 'boots', weapon: 'staff', colors: { hair: 'blonde', torso: 'orange', legs: 'orange', feet: 'navy' } } },
     { id: 'twinblades', label: 'Twin blade ace', look: { hair: 'curtains', headwear: 'none', torso: 'longcloak', cape: 'trimmed', legs: 'pants', feet: 'boots', weapon: 'dualenergy', colors: { hair: 'black', torso: 'black', cape: 'black', legs: 'black', feet: 'black' } } },
   ],
-  defaults: { body: 'male', head: 'human', hair: 'spiked', headwear: 'none', torso: 'leather', cape: 'none', legs: 'pants', feet: 'boots', weapon: 'longsword',
-    colors: { skin: 'light', eye: 'blue', hair: 'chestnut', headwear: 'red', torso: 'red', cape: 'navy', legs: 'charcoal', feet: 'brown' } },
+  defaults: { body: 'male', head: 'human', hair: 'spiked', headwear: 'none', torso: 'leather', cape: 'none', hands: 'none', legs: 'pants', feet: 'boots', weapon: 'longsword',
+    colors: { skin: 'light', eye: 'blue', hair: 'chestnut', headwear: 'red', torso: 'red', cape: 'navy', hands: 'white', legs: 'charcoal', feet: 'brown' } },
 };

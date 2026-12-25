@@ -66,8 +66,13 @@ function creditFor(def, rel) {
 // Candidate file layouts used across the LPC tree (as tools/build_lpc.js); weapons keep their first colour variant.
 function resolve(base, anim, variant) { const b = base.replace(/\/$/, ''); return [variant && `${b}/${anim}/${variant}.png`, variant && `${b}/${variant}/${anim}.png`, `${b}/${anim}.png`].filter(Boolean).find(exists) || null; }
 function resolveCustom(base, variant) { const b = base.replace(/\/$/, ''); return [variant && `${b}/${variant}.png`, `${b}.png`].filter(Boolean).find(exists) || null; }
-// Item shorthand from tools/lpc_kit.js: 'definition', 'definition:variant' or 'definition:white@material'.
-function itemOf(ref) { const [base, rest = ''] = ref.split(':'), [variant, material] = rest.split('@'); return { base, variant: variant || null, material: material || null }; }
+// Item shorthand from tools/lpc_kit.js: 'definition', ':variant', ':white@material', ':@material' or ':>material.colour'.
+function itemOf(ref) {
+  const [base, rest = ''] = ref.split(':');
+  if (rest[0] === '>') { const [mat, name] = rest.slice(1).split('.'); return { base, dye: { mat, name } }; }
+  const [variant, material] = rest.split('@');
+  return { base, variant: variant || null, material: material || null };
+}
 // Recolour channels: which look colour drives each of the item's palette ramps (base ramp -> chosen ramp at runtime).
 function channelsFor(def, part) {
   const r = def.json.recolors; if (!r) return [];
@@ -105,6 +110,61 @@ function ninjaPlate(buf, F, dir, front) {
     });
   }
 }
+/** Turn one frame of the wide headband into goggles: a dark frame and blue glass (one lens from the side, two from the front). */
+function goggles(buf, F, dir, front) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rim = rgb('#2b2838'), glass = ['#3f9fd8', '#8fdcf5', '#e4fbff'].map(rgb);
+  const on = (x, y) => buf[(y * F + x) * 4 + 3] === 255;
+  let l = F, r = -1;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (on(x, y)) { l = Math.min(l, x); r = Math.max(r, x); }
+  if (r < 0) return;
+  const mid = (l + r) >> 1, lenses = front ? [[mid - 6, mid], [mid + 1, mid + 7]] : dir === 'right' ? [[r - 7, r]] : [[l, l + 7]];
+  for (const [a, b] of lenses) for (let x = a; x <= b; x++) {
+    const ys = []; for (let y = 0; y < F; y++) if (on(x, y)) ys.push(y);
+    ys.forEach((y, k) => { buf.set(x === a || x === b || k === 0 || k === ys.length - 1 ? rim : glass[k === 1 ? 2 : k === 2 ? 1 : 0], (y * F + x) * 4); });
+  }
+}
+/** Turn one frame of the pointed helm (a dome with a peak) into a cloth cap with a pale front panel. */
+function cap(buf, F, dir, front) {
+  const cloth = palettes('cloth').base.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), pale = [[222, 222, 217], [240, 240, 235]];
+  const lum = i => (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10, src = buf.slice();
+  let l = F, r = -1, t = F, b = -1;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (buf[(y * F + x) * 4 + 3] === 255) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = (y * F + x) * 4; if (buf[i + 3] !== 255) continue;
+    const v = lum(i), q = front ? 1 - Math.abs((x - l) / (r - l) - 0.5) * 2 : dir === 'right' ? (x - l) / (r - l) : (r - x) / (r - l), h = (y - t) / (b - t);
+    const panel = v >= 30 && h > 0.2 && h < 0.6 && q > (front ? 0.5 : 0.68) && q < (front ? 2 : 0.97);
+    src.set(panel ? pale[v > 110 ? 1 : 0] : cloth[v < 30 ? 0 : h > 0.75 ? 2 : v < 85 ? 3 : 4], i); // no steel shine left on it
+  }
+  buf.set(src);
+}
+/**
+ * Turn one frame of a sword into a scythe: the blade becomes a wooden shaft and a crescent is drawn at its far end. The
+ * sword is split over a layer in front of the body and one behind, so the shaft is measured on both (`whole`).
+ */
+function scythe(buf, F, whole, dir, front) {
+  const wood = ['#2b1a12', '#5a3820', '#8a5a34'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), steel = ['#1d131e', '#8f97a8', '#e6ecf4'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  for (let i = 0; i < buf.length; i += 4) if (buf[i + 3]) { const v = (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10; buf.set(wood[v < 50 ? 0 : v < 130 ? 1 : 2], i); }
+  if (!front) return;
+  const pts = []; for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (whole[(y * F + x) * 4 + 3] > 200) pts.push([x, y]);
+  if (pts.length < 8) return;
+  // the two ends of the shaft: the pair of points furthest apart; the head sits on the one further from the body
+  const far = p => pts.reduce((m, q) => (Math.hypot(q[0] - p[0], q[1] - p[1]) > Math.hypot(m[0] - p[0], m[1] - p[1]) ? q : m));
+  const a = far(pts[0]), b = far(a), c = F / 2, away = p => Math.hypot(p[0] - c, p[1] - c - 6);
+  const [tip, butt] = away(a) > away(b) ? [a, b] : [b, a], len = Math.hypot(tip[0] - butt[0], tip[1] - butt[1]);
+  const ux = (tip[0] - butt[0]) / len, uy = (tip[1] - butt[1]) / len, s = dir === 'right' ? 1 : -1, nx = -uy * s, ny = ux * s; // n: the cutting side
+  const put = (x, y, col, soft) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= F || y >= F) return; const i = (y * F + x) * 4; if (soft && buf[i + 3]) return; buf.set([...col, 255], i); };
+  const R = 17, blade = [];
+  for (let t = 0; t <= 1; t += 0.02) for (let w = 0, W = 5 * (1 - t) ** 0.8; w <= W; w += 0.5) blade.push([tip[0] + nx * R * t - ux * (9 * t * t + w), tip[1] + ny * R * t - uy * (9 * t * t + w), w > W - 1.6]);
+  for (const [x, y] of blade) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + dx, y + dy, steel[0], true);
+  for (const [x, y, edge] of blade) put(x, y, steel[edge ? 2 : 1]);
+}
+/** Weave black squares into one frame of an open coat; the other squares keep the colour picker's ramp. */
+function checker(buf, F) {
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = (y * F + x) * 4, v = (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10;
+    if (buf[i + 3] === 255 && v > 40 && ((x >> 2) + (y >> 2)) % 2) { const c = 14 + Math.round(v / 9); buf[i] = c; buf[i + 1] = c + 2; buf[i + 2] = c + 6; }
+  }
+}
 /** Repaint one frame of the kettle helm: straw crown and brim, and a ribbon (cloth base ramp) where they meet. */
 const STRAW = ['#3a2412', '#8a5a1e', '#b98230', '#dba845', '#f0ca68', '#fbe59a'];
 function strawHat(buf, F, ribbon) {
@@ -134,6 +194,7 @@ function strawHat(buf, F, ribbon) {
 const problems = [], needed = new Set(), credits = new Map();
 const weaponMotion = {}, weaponWalk = {};
 for (const w of KIT.parts.weapon) {
+  if (!w.items.length) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; }
   const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
   weaponMotion[w.id] = ATTACK_PRIORITY.find(a => anims.includes(a)) || (anims.includes('spellcast') ? 'spellcast' : 'slash');
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
@@ -149,13 +210,15 @@ for (const body of KIT.bodies.map(b => b.id)) {
     const items = Array.isArray(opt.items) ? opt.items : opt.items[body] || [];
     let k = 0;
     for (const { ref, off } of [...items.map(ref => ({ ref })), ...(opt.offhand || []).map(ref => ({ ref, off: true }))]) {
-      const { base, variant: chosen, material } = itemOf(ref);
+      const { base, variant: chosen, material, dye } = itemOf(ref);
       const def = defs[base];
       if (!def) { problems.push(`${part}/${opt.id}: unknown definition ${base}`); continue; }
       const layers = Object.keys(def.json).filter(x => /^layer_\d+$/.test(x)).map(x => def.json[x]).filter(l => l[body]);
       if (!layers.length) problems.push(`${part}/${opt.id}: ${base} has no ${body} art`);
       for (const l of layers) {
-        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, off: !!off, art: (opt.art || {})[base], std: {}, custom: {}, channels: material ? [{ use: part, material, from: palettes(material).base }] : channelsFor(def, part) };
+        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, off: !!off, art: (opt.art || {})[base], std: {}, custom: {}, channels: channelsFor(def, part) };
+        if (material) entry.channels = [{ use: part, material, from: chosen || entry.art === 'cap' ? palettes(material).base : entry.channels[0].from }];
+        if (dye) { entry.channels = entry.channels.map(c => ({ use: 'fixed', material: dye.mat, from: c.from, to: palettes(dye.mat).all[dye.name] })); if (!entry.channels.every(c => c.to)) problems.push(`${part}/${opt.id}: no colour ${dye.mat}.${dye.name}`); }
         if (off) entry.z = OFFHAND.z + (entry.z < 100 ? 0 : 0.2); // both halves of the second weapon go behind the body
         if ((opt.over || []).includes(base)) entry.z = 34; // over the legs, under the shirt's hem
         if (entry.art === 'straw') entry.channels = [{ use: part, material: 'cloth', from: palettes('cloth').base }]; // the ribbon
@@ -226,6 +289,14 @@ function compose(layer, motion, dir, only, arm) {
     }
     if (layer.art === 'straw') strawHat(buf, F, layer.channels[0].from);
     if (layer.art === 'ninja') ninjaPlate(buf, F, dir, motion === 'hurt');
+    if (layer.art === 'goggles') goggles(buf, F, dir, motion === 'hurt');
+    if (layer.art === 'cap') cap(buf, F, dir, motion === 'hurt');
+    if (layer.art === 'scythe' && any) {
+      const whole = new Uint8ClampedArray(F * F * 4);
+      for (const l of layerPlan) if (l.body === layer.body && l.part === layer.part && l.option === layer.option && l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
+      scythe(buf, F, whole, dir, layer.z > 100);
+    }
+    if (layer.art === 'checker') checker(buf, F);
     if (arm) keepArm(buf, F, dir);
     if (off) { const o = off[only ? only[i] : i]; buf = shifted(buf, F, dir === 'right' ? o.dx : -o.dx, o.dy); }
     return buf;
@@ -255,7 +326,7 @@ const layout = { attack: {} };
 const catalog = {};
 let bytes = 0, files = 0;
 for (const L of layerPlan) {
-  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
+  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels, sheets: {} };
   // common + walk groups (weapons only for their own walk motion)
   for (const [group, clips] of Object.entries(GROUPS)) {
     if (L.off && group === 'common') continue; // casting and falling are drawn empty-handed
@@ -285,8 +356,8 @@ for (const L of layerPlan) {
 // the second hand's forearm, for each skin and sleeve, in the swings of the dual weapons
 const arms = {}, dualMotions = [...new Set(KIT.parts.weapon.filter(w => w.offhand).map(w => weaponMotion[w.id]))];
 for (const L of layerPlan) {
-  if (!(L.part === 'base' && L.z >= 10) && !(L.part === 'torso' && /^torso\/(shirts|armour|torso_chainmail)/.test(L.def.file))) continue; // no skirts, belts or trims
-  const rec = { z: OFFHAND.z + (L.part === 'base' ? 0.1 : 0.11 + L.k / 100), channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
+  if (!(L.part === 'base' && L.z >= 10) && L.part !== 'hands' && !(L.part === 'torso' && /^torso\/(shirts|armour|torso_chainmail)/.test(L.def.file))) continue; // no skirts, belts or trims
+  const rec = { z: OFFHAND.z + (L.part === 'base' ? 0.1 : L.part === 'torso' ? 0.11 + L.k / 100 : 0.17), channels: L.channels, sheets: {} };
   for (const m of dualMotions) {
     const rr = ['left', 'right'].map(dir => compose(L, m, dir, null, true)), p = pack(rr), png = encodePNG(p.W, p.H, p.img), f = `assets/lpc/kit/${L.body}-arm-${L.option}-${L.k}-${m}.png`;
     fs.writeFileSync(path.join(ROOT, f), png); bytes += png.length; files++;

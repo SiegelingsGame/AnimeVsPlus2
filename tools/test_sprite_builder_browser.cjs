@@ -33,7 +33,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     };
     const selected = sel => page.locator(sel).evaluate(b => b.classList.contains('sel')).catch(() => false);
 
+    // every quick look and universe hero draws; coming from the skull-headed hero, the next one is human again
     for (const id of await page.evaluate(() => AVLpcKit.presets.map(p => p.id))) { await page.locator(`[data-preset="${id}"]`).click(); await drawn(id); }
+    const clean = await page.evaluate(() => { const L = AVLpcCustom.withPreset(AVLpcCustom.withPreset({ ...AVLpcKit.defaults, body: 'female' }, 'hero_overlord'), 'hero_bleach'); return [L.body, L.head, L.cape, L.hands, L.headwear].join(); });
+    if (clean !== 'female,human,none,none,none') problems.push(`a second hero costume kept parts of the first: ${clean}`);
+    await page.locator('[data-tab="body"]').click();
+    await page.screenshot({ path: path.join(out, 'sprite-builder-heroes.png') });
     for (const [tab, part, val, tint] of [['head', 'headwear', 'straw', 'red'], ['head', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['outfit', 'torso', 'robe', 'black'], ['outfit', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'dualkatana']]) {
       await page.locator(`[data-tab="${tab}"]`).click();
       await page.locator(`[data-part="${part}"][data-val="${val}"]`).click();
@@ -53,12 +58,14 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       };
       const hits = {};
       for (const w of ['katana', 'dualkatana']) { const key = await CU.register('t_' + w, { ...D, weapon: w }, { cls: 'SWORDSMAN' }); hits[w] = AVAttackStyle.of(key, 'PHYSICAL', 'basic', 'SWORDSMAN'); }
+      const fists = AVAttackStyle.of(await CU.register('t_none', { ...D, weapon: 'none' }, { cls: 'FIGHTER' }), 'PHYSICAL', 'basic', 'FIGHTER').weapon;
       const knight = await CU.register('t_knight', { ...D, weapon: 'knight' }, { cls: 'FIGHTER' });
-      return { bald: await top({ hair: 'none', headwear: 'straw', weapon: 'dagger' }), afro: await top({ hair: 'afro', headwear: 'straw', weapon: 'dagger' }), one: hits.katana.hits, two: hits.dualkatana.hits, held: hits.dualkatana.weapon, shield: AVAttackStyle.shieldOf(knight),
+      return { fists, bald: await top({ hair: 'none', headwear: 'straw', weapon: 'dagger' }), afro: await top({ hair: 'afro', headwear: 'straw', weapon: 'dagger' }), one: hits.katana.hits, two: hits.dualkatana.hits, held: hits.dualkatana.weapon, shield: AVAttackStyle.shieldOf(knight),
         old: CU.normalize({ headwear: 'hood', weapon: 'katana', hair: 'gone' }) };
     });
     if (r.bald !== r.afro) problems.push(`hair pokes through the straw hat (top ${r.afro}, hat ${r.bald})`);
     if (r.two !== r.one + 1 || r.held !== 'katana') problems.push(`twin katanas: ${r.held}, ${r.two} strikes (one katana: ${r.one})`);
+    if (r.fists !== 'hands') problems.push(`bare fists fight with ${r.fists}`);
     if (r.shield !== 'heater') problems.push(`the knight's shield is ${r.shield}`);
     if (r.old.headwear !== 'hood' || r.old.weapon !== 'katana' || r.old.hair !== 'spiked') problems.push('an older saved look changed');
     // and it carries into the class studio

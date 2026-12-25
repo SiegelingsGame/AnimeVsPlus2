@@ -1,5 +1,5 @@
 /* ANIME VS+ — custom LPC sprites built in the browser from the part kit (presentation only).
- * A fighter's look (c.look) is plain data: { body, head, hair, headwear, torso, cape, legs, feet, weapon,
+ * A fighter's look (c.look) is plain data: { body, head, hair, headwear, torso, cape, hands, legs, feet, weapon,
  * colors: { skin, eye, hair, headwear, torso, cape, legs, feet } }. compose() stacks the kit's per-layer sheets
  * (tools/build_lpc_kit.js -> assets/lpc/kit, js/lpc_kit_data.js) in z order, recolours each layer by swapping its
  * LPC base ramp for the chosen ramp, and packs the clips exactly like tools/build_lpc.js. The result is registered
@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   const KIT = root.AVLpcKit;
-  const PARTS = ['base', 'head', 'hair', 'headwear', 'torso', 'cape', 'legs', 'feet', 'weapon'];
+  const PARTS = ['base', 'head', 'hair', 'headwear', 'torso', 'cape', 'hands', 'legs', 'feet', 'weapon'];
   const optionOf = (part, id) => KIT.options[part].find(o => o.id === id) || {};
   const FPS = { idle: 2, move: 12, attack: 12, cast: 10, ko: 8 };
   const images = new Map();
@@ -29,11 +29,12 @@
   /** A look with one of the kit's quick looks put on: its parts and colours, the fighter's own build and skin. */
   function withPreset(look, id) {
     const p = KIT.presets.find(x => x.id === id); if (!p) return normalize(look);
-    return normalize(Object.assign({}, look, p.look, { colors: Object.assign({}, look.colors, p.look.colors) }));
+    return normalize(Object.assign({}, look, { head: 'human', headwear: 'none', cape: 'none', hands: 'none' }, p.look, { colors: Object.assign({}, look.colors, p.look.colors) }));
   }
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   /** Target ramp for a layer channel, or null to keep the art's own colours. */
   function rampFor(ch, part, look) {
+    if (ch.to) return ch.to; // dyed for good (a white shirt under a jacket)
     const name = ch.use === 'skin' ? look.colors.skin : ch.use === 'eye' ? look.colors.eye : ch.use === 'hair' ? look.colors.hair : look.colors[part];
     const sw = KIT.swatches[ch.material];
     return (sw && sw[name]) || null;
@@ -67,7 +68,7 @@
       }
     }
     // the forearm that swings the second weapon, bare or in the sleeve of the chosen top
-    if (optionOf('weapon', look.weapon).dual) for (const [p, opt] of [['base', 'body'], ['torso', look.torso]]) for (const rec of KIT.arms[look.body][opt] || []) out.push({ part: p, rec, z: rec.z });
+    if (optionOf('weapon', look.weapon).dual) for (const [p, opt] of [['base', 'body'], ['torso', look.torso], ['hands', look.hands]]) for (const rec of KIT.arms[look.body][opt] || []) out.push({ part: p, rec, z: rec.z });
     return out.sort((a, b) => a.z - b.z);
   }
   /**
@@ -166,7 +167,7 @@
     const look = { body: pick(KIT.bodies).id, colors: {} };
     for (const p of PARTS.slice(1)) look[p] = pick(KIT.options[p]).id;
     for (const [slot, mat] of [['skin', 'body'], ['eye', 'eye'], ['hair', 'hair']]) look.colors[slot] = pick(Object.keys(KIT.swatches[mat]));
-    for (const p of ['headwear', 'torso', 'cape', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
+    for (const p of ['headwear', 'torso', 'cape', 'hands', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
     return normalize(look);
   }
   root.AVLpcCustom = { PARTS, normalize, withPreset, compose, register, key, ready, randomLook };
