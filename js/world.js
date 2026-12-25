@@ -566,9 +566,18 @@
   const S = 5;                 // tiles per emoji cell
   const CELLS = 11;            // emoji cells per side of a Discord map
   const AREA_TILES = S * CELLS;
-  let OVERWORLD = null;
-  function overworld() {
-    if (OVERWORLD) return OVERWORLD;
+  let OVERWORLD = null, building = null;
+  /** The whole world, built on first use. That takes a second or so on a phone, so the menus build it ahead with prepare(). */
+  function overworld() { while (!OVERWORLD) prepare(); return OVERWORLD; }
+  /** Do the next slice of the build. True once the world is ready. The slices never change what is built.
+   *  Godot: the same steps with `await get_tree().process_frame`, or a WorkerThreadPool task. */
+  function prepare() {
+    if (OVERWORLD) return true;
+    building ||= buildOverworld();
+    try { const step = building.next(); if (step.done) { OVERWORLD = step.value; building = null; } } catch (error) { building = null; throw error; }
+    return !!OVERWORLD;
+  }
+  function* buildOverworld() {
     const cols = 5, rows = 6;
     const m = makeMap('world', cols * AREA_TILES, rows * AREA_TILES, { encounters: true, name: 'World' });
     m.kind = 'world';
@@ -596,6 +605,7 @@
       return { e: g.grid[r][c], ak, areaId: keys.indexOf(ak), region: AREAS[ak].region, base: AREAS[ak].biome, so, dirtIsRoad: so !== '🟫', r, c };
     };
     realize(m, cols * CELLS, rows * CELLS, cellAt, rnd, { cityTime: m.cityTime, doorTo: null });
+    yield;
     // cave doors (doorTo depends on area) — realise them separately
     for (const [ak, [caveId, lock]] of Object.entries(CAVE_DOORS)) {
       const g = G[ak]; const A2 = AREAS[ak];
@@ -649,6 +659,7 @@
       }
     }
     m.objs = [...m.objs.filter(o => o.keep || !sealed.has(o.y * m.w + o.x)), ...boulders.values()].filter(o => o.keep || !routeTiles.has(key(o.x, o.y)));
+    yield;
     // towns and story battles at their Discord-map cells
     const at = (a, r, c) => [(AREAS[a].col * CELLS + c) * S + 2, (AREAS[a].row * CELLS + r) * S + 2];
     m.pois = REGION_IDS.map(() => ({ town: null, stages: [] }));
@@ -703,6 +714,7 @@
     }
     const skipRoads = new Set([keys.indexOf('city'), keys.indexOf('boss_room_1')]);
     layRoads(m, nodes.filter((n, a) => !skipRoads.has(a)));
+    yield;
     // every warp, story site, merchant, treasure and Discord path cell must be reachable
     const targets = [];
     for (const p of m.pois) { const [x, y] = p.town; targets.push({ x, y }, p.outside); }
@@ -712,6 +724,7 @@
     for (const n of m.npcs) targets.push({ x: n.x, y: n.y, adjacent: true });
     for (let cy = 0; cy < rows * CELLS; cy++) for (let cx = 0; cx < cols * CELLS; cx++) { const inf = cellAt(cx, cy); if (inf && PASSABLE_EMOJI.has(inf.e)) targets.push({ x: cx * S + 2, y: cy * S + 2 }); }
     m.carved = ensureReachable(m, m.spawn, targets, forbidden, arrivals);
+    yield;
     pruneDoors(m);
     finishTrees(m);
     scatter(m, rnd, () => true);
@@ -724,8 +737,8 @@
     // Base biome of the area under (x, y) (ignores patches like meadow/coast); drives area music.
     m.areaBiomeAt = (x, y) => { const a = m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]; return a === 255 ? null : AREAS[keys[a]].biome; };
     m.willowmereSites = REGION_IDS.flatMap((_, ri) => willowmereWorldSites(m, ri));
-    OVERWORLD = expandCardinal(m);
-    return OVERWORLD;
+    yield;
+    return yield* expandCardinal(m);
   }
 
   const WORLD_OFFSET = 110;
@@ -757,7 +770,7 @@
   ];
 
   /** Keep the original 5×6 adventure grid intact, then attach four smaller area grids. */
-  function expandCardinal(core) {
+  function* expandCardinal(core) {
     const ox = WORLD_OFFSET, oy = WORLD_OFFSET, m = makeMap('world', 495, 550, { encounters: true, name: 'World' });
     m.kind = 'world'; m.cityTime = core.cityTime;
     m.tileBiome = new Uint8Array(m.w * m.h).fill(BI.outskirts);
@@ -820,6 +833,7 @@
     m.areaAt = (x, y) => areaNames[m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]] || '';
     const areaBiomes = Object.keys(AREAS).map(k => AREAS[k].biome);
     m.areaBiomeAt = (x, y) => areaBiomes[m.tileArea[idx(m, Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y)))]] || null;
+    yield;
     const field = noise2(1401, 24), patches = noise2(3901, 7), shore = noise2(5309, 11), rnd = mulberry(77431);
     const cells = [];
     for (const region of CARDINAL_REGIONS) for (let row = 0; row < region.rows; row++) for (let col = 0; col < region.cols; col++) {
@@ -847,6 +861,7 @@
       const lx = Math.floor(wx / AREA_TILES) * AREA_TILES, ly = Math.floor(wy / AREA_TILES) * AREA_TILES; if (lx === c.left && ly === c.top) continue; const neighbor = cellAt.get(key(lx, ly));
       if (neighbor && neighbor !== c) m.tileBiome[idx(m, x, y)] = BI[neighbor.biome];
     }
+    yield;
     // Let the original coast, snow and wasteland continue across the seam.
     const coreEdge = m.tiles.slice(), seamNoise = noise2(11217, 5);
     for (const c of cells) for (let y = c.top; y < c.top + AREA_TILES; y++) for (let x = c.left; x < c.left + AREA_TILES; x++) {
@@ -877,6 +892,7 @@
     for (const c of cells) for (const [dx, dy] of [[AREA_TILES, 0], [0, AREA_TILES]]) {
       const next = cellAt.get(key(c.left + dx, c.top + dy));
       if (!next) continue;
+      if (dx && c.n % 2 === 0) yield;
       const wiggle = Math.round((field(c.cx + dx / 2, c.cy + dy / 2) - 0.5) * 20);
       const via = dx ? [c.left + AREA_TILES, c.cy + wiggle] : [c.cx + wiggle, c.top + AREA_TILES];
       trail(c, next, via);
@@ -886,6 +902,7 @@
       [[247, 467], m.pois[4].outside], [[82, 247], m.pois[1].outside],
     ];
     for (const [start, goal] of joins) {
+      yield;
       const path = dijkstra(m, [idx(m, ...start)], i => i === idx(m, goal.x, goal.y), i => {
         if (m.tiles[i] === K.VOID || m.bmask[i] || keep[i]) return Infinity;
         return BLOCKING.has(m.tiles[i]) ? 12 : 1;
@@ -894,6 +911,7 @@
       for (const i of path) { const x = i % m.w, y = (i - x) / m.w; road(x, y); }
     }
     m.objs = m.objs.filter(o => o.keep || m.tiles[idx(m, o.x, o.y)] !== K.ROAD);
+    yield;
     for (const c of cells) populateCardinalArea(m, c, rnd, road);
     // Wildlife and dig spots for the four outer areas (the core grid got its own in scatter()).
     const outer = (x, y) => x < ox || y < oy || x >= ox + core.w || y >= oy + core.h;
@@ -912,7 +930,8 @@
     });
     pruneDoors(m);
     // Last: quest sites, ids and the random sequence above are settled, so the land can be reshaped around them.
-    return GEO.shape(m, { K, BLOCKING, OW_DECO });
+    yield;
+    return yield* GEO.shape(m, { K, BLOCKING, OW_DECO });
   }
 
   function populateCardinalArea(m, c, rnd, road) {
@@ -1174,6 +1193,10 @@
       if (edge) { o.act = o.fruit ? 'fruit' : 'tree'; o.uid = `t:${m.id}:${o.x}:${o.y}`; o.search = true; }
     }
   }
+
+  /** A tree that is only scenery: towns, portal worlds and deep woods. finishTrees gives the others something to do. */
+  const TREE_ART = new Set(['map_outskirts_a', 'map_outskirts_e', 'map_frost_a']);
+  const sceneryTree = o => !o.act && !!(o.tree || TREE_ART.has(o.key));
 
   function placeRivals(m, points) {
     const R = D.REGIONS;
@@ -1851,5 +1874,5 @@
     fish:   { name: 'Grilled Fish', icon: 'i_fish', price: 0, desc: 'Fresh from the water. Restores 40% HP to every conscious ally.', heal: 0.4, noShop: true },
   };
 
-  root.AVWorld = { VILLAGES, OW_DECO, K, BLOCKING, getMap, holdMap, JOURNEY_MAPS_KEPT, journeyMapsHeld: () => animeJourneyMaps.size, overworld, ready: () => !!OVERWORLD, CITY_AREA: 2, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
+  root.AVWorld = { sceneryTree, VILLAGES, OW_DECO, K, BLOCKING, getMap, prepare, holdMap, JOURNEY_MAPS_KEPT, journeyMapsHeld: () => animeJourneyMaps.size, overworld, ready: () => !!OVERWORLD, CITY_AREA: 2, town, reachable, safeSpot, interior, cave, TOWNS, THEMES, ITEMS, PLACE_INFO, placeInfo, REGION_IDS, BIOME_DIFFICULTY, LIGHT_KEYS, BUILDINGS, CAVES, AREAS, idx, get, key, AREA_TILES: 55 };
 })(typeof window !== 'undefined' ? window : globalThis);

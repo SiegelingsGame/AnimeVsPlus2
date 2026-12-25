@@ -1,3 +1,9 @@
+Latest request (2026-12-25, portal at level 6, tool hints, premade start, first-play lag)
+- **Implementation** — The Universe Portal is hidden and closed until the main fighter is level 6 (`portalOpen`). Trees, animals, mounds, crystals, cracked walls and water name the tool they need (`toolNeed`). Premades start at level 5 (`PREMADE_LEVEL`). The overworld is built in slices during the menus, and 3D views share one renderer and its shaders.
+- **Verification** — All Node tests, the simulator (1–20) and 18 browser tests passed, with two new ones for the portal lock and the premade start. `test_loading_card_browser.cjs` now holds the early build back for the card and checks there is no wait after the tutorial.
+- **Notes for next change** — The sliced build gives the same world as before, tile for tile. Battles still make their own renderer, about 0.4 s on this machine at the first fight. Loading was measured with software graphics; no iPhone was tested.
+- **Godot impact** — Rules and data port as they are. Loading notes are in [the port notes](docs/GODOT_PORT.md). Saves are unchanged.
+
 Latest request (2026-12-25, sprite full screen)
 - **Implementation** — Tapping the stage or 🔍 in the sprite builder shows the sprite full screen, animated and drawn in whole pixels. Back or Escape returns to the same tab and choices. The small preview no longer stretches on tall desktop windows.
 - **Verification** — Menu navigation, arcade style and studio layout browser tests, plus screenshots at 390×844, 320×568, 667×375 and 1440×900. No physical phone test.

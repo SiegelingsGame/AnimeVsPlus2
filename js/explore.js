@@ -560,6 +560,7 @@
         if (gate && this.o.gateOpen(gate)) return false;
         return !(ob.uid && this.o.isGone && this.o.isGone(ob.uid));
       });
+      this.siteMarkers = null; this.services = m.objs.filter(o => SERVICE_ACTS.has(o.act)); // asked for on every frame, so not looked up among all things
       this.portal = this.objs.find(o => o.act === 'universePortal');
       this.waystone = this.objs.find(o => o.act === 'waystone');
       this.placeMarkers = this.objs.filter(o => o.act === 'village' || o.act === 'savePoint')
@@ -1010,7 +1011,7 @@
         for (const b of m.buildings || []) mark(b.door.x, b.door.y, b.type === 'shop' ? '#ffd05d' : b.type === 'ruin' ? '#c49bff' : '#fff0d0', mode === 'local' ? 2 : 1);
         for (const l of m.ladders || []) if (!this.ladderKnown || this.ladderKnown(l)) mark(l.x, l.y, '#d9b8ff', 2);
         if (mode === 'local') {
-          if (!sheetScale) for (const o of m.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
+          if (!sheetScale) for (const o of this.objs) if (o.block) mark(o.x, o.y, '#6b4a36', 0.8);
           for (const n of this.npcs) {
             if (n.encounter) continue;
             const quest = this.o.questNpcMark?.(n);
@@ -1198,12 +1199,12 @@
     standAt(o) { const [x, y] = o.site ? this.map.pois[o.site.ri].stages[o.site.si] : [o.x, o.y]; return { x, y }; }
     /** The story battle whose ring is within two steps, once its road is open. */
     nearbySite() {
-      const o = this.map.pois && this.objs.find(o => o.site && o.key === 'site_marker' && Math.max(Math.abs(o.x - this.p.x), Math.abs(o.y - this.p.y)) <= 2);
+      const o = this.map.pois && (this.siteMarkers ||= this.objs.filter(o => o.site && o.key === 'site_marker')).find(o => Math.max(Math.abs(o.x - this.p.x), Math.abs(o.y - this.p.y)) <= 2);
       return o && this.o.regionOpen(o.site.ri) && o.site.si <= this.o.cleared(o.site.ri) ? o : null;
     }
     /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. False: no way there. */
     walkTo(tx, ty, inspect = false) {
-      const target = { x: tx, y: ty };
+      const who = this.npcAt(tx, ty), target = { x: tx, y: ty, ...(who?.animal && { animal: who }) };
       // Service doors and survey props are deliberately passable so they never cut off a route.
       const service = !!this.serviceAt(tx, ty) || this.objs.some(o => o.site && !o.block && o.x === tx && o.y === ty);
       if (tx === this.p.x && ty === this.p.y) {
@@ -1267,7 +1268,7 @@
       const beside = o => o && Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) === 1;
       return [this.portal, this.waystone].find(beside) || null;
     }
-    serviceAt(x, y) { return this.objs.find(o => o.x === x && o.y === y && SERVICE_ACTS.has(o.act)); }
+    serviceAt(x, y) { return this.services.find(o => o.x === x && o.y === y && this.objs.includes(o)); }
     /** Service doors and survey caches are passable, so a player can stand on one or beside it; both count. */
     nearbyService() {
       const tile = this.facingTile(), { x, y } = this.p;
@@ -1362,7 +1363,9 @@
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);
       if (b) { this.say(b.name, [b.noDoor ? (b.type === 'ruin' ? 'A crumbling ruin. Nobody has lived here for a long time.' : 'The door is shut tight.') : `The ${b.name}. The door is at the front.`]); return; }
       const ob = this.objs.find(o => o.x === x && o.y === y && o.site) || ring;
-      if (ob) this.o.onStage(ob.site.ri, ob.site.si, this);
+      if (ob) { this.o.onStage(ob.site.ri, ob.site.si, this); return; }
+      const tree = this.objs.find(o => o.x === x && o.y === y && W.sceneryTree(o));
+      if (tree) this.o.onSceneryTree?.(tree, this);
     }
 
     // ------------------------------------------------------------ dialog
@@ -1556,6 +1559,8 @@
     arrived() {
       const it = this.pendingInteract; if (!it) return;
       this.pendingInteract = null;
+      // An animal may have finished a step since the tap: go where it stands now. It waits meanwhile (see the wander code).
+      const a = it.animal; if (a && this.npcs.includes(a) && (a.x !== it.x || a.y !== it.y)) { this.walkTo(a.x, a.y); return; }
       const dx = it.x - this.p.x, dy = it.y - this.p.y;
       if (Math.abs(dx) + Math.abs(dy) === 1) this.interact(it);
     }
@@ -1626,7 +1631,7 @@
           n.mv.t += dt / 400;
           if (n.mv.t >= 1) { n.x = n.mv.tx; n.y = n.mv.ty; n.px = n.x; n.py = n.y; n.mv = null; }
           else { n.px = n.mv.fx + (n.mv.tx - n.mv.fx) * n.mv.t; n.py = n.mv.fy + (n.mv.ty - n.mv.fy) * n.mv.t; }
-        } else if (n.wander && now > n.next && !this.dialog && !this.paused) {
+        } else if (n.wander && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {
           n.next = now + 1500 + Math.random() * 3000;
           const dirs = Object.entries(DIRS); const [dn, [dx, dy]] = dirs[Math.floor(Math.random() * 4)];
           const tx = n.x + dx, ty = n.y + dy;

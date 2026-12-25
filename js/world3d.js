@@ -347,12 +347,32 @@
     return canDraw;
   }
 
+  /* One renderer is kept when a view closes and handed to the next. A new one has to compile every shader again, which froze
+   * the first frame after the title, each menu and each battle. `usedTimes` is three.js' own count of who needs a program:
+   * one extra keeps it from being thrown away with the last material. Godot: not needed, shaders are cached by the engine. */
+  let parked = null;
+  function takeRenderer() {
+    const kept = parked; parked = null;
+    if (kept && !kept.getContext().isContextLost()) return kept;
+    if (kept) kept.dispose();
+    return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: 'high-performance' });
+  }
+  const held = new WeakSet();
+  function giveBack(renderer) {
+    if (parked || renderer.getContext().isContextLost()) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
+    renderer.setRenderTarget(null); renderer.renderLists.dispose(); parked = renderer;
+  }
+  const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
+
+  const LAMP_LEVELS = [1, 3, 8, 14, 18]; // the wilds, rooms, small towns, large towns
+
   class World3D {
     /** ex: the Explorer (owns map, player, party, NPCs). */
     constructor(ex) {
       this.ex = ex; this.active = false;
-      this.canvas = document.createElement('canvas'); this.canvas.className = 'x3d';
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+      this.renderer = takeRenderer();
+      this.canvas = this.renderer.domElement; this.canvas.className = 'x3d'; this.canvas.style.display = '';
+      this.listening = new AbortController(); // the canvas outlives this view, its listeners must not
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
       this.bindLook();
       // Phones may take the WebGL context away (app switch, low memory). The canvas is then black until the browser
@@ -383,13 +403,13 @@
       return [right * cos - back * sin, right * sin + back * cos];
     }
     bindLook() {
-      const canvas = this.canvas, ex = this.ex;
+      const canvas = this.canvas, ex = this.ex, until = { signal: this.listening.signal };
       let drag = null, suppressClick = false;
       canvas.addEventListener('pointerdown', e => {
         suppressClick = false;
         if (e.button !== 0 || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
         drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
-      });
+      }, until);
       canvas.addEventListener('pointermove', e => {
         if (drag?.id !== e.pointerId || ex.viewMode !== 'first' || ex.paused || ex.dialog || ex.switchingView) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -401,11 +421,11 @@
         this.firstAim = { yaw: aim.yaw + dx * 0.006, pitch: clamp(aim.pitch - dy * 0.006, -1.1, 0.85) };
         const cardinal = Math.round(this.firstAim.yaw / (Math.PI / 2));
         ex.p.dir = CARDINAL[((cardinal % 4) + 4) % 4];
-      });
+      }, until);
       const end = () => { drag = null; };
-      canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
-      canvas.addEventListener('pointerleave', () => { if (!drag?.moved) end(); });
-      canvas.addEventListener('click', e => { if (!suppressClick) ex.onClick(e); suppressClick = false; });
+      canvas.addEventListener('pointerup', end, until); canvas.addEventListener('pointercancel', end, until); canvas.addEventListener('lostpointercapture', end, until);
+      canvas.addEventListener('pointerleave', () => { if (!drag?.moved) end(); }, until);
+      canvas.addEventListener('click', e => { if (!suppressClick) ex.onClick(e); suppressClick = false; }, until);
     }
 
     resize() {
@@ -435,8 +455,16 @@
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.build(m); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
+      this.build(m); this.levelLamps(); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
       this.resize();
+    }
+
+    /** three.js bakes the number of lamps into every shader, so a town with 13 compiled everything the title's town had just
+     *  compiled with 14. Unlit lamps round the number up, and places share shaders. Godot: not needed. */
+    levelLamps() {
+      let lamps = 0; this.scene.traverse(o => { if (o.isPointLight) lamps++; });
+      const level = LAMP_LEVELS.find(n => n >= lamps) || lamps;
+      for (; lamps < level; lamps++) this.scene.add(new THREE.PointLight(0, 0, 0.01));
     }
 
     // ------------------------------------------------------------ scene
@@ -530,7 +558,7 @@
       // ---- objects: trees become 3D, lamps become lights, the fountain is modelled, the rest are pixel cut-outs
       const trees = (W.OW_DECO[biome] || W.OW_DECO.outskirts).trees;
       const treeSpots = [];
-      for (const o of m.objs) {
+      for (const o of this.ex.objs) { // not m.objs: what this save doesn't have yet (the portal) isn't drawn
         if (!o.key || o.key === 'none') continue;
         // Stormspire uses the same atlas key for a streetlight and dense border scenery.
         if (m.id === 'town:3' && o.key === 'map_storm_a' && o.scale < 2) {
@@ -1923,9 +1951,9 @@
     get drawing() { return !this.renderer.getContext().isContextLost(); }
     destroy() {
       this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+      this.listening.abort(); holdPrograms(this.renderer);
       this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose();
-      this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
-      this.canvas.remove();
+      this.canvas.remove(); giveBack(this.renderer);
     }
   }
   const LIGHT_OF = o => o.light || (o.key === 't_torch' ? '#ff9a3a' : '#ffc46a');

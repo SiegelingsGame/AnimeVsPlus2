@@ -15,4 +15,8 @@ for (const entry of P.entries) {
 // Only Bleach and Digimon keep the starry rift look on purpose; everyone else has a themed arena.
 const rift = P.entries.filter(entry => entry.biome === 'rift').map(entry => entry.name).sort();
 assert.deepStrictEqual(rift, ['Bleach', 'Digimon']);
+// The portal itself is hidden until the hero, not a helper, reaches PORTAL_LEVEL.
+const save = (hero, ally) => ({ heroId: 'h', roster: [{ id: 'a', level: ally }, { id: 'h', level: hero }] });
+assert.strictEqual(P.PORTAL_LEVEL, 6);
+assert.deepStrictEqual([save(1, 1), save(5, 40), save(6, 1), save(30, 1)].map(P.portalOpen), [false, false, true, true]);
 console.log(`universe portal OK: ${P.entries.length} universes, ${new Set(P.entries.map(e => e.biome)).size} arena biomes`);

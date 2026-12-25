@@ -116,6 +116,11 @@
   }
 
   /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
+  /** Willowmere's portal is not there at all until the hero reaches PORTAL_LEVEL. `state` is the save. */
+  function portalOpen(state) {
+    const hero = state.roster?.find(c => c.id === state.heroId);
+    return !hero || hero.level >= PORTAL_LEVEL; // rule tests use saves without a hero
+  }
   function canEnter(progress, universe, kind, level) {
     const mode = MODES[kind], entry = byName.get(universe);
     if (!mode || !entry?.towers[kind]?.length) return false;
@@ -177,5 +182,5 @@
   }
 
   root.AVUniverseProgression = { PORTAL_LEVEL, BOSS_LEVEL, EQUIP_LEVEL, ESSENCE_COST, PORTAL, MODES, entries, byName, byId,
-    restore, floorFor, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
+    restore, floorFor, portalOpen, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
 })(typeof window !== 'undefined' ? window : globalThis);

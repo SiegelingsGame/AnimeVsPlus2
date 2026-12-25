@@ -11,7 +11,7 @@ function build(hour, raw) {
   delete globalThis.AVWorldGeography;
   Date.prototype.getHours = () => hour;
   for (const f of MODULES) require(`../js/${f}.js`);
-  if (raw) globalThis.AVWorldGeography.shape = m => m;
+  if (raw) globalThis.AVWorldGeography.shape = function* (m) { return m; }; // the real one works in slices too
   const m = AVWorld.overworld(); Date.prototype.getHours = hourOf; return m;
 }
 const hash = a => crypto.createHash('sha256').update(Buffer.from(a.buffer)).digest('hex').slice(0, 16);

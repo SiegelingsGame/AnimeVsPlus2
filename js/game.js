@@ -744,6 +744,7 @@
     muteChip(false); // the title has its own Sound button
     setView(null);
     AU.music('title');
+    warmWorld();
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     const counts = rosterCounts();
@@ -800,7 +801,7 @@
   const premadeCards = () => VS.cards.filter(c => cardPlayable(c) && c.d !== 'BOSS' && c.d !== 'SKIN' && !DISABLED_UNIVERSES.has(c.u));
   const rosterCounts = () => {
     const cards = premadeCards();
-    return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length };
+    return { universes: new Set(cards.map(c => c.u)).size, fighters: cards.length.toLocaleString('en-US'), regions: D.REGIONS.length, level: D.PREMADE_LEVEL };
   };
   const arcHead = (back, title) => `<header class="arc-head"><button type="button" class="arc-back" id="back">← ${back}</button><h1>${title}</h1></header>`;
   /** One of the big paper cards: words on the left (or below), a ray-burst panel with sprites beside them. */
@@ -1838,11 +1839,12 @@
       AU.sfx('start');
       const name = st.name.trim() || (st.mode === 'card' ? st.card.n : 'Hero');
       const hero = st.mode === 'card'
-        ? E.charFromCard(st.card, { name, isHero: true, gear: { ...STARTER_GEAR } })
+        ? E.charFromCard(st.card, { name, isHero: true, level: D.PREMADE_LEVEL, gear: { ...STARTER_GEAR } })
         : E.createCharacter({ name, cls: st.cls, element: st.element, isHero: true, universe: st.universe, gear: { ...STARTER_GEAR } });
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
-      S = newState(hero); save();
+      if (st.mode === 'card') hero.classTier = D.tierForLevel(hero.level);
+      S = newState(hero); unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else withWorld(() => enterWorld(false));
@@ -3137,7 +3139,7 @@
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     if (WQS.universeOf(map.id)) return [];
     const local = willowmereMarkers(map);
-    if (map.id === 'town:0') return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
+    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
     if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
@@ -3437,9 +3439,9 @@
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
         body: `<div class="xpbar"><i style="width:${100 * story.next / stages.length}%"></i></div><p class="small muted">Boss · <b>${esc(stages[story.boss].name)}</b></p>` })
         : questRow('main', { icon: '🏆', name: 'Every region cleared', where: 'Main story', state: 'done', status: 'You have beaten every region boss.' }),
-      questRow('portal', { icon: '🌀', name: 'Universe Portal', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
+      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Portal', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
         status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
-    ];
+    ].filter(Boolean);
     const side = WD.overworld().sideQuests.map((quest, ri) => {
       const st = S.quests[ri];
       if (!st) return '';
@@ -3466,7 +3468,7 @@
     t.innerHTML = section('⚔️ Main quest', main, '')
       + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
-      + section('🌀 Beyond the portal', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s portal to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`);
+      + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the portal', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s portal to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
@@ -3585,6 +3587,14 @@
 
   /** Building the overworld holds the page for a moment the first time, so a card goes on screen before it starts.
    *  Godot: a loading scene over a worker thread. */
+  /** Build the world a slice at a time while the player is in the menus, so that entering it doesn't wait. */
+  let warming = false;
+  function warmWorld() {
+    if (warming || WD.ready()) return;
+    warming = true;
+    const step = () => { if (!WD.prepare()) setTimeout(step, 30); };
+    setTimeout(step, 1200); // the title draws itself first
+  }
   function withWorld(enter) {
     if (WD.ready()) { enter(); return; }
     setView(null);
@@ -3775,7 +3785,8 @@
         preBattle({ type: 'stage', ri, si });
       },
       onShop: (type, ri, npc, exp) => { openShop(type, ri, npc, exp); lessonTalked(npc?.name); },
-      isGone: uid => AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
+      onSceneryTree: (o, exp) => exp.say('', [`🌳 This tree is only for show. ${S.ws.tools.axe ? 'Look for trees out in the open world to chop.' : `Trees in the open world can be chopped. ${needTool('axe')}`}`]),
+      isGone: uid => uid === P.PORTAL.uid ? !P.portalOpen(S) : AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => { interactObject(o, exp, isNpc); if (isNpc) lessonTalked(o.name); },
       onFish: exp => fish(exp),
@@ -3917,6 +3928,8 @@
     if (r.tick) { save(); AU.sfx('item'); exp.sparkle(x, y); toast(`${esc(o.name)} · ${r.tick} of ${r.of}`); return false; }
     areaSecret(o, exp, r); return true;
   }
+  /** Words for a player without the tool this needs (AVEngine.toolNeed). */
+  const needTool = id => E.toolNeed(id, toolLevel());
   function interactObject(o, exp, isNpc) {
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(o.x, o.y) : (exp.map.region || 0);
     const mult = regionMult(ri), lvl = Math.max(1, partyAvgLevel());
@@ -4051,7 +4064,7 @@
       case 'bones': { const r = Math.random(); const dug = S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 You dig around the bones and unearth ${grantFind(E.rollFind())}.`] : []; return done('', [r < 0.15 ? `🦴 Among the remains you find ${grantMoveArm(lvl)}.` : r < 0.5 ? `🦴 Old remains... a few gems wedged between the bones. ${grantGems(R2(4, 15))}.` : `🦴 Just old bones. ${grantGold(R2(2, 12))} scattered nearby.`, ...dug]); }
       case 'skeleton': return done('Skeleton', [`☠️ A skeleton clutches a weathered tome. Inside, you find ${grantMoveArm(lvl + 1)}.`, ...(S.ws.tools.shovel && E.chance(D.FIELD.boneFindChance) ? [`🪏 Digging beneath it you find ${grantFind(E.rollFind())}.`] : [])]);
       case 'dig': {
-        if (!S.ws.tools.shovel) return exp.say('', ['🟫 A mound of loose dirt. Something might be buried here... if only you had a 🪏 shovel. Outfitters (🏯) sell them.']);
+        if (!S.ws.tools.shovel) return exp.say('', ['🟫 A mound of loose dirt. Something might be buried here. ' + needTool('shovel')]);
         let line;
         if (E.chance(D.FIELD.digFindChance)) line = `🪏 You dig carefully and unearth: ${grantFind(E.rollFind())}!`;
         else if (E.chance(0.5)) line = `🪏 You dig up a rusty tin with ${grantGold(R2(10, 40))} inside.`;
@@ -4070,14 +4083,14 @@
         exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#9fe8ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
       }
       case 'crystal': {
-        if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. If only you had a pickaxe...']);
+        if (!S.ws.tools.pickaxe) return exp.say('', ['💎 Raw crystal, too hard to break by hand. ' + needTool('pickaxe')]);
         const lines = [`⛏️ You chip away a shining crystal! ${grantGems(R2(20, 60))}.`];
         if (Math.random() < 0.08) lines.push(`Inside the geode: ${grantItem('orb')}!`);
         const skin = findSkin('crystal'); if (skin) lines.push(`The crystal splits clean, revealing ${skin}!`);
         exp.removeObj(o); S.ws.mined[o.uid] = true; exp.sparkle(o.x, o.y, '#c9f4ff'); save(); exp.updateHud(); return exp.say('Mining', lines);
       }
       case 'brick': {
-        if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... A hammer could break it.']);
+        if (!S.ws.tools.hammer) return exp.say('', ['🧱 This brick wall sounds hollow... ' + needTool('hammer')]);
         const skin = findSkin('brick');
         return done('Secret Stash', ['🔨 The wall crumbles, revealing a hidden stash!', `${grantGold(R2(150, 300))}, ${grantGems(R2(30, 60))} and ${grantMoveArm(lvl + 2, 'ultimate')}.`, ...(skin ? [`Spray cans and a tagged-up case: ${skin}!`] : [])]);
       }
@@ -4094,8 +4107,14 @@
             { label: 'Leave it' },
           ]);
         }
+        if (o.act !== 'cactus' && !S.ws.tools.axe && !S.ws.searched[o.uid] && !o.__search) {
+          return exp.choose('', [`${o.act === 'fruit' ? '🍎 A fruit tree.' : '🌳 A sturdy tree.'} ${needTool('axe')}`], [
+            { label: o.act === 'fruit' ? 'Shake & search' : 'Search it', icon: o.act === 'fruit' ? 'i_herb' : null, next: () => { o.__search = true; interactObject(o, exp, isNpc); } },
+            { label: 'Leave it' },
+          ]);
+        }
         delete o.__search;
-        if (S.ws.searched[o.uid]) return exp.say('', [o.act === 'cactus' ? 'This cactus has already been picked over.' : 'You already searched this tree.']);
+        if (S.ws.searched[o.uid]) return exp.say('', [o.act === 'cactus' ? 'This cactus has already been picked over.' : `You already searched this tree. ${needTool('axe')}`]);
         S.ws.searched[o.uid] = true; save();
         if (o.act === 'tree') { const skin = findSkin('tree'); if (skin) return done('Hollow Tree', [`🌳 The trunk is hollow! Tucked inside: ${skin}!`], false); }
         const r = Math.random();
@@ -4133,7 +4152,7 @@
             return exp.say('Hunting', [`You hunt the ${w.name}: ${Object.entries(tally).map(([d, n]) => grantMat(d, n)).join(', ')}.`, ...(skin ? [`Snagged in the brush nearby: ${skin}!`] : [])]);
           };
           const tryCatch = () => {
-            if (!has) return exp.say('', [`You need a ${T2.name} for that. Outfitters (🏯) sell them${tool === 'trap' ? ', or craft traps from wood in the Bag' : ''}.`]);
+            if (!has) return exp.say('', [needTool(tool)]);
             if (tool === 'trap') S.ws.tools.trap -= 1;
             exp.removeObj(o);
             if (!E.rollCatch(tool)) { save(); exp.updateHud(); return exp.say('', [tool === 'net' ? `You swing the net... the ${w.name} slips away!` : `The trap snaps shut, but the ${w.name} wriggles free and the trap breaks.`]); }
@@ -4144,7 +4163,7 @@
             AU.sfx('item'); exp.sparkle(o.x, o.y, '#ffc4f2'); save(); exp.updateHud();
             return exp.say(tool === 'net' ? 'Netted!' : 'Trapped!', [`${tool === 'net' ? '🥅' : '🪤'} You caught a ${w.name}! +${ess} essence.${bonus}`, `You note it in your Codex and let it go free. (Caught ×${S.field.caught[species]})`]);
           };
-          return exp.choose(w.name, [`${w.desc} ${size}.`], [
+          return exp.choose(w.name, [`${w.desc} ${tool && !has ? `You can hunt it now. ${needTool(tool)}` : `${size}.`}`], [
             { label: 'Hunt it', icon: 'i_meat', detail: `Drops: ${[...new Set(w.drops)].map(d => (D.FIELD_ITEMS[d] || ITEMS[d]).name).join(', ')}`, next: hunt },
             ...(tool ? [{ label: tool === 'net' ? 'Catch with net' : `Set a trap${has ? ` (${S.ws.tools.trap} left)` : ''}`, icon: T2.icon, detail: has ? 'Fills the Codex and gives Essence' : `Needs a ${T2.name}`, next: tryCatch }] : []),
             { label: 'Leave it' },
@@ -4160,7 +4179,7 @@
   }
   function fish(exp) {
     if (S.ws.tools.rod) AU.sfx('splash');
-    if (!S.ws.tools.rod) return exp.say('', ["The water looks full of life. You can't fish without a 🎣 Fishing Rod — the Outfitter sells them."]);
+    if (!S.ws.tools.rod) return exp.say('', ['🎣 The water looks full of life. ' + needTool('rod')]);
     const ri = exp.map.kind === 'world' ? exp.map.regionAt(exp.p.x, exp.p.y) : (exp.map.region || 0);
     const r = Math.random(), mult = regionMult(ri);
     exp.pause(true);
@@ -4415,6 +4434,7 @@
 
   function universePortal(exp) {
     const returning = [PK.id, CF.id, SH.id, WM.id, DW.id].includes(exp.map.id) || AJ.scenes.has(exp.map.id);
+    if (!returning && !P.portalOpen(S)) return; // the way home always works
     const hero = char(S.heroId), progress = S.universeProgress;
     const known = name => portalWorlds.has(name) || P.byName.has(name);
     let selected = [progress.run?.universe, lastPortalUniverse, hero?.universe].find(known) || 'Pokemon';

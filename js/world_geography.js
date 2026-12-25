@@ -256,7 +256,8 @@
   // ==========================================================================
   //  The pass
   // ==========================================================================
-  function shape(m, { K, BLOCKING, OW_DECO }) {
+  /** Each `yield` ends a slice of the work, for AVWorld.prepare. */
+  function* shape(m, { K, BLOCKING, OW_DECO }) {
     const w = m.w, h = m.h, N = w * h, T = m.tiles, H = m.height, old = T.slice(), oldArea = m.tileArea.slice();
     const at = (x, y) => y * w + x, inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
     const inCore = (x, y) => x >= CORE.x && y >= CORE.y && x < CORE.x + CORE.w && y < CORE.y + CORE.h;
@@ -301,6 +302,7 @@
     for (const [gx, gy] of gates) for (let y = gy - 3; y <= gy + 3; y++) for (let x = gx - 3; x <= gx + 3; x++) if (old[at(x, y)] === K.CLIFF && Math.abs(x - gx) + Math.abs(y - gy) <= 4) fix[at(x, y)] = 1;
     function cellHasArea(x, y) { const c = Math.floor((x - CORE.x) / CELL), r = Math.floor((y - CORE.y) / CELL); return AREA_CELLS.has(r * 5 + c); }
 
+    yield;
     // ---- 2. height above the sea, in tiles from the shore (below zero is water)
     const nA = field(9101, 46, w, h), nB = field(9102, 17, w, h), nC = field(9103, 6, w, h), wx = field(9104, 21, w, h), wy = field(9105, 21, w, h), nD = field(9106, 10, w, h), nE = field(9121, 40, w, h), nF = field(9122, 10, w, h), rv0 = field(9123, 8, w, h), fine = field(9124, 3, w, h);
     const E = new Float32Array(N);
@@ -340,6 +342,7 @@
       else if (out < 6 + nB(x, y) * 4) E[i] = Math.min(E[i], -2);
     }
 
+    yield;
     // ---- 3. land and water. The frames of cliff round the old squares go; the ridges below replace them.
     const wood = field(9107, 13, w, h), grove = field(9108, 31, w, h);
     const FORESTED = { grove: 0.47, outskirts: 0.62, meadow: 0.7, highlands: 0.66, heath: 0.7, marsh: 0.72, crypt: 0.73, moor: 0.76, frost: 0.68, steppe: 0.8, coast: 0.79, ember: 9, volcanic: 9, rift: 9, abyss: 0.64, beach: 9 };
@@ -359,6 +362,7 @@
       else if (old[i] === K.FOREST || wood(x, y) * 0.62 + grove(x, y) * 0.38 > (FORESTED[LOOKS[look[i]]] ?? 9)) wild(i, x, y);
     }
 
+    yield;
     // ---- 4. ridges. Each is the cheapest way through its own noise, so it bends, and it never touches a fixed tile.
     const rn = field(9109, 9, w, h), rn2 = field(9110, 4, w, h), spine = new Uint8Array(N), seal = new Uint8Array(N);
     for (const R of RIDGES) {
@@ -390,6 +394,7 @@
       });
     }
 
+    yield;
     // ---- 5. rivers: downhill to the sea, bridged where a road crosses
     const river = new Uint8Array(N), rv = field(9111, 5, w, h);
     const runRiver = (line, w0, w1, id) => {
@@ -418,6 +423,7 @@
     const courses = [];
     for (const R of RIVERS) runRiver(R.line, R.w[0], R.w[1], R.id);
 
+    yield;
     // ---- 5b. a shore that runs dead straight for five tiles or more gets a bite or a spit; so does a rock face of six
     const bend = field(9130, 4, w, h).at, C = new Uint8Array(N), held = i => fix[i] || near[i] || m.bmask[i] || seal[i] || isle[i];
     for (let pass = 0; pass < 2; pass++) {
@@ -437,6 +443,7 @@
       });
     }
 
+    yield;
     // ---- 6. ponds: small ones are filled in, so the water left is a sea, a river or a lake with a name
     groups(w, h, i => T[i] === K.WATER ? 1 : -1, list => {
       let rim = false; for (const i of list) { const x = i % w; if (x === 0 || x === w - 1 || i < w || i >= N - w) { rim = true; break; } }
@@ -448,6 +455,7 @@
     // a bridge over ground that is dry now is a road again
     for (let i = w; i < N - w; i++) if (T[i] === K.BRIDGE && T[i - 1] !== K.WATER && T[i + 1] !== K.WATER && T[i - w] !== K.WATER && T[i + w] !== K.WATER && T[i - 1] !== K.BRIDGE && T[i + 1] !== K.BRIDGE && T[i - w] !== K.BRIDGE && T[i + w] !== K.BRIDGE) T[i] = K.ROAD;
 
+    yield;
     // ---- 7. roads. cls: 1 trail, 2 road, 3 high road
     const cls = new Uint8Array(N), solid = new Uint8Array(N), rw = field(9112, 11, w, h), rw2 = field(9113, 5, w, h);
     for (const o of m.objs) if (o.block && !movable(o) && !isTreeId(o) && (o.keep || o.act)) solid[at(o.x, o.y)] = 1;
@@ -497,6 +505,7 @@
     for (const d of Object.values(m.caveDoors)) if (!inCore(d.x, d.y)) connect(d.x, d.y + 1);
     function cellHasAreaSafe(x, y) { return inCore(x, y) && cellHasArea(x, y); }
 
+    yield;
     // ---- 8. everything that could be reached can still be reached
     const blockOld = new Uint8Array(N), blockNew = new Uint8Array(N);
     for (const o of m.objs) if (o.block) { const i = at(o.x, o.y); if (inCity(o.x, o.y)) continue; blockOld[i] = 1; if (solid[i] || o.keep) blockNew[i] = 1; }   // the city's own objects change with the hour
@@ -515,6 +524,7 @@
       flood(w, h, p.filter(passNew), passNew, Infinity, now);   // only what the new way opened
     }
 
+    yield;
     // ---- 9. high roads: the walk between towns, widened onto free ground.
     // Where one crosses wild ground the tile kind stays GROUND and only tileRoad marks it, so wild fights stay as common as before.
     const spine3 = [];
@@ -545,6 +555,7 @@
 
     groups(w, h, i => T[i] === K.WATER ? 1 : -1, list => { if (list.length < 14) for (const i of list) { T[i] = K.GROUND; H[i] = 0; } });
 
+    yield;
     // ---- 9b. planks only where there is water to cross: wet on two sides of the crossing, or they become road
     const dock = new Uint8Array(N); for (const p of m.passages) disc(dock, p.x, p.y, 1.5);
     let laid = 0;
@@ -554,6 +565,7 @@
       for (const i of list) { let wet = false; if (real) for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2; a++) if (T[i + b * w + a] === K.WATER) { wet = true; break; } if (wet) continue; T[i] = K.ROAD; if (!cls[i]) cls[i] = 1; laid++; }
     });
 
+    yield;
     // ---- 10. areas for land that had none, then the ground looks
     const src = new Int32Array(N).fill(-1), bfs = new Int32Array(N); let tail = 0;
     for (let i = 0; i < N; i++) if (m.tileArea[i] !== 255) { src[i] = i; bfs[tail++] = i; }
@@ -568,6 +580,7 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = at(x, y); if (T[i] !== old[i]) m.variant[i] = (speck(x, y) * 4) | 0; }
     blendLooks(m, look, { w, h, at, K, T, river, CITY });
 
+    yield;
     // ---- 11. objects follow their ground
     const standable = i => (T[i] === K.GROUND || T[i] === K.TALL) && !m.bmask[i] && !cls[i], used = new Uint8Array(N);
     for (const o of m.objs) if (o.keep || o.act && !movable(o) && !isTreeId(o)) used[at(o.x, o.y)] = 1;
@@ -590,6 +603,7 @@
     });
     for (const n of m.npcs) if (n.animal && !(standable(at(n.x, n.y)) && now[at(n.x, n.y)] >= 0) && oldArea[at(n.x, n.y)] !== CITY) { const p = settle(n.x, n.y); if (p) { [n.x, n.y] = p; n.home = { x: n.x, y: n.y }; } }
 
+    yield;
     // ---- 12. woods, rocks and trail ends
     const taken = new Uint8Array(N); for (const o of m.objs) taken[at(o.x, o.y)] = 1;
     const deco = n => OW_DECO[n] || OW_DECO[{ highlands: 'frost', heath: 'frost', crypt: 'abyss', moor: 'abyss', volcanic: 'ember', coast: 'outskirts', steppe: 'outskirts' }[n]] || OW_DECO.outskirts;
@@ -631,6 +645,7 @@
       for (let a = -1; a <= 1; a++) m.objs.push({ x: x + a, y, key: a ? 'none' : mark.key, scale: a ? 1 : 6, block: true, keep: true, landmark: mark.id, name: mark.name });
     }
 
+    yield;
     // ---- 13. last look: bushes and trees may not close off a place that was open
     const heavy = new Uint8Array(N); for (const o of m.objs) if (o.block && !inCity(o.x, o.y)) heavy[at(o.x, o.y)] = Math.max(heavy[at(o.x, o.y)], o.keep || o.act ? 2 : 1);
     const openEnd = i => !(wall[T[i]] || m.bmask[i] || heavy[i]), gone = new Set();

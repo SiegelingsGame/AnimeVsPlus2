@@ -69,6 +69,8 @@
   const MIN_DAMAGE = 50;        // every landed hit deals at least this much before the roll
 
   // Level at which each move slot unlocks.
+  // A premade fighter starts here: every move slot, Resolve, summons and training are open, and level 6 brings the portal.
+  const PREMADE_LEVEL = 5;
   const SLOT_UNLOCK = { basic: 1, special: 3, enhancer: 2, ultimate: 5 };
   const TALISMAN_PRICE = 120;
   const MOVE_ARMS = {
@@ -175,15 +177,16 @@
     boneFindChance: 0.55,      // with a shovel, chance bones / skeletons also give a fossil
   };
   // Tools: sold at Outfitters in this order. Each unlocks at a party level (highest fighter) and costs more than the last.
+  // `use` ends the sentence "You need a <name> to ..." and `also` is another way to get it (AVEngine.toolNeed).
   // 'consumable' tools are counted (S.ws.tools[id] = number); their price also scales with the region. Godot: Resource table.
   const TOOLS = {
-    rod:     { name: 'Fishing Rod', icon: 'tool_rod', level: 1, gold: 120, desc: 'Fish at any water.' },
-    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', level: 3, gold: 200, desc: 'Mine 🪨 ore and 💎 crystals for gems. The first rock you inspect may hand you one for free.' },
-    net:     { name: 'Bug Net', icon: 'tool_net', level: 5, gold: 300, desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
-    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', level: 8, gold: 450, desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
-    shovel:  { name: 'Shovel', icon: 'tool_shovel', level: 12, gold: 650, desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
-    trap:    { name: 'Cage Trap', icon: 'tool_trap', level: 15, gold: 80, consumable: true, desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
-    hammer:  { name: 'Hammer', icon: 'tool_hammer', level: 20, gold: 900, desc: 'Smash cracked 🧱 brick walls to find secret stashes.' },
+    rod:     { name: 'Fishing Rod', icon: 'tool_rod', level: 1, gold: 120, use: 'fish here', desc: 'Fish at any water.' },
+    pickaxe: { name: 'Pickaxe', icon: 'tool_pickaxe', level: 3, gold: 200, use: 'break this', also: 'the first 🪨 rock you inspect may hide one', desc: 'Mine 🪨 ore and 💎 crystals for gems. The first rock you inspect may hand you one for free.' },
+    net:     { name: 'Bug Net', icon: 'tool_net', level: 5, gold: 300, use: 'catch it', desc: 'Catch small animals (rabbits, frogs, bats...). Reusable.' },
+    axe:     { name: 'Woodcutter Axe', icon: 'tool_axe', level: 8, gold: 450, use: 'chop it down', desc: 'Chop trees for wood. Stumps regrow when you rest at an inn.' },
+    shovel:  { name: 'Shovel', icon: 'tool_shovel', level: 12, gold: 650, use: 'dig here', desc: 'Dig up dirt mounds, bones and remains for fossils and relics.' },
+    trap:    { name: 'Cage Trap', icon: 'tool_trap', level: 15, gold: 80, consumable: true, use: 'catch it', also: 'you can craft one from wood in the Bag', desc: 'Catch medium animals (foxes, owls, ducks...). Used up when it springs. Craft one from wood in the Bag.' },
+    hammer:  { name: 'Hammer', icon: 'tool_hammer', level: 20, gold: 900, use: 'break this wall', desc: 'Smash cracked 🧱 brick walls to find secret stashes.' },
   };
   // Field materials and finds (sellable). value = gold when sold at a shop. Godot: item Resources.
   const FIELD_ITEMS = {
@@ -1323,7 +1326,7 @@
     create: { step: '1 · Build', title: 'Create Your Vs Fighter', line: 'Pick a class, element and look.', art: [{ key: 'cls_FIGHTER', size: 96 }] },
     // Three premade fighters, left, middle (in front), right. Picked by looking at the frames: each is a whole standing
     // figure that clears both side edges of its 16px cell. Naruto's frame is cut off at the left edge, so it's out.
-    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
+    premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
     settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
   };
   const LOOK_CARDS = {
@@ -1401,7 +1404,7 @@
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
-    SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };
