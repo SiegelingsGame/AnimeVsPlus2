@@ -1,5 +1,6 @@
 Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
 - **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
+- **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.
 - **Portal picture** — The owner liked the rift, so it is now the look of every portal (`lm_portal`) in 2D, 3D, icons and map pins. The Universe Portal is also larger.
 - **Verification** — The new `test_portal_scene_browser.cjs` (phone and landscape, in town and in the wild, skipping, cutscenes off), the campaign and town browser tests, the rule tests and the simulator. Results are in the pull request. No physical phone test.
 - **Notes for next change** — The crowd's tiles in `PORTAL_SCENE.crowd` must be open ground in `town:0`. Without WebGL it falls back to the 2D town, with sparks and shaking but no rift. The save version is unchanged.

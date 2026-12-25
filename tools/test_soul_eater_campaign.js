@@ -19,7 +19,7 @@ const se = AJ.campaigns.find(c => c.universe === 'Soul Eater');
 assert(se, 'Soul Eater has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'Soul Eater').length, 1, 'one Soul Eater campaign');
 assert.strictEqual(se.start, 'deathcity', 'the campaign starts in Death City');
-assert(AJ.scenes.get(AJ.id('deathcity')).portal, 'Death City has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('deathcity')).portal, 'Death City has the Willowmere Rift');
 assert(drawable(se.icon), `campaign icon ${se.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Slime campaign: the Universe Portal teleports to Tempest, every map draws in 2D and 3D
+// The Slime campaign: the Universe Rift teleports to Tempest, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the way to the Walpurgis
 // Council stays shut until Laplace is beaten, and the Milim Nava boss battle starts. Screenshots go to output/slime-*.png.
 const assert = require('node:assert/strict');

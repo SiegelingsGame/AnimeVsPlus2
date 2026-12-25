@@ -139,7 +139,7 @@
     const beyond = goal.targets.every(universe);
     if (beyond) {
       const P = root.AVUniverseProgression.PORTAL;
-      goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Portal to ${goal.where}`, via: 'exit' }] };
+      goal = { ...goal, targets: [{ map: 'town:0', x: P.x, y: P.y, label: `Rift to ${goal.where}`, via: 'exit' }] };
     }
     if (!(['world', 'town', 'cave'].includes(m.kind) || here.map.startsWith('int:'))) return null;
     const near = goal.targets.filter(t => t.map === here.map).map(t => ({ ...t, via: t.via || null }));

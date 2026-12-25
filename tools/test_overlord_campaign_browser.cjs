@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Overlord campaign: the Universe Portal teleports to E-Rantel, every map draws in 2D and 3D
+// The Overlord campaign: the Universe Rift teleports to E-Rantel, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the stairs down to the Throne
 // Room stay shut until Shalltear is beaten, the throne room has its armory, and the Ainz boss battle starts.
 // Screenshots go to output/overlord-*.png.

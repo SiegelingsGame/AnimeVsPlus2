@@ -15,7 +15,7 @@
   const TRAITS = {
     'Unbound': {
       name: 'Unbound',
-      desc: `Your Basic is free above ${root.AVData.UNBOUND.staminaThreshold} stamina (ST) and costs ${root.AVData.COST.basic} ST at or below it. At level ${root.AVData.UNBOUND.traitLevel}, visit Willowmere’s portal to earn a universe trait.`,
+      desc: `Your Basic is free above ${root.AVData.UNBOUND.staminaThreshold} stamina (ST) and costs ${root.AVData.COST.basic} ST at or below it. At level ${root.AVData.UNBOUND.traitLevel}, visit Willowmere’s rift to earn a universe trait.`,
     },
     'My Hero Academia': {
       name: 'Quirk Awakening · Plus Ultra',

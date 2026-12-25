@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The One Piece campaign: the Universe Portal teleports to Loguetown, every map draws in 2D and 3D
+// The One Piece campaign: the Universe Rift teleports to Loguetown, every map draws in 2D and 3D
 // without errors, every boat crossing draws, and each fight builds its foe (Kaido's battle starts).
 // Screenshots go to output/one-piece-*.png.
 const assert = require('node:assert/strict');

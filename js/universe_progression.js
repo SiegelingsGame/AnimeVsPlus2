@@ -121,7 +121,7 @@
    * shots: [from, until, camera from, camera to, look from, look to, lens], in tiles from the portal's spot, y up.
    * Godot: an AnimationPlayer; `sounds` are its audio keys, [ms, effect]. */
   const PORTAL_SCENE = {
-    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'Universe Portal', sub: 'The way is open', away: 'It stands open in Willowmere',
+    key: 'beat:rift', map: 'town:0', color: '#b47bff', music: 'rift', title: 'Universe Rift', sub: 'The way is open', away: 'It stands open in Willowmere',
     energy: [1500, 6300], stir: 2300, walk: 7, quake: [6500, 8600], rift: [9600, 12600], portal: [13300, 14500], end: 19400,
     crowd: [['Pip', 19, 14, 0], ['Guard Holt', 18, 13, 300], ['Old Wren', 18, 11, 500], ['Farmer Bram', 17, 14, 200], ['Scout Tessa', 21, 15, 400], ['Broker Elwin', 22, 16, 900],
       ['Maren', 17, 16, 600], ['Spiritkeeper Neri', 22, 12, 700], ['Quartermaster Reed', 17, 12, 800], ['hero', 19, 16, 0]],

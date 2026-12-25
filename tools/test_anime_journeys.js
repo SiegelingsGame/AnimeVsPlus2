@@ -71,7 +71,7 @@ for (const [id, scene] of AJ.scenes) {
 }
 for (const c of AJ.campaigns) {
   assert(AJ.scenes.has(AJ.id(c.start)), `campaign ${c.name} starts in a known area`);
-  assert(AJ.scenes.get(AJ.id(c.start)).portal, `campaign ${c.name} start area has a Willowmere Portal`);
+  assert(AJ.scenes.get(AJ.id(c.start)).portal, `campaign ${c.name} start area has a Willowmere Rift`);
   assert(c.icon.startsWith('cd_') ? sprites[c.icon] : true, `campaign ${c.name} icon exists`);
 }
 const op = AJ.campaigns.find(c => c.universe === 'One Piece');

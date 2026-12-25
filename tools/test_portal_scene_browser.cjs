@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// At level 6 the cinematic of the Universe Portal opening plays wherever the hero is: once, skippable, and back to the same spot.
+// At level 6 the cinematic of the Universe Rift opening plays wherever the hero is: once, skippable, and back to the same spot.
 // SHOTS=<dir> keeps pictures of each step.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');

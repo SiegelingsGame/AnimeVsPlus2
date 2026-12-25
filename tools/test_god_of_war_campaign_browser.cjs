@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The God of War campaign: the Universe Portal teleports to the Aegean Shore, every map draws in 2D and 3D
+// The God of War campaign: the Universe Rift teleports to the Aegean Shore, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the stair to Mount Olympus
 // stays shut until Hades is beaten, and the Zeus boss battle starts. Screenshots go to output/god-of-war-*.png.
 const assert = require('node:assert/strict');

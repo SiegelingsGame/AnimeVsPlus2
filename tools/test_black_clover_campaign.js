@@ -84,7 +84,7 @@ for (const key of AREAS) {
 const palace = AJ.scenes.get(AJ.id('shadowpalace'));
 assert(palace.fights.some(f => f.card === 'Zagred' && f.boss && f.requires === 'langris'), 'Zagred is the boss, after Langris');
 assert(AJ.scenes.get(AJ.id('forsaken')).links.some(l => l[3] === 'shadowpalace' && l[6] === 'fana'), 'Fana guards the palace gate');
-assert(AJ.scenes.get(AJ.id('clovercapital')).portal, 'the Royal Capital has a Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('clovercapital')).portal, 'the Royal Capital has a Willowmere Rift');
 // Zagred absorbs PHYSICAL and RECKLESS: the palace armory and the Langris drop give sword and fist parties other elements.
 {
   const zagred = palace.fights.find(f => f.key === 'zagred'), card = AVVS.cards.find(c => c.n === 'Zagred');

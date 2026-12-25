@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The My Hero Academia campaign: the Universe Portal teleports to U.A. High Campus, every map draws in
+// The My Hero Academia campaign: the Universe Rift teleports to U.A. High Campus, every map draws in
 // 2D and 3D without errors, each fight builds its foe (stand-in art for USJ Nomu and All For One),
 // and the All For One battle starts. Screenshots go to output/mha-*.png.
 const assert = require('node:assert/strict');

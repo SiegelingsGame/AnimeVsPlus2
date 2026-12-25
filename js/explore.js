@@ -1058,7 +1058,7 @@
         if (this.mapLegendMode !== legend) {
           this.mapLegendMode = legend;
           if (m.kind === 'journey') {
-            const labels = m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Portal'];
+            const labels = m.journeyLegend || ['👑 You', '♜ Village hall', '✦ Sluice', '◉ Rift'];
             this.$('.xmap-key').replaceChildren(...labels.map(text => {
               const span = document.createElement('span');
               span.textContent = text;
@@ -1282,7 +1282,7 @@
       const still = !this.p.mv, ladder = still && this.nearbyLadder(), portal = still && !ladder && this.nearbyPortal(), service = still && !ladder && !portal && this.nearbyService();
       if (ladder && !this.ladderKnown(ladder)) return { kind: 'search', icon: '?', name: 'Survey hatch', note: 'Something is under it', verb: 'Inspect', at: ladder };
       if (ladder) return { kind: 'ladder', icon: ladder.climb === 'down' ? '↓' : '↑', name: ladder.name, note: `Ladder ${ladder.climb}`, verb: 'Climb', at: ladder };
-      if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Portal', note: 'To other worlds' }), verb: 'Use', at: portal };
+      if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Rift', note: 'To other worlds' }), verb: 'Use', at: portal };
       if (service?.act === 'region_service_door') return { kind: 'door', icon: '⌂', name: service.name, note: 'Shop', verb: 'Enter', at: service };
       if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
       const site = still && this.nearbySite(), stage = site && root.AVData.REGIONS[site.site.ri].stages[site.site.si];

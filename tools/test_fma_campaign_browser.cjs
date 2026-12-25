@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Fullmetal Alchemist campaign: the Universe Portal teleports to Central City, every map draws in 2D
+// The Fullmetal Alchemist campaign: the Universe Rift teleports to Central City, every map draws in 2D
 // and 3D without errors (including the Egypt props in the Xerxes desert), each fight builds its foe with its
 // stand-in sprite, the train east stays shut until Lust is beaten, and the Truth boss battle starts.
 // Screenshots go to output/fma-*.png.

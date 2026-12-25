@@ -19,7 +19,7 @@ const dn = AJ.campaigns.find(c => c.universe === 'Chainsawman');
 assert(dn, 'Chainsaw Man has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'Chainsawman').length, 1, 'one Chainsaw Man campaign');
 assert.strictEqual(dn.start, 'publicsafety', 'the campaign starts at Public Safety HQ');
-assert(AJ.scenes.get(AJ.id('publicsafety')).portal, 'Public Safety HQ has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('publicsafety')).portal, 'Public Safety HQ has the Willowmere Rift');
 assert(drawable(dn.icon), `campaign icon ${dn.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)

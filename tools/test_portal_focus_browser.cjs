@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Universe Portal must not focus its <select> on open: on iOS that pops the native picker before the player taps.
+// The Universe Rift must not focus its <select> on open: on iOS that pops the native picker before the player taps.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -39,7 +39,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     assert.equal(await select.inputValue(), other, 'Choosing a universe still works');
     if (process.env.PORTAL_SCREENSHOT) await page.screenshot({ path: process.env.PORTAL_SCREENSHOT });
     assert.deepEqual(errors, []);
-    console.log('Universe Portal focus check passed: no picker on open, tap opens it, selection works.');
+    console.log('Universe Rift focus check passed: no picker on open, tap opens it, selection works.');
   } finally {
     await browser.close();
   }

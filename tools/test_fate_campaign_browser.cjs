@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Fate campaign: the Universe Portal teleports to Fuyuki City, every map draws in 2D and 3D without errors,
+// The Fate campaign: the Universe Rift teleports to Fuyuki City, every map draws in 2D and 3D without errors,
 // each fight builds its foe from its Fate card with a stand-in sprite, Gilgamesh is the boss with his portal-boss
 // tactics and extra HP, and his battle starts. Screenshots go to output/fate-*.png.
 const assert = require('node:assert/strict');

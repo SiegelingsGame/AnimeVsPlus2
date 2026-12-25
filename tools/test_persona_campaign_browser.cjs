@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Persona campaign: the Universe Portal teleports to Iwatodai, every map draws in 2D and 3D
+// The Persona campaign: the Universe Rift teleports to Iwatodai, every map draws in 2D and 3D
 // without errors, Tartarus has its shifting stairs, each fight builds its foe, the Tartarus and summit
 // gates stay shut until their guards are beaten, and the Nyx boss battle starts. Screenshots go to output/persona-*.png.
 const assert = require('node:assert/strict');

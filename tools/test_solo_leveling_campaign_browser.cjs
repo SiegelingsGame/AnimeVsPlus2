@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Solo Leveling campaign: the Universe Portal teleports to the Hunter Association, every map draws in 2D and 3D
+// The Solo Leveling campaign: the Universe Rift teleports to the Hunter Association, every map draws in 2D and 3D
 // without errors, each fight builds its foe from its card with its stand-in sprite, and the Statue of God's boss
 // battle starts. Screenshots go to output/solo-leveling-*.png.
 const assert = require('node:assert/strict');

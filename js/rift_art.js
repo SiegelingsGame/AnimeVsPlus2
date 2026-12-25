@@ -1,6 +1,6 @@
 /* ANIME VS+ — what a portal looks like: a tear in space with stars behind it (presentation only).
  * It takes the place of the atlas picture `lm_portal`, so every portal in the game shows it, in 2D, 3D and as an icon.
- * The Universe Portal cinematic (js/portal_cinematic.js) builds its big rift from the same SIDES.
+ * The Universe Rift cinematic (js/portal_cinematic.js) builds its big rift from the same SIDES.
  * Godot: an AnimatedSprite2D / AnimatedSprite3D (unshaded) with FRAMES frames. */
 (function (root) {
   'use strict';

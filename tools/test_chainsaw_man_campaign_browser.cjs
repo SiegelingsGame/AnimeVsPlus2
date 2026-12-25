@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Chainsaw Man campaign: the Universe Portal teleports to Public Safety Tokyo HQ, every map draws in 2D and 3D
+// The Chainsaw Man campaign: the Universe Rift teleports to Public Safety Tokyo HQ, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its sprite, the door into Hell stays shut until Reze is
 // beaten, and the Makima boss battle starts. Screenshots go to output/chainsaw-man-*.png.
 const assert = require('node:assert/strict');

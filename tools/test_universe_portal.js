@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Universe Portal entries: every universe has a known arena biome for its Tale, Dungeon and boss fights,
+/* Universe Rift entries: every universe has a known arena biome for its Tale, Dungeon and boss fights,
  * and every boss has intro text for the pre-battle panel.
  * Usage: node tools/test_universe_portal.js */
 const path = require('path'), assert = require('assert');

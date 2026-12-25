@@ -1,4 +1,4 @@
-/* ANIME VS+ — the Universe Portal cinematic (presentation only).
+/* ANIME VS+ — the Universe Rift cinematic (presentation only).
  * Plays over whatever is on screen: Willowmere is built as its own small world (like the town on the title), the townsfolk
  * walk up to the light, the ground shakes, a rift in space tears open and leaves the portal behind.
  * What happens when is data: PORTAL_SCENE and riftAt(t) in js/universe_progression.js. This file only draws it.

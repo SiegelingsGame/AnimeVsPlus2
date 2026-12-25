@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Jujutsu Kaisen campaign: the Universe Portal teleports to Tokyo Jujutsu High, every map draws in 2D and 3D
+// The Jujutsu Kaisen campaign: the Universe Rift teleports to Tokyo Jujutsu High, every map draws in 2D and 3D
 // without errors, each fight builds its foe with its borrowed sprite, the train to Shibuya stays shut until the
 // Finger Bearer is beaten, and Sukuna's boss battle starts. Screenshots go to output/jjk-*.png.
 const assert = require('node:assert/strict');
