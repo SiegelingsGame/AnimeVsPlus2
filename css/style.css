@@ -3680,3 +3680,24 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   .xreplies.signal-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: none; }
   .xreplies.signal-choices button { padding: 4px; text-align: center; }
 }
+
+/* Sprite builder, full screen: a tap on the stage lets it cover the builder until Back is tapped.
+   The rest is hidden, not removed, so the open tab and its scroll position are kept.
+   Godot: the stage Panel set to the full rect, above the editor, with the same AnimatedSprite2D scaled up. */
+.sb-stage { cursor: zoom-in; }
+.sb-zoom, .sb-unzoom { position: absolute; z-index: 2; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--arc-text); font: inherit; font-weight: 900; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+.sb-zoom { top: 10px; left: 10px; padding: 6px 10px; font-size: 13px; }
+.sb-zoom::after { content: ''; position: absolute; inset: -8px; }
+.sb-unzoom { display: none; top: max(12px, calc(env(safe-area-inset-top) + 4px)); left: max(12px, env(safe-area-inset-left)); min-height: 44px; padding: 6px 18px; font-size: 16px; }
+:is(.sb-zoom, .sb-unzoom):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.sb-busy { left: 60px; }
+.sprite-builder.zoomed :is(.sb-head, .sb-panel, .sb-foot, .sb-zoom, .sb-dice) { visibility: hidden; }
+.zoomed .sb-stage { position: fixed; inset: 0; z-index: 5; border: 0; border-radius: 0; box-shadow: none; cursor: default; padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); }
+.zoomed .sb-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; }
+.zoomed .sb-unzoom { display: block; }
+.zoomed .sb-busy { top: 70px; left: 14px; }
+.zoomed .sb-anim-btn { min-height: 38px; padding: 6px 13px; font-size: 14px; }
+.zoomed .sb-anim { flex-wrap: nowrap; }
+@media (max-width: 345px) { .zoomed .sb-anim-btn { padding-inline: 9px; font-size: 13px; } }
+.sb-stage canvas { object-fit: contain; } /* a tall desktop stage must not stretch the fighter */
+.sb-head .btn:hover { background: #fff; color: var(--arc-text); } /* the pointer rests here after leaving full screen */

@@ -1,3 +1,9 @@
+Latest request (2026-12-25, sprite full screen)
+- **Implementation** — Tapping the stage or 🔍 in the sprite builder shows the sprite full screen, animated and drawn in whole pixels. Back or Escape returns to the same tab and choices. The small preview no longer stretches on tall desktop windows.
+- **Verification** — Menu navigation, arcade style and studio layout browser tests, plus screenshots at 390×844, 320×568, 667×375 and 1440×900. No physical phone test.
+- **Notes for next change** — The builder is hidden with `visibility`, not redrawn, while `.zoomed` is on. On phones a long weapon swing still runs past the screen edge, as it does in the small preview.
+- **Godot impact** — Presentation only. See the sprite builder line in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, new-player tutorial loop, PR #130)
 - **Implementation** — Five rounds of a designer agent and a blind new-player agent. Rebuilt the Battle Tutorial and walking lesson, corrected the Block advice, added help after an early loss, tappable status icons, better ground taps and the phone arena fix. Words are in `AVData.TUTORIAL`.
 - **Verification** — Last blind score 91/100 (first 60, target 95). The simulator, 200 seeded lessons and the lesson, loading card, studio, menu, towns and place chip browser tests passed. Win rates cover all 60 class and element starts at level 1.

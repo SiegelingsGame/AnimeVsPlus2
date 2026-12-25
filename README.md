@@ -129,6 +129,7 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 "Create your VS fighter" now starts with a choice: **use the class sprite** (the creator as before) or **design your sprite**.
 
 - **Layout:** a preview stage (with a 🎲 Random button and Idle / Walk / Attack / Cast / Hurt pills along its floor), seven coloured part tabs that always fit in one row, and an options card tinted by the open tab. Phones stack the stage over the editor; landscape puts them side by side. It uses the paper-arcade look.
+- **Look closer:** tap the stage (or 🔍) to see the sprite full screen, still animated. **← Back** or Escape returns to the builder with everything as you left it.
 - **Builder tabs:**
   - **Body:** build and skin.
   - **Head:** human or orc, eye colour, headwear and its colour. Hoods and helmets tuck away your hairstyle. Headbands and bandanas sit over visible hair.

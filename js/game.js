@@ -236,7 +236,7 @@
       return;
     }
     const at = document.activeElement, typing = at?.matches('input, textarea, select');
-    if (e.key === 'Escape') { const b = root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
+    if (e.key === 'Escape') { const b = root.querySelector('.zoomed #sb-unzoom') || root.querySelector('#back'); if (b) { e.preventDefault(); b.click(); } return; }
     const way = ARROWS[e.key];
     if (!way || (typing && e.key !== 'ArrowDown') || (typing && at.type !== 'search')) return;
     if (way[0] && at?.dataset.setting) return; // Left and Right change the setting itself
@@ -1384,6 +1384,8 @@
       <header class="sb-head"><button class="btn ghost" id="back">← Back</button><div class="sb-title"><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
       <div class="sb-body">
         <section class="sb-stage" aria-label="Sprite preview">
+          <button class="sb-zoom" id="sb-zoom" type="button" title="Look closer" aria-label="See the sprite full screen"><span aria-hidden="true">🔍</span></button>
+          <button class="sb-unzoom" id="sb-unzoom" type="button" aria-label="Back to building">← Back</button>
           <button class="sb-dice" id="sb-random" type="button" title="Random look"><span aria-hidden="true">🎲</span> Random</button>
           <div class="sb-busy" id="sb-busy" hidden>Building…</div>
           <canvas id="sb-canvas" width="240" height="200" aria-label="Sprite preview"></canvas>
@@ -1416,24 +1418,43 @@
         if (id === ui.busy) { ui.cur = r; ui.t0 = performance.now(); sign.hidden = true; }
       }, 60);
     }
+    const shell = document.querySelector('.sprite-builder'), stage = shell.querySelector('.sb-stage');
+    /** Full screen and back. The builder stays as it is underneath, so nothing chosen is lost. */
+    function zoom(open) {
+      if (open === shell.classList.contains('zoomed')) return;
+      shell.classList.toggle('zoomed', open);
+      guardDoubleTap(); // Back sits where the magnifier and the builder's own Back were
+      focusQuietly(document.getElementById(open ? 'sb-unzoom' : 'sb-zoom'));
+    }
+    /** Where the fighter stands and how large one sprite pixel is: { S, feet }, in canvas pixels. */
+    function framing(frame) {
+      const full = shell.classList.contains('zoomed'), dpr = full ? Math.min(3, window.devicePixelRatio || 1) : 1;
+      const w = full ? Math.round(stage.clientWidth * dpr) : 240, h = full ? Math.round(stage.clientHeight * dpr) : 200;
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.imageSmoothingEnabled = false; }
+      if (!full) return { S: 2.6, feet: 186 };
+      const feet = Math.min(h * 0.78, h - 76 * dpr); // clear of the animation buttons
+      // whole pixels stay sharp; the wide weapon swings step back so more of the blade is in view
+      return { S: Math.max(1, Math.floor(Math.min(w / (frame > 64 ? 92 : 60), feet / 64))), feet };
+    }
     // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
     function frameLoop() {
       if (!document.getElementById('sb-canvas')) return;
+      const { S, feet } = framing(ui.cur ? ui.cur.record.clips[ui.anim].right.f : 64);
       g.clearRect(0, 0, cv.width, cv.height);
-      g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, 184, 46, 9, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, feet - S * 0.8, S * 17.7, S * 3.5, 0, 0, Math.PI * 2); g.fill();
       if (ui.cur) {
-        const clip = ui.cur.record.clips[ui.anim], c = clip.right, S = 2.6, t = (performance.now() - ui.t0) / 1000;
+        const clip = ui.cur.record.clips[ui.anim], c = clip.right, t = (performance.now() - ui.t0) / 1000;
         // The final bow frame nocks the next arrow. Hold the empty-bow recovery before replaying the shot.
         const bowShot = ui.anim === 'attack' && ui.cur.record.weapon === 'bow';
         const n = bowShot ? c.n - 1 : c.n;
         const elapsed = t % (n / clip.fps + (clip.loop ? 0 : 0.6));
         const i = Math.min(n - 1, Math.floor(elapsed * clip.fps));
-        const x = Math.round(cv.width / 2 - c.f * S / 2), y = Math.round(186 - c.feet * S);
+        const x = Math.round(cv.width / 2 - c.f * S / 2), y = Math.round(feet - c.feet * S);
         g.drawImage(ui.cur.canvas, i * c.f, c.y, c.f, c.f, x, y, c.f * S, c.f * S);
         if (bowShot && bowArrow) {
           // The first empty-arrow frame is 9. Launch from the last nocked arrow's position.
           const flight = elapsed - 9 / clip.fps;
-          const arrowX = x + 23 * S + flight * 640;
+          const arrowX = x + 23 * S + flight * 246 * S;
           if (flight >= 0 && arrowX < cv.width) g.drawImage(bowArrow, Math.round(arrowX), Math.round(y + 15 * S), 32 * S, 32 * S);
         }
       }
@@ -1441,6 +1462,9 @@
     }
     on('#sb-tabs [data-tab]', 'click', b => { ui.tab = b.dataset.tab; renderTab(); });
     on('[data-anim]', 'click', b => { ui.anim = b.dataset.anim; ui.t0 = performance.now(); document.querySelectorAll('[data-anim]').forEach(x => x.classList.toggle('sel', x === b)); });
+    on('#sb-zoom', 'click', () => zoom(true));
+    on('#sb-unzoom', 'click', () => zoom(false));
+    stage.addEventListener('click', e => { if (!e.target.closest('button, .sb-anim')) zoom(true); });
     on('#sb-random', 'click', () => { Object.assign(L, CU.randomLook()); rebuild(); renderTab(); });
     on('#back', 'click', onBack);
     on('#sb-done', 'click', () => onDone(CU.normalize(L)));

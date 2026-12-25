@@ -196,6 +196,11 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'sprite builder', '.sb-tabbtn:not(.sel)', { paper: true, ink: true, shadow: true });
     await expect(page, 'sprite builder', '.sb-foot .btn.primary', { fill: PINK, ink: true, shadow: true });
 
+    // full screen: the stage covers the page and Back is a paper button
+    await page.click('#sb-canvas'); await page.waitForSelector('#sb-unzoom', { state: 'visible' });
+    await expect(page, 'sprite full screen', '.sb-unzoom', { paper: true, ink: true, shadow: true });
+    await page.waitForTimeout(400); await page.click('#sb-unzoom');
+
     // 2c. Typing screen, Full details and the new-game question, on the smallest phone
     await phoneScreens(browser, errors);
 
