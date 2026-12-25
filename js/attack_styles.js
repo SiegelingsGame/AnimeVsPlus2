@@ -213,7 +213,7 @@
   /** The shield in the sprite's off hand ('round' | 'heater' | 'scutum'), or null. */
   function shieldOf(key) {
     const id = sheetIdOf(key);
-    return (id && root.AVLpcShield && root.AVLpcShield[id]) || null;
+    return (id && ((root.AVLpcShield && root.AVLpcShield[id]) || (root.AVLpc.sheet(id) || {}).shield)) || null;
   }
 
   /** The descriptor for a known weapon (`name` in `family`) attacking with `el` as class `cls`. */
@@ -300,6 +300,8 @@
     if (held && type === 'ultimate' && base.melee && !base.combo && prefs.finisher && prefs.finisher !== 'auto') {
       base = Object.assign({}, base, { move: prefs.finisher, force: true, combo: prefs.finisher === 'iai' ? 'iai' : base.combo });
     }
+    // a second weapon lands a second strike (it only shows; damage is the engine's)
+    if (sh && sh.dual && base.melee && !base.combo && !base.bash) base = Object.assign({}, base, { hits: (base.hits || 1) + 1 });
     const melee = !!base.melee;
     // the sheet's designed movement style (tools/lpc_designs.js) keeps the last word when it fits the lane, unless
     // the attack has its own signature motion (spins, time warp, the gun stance)

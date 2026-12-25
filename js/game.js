@@ -1369,13 +1369,13 @@
     const partMat = part => (K.materials[part] || {})[L[part]] || null;
     function tabHtml() {
       switch (ui.tab) {
-        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}`;
+        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}<div class="sb-group"><h4>Quick looks</h4><div class="sb-chips">${K.presets.map(p => `<button class="btn chip" data-preset="${p.id}">${esc(p.label)}</button>`).join('')}</div></div>`;
         case 'head': return chips('head', 'Head') + (L.head === 'human' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">Orc heads have their own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
         case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
-        case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape') + swatches('cape', partMat('cape'), 'Cape colour');
+        case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape or cloak') + swatches('cape', partMat('cape'), 'Cape colour');
         case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour');
         case 'feet': return chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
-        case 'weapon': return chips('weapon', 'Weapon · sets your attack');
+        case 'weapon': return chips('weapon', 'Weapon · sets your attack') + swatches('weapon', partMat('weapon'), 'Shield colour');
       }
       return '';
     }
@@ -1406,7 +1406,8 @@
       tabEl.innerHTML = tabHtml();
       document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
       document.querySelector('.sb-panel').style.setProperty('--tabc', TABS.find(([k]) => k === ui.tab)[3]);
-      on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
+      on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; const o = (K.options[b.dataset.part] || []).find(x => x.id === b.dataset.val); if (o && o.tint) L.colors[b.dataset.part] = o.tint; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
+      on('[data-preset]', 'click', b => { Object.assign(L, CU.withPreset(L, b.dataset.preset)); rebuild(); renderTab(); }, tabEl);
       on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
     }
     let timer = null;

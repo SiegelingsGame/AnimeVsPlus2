@@ -13,6 +13,8 @@
  * Per part layer and body type it writes:
  *   <part>-<k>-common.png  rows: idle L/R (1 frame), move L/R (walk, 9), cast L/R (spellcast, 7), ko L/R (hurt, 6), 64px
  *   <part>-<k>-<motion>.png  the attack clip for each weapon motion (left/right rows, the motion's own frame size)
+ * LPC has no dual-wield art and no straw hat, so this build makes them: OFFHAND copies a weapon into the second hand
+ * (and the matching forearm, exported as the `arms` layers), and STRAW repaints the kettle helm as a straw hat.
  * Godot: the same per-layer sheets can be stacked into an AnimatedSprite2D/SpriteFrames at runtime (or baked per save).
  */
 'use strict';
@@ -64,6 +66,8 @@ function creditFor(def, rel) {
 // Candidate file layouts used across the LPC tree (as tools/build_lpc.js); weapons keep their first colour variant.
 function resolve(base, anim, variant) { const b = base.replace(/\/$/, ''); return [variant && `${b}/${anim}/${variant}.png`, variant && `${b}/${variant}/${anim}.png`, `${b}/${anim}.png`].filter(Boolean).find(exists) || null; }
 function resolveCustom(base, variant) { const b = base.replace(/\/$/, ''); return [variant && `${b}/${variant}.png`, `${b}.png`].filter(Boolean).find(exists) || null; }
+// Item shorthand from tools/lpc_kit.js: 'definition', 'definition:variant' or 'definition:white@material'.
+function itemOf(ref) { const [base, rest = ''] = ref.split(':'), [variant, material] = rest.split('@'); return { base, variant: variant || null, material: material || null }; }
 // Recolour channels: which look colour drives each of the item's palette ramps (base ramp -> chosen ramp at runtime).
 function channelsFor(def, part) {
   const r = def.json.recolors; if (!r) return [];
@@ -75,11 +79,62 @@ function channelsFor(def, part) {
   }).filter(Boolean);
 }
 
+// ── art made here ───────────────────────────────────────────────────────
+/* The second hand. LPC's side views only ever swing the near arm, so the far hand reuses that art behind the body:
+ * half a stride out of step while walking, raised a little when standing, and `lag` frames late in the swing, so two blades fan out one after the other.
+ * dx is towards the way the fighter faces; `arm` is the box (in the 64px cell, facing right) holding the forearm. */
+const OFFHAND = { z: 6, idle: { from: 3, dx: 4, dy: -2 }, walk: { dx: 3, dy: -1 }, attack: { dx: 4, dy: -4, lag: 1 }, arm: { x0: 34, y0: 30, y1: 47 } };
+function offFrame(motion, i, n) {
+  if (motion.startsWith('walk')) return i === 0 ? { ...OFFHAND.idle } : { from: (i - 1 + (n - 1) / 2) % (n - 1) + 1, ...OFFHAND.walk };
+  return { from: Math.max(0, i - OFFHAND.attack.lag), ...OFFHAND.attack };
+}
+/** Rivet a steel plate to the front of one frame of the wide headband: the forehead end from the side, the middle from the front. */
+function ninjaPlate(buf, F, dir, front) {
+  const steel = ['#2b2838', '#726B7E', '#a7a3b4', '#dfe3ea'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const on = (x, y) => x >= 0 && y >= 0 && x < F && y < F && buf[(y * F + x) * 4 + 3] === 255;
+  let l = F, r = -1;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (on(x, y)) { l = Math.min(l, x); r = Math.max(r, x); }
+  if (r < 0) return;
+  const mid = (l + r) >> 1, [a, b] = front ? [mid - 4, mid + 5] : dir === 'right' ? [r - 7, r] : [l, l + 7];
+  for (let x = a; x <= b; x++) {
+    const ys = []; for (let y = 0; y < F; y++) if (on(x, y)) ys.push(y);
+    ys.forEach((y, k) => {
+      const edge = x === a || x === b || k === 0 || k === ys.length - 1, mark = k === ys.length >> 1 && Math.abs(x - (a + b) / 2) < 2;
+      const c = steel[edge ? 0 : mark ? 1 : k === 1 ? 3 : 2], i = (y * F + x) * 4;
+      buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2];
+    });
+  }
+}
+/** Repaint one frame of the kettle helm: straw crown and brim, and a ribbon (cloth base ramp) where they meet. */
+const STRAW = ['#3a2412', '#8a5a1e', '#b98230', '#dba845', '#f0ca68', '#fbe59a'];
+function strawHat(buf, F, ribbon) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), straw = STRAW.map(rgb), band = ribbon.map(rgb);
+  const at = (x, y) => (y * F + x) * 4, lum = i => (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10;
+  const solid = i => buf[i + 3] === 255, line = i => lum(i) < 30, brown = i => solid(i) && !line(i) && buf[i] > buf[i + 2] * 1.35;
+  const src = buf.slice(), low = new Map();
+  for (let x = 0; x < F; x++) for (let y = 0; y < F; y++) if (brown(at(x, y))) low.set(x, y);
+  // the helm's ribs hide the crown in some columns: carry the ribbon across them
+  const xs = [...low.keys()];
+  if (xs.length) for (let x = Math.min(...xs), last = low.get(x); x <= Math.max(...xs); x++) { if (low.has(x)) last = low.get(x); else low.set(x, last); }
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = at(x, y); if (!solid(i)) continue;
+    const l = lum(i), y0 = low.get(x), isBrown = brown(i);
+    let c;
+    if (line(i)) c = straw[0];
+    else if (y0 != null && y <= y0 && y > y0 - 3) c = band[y === y0 ? 2 : y === y0 - 1 ? 3 : 4];
+    // the crown was dark leather and the ribs bright steel: lift one and hold back the other, so it reads as woven straw
+    else if (isBrown) c = straw[(x + y) % 3 ? 3 : 4];
+    else c = straw[l < 85 ? 2 : l < 120 ? 3 : l < 200 ? 4 : 5];
+    src[i] = c[0]; src[i + 1] = c[1]; src[i + 2] = c[2];
+  }
+  buf.set(src);
+}
+
 // ── plan: every layer of every option for both bodies ───────────────────
 const problems = [], needed = new Set(), credits = new Map();
 const weaponMotion = {}, weaponWalk = {};
 for (const w of KIT.parts.weapon) {
-  const def = defs[w.items[0]], anims = (def && def.json.animations) || [];
+  const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
   weaponMotion[w.id] = ATTACK_PRIORITY.find(a => anims.includes(a)) || (anims.includes('spellcast') ? 'spellcast' : 'slash');
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
   weaponWalk[w.id] = anims.includes('walk_128') ? 'walk_128' : 'walk';
@@ -93,14 +148,19 @@ for (const body of KIT.bodies.map(b => b.id)) {
   for (const [part, options] of Object.entries(KIT.parts)) for (const opt of options) {
     const items = Array.isArray(opt.items) ? opt.items : opt.items[body] || [];
     let k = 0;
-    for (const base of items) {
+    for (const { ref, off } of [...items.map(ref => ({ ref })), ...(opt.offhand || []).map(ref => ({ ref, off: true }))]) {
+      const { base, variant: chosen, material } = itemOf(ref);
       const def = defs[base];
       if (!def) { problems.push(`${part}/${opt.id}: unknown definition ${base}`); continue; }
       const layers = Object.keys(def.json).filter(x => /^layer_\d+$/.test(x)).map(x => def.json[x]).filter(l => l[body]);
       if (!layers.length) problems.push(`${part}/${opt.id}: ${base} has no ${body} art`);
       for (const l of layers) {
-        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, std: {}, custom: {}, channels: channelsFor(def, part) };
-        const variant = def.json.variants ? def.json.variants[0] : null;
+        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, off: !!off, art: (opt.art || {})[base], std: {}, custom: {}, channels: material ? [{ use: part, material, from: palettes(material).base }] : channelsFor(def, part) };
+        if (off) entry.z = OFFHAND.z + (entry.z < 100 ? 0 : 0.2); // both halves of the second weapon go behind the body
+        if ((opt.over || []).includes(base)) entry.z = 34; // over the legs, under the shirt's hem
+        if (entry.art === 'straw') entry.channels = [{ use: part, material: 'cloth', from: palettes('cloth').base }]; // the ribbon
+        if (chosen && !(def.json.variants || []).includes(chosen)) problems.push(`${part}/${opt.id}: ${base} has no variant ${chosen}`);
+        const variant = chosen || (def.json.variants ? def.json.variants[0] : null);
         if (l.custom_animation) {
           // weapon art drawn only for one oversize motion
           const rel = resolveCustom(l[body], variant); if (rel) entry.custom[l.custom_animation] = rel;
@@ -149,21 +209,37 @@ function cells(motion, dir, body) {
   const any = load(bodyRef[body].std[motion]);
   return Array.from({ length: Math.floor(any.w / 64) }, (_, i) => ({ anim: motion, index: i }));
 }
-function compose(layer, motion, dir, only) {
+function compose(layer, motion, dir, only, arm) {
   const F = CUSTOM[motion] ? CUSTOM[motion].frameSize : 64;
   let cs = cells(motion, dir, layer.body);
-  if (only) cs = only.map(i => cs[i]);
+  const off = layer.off || arm ? cs.map((_, i) => offFrame(motion, i, cs.length)) : null;
+  let at = cs.map((_, i) => i);
+  if (off) { at = off.map(o => o.from); cs = at.map(i => cs[i]); }
+  if (only) { cs = only.map(i => cs[i]); at = only.map(i => at[i]); }
   let any = false;
   const frames = cs.map((cell, i) => {
-    const buf = new Uint8ClampedArray(F * F * 4);
-    if (layer.custom[motion]) { const src = load(layer.custom[motion]); blit(buf, F, src, (only ? only[i] : i) * F, DIRS[dir] * F, F, F, 0, 0); any = true; }
+    let buf = new Uint8ClampedArray(F * F * 4);
+    if (layer.custom[motion]) { const src = load(layer.custom[motion]); blit(buf, F, src, at[i] * F, DIRS[dir] * F, F, F, 0, 0); any = true; }
     else if (!Object.keys(layer.custom).length) {
       const rel = layer.std[cell.anim];
       if (rel) { const src = load(rel), row = src.h <= 64 ? 0 : DIRS[dir], off = (F - 64) / 2, col = Math.min(cell.index, Math.floor(src.w / 64) - 1); blit(buf, F, src, col * 64, row * 64, 64, 64, off, off); any = true; }
     }
+    if (layer.art === 'straw') strawHat(buf, F, layer.channels[0].from);
+    if (layer.art === 'ninja') ninjaPlate(buf, F, dir, motion === 'hurt');
+    if (arm) keepArm(buf, F, dir);
+    if (off) { const o = off[only ? only[i] : i]; buf = shifted(buf, F, dir === 'right' ? o.dx : -o.dx, o.dy); }
     return buf;
   });
   return { F, frames, any };
+}
+function shifted(buf, F, dx, dy) { const out = new Uint8ClampedArray(buf.length); blit(out, F, { w: F, h: F, data: buf }, 0, 0, F, F, dx, dy); return out; }
+/** Leave only the reaching forearm of a body or sleeve frame (OFFHAND.arm, mirrored when facing left). */
+function keepArm(buf, F, dir) {
+  const pad = (F - 64) / 2, a = OFFHAND.arm;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const cx = dir === 'right' ? x - pad : 63 - (x - pad), cy = y - pad;
+    if (cx < a.x0 || cy < a.y0 || cy > a.y1) buf[(y * F + x) * 4 + 3] = 0;
+  }
 }
 function pack(rows) {
   const W = Math.max(...rows.map(r => r.F * r.frames.length)), H = rows.reduce((a, r) => a + r.F, 0), img = new Uint8ClampedArray(W * H * 4);
@@ -182,6 +258,7 @@ for (const L of layerPlan) {
   const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
   // common + walk groups (weapons only for their own walk motion)
   for (const [group, clips] of Object.entries(GROUPS)) {
+    if (L.off && group === 'common') continue; // casting and falling are drawn empty-handed
     if (L.part === 'weapon' && group.startsWith('walk_') && group !== 'walk_' + weaponWalk[L.option]) continue;
     const rows = [];
     for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) {
@@ -205,13 +282,25 @@ for (const L of layerPlan) {
   }
   ((catalog[L.body] = catalog[L.body] || {})[L.part] = catalog[L.body][L.part] || {})[L.option] = (catalog[L.body][L.part][L.option] || []).concat([rec]);
 }
+// the second hand's forearm, for each skin and sleeve, in the swings of the dual weapons
+const arms = {}, dualMotions = [...new Set(KIT.parts.weapon.filter(w => w.offhand).map(w => weaponMotion[w.id]))];
+for (const L of layerPlan) {
+  if (!(L.part === 'base' && L.z >= 10) && !(L.part === 'torso' && /^torso\/(shirts|armour|torso_chainmail)/.test(L.def.file))) continue; // no skirts, belts or trims
+  const rec = { z: OFFHAND.z + (L.part === 'base' ? 0.1 : 0.11 + L.k / 100), channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
+  for (const m of dualMotions) {
+    const rr = ['left', 'right'].map(dir => compose(L, m, dir, null, true)), p = pack(rr), png = encodePNG(p.W, p.H, p.img), f = `assets/lpc/kit/${L.body}-arm-${L.option}-${L.k}-${m}.png`;
+    fs.writeFileSync(path.join(ROOT, f), png); bytes += png.length; files++;
+    rec.sheets[m] = f;
+  }
+  const by = (arms[L.body] = arms[L.body] || {}); (by[L.option] = by[L.option] || []).push(rec);
+}
 const swatches = {};
 for (const [m, names] of Object.entries(KIT.swatches)) { const P = palettes(m); swatches[m] = Object.fromEntries(names.map(n => [n, P.all[n]])); }
-const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label }))]));
+const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label, ...(o.fit && { fit: o.fit }), ...(o.style && { style: o.style }), ...(o.tint && { tint: o.tint }), ...(o.shield && { shield: o.shield }), ...(o.offhand && { dual: true }) }))]));
 // which colour pickers each part offers (the material of its first recolourable layer)
 const materials = {};
 for (const L of layerPlan) for (const c of L.channels) if (c.use === L.part) materials[L.part] = materials[L.part] || {}, materials[L.part][L.option] = c.material;
-const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, defaults: KIT.defaults, layers: catalog };
+const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, presets: KIT.presets, defaults: KIT.defaults, layers: catalog, arms };
 fs.writeFileSync(path.join(ROOT, 'js/lpc_kit_data.js'), '/* Generated by tools/build_lpc_kit.js from tools/lpc_kit.js (LPC art, see assets/lpc/kit/CREDITS.csv). Do not edit by hand. */\n' +
   `(function (root) { root.AVLpcKit = ${JSON.stringify(data)}; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 const csv = ['file,definition,licence_used,all_licences,authors,urls'];

@@ -11,7 +11,7 @@
   'use strict';
   const KIT = root.AVLpcKit;
   const PARTS = ['base', 'head', 'hair', 'headwear', 'torso', 'cape', 'legs', 'feet', 'weapon'];
-  const COVERING_HEADWEAR = new Set(['hood', 'greathelm', 'barbuta']);
+  const optionOf = (part, id) => KIT.options[part].find(o => o.id === id) || {};
   const FPS = { idle: 2, move: 12, attack: 12, cast: 10, ko: 8 };
   const images = new Map();
   const loadImage = src => {
@@ -25,6 +25,11 @@
     out.body = KIT.bodies.some(b => b.id === L.body) ? L.body : d.body;
     for (const p of PARTS.slice(1)) out[p] = KIT.options[p].some(o => o.id === L[p]) ? L[p] : d[p];
     return out;
+  }
+  /** A look with one of the kit's quick looks put on: its parts and colours, the fighter's own build and skin. */
+  function withPreset(look, id) {
+    const p = KIT.presets.find(x => x.id === id); if (!p) return normalize(look);
+    return normalize(Object.assign({}, look, p.look, { colors: Object.assign({}, look.colors, p.look.colors) }));
   }
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   /** Target ramp for a layer channel, or null to keep the art's own colours. */
@@ -49,31 +54,60 @@
   function layersOf(look) {
     const out = [], byPart = KIT.layers[look.body];
     const headwear = byPart.headwear[look.headwear] || [];
-    const headwearZ = Math.min(...headwear.map(rec => rec.z));
+    // the hat or helmet itself comes first; ears, horns and wings can have further layers behind the body
+    const headwearZ = headwear.length ? headwear[0].z : Infinity, fit = optionOf('headwear', look.headwear).fit;
     for (const p of PARTS) {
       // Fully covered hair can extend past the headwear's silhouette even when drawn beneath it.
       // Godot: skip the hair layers for the same hood and helmet options.
-      if (p === 'hair' && COVERING_HEADWEAR.has(look.headwear)) continue;
+      if (p === 'hair' && fit === 'cover') continue;
       const opt = p === 'base' ? 'body' : look[p];
       for (const rec of (byPart[p] && byPart[p][opt]) || []) {
         const z = p === 'hair' ? Math.min(rec.z, headwearZ) : rec.z;
-        out.push({ part: p, rec, z });
+        out.push({ part: p, rec, z, trim: p === 'hair' && fit === 'hat' });
       }
     }
+    // the forearm that swings the second weapon, bare or in the sleeve of the chosen top
+    if (optionOf('weapon', look.weapon).dual) for (const [p, opt] of [['base', 'body'], ['torso', look.torso]]) for (const rec of KIT.arms[look.body][opt] || []) out.push({ part: p, rec, z: rec.z });
     return out.sort((a, b) => a.z - b.z);
   }
+  /**
+   * Under a hat, hair may hang out below the rim but not stand up through the crown: in every frame, clear the hair above
+   * the hat's top edge, and beside the hat everything above the rim's own end. `rows` are the group's [y, frame size, clip] rows.
+   * Godot: a stencil/clip mask on the hair layer from the hat layer.
+   */
+  function trimHair(ctx, hat, w, rows) {
+    for (const [y0, f, clip] of rows) for (let x0 = 0, i = 0; x0 + f <= w; x0 += f, i++) {
+      if (clip === 'ko' && i > 3) break; // face down on the ground the crown points the other way
+      const h = hat.getImageData(x0, y0, f, f).data, top = new Array(f).fill(-1);
+      let l = -1, r = -1;
+      const solid = (x, y) => h[(y * f + x) * 4 + 3] > 200;
+      for (let x = 0; x < f; x++) for (let y = 0; y < f; y++) if (solid(x, y)) { top[x] = y; if (l < 0) l = x; r = x; break; }
+      if (l < 0) continue;
+      const im = ctx.getImageData(x0, y0, f, f);
+      for (let x = 0; x < f; x++) { const cut = x < l ? top[l] : x > r ? top[r] : top[x]; for (let y = 0; y < cut; y++) im.data[(y * f + x) * 4 + 3] = 0; }
+      ctx.putImageData(im, x0, y0);
+    }
+  }
   /** Stack one sheet group ('common' or an attack motion) into a canvas of size w x h. */
-  async function stack(layers, group, w, h, look) {
+  async function stack(layers, group, w, h, look, rows) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
     const tg = tmp.getContext('2d', { willReadFrequently: true }); tg.imageSmoothingEnabled = false;
     const imgs = await Promise.all(layers.map(L => (L.rec.sheets[group] ? loadImage(L.rec.sheets[group]) : null)));
+    let hat = null;
+    if (layers.some(L => L.trim)) {
+      const hc = document.createElement('canvas'); hc.width = w; hc.height = h;
+      hat = hc.getContext('2d', { willReadFrequently: true });
+      const i = layers.findIndex(L => L.part === 'headwear' && L.rec === KIT.layers[look.body].headwear[look.headwear][0]);
+      if (imgs[i]) hat.drawImage(imgs[i], 0, 0); else hat = null;
+    }
     layers.forEach((L, i) => {
       const img = imgs[i]; if (!img) return;
       tg.clearRect(0, 0, w, h); tg.drawImage(img, 0, 0);
       const maps = L.rec.channels.map(ch => ({ from: ch.from, to: rampFor(ch, L.part, look) })).filter(m => m.to);
       recolour(tg, img.width, img.height, maps);
+      if (L.trim && hat) trimHair(tg, hat, w, rows);
       g.drawImage(tmp, 0, 0);
     });
     return c;
@@ -87,7 +121,10 @@
     const groups = { [walk]: KIT.layout[walk], attack: { attack: KIT.layout.attack[motion] }, common: KIT.layout.common };
     const sheetName = { [walk]: walk, attack: motion, common: 'common' };
     const canv = {};
-    await Promise.all(Object.entries(groups).map(async ([g, clips]) => { const { w, h } = size(clips); canv[g] = await stack(layers, sheetName[g], w, h, look); }));
+    await Promise.all(Object.entries(groups).map(async ([g, clips]) => { const { w, h } = size(clips); 
+      let y = 0; const rows = Object.entries(clips).flatMap(([clip, c]) => [[clip, c.left.f], [clip, c.right.f]]).map(([clip, f]) => { const row = [y, f, clip]; y += f; return row; });
+      canv[g] = await stack(layers, sheetName[g], w, h, look, rows);
+    }));
     // where each clip/direction row sits inside its group canvas
     const src = {};
     for (const [g, clips] of Object.entries(groups)) { let y = 0; for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) { src[clip + dir] = { canvas: canv[g], sy: y, n: c[dir].n, f: c[dir].f }; y += c[dir].f; } }
@@ -107,7 +144,8 @@
     }
     // a short blob: URL (not a data: URL) because portraits put the sheet URL in inline CSS
     const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
-    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: look.weapon, label: meta.label || 'Custom sprite', move: null, clips, custom: true };
+    const held = optionOf('weapon', look.weapon);
+    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual, shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, custom: true };
     return { canvas: out, record, look };
   }
 
@@ -131,5 +169,5 @@
     for (const p of ['headwear', 'torso', 'cape', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
     return normalize(look);
   }
-  root.AVLpcCustom = { PARTS, normalize, compose, register, key, ready, randomLook };
+  root.AVLpcCustom = { PARTS, normalize, withPreset, compose, register, key, ready, randomLook };
 })(typeof window !== 'undefined' ? window : globalThis);

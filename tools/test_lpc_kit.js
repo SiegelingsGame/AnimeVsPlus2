@@ -21,6 +21,23 @@ for (const body of K.bodies.map(b => b.id)) for (const [part, opts] of Object.en
     ok(recs.some(r => r.sheets.common), `${body} ${part}/${o.id}: common clips`);
   }
 }
+// two weapons: the second hand has its own layers behind the body, and an arm for every skin and top in that swing
+const duals = K.options.weapon.filter(o => o.dual);
+ok(duals.length >= 5, 'dual weapons are offered');
+for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
+  const m = K.motions[o.id];
+  for (const sheet of [m, 'walk_' + K.walks[o.id]]) ok(K.layers[body].weapon[o.id].some(r => r.z >= 6 && r.z < 7 && r.sheets[sheet]), `${body} ${o.id}: second weapon in ${sheet}`);
+  for (const [part, id] of [['base', 'body'], ...K.options.torso.map(t => ['torso', t.id])]) {
+    const recs = K.arms[body][id] || [];
+    ok(recs.length && recs.every(r => fs.existsSync(path.join(ROOT, r.sheets[m]))), `${body} ${o.id}: ${part}/${id} arm`);
+  }
+}
+for (const [part, opts] of Object.entries(K.options)) for (const o of opts) if (o.tint) ok(K.swatches[(K.materials[part] || {})[o.id]]?.[o.tint], `${part}/${o.id}: starting colour ${o.tint}`);
+ok(new Set(K.presets.map(p => p.id)).size === K.presets.length, 'quick look ids are unique');
+for (const p of K.presets) for (const [part, v] of Object.entries(p.look)) {
+  if (part === 'colors') for (const [slot, c] of Object.entries(v)) ok(K.swatches[slot === 'hair' ? 'hair' : (K.materials[slot] || {})[p.look[slot]]]?.[c], `${p.id}: ${slot} colour ${c}`);
+  else ok(K.options[part].some(o => o.id === v), `${p.id}: ${part}=${v}`);
+}
 for (const [m, sw] of Object.entries(K.swatches)) for (const [name, ramp] of Object.entries(sw)) ok(Array.isArray(ramp) && ramp.length >= 3 && ramp.every(h => /^#[0-9a-f]{6}$/i.test(h)), `${m}/${name} ramp`);
 for (const [p, v] of Object.entries(K.defaults)) if (p !== 'colors' && p !== 'body') ok(K.options[p].some(o => o.id === v), `default ${p}=${v}`);
 ok(fs.existsSync(path.join(ROOT, 'assets/lpc/kit/CREDITS.csv')), 'kit credits');
