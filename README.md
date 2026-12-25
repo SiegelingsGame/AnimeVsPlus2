@@ -131,13 +131,14 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 - **Layout:** a preview stage (with a 🎲 Random button and Idle / Walk / Attack / Cast / Hurt pills along its floor), seven coloured part tabs that always fit in one row, and an options card tinted by the open tab. Phones stack the stage over the editor; landscape puts them side by side. It uses the paper-arcade look.
 - **Look closer:** tap the stage (or 🔍) to see the sprite full screen, still animated. **← Back** or Escape returns to the builder with everything as you left it.
 - **Builder tabs:**
-  - **Body:** build and skin, plus **Quick looks**: one tap for a whole outfit (Cloaked rogue, Golden fighter, Twin blade ace). **Universe heroes** has a costume for the main character of each of the 28 story universes, such as Luffy, Naruto, Ichigo, Goku and Tanjiro. Build, skin and eyes stay yours.
+  - **Body:** build and skin; there are no ready-made outfits.
+  - **Ready-coloured pieces** sit in the normal lists (Blonde spikes, Orange track jacket, Red hero boots, Purple trimmed cloak). Many belong to a set fans will recognise, which the game never says; the parts for the main character of all 28 story universes are there to find.
   - **Head:** human, bearded, orc or skull, eye colour, 33 kinds of headwear and their colour: a straw hat with a ribbon, a ninja headband with a steel plate, a trainer cap, goggles, pirate, wizard and Santa hats, viking, winged and knight helms, cat and wolf ears and more. Full helmets tuck away your hairstyle. Hats let it hang out below the rim. Headbands and bandanas sit over visible hair.
   - **Hair:** 42 styles plus bald, and hair colour.
   - **Outfit:** top (17 kinds, from shirts and armour to a reaper robe, checkered haori, open coat and fighting gi), cape (plain, tattered or trimmed) and gloves, wristbands or bracers, with colours. Robes and cloaks start out black.
   - **Legs:** legs, with colour.
   - **Feet:** shoes, boots or plate, with colour.
-  - **Weapon:** bare fists or 24 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash). They include a scythe and two-weapon sets (twin katanas, scimitars, longswords, daggers, energy swords and maces, or rapier & dagger). A fighter with two weapons strikes once more in a melee attack; it only shows, damage is the same.
+  - **Weapon:** bare fists or 24 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash). They include a scythe and two-weapon sets (twin katanas, scimitars, longswords, daggers, energy swords and maces, or rapier & dagger). Two-weapon fighters hold one in each hand, standing, walking and fighting: the front hand cuts upwards, both rise, then the back hand chops down. That lands one more visible strike in a melee attack; damage is the same.
 - **Preview and Randomize:** a live preview plays Idle, Walk, Attack, Cast and Hurt. The bow's Attack preview shows the arrow fly before the shot resets. 🎲 Randomize rolls a whole look.
 - **No sprite step in the creator:** the look choice settles it. The class sprite follows the class you pick; a designed sprite stays your sprite.
 - **Party menu → Sprite:** pick how a fighter appears.

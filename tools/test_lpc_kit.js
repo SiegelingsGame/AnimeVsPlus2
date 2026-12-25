@@ -22,25 +22,44 @@ for (const body of K.bodies.map(b => b.id)) for (const [part, opts] of Object.en
     ok(recs.some(r => r.sheets.common), `${body} ${part}/${o.id}: common clips`);
   }
 }
-// two weapons: the second hand has its own layers behind the body, and an arm for every skin and top in that swing
+// two weapons: one in the far hand (behind the body) and one in the near hand (in front), walking and in the combo
+const { decodePNG } = require(path.join(ROOT, 'pixelforge/cli.js'));
 const duals = K.options.weapon.filter(o => o.dual);
 ok(duals.length >= 5, 'dual weapons are offered');
 for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
-  const m = K.motions[o.id];
-  for (const sheet of [m, 'walk_' + K.walks[o.id]]) ok(K.layers[body].weapon[o.id].some(r => r.z >= 6 && r.z < 7 && r.sheets[sheet]), `${body} ${o.id}: second weapon in ${sheet}`);
-  for (const [part, id] of [['base', 'body'], ...K.options.torso.map(t => ['torso', t.id])]) {
-    const recs = K.arms[body][id] || [];
-    ok((recs.length || id === 'warrior') && recs.every(r => fs.existsSync(path.join(ROOT, r.sheets[m]))), `${body} ${o.id}: ${part}/${id} arm`);
+  const recs = K.layers[body].weapon[o.id];
+  ok(K.motions[o.id] === 'dual' && recs.length === 2 && recs[0].z < 10 && recs[1].z > 100, `${body} ${o.id}: a weapon behind and one in front`);
+  for (const [group, n, f] of [['walk_walk_128', 9, 128], ['dual', K.layout.attack.dual.right.n, 128]]) for (const [h, r] of recs.entries()) {
+    const img = decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[group]))), rowY = group === 'dual' ? f : f * 3; // the right-facing row
+    for (let i = 0; i < n; i++) {
+      let px = 0; for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) if (img.data[((rowY + y) * img.w + i * f + x) * 4 + 3] > 200) px++;
+      ok(px > 15, `${body} ${o.id}: ${h ? 'near' : 'far'} hand is empty in ${group} frame ${i}`);
+    }
   }
 }
 for (const [part, opts] of Object.entries(K.options)) for (const o of opts) if (o.tint) ok(K.swatches[(K.materials[part] || {})[o.id]]?.[o.tint], `${part}/${o.id}: starting colour ${o.tint}`);
-// every universe with a story has its main character's costume
+// single pieces: a part and a colour that exist, no doubles, and labels that never give a character or a show away
+const swatchesOf = (part, id) => K.swatches[part === 'hair' ? 'hair' : (K.materials[part] || {})[id]];
 require(path.join(ROOT, 'js/vs_data.js')); require(path.join(ROOT, 'js/data.js'));
-for (const u of globalThis.AVVS.universes) if (u.tales.length && !globalThis.AVData.HIDDEN_UNIVERSES.includes(u.n)) ok(K.presets.filter(p => p.universe === u.n).length === 1, `${u.n}: one hero costume`);
-ok(new Set(K.presets.map(p => p.id)).size === K.presets.length, 'quick look ids are unique');
-for (const p of K.presets) for (const [part, v] of Object.entries(p.look)) {
-  if (part === 'colors') for (const [slot, c] of Object.entries(v)) ok(K.swatches[slot === 'hair' ? 'hair' : (K.materials[slot] || {})[p.look[slot]]]?.[c], `${p.id}: ${slot} colour ${c}`);
-  else ok(K.options[part].some(o => o.id === v), `${p.id}: ${part}=${v}`);
+const SETS = require('./lpc_kit.js').sets, universes = globalThis.AVVS.universes;
+const names = new Set([...SETS.flatMap(s => s.label.split(' ')), ...universes.map(u => u.n)].map(x => x.toLowerCase()).filter(x => x.length > 2));
+ok(!K.sets && !K.presets, 'whole outfits are not shipped to the game');
+for (const [part, list] of Object.entries(K.pieces)) {
+  ok(new Set(list.map(p => p.of + p.color)).size === list.length && new Set(list.map(p => p.label)).size === list.length, `${part}: no double pieces`);
+  for (const p of list) {
+    ok(K.options[part].some(o => o.id === p.of) && swatchesOf(part, p.of)?.[p.color], `${part} piece ${p.label}`);
+    ok(![...names].some(x => ` ${p.label.toLowerCase()} `.includes(` ${x} `)), `${part} piece "${p.label}" names a character or show`);
+  }
+}
+// every universe with a story has a set, and its coloured parts can each be picked in one tap (plain colours come from the swatches)
+const PLAIN = ['black', 'charcoal', 'brown', 'gray', 'white', 'navy', 'steel', 'tan', 'dark_brown', 'chestnut'];
+for (const u of universes) if (u.tales.length && !globalThis.AVData.HIDDEN_UNIVERSES.includes(u.n)) ok(SETS.filter(s => s.universe === u.n).length === 1, `${u.n}: one set`);
+for (const s of SETS) for (const [part, v] of Object.entries(s.look)) {
+  if (part === 'colors') for (const [slot, c] of Object.entries(v)) {
+    const o = K.options[slot].find(x => x.id === s.look[slot]);
+    ok(swatchesOf(slot, o.id)?.[c], `${s.label}: ${slot} colour ${c}`);
+    ok(PLAIN.includes(c) || o.tint === c || (K.pieces[slot] || []).some(p => p.of === o.id && p.color === c), `${s.label}: no one-tap ${c} ${o.id}`);
+  } else ok(K.options[part].some(o => o.id === v), `${s.label}: ${part}=${v}`);
 }
 for (const [m, sw] of Object.entries(K.swatches)) for (const [name, ramp] of Object.entries(sw)) ok(Array.isArray(ramp) && ramp.length >= 3 && ramp.every(h => /^#[0-9a-f]{6}$/i.test(h)), `${m}/${name} ramp`);
 for (const [p, v] of Object.entries(K.defaults)) if (p !== 'colors' && p !== 'body') ok(K.options[p].some(o => o.id === v), `default ${p}=${v}`);

@@ -1360,17 +1360,22 @@
     setView(null);
     const L = CU.normalize(look || K.defaults);
     const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
     // each part tab has its own colour, which the options card picks up (paper-arcade palette)
     const TABS = [['body', '🧍', 'Body', '#ffe066'], ['head', '🙂', 'Head', '#ff9ccb'], ['hair', '💇', 'Hair', '#7be0a8'], ['outfit', '👕', 'Outfit', '#8fb8ff'], ['legs', '👖', 'Legs', '#ffb877'], ['feet', '👢', 'Feet', '#7fd6e8'], ['weapon', '⚔️', 'Weapon', '#c9a6ff']];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
-    const chips = (part, label) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => `<button class="btn chip ${L[part] === o.id ? 'sel' : ''}" data-part="${part}" data-val="${o.id}">${esc(o.label)}${part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''}</button>`).join('')}</div></div>`;
+    // a part's options, each followed by its ready-coloured pieces; the piece wins the highlight when its colour is on
+    const chip = (sel, attr, label) => `<button class="btn chip ${sel ? 'sel' : ''}" ${attr}>${label}</button>`;
+    const chips = (part, label) => {
+      const pieces = (K.pieces[part] || []).map((p, i) => ({ ...p, i, on: L[part] === p.of && L.colors[part] === p.color })), worn = pieces.some(p => p.on);
+      return `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => chip(L[part] === o.id && !worn, `data-part="${part}" data-val="${o.id}"`, esc(o.label) + (part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''))
+        + pieces.filter(p => p.of === o.id).map(p => chip(p.on, `data-piece="${part}:${p.i}"`, esc(p.label))).join('')).join('')}</div></div>`;
+    };
     const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
-    const presetChips = (label, list) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${list.map(p => `<button class="btn chip" data-preset="${p.id}">${esc(p.label)}${p.universe ? ` <small>${esc(p.universe)}</small>` : ''}</button>`).join('')}</div></div>`;
     const partMat = part => (K.materials[part] || {})[L[part]] || null;
     function tabHtml() {
       switch (ui.tab) {
-        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}${presetChips('Quick looks', K.presets.filter(p => !p.universe))}${presetChips('Universe heroes', K.presets.filter(p => p.universe))}`;
+        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}`;
         case 'head': return chips('head', 'Head') + (L.head === 'human' || L.head === 'bearded' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">This head has its own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
         case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
         case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape or cloak') + swatches('cape', partMat('cape'), 'Cape colour') + chips('hands', 'Gloves') + swatches('hands', partMat('hands'), 'Glove colour');
@@ -1408,7 +1413,7 @@
       document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
       document.querySelector('.sb-panel').style.setProperty('--tabc', TABS.find(([k]) => k === ui.tab)[3]);
       on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; const o = (K.options[b.dataset.part] || []).find(x => x.id === b.dataset.val); if (o && o.tint) L.colors[b.dataset.part] = o.tint; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
-      on('[data-preset]', 'click', b => { Object.assign(L, CU.withPreset(L, b.dataset.preset)); rebuild(); renderTab(); }, tabEl);
+      on('[data-piece]', 'click', b => { const [part, i] = b.dataset.piece.split(':'), p = K.pieces[part][i]; L[part] = p.of; L.colors[part] = p.color; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
       on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
     }
     let timer = null;

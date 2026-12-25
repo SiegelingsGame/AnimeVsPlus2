@@ -1686,7 +1686,7 @@
           if (win && progress < win[0] && m.kind === 'dash' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
           else if (win) progress = clamp((progress - win[0]) / (win[1] - win[0]), 0, 1);
           // a flurry replays the swing once per strike (Fighter combos, rapier flurries, claw swipes)
-          const hits = m && m.style && m.style.hits;
+          const hits = m && m.style && m.style.swings;
           if (hits > 1 && clip !== 'move' && progress > 0) progress = progress >= 1 ? 0.999 : (progress * hits) % 1;
         }
         const fr = root.AVLpc.frame(lpcId, clip, flip ? 'left' : 'right', progress, t), fk = fr.key + (flash ? '|w' : '');

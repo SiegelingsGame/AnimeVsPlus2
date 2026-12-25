@@ -26,11 +26,6 @@
     for (const p of PARTS.slice(1)) out[p] = KIT.options[p].some(o => o.id === L[p]) ? L[p] : d[p];
     return out;
   }
-  /** A look with one of the kit's quick looks put on: its parts and colours, the fighter's own build and skin. */
-  function withPreset(look, id) {
-    const p = KIT.presets.find(x => x.id === id); if (!p) return normalize(look);
-    return normalize(Object.assign({}, look, { head: 'human', headwear: 'none', cape: 'none', hands: 'none' }, p.look, { colors: Object.assign({}, look.colors, p.look.colors) }));
-  }
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   /** Target ramp for a layer channel, or null to keep the art's own colours. */
   function rampFor(ch, part, look) {
@@ -67,8 +62,6 @@
         out.push({ part: p, rec, z, trim: p === 'hair' && fit === 'hat' });
       }
     }
-    // the forearm that swings the second weapon, bare or in the sleeve of the chosen top
-    if (optionOf('weapon', look.weapon).dual) for (const [p, opt] of [['base', 'body'], ['torso', look.torso], ['hands', look.hands]]) for (const rec of KIT.arms[look.body][opt] || []) out.push({ part: p, rec, z: rec.z });
     return out.sort((a, b) => a.z - b.z);
   }
   /**
@@ -139,7 +132,7 @@
     let y = 0;
     for (const r of rows) {
       og.drawImage(r.canvas, 0, r.sy, r.n * r.f, r.f, 0, y, r.n * r.f, r.f);
-      clips[r.clip] = clips[r.clip] || { fps: r.clip === 'attack' && /shoot/.test(motion) ? 16 : FPS[r.clip], loop: r.clip === 'idle' || r.clip === 'move', anim: r.clip === 'attack' ? motion : r.clip };
+      clips[r.clip] = clips[r.clip] || { fps: r.clip === 'attack' && /shoot|dual/.test(motion) ? 16 : FPS[r.clip], loop: r.clip === 'idle' || r.clip === 'move', anim: r.clip === 'attack' ? motion : r.clip };
       clips[r.clip][r.dir] = { y, f: r.f, n: r.n, feet: (r.f - 64) / 2 + 62 };
       y += r.f;
     }
@@ -170,5 +163,5 @@
     for (const p of ['headwear', 'torso', 'cape', 'hands', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
     return normalize(look);
   }
-  root.AVLpcCustom = { PARTS, normalize, withPreset, compose, register, key, ready, randomLook };
+  root.AVLpcCustom = { PARTS, normalize, compose, register, key, ready, randomLook };
 })(typeof window !== 'undefined' ? window : globalThis);
