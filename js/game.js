@@ -15,7 +15,7 @@
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
   const TL = window.AVTownLife;
-  const UB = window.AVUnbound;
+  const UB = window.AVUnbound, companions = window.AVCompanionStories;
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
   const OPS = window.AVOperations, J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
@@ -2136,12 +2136,12 @@
     return `<button class="grow-arrow${free ? ' has' : ''}" data-grow-open="${c.id}" title="Growth points${free ? `: ${free} to spend` : ''}" aria-label="Growth points${free ? `, ${free} to spend` : ''}">
       <svg viewBox="-4 -4 40 44" aria-hidden="true"><path class="burst" d="M16 -2 L20 7 L30 3 L27 13 L36 17 L27 22 L31 32 L21 29 L16 38 L11 29 L1 32 L5 22 L-4 17 L5 13 L2 3 L12 7 Z" /><path class="arrow" d="M16 4 L28 17 L21 17 L21 31 L11 31 L11 17 L4 17 Z" /><path class="shine" d="M16 8 L24 15.5 L19 15.5 L19 28 L16 28 Z" /></svg>${free ? `<span class="ga-n">${free > 99 ? '99+' : free}</span>` : ''}</button>`;
   }
-  function charCard(c, extra = '') {
+  function charCard(c, extra = '', talk = false) {
     const s = E.charStats(c);
     const need = E.xpToNext(c.level);
     return `<div class="panel ccard" style="${elc(c.element)}">
       <div class="head"><div class="avatar">${pxIcon(spriteForChar(c), 40)}${growArrow(c)}</div>
-        <div><b>${esc(c.name)}</b> ${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
+        <div><b>${esc(c.name)}</b> ${talk ? '<button class="companion-talk">Talk</button>' : ''}${c.isHero ? '<span class="tag">⭐ You</span>' : ''}${c.card && c.card !== c.name ? ` <span class="muted small">as ${esc(c.card)}</span>` : ''}<div class="row" style="gap:4px;margin-top:3px"><span class="tag lv">Lv ${c.level}</span><span class="tag tier" title="Class tier: raise it with a Dojo Specialist">Tier ${E.classTier(c)}</span>${clsTag(c.cls)}${elTag(c.element)}${uniTag(c.universe)}</div></div></div>
       <div class="stats"><div>HP<b>${fmt(hpOf(c))}<span class="muted small">/${fmt(s.maxHp)}</span></b></div><div>ATK<b>${s.atk}</b></div><div>DEF<b>${s.def}</b></div><div>SPD<b>${s.spd}</b></div></div>
       <div class="xpbar hpbar" title="HP"><i style="width:${Math.max(0, 100 * hpOf(c) / s.maxHp)}%"></i></div>${hpOf(c) <= 0 ? '<div class="small" style="color:var(--bad);margin-top:4px">💀 Knocked out — rest at an Inn or use a Spirit Orb.</div>' : ''}
       <div class="xpbar" title="${c.xp}/${need} XP"><i style="width:${Math.min(100, 100 * c.xp / need)}%"></i></div>
@@ -2325,7 +2325,8 @@
         <button class="btn" id="sprite-pick" title="Choose which sprite this fighter uses">🎨 Sprite</button>
         <button class="btn" data-edit="${c.id}">Moves</button>
         <button class="btn" data-style="${c.id}" title="Fighting style, Ultimate finisher and aura colour">Style</button>
-        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`)}`;
+        <button class="btn ${inParty ? '' : 'primary'}" data-toggle="${c.id}" title="Active fighters ${S.party.length} / ${MAX_PARTY}. Benched fighters earn half XP.">${inParty ? 'Bench' : 'Add'}</button></div>`, !!companions.stories[c.recruitId])}`;
+    on('.companion-talk', 'click', button => companionCard(c, button), t);
     on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('party'); }, t);
     on('[data-toggle]', 'click', b => {
       const id = b.dataset.toggle;
@@ -3523,22 +3524,36 @@
     const beat = TL.nextBeat('town:0', S);
     if (!UB.seen(S, 'origin')) showOrigin(exp, () => { if (beat) playBeat(exp, beat); });
   }
-  /** Reading and replaying never apply rewards or change the reply. Godot: a
-   * paused CanvasLayer with a TextureRect, a voice label and page controls. */
-  function storyPanel(moment, done) {
-    let page = 0;
-    modal(`<header><span>The Unbound</span><button class="story-skip">Skip ››</button></header>
-      <div class="story-art"></div><section aria-live="polite">
-        <h2 id="moment-title">${esc(moment.title)}</h2><b></b><p></p>
-      </section><footer><button class="btn ghost story-prev">Back</button><strong></strong>
-        <button class="btn primary story-next">Next</button></footer>`, panel => {
+  /** Godot: a paused CanvasLayer with a TextureRect and trapped focus. */
+  function storyDialog(html, done, mount) {
+    modal(html, panel => {
       panel.parentElement.dataset.dismiss = 'no';
       panel.classList.add('story-panel');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
       panel.setAttribute('aria-labelledby', 'moment-title');
-      const prev = panel.querySelector('.story-prev'), next = panel.querySelector('.story-next');
       const finish = () => { closeModal(); done?.(); };
+      panel.querySelector('.story-skip').onclick = finish;
+      panel.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const buttons = [...panel.querySelectorAll('button:enabled')];
+          buttons[(buttons.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+        }
+      });
+      mount(panel, finish);
+    });
+  }
+  /** Reading and replaying never apply rewards or change the reply. */
+  function storyPanel(moment, done) {
+    let page = 0;
+    storyDialog(`<header><span>The Unbound</span><button class="story-skip">Skip ››</button></header>
+      <div class="story-art"></div><section aria-live="polite">
+        <h2 id="moment-title">${esc(moment.title)}</h2><b></b><p></p>
+      </section><footer><button class="btn ghost story-prev">Back</button><strong></strong>
+        <button class="btn primary story-next">Next</button></footer>`, done, (panel, finish) => {
+      const prev = panel.querySelector('.story-prev'), next = panel.querySelector('.story-next');
       function draw() {
         const [art, voice, text] = moment.pages[page];
         panel.querySelector('.story-art').innerHTML = window.AVStoryPanel(art);
@@ -3551,22 +3566,45 @@
       }
       prev.onclick = () => { page--; draw(); };
       next.onclick = () => { if (++page === moment.pages.length) finish(); else draw(); };
-      panel.querySelector('.story-skip').onclick = finish;
       panel.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); }
         if (e.key === 'ArrowLeft') prev.click();
         if (e.key === 'ArrowRight') next.click();
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          const buttons = [...panel.querySelectorAll('button:enabled')];
-          buttons[(buttons.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
-        }
       });
       draw();
     });
   }
+  function companionCard(c, opener, done) {
+    const id = c.recruitId, story = companions.stories[id], def = D.RECRUITS[id];
+    modalOpener = opener;
+    storyDialog(`<header><span>${opener ? 'Companion story' : 'New companion'}</span><button class="story-skip">Close ×</button></header>
+      <div class="story-art">${window.AVStoryPanel(id)}${pxIcon(spriteForChar(c), 112)}
+        <span>${esc(def.cls)} · ${esc(def.universe || 'Unbound')}</span></div>
+      <section><h2 id="moment-title">${esc(c.name)}</h2><b>${esc(story.title)}</b>
+        <p aria-live="polite">${esc(story.intro)}</p></section>
+      <footer>${story.questions.map(([q], i) => `<button class="btn" data-ask="${i}" aria-pressed="false">${esc(q)}</button>`).join('')}
+        <button class="btn primary story-done">Let’s go ›</button></footer>`, done, (panel, finish) => {
+      panel.classList.add('companion-card');
+      const buttons = panel.querySelectorAll('[data-ask]');
+      buttons.forEach(button => {
+        button.onclick = () => {
+          const ask = button.getAttribute('aria-pressed') !== 'true';
+          buttons.forEach(b => b.setAttribute('aria-pressed', ask && b === button));
+          panel.querySelector('p').textContent = ask ? story.questions[button.dataset.ask][1] : story.intro;
+        };
+      });
+      panel.querySelector('.story-done').onclick = finish;
+      buttons[0].focus({ preventScroll: true });
+    });
+  }
+  function introduceCompanion(recruit, done) {
+    companions.dismiss(S, recruit.recruitId);
+    save();
+    companionCard(recruit, null, done);
+  }
   function playPendingMoment(exp) {
     if (VIEW !== exp || exp.dialog || $modal.firstChild) return;
+    const recruit = companions.pending(S);
+    if (recruit) return introduceCompanion(recruit, () => playPendingMoment(exp));
     const moment = UB.pendingMoment(S);
     if (!moment) return;
     UB.remember(S, `moment:${moment.id}`);
@@ -6324,6 +6362,7 @@
     ch.classTier = D.tierForLevel(ch.level);
     S.roster.push(ch);
     S.recruited.push(id);
+    companions.queue(S, id);
     if (S.party.length < MAX_PARTY) S.party.push(ch.id);
     return { ch, def };
   }
@@ -6663,6 +6702,12 @@
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
+    const openRewards = () => {
+      BT = null;
+      closeModal();
+      if (armsFound.length) UI.gear = 'arms';
+      hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag');
+    };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: story || memories.at(-1), storyNote,
@@ -6672,7 +6717,7 @@
         : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds || areaMore ? 'Rest first' : 'Pause mission' : 'Open menu',
       openMenu: nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
-        ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
+        ? () => recruit ? introduceCompanion(recruit.ch, openRewards) : openRewards()
         : null,
     });
   }

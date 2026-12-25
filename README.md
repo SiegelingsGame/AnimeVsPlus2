@@ -46,6 +46,8 @@ Start a new adventure or **check the mailbox west of Willowmere’s inn** on an 
 
 Watch for the first summon and the second postmark. Once you’ve answered your sister, the dragon seal reveals more at three and six regional victories, in any order. If you already cleared the regions, those scenes follow your reply. The [full story outline](docs/THE_UNBOUND.md) contains spoilers, including the planned reunion.
 
+**Companion stories.** Each of the nine campaign companions remembers a world that ended. Finish **A Place on the Team** in Willowmere or clear **Boar Den** to meet one. Ask either question on their card, tap it again to see the introduction, or leave with **Let’s go**. To talk again, open **Party → fighter → Talk** (or **Bench → View → Talk**). This also works for companions recruited on older saves.
+
 ## 3D exploration (HD-2D)
 
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.

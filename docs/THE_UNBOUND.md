@@ -19,6 +19,22 @@ The illustrated scenes are in `js/unbound.js`. These are triggers, not a require
 
 The confrontation and reunion below are still to come. The existing regional ending is separate.
 
+## The people who walk with you
+
+Every campaign companion has already lived through the end of a world. A portal may still open onto a version of their universe. It can’t take them back to the people they knew. Willowmere is Tessa’s new home.
+
+You can hear these stories when they join or ask again in Party. The [conversations](../js/companion_stories.js) give each person a reason to care about the sister’s choice without telling you whose side to take.
+
+- **Tessa** walked six steps ahead of her father into another sky. Now she stops at every bend to hear the people behind her.
+- **Kaede** and her wife were tied at nine wins when the last night began. The loser owed the winner breakfast.
+- **Brakk** counted thirty schoolchildren out through a gate. Their teacher counted thirty-one.
+- **Lumi** knows exactly how much life the healers could buy for their world, and whose years paid for it.
+- **Riko** keeps the last flicker of a lightning spell alive so she can tell her mother about her day.
+- **Garrow** called his crew through the fog with six shots. His new captain fits in his coat.
+- **Vex** carries a fee from the only person who still knew their real name.
+- **Onimaru** traded tomorrow for one more night with his daughter. Now he wants to hear your plans for tomorrow.
+- **Seren** teaches a hundred strikes at dawn. The last one is a chance to wave goodbye.
+
 ## The opening
 
 You were a child when your universe was destroyed.

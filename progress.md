@@ -1,4 +1,9 @@
-Latest request (2026-12-24, The Unbound · story moments)
+Latest request (2026-12-24, The Unbound · companion stories)
+- **Implementation** — All nine campaign recruits have illustrated introductions with two questions about the worlds they lost. Party → Talk reopens the conversation, including for benched fighters and older saves. New meetings follow quest dialogue or battle results and precede queued Red Cord scenes.
+- **Verification** — Companion browser suite passed at 390×844, 375×667, 667×375 and 320×568. Seeded the Tessa hand-in and Boar Den win, granted the remaining recruits, and exercised both results exits, all 18 answers, reload, replay and story handoff. Arcade style, Red Cord browser, Unbound and towns Node checks passed.
+- **Godot impact** — Dialogue data and the pending flag use `recruitId` and existing v23 `ws.keys`; use the story CanvasLayer for the portrait and question buttons.
+
+Earlier request (2026-12-24, The Unbound · story moments)
 - **Implementation** — Six illustrated scenes: the opening, first summon, second postmark, mailbox answer, and the third and sixth regional victories with the seal. Quests replays unlocked pages without changing the reply. The final confrontation is still planned.
 - **Verification** — Unbound and towns Node tests and the arcade style suite passed. Browser checks at 390×844 and 375×667 covered every page, both answers, legacy entry and replay (including landscape). Battle milestones used a seeded save, not a full campaign run.
 - **Godot impact** — Page data and conditions stay in `js/unbound.js`. Port the illustrations and reading controls to a paused CanvasLayer. Same v23 beat flags.
