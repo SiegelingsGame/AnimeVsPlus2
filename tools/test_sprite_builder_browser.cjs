@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The sprite builder on a phone: quick looks, the new headwear, hair, robes and two-weapon sets can be picked and drawn,
+ * The sprite builder on a phone: the fighter keeps the screen, Next walks through every part, pictures and arrows pick, the headwear, hair, robes and two-weapon sets can be picked and drawn,
  * a hat trims the hair above it, and a two-weapon fighter strikes once more than the same fighter with one.
  *
  *   python3 -m http.server 8765 &   node tools/test_sprite_builder_browser.cjs
@@ -35,9 +35,44 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
 
     // no whole outfits to pick; single pieces put on a part with its colour, and only the piece is marked
     if (await page.locator('[data-preset]').count()) problems.push('whole outfits are offered');
-    const TAB = { hair: 'hair', headwear: 'head', torso: 'outfit', cape: 'outfit', hands: 'outfit', legs: 'legs', feet: 'feet' };
+    // every size: the fighter has the most room, nothing runs off the screen, and that holds for every part
+    for (const [w, h, share] of [[390, 844, 0.48], [360, 640, 0.4], [320, 568, 0.34], [844, 390, 0.7], [568, 320, 0.7], [1280, 800, 0.8], [390, 844, 0.48]]) {
+      await page.setViewportSize({ width: w, height: h });
+      for (const tab of ['hair', 'cape', 'weapon', 'body']) {
+        await page.locator(`[data-tab="${tab}"]`).click();
+        const bad = await page.evaluate(share => {
+          const box = q => document.querySelector(q).getBoundingClientRect(), out = [], stage = box('.sb-stage').height / innerHeight;
+          if (stage < share) out.push(`the stage is only ${Math.round(stage * 100)}% tall`);
+          for (const e of document.querySelectorAll('.sb-stage, .sb-tabbtn, .sb-tab, .sb-arrow, #sb-extras, .sb-foot .btn:not([hidden])')) { const r = e.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1) out.push(`${e.id || e.className} runs off the screen`); }
+          if (box('.sb-tab').bottom > box('.sb-foot').top + 1) out.push('the options run under the buttons');
+          const s = box('#mute-chip'), t = box('.sb-tabbtn:last-child'); if (s.left < t.right && s.bottom > t.top && s.top < t.bottom) out.push('the sound button covers a step');
+          return out;
+        }, share);
+        problems.push(...bad.map(b => `${w}x${h} ${tab}: ${b}`));
+      }
+    }
+    // Next names the part it opens and visits all of them; only the last step turns it into the way out
+    const parts = await page.locator('[data-tab]').evaluateAll(l => l.map(b => [b.dataset.tab, b.title]));
+    for (let i = 0; i < parts.length - 1; i++) {
+      const says = await page.locator('#sb-next').textContent();
+      if (!says.includes(parts[i + 1][1])) problems.push(`Next says "${says}" before ${parts[i + 1][1]}`);
+      await page.locator('#sb-next').click();
+      if (!await selected(`[data-tab="${parts[i + 1][0]}"]`)) problems.push(`Next did not open ${parts[i + 1][1]}`);
+    }
+    if (await page.locator('#sb-next').isVisible() || !/Use this sprite/.test(await page.locator('#sb-done').textContent())) problems.push('the last step does not offer to use the sprite');
+    await page.locator('#sb-prev').click();
+    if (!await selected('[data-tab="feet"]') || !/Finish/.test(await page.locator('#sb-done').textContent())) problems.push('Previous did not go back a part');
+    // the arrows step through the options, and every picture that is in view has been drawn
+    await page.locator('[data-tab="headwear"]').click();
+    await page.locator('.sb-thumb[data-val="barbuta"]').click();
+    await page.locator('#sb-more').click(); await page.locator('#sb-more').click();
+    if (await page.locator('#sb-label').textContent() !== 'Pirate hat' || !await selected('.sb-thumb[data-val="pirate"]')) problems.push('the arrow does not step to the next option');
+    await page.waitForTimeout(900);
+    const blank = await page.evaluate(() => { const s = document.getElementById('sb-strip').getBoundingClientRect(); return [...document.querySelectorAll('.sb-thumb')].filter(b => { const r = b.getBoundingClientRect(), c = b.querySelector('canvas'); return r.right > s.left && r.left < s.right && !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v); }).map(b => b.textContent); });
+    if (blank.length) problems.push(`no picture for ${blank}`);
+    const at = await page.locator('.sb-thumb.sel').boundingBox(); if (at.x < 0 || at.x + at.width > 390) problems.push('the picked option is out of view');
     for (const [part, list] of Object.entries(await page.evaluate(() => AVLpcKit.pieces))) {
-      await page.locator(`[data-tab="${TAB[part]}"]`).click();
+      await page.locator(`[data-tab="${part}"]`).click();
       for (const [i, p] of list.entries()) {
         await page.locator(`[data-piece="${part}:${i}"]`).click();
         if (!await selected(`[data-piece="${part}:${i}"]`) || await selected(`[data-part="${part}"][data-val="${p.of}"]`)) problems.push(`${p.label} is not the one marked`);
@@ -45,7 +80,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       }
       await drawn(`pieces-${part}`);
     }
-    for (const [tab, part, val, tint] of [['head', 'headwear', 'straw', 'red'], ['head', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['outfit', 'torso', 'robe', 'black'], ['outfit', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'dualkatana']]) {
+    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'dualkatana']]) {
       await page.locator(`[data-tab="${tab}"]`).click();
       await page.locator(`[data-part="${part}"][data-val="${val}"]`).click();
       await drawn(`${part}-${val}`);
@@ -90,7 +125,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     if (r.old.headwear !== 'hood' || r.old.weapon !== 'katana' || r.old.hair !== 'spiked') problems.push('an older saved look changed');
     // and it carries into the class studio
     await page.locator('#sb-done').click();
-    await page.waitForSelector('.custom-studio', { timeout: 8000 }).catch(() => problems.push('Continue did not open the studio'));
+    await page.waitForSelector('.custom-studio', { timeout: 8000 }).catch(() => problems.push('Finish did not open the studio'));
   } finally { await browser.close(); }
   console.log(problems.length ? 'FAIL\n' + problems.join('\n') : 'sprite builder checks passed');
   process.exit(problems.length ? 1 : 0);

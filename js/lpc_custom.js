@@ -85,8 +85,8 @@
       ctx.putImageData(im, x0, y0);
     }
   }
-  /** Stack one sheet group ('common' or an attack motion) into a canvas of size w x h. */
-  async function stack(layers, group, w, h, look, rows) {
+  /** Stack one sheet group ('common' or an attack motion) into a canvas of size w x h, starting at `from` in the sheets. */
+  async function stack(layers, group, w, h, look, rows, from = [0, 0]) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
@@ -97,13 +97,13 @@
       const hc = document.createElement('canvas'); hc.width = w; hc.height = h;
       hat = hc.getContext('2d', { willReadFrequently: true });
       const i = layers.findIndex(L => L.part === 'headwear' && L.rec === KIT.layers[look.body].headwear[look.headwear][0]);
-      if (imgs[i]) hat.drawImage(imgs[i], 0, 0); else hat = null;
+      if (imgs[i]) hat.drawImage(imgs[i], -from[0], -from[1]); else hat = null;
     }
     layers.forEach((L, i) => {
       const img = imgs[i]; if (!img) return;
-      tg.clearRect(0, 0, w, h); tg.drawImage(img, 0, 0);
+      tg.clearRect(0, 0, w, h); tg.drawImage(img, -from[0], -from[1]);
       const maps = L.rec.channels.map(ch => ({ from: ch.from, to: rampFor(ch, L.part, look) })).filter(m => m.to);
-      recolour(tg, img.width, img.height, maps);
+      recolour(tg, Math.min(w, img.width - from[0]), Math.min(h, img.height - from[1]), maps);
       if (L.trim && hat) trimHair(tg, hat, w, rows);
       g.drawImage(tmp, 0, 0);
     });
@@ -150,6 +150,18 @@
     return { canvas: out, record, look };
   }
 
+  /** One standing frame of a look, facing right, as a square canvas: for picture buttons. `part` draws just that part. */
+  async function still(rawLook, part) {
+    const look = normalize(rawLook), layers = layersOf(look).filter(L => !part || L.part === part), walk = 'walk_' + KIT.walks[look.weapon];
+    if (part === 'weapon' && gripOf(look)) { // two weapons: the moment both are raised, which fits a square
+      const m = KIT.grips[0].motion, f = KIT.layout.attack[m].right.f; return stack(layers, m, f, f, look, [[0, f, 'attack']], [6 * f, f]);
+    }
+    if (!part || layers.some(L => L.rec.sheets[walk])) { const f = KIT.layout[walk].idle.right.f; return stack(layers, walk, f, f, look, [[0, f, 'idle']], [0, f]); }
+    // some weapons only appear in the attack
+    const { n, f } = KIT.layout.attack[KIT.motions[look.weapon]].right;
+    return stack(layers, KIT.motions[look.weapon], f, f, look, [[0, f, 'attack']], [Math.max(0, n - 2) * f, f]);
+  }
+
   let version = 0;
   /** Compose and register a fighter's look; resolves to its sprite key ('cu_<id>'). */
   async function register(id, look, meta) {
@@ -171,5 +183,5 @@
     look.grip = pick(KIT.grips).id;
     return normalize(look);
   }
-  root.AVLpcCustom = { PARTS, normalize, compose, register, key, ready, randomLook };
+  root.AVLpcCustom = { PARTS, normalize, compose, still, register, key, ready, randomLook };
 })(typeof window !== 'undefined' ? window : globalThis);
