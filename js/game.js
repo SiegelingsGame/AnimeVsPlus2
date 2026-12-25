@@ -3636,13 +3636,12 @@
     if (!PRO.due(S)) { withWorld(() => enterWorld(false, lesson)); return; }
     PRO.mark(S); save(); setView(null); $app.replaceChildren(); muteChip(false);
     const hero = char(S.heroId), people = PRO.family(hero.look), kit = window.AVLpcCustom;
-    // A premade is a small version of themselves. Anybody else gets a child and a sister with their own skin and hair.
-    const dressed = Promise.all([['prologue_sister', people.sister], !hero.card && ['prologue_child', people.child]].filter(Boolean).map(([id, look]) => kit.register(id, look))).catch(() => []);
+    // Premades have no look of their own to copy (and tiny sprites that turn to blocks up close), so they get the default pair.
+    const dressed = Promise.all([['prologue_sister', people.sister], ['prologue_child', people.child]].map(([id, look]) => kit.register(id, look))).catch(() => []);
     let film = null, closed = false; const playing = { destroy() { closed = true; film?.close(); }, pause() {} }; setView(playing);
     dressed.then(([sister, child]) => {
       if (closed) return;
-      const own = spriteForChar(hero);
-      film = window.AVPrologueCinematic.play({ sister: sister || 'lpc:SWORDSMAN_katana', child: child || own, graphics: () => S.settings.graphics }, stage => {
+      film = window.AVPrologueCinematic.play({ sister: sister || 'lpc:SWORDSMAN_katana', child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, stage => {
         const A = PRO.SCENE.arrival; S.world = { map: A.map, x: A.from[0], y: A.from[1], dir: 'up' }; WD.overworld(); // built behind the black, so the first step out of town never waits for it
         enterWorld(true, lesson, stage);
       });
