@@ -16,6 +16,7 @@
   const WQ = window.AVWillowmere;
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
+  const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
@@ -3555,7 +3556,11 @@
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
+    const trail = UB.journal(S);
     const main = [
+      trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
+        body: `<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
+          <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}</div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3592,6 +3597,8 @@
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
       + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
+    on('[data-cord="letter"]', 'click', b => readLetter(() => b.focus()), t);
+    on('[data-cord="film"]', 'click', () => playPrologue(({ leave }) => { setView(null); leave(); hub('quests'); }), t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
   const GOAL_ICONS = { main: '◆', boss: '♛', side: '⚑' };
@@ -3601,7 +3608,7 @@
   function goalChip(here) {
     const goal = J.followed(S, here), way = J.route(goal, here, S);
     if (!way) return null;
-    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' ? way.label : goal.where,
+    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' || goal.id === UB.id ? way.label : goal.where,
       distance: way.distance, arrow: way.arrow, compass: way.compass, x: way.x, y: way.y };
   }
   function goalPicker(exp) {
@@ -3615,7 +3622,7 @@
         <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
-      <p class="goal-why">${esc(beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
+      <p class="goal-why">${esc(current?.id === UB.id ? UB.journal(S).status : beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : UB.why(S) + TL.why[story ? story.region.id : 'finished'])}</p>
       <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
       ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
       <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
@@ -3630,12 +3637,13 @@
     });
   }
   /** Play a story beat and remember it. Marked before it shows, so a reload in the middle never replays it. */
-  function playBeat(exp, beat) {
+  function playBeat(exp, beat, done) {
     S.ws.keys[TL.beatKey(beat.id)] = 1;
     save();
     exp.say(beat.voice, TL.beatLines(beat, S), () => {
       const more = TL.nextBeat(exp.map.id, S);
       if (more) setTimeout(() => { if (VIEW === exp && !exp.dialog) playBeat(exp, more); }, 500);
+      done?.();
     }, null, { skip: true });
   }
   /** First visits: remember the town for its waystone, then play its scene. Reloads and menu closes don't count as arriving. */
@@ -3682,11 +3690,63 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) exp.say('', [line]); }, 700);
   }
-  function playOpening(exp) {
+  /** Willowmere's first scene. After the prologue it is Guard Holt meeting the hero on the road; `done` runs once it is over. */
+  function playOpening(exp, done) {
     if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || exp.arriving || VIEW !== exp) return;
     openingDue = false;
     const beat = TL.nextBeat('town:0', S);
-    if (beat) playBeat(exp, beat);
+    if (!beat) return done?.();
+    if (!UB.seen(S, 'origin')) return playBeat(exp, beat, done);
+    S.ws.keys[TL.beatKey(beat.id)] = 1; J.follow(S, UB.id, exp.state()); save();
+    exp.say(beat.voice, UB.meeting, () => { guardGoesHome(exp, beat.voice); exp.updateGoal(); done?.(); }, null, { skip: true });
+  }
+  /** Whoever met the hero on the road (AVPrologue.SCENE.arrival.meet) walks back to their post. Godot: a NavigationAgent2D target. */
+  function guardGoesHome(exp, name) {
+    const n = exp.npcs.find(n => n.name === name);
+    if (n && (n.x !== n.home.x || n.y !== n.home.y)) n.path = exp.findPath(n.x, n.y, n.home.x, n.home.y, false) || [];
+  }
+  /** The mailbox in Willowmere: the letter first, the answer once every postmark is found, and otherwise just post. */
+  function mailbox(exp, name, ordinary) {
+    if (!UB.seen(S, 'origin')) { // a save from before the prologue: the letter brings that night back
+      if (cutsceneMode() !== 'off') return playPrologue(({ leave }) => { leave(); enterWorld(true); if (VIEW.map.id === 'town:0') mailbox(VIEW, name, ordinary); });
+      UB.remember(S, 'origin'); save();
+      return exp.say('', UB.told, () => mailbox(exp, name, ordinary));
+    }
+    if (!UB.seen(S, 'letter')) {
+      UB.remember(S, 'letter'); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
+      return readLetter(() => { exp.updateGoal(); exp.say('', P.portalFormed(S) ? UB.ready : UB.plan(P.PORTAL_LEVEL), () => cordPulls(exp)); });
+    }
+    if (UB.answer(S) || UB.missing(S).length) return exp.say(name, ordinary);
+    exp.choose('Red cord', [UB.replyPrompt], Object.entries(UB.reply).map(([part, choice]) => ({ label: choice.label, next: () => {
+      UB.remember(S, part); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
+      exp.updateGoal(); exp.say('Red cord', [...choice.lines, UB.closing]);
+    } })));
+  }
+  /** The letter itself, a paper card with four postmarks. Godot: a paused CanvasLayer with a paper NinePatchRect. */
+  function readLetter(done) {
+    const L = UB.letter;
+    menuPanel(`<article class="letter"><i class="letter-cord" aria-hidden="true"></i><div class="letter-marks" aria-hidden="true">${'<i></i>'.repeat(L.postmarks)}</div>
+      <h2>${esc(L.title)}</h2>${L.lines.map(line => `<p>${esc(line)}</p>`).join('')}<b>${esc(L.sign)}</b>
+      <button type="button" class="btn primary letter-keep">${esc(L.button)}</button></article>`, null, '.letter-keep');
+    const panel = $modal.querySelector('.modal'); panel.classList.add('letter-modal'); panel.parentElement.dataset.dismiss = 'no';
+    let over = false; const close = () => { if (over) return; over = true; closeModal(); done?.(); };
+    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+    panel.querySelector('.letter-keep').onclick = close; AU.sfx('item');
+  }
+  /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
+  function cordPulls(exp) {
+    if (!UB.pullDue(S) || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
+    UB.remember(S, 'pull'); if (!S.follow) J.follow(S, UB.id, exp.state()); save(); exp.updateGoal();
+    exp.say('Red cord', UB.pull, null, null, { skip: true });
+  }
+  /** Something to look at. Two of them can belong to the search for the hero's sister. */
+  function examine(o, exp) {
+    const lines = WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S);
+    if (o.examine === UB.mailbox) return mailbox(exp, o.name, lines);
+    const trace = UB.traceAt(S, o.examine);
+    if (!trace) return exp.say(o.name, lines);
+    UB.remember(S, trace.universe); save(); exp.sparkle(o.x, o.y, '#ff4fa7');
+    exp.say(o.name, [...lines, ...trace.lines, ...(UB.missing(S).length ? [] : [UB.returnLine])], () => exp.updateGoal());
   }
   /** Whoever speaks first in the opening does so when talked to before it has played, instead of their usual words. */
   function openingFrom(npc, exp) {
@@ -3755,6 +3815,13 @@
   /** The first steps of a new game: the prologue, which ends with the walk into Willowmere. `lesson`: the walking lesson follows. */
   function beginAdventure(lesson) {
     if (!PRO.due(S)) { withWorld(() => enterWorld(false, lesson)); return; }
+    playPrologue(stage => {
+      const A = PRO.SCENE.arrival; S.world = { map: A.map, x: A.from[0], y: A.from[1], dir: 'up' }; WD.overworld(); // built behind the black, so the first step out of town never waits for it
+      enterWorld(true, lesson, stage);
+    });
+  }
+  /** The film alone, for a new game, an older save at the mailbox and the Quests tab. `next({ cover, leave })` opens what follows behind the black cover. */
+  function playPrologue(next) {
     PRO.mark(S); save(); setView(null); $app.replaceChildren(); muteChip(false);
     const hero = char(S.heroId), people = PRO.family(hero.look), kit = window.AVLpcCustom;
     // Premades have no look of their own to copy (and tiny sprites that turn to blocks up close), so they get the default pair.
@@ -3762,10 +3829,7 @@
     let film = null, closed = false; const playing = { destroy() { closed = true; film?.close(); }, pause() {} }; setView(playing);
     dressed.then(([sister, child]) => {
       if (closed) return;
-      film = window.AVPrologueCinematic.play({ sister: sister || 'lpc:SWORDSMAN_katana', child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, stage => {
-        const A = PRO.SCENE.arrival; S.world = { map: A.map, x: A.from[0], y: A.from[1], dir: 'up' }; WD.overworld(); // built behind the black, so the first step out of town never waits for it
-        enterWorld(true, lesson, stage);
-      });
+      film = window.AVPrologueCinematic.play({ sister: sister || 'lpc:SWORDSMAN_katana', child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, next);
     });
   }
 
@@ -3818,8 +3882,8 @@
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers: map => {
-        const r = RS.records.get(map.id);
-        const markers = questMarkers(map);
+        const r = RS.records.get(map.id), mark = UB.marker(S, map.id);
+        const markers = questMarkers(map).concat(mark || []);
         if (!r || !map.serviceDoor) return markers;
         const sites = [{ x: map.serviceDoor.x, y: map.serviceDoor.y, kind: 'questShop', label: r.shop }];
         if (!r.target && !RS.goal(r, S).done) {
@@ -3840,7 +3904,7 @@
       goal: here => {
         if (lessonOn() && !['go', 'wild'].includes(lesson.phase)) return null;
         const chip = goalChip(here), tip = chip && host.querySelector('.xtutorial[data-phase="go"]');
-        if (tip) tip.textContent = W.go[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
+        if (tip) tip.textContent = (J.followed(S, here).id === UB.id ? W.letter : W.go)[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
         return chip;
       }, onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
@@ -3865,6 +3929,7 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         watchPortal(exp);
+        if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
@@ -3959,7 +4024,8 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
-    const begin = () => {
+    const begin = met => {
+      if (stage && !met && openingDue) return playOpening(ex, () => begin(true)); // the walking lesson waits until the hero has been met
       if (!lesson) setTimeout(() => playOpening(ex), stage ? 500 : 1200);
       if (!lessonOn()) return;
       lesson.map = S.world.map;
@@ -3968,7 +4034,11 @@
       lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
       if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
     };
-    if (stage) window.AVPrologueCinematic.arrive(ex, stage, begin); else begin();
+    if (stage) {
+      const { name, at: [x, y] } = PRO.SCENE.arrival.meet, n = ex.npcs.find(n => n.name === name);
+      if (n) Object.assign(n, { x, y, px: x, py: y, dir: 'down', next: Infinity });
+      window.AVPrologueCinematic.arrive(ex, stage, () => begin());
+    } else begin();
   }
 
   // ---------------- Gathering, loot and wildlife (adventure-mode rules from rpg_class.py) ----------------
@@ -4119,7 +4189,7 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'waystone': return waystone(exp);
-      case 'examine': return exp.say(o.name, WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S));
+      case 'examine': return examine(o, exp);
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);
@@ -6742,6 +6812,7 @@
       }
     }
     const chickAward = unlockChick(S);
+    const memories = UB.battleMemories(S, B.units);
     save();
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
@@ -6806,6 +6877,7 @@
     const areaNews = areaRoad ? AR.standing(S, areaRoad).filter(line => !roadBefore.includes(line)) : []; // gates this win opened, and the morning
     const storyNote = areaMore || moreRounds || !win && wonRounds ? window.AVWorldQuestData.roundsKept : areaNews.join(' ') || null;
     if (story) notes.push(esc(story));
+    notes.push(...memories.map(esc));
     if (areaNews.length) notes.push(...areaNews.map(esc));
     if (!win && wonRounds) notes.push('Rounds you already won still count.');
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
@@ -6855,7 +6927,7 @@
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story, storyNote,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: story || memories.at(-1), storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }

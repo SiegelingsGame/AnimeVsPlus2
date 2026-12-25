@@ -1,3 +1,8 @@
+Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
+- **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
+- **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.
+- **Notes for next change:** `playPrologue(next)` is the film alone; `beginAdventure` adds the walk in. `UB.marker` puts the sign over the mailbox and landmarks.
+
 Latest request (2026-12-25, a prologue for new games)
 - **Implementation** — A new game now opens with "The last night", a one-minute film from PR #135's story: the red cord, the sky tearing open, the sister finding her Focus and Resolve, the summoning circle, the end of the universe. The hero then walks into the real Willowmere and the player takes over. The film player moved out of the rift cinematic into `js/film.js`, so both share it.
 - **Verification** — New `test_prologue.js` (story order, reading time, clear road) and `test_prologue_browser.cjs` (phone both ways up, new game to first step, skipping, tutorial order, reduced motion). Other results are in the pull request. No physical phone test.

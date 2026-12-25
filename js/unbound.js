@@ -1,0 +1,143 @@
+/* The Unbound: the player's search for the sister taken in the prologue (js/prologue.js). Pure data and rules, no drawing.
+ * Story and most of the writing come from PR #135. What has happened is one flag per part in state.ws.keys (`beat:unbound:<part>`),
+ * so saves need no migration: origin (the prologue), letter, pull, one per postmark, here/come (the answer), focus, resolve, summon.
+ * A postmark points at a world quest's landmark and never touches that quest.
+ * Godot: a story Resource; `goal` feeds the Journal autoload. */
+(function (root) {
+  'use strict';
+  const id = 'unbound', title = 'Find your sister', mailbox = '0:mailbox';
+  const key = part => `beat:unbound:${part}`;
+  const seen = (state, part) => !!state.ws?.keys?.[key(part)];
+  const remember = (state, part) => { state.ws.keys[key(part)] = 1; };
+  /** The search is on once the prologue or Willowmere's first scene has played, so older saves can pick it up at the mailbox. */
+  const begun = state => seen(state, 'origin') || !!state.ws?.keys?.['beat:arrive:0'];
+
+  // Guard Holt, meeting the hero at the end of the prologue. Without the prologue he says what js/town_life.js has for him.
+  const meeting = [
+    'Hold there, friend. Name, for the tally. Nobody’s come up that road in a week, and you look like you’ve walked all of it.',
+    'That red cord on your wrist. There’s a letter in our mailbox tied up with the same one. It was here before I was.',
+    'We never found who it’s for. The box is just west of here. Go on. I think it’s been waiting for you.'];
+  // The prologue in words, for whoever opens the letter with cutscenes off.
+  const told = ['You know this red cord. Your big sister tied it, from her wrist to yours. Two tugs meant “I’m here.” Three meant “Come get me.”',
+    'When you were eight, the sky split open. She was about to win when a summoning circle took her. Your universe ended that night.'];
+  const letter = {
+    title: 'Missing', postmarks: 4,
+    lines: ['Eight years old. Front tooth chipped down the middle. Will tell you it was a fight. It was a peach stone.',
+      'Please keep this notice up. I don’t know how fast time goes where you are.',
+      'If this is you: I’m worlds away, and I can’t hold a door open from here. Get strong. When you’re strong enough, the sky will let you through.'],
+    sign: 'Two tugs. Your sister', button: 'Keep the letter' };
+  const plan = level => [`It’s her handwriting. She’s looking for you, too.`,
+    `Four postmarks, from worlds you’ve never heard of. If getting strong opens the way, start here: the north road, and Gorran’s bandits. (A way opens at level ${level}.)`];
+  const ready = ['It’s her handwriting. She’s looking for you, too. Four postmarks, from four worlds past the Universe Rift.'];
+
+  // What each region's boss leaves behind, said in that town's own scene after the boss falls. Index: region.
+  const road = [
+    'This was nailed up in Gorran’s camp. It’s your notice, chipped tooth and all. Your sister’s been up that road.',
+    'Our oldest driver swears a woman with a red cord once pulled nine children out of a dry well here. It was his grandmother’s story, mind.',
+    'You sit like her. The one with the red cord. She asked for a second bowl and never touched it. “It’s for somebody small.” I’ve set one extra ever since.',
+    'One name in Null’s books was never paid. “Red Cord. Answers every call.” There are four hundred calls.',
+    'There’s a red cord on one of my markers. Don’t look like that, it’s empty. People she’d saved wanted somewhere to say thank you.',
+    'There were two chairs at Aurelion’s table. A red cord was tied to the second one, and the cut was fresh. She was there.'];
+  const roadLine = (beatId, state) => {
+    const [, ri] = /^after:(\d)$/.exec(beatId) || [];
+    return ri && seen(state, 'letter') ? road[ri] : null;
+  };
+  const clearedRegion = (state, ri) => { const r = root.AVData.REGIONS[ri]; return (state.progress?.[r.id] || 0) >= r.stages.length; };
+
+  // Once the letter is read and the Universe Rift is there, the cord shows the way.
+  const pull = ['The cord on your wrist goes tight. It’s pulling toward the Universe Rift.', 'Two tugs. She’s there.'];
+  const riftFormed = state => root.AVUniverseProgression.portalFormed(state);
+  const pullDue = state => seen(state, 'letter') && riftFormed(state) && !seen(state, 'pull') && !answer(state);
+
+  const traces = [
+    { universe: 'Naruto', lines: [
+      'Under the brass lip of the post is a mission slip tied with red cord. A whole village signed as witnesses.',
+      '“She held the pass until the last child was out. We offered her anything in the treasury.”',
+      'Payment requested: one missing-child notice in every village. Renewed every morning for eleven years.'] },
+    { universe: 'Demon Slayer', lines: [
+      'There’s a little shrine inside the lamp. The goddess has your sister’s crooked nose. Somebody even got the bump right.',
+      'Parents tie red threads here when a child goes missing. A prayer is scratched into the iron.',
+      '“Lady of the Cord, may someone be looking for you, too.”'] },
+    { universe: 'Solo Leveling', lines: [
+      'Taped under the table is a porter’s old photograph. Your sister, red cord trailing, is stepping into a circle of light.',
+      'On the back: “The monster who left our gate open. Two thousand dead.”',
+      'A second hand has written, “I was there. She was trying to claw her way back through.”'] },
+    { universe: 'Souls', lines: [
+      'A burial record is pressed into the wax. “Unknown warrior. Red cord at the wrist. Buried here three centuries ago.”',
+      'The keeper drew the contents of her pocket. A little wooden tooth, chipped down the middle.',
+      'You carved it for her the day she taught you how to whistle through the gap.'] },
+  ];
+  const returnLine = 'The four postmarks run together. The ink draws a line straight back to Willowmere’s mailbox.';
+  const replyPrompt = 'The cord feeds through the mail slot. Something on the other side takes up the slack. What do you tell her?';
+  const reply = {
+    here: { label: 'Two tugs · I’m here', lines: [
+      'You pull twice. For a long time, nothing. Then two answering tugs, so hard they bruise your wrist.',
+      'A scrap slips through the slot. “I’ve been doing that every night.”'] },
+    come: { label: 'Three tugs · Come get me', lines: [
+      'You pull three times. This time she pulls back. Once. Twice. A long pause. A third time.',
+      'You say it aloud to be sure. “Come get me.” For the first time in your life, she’s asking you.'] },
+  };
+  const closing = 'There’s a fresh postmark on the envelope: a dragon curled around six stars. One over each region on your map.';
+  const answer = state => Object.keys(reply).find(k => seen(state, k));
+  const missing = state => traces.filter(t => !seen(state, t.universe));
+  const hasTrace = universe => traces.some(t => t.universe === universe);
+  const landmark = trace => root.AVWorldQuests.byUniverse.get(trace.universe).landmark;
+  /** The clue at a landmark, or null: nothing shows there before the letter. */
+  const traceAt = (state, examine) => !seen(state, 'letter') ? null
+    : missing(state).find(t => examine === `wq:${root.AVWorldQuests.byUniverse.get(t.universe).id}`) || null;
+
+  /** The search as a goal to follow. Null while it can't lead anywhere: between the letter and the rift the main story is the way to get strong. */
+  function goal(state, local) {
+    if (answer(state) || !begun(state) || seen(state, 'letter') && !riftFormed(state)) return null;
+    const left = missing(state), trace = seen(state, 'letter') && (left.find(t => t.universe === local) || left[0]);
+    const site = trace ? landmark(trace) : root.AVWorld.getMap('town:0').objs.find(o => o.examine === mailbox);
+    return { id, name: title, where: trace ? trace.universe : 'Willowmere', kind: 'main', ready: false,
+      step: trace ? `Look at ${site.name} · ${traces.length - left.length} of ${traces.length} postmarks` : seen(state, 'letter') ? 'Answer her at the mailbox' : 'Open the letter in the mailbox',
+      targets: [{ map: site.map || 'town:0', x: site.x, y: site.y, label: site.name }] };
+  }
+
+  /** The sign over whatever the search points at on this map: the mailbox, or a landmark with a postmark. */
+  function marker(state, mapId) {
+    if (!begun(state) || answer(state)) return null;
+    if (mapId === 'town:0') { const g = goal(state), at = g?.targets[0]; return at?.map === mapId && at.label ? { x: at.x, y: at.y, kind: 'questClue', label: seen(state, 'letter') ? 'Red cord' : 'A letter', action: 'Look' } : null; }
+    const trace = seen(state, 'letter') && missing(state).find(t => landmark(t).map === mapId);
+    return trace ? { x: landmark(trace).x, y: landmark(trace).y, kind: 'questClue', label: 'Red cord', action: 'Look' } : null;
+  }
+
+  // The first time the hero does in a real battle what she did that night.
+  const memories = [
+    { part: 'focus', label: 'Focus', line: '“Breathe. Find your Focus.” You used to count her breaths, waiting for her to stand up. Now you know what they were for.' },
+    { part: 'resolve', label: 'Resolve', line: '“Hold on to your Resolve!” So this is what she felt when she got up.' },
+    { part: 'summon', label: 'Summon', line: 'It’s the same circle. This time you’re the one who called. Who was standing beside them when they left?' },
+  ];
+  /** The memories this battle woke, marked as seen. Only for the hero, and only for somebody who was there that night. */
+  function battleMemories(state, units) {
+    const hero = seen(state, 'origin') && units.find(u => u.side === 'party' && u.charId === state.heroId);
+    if (!hero) return [];
+    const done = { focus: hero.focusGains, resolve: hero.resolveGains, summon: hero.stats.summons };
+    const fresh = memories.filter(m => done[m.part] && !seen(state, m.part));
+    for (const m of fresh) remember(state, m.part);
+    return fresh.map(m => m.line);
+  }
+
+  /** Everything found so far, for the Quests tab, and what to do next. Null before the search begins. */
+  function journal(state) {
+    if (!begun(state)) return null;
+    const sent = answer(state), read = seen(state, 'letter'), left = missing(state), notes = [];
+    if (read) road.forEach((line, ri) => { if (clearedRegion(state, ri)) notes.push({ label: root.AVData.REGIONS[ri].name, line }); });
+    for (const m of memories) if (seen(state, m.part)) notes.push(m);
+    for (const t of traces) if (seen(state, t.universe)) notes.push({ label: t.universe, line: t.lines.join(' ') });
+    if (sent) notes.push({ label: reply[sent].label, line: [...reply[sent].lines, closing].join(' ') });
+    const status = !read ? 'A letter is waiting in Willowmere’s mailbox, west of the south road.'
+      : sent && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri)) ? 'She was at Aurelion’s table, and she answered you. She can’t be far.'
+      : sent ? 'She answered. Whatever is behind the six regions, she’s near it.'
+      : !riftFormed(state) ? `Get strong enough to follow her. A way between worlds opens at level ${root.AVUniverseProgression.PORTAL_LEVEL}.`
+      : left.length ? `Follow the postmarks through the Universe Rift: ${left.map(t => t.universe).join(', ')}.` : returnLine;
+    return { notes, status, read, progress: read ? `${traces.length - left.length} / ${traces.length}` : 'Letter' };
+  }
+  /** Why the followed main story matters to the hero, for the goal picker. */
+  const why = state => seen(state, 'letter') && !answer(state) && !riftFormed(state) ? 'Your sister said to get strong. ' : '';
+
+  root.AVUnbound = { id, title, mailbox, seen, remember, begun, meeting, told, letter, plan, ready, road, roadLine, pull, pullDue, traces, hasTrace, traceAt,
+    returnLine, replyPrompt, reply, closing, answer, missing, goal, marker, battleMemories, journal, why };
+})(typeof window !== 'undefined' ? window : globalThis);

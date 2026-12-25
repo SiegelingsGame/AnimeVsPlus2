@@ -76,16 +76,17 @@
     if (root.AVGatewatch?.keyOf(here?.map)) return root.AVGatewatch.goals(state, here.map);
     const local = universe(here);
     if (local) {
-      const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.id !== 'main');
+      const inside = g => g.targets.some(t => universe(t) === local), rest = goals(state).filter(g => g.kind === 'side');
       // A quest you took comes first, then the long road out, then somebody you could still meet: the road never points back at them.
-      return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), ...rest.filter(g => !inside(g))].filter(Boolean);
+      return [...rest.filter(inside), ...areaGoals(state, local), root.AVWorldQuests.localGoal(state, here.map), root.AVUnbound?.goal(state, local), ...rest.filter(g => !inside(g))].filter(Boolean);
     }
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
     // An older save can hold a portal quest from before the portal was hidden. It waits until there is a way there.
     const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
     const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
-    return [mainGoal(state), ...open].filter(Boolean);
+    const sister = root.AVUnbound?.goal(state);
+    return [mainGoal(state), sister, ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.
    *  In a portal universe what is there comes first, so a goal followed elsewhere never greets the player with the way out.
@@ -94,7 +95,9 @@
     const list = goals(state, here), chosen = list.find(g => g.id === state.follow), local = universe(here);
     if (!local) return chosen || list[0] || null;
     const inside = g => g.targets.some(t => universe(t) === local);
-    if (chosen && (inside(chosen) || state.followIn === local)) return chosen;
+    // with one postmark found, the cord leads back out toward the next; a world without one still shows its own road first
+    const cord = chosen && chosen.id === root.AVUnbound?.id && root.AVUnbound.hasTrace(local);
+    if (chosen && (inside(chosen) || state.followIn === local || cord)) return chosen;
     return list.find(inside) || chosen || null;
   }
   /** Remember a goal the player picked, and the universe they picked it in (null in the main world). */
