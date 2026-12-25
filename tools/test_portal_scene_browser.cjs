@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// At level 6 the Universe Portal forms in Willowmere in a scene of its own: once, skippable, in 2D, 3D and first person.
+// At level 6 the cinematic of the Universe Portal opening plays wherever the hero is: once, skippable, and back to the same spot.
 // SHOTS=<dir> keeps pictures of each step.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -15,53 +15,53 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await page.route('**/js/game.js*', route => {
       const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.sceneTest = {
-        start({ level = 6, view = '2d', cutscenes = 'all', keys = {}, at = {} }) {
+        start({ level = 6, view = 'centered', cutscenes = 'all', keys = {}, at = {} }) {
           E.seed(1); S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true }));
           S.roster[0].level = level; S.settings.viewMode = view; S.settings.cutscenes = cutscenes; unlockChick(S); S.ws.keys = { 'beat:arrive:0': 1, ...keys };
           S.world = { map: 'town:0', x: 16, y: 20, dir: 'up', ...at }; save(); enterWorld(true);
         },
-        again: () => enterWorld(true), arriveFrom: id => { VIEW.load(id, null, null, 'down', true); VIEW.load('town:0', 20, 14, 'down', false); },
-        state: () => { const ex = VIEW, f = ex.forming; return { on: !!f, t: f?.t, still: !!f?.still, said: ex.dialog?.name || null, there: ex.objs.some(o => o.act === 'universePortal'), solid: ex.blocked(20, 13), paused: ex.paused,
-          key: !!load().ws.keys['beat:portal'], hud: getComputedStyle(document.querySelector('.xmenu')).visibility, p: [ex.p.x, ex.p.y], tear: !!ex.v3?.tear, cover: !!document.querySelector('.xscene') }; },
+        level: n => { S.roster[0].level = n; }, again: () => enterWorld(true), leave: () => titleScreen(),
+        state: () => { const ex = VIEW?.p ? VIEW : null, cover = document.querySelector('.cine:not(.gone)'), now = cover && AVPortalCinematic.play.now; return { on: !!cover, ...now, map: ex?.map.id, p: ex && [ex.p.x, ex.p.y],
+          there: !!ex?.objs.some(o => o.act === 'universePortal'), solid: !!ex && ex.map.id === 'town:0' && ex.blocked(20, 13), banner: document.querySelector('.xbanner')?.textContent || '', key: !!load().ws.keys['beat:rift'], cap: document.querySelector('.cine-cap.on')?.textContent || '' }; },
       };\n})();`);
       assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
     });
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.sceneTest);
-    const state = () => page.evaluate(() => sceneTest.state()), start = o => page.evaluate(o => sceneTest.start(o), o);
-    const begun = () => page.waitForFunction(() => sceneTest.state().on), shot = async name => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `scene_${name}.png`) }); };
-    const past = ms => page.waitForFunction(ms => { const s = sceneTest.state(); return s.t >= ms || s.still; }, ms, { polling: 30 });
-    const talk = async () => { for (let i = 0; i < 12 && (await state()).said; i++) { await page.locator('.xdialog').click({ position: { x: 40, y: 30 } }); await page.waitForTimeout(60); } };
+    const state = () => page.evaluate(() => sceneTest.state()), start = async o => { await page.evaluate(() => { AVPortalCinematic.play.now = null; }); await page.evaluate(o => sceneTest.start(o), o); };
+    const begun = () => page.waitForFunction(() => sceneTest.state().t > 0), over = () => page.waitForFunction(() => { const s = sceneTest.state(); return !s.on && s.map; }, null, { timeout: 180000 });
+    const past = ms => page.waitForFunction(ms => { const s = sceneTest.state(); return s.t >= ms || !s.on; }, ms, { polling: 30, timeout: 180000 });
 
-    await start({ level: 5 }); await page.waitForTimeout(1800);
-    assert.deepEqual((({ on, there, key }) => ({ on, there, key }))(await state()), { on: false, there: false, key: false }, 'nothing happens at level 5');
+    await start({ level: 5 }); await page.waitForTimeout(1800); let s = await state();
+    assert.deepEqual([s.on, s.there, s.key], [false, false, false], 'nothing happens at level 5');
 
-    for (const view of ['2d', 'centered', 'first']) {
-      const early = await page.evaluate(view => { sceneTest.start({ view }); const there = sceneTest.state().there, p = __AVX.p;
-        if (view === 'centered') { p.x = p.px = 20; p.y = p.py = 13; } return there; }, view);   // one of them stands right where it opens
-      assert.equal(early, false, `${view}: not there before the scene`);
-      await begun(); let s = await state();
-      assert(s.paused && s.key && s.hud === 'hidden' && s.cover, `${view}: the player waits, the controls are away, and it is saved`);
-      if (view === 'centered') assert.deepEqual(s.p, [20, 14], 'nobody stands inside it');
-      for (const [name, ms] of [['gather', 3000], ['open', 4350], ['done', 5700]]) { await past(ms); await shot(`${view}_${name}`); }
-      await page.waitForFunction(() => sceneTest.state().said === 'Guard Holt'); s = await state();
-      assert(s.there && s.solid && s.still && !s.cover, `${view}: it stands there when Holt speaks`);
-      await page.waitForTimeout(900); await shot(`${view}_talk`); await talk(); await page.waitForTimeout(300); s = await state();
-      assert.deepEqual([s.on, s.paused, s.hud, s.tear, s.there], [false, false, 'visible', false, true], `${view}: the player is back in control`); await shot(`${view}_after`);
-      await page.evaluate(() => sceneTest.again()); await page.waitForTimeout(1600); s = await state();
-      assert.deepEqual([s.on, s.there], [false, true], `${view}: it plays once`);
-      console.log(`ok    ${view}: the portal forms, Holt speaks, and it plays once`);
+    // out in the open world: level 6 arrives while walking about, and the whole film plays
+    const spot = await page.evaluate(() => { const w = AVWorld.overworld(), [x, y] = w.pois[0].town, p = AVWorld.safeSpot(w, x + 4, y + 4); return { map: 'world', x: p.x, y: p.y }; });
+    for (const [name, where, size, want] of [['world', spot, [390, 844], 'It stands open in Willowmere'], ['town', {}, [844, 390], 'The way is open']]) {
+      await page.setViewportSize({ width: size[0], height: size[1] });
+      await start({ level: 5, at: where }); await page.waitForTimeout(1500); const before = await state(); assert.equal(before.on, false);
+      await page.evaluate(() => sceneTest.level(6)); await begun(); s = await state(); assert(s.on && s.key, `${name}: it plays, and it is saved`);
+      assert.equal(s.view, 'centered', 'drawn in 3D'); assert.equal(s.people, name === 'town' ? 10 : 9, `${name}: the hero is in the crowd only when they are in town`);
+      for (const [n, ms] of [['1', 1700], ['2', 5200], ['3', 8400], ['4', 10100], ['5', 12500], ['6', 13450], ['7', 14700], ['8', 18000]]) {
+        await past(ms); s = await state(); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `film_${name}_${n}.png`) });
+        if (n === '3') { assert.equal(s.crowd, s.people, `${name}: everybody has gathered`); assert.match(s.cap, /Guard Holt/); }
+        if (n === '5') assert(s.rift > 0.9 && !s.portal, `${name}: the rift is open before the portal`);
+        if (n === '8') assert.equal(s.portal, 1, `${name}: the portal stands`);
+      }
+      await over(); s = await state(); assert.deepEqual([s.map, s.p], [before.map, before.p], `${name}: back where they stood`); assert(s.banner.includes(want), `${name}: ${s.banner}`);
+      if (name === 'town') assert(s.there && s.solid, 'the portal is in the town');
+      await page.waitForTimeout(600); assert.equal(await page.locator('.cine').count(), 0); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `film_${name}_9.png`) });
+      await page.evaluate(() => sceneTest.again()); await page.waitForTimeout(1600); assert.equal((await state()).on, false, `${name}: it plays once`);
+      console.log(`ok    ${name}: the crowd gathers, the rift opens, the portal stands, and the hero is back where they were`);
     }
-
-    // a tap, the Skip button and a key all jump to the end
-    for (const [how, skip] of [['tap', () => page.locator('.xscene').click({ position: { x: 60, y: 300 } })], ['button', () => page.locator('.xscene .xskip').click()], ['Escape', () => page.keyboard.press('Escape')]]) {
-      await start({}); await begun(); await skip(); const s = await state();
-      assert(s.there && s.solid && s.said === 'Guard Holt' && !s.cover && !s.paused, `${how} skips`);
-      await page.locator('.xdialog .xskip').click(); assert.equal((await state()).on, false, `${how}: Holt can be skipped too`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [how, skip] of [['button', () => page.locator('.cine > .xskip').click()], ['Escape', () => page.keyboard.press('Escape')]]) {
+      await start({}); await begun(); await skip(); await over(); s = await state(); assert(s.there && s.solid && s.key, `${how} skips to the end`);
     }
-    // without the scene it is simply there
+    await start({}); await begun(); await page.evaluate(() => sceneTest.leave()); await page.waitForTimeout(900);
+    assert.deepEqual([await page.locator('.cine').count(), (await state()).map], [0, undefined], 'another screen ends it');
     for (const [why, o] of [['cutscenes off', { cutscenes: 'off' }], ['been through it already', { keys: { 'wq-seen:Naruto': 1 } }]]) {
-      await start(o); await page.waitForTimeout(1600); const s = await state(); assert.deepEqual([s.on, s.there, s.solid, s.key], [false, true, true, true], why);
+      await start(o); await page.waitForTimeout(1600); s = await state(); assert.deepEqual([s.on, s.there, s.solid, s.key], [false, true, true, true], why);
     }
-    assert.deepEqual(errors, []); console.log('Portal scene passed: skippable by tap, button and key, and quiet when it should be.');
+    assert.deepEqual(errors, []); console.log('Portal cinematic passed.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

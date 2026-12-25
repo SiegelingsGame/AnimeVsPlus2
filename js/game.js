@@ -3525,19 +3525,30 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
   }
-  /** Level 6: the Universe Portal forms in front of the player, once. It is simply there when cutscenes are off, or for
-   *  somebody who has already been through it (saves from before the scene). */
-  function portalForms(m, exp, { from }) {
-    if (m.id !== 'town:0' || !P.portalOpen(S) || P.portalFormed(S)) return;
-    const { key, voice, lines, title, sub } = P.PORTAL_SCENE, begin = () => { S.ws.keys[key] = 1; save(); };
-    const been = from && WQS.universeOf(from) || [...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)]);
-    if (been || cutsceneMode() === 'off') { begin(); exp.syncObj(P.PORTAL.uid); return; }
-    const wait = setInterval(() => { // after the fade, and after anybody who is already speaking
-      if (VIEW !== exp || exp.map !== m) return clearInterval(wait);
-      if (exp.dialog || exp.paused || exp.switchingView || $modal.firstChild) return;
-      clearInterval(wait); begin();
-      exp.startForming(P.PORTAL.uid, P.PORTAL_SCENE, () => exp.say(voice, lines.slice(), () => { exp.endForming(); exp.banner(title, sub); exp.updateHud(); }, null, { skip: true }));
+  /** Level 6, wherever that happens: the cinematic of the Universe Portal opening plays once, then the hero is back where they
+   *  stood. Without it the portal is simply there: cutscenes off, or somebody who has been through it already (older saves). */
+  function watchPortal(exp) {
+    if (P.portalFormed(S)) return;
+    const scene = P.PORTAL_SCENE, formed = () => { S.ws.keys[scene.key] = 1; save(); }; // marked before it plays: a reload in the middle never replays it
+    const quietly = () => {
+      if (!P.portalOpen(S) || cutsceneMode() !== 'off' && ![...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)])) return false;
+      formed(); if (exp.map.id === scene.map) exp.syncObj(P.PORTAL.uid); return true;
+    };
+    const wait = setInterval(() => { // a level can also come from a quest, so keep looking while this view is open
+      if (VIEW !== exp || P.portalFormed(S)) return clearInterval(wait);
+      if (!P.portalOpen(S) || exp.dialog || exp.paused || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
+      clearInterval(wait); if (quietly()) return;
+      formed(); portalCinematic(exp.map.id === scene.map);
     }, 1000);
+    quietly();
+  }
+  function portalCinematic(inTown) {
+    const scene = P.PORTAL_SCENE, spot = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid);
+    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
+    setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
+    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
+    const playing = { destroy: film.close, pause() {} };
+    setView(playing);
   }
   /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
   function arriveInUniverse(m, exp, { initial }) {
@@ -3713,7 +3724,7 @@
       // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
-        portalForms(m, exp, arrival);
+        watchPortal(exp);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out

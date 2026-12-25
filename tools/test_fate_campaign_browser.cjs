@@ -29,7 +29,7 @@ const AREAS = ['fuyuki', 'ryuudou', 'babylon'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Master', cls: 'FIGHTER', element: 'DARK', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

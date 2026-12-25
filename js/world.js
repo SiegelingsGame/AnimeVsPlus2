@@ -1493,7 +1493,7 @@
     prop(13, 2, 't_signpost', false, 1.3, readable('signpost'));
     prop(18, 2, 't_lamp', false, 1.3);
     const portal = P.PORTAL;
-    prop(portal.x, portal.y, 'lm_portal', true, 1.6, { uid: portal.uid, act: 'universePortal', name: 'Universe Portal' });
+    prop(portal.x, portal.y, 'lm_portal', true, 2.3, { uid: portal.uid, act: 'universePortal', name: 'Universe Portal', light: '#b47bff' });
     set(m, portal.returnX, portal.returnY, K.PLAZA);
     m.routes = [{ x: 15.5, y: 1, name: 'North Gate · World Exit', dx: 0, dy: -1 }];
     prop(18, 21, 'f_flowerpot'); prop(13, 7, 'f_flowerpot', true); prop(19, 7, 'f_flowerpot', true);
