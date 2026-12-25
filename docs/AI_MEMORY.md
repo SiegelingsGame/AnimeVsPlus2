@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-25 (PR #137, Universe Rift cinematic).
+Last updated: 2026-12-25 (PR #139, quest scenes and sprite builder).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -83,6 +83,7 @@ Last updated: 2026-12-25 (PR #137, Universe Rift cinematic).
 
 ## Current systems (recent)
 
+- **Quest scenes:** `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
 - **Universe Portal** opens at hero level 6 (`P.portalOpen`), stands once its scene has begun (`P.portalFormed`). Premades start at `D.PREMADE_LEVEL` (5) so it is still earned. Missing tools are explained by `E.toolNeed`.
 - Naruto adds 14 maps to Shinobi Lands, with 13 patrol assignments and 60 placements. Preserve the original portal ID and the 44 linked scenario IDs.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
@@ -175,6 +176,7 @@ Last updated: 2026-12-25 (PR #137, Universe Rift cinematic).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-25 [PR #139](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/139) (via /gamedeploy): scenes at quest markers, step-by-step sprite builder, anime headwear and hair, two-weapon grips. The owner wants the fighter front and centre, buttons that say where they lead, and look-alike pieces offered singly without saying who they belong to.
 - 2026-12-25 [PR #137](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/137) (via /gamedeploy): Universe Rift cinematic, picture and name. The owner loves big cinematic moments with the townsfolk in them.
 - 2026-12-25 [PR #136](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/136) (via /gamedeploy): portal at level 6 with a scene, tool hints, premades at level 5, first-play lag, full-screen sprite. The owner's family plays on a new iPhone: startup smoothness matters.
 - 2026-12-25 [PR #130](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/130) (merged via /gamedeploy): tutorial rework, blind new-player scores 60 → 91. The owner paused it below the 95 target and wants no balance changes (Poison, Rot, Reckless and the wild pool stay). Next points to fix are in `docs/DEPLOY_LOG.md`.
@@ -186,17 +188,6 @@ Last updated: 2026-12-25 (PR #137, Universe Rift cinematic).
 - 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
 - 2026-12-24 [PR #128](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/128) (merged via /gamedeploy, review 88 → 97): launch, menus and options in the arcade look, a title that is never black, a still per town. The owner wants the Vs Guide design, the arcade retro style and the boombox kept. Plan and ideas for later: `docs/research/MENU_VISION.md`.
 - 2026-12-24 One Piece expansion and series foes (PR #127; the new foes are not reviewed yet, next steps in `docs/CODEX_HANDOFF.md`): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
-- 2026-12-24 [PR #126](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/126) (merged via /gamedeploy): Theatre picks a fight, then a format; New Game swaps cuts on rotation. The local Python server ignores Range requests, so seeking tests must serve the clips themselves (`serveRanges` in `test_intro_browser.cjs`).
-- 2026-12-23 Demon Slayer expansion ([PR #125](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/125), review 72 → 94 → 95): 11 areas, 52 new fights, shared area system. Measure balance at the class tier players really have (`E.classTier`), not only fully trained.
-- 2026-12-23 World quests ([PR #121](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/121), review 82 → 96): 27 quests, 27 landmarks with three looks, portal town paving, goal chip in portal worlds. `test_move_tree_browser.cjs` used to fail about one run in three because it edited the save under a running game, which saved over it; edit saves from the title screen.
-- 2026-12-23 [PR #124](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/124) (merged via /gamedeploy): maps that fill in, open 3D views beside rock, and PR #121 (world quests) in the same release. `drawMinimap` now has two tests: `inView` (inside the window) and `visible` (also explored).
-- 2026-12-23 [PR #123](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/123) (merged via /gamedeploy), follow-up to PR #122: no dark line on snow over old paving, boulders keep their feet (`drawFeet` redraws them after the nearer rock rows), and a moved player badge on the World map points at the true spot. See section 17 of `docs/research/OPEN_WORLD_REBUILD.md`.
-- 2026-12-23 Open world rebuild ([PR #122](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/122), merged via /gamedeploy, review 80 → 90 → 96): new coast, ridges, rivers, roads, ground borders, 3D land, paper map and six landmarks. Second pass: organic borders, faster build with a loading card, a World map without leader lines, the place chip and a landmark camera. Third pass: rock reaches over tile lines (`rockAt`, drawn on open tiles too), no gaps beside rock in 3D, every town named. A chunk that is dropped must go through `AVWorld3DLand.forget`. Plan, push-back and results are in `docs/research/OPEN_WORLD_REBUILD.md` (section 16 is the latest).
-- 2026-12-22 [PR #120](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/120) — Six towns, ten quests, 13 scenes, goal chip and waystones. The v22 migration keeps quest coordinates and finds safe spawns. [Sakura’s review](research/TURN_BASED_RPG_STUDY.md#8-sakuras-review) went from 89 to 97. All 38 Node tests, 47 browser tests and the touch test passed after retries.
-- 2026-12-19: fixed the two long-standing browser failures: Sound option "Effects only" renamed "FX only" (cache tag fxonly1), and the MHA test now accepts `cave_door` as drawn; 47 of 48 browser tests passed in Actions (the boombox touch test could not load Playwright there).
-- 2026-12-17 Chainsaw Man campaign (draft PR): Public Safety Tokyo HQ, Tokyo at Night, Hell (area key `csmhell`, since 7DS owns `hell`); Power spar to Makima boss with per-fight `hpMult: 0.65` (near Ryuk in the sim); Gun Devil drops an ultimate Arm; Darkness Devil optional; card universe is `Chainsawman`, shown as “Chainsaw Man” via `portalNames`; `test_chainsaw_man_campaign.js`, `test_chainsaw_man_campaign_browser.cjs`.
-- 2026-12-15 PR #112: Wave halves per non-Focus owner turn, recharges one step on Focus, and shows gold MAX at its move AP cap.
-- 2026-12-16: integrated Slime, Death Note, Overlord and YuYu Hakusho with already-merged God of War. Preserve every campaign’s regional-service records when merging parallel portal branches.
 
 ### Naruto expansion
 
