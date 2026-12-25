@@ -1,3 +1,9 @@
+Latest request (2026-12-25, start The Abyss roguelike)
+- **Implementation** — The Abyss is a separate descent from the title and the Guild Hall. A seed rolls a card build. Twelve small rooms follow: fights, shops, rest, recruits and caches, with a boss last. Loot replaces the worn title, arm or summon, or upgrades a stat. The adventure save is not used. Abyss Tower is unchanged.
+- **Verification** — `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, the simulator (1–20) and the arcade style check passed. A first fight was played through to loot. Shop, rest, recruit, cache and the next room were opened from a saved run. Menu arrow order was updated. The menu safe-area checks failed in this Playwright build (`setSafeAreaInsetsOverride` missing), including checks unrelated to this change. No physical phone test.
+- **Notes for next change** — The run lives in `animevs_abyss_run_v1`. `abyssActive` stops that party being written into the adventure save. Room maps are rebuilt from the seed. Balance is a first pass: start level 5, foe HP multipliers in `ABYSS`.
+- **Godot impact** — Rules and `ABYSS` data port as they are. The room canvas and paper screens need a scene. See the Abyss line in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
 - **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
 - **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.

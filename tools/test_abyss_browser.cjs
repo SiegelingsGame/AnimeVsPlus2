@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+/** The Abyss from the title: random build, a walkable first room, phone sizes. Needs the game on port 8765. */
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
+  const errors = [];
+  async function open(viewport) {
+    const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500 });
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    await page.goto(URL, { waitUntil: 'load' });
+    await page.evaluate(() => { window.AVIntro = null; localStorage.removeItem('animevs_abyss_run_v1'); });
+    await page.locator('[data-m="abyss"]').waitFor({ timeout: 60000 });
+    return page;
+  }
+  const page = await open({ width: 390, height: 844 });
+  await page.locator('[data-m="abyss"]').click();
+  await page.locator('#abyss-new').click();
+  await page.locator('#abyss-go').waitFor();
+  const name = await page.locator('.abyss-fighter b').innerText();
+  assert.ok(name.length > 1, 'the build names a fighter');
+  await page.locator('#abyss-reroll').click();
+  await page.locator('#abyss-go').click();
+  await page.locator('#abyss-map').waitFor();
+  assert.match(await page.locator('.abyss-hud').innerText(), /Fight/);
+  const box = await page.locator('#abyss-map').boundingBox();
+  assert.ok(box.height > 160, 'the room map has room to walk');
+  const scroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  assert.ok(scroll <= 1, `the Abyss shell scrolled by ${scroll}px`);
+  await page.locator('#abyss-act').click();
+  await page.locator('.prebattle, .modal').first().waitFor({ timeout: 15000 });
+  assert.match(await page.locator('.modal').innerText(), /Room 1|Fight/);
+  await page.close();
+
+  for (const viewport of [{ width: 375, height: 667 }, { width: 844, height: 390 }]) {
+    const p = await open(viewport);
+    const titleBox = await p.locator('[data-m="abyss"]').boundingBox();
+    assert.ok(titleBox && titleBox.height >= 40, `The Abyss stays tappable at ${viewport.width}×${viewport.height}`);
+    await p.locator('[data-m="abyss"]').click();
+    await p.locator('#abyss-new').click();
+    await p.locator('#abyss-go').click();
+    await p.locator('#abyss-map').waitFor();
+    const overflow = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    assert.ok(overflow <= 2, `${viewport.width}×${viewport.height} overflow ${overflow}`);
+    await p.close();
+  }
+  assert.deepEqual(errors, []);
+  await browser.close();
+  console.log('The Abyss browser check passed.');
+})().catch(err => { console.error(err); process.exit(1); });
