@@ -14,6 +14,7 @@
   const RS = window.AVRegionServices;
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
+  const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
@@ -3241,15 +3242,62 @@
       if (!state || state.done) continue;
       const index = quest.points.findIndex(point => point.x === x && point.y === y);
       if (index < 0 || state.visited.includes(index)) continue;
-      state.visited.push(index);
-      save();
+      if (playSite(exp, ri, index, ri)) return true;
+      finishSite(ri, index);
       const { label, lore } = quest.points[index];
-      exp.say(label, [lore], () => toast(state.visited.length === quest.points.length
-        ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.`
-        : `Site investigated · ${state.visited.length} / ${quest.points.length}`));
+      exp.say(label, [lore], () => toast(siteNext(ri)));
       return true;
     }
     return false;
+  }
+  // ---- Scenes at quest markers: what happens is data in js/site_scenes.js, js/scene_player.js acts it out. `id` is the number of
+  // a scouting quest or the key of a town quest.
+  const siteScene = (id, index) => SITE.scenes[typeof id === 'number' ? `scout:${id}:${index}` : `${id}:${index}`];
+  const sitePoint = (id, index) => typeof id === 'number' ? WD.overworld().sideQuests[id].points[index] : WQ.quests[id].objectives[index];
+  /** `met`: stops whose fight was lost or put off. */
+  const forgetMet = (state, index) => { const met = state.met?.filter(i => i !== index); if (met?.length) state.met = met; else delete state.met; };
+  function siteNext(id) {
+    if (typeof id === 'string') return questNext(id);
+    const quest = WD.overworld().sideQuests[id], n = S.quests[id].visited.length;
+    return n === quest.points.length ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.` : `Site investigated · ${n} / ${quest.points.length}`;
+  }
+  /** Tick the stop off and pay what was found there. Returns the finds; null when it was done already. */
+  function finishSite(id, index, gifts = []) {
+    const state = S.quests[id], point = sitePoint(id, index);
+    if (!state || state.done || state.visited.includes(index)) return null;
+    if (typeof id === 'number') { state.visited.push(index); forgetMet(state, index); } else completeWillowmereObjective(id, index);
+    const found = [...(point.kind === 'cache' ? [[point.item, point.count]] : []), ...gifts].map(([item, count]) => grantItem(item, count));
+    save();
+    return found;
+  }
+  const foundLine = found => found?.length ? `Found ${esc(found.join(' and '))}.` : '';
+  /** Act out the scene of a stop, if it has one. `ri` sets the battle's region. */
+  function playSite(exp, id, index, ri) {
+    const scene = siteScene(id, index), point = sitePoint(id, index), state = S.quests[id];
+    if (!scene || exp.dialog || exp.paused || exp.sceneFocus) return !!scene;
+    window.AVScenePlayer.play(exp, scene, {
+      label: point.label, lore: point.lore || '', brief: state.met?.includes(index), alive: () => VIEW === exp && !$modal.firstChild,
+      done: gifts => { const found = finishSite(id, index, gifts); showQuestChange(exp); toast([foundLine(found), siteNext(id)].filter(Boolean).join('<br>')); },
+      fight: (foes, after, edge, told) => {
+        if (!state.met?.includes(index)) { (state.met ??= []).push(index); save(); } // lost or walked away: next time it starts at the choice
+        const biome = exp.map.biomeAt(exp.p.x, exp.p.y);
+        if (point.kind === 'fight') preBattle({ type: 'willowmere', id, index, ri, biome, edge });
+        else preBattle({ type: 'questSite', id, index, ri, biome, edge, foes, after, told, level: point.level ?? (typeof id === 'number' ? SITE.SCOUT_LEVEL[id] : siteLevel(id, ri)) });
+      },
+    });
+    return true;
+  }
+  /** A clue that turns into a fight is as hard as the fights of its quest's region: Willowmere's grow with the chain. */
+  const siteLevel = (id, ri) => ri ? D.REGIONS[ri].minLevel : Math.max(1, Math.min(4, WQ.quests[id].requires.length));
+  /** Back on the map after a won site fight: the rest of the scene, with the beaten foes still there. */
+  function siteAftermath() {
+    const won = UI.siteWon, exp = VIEW; UI.siteWon = null;
+    if (!won || !exp?.p) return;
+    const scene = siteScene(won.id, won.index), point = sitePoint(won.id, won.index);
+    window.AVScenePlayer.play(exp, scene, {
+      label: point.label, lore: point.lore, steps: won.after, here: won.here, told: won.told, alive: () => VIEW === exp && !$modal.firstChild,
+      fight() {}, done: () => { showQuestChange(exp); toast([foundLine(won.found), siteNext(won.id)].filter(Boolean).join('<br>')); },
+    });
   }
   const QUEST_SITE_KINDS = { clue: 'questClue', fight: 'questFight', cache: 'questCache', shop: 'questShop' };
   const QUEST_SITE_ACTIONS = { clue: 'Investigate', cache: 'Search', shop: 'Visit' };
@@ -3406,6 +3454,7 @@
     if (!state || state.done || state.visited.includes(index)) return false;
     WQS.choose(state, index, pick);
     state.visited.push(index);
+    forgetMet(state, index);
     if (WQ.quests[id].universe) WQS.learn(WQ.quests[id], state, index, S.affinityLog);
     return true;
   }
@@ -3415,6 +3464,7 @@
     if (!site) return false;
     const { id, index } = site, quest = WQ.quests[id];
     const point = index === -1 ? quest.start : quest.universe ? WQS.resolve(quest.objectives[index], S.quests[id]) : quest.objectives[index];
+    if (index >= 0 && !quest.universe && siteScene(id, index)) return playSite(exp, id, index, WQ.givers[quest.giver].region || 0);
     if (point.kind === 'fight') {
       preBattle({ type: 'willowmere', id, index, ri: WQ.givers[quest.giver].region || 0, biome: exp.map.biomeAt(x, y) });
       return true;
@@ -3775,7 +3825,7 @@
         exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
         return true;
       },
-      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true),
+      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true) || investigateScoutingSite(x, y, exp),
       hour: map => AR.hourOf(S, map.id), areaList: map => areaWorld(map.id), onAreaList: () => areaList(VIEW.map.id),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -5297,6 +5347,8 @@
   }
   /** Portal-zone foes and domain bosses scale with the party's top fighter (D.ZONE_SCALE via AVEngine.zoneLevel). */
   const zoneLv = (base, boss) => E.zoneLevel(base, partyTop(), !!boss);
+  const EDGE_TIP = `You caught them off guard: they start with ${Math.round((1 - SITE.EDGE) * 100)}% less HP.`;
+  const siteFoe = (foe, level, edge) => E.makeEnemy(foe, level, { hpMult: (foe.hpMult || 0.5) * (edge ? SITE.EDGE : 1) });
   function buildEncounter(spec) {
     if (spec.type === 'animeJourney') {
       const f = journeyFight(spec.mapId, spec.fight), level = f.area ? E.bandLevel(f.level, partyTop(), f.boss) : zoneLv(f.level, f.boss);
@@ -5389,7 +5441,13 @@
           tip: [...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
         };
       }
-      return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
+      const scene = siteScene(spec.id, spec.index); // the foe of the scene in front of the fight is the one in the battle
+      return { title: point.label, level: point.level, tip: spec.edge ? EDGE_TIP : null,
+        enemies: point.enemies.map(enemy => siteFoe({ ...enemy, sprite: SITE.spriteOf(scene, enemy.name) }, point.level, spec.edge)) };
+    }
+    if (spec.type === 'questSite') {
+      const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
+      return { title: sitePoint(spec.id, spec.index).label, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
@@ -6639,6 +6697,7 @@
     const questFight = worldQuest && WQS.resolve(worldQuest.objectives[spec.index], S.quests[spec.id]);
     const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
+    if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
@@ -6760,7 +6819,7 @@
     const nextTower = floor && P.floorFor(progress.run);
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
-    const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
+    const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); siteAftermath(); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
