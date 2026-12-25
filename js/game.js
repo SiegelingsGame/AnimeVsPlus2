@@ -15,6 +15,7 @@
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
   const TL = window.AVTownLife;
+  const UB = window.AVUnbound;
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
   const OPS = window.AVOperations, J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
@@ -3402,7 +3403,13 @@
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
+    const trail = UB.journal(S);
     const main = [
+      questRow(UB.id, { icon: '🧵', name: trail.done ? 'Red Cord' : UB.title, where: 'The Unbound · Chapter 1', state: trail.done ? 'done' : 'active',
+        progress: trail.progress, status: esc(trail.status),
+        body: `<div class="qx-notes"><select class="arc-input cord-notes" aria-label="Red Cord journal">
+          ${trail.notes.map(n => `<option>${esc(n.label)}</option>`).join('')}</select>
+          <div aria-live="polite">${esc(trail.notes[0].line)}</div></div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3439,6 +3446,7 @@
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
       + section('🌀 Beyond the portal', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s portal to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`);
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
+    on('.cord-notes', 'change', select => { select.nextElementSibling.textContent = trail.notes[select.selectedIndex].line; }, t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
   const GOAL_ICONS = { main: '◆', boss: '♛', side: '⚑' };
@@ -3447,7 +3455,8 @@
   function goalChip(here) {
     const goal = J.followed(S, here), way = J.route(goal, here, S);
     if (!way) return null;
-    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' ? way.label : goal.where,
+    const showTarget = goal.targets.length > 1 || goal.kind === 'side' || goal.id === UB.id;
+    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : showTarget ? way.label : goal.where,
       distance: way.distance, arrow: way.arrow, compass: way.compass, x: way.x, y: way.y };
   }
   function goalPicker(exp) {
@@ -3461,7 +3470,7 @@
         <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
-      <p class="goal-why">${esc(beyond ? `The main story waits on the other side of the portal. Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
+      <p class="goal-why">${esc(current?.id === UB.id ? UB.journal(S).status : beyond ? `Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
       <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
       ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
       <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
@@ -3504,10 +3513,47 @@
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) exp.say('', [line]); }, 700);
   }
   function playOpening(exp) {
-    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || VIEW !== exp) return;
+    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || VIEW !== exp || $modal.firstChild) return;
     openingDue = false;
     const beat = TL.nextBeat('town:0', S);
-    if (beat) playBeat(exp, beat);
+    if (!UB.seen(S, 'origin')) showOrigin(exp, () => { if (beat) playBeat(exp, beat); });
+  }
+  function showOrigin(exp, next) {
+    UB.remember(S, 'origin');
+    if (!S.follow) J.follow(S, UB.id, exp.state());
+    save();
+    exp.say('The Unbound', [...UB.opening, UB.waking(char(S.heroId))], next, null, { skip: true });
+  }
+  function readMailbox(exp, ordinary) {
+    // The mailbox also gives returning players the opening, without forcing a scene on Continue.
+    if (!UB.seen(S, 'origin')) return showOrigin(exp, () => readMailbox(exp, ordinary));
+    if (!UB.seen(S, 'letter')) {
+      UB.remember(S, 'letter');
+      if (!S.follow) J.follow(S, UB.id, exp.state());
+      save();
+      return exp.say('Missing', UB.letter);
+    }
+    if (UB.answer(S) || UB.missing(S).length) return exp.say('Mailbox', ordinary);
+    exp.choose('Red cord', [UB.replyPrompt], Object.entries(UB.reply).map(([part, choice]) => ({
+      label: choice.label, next: () => {
+        UB.remember(S, part);
+        if (S.follow === UB.id) J.follow(S, 'main', exp.state());
+        save();
+        exp.say('Red cord', [...choice.lines, UB.closing]);
+      }
+    })));
+  }
+  function examine(o, exp) {
+    const lines = WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S);
+    if (o.examine === UB.mailbox) return readMailbox(exp, lines);
+    const trace = UB.traceAt(S, o.examine);
+    if (!trace) return exp.say(o.name, lines);
+    UB.remember(S, trace.universe);
+    save();
+    exp.sparkle(o.x, o.y, '#ff4fa7');
+    const clue = [...lines, ...trace.lines];
+    if (!UB.missing(S).length) clue.push(UB.returnLine);
+    exp.say(o.name, clue);
   }
   function waystone(exp) {
     const here = exp.map.id, open = S.ws.visited;
@@ -3884,7 +3930,7 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'waystone': return waystone(exp);
-      case 'examine': return exp.say(o.name, WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S));
+      case 'examine': return examine(o, exp);
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);
@@ -4365,7 +4411,8 @@
     const returning = [PK.id, CF.id, SH.id, WM.id, DW.id].includes(exp.map.id) || AJ.scenes.has(exp.map.id);
     const hero = char(S.heroId), progress = S.universeProgress;
     const known = name => portalWorlds.has(name) || P.byName.has(name);
-    let selected = [progress.run?.universe, lastPortalUniverse, hero?.universe].find(known) || 'Pokemon';
+    const trail = S.follow === UB.id && UB.seen(S, 'letter') ? UB.missing(S) : [];
+    let selected = [progress.run?.universe, trail[0]?.universe, lastPortalUniverse, hero?.universe].find(known) || 'Pokemon';
     const level = hero?.level || 0;
 
     function teleport(warp) {
@@ -4383,7 +4430,7 @@
       startBattle(spec, buildEncounter(spec));
     }
 
-    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}</option>`;
+    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}${trail.some(t => t.universe === name) ? ' · Red cord' : ''}</option>`;
     const action = (title, detail, button, attrs, icon = '', primary = false) => `
       <article class="portal-action">
         ${icon}<div><h3>${esc(title)}</h3><p>${esc(detail)}</p></div>
@@ -6445,6 +6492,7 @@
       }
     }
     const chickAward = unlockChick(S);
+    const memories = UB.battleMemories(S, B.units);
     save();
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
@@ -6468,7 +6516,7 @@
     ];
     if (skinGot) spoils.push({ title: skinGot.name, detail: 'Boombox skin unlocked', icon: '🎵' });
     const levelRewards = [];
-    const notes = [];
+    const notes = memories.map(esc);
     const defeatSite = {
       crystalfront: 'Azure Nexus', pokemon: pokemonClinic.name, pokemonTrainer: pokemonClinic.name,
       wallMariaTitan: WM.infirmary.name, digital: DW.clinic.name,
@@ -6557,7 +6605,7 @@
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story, storyNote,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: story || memories.at(-1), storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }

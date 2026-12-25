@@ -36,6 +36,14 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 
 **Play as an app on phones:** the first time the game opens in a phone browser tab (not from the Home Screen), a one-time sheet explains how to add it to the Home Screen so it runs full screen: Share → Add to Home Screen on iPhone/iPad, the browser menu → Install app on Android (or a one-tap **Install app** button when the browser offers one). It never shows on desktop or when already launched from the Home Screen; **Settings → Play as an app** shows the steps again. Code: `js/install-guide.js` + `css/install-guide.css`, ported from Siegelings TCG.
 
+## The Unbound · Red Cord
+
+Someone summoned your older sister just as she was about to save your world. Years later, you wake in Willowmere with a length of red cord around your wrist.
+
+Start a new adventure or **check the mailbox west of Willowmere’s inn** on an existing save. Follow **Find your sister** through the Universe Portal. Inspect the landmarks marked in **Quests** in any order, then come back to the mailbox to choose your reply. The goal chip lets you switch back to the regional battles at any point. Your first Focus, Resolve and Summon in adventure battles also add memories to the journal.
+
+This is the first playable chapter. The [full story outline](docs/THE_UNBOUND.md) contains spoilers for later chapters.
+
 ## 3D exploration (HD-2D)
 
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
