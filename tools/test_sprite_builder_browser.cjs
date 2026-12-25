@@ -53,6 +53,15 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       if (tint && !await selected(`[data-color="${part}"][data-val="${tint}"]`)) problems.push(`${val} did not start in ${tint}`);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) problems.push(`${tab}: the page scrolls sideways`);
     }
+    // the grip is offered for two weapons only, and changes the attack
+    if (!await selected('[data-part="grip"][data-val="open"]')) problems.push('two weapons do not start front and back');
+    await page.locator('[data-part="grip"][data-val="forward"]').click();
+    await page.locator('[data-anim="attack"]').click();
+    await drawn('grip-forward');
+    if (!await selected('[data-part="grip"][data-val="forward"]')) problems.push('the forward grip is not marked as picked');
+    await page.locator('[data-part="weapon"][data-val="katana"]').click();
+    if (await page.locator('[data-part="grip"]').count()) problems.push('a single weapon offers a grip');
+    await page.locator('[data-part="weapon"][data-val="dualkatana"]').click();
 
     const r = await page.evaluate(async () => {
       const CU = AVLpcCustom, D = AVLpcKit.defaults;
@@ -64,13 +73,18 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       };
       const hits = {};
       for (const w of ['katana', 'dualkatana']) { const key = await CU.register('t_' + w, { ...D, weapon: w }, { cls: 'SWORDSMAN' }); hits[w] = AVAttackStyle.of(key, 'PHYSICAL', 'basic', 'SWORDSMAN'); }
+      // the forward grip whirls: one clip that turns the body, unless a single weapon is held
+      const styleOf = async (id, look) => AVAttackStyle.of(await CU.register(id, { ...D, ...look }, { cls: 'SWORDSMAN' }), 'PHYSICAL', 'basic', 'SWORDSMAN');
+      const spin = await styleOf('t_spin', { weapon: 'dualkatana', grip: 'forward' }), solo = await styleOf('t_solo', { weapon: 'katana', grip: 'forward' });
+      const grip = [spin.move, spin.spins, spin.swings, solo.spins, hits.dualkatana.spins, CU.normalize({ grip: 'nope' }).grip].join();
       const fists = AVAttackStyle.of(await CU.register('t_none', { ...D, weapon: 'none' }, { cls: 'FIGHTER' }), 'PHYSICAL', 'basic', 'FIGHTER').weapon;
       const knight = await CU.register('t_knight', { ...D, weapon: 'knight' }, { cls: 'FIGHTER' });
-      return { fists, bald: await top({ hair: 'none', headwear: 'straw', weapon: 'dagger' }), afro: await top({ hair: 'afro', headwear: 'straw', weapon: 'dagger' }), one: hits.katana.hits, two: hits.dualkatana.hits, swings: hits.dualkatana.swings, held: hits.dualkatana.weapon, shield: AVAttackStyle.shieldOf(knight),
+      return { grip, fists, bald: await top({ hair: 'none', headwear: 'straw', weapon: 'dagger' }), afro: await top({ hair: 'afro', headwear: 'straw', weapon: 'dagger' }), one: hits.katana.hits, two: hits.dualkatana.hits, swings: hits.dualkatana.swings, held: hits.dualkatana.weapon, shield: AVAttackStyle.shieldOf(knight),
         old: CU.normalize({ headwear: 'hood', weapon: 'katana', hair: 'gone' }) };
     });
     if (r.bald !== r.afro) problems.push(`hair pokes through the straw hat (top ${r.afro}, hat ${r.bald})`);
     if (r.two !== r.one + 1 || r.swings !== r.one || r.held !== 'katana') problems.push(`twin katanas: ${r.held}, ${r.two} strikes (one katana: ${r.one})`);
+    if (r.grip !== 'whirl,true,1,false,false,open') problems.push(`grips: ${r.grip}`);
     if (r.fists !== 'hands') problems.push(`bare fists fight with ${r.fists}`);
     if (r.shield !== 'heater') problems.push(`the knight's shield is ${r.shield}`);
     if (r.old.headwear !== 'hood' || r.old.weapon !== 'katana' || r.old.hair !== 'spiked') problems.push('an older saved look changed');

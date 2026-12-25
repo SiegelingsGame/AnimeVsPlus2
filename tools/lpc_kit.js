@@ -191,6 +191,12 @@ module.exports = {
     cloth: ['white', 'gray', 'charcoal', 'black', 'red', 'maroon', 'orange', 'yellow', 'green', 'forest', 'teal', 'blue', 'navy', 'purple', 'lavender', 'pink', 'brown', 'tan'],
     metal: ['steel', 'iron', 'bronze', 'brass', 'copper', 'gold', 'silver', 'ceramic'],
   },
+  /* How a two-weapon set is held; the grip picks the attack. `idle` and `order` list frames of the attack sheet (the stance,
+   * and the clip with its repeated turn); poses are in tools/build_lpc_kit.js. */
+  grips: [
+    { id: 'open', label: 'Front and back', motion: 'dual', fps: 16 },
+    { id: 'forward', label: 'Both forward', motion: 'whirl', fps: 20, spins: true, idle: [0], order: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0] },
+  ],
   /* Single pieces in a colour of their own, listed right after the plain part. One tap picks the part and its colour (which
    * stays editable). Several belong together, which players find out themselves: labels never name a character or a show. */
   pieces: {

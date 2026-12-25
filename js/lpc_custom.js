@@ -1,6 +1,6 @@
 /* ANIME VS+ — custom LPC sprites built in the browser from the part kit (presentation only).
  * A fighter's look (c.look) is plain data: { body, head, hair, headwear, torso, cape, hands, legs, feet, weapon,
- * colors: { skin, eye, hair, headwear, torso, cape, legs, feet } }. compose() stacks the kit's per-layer sheets
+ * grip (two-weapon sets only: a KIT.grips id), colors: { skin, eye, hair, headwear, torso, cape, legs, feet } }. compose() stacks the kit's per-layer sheets
  * (tools/build_lpc_kit.js -> assets/lpc/kit, js/lpc_kit_data.js) in z order, recolours each layer by swapping its
  * LPC base ramp for the chosen ramp, and packs the clips exactly like tools/build_lpc.js. The result is registered
  * as an AVLpcData sheet under the key 'cu_<id>', so every renderer animates it like any class sprite.
@@ -24,8 +24,11 @@
     const d = KIT.defaults, L = Object.assign({}, d, look || {}), out = { colors: Object.assign({}, d.colors, (look && look.colors) || {}) };
     out.body = KIT.bodies.some(b => b.id === L.body) ? L.body : d.body;
     for (const p of PARTS.slice(1)) out[p] = KIT.options[p].some(o => o.id === L[p]) ? L[p] : d[p];
+    out.grip = KIT.grips.some(g => g.id === L.grip) ? L.grip : KIT.grips[0].id;
     return out;
   }
+  /** How a look holds its two weapons (a KIT.grips entry), or null with a single weapon. */
+  const gripOf = look => (optionOf('weapon', look.weapon).dual ? KIT.grips.find(g => g.id === look.grip) || KIT.grips[0] : null);
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   /** Target ramp for a layer channel, or null to keep the art's own colours. */
   function rampFor(ch, part, look) {
@@ -88,7 +91,7 @@
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
     const tg = tmp.getContext('2d', { willReadFrequently: true }); tg.imageSmoothingEnabled = false;
-    const imgs = await Promise.all(layers.map(L => (L.rec.sheets[group] ? loadImage(L.rec.sheets[group]) : null)));
+    const imgs = await Promise.all(layers.map(L => { const src = L.rec.sheets[`${group}_${look.grip}`] || L.rec.sheets[group]; return src ? loadImage(src) : null; }));
     let hat = null;
     if (layers.some(L => L.trim)) {
       const hc = document.createElement('canvas'); hc.width = w; hc.height = h;
@@ -109,7 +112,7 @@
 
   /** Compose a look into { canvas, record } (record in the AVLpcData sheet format). */
   async function compose(rawLook, meta = {}) {
-    const look = normalize(rawLook), layers = layersOf(look), motion = KIT.motions[look.weapon], walk = 'walk_' + KIT.walks[look.weapon];
+    const look = normalize(rawLook), layers = layersOf(look), grip = gripOf(look), motion = grip ? grip.motion : KIT.motions[look.weapon], walk = 'walk_' + KIT.walks[look.weapon];
     // three stacked groups: walk (idle + move), the weapon's attack motion, and common (cast + ko)
     const size = clips => ({ w: Math.max(...Object.values(clips).flatMap(c => [c.left.n * c.left.f, c.right.n * c.right.f])), h: Object.values(clips).reduce((a, c) => a + c.left.f + c.right.f, 0) });
     const groups = { [walk]: KIT.layout[walk], attack: { attack: KIT.layout.attack[motion] }, common: KIT.layout.common };
@@ -124,22 +127,26 @@
     for (const [g, clips] of Object.entries(groups)) { let y = 0; for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) { src[clip + dir] = { canvas: canv[g], sy: y, n: c[dir].n, f: c[dir].f }; y += c[dir].f; } }
     // pack in clip order idle, move, attack, cast, ko (as tools/build_lpc.js), left row then right row
     const rows = [];
-    for (const clip of ['idle', 'move', 'attack', 'cast', 'ko']) for (const dir of ['left', 'right']) rows.push({ clip, dir, ...src[clip + dir] });
+    for (const clip of ['idle', 'move', 'attack', 'cast', 'ko']) for (const dir of ['left', 'right']) {
+      const from = grip && grip.idle && clip === 'idle' ? 'attack' : clip, frames = grip && (clip === 'idle' ? grip.idle : clip === 'attack' ? grip.order : null), r = src[from + dir];
+      rows.push({ clip, dir, ...r, n: frames ? frames.length : r.n, frames });
+    }
     const W = Math.max(...rows.map(r => r.n * r.f)), H = rows.reduce((a, r) => a + r.f, 0);
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     const og = out.getContext('2d'); og.imageSmoothingEnabled = false;
     const clips = {};
     let y = 0;
     for (const r of rows) {
-      og.drawImage(r.canvas, 0, r.sy, r.n * r.f, r.f, 0, y, r.n * r.f, r.f);
-      clips[r.clip] = clips[r.clip] || { fps: r.clip === 'attack' && /shoot|dual/.test(motion) ? 16 : FPS[r.clip], loop: r.clip === 'idle' || r.clip === 'move', anim: r.clip === 'attack' ? motion : r.clip };
+      if (r.frames) r.frames.forEach((k, i) => og.drawImage(r.canvas, k * r.f, r.sy, r.f, r.f, i * r.f, y, r.f, r.f));
+      else og.drawImage(r.canvas, 0, r.sy, r.n * r.f, r.f, 0, y, r.n * r.f, r.f);
+      clips[r.clip] = clips[r.clip] || { fps: r.clip !== 'attack' ? FPS[r.clip] : grip ? grip.fps : /shoot/.test(motion) ? 16 : FPS.attack, loop: r.clip === 'idle' || r.clip === 'move', anim: r.clip === 'attack' ? motion : r.clip };
       clips[r.clip][r.dir] = { y, f: r.f, n: r.n, feet: (r.f - 64) / 2 + 62 };
       y += r.f;
     }
     // a short blob: URL (not a data: URL) because portraits put the sheet URL in inline CSS
     const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
     const held = optionOf('weapon', look.weapon);
-    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual, shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, custom: true };
+    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, custom: true };
     return { canvas: out, record, look };
   }
 
@@ -161,6 +168,7 @@
     for (const p of PARTS.slice(1)) look[p] = pick(KIT.options[p]).id;
     for (const [slot, mat] of [['skin', 'body'], ['eye', 'eye'], ['hair', 'hair']]) look.colors[slot] = pick(Object.keys(KIT.swatches[mat]));
     for (const p of ['headwear', 'torso', 'cape', 'hands', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
+    look.grip = pick(KIT.grips).id;
     return normalize(look);
   }
   root.AVLpcCustom = { PARTS, normalize, compose, register, key, ready, randomLook };

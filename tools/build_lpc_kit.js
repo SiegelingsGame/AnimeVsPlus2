@@ -61,6 +61,23 @@ const DUAL = {
     { cell: 'slash,0', far: [40, 45.5, -28], near: [25.8, 47.7, 168] },
   ],
 };
+/* The 'forward' grip: both weapons point ahead, and the attack is a whirlwind. The body turns through its side, front and
+ * back art while both weapons sweep a flat circle round it. `turn` = degrees the pair has turned from straight ahead (90 =
+ * towards the viewer); hands are given per facing, for the far and near weapon. */
+const WHIRL = {
+  walk: { far: DUAL.walk.far, near: DUAL.walk.near.map(([x, y]) => [x, y, -6]) },
+  spread: 22, tilt: 0.42, trail: 75, centre: [32, 45],
+  hands: { e: [[48.3, 44.3], [36.7, 45.3]], s: [[35.5, 46], [29, 46]], w: [[15.7, 44.3], [27.3, 45.3]], n: [[27, 41], [38, 41]] },
+  attack: [
+    { cell: 'thrust-e,4', far: [44.7, 43.7, -22], near: [34.7, 43.7, -4] },
+    { cell: 'thrust-e,3', far: [38, 43, -48], near: [26.5, 44.5, -30] },
+    ...[['e', 0], ['s', 45], ['s', 90], ['w', 135], ['w', 180], ['n', 225], ['n', 270], ['e', 315]].map(([d, turn]) => ({ cell: `thrust-${d},5`, facing: d, turn })),
+    { cell: 'thrust-e,5', far: [48.3, 44.3, -10], near: [36.7, 45.3, 12] },
+  ],
+};
+const COMBOS = { dual: DUAL, whirl: WHIRL };
+const FLIP = { e: 'w', w: 'e', n: 'n', s: 's' };
+CUSTOM.whirl = { frameSize: DUAL.size, turns: true, frames: DIRS_ORDER.map(d => WHIRL.attack.map(f => (d === 'w' ? f.cell.replace(/-(.)/, (_, x) => '-' + FLIP[x]) : f.cell))) };
 CUSTOM.dual = { frameSize: DUAL.size, frames: DIRS_ORDER.map(d => DUAL.attack.map(f => f.cell.replace(',', `-${d},`))) };
 
 // ── definitions + palettes (as tools/build_lpc.js) ──────────────────────
@@ -159,6 +176,26 @@ function drawBlade(buf, F, layer, [hx, hy, deg, len = 1], streakFrom) {
     if (c) buf.set([(c - 1) >> 16, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i);
   }
 }
+/**
+ * One frame of the whirlwind, facing right. Both weapons and their trails lie on a flat circle round the body, seen from
+ * slightly above; what is on the viewer's side goes on the near layer (over the body), the rest on the far layer (behind it).
+ */
+function drawSpin(buf, F, layer, step) {
+  const pad = (F - 64) / 2, rad = d => d * Math.PI / 180, isNear = layer.hand === 'near', cx = WHIRL.centre[0] + pad, cy = WHIRL.centre[1] + pad;
+  const pair = ['far', 'near'].map((h, i) => ({ l: layerPlan.find(l => l.body === layer.body && l.option === layer.option && l.hand === h), at: WHIRL.hands[step.facing][i], turn: step.turn + (i ? 1 : -1) * WHIRL.spread }));
+  for (const { l, turn } of pair) {
+    const b = bladeOf(l), R = Math.min(F / 2 - 1, b.reach + 13);
+    for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+      const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) / WHIRL.tilt, r = Math.hypot(dx, dy); if ((dy >= 0) !== isNear || r > R) continue;
+      const lag = ((turn - Math.atan2(dy, dx) * 180 / Math.PI) % 360 + 360) % 360, k = 1 - lag / WHIRL.trail; // 1 at the blade, 0 where the trail ends
+      if (k > 0 && r > R * (1 - 0.42 * k)) buf.set([...b.bright, Math.round(50 + 130 * k)], (y * F + x) * 4);
+    }
+  }
+  for (const { l, at, turn } of pair) {
+    const c = Math.cos(rad(turn)), s = Math.sin(rad(turn)) * WHIRL.tilt; if ((s >= 0) !== isNear) continue;
+    drawBlade(buf, F, { ...l, hand: layer.hand }, [...at, Math.atan2(s, c) * 180 / Math.PI, Math.hypot(c, s)]);
+  }
+}
 function mirrored(buf, F) { const out = new Uint8ClampedArray(buf.length); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) { const i = (y * F + x) * 4; out.set(buf.subarray(i, i + 4), (y * F + F - 1 - x) * 4); } return out; }
 /** Rivet a steel plate to the front of one frame of the wide headband: the forehead end from the side, the middle from the front. */
 function ninjaPlate(buf, F, dir, front) {
@@ -199,7 +236,7 @@ function cap(buf, F, dir, front) {
   for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
     const i = (y * F + x) * 4; if (buf[i + 3] !== 255) continue;
     const v = lum(i), q = front ? 1 - Math.abs((x - l) / (r - l) - 0.5) * 2 : dir === 'right' ? (x - l) / (r - l) : (r - x) / (r - l), h = (y - t) / (b - t);
-    const panel = v >= 30 && h > 0.2 && h < 0.6 && q > (front ? 0.5 : 0.68) && q < (front ? 2 : 0.97);
+    const panel = dir !== 'back' && v >= 30 && h > 0.2 && h < 0.6 && q > (front ? 0.5 : 0.68) && q < (front ? 2 : 0.97);
     src.set(panel ? pale[v > 110 ? 1 : 0] : cloth[v < 30 ? 0 : h > 0.75 ? 2 : v < 85 ? 3 : 4], i); // no steel shine left on it
   }
   buf.set(src);
@@ -268,7 +305,7 @@ for (const w of KIT.parts.weapon) {
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
   weaponWalk[w.id] = anims.includes('walk_128') ? 'walk_128' : 'walk';
 }
-const MOTIONS = [...new Set(Object.values(weaponMotion))], WALKS = [...new Set(Object.values(weaponWalk))];
+const MOTIONS = [...new Set([...Object.values(weaponMotion), ...KIT.grips.map(g => g.motion)])], WALKS = [...new Set(Object.values(weaponWalk))];
 // Sheet groups: common (cast + ko), walk_<motion> (idle + move) and the attack motions.
 const GROUPS = { common: { cast: { motion: 'spellcast' }, ko: { motion: 'hurt' } } };
 for (const w of WALKS) GROUPS['walk_' + w] = { idle: { motion: w, only: [0] }, move: { motion: w } };
@@ -352,11 +389,11 @@ function blit(dst, D, src, sx, sy, sw, sh, dx, dy) {
 // Frame count per motion and direction comes from the body art (every look has a body), so all layers line up.
 const bodyRef = Object.fromEntries(KIT.bodies.map(b => [b.id, layerPlan.find(l => l.body === b.id && l.part === 'head')]));
 function cells(motion, dir, body) {
-  if (CUSTOM[motion]) return CUSTOM[motion].frames[DIRS[dir]].map(t => { const [a, i] = t.split(','); return { anim: a.split('-')[0], index: +i }; });
+  if (CUSTOM[motion]) return CUSTOM[motion].frames[DIRS[dir]].map(t => { const [a, i] = t.split(','); return { anim: a.split('-')[0], index: +i, row: CUSTOM[motion].turns ? DIRS_ORDER.indexOf(a.split('-')[1]) : null }; });
   const any = load(bodyRef[body].std[motion]);
   return Array.from({ length: Math.floor(any.w / 64) }, (_, i) => ({ anim: motion, index: i }));
 }
-function compose(layer, motion, dir, only) {
+function compose(layer, motion, dir, only, grip) {
   const F = CUSTOM[motion] ? CUSTOM[motion].frameSize : 64;
   let cs = cells(motion, dir, layer.body);
   let at = cs.map((_, i) => i);
@@ -364,8 +401,11 @@ function compose(layer, motion, dir, only) {
   let any = false;
   const frames = cs.map((cell, i) => {
     const buf = new Uint8ClampedArray(F * F * 4);
+    const row = cell.row == null ? DIRS[dir] : cell.row, face = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face === 'front';
     if (layer.hand) {
-      const step = motion === 'dual' ? DUAL.attack[at[i]] : null, pose = step ? step[layer.hand] : motion === 'walk_128' && DUAL.walk[layer.hand][at[i]];
+      const set = COMBOS[motion] || (grip === 'forward' ? WHIRL : DUAL), step = COMBOS[motion] ? set.attack[at[i]] : null;
+      if (step && step.facing) { any = true; drawSpin(buf, F, layer, step); return dir === 'right' ? buf : mirrored(buf, F); }
+      const pose = step ? step[layer.hand] : motion === 'walk_128' && set.walk[layer.hand][at[i]];
       if (!pose) return buf;
       any = true;
       drawBlade(buf, F, layer, pose, step && step.streak && step.streak[0] === layer.hand ? step.streak[1] : null);
@@ -374,12 +414,12 @@ function compose(layer, motion, dir, only) {
     if (layer.custom[motion]) { const src = load(layer.custom[motion]); blit(buf, F, src, at[i] * F, DIRS[dir] * F, F, F, 0, 0); any = true; }
     else if (!Object.keys(layer.custom).length) {
       const rel = layer.std[cell.anim];
-      if (rel) { const src = load(rel), row = src.h <= 64 ? 0 : DIRS[dir], off = (F - 64) / 2, col = Math.min(cell.index, Math.floor(src.w / 64) - 1); blit(buf, F, src, col * 64, row * 64, 64, 64, off, off); any = true; }
+      if (rel) { const src = load(rel), sy = src.h <= 64 ? 0 : row, off = (F - 64) / 2, col = Math.min(cell.index, Math.floor(src.w / 64) - 1); blit(buf, F, src, col * 64, sy * 64, 64, 64, off, off); any = true; }
     }
     if (layer.art === 'straw') strawHat(buf, F, layer.channels[0].from);
-    if (layer.art === 'ninja') ninjaPlate(buf, F, dir, motion === 'hurt');
-    if (layer.art === 'goggles') goggles(buf, F, dir, motion === 'hurt');
-    if (layer.art === 'cap') cap(buf, F, dir, motion === 'hurt');
+    if (layer.art === 'ninja' && face !== 'back') ninjaPlate(buf, F, face, front);
+    if (layer.art === 'goggles' && face !== 'back') goggles(buf, F, face, front);
+    if (layer.art === 'cap') cap(buf, F, face, front);
     if (layer.art === 'scythe' && any) {
       const whole = new Uint8ClampedArray(F * F * 4);
       for (const l of layerPlan) if (l.body === layer.body && l.part === layer.part && l.option === layer.option && l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
@@ -418,9 +458,15 @@ for (const L of layerPlan) {
     const p = pack(rows), png = encodePNG(p.W, p.H, p.img);
     fs.writeFileSync(path.join(OUT, `${name}-${group}.png`), png); bytes += png.length; files++;
     rec.sheets[group] = `assets/lpc/kit/${name}-${group}.png`;
+    // the same walk with the weapons held the other way; the body's art is shared
+    if (L.hand) for (const grip of KIT.grips.slice(1).map(g => g.id)) {
+      const q = pack(Object.values(clips).flatMap(c => ['left', 'right'].map(dir => compose(L, c.motion, dir, c.only, grip)))), file = `assets/lpc/kit/${name}-${group}_${grip}.png`, out = encodePNG(q.W, q.H, q.img);
+      fs.writeFileSync(path.join(ROOT, file), out); bytes += out.length; files++;
+      rec.sheets[`${group}_${grip}`] = file;
+    }
   }
   // attack clips: weapons only for their own motion; everything else for every weapon motion
-  const motions = L.part === 'weapon' ? [weaponMotion[L.option]] : MOTIONS;
+  const motions = L.hand ? KIT.grips.map(g => g.motion) : L.part === 'weapon' ? [weaponMotion[L.option]] : MOTIONS;
   for (const m of motions) {
     const rr = ['left', 'right'].map(dir => ({ ...compose(L, m, dir), dir }));
     layout.attack[m] = { left: { n: rr[0].frames.length, f: rr[0].F }, right: { n: rr[1].frames.length, f: rr[1].F } };
@@ -437,7 +483,7 @@ const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) 
 // which colour pickers each part offers (the material of its first recolourable layer)
 const materials = {};
 for (const L of layerPlan) for (const c of L.channels) if (c.use === L.part) materials[L.part] = materials[L.part] || {}, materials[L.part][L.option] = c.material;
-const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
+const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, grips: KIT.grips, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
 fs.writeFileSync(path.join(ROOT, 'js/lpc_kit_data.js'), '/* Generated by tools/build_lpc_kit.js from tools/lpc_kit.js (LPC art, see assets/lpc/kit/CREDITS.csv). Do not edit by hand. */\n' +
   `(function (root) { root.AVLpcKit = ${JSON.stringify(data)}; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 const csv = ['file,definition,licence_used,all_licences,authors,urls'];

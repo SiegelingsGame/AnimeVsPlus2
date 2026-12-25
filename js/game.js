@@ -1360,7 +1360,7 @@
     setView(null);
     const L = CU.normalize(look || K.defaults);
     const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Whirlwind', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
     // each part tab has its own colour, which the options card picks up (paper-arcade palette)
     const TABS = [['body', '🧍', 'Body', '#ffe066'], ['head', '🙂', 'Head', '#ff9ccb'], ['hair', '💇', 'Hair', '#7be0a8'], ['outfit', '👕', 'Outfit', '#8fb8ff'], ['legs', '👖', 'Legs', '#ffb877'], ['feet', '👢', 'Feet', '#7fd6e8'], ['weapon', '⚔️', 'Weapon', '#c9a6ff']];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
@@ -1368,7 +1368,7 @@
     const chip = (sel, attr, label) => `<button class="btn chip ${sel ? 'sel' : ''}" ${attr}>${label}</button>`;
     const chips = (part, label) => {
       const pieces = (K.pieces[part] || []).map((p, i) => ({ ...p, i, on: L[part] === p.of && L.colors[part] === p.color })), worn = pieces.some(p => p.on);
-      return `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => chip(L[part] === o.id && !worn, `data-part="${part}" data-val="${o.id}"`, esc(o.label) + (part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''))
+      return `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => chip(L[part] === o.id && !worn, `data-part="${part}" data-val="${o.id}"`, esc(o.label) + (part === 'weapon' ? ` <small>${MOTION[o.dual ? K.grips.find(g => g.id === L.grip).motion : K.motions[o.id]] || ''}</small>` : ''))
         + pieces.filter(p => p.of === o.id).map(p => chip(p.on, `data-piece="${part}:${p.i}"`, esc(p.label))).join('')).join('')}</div></div>`;
     };
     const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
@@ -1381,7 +1381,7 @@
         case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape or cloak') + swatches('cape', partMat('cape'), 'Cape colour') + chips('hands', 'Gloves') + swatches('hands', partMat('hands'), 'Glove colour');
         case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour');
         case 'feet': return chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
-        case 'weapon': return chips('weapon', 'Weapon · sets your attack') + swatches('weapon', partMat('weapon'), 'Shield colour');
+        case 'weapon': return chips('weapon', 'Weapon · sets your attack') + (K.options.weapon.find(o => o.id === L.weapon)?.dual ? `<div class="sb-group"><h4>Grip · changes the attack</h4><div class="sb-chips">${K.grips.map(g => chip(L.grip === g.id, `data-part="grip" data-val="${g.id}"`, `${esc(g.label)} <small>${MOTION[g.motion]}</small>`)).join('')}</div></div>` : '') + swatches('weapon', partMat('weapon'), 'Shield colour');
       }
       return '';
     }

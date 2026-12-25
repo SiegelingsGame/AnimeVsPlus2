@@ -37,6 +37,22 @@ for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
     }
   }
 }
+// grips: each has its own attack, frames that exist, and weapons in view in every frame of its walk and attack
+ok(new Set(K.grips.map(g => g.motion)).size === K.grips.length && K.grips.length > 1, 'each grip has its own attack');
+for (const g of K.grips) {
+  const N = K.layout.attack[g.motion].right.n;
+  ok([...(g.idle || []), ...(g.order || [])].every(i => i >= 0 && i < N), `${g.id}: frame lists`);
+  for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
+    for (const [group, n, y0] of [['walk_walk_128' + (g === K.grips[0] ? '' : '_' + g.id), 9, 384], [g.motion, N, 128]]) {
+      const imgs = K.layers[body].weapon[o.id].map(r => r.sheets[group] && decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[group]))));
+      ok(imgs.every(Boolean), `${body} ${o.id}: ${group} art`);
+      for (let i = 0; i < n; i++) {
+        let px = 0; for (const img of imgs) if (img) for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (img.data[((y0 + y) * img.w + i * 128 + x) * 4 + 3] > 200) px++;
+        ok(px > 30, `${body} ${o.id}: no weapon in ${group} frame ${i}`);
+      }
+    }
+  }
+}
 for (const [part, opts] of Object.entries(K.options)) for (const o of opts) if (o.tint) ok(K.swatches[(K.materials[part] || {})[o.id]]?.[o.tint], `${part}/${o.id}: starting colour ${o.tint}`);
 // single pieces: a part and a colour that exist, no doubles, and labels that never give a character or a show away
 const swatchesOf = (part, id) => K.swatches[part === 'hair' ? 'hair' : (K.materials[part] || {})[id]];
