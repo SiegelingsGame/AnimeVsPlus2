@@ -178,7 +178,9 @@ Your class offers six starting elements that determine your Basic move. A create
 
 ## Battle Tutorial
 
-Choose **Play Tutorial** at the end of character select (it runs before your first steps in the world), or **Train with the dummy** in the Dojo's Training tab, to enter a real, no-stakes fight with a Training Dummy. Borrow Erdtree Tarnished’s four moves and follow the highlighted controls through Basic, Special, Enhancer, Block, automatic Focus, Ultimate, Blitz, Resolve and the Souls trait, then Wartortle Bud’s Summon. Finish or retry without changing your adventure (Back returns you to the world or the Dojo), collection, or profile.
+Choose **Play Tutorial** at the end of character select (pink until you have a save; it runs before your first steps in the world), **Practice fight** in How to Play (title screen, or ⚙ Options in the world), or **Train with the dummy** in the Dojo's Training tab. It is a real, no-stakes fight: you borrow Sakura Haruno and must bring the Training Dummy to 0 HP. Nine short lessons follow the unlock order, each marked "Yours from level 1" (Basic, Block, Focus) or "Unlocks at level N" (Enhancer, Special, Blitz, Resolve, Summon, Ultimate). After your Block the dummy swings hard and the card shows how much the Block saved; the Ultimate finishes the fight. The last page lists what your own hero gets at each level. **Leave** in the battle menu skips the lesson.
+
+After the tutorial a three-step walking lesson (walk, talk to a person, follow the goal card) says where to heal, where to buy moves and that the game saves as you walk. Tapping or clicking a spot you can't stand on walks you as near as possible, and in a town the small map opens on the town itself. Each battle lesson ends with the button to press, which has a thick green outline. Outside the first town one line explains wild fights and the danger dot by your gold. Your first real fight shows one tip, with a line on Shield, Barrier or Parry if a card has one; it comes back until you win a fight. A lost fight at level 3 or lower says what to do next. In battle, tap any icon or number on a raised card, or in the strip at the bottom, to read what it means. A story battle opens when you tap its landmark or its ring, or when you press **A** (Space) or the ⚔ card within two steps of it.
 
 ## Battle stadium (3D)
 
@@ -627,7 +629,7 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **World HUD (one hand):**
     - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
     - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
-    - Options holds sound, view, graphics quality, all settings and **Quit to title**.
+    - Options holds sound, view, graphics quality, How to Play, all settings and **Quit to title**.
     - Tap the HUD for details:
       - The **location plate** (top left) shows what the place holds: buildings and what each one sells, people, region progress and the nearest town.
       - The **party chips** show each fighter's HP, XP and stats.

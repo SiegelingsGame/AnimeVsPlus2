@@ -1,35 +1,70 @@
-/* Practice choreography, shared by the arena and Node tests. Combat itself still belongs to AVEngine. */
+/* Battle Tutorial: the order of lessons and the borrowed fight, shared by the arena and Node tests. Pure.
+ * Combat itself belongs to AVEngine, and every word to AVData.TUTORIAL.
+ * Godot: a TutorialController that listens to the battle's signals; `card` feeds one PanelContainer. */
 (function (root) {
   'use strict';
-  const steps = [
-    { action: 'basic', label: 'Basic · Lightning Spear', hint: 'Use Basic to build Shock. Shock boosts the AP of your next attack.' },
-    { action: 'special', label: 'Special · O, Flame', hint: 'Use Special. This Fire attack applies Burn, which ticks through shields.' },
-    { action: 'enhancer', label: 'Enhancer · Erdtree Heal', hint: 'Use your Creation enhancer to heal and raise your maximum HP.' },
-    { action: 'block', label: 'Block', hint: 'Block to double DEF until your next turn. This spends enough stamina to enter Focus.' },
-    { action: 'focus', label: 'Focus', hint: 'Watch Focus happen automatically. It takes a turn, heals you, raises ATK and DEF, and restores 90 ST.' },
-    { action: 'ultimate', label: 'Ultimate · Radagon’s Rings of Light', hint: 'Use Ultimate. Light raises ATK and stores damage that hits the dummy when it Focuses.' },
-    { action: 'blitz', label: 'Blitz', hint: 'Blitz now that you’ve Focused and have 50 ST or less. It trades healing for a bigger stat boost.' },
-    { action: 'resolve', label: 'Resolve · Souls trait', hint: 'Resolve to heal, trade DEF for ATK, and unlock your summon. Your Souls trait powers up Basic and Special in Second Phase.' },
-    { action: 'summon', label: 'Summon · Wartortle Bud', hint: 'Call Wartortle Bud. Water Gun uses a summon charge, not your turn; Focus refreshes the charge.' },
-  ];
+  const D = root.AVData, TEXT = D.TUTORIAL;
+  const steps = TEXT.steps;
+  const start = () => ({ step: 0, meet: true, pause: true, note: null });
   const current = practice => steps[practice.step] || null;
   function complete(practice, action) {
     if (current(practice)?.action !== action) return false;
     practice.step++;
     return true;
   }
+  /** The level a hero of your own needs for this button: 1 means it is there from the start. */
+  const unlockLevel = action => D.SLOT_UNLOCK[action] || (['blitz', 'resolve', 'summon'].includes(action) ? D.RESOLVE_UNLOCK : 1);
+  /** Your own hero's buttons by level: [[1, 'Basic, Block, Focus'], [2, 'Enhancer'], ...]. */
+  function ladder() {
+    const levels = new Map();
+    for (const { action, name } of steps) { const at = unlockLevel(action); levels.set(at, [...(levels.get(at) || []), name]); }
+    return [...levels].sort(([a], [b]) => a - b).map(([level, names]) => [level, names.join(', ')]);
+  }
+  /** "Press Agilao (Special).": the button's own words, for the fighter who is learning. */
+  function press(step, unit) {
+    const move = step.action === 'summon' ? unit?.summon?.name : unit?.moves[step.action]?.name;
+    return (move ? TEXT.press.replace('{move}', move) : TEXT.pressPlain).replace('{name}', step.name);
+  }
+  /** What the lesson card says. `acting` is true while the player cannot press anything. */
+  function card(practice, acting, unit) {
+    if (practice.meet) return { key: 'meet', small: TEXT.meet.small, title: TEXT.meet.title.replace('{fighter}', TEXT.fight.name), text: TEXT.meet.text, button: TEXT.meet.button };
+    const done = practice.pause || acting ? steps[practice.step - 1] : null, step = done || current(practice);
+    if (!step) return null;
+    const at = unlockLevel(step.action), n = steps.indexOf(step) + 1;
+    return { key: `${n}${practice.pause ? ':pause' : done ? ':done' : ''}`, small: `Lesson ${n}/${steps.length}`, tag: at > 1 ? TEXT.later.replace('{n}', at) : TEXT.now, later: at > 1,
+      title: step.title, note: practice.pause ? practice.note : null, text: done && !practice.pause ? step.done : step.hint, press: done ? null : press(step, unit), button: practice.pause ? TEXT.next : null };
+  }
+
+  /** Sets the scene for the lesson that is about to be played. Both use the engine's own Critical Strike charge, which
+   *  cannot miss: the dummy's one big hit is always there to be blocked, and the last blow always lands. */
+  function begin(practice, B) {
+    const step = current(practice), [learner, dummy] = B.units;
+    if (step?.action === 'focus') dummy.critStrikes = 1;
+    if (step?.action === 'ultimate') learner.critStrikes = 1;
+  }
+  /** The dummy taps, except right after the Block lesson, when it swings. */
+  const foeAction = practice => current(practice)?.action === 'focus' ? 'special' : 'basic';
+  /** After the swing: how much the Block saved, from the engine's own damage curve. */
+  function noteBlock(practice, E, B, hpBefore) {
+    const [learner, dummy] = B.units, took = hpBefore - learner.hp;
+    if (!learner.blocking || took <= 0) return;
+    const full = Math.round(took * E.engagementMult(dummy.atk, learner.def / learner.blocking) / E.engagementMult(dummy.atk, learner.def));
+    practice.note = TEXT.blocked.replace('{full}', E.fmt(full)).replace('{took}', E.fmt(took));
+  }
+
   function encounter(E, D) {
-    const card = E.findCard('Erdtree Tarnished');
-    const hero = E.createCharacter({ name: card.n, cls: card.c, element: 'ELECTRIC', level: Math.max(...Object.values(D.SLOT_UNLOCK), D.RESOLVE_UNLOCK), card,
-      gear: { pet: 'Wartortle Bud' } });
+    const F = TEXT.fight, found = E.findCard(F.fighter);
+    const hero = E.createCharacter({ name: F.name, cls: found.c, element: 'ELECTRIC', level: Math.max(...Object.values(D.SLOT_UNLOCK), D.RESOLVE_UNLOCK), card: found,
+      gear: { pet: F.summon, title: F.title } });
     // Practice borrows the full kit regardless of the player's own levels or gear.
     hero.classTier = 10;
     const u = E.makeUnit(hero, 'party');
-    // Basic + Special + Enhancer + Block leave five stamina, so the player meets actual Focus rules.
-    u.stamina = Math.max(0, D.COST.basic + D.COST.special + D.COST.enhancer + D.COST.block + 5);
-    const foe = E.makeEnemy({ name: 'Training Dummy', cls: 'TANK', element: 'PHYSICAL' }, 1, { hpMult: 14 });
-    foe.moves.basic = { name: 'Practice Tap', element: 'PHYSICAL', slot: 'basic', ap: 34 };
-    return { hero, units: [u], enemies: [foe], title: 'Training Dummy', level: 1 };
+    // Basic then Block leaves five stamina: too little for any move, so the third turn is a real Focus.
+    u.stamina = D.COST.basic + D.COST.block + 5;
+    const foe = E.makeEnemy({ name: F.dummy.name, cls: 'TANK', element: 'PHYSICAL' }, 1, { hpMult: F.dummy.hpMult });
+    // RANGED: the only element that adds nothing the lessons would have to explain (no Parry, no burn, no stun).
+    foe.moves = { basic: { ...F.dummy.tap, element: 'RANGED', slot: 'basic' }, special: { ...F.dummy.swing, element: 'RANGED', slot: 'special' } };
+    return { hero, units: [u], enemies: [foe], title: F.dummy.name, level: 1 };
   }
-  root.AVCombatTutorial = { steps, current, complete, encounter };
+  root.AVCombatTutorial = { steps, start, press, current, complete, unlockLevel, ladder, card, begin, foeAction, noteBlock, encounter };
 })(typeof window !== 'undefined' ? window : globalThis);

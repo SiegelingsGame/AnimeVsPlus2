@@ -1633,6 +1633,19 @@
       const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
       return { x: clamp(Math.floor(p.x), 0, ex.map.w - 1), y: clamp(Math.floor(p.z), 0, ex.map.h - 1) };
     }
+    /** A tall thing you can use (a battle site's landmark, a waystone) under the pointer, as the tile to walk to. The ground
+     *  behind it would be picked otherwise. Null when somebody stands in front. Godot: an Area3D around the prop. */
+    pickThing(e) {
+      if (this.ex.viewMode === 'first') return null;
+      const r = this.canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, { p, npcs } = this.ex;
+      const over = (x, y, tall, wide) => {
+        const foot = this.projectMarker(x, y, 0), top = this.projectMarker(x, y, tall), side = this.projectMarker(x + wide / 2, y, 0);
+        return foot && top && side && Math.abs(px - foot.x) <= Math.abs(side.x - foot.x) && py <= foot.y + (foot.y - top.y) * 0.25 && py >= top.y;
+      };
+      const near = this.ex.objs.filter(o => (o.site || o.act) && o.block && !o.search && Math.hypot(o.x - p.x, o.y - p.y) < 24 && over(o.x, o.y, o.scale || 1, o.scale || 1)).sort((a, b) => b.y - a.y)[0];
+      if (!near || npcs.some(n => n.py > near.y && over(n.px, n.py, 1.6, 0.9))) return null;
+      return this.ex.standAt(near);
+    }
     pickObject(hit, ladderHit) {
       if (hit === ladderHit) return this.ladders.find(l => l.mesh === hit.object.parent).l;
       const p = hit.object.position;

@@ -160,7 +160,7 @@
 .ahud .ah-bottom { position: relative; flex: none; display: flex; flex-direction: column; gap: 0; pointer-events: none; }
 .ahud .ah-party { padding-left: 8px; padding-right: 8px; }
 
-.ahud .ah-stage { position: relative; z-index: 2; padding: 8px 8px 0; background: linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-top: 3px solid var(--ink); pointer-events: auto; }
+.ahud .ah-stage { position: relative; z-index: 2; padding: 8px 8px 0; background: linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-top: 3px solid var(--ink); pointer-events: auto; border-radius: 1px 1px 0 0; } /* the radius matters: with square corners Chromium counts the arena behind the swaying card as covered and leaves its top black (phones). Godot: not needed */
 .ahud .ah-stage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px); pointer-events: none; }
 .ahud .ah-deck { position: relative; display: flex; flex-direction: column; height: var(--ah-deck-h); }
 
@@ -412,9 +412,23 @@ body:has(.battle.full.ahud) .toast { background: var(--paper, #fff); color: #2a1
 .ahud .ah-move .ah-ap { position: relative; z-index: 0; }
 
 /* Godot: a small pinned practice objective in the empty arena band, above the untouched move deck. */
-.ahud .ah-practice { position:absolute; inset:6px auto auto 50%; transform:translateX(-50%); z-index:2; pointer-events:auto; width:min(90%, 29rem); box-sizing:border-box; padding:5px 10px; background:var(--paper); color:var(--ink); border:2px solid var(--ink); border-radius:9px; box-shadow:0 4px 0 var(--ink); font-size:clamp(11px, 3.2vw, 14px); line-height:1.2; }
-.ahud .ah-practice small { display:block; color:var(--arc-muted); font-weight:800; }
-.ahud .ah-practice strong { display:block; font-weight:900; }
-.ahud .ah-practice p { margin:2px 0; }
-.ahud .ah-practice button { padding:2px 9px; min-height:32px; margin-top:3px; }
-.ahud .tutorial-next:not(:disabled) { outline:3px solid #29d092; outline-offset:-5px; }
+.ahud .ah-practice { position:absolute; inset:6px auto auto 50%; transform:translateX(-50%); z-index:2; pointer-events:auto; width:min(94%, 29rem); box-sizing:border-box; padding:7px 12px 8px; background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); font-size:14px; line-height:1.3; }
+.ahud .ah-practice small { display:flex; align-items:center; gap:8px; color:var(--arc-muted); font-size:11.5px; font-weight:800; }
+.ahud .ah-practice small em { padding:0 8px; border:2px solid var(--ink); border-radius:999px; background:var(--arc-mint); color:var(--ink); font-style:normal; }
+.ahud .ah-practice small em.later { background:var(--paper-3); }
+.ahud .ah-practice strong { display:block; margin-top:2px; font-size:15.5px; font-weight:900; }
+.ahud .ah-practice p { margin:2px 0 0; font-weight:600; }
+.ahud .ah-practice .note { font-weight:900; }
+.ahud .ah-practice button { padding:2px 16px; min-height:38px; margin-top:7px; border:3px solid var(--ink); border-radius:999px; background:var(--arc-pink); color:#fff; font-weight:900; text-shadow:0 1px 0 var(--ink); }
+.ahud :is(#logbtn, #auto)[hidden] { display:none; }
+/* On a wide screen the card stands at the side, so the fighters stay in view. */
+@media (min-width: 1000px) { .ahud .ah-practice { inset:8px auto auto 12px; transform:none; width:330px; } }
+/* The battle's own news line waits below the lesson card on narrow screens (the card says what matters). */
+@media (max-width: 999px) { .ahud .ah-practice ~ .battle-status-ribbon { display:none; } }
+/* One line for the slot, so a long enhancer kind never pushes the move's name out of its card. */
+.ahud .ah-move .ah-slot { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ahud .ah-practice .press { margin-top:4px; font-weight:900; }
+.ahud .ah-practice .press::before { content:'👉 '; }
+.ahud .tutorial-next:not(:disabled) { position:relative; z-index:1; outline:5px solid #00a565; outline-offset:-2px; animation:tutorial-next .8s ease-in-out infinite alternate; }
+@keyframes tutorial-next { from { outline-offset:-4px; } to { outline-offset:1px; } }
+@media (prefers-reduced-motion: reduce) { .ahud .tutorial-next:not(:disabled) { animation:none; } }

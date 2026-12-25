@@ -18,10 +18,13 @@ const ROUND = {
 };
 
 (async () => {
+  // Two screen sizes at a time, each in its own browser: one after another they outlast the deploy check's time limit.
+  const sizes = [[390, 844], [375, 667], [844, 390], [360, 640], [320, 568]];
+  const checkSize = async ([width, height]) => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [width, height] of [[390, 844], [375, 667], [844, 390], [360, 640], [320, 568]]) {
-      const size = `${width}x${height}`; if (process.env.ONLY && process.env.ONLY !== size) continue;
+    {
+      const size = `${width}x${height}`; if (process.env.ONLY && process.env.ONLY !== size) return;
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       const page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message));
@@ -135,8 +138,25 @@ const ROUND = {
       await start('town:1', goal); const stone = await page.evaluate(() => __AVX.map.waystone.arrive); await stand(stone.x, stone.y); await shown(); await fits(`${size} waystone`);
       assert.deepEqual((await says()).slice(0, 4), ['✦', 'Waystone', 'To towns you know', 'Use']); await shot('waystone');
       assert.equal(await page.locator('.xtown, .xladder').count(), 0, 'the old popup and button are gone');
+      // a story battle: from behind its tent, a tap on the tent, on the chip or A opens the same fight (a new player got stuck here)
+      const site = await page.evaluate(() => AVWorld.overworld().pois[0].stages[0]), fight = page.locator('#modal-root .prebattle-body');
+      const opens = async how => { await fight.waitFor({ timeout: 30000 }).catch(() => { throw Error(`${size}: ${how} did not open the fight`); }); assert.match(await fight.textContent(), /Road Ambush/, how); await page.locator('#modal-root button', { hasText: 'Cancel' }).click(); };
+      for (const view of ['2d', 'centered']) for (const how of ['tent', 'chip', 'A']) {
+        await start('world', { ...goal, view, x: site[0], y: site[1] - 2 }); await page.evaluate(() => { __AVX.updateBattleWarning = () => {}; }); await shown();
+        assert.deepEqual((await says()).slice(0, 4), ['⚔', 'Road Ambush', 'Battle · Lv 1', 'Fight'], `${view} ${how}`);
+        if (how === 'chip') { await fits(`${size} ${view} stage`); await shot(`stage-${view}`); await chip.click(); }
+        else if (how === 'A') await page.locator('.xa').click();
+        else await page.touchscreen.tap(...await page.evaluate(([x, y]) => { // the middle of the tent, which is drawn over the ground behind it
+          const X = __AVX, r = X.canvas.getBoundingClientRect(); if (X.v3?.active) { const at = X.v3.projectMarker(x, y - 1, 0.8); return [r.left + at.x, r.top + at.y]; }
+          const k = X.scale * r.width / X.canvas.width; return [r.left + ((x + 0.5) * 16 - X.cam.x) * k, r.top + ((y - 1.5) * 12 - X.cam.y) * k];
+        }, site));
+        await opens(`${view} ${how}`);
+      }
       assert.deepEqual(errors, [], `${size}: no page errors`); console.log(`ok ${size}`); await context.close();
     }
-    console.log('Place chip checks passed.');
   } finally { await browser.close(); }
+  };
+  const worker = async () => { while (sizes.length) await checkSize(sizes.shift()); };
+  await Promise.all([worker(), worker()]);
+  console.log('Place chip checks passed.');
 })().catch(e => { console.error(e); process.exit(1); });

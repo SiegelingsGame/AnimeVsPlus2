@@ -206,6 +206,7 @@
             <button class="xs-row xs-music" type="button" role="menuitem" hidden><i>📻</i><span>Music Player<small>Pick any song in the game</small></span></button>
             <button class="xs-row xs-view" type="button" role="menuitem"></button>
             <button class="xs-row xs-gfx" type="button" role="menuitem"></button>
+            <button class="xs-row xs-help" type="button" role="menuitem"><i>📖</i><span>How to Play<small>The basics, and a practice fight</small></span></button>
             <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes, graphics</small></span></button>
             <button class="xs-row xs-quit" type="button" role="menuitem"><i>⏏</i><span>Quit to title<small>Your progress is saved</small></span></button>
           </div>
@@ -321,6 +322,7 @@
       pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
       pop.querySelector('.xs-gfx').addEventListener('click', () => this.cycleGraphics());
       pop.querySelector('.xs-music').addEventListener('click', () => { this.toggleOptions(false); this.o.onMusic?.(); });
+      pop.querySelector('.xs-help').addEventListener('click', () => { this.toggleOptions(false); this.o.onHelp?.(); });
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xplace').addEventListener('click', e => { e.stopPropagation(); this.usePlace(); });
@@ -345,12 +347,12 @@
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
       const zone = this.$('.xstick'), base = this.$('.xstick-base'), knob = this.$('.xstick-knob');
-      let sid = null, ox = 0, oy = 0;
+      let sid = null, ox = 0, oy = 0, tapFrom = 0;
       const RAD = 46;
       const home = () => { base.style.left = ''; base.style.top = ''; base.classList.remove('live'); knob.style.transform = ''; };
       zone.addEventListener('pointerdown', ev => {
         if (this.o.demo) return;
-        ev.preventDefault(); sid = ev.pointerId; zone.setPointerCapture(sid);
+        ev.preventDefault(); sid = ev.pointerId; tapFrom = performance.now(); zone.setPointerCapture(sid);
         const r = zone.getBoundingClientRect(); ox = ev.clientX; oy = ev.clientY;
         base.style.left = (ox - r.left) + 'px'; base.style.top = (oy - r.top) + 'px'; base.classList.add('live');
         this.path = []; this.pendingInteract = null;
@@ -358,12 +360,16 @@
       zone.addEventListener('pointermove', ev => {
         if (ev.pointerId !== sid) return;
         let dx = ev.clientX - ox, dy = ev.clientY - oy; const d = Math.hypot(dx, dy);
+        if (d > 10) tapFrom = 0;
         if (d > RAD) { dx *= RAD / d; dy *= RAD / d; }
         knob.style.transform = `translate(${dx}px, ${dy}px)`;
         const m = Math.min(1, d / RAD);
         this.stick = m < 0.18 ? { x: 0, y: 0 } : { x: dx / RAD, y: dy / RAD };
       });
-      const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home(); };
+      const end = ev => { if (ev.pointerId !== sid) return; sid = null; this.stick = { x: 0, y: 0 }; home();
+        // The stick covers the lower left of the view: a quick tap there, without a push, is a tap on the ground under it.
+        if (ev.type === 'pointerup' && performance.now() - tapFrom < 300 && this.viewMode !== 'first') this.onClick(ev);
+      };
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
       this.$('.xmini').addEventListener('click', () => this.toggleMap());
       this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
@@ -543,6 +549,8 @@
     load(id, x, y, dir, initial) {
       const from = this.map?.id || null, m = W.getMap(id);
       if (m.areaLabels) this.mapMode = 'region';
+      else if (m.kind === 'town') this.mapMode = 'local'; // the way out of town is on the town's own map
+      else if (from?.startsWith('town:') && m.kind === 'world') this.mapMode = 'world';
       this.map = m;
       if (m.areaKey) m.hourAir = this.o.hour?.(m); // the 3D view reads its air from here
       this.wildWarningMs = 0;
@@ -1025,8 +1033,7 @@
         g.fill(); g.stroke();
         if (action) {
           g.fillStyle = color;
-          g.fillRect(cx - 0.5, cy - size + 0.5, 1, size * 2 - 1);
-          g.fillRect(cx - size + 0.5, cy - 0.5, size * 2 - 1, 1);
+          g.beginPath(); g.arc(cx, cy, size / 2, 0, Math.PI * 2); g.fill(); // a dot: a plus read as "heal here"
         }
       }
       // The followed goal: a badge above the location icons, held at the map's edge when it is out of view.
@@ -1172,7 +1179,9 @@
     onClick(e) {
       if (this.dialog) { this.advanceDialog(); return; }
       if (this.paused || this.switchingView) return;
-      if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (t) this.walkTo(t.x, t.y); return; }
+      const thing = this.v3?.active && this.v3.pickThing(e);
+      if (thing && this.walkTo(thing.x, thing.y, true)) return;
+      if (this.v3 && this.v3.active) { const t = this.v3.pickTile(e); if (!t || !this.walkTo(t.x, t.y) && !this.walkNear(t.x, t.y)) this.showNoWay(e); return; }
       const r = this.canvas.getBoundingClientRect();
       const ix = (e.clientX - r.left) * (this.canvas.width / r.width) / this.scale + this.cam.x;
       const iy = (e.clientY - r.top) * (this.canvas.height / r.height) / this.scale + this.cam.y;
@@ -1180,28 +1189,54 @@
       // clicks on sprites standing on the tile below (sprites are tall)
       const n = this.npcs.find(nn => Math.abs(nn.px * T + 8 - ix) < 8 && iy > nn.py * DP - 8 && iy < (nn.py + 1) * DP);
       if (n) { tx = n.x; ty = n.y; }
-      else { const o = this.objs.find(oo => oo.act && !oo.search && Math.abs(oo.x * T + 8 - ix) < 8 && iy > (oo.y - 0.6 * oo.scale) * DP && iy < (oo.y + 1) * DP); if (o) { tx = o.x; ty = o.y; } }
-      this.walkTo(tx, ty);
+      else { // a battle site is drawn as wide and tall as its landmark, with the goal's pin above it
+        const site = oo => oo.site && oo.block, wide = oo => site(oo) ? 8 * oo.scale : 8, tall = oo => (site(oo) ? 1.2 : 0.6) * oo.scale;
+        const o = this.objs.find(oo => (oo.act || oo.site) && !oo.search && Math.abs(oo.x * T + 8 - ix) < wide(oo) && iy > (oo.y - tall(oo)) * DP && iy < (oo.y + 1) * DP); if (o) ({ x: tx, y: ty } = this.standAt(o)); }
+      if (!this.walkTo(tx, ty) && !this.walkNear(tx, ty)) this.showNoWay(e);
     }
-    /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. */
+    /** Where to walk when `o` is tapped: a battle site opens from the ring in front of its landmark. */
+    standAt(o) { const [x, y] = o.site ? this.map.pois[o.site.ri].stages[o.site.si] : [o.x, o.y]; return { x, y }; }
+    /** The story battle whose ring is within two steps, once its road is open. */
+    nearbySite() {
+      const o = this.map.pois && this.objs.find(o => o.site && o.key === 'site_marker' && Math.max(Math.abs(o.x - this.p.x), Math.abs(o.y - this.p.y)) <= 2);
+      return o && this.o.regionOpen(o.site.ri) && o.site.si <= this.o.cleared(o.site.ri) ? o : null;
+    }
+    /** Walk to a tile (and interact with whatever is there). Used by mouse/touch clicks in 2D and 3D. False: no way there. */
     walkTo(tx, ty, inspect = false) {
       const target = { x: tx, y: ty };
       // Service doors and survey props are deliberately passable so they never cut off a route.
-      const service = !!this.serviceAt(tx, ty);
+      const service = !!this.serviceAt(tx, ty) || this.objs.some(o => o.site && !o.block && o.x === tx && o.y === ty);
       if (tx === this.p.x && ty === this.p.y) {
         if (inspect || service) this.interact(target);
-        return;
+        return true;
       }
       const l = this.ladderAt(tx, ty);
-      const interactTarget = inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
+      const stage = this.map.triggers?.[W.key(tx, ty)]?.type === 'stage'; // stepping on it is enough
+      const interactTarget = stage ? null : inspect || service || (l && this.ladderVisible(l)) || this.npcAt(tx, ty) || this.blocked(tx, ty, true) ? target : null;
       const path = this.findPath(this.p.x, this.p.y, tx, ty, !!interactTarget);
       if (path) { this.path = path; this.pendingInteract = interactTarget; }
+      return !!path;
     }
-    findPath(sx, sy, tx, ty, adjacent) {
+    /** No way to (tx, ty) itself (trees, water, a roof): walk to the reachable tile closest to it. False: already there. */
+    walkNear(tx, ty) {
+      const reached = [], { x, y } = this.p, far = ([a, b]) => Math.hypot(a - tx, b - ty);
+      this.findPath(x, y, -1, -1, false, reached);
+      const best = reached.reduce((a, b) => far(b) < far(a) ? b : a, [x, y]);
+      return !(best[0] === x && best[1] === y) && this.walkTo(...best);
+    }
+    /** A small cross where the player tapped a spot they can't get any closer to. Godot: a one-shot Sprite2D with a Tween. */
+    showNoWay(e) {
+      const box = this.$('.xw').getBoundingClientRect(), mark = document.createElement('span');
+      mark.className = 'xnoway'; mark.textContent = '✕'; mark.setAttribute('aria-hidden', 'true');
+      mark.style.left = `${e.clientX - box.left}px`; mark.style.top = `${e.clientY - box.top}px`;
+      this.$('.xw').appendChild(mark); setTimeout(() => mark.remove(), 700);
+    }
+    /** `reached` collects every tile the search could stand on. */
+    findPath(sx, sy, tx, ty, adjacent, reached) {
       const m = this.map; const q = [[sx, sy]]; const prev = new Map([[W.key(sx, sy), null]]);
       let found = null, n = 0;
       while (q.length && n++ < 40000) {
-        const [x, y] = q.shift();
+        const [x, y] = q.shift(); reached?.push([x, y]);
         if ((!adjacent && x === tx && y === ty) || (adjacent && Math.abs(x - tx) + Math.abs(y - ty) === 1)) { found = [x, y]; break; }
         for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
           const nx = x + dx, ny = y + dy, k = W.key(nx, ny);
@@ -1248,6 +1283,8 @@
       if (portal) return { kind: 'portal', icon: '✦', ...(portal === this.waystone ? { name: 'Waystone', note: 'To towns you know' } : { name: 'Universe Portal', note: 'To other worlds' }), verb: 'Use', at: portal };
       if (service?.act === 'region_service_door') return { kind: 'door', icon: '⌂', name: service.name, note: 'Shop', verb: 'Enter', at: service };
       if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
+      const site = still && this.nearbySite(), stage = site && root.AVData.REGIONS[site.site.ri].stages[site.site.si];
+      if (stage) return { kind: 'stage', icon: '⚔', name: stage.name, note: `Battle · Lv ${stage.level}`, verb: 'Fight', at: site };
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1320,10 +1357,11 @@
       // A (or Space) while standing on a passable service door or cache uses it.
       const act = this.objs.find(o => o.x === x && o.y === y && o.act) || (!target && this.serviceAt(this.p.x, this.p.y));
       if (act) { this.o.onObject(act, this, false); return; }
-      if (this.tile(x, y) === K.WATER) { this.o.onFish(this); return; }
+      const ring = !target && this.nearbySite(); // the battle that is due comes before the fish; a beaten one doesn't
+      if (this.tile(x, y) === K.WATER && !(ring && ring.site.si === this.o.cleared(ring.site.ri))) { this.o.onFish(this); return; }
       const b = this.map.buildings.find(bb => x >= bb.x && x < bb.x + bb.w && y >= bb.y && y < bb.y + bb.d);
       if (b) { this.say(b.name, [b.noDoor ? (b.type === 'ruin' ? 'A crumbling ruin. Nobody has lived here for a long time.' : 'The door is shut tight.') : `The ${b.name}. The door is at the front.`]); return; }
-      const ob = this.objs.find(o => o.x === x && o.y === y && o.site);
+      const ob = this.objs.find(o => o.x === x && o.y === y && o.site) || ring;
       if (ob) this.o.onStage(ob.site.ri, ob.site.si, this);
     }
 
@@ -2438,7 +2476,8 @@
       this.labels = [];
     }
 
-    pause(v) { this.paused = v; if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
+    /** Every panel, menu page and fight over the world pauses it: css `.xw.is-paused` puts the lesson's tip away. */
+    pause(v) { this.paused = v; this.$('.xw')?.classList.toggle('is-paused', !!v); if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
     /** A landmark changed its look: 2D draws `key` every frame, 3D has to rebuild it. */
     redrawProp(o) { this.v3?.refreshObject(o); }
     removeObj(o) {

@@ -775,7 +775,7 @@
     // The highlight is the focus, or the button under the mouse. There is no second idea of "selected".
     const light = b => items.forEach(x => x.classList.toggle('on', x === b));
     const run = (m, b) => {
-      if (m === 'cont') { AU.sfx('start'); S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
+      if (m === 'cont') { AU.sfx('start'); walking = null; S = migrate(existing); for (const c of S.roster) if (c.look) ensureCustomSprite(c); withWorld(() => enterWorld()); }
       else if (m === 'new') {
         // Opening music video, then the character-select screen.
         AU.sfx('start');
@@ -1758,7 +1758,7 @@
       $app.innerHTML = `<main class="create setup-shell custom-studio" data-stage="${st.step}" style="--studio-accent:${info.color}">
         <header class="create-head studio-head"><button class="btn ghost" id="back">← Back</button><div class="create-title"><small>ANIME VS+ / CHARACTER STUDIO</small><h1>Create Your Vs Fighter</h1></div></header>
         <div class="studio-progress"><span>STEP ${stepIndex + 1} OF ${studioSteps.length}</span><div class="studio-progress-track">${studioSteps.map(([key, label], i) => `<span class="${i === stepIndex ? 'active' : i < stepIndex ? 'done' : ''}" title="${label}"></span>`).join('')}</div><strong>${studioSteps[stepIndex][1]}</strong></div>
-        <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">ABILITY PREVIEW · ROTATING 3D CAMERA</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
+        <section class="studio-preview" aria-label="3D battle preview"><div class="studio-arena"><canvas class="arena" id="studio-arena"></canvas></div><div class="studio-preview-badge">${esc(D.STUDIO_EASE.studio)}</div><div class="studio-preview-points" id="studio-preview-points" hidden></div><div class="studio-preview-action" id="studio-preview-action">${esc(info.name)}</div></section>
         <div class="studio-namebar"><button type="button" class="studio-icon-btn guide-btn" data-open-guide="${VS_TABS.some(([k]) => k === st.step) ? st.step : 'start'}" aria-label="Open the Vs Guide" title="Vs Guide">📘</button><button type="button" class="studio-icon-btn studio-sound" id="studio-sound"></button><input class="name-input" id="nm" maxlength="24" placeholder="Name your fighter" value="${esc(st.name)}" aria-label="Fighter name"></div>
         <section class="studio-detail"><div class="studio-detail-title"><span>${studioIcon(current)}</span><div><small>${studioSteps[stepIndex][1]}${options.length > 1 ? ` · ${index + 1} / ${options.length}` : ''}</small><h2>${esc(studioLabel(current))}</h2></div><button class="studio-more" id="studio-more">${esc(D.MENU_PANELS.details.open)}</button></div><p>${esc(info.desc)}</p></section>
         ${st.step === 'uni' ? '' : `<section class="studio-select" aria-label="Choose ${studioSteps[stepIndex][1].toLowerCase()}">
@@ -1766,7 +1766,7 @@
           ${st.step === 'sprite' ? `<div class="studio-sprite-filters"><select id="sprite-group" aria-label="Sprite category">${['All', 'Classes', 'Heroes', 'Townsfolk', 'Enemies', 'Monsters', 'Pokémon'].map(g => `<option ${st.spriteGroup === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="sprite-query" type="search" placeholder="Find a sprite" value="${esc(st.spriteQuery)}" aria-label="Search sprites"></div>` : ''}
           <div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous ${studioSteps[stepIndex][1]}">‹</button><span class="studio-adjacent">${prev ? esc(studioLabel(prev)) : ''}</span><div class="studio-current">${studioIcon(current)} <b>${esc(studioLabel(current))}</b></div><span class="studio-adjacent">${next ? esc(studioLabel(next)) : ''}</span><button class="studio-arrow" id="choice-next" aria-label="Next ${studioSteps[stepIndex][1]}">›</button></div>
         </section>`}
-        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" aria-label="Previous" ${stepIndex === 0 ? 'disabled' : ''}>←<span class="step-word">&nbsp;Previous</span></button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]}&nbsp;→</button>` : `<button class="btn" id="tutorial">Play Tutorial</button><button class="btn primary xsound" id="go">Enter The World →</button>`}</footer>
+        <footer class="studio-footer ${stepIndex === studioSteps.length - 1 ? 'studio-final' : ''}"><button class="btn ghost" id="step-prev" aria-label="Previous" ${stepIndex === 0 ? 'disabled' : ''}>←<span class="step-word">&nbsp;Previous</span></button><span class="spacer"></span>${stepIndex < studioSteps.length - 1 ? `<button class="btn primary" id="step-next">Next: ${studioSteps[stepIndex + 1][1]}&nbsp;→</button>` : lastStepButtons()}</footer>
       </main>`;
       mountStudioPreview(info);
       // The studio carries its own sound button beside the name box, so the floating mute chip stays hidden here.
@@ -1795,6 +1795,11 @@
       if (sq) sq.addEventListener('input', () => { st.spriteQuery = sq.value; renderCustom(); const next = document.getElementById('sprite-query'); next.focus(); next.setSelectionRange(next.value.length, next.value.length); });
       bindMobileTextFields(renderCustom);
     }
+    /** Tutorial or straight in. Somebody without a save has never played here, so the pink button is the tutorial. */
+    function lastStepButtons(off = false) {
+      const fresh = !load(), no = off ? ' disabled' : '';
+      return `<button class="btn${fresh ? ' primary' : ''}" id="tutorial"${no}>Play Tutorial</button><button class="btn${fresh ? '' : ' primary'} xsound" id="go"${no}>Enter The World →</button>`;
+    }
     /** Into the world, or the lesson first. With a save, ask before it is replaced. */
     function begin(tutorial, opener) {
       if (!load()) return start(tutorial);
@@ -1814,7 +1819,7 @@
       if (st.mode === 'custom') { hero.sprite = st.sprite === 'cu_draft' ? 'cls_' + hero.cls : st.sprite; hero.fightStyle = fightStyle(); }
       if (st.look) { hero.look = st.look; if (st.sprite === 'cu_draft') hero.spriteMode = 'custom'; }
       S = newState(hero); save();
-      openingDue = true;
+      openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
       if (tutorial) startPractice('world'); else withWorld(() => enterWorld(false));
     }
@@ -1947,11 +1952,11 @@
       const T = traitOf(c.u);
       const sc = E.charStats({ level: 1, cls: c.c, statMul: null, spd: c.spd, ...(() => { const ch = { level: 1 }; E.applyCardTemplate(ch, c); return ch; })() });
       $app.innerHTML = `<main class="create setup-shell custom-studio premade-studio" style="--studio-accent:${ELEMENTS[E.cardElement(c)].color}">
-        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${presets.filter(x => x.u === st.uf).length} fighters</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
+        <header class="arc-head"><button type="button" class="arc-back" id="back">← Back</button><div class="arc-title"><h1>Select A Fighter</h1><p class="premade-crumb">${esc(D.universeName(st.uf))} · ${esc(D.STUDIO_EASE.premade)}</p></div><button type="button" class="arc-icon lucky" data-open-guide="start" aria-label="Vs Guide" title="Vs Guide">📘</button></header>
         <section class="studio-preview" aria-label="Premade fighter battle preview"><div class="studio-arena"><canvas class="arena" id="premade-arena"></canvas></div><div class="studio-preview-badge" id="premade-preview-phase">BASIC · 1 / 6</div><div class="studio-preview-action" id="premade-preview-action">${esc(c.m[0]?.[0] || c.n)}</div></section>
-        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['B', 'S', 'U'][i] || 'M'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">E · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
+        <section class="studio-detail premade-detail"><div class="studio-detail-title"><span>${pxIcon(sprite, 38)}</span><div><small>TIER ${c.t} · ${index + 1} / ${list.length} · ${esc(D.universeName(c.u))}</small><h2>${esc(c.n)}</h2></div><button class="studio-more" id="premade-more">${esc(D.MENU_PANELS.details.open)}</button></div><div class="premade-tags">${clsTag(c.c)} ${elTag(E.cardElement(c))} <span class="tag">SPD ${c.spd}</span>${FOUND.has(D.cardKey(c)) ? ' <span class="tag" title="Hidden until you met it in the world">🔎 Found</span>' : ''}</div><p id="premade-current-detail">${esc(c.m[0]?.[0] || CLASSES[c.c].desc)}</p><div class="premade-moves">${c.m.map((m, i) => `<span title="${esc(m[0])}">${['Basic', 'Special', 'Ultimate'][i] || 'Move'} · ${esc(m[0])}</span>`).join('')}<span title="${esc(c.e[0])}">Enhancer · ${esc(c.e[0])}</span></div><div class="premade-trait" title="${esc(T?.desc || '')}">✴️ ${esc(T?.name || c.u)}</div></section>
         <section class="studio-select premade-select" aria-label="Choose a premade fighter"><input id="q" class="name-input" type="search" placeholder="Search ${esc(D.universeName(st.uf))} fighters…" value="${esc(st.q)}" aria-label="Search fighters">${list.length ? `<div class="studio-carousel"><button class="studio-arrow" id="choice-prev" aria-label="Previous fighter">‹</button><span class="studio-adjacent">${esc(prev?.n || '')}</span><div class="studio-current">${pxIcon(sprite, 28)} <b>${esc(c.n)}</b></div><span class="studio-adjacent">${esc(next?.n || '')}</span><button class="studio-arrow" id="choice-next" aria-label="Next fighter">›</button></div>` : '<p class="premade-empty">No fighters match. Clear the search to browse.</p>'}</section>
-        <footer class="studio-footer studio-final"><button class="btn" id="tutorial" ${list.length ? '' : 'disabled'}>Play Tutorial</button><button class="btn primary xsound" id="go" ${list.length ? '' : 'disabled'}>Enter The World →</button></footer>
+        <footer class="studio-footer studio-final">${lastStepButtons(!list.length)}</footer>
       </main>`;
       mountPremadePreview(c);
       on('#choice-prev', 'click', () => choosePremade(-1)); on('#choice-next', 'click', () => choosePremade(1));
@@ -2630,7 +2635,7 @@
         label.dataset.choice = keyOf(selected);
         label.innerHTML = `<b>${infoOf(selected).emoji} ${esc(selected.name)}</b><small>${esc(keyOf(selected))}${selected.type && masteredEnh(fighter.cls, selected.type) ? ' ★' : ''} · ${choices.indexOf(selected) + 1} / ${choices.length}</small>`;
       }
-      section.querySelector('.level-choice-desc').textContent = infoOf(selected).desc;
+      section.querySelector('.level-choice-desc').textContent = selected.type ? D.enhancerWords(selected.type, ENHANCERS[selected.type].ap(fighter.level)) : infoOf(selected).desc;
       confirm.textContent = `Choose ${selected.name}`;
       section.querySelector('.level-choice-stage').style.setProperty('--elc', colorOf(selected));
       section.querySelector('.level-choice-caption').textContent = `${selected.name} · ${keyOf(selected)}`;
@@ -3443,6 +3448,7 @@
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
   const GOAL_ICONS = { main: '◆', boss: '♛', side: '⚑' };
   let openingDue = false; // a new game's first scene, waiting for the tutorial to finish
+  let walking = null; // the walking lesson { phase: intro > walk > talk > heard > go, x, y }. Kept here so that a look in the menu doesn't end it.
   /** What the HUD chip shows, or null to hide it (portal worlds, or nothing left to follow). */
   function goalChip(here) {
     const goal = J.followed(S, here), way = J.route(goal, here, S);
@@ -3509,6 +3515,12 @@
     const beat = TL.nextBeat('town:0', S);
     if (beat) playBeat(exp, beat);
   }
+  /** Whoever speaks first in the opening does so when talked to before it has played, instead of their usual words. */
+  function openingFrom(npc, exp) {
+    if (!openingDue || exp.map.id !== 'town:0' || TL.nextBeat('town:0', S)?.voice !== npc.name) return false;
+    playOpening(exp);
+    return true;
+  }
   function waystone(exp) {
     const here = exp.map.id, open = S.ws.visited;
     modal(`<div class="goal-picker"><header><h2>Waystone</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
@@ -3569,23 +3581,37 @@
     // Town layouts can change between versions: never load inside a wall.
     Object.assign(S.world, WD.safeSpot(WD.getMap(S.world.map), S.world.x, S.world.y));
     lookAround(WD.getMap(S.world.map), S.world.x, S.world.y);
-    let tutorialExplorer = null;
-    const tutorialPlace = S.world.map === 'town:0' ? 'Willowmere' : S.world.map === 'world' ? WD.overworld().areaAt(S.world.x, S.world.y) : 'this area';
-    const tutorialGuide = `${tutorialPlace} Guide`;
-    const lesson = tutorial ? { phase: 'intro', x: S.world.x, y: S.world.y } : null;
-    const tutorialTip = message => { const el = host.querySelector('.xtutorial'); if (el) el.textContent = message; };
+    const lesson = tutorial ? (walking = { phase: 'intro', x: S.world.x, y: S.world.y }) : walking, W = D.TUTORIAL.world;
+    const lessonPlace = S.world.map === 'town:0' ? 'Willowmere' : S.world.map === 'world' ? WD.overworld().areaAt(S.world.x, S.world.y) : 'this area';
+    const lessonGuide = `${lessonPlace} Guide`, hand = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+    const lessonWords = t => t.replace('{place}', lessonPlace).replace('{name}', partyChars()[0].name).replace('{inn}', innCost());
+    const lessonOn = () => lesson && walking === lesson;
+    const lessonStep = phase => {
+      lesson.phase = phase; host.querySelector('.xtutorial')?.remove();
+      const tip = { walk: W.walk, talk: W.talk, go: W.go, wild: W.wild }[phase]; // nothing while somebody is speaking (intro, heard)
+      if (tip) host.querySelector('.xw').insertAdjacentHTML('beforeend', `<div class="xtutorial" data-phase="${phase}" role="status">${esc(tip[hand] || tip)}</div>`);
+      else if (!phase) walking = null;
+      if (VIEW) ex.updateGoal();
+    };
+    /** Somebody was spoken to (a shopkeeper's counter counts, a sheep doesn't): once they are done, the guide adds what to do next. */
+    const lessonTalked = name => {
+      if (!lessonOn() || lesson.phase !== 'talk' || !name || !ex.npcs.some(n => n.name === name)) return;
+      lessonStep('heard');
+      const wait = setInterval(() => {
+        if (VIEW !== ex || !lessonOn()) { clearInterval(wait); if (lessonOn()) lesson.phase = 'talk'; return; } // a menu closed this view: the next one asks again
+        if (ex.dialog || $modal.firstChild) return;
+        clearInterval(wait);
+        lesson.x = ex.p.x; lesson.y = ex.p.y;
+        ex.say(lessonGuide, W.guide.map(lessonWords), () => lessonStep('go'));
+      }, 250);
+    };
     const ex = new window.AVExplore.Explorer(host, {
       state: S.world, quiet,
       dialogueBeeps: () => S.settings.dialogueBeeps,
       dialogueCamera: () => S.settings.dialogueCamera,
       graphics: () => S.settings.graphics,
       setGraphics: g => { S.settings.graphics = g; save(); },
-      onDialogue: name => {
-        if (lesson?.phase === 'talk' && name !== tutorialGuide) {
-          lesson.phase = 'done'; tutorialTip(`Tutorial complete · Explore ${tutorialPlace} and follow the roads to your next battle.`);
-          setTimeout(() => { host.querySelector('.xtutorial')?.remove(); if (VIEW === tutorialExplorer) tutorialExplorer.updateGoal(); }, 6500);
-        }
-      },
+      onDialogue: name => lessonTalked(name),
       viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
       // fainted fighters don't walk the overworld; if everyone is down, still show the leader
@@ -3602,7 +3628,7 @@
           if (cache) sites.push({ x: cache.x, y: cache.y, kind: 'questCache', label: 'Survey Cache' });
         }
         return markers.concat(sites);
-      }, questNpcMark, onQuestNpc: questNpc,
+      }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
       linesFor: npc => {
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
@@ -3612,7 +3638,12 @@
         const words = lines.includes(op.clue) ? lines : [...lines, 'Signal clue · ' + op.clue];
         return op.drop && !op.found ? [...words, 'Find a red sheet to the '+(op.drop.x<21?'west':'east')+' for a second, more rewarding signal.'] : words;
       },
-      goal: here => host.querySelector('.xtutorial') ? null : goalChip(here), onGoal: exp => goalPicker(exp),
+      goal: here => {
+        if (lessonOn() && !['go', 'wild'].includes(lesson.phase)) return null;
+        const chip = goalChip(here), tip = chip && host.querySelector('.xtutorial[data-phase="go"]');
+        if (tip) tip.textContent = W.go[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
+        return chip;
+      }, onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
       isCaught, caughtCount: () => Object.keys(S.pokemonCaught).length, pokemonBadge,
       expeditionStatus: riftStatus,
@@ -3649,15 +3680,16 @@
       seen: seenMap,
       onMove: st => {
         S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
-        if (openingDue && lesson?.phase === 'done') setTimeout(() => playOpening(tutorialExplorer), 400);
-        if (tutorialExplorer && lesson?.phase === 'move' && Math.hypot(st.x - lesson.x, st.y - lesson.y) >= 2) {
-          lesson.phase = 'prompt';
-          tutorialExplorer.say(tutorialGuide, ['Nice. Now face a villager or nearby object and press Space, Enter, or the A button to interact.'], () => { lesson.phase = 'talk'; tutorialTip('STEP 2 / 2 · Talk to a villager or inspect an object.'); });
-        }
+        if (!lesson) return;
+        const far = Math.hypot(st.x - lesson.x, st.y - lesson.y);
+        if (lessonOn() && lesson.phase === 'walk' && far >= 2) lessonStep('talk');
+        else if (lessonOn() && lesson.phase === 'go' && st.map === 'world') { lesson.x = st.x; lesson.y = st.y; lessonStep('wild'); }
+        else if (lessonOn() && lesson.phase === 'wild' && (far >= 10 || st.map !== 'world')) lessonStep(null);
+        if (openingDue && (!lessonOn() || ['go', 'wild'].includes(lesson.phase))) setTimeout(() => playOpening(ex), 400);
       },
       onMenu: () => { S.inDojo = false; hub(S.tab || 'party'); },
       onBag: () => { S.inDojo = false; hub('bag'); },
-      onSettings: () => settingsScreen(() => enterWorld(true)),
+      onSettings: () => settingsScreen(() => enterWorld(true)), onHelp: () => openGuide('start'),
       hasMusic: () => !!S.ws.tools.music,
       onMusic: () => musicPlayer(),
       onQuit: () => confirmQuit(),
@@ -3718,24 +3750,20 @@
         if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
         preBattle({ type: 'stage', ri, si });
       },
-      onShop: (type, ri, npc, exp) => openShop(type, ri, npc, exp),
+      onShop: (type, ri, npc, exp) => { openShop(type, ri, npc, exp); lessonTalked(npc?.name); },
       isGone: uid => AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
-      onObject: (o, exp, isNpc) => interactObject(o, exp, isNpc),
+      onObject: (o, exp, isNpc) => { interactObject(o, exp, isNpc); if (isNpc) lessonTalked(o.name); },
       onFish: exp => fish(exp),
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
-    tutorialExplorer = ex;
     setView(ex);
     if (!lesson) setTimeout(() => playOpening(ex), 1200);
-    if (lesson) {
-      ex.$('.xw').insertAdjacentHTML('beforeend', '<div class="xtutorial" role="status"></div>');
-      tutorialTip(`STEP 1 / 2 · Move around ${tutorialPlace} with WASD, arrow keys, or the touch stick.`);
-      ex.say(tutorialGuide, [
-        `Welcome, ${partyChars()[0].name}! Move through town with WASD, the arrow keys, or the touch stick. Try walking a few steps.`,
-        'When you reach a person or object, press Space, Enter, or A to interact. Outside town, battles use Basic, Special, Enhancer, and Ultimate moves as you level up.'
-      ], () => { lesson.phase = 'move'; });
-    }
+    if (!lessonOn()) return;
+    lesson.map = S.world.map;
+    if (lesson.phase === 'heard') lesson.phase = 'talk';
+    lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
+    if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
   }
 
   // ---------------- Gathering, loot and wildlife (adventure-mode rules from rpg_class.py) ----------------
@@ -4735,6 +4763,7 @@
     const support = [['🔮', 'Enhancer', COST.enhancer], ['🛡️', 'Block', COST.block]];
     const roll = Array.from({ length: 20 }, (_, i) => { const n = i + 1; const k = n === 1 ? 'miss' : n <= 6 ? 'low' : n <= 15 ? 'mid' : n <= 19 ? 'high' : 'crit'; return `<i class="d-${k}">${[1, 6, 15, 20].includes(n) ? n : ''}</i>`; }).join('');
     return `<div class="bguide">
+      ${gSec('👋 In short', gKeep(`<ul class="bg-short">${D.GUIDE_BATTLE_SHORT.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`))}
       ${gSec(`⚡ Stamina · ${D.MAX_STAMINA} each`, gKeep(`
         <div class="bg-st"><span class="z-focus" style="width:${D.FOCUS_THRESHOLD}%">🌀</span><span class="z-blitz" style="width:${D.BLITZ_MAX - D.FOCUS_THRESHOLD}%">💢 blitz zone</span><span class="z-ok"></span></div>
         <div class="bg-st-ticks"><b style="left:${D.FOCUS_THRESHOLD}%">${D.FOCUS_THRESHOLD}</b><b style="left:${D.BLITZ_MAX}%">${D.BLITZ_MAX}</b><b style="left:100%">${D.MAX_STAMINA}</b></div>
@@ -4900,14 +4929,14 @@
   /** How to Play → Start: a one-page pitch of what's fun (text in D.GUIDE_START; counts from the card data). */
   function startGuideBody() {
     const G = D.GUIDE_START;
-    const playable = VS.cards.filter(c => c.d !== 'SKIN' && c.d !== 'BOSS' && !DISABLED_UNIVERSES.has(c.u));
+    const playable = premadeCards(); // the same fighters the start cards count
     const floor100 = n => n >= 100 ? (Math.floor(n / 100) * 100).toLocaleString('en-US') : String(n);
     const counts = { fighters: floor100(playable.length), universes: String(new Set(playable.map(c => c.u)).size), summons: floor100(VS.pets.length) };
     const fill = t => t.replace(/\{(fighters|universes|summons)\}/g, (_, k) => counts[k]);
     const steps = G.steps.map(([icon, name], i) => `${i ? '<span class="start-arrow" aria-hidden="true">➜</span>' : ''}<span class="start-step"><i aria-hidden="true">${icon}</i>${esc(name)}</span>`).join('');
     const tiles = G.tiles.map(t => `<div class="start-tile"><span class="start-ico" aria-hidden="true">${t.icon}</span><b>${esc(fill(t.name))}</b><p>${esc(fill(t.desc))}</p></div>`).join('');
     return `<div class="bguide gd-start"><h3 class="start-headline">${esc(G.headline)}</h3><div class="start-steps">${steps}</div><div class="start-grid">${tiles}</div>
-      <div class="start-outro"><button class="start-go" id="start-go">${esc(G.cta)}</button><span>${esc(G.more)} <button class="start-link" data-gtab="battle">⚔️ Battle</button> <button class="start-link" data-gtab="vs">📘 Vs Guide</button></span></div></div>`;
+      <div class="start-outro"><div class="start-buttons">${$app.querySelector('.battle') ? '' : `<button class="start-try" id="start-try">${esc(G.tryIt)}</button>`}<button class="start-go" id="start-go">${esc(G.cta)}</button></div><span>${esc(G.more)} <button class="start-link" data-gtab="battle">⚔️ Battle</button> <button class="start-link" data-gtab="vs">📘 Vs Guide</button></span></div></div>`;
   }
 
   function openGuide(tab = 'battle', sub, page = 0, summonQuery = '') {
@@ -4931,6 +4960,12 @@
       const pager = tab === 'start' ? singlePage(m, flow) : guidePager(m, flow, page);
       on('#x', 'click', () => { hideScanTooltip(); closeModal(); }, m);
       on('#start-go', 'click', () => { hideScanTooltip(); closeModal(); }, m);
+      on('#start-try', 'click', () => {
+        hideScanTooltip(); closeModal();
+        const playing = S && !$app.querySelector('.landing, .setup-shell'); // from the world or its menu: come back there
+        if (playing) save();
+        startPractice(playing ? 'back' : 'title');
+      }, m);
       on('[data-gtab]', 'click', b => openGuide(b.dataset.gtab), m);
       on('[data-guide]', 'click', b => openGuide(b.dataset.guide), m);
       on('[data-vs]', 'click', b => openGuide('vs', b.dataset.vs), m);
@@ -5419,7 +5454,8 @@
     return R.has(key) ? key : L.fallback;
   }
   /** Battle Tutorial with a borrowed fighter. `after` is where the player goes when it ends: 'world' (new game's
-   *  Play Tutorial, then the walking lesson), 'dojo' (the Dojo's Training tab) or 'title'. */
+   *  Play Tutorial, then the walking lesson), 'dojo' (the Dojo's Training tab), 'back' (the world, from How to Play)
+   *  or 'title'. */
   function startPractice(after = 'title') {
     const enc = window.AVCombatTutorial.encounter(E, D);
     const previous = S;
@@ -5427,7 +5463,7 @@
     S.settings.cutscenes = 'off'; S.settings.auto = false;
     practiceActive = true;
     closeModal();
-    startBattle({ type: 'practice', biome: 'outskirts' }, enc, { step: 0, previous, after });
+    startBattle({ type: 'practice', biome: 'outskirts' }, enc, { ...window.AVCombatTutorial.start(), previous, after });
   }
 
   function leavePractice(again = false) {
@@ -5442,6 +5478,7 @@
     if (again) startPractice(practice.after);
     else if (practice.after === 'world') withWorld(() => enterWorld(false, true));
     else if (practice.after === 'dojo') { S.inDojo = true; hub('dojo'); }
+    else if (practice.after === 'back') withWorld(() => enterWorld(true));
     else titleScreen();
   }
 
@@ -5450,10 +5487,13 @@
     BT.ended = true;
     clearTimeout(BT.timer);
     setView(null);
+    const T = D.TUTORIAL.result, after = BT.practice.after;
+    // What the player's own hero can do, level by level: the borrowed fighter had everything at once.
+    const ladder = after === 'dojo' ? '' : `<h2>${esc(T.ladder)}</h2><ul class="tutorial-ladder">${window.AVCombatTutorial.ladder().map(([n, names]) => `<li class="${n === 1 ? 'now' : ''}"><small>${esc(T.level.replace('{n}', n))}</small><b>${esc(names)}</b></li>`).join('')}</ul>`;
     $app.innerHTML = `<main class="tutorial-result"><section class="panel"><small>ANIME VS+ · TRAINING</small>
-      <h1>${won ? 'Tutorial victory!' : 'Practice ended'}</h1>
-      <p>${won ? 'You used all four moves, Block, Focus, Blitz, Resolve, your Souls trait and a Summon.' : 'Try the lesson again whenever you like.'} Your adventure save hasn’t changed.</p>
-      <div class="row"><button type="button" class="btn" id="practice-retry">Practice again</button><button type="button" class="btn primary" id="practice-finish">${{ world: 'Enter the world\u00a0→', dojo: 'Back to Dojo' }[BT.practice.after] || 'Back to title'}</button></div>
+      <h1>${esc(won ? T.won : T.lost)}</h1>
+      <p>${esc(won ? T.wonText : T.lostText)}${after === 'world' ? '' : ' ' + esc(T.saved)}</p>${ladder}
+      <div class="row"><button type="button" class="btn" id="practice-retry">${esc(T.again)}</button><button type="button" class="btn primary" id="practice-finish">${esc(T.finish[after] || T.finish.title)}</button></div>
       </section></main>`;
     on('#practice-finish', 'click', () => leavePractice());
     on('#practice-retry', 'click', () => leavePractice(true));
@@ -5469,7 +5509,10 @@
     if (found.length) toast(`🔎 Found ${found.map(c => `<b>${esc(c.n)}</b> (${esc(c.u)})`).join(', ')}. ${found.length > 1 ? 'They are' : 'It is'} now selectable in the premade roster.`);
     const B = E.newBattle(units, enc.enemies, { title: enc.title, known: S.affinityLog });
     AU.music(enc.boss ? 'boss' : enc.abyss ? 'abyss' : 'battle');
-    BT = { B, spec, enc, practice, pending: null, waiting: false, timer: null, ended: false, entering: true };
+    // Until the first win: a few words, gone after the first move. A lost or fled fight brings them back.
+    const firstTip = !practice && !S.settings.auto && !S.wins;
+    if (practice) window.AVCombatTutorial.begin(practice, B);
+    BT = { B, spec, enc, practice, firstTip, pending: null, waiting: false, timer: null, ended: false, entering: true };
     buildBattleLayout();
     renderBattle();
     AU.sfx('encounter');
@@ -5498,6 +5541,7 @@
   function loop() {
     if (!BT || BT.ended) return;
     const B = BT.B;
+    if (BT.practice?.meet) return renderBattle(); // the first card waits for its button
     if (B.over) return endBattle();
     const learner = BT.practice && B.units[0], focused = learner?.focusCount;
     const r = E.nextTurn(B);
@@ -5505,6 +5549,7 @@
       const practice = BT.practice;
       // Hold on the real, spent Focus turn so the player can examine what changed.
       if (window.AVCombatTutorial.complete(practice, 'focus')) {
+        window.AVCombatTutorial.begin(practice, B);
         practice.pause = true;
         renderBattle();
         return;
@@ -5518,11 +5563,13 @@
       BT.waiting = false;
       BT.timer = setTimeout(() => {
         if (!BT || BT.ended) return;
-        const c = BT.practice ? { action: 'basic', target: B.units[0].uid } : E.aiChoose(B, u), battle = BT;
+        const c = BT.practice ? { action: window.AVCombatTutorial.foeAction(BT.practice), target: B.units[0].uid } : E.aiChoose(B, u), battle = BT;
         actionCutscene(u, c.action, () => {
           if (BT !== battle || BT.ended) return;
+          const hpBefore = B.units[0].hp;
           const res = E.act(B, u, c.action, c.target);
           if (!res.ok) E.act(B, u, 'block');
+          if (BT.practice && c.action === 'special') window.AVCombatTutorial.noteBlock(BT.practice, E, B, hpBefore);
           if (res.armTrained) save();
           renderBattle();
           // Summons are free actions: the same fighter acts again.
@@ -5556,11 +5603,12 @@
     if (BT.practice) {
       const step = window.AVCombatTutorial.current(BT.practice);
       if (BT.practice.pause || !BT.waiting) return;
-      if (step?.action !== action) return toast('Try ' + step.label + ' for this lesson.');
+      if (step?.action !== action) return toast(`Press ${step.name}, the button with the green outline.`);
     }
     const B = BT.B; const u = E.byUid(B, B.current);
     const entry = E.actionList(B, u).find(a => a.action === action);
     if (!entry || entry.locked) return;
+    if (BT.firstTip) { BT.firstTip = false; document.getElementById('ah-tip')?.remove(); }
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
@@ -5585,10 +5633,11 @@
     if (res.armTrained) save();
     if (BT.practice) {
       window.AVCombatTutorial.complete(BT.practice, action);
+      window.AVCombatTutorial.begin(BT.practice, B);
       if (!window.AVCombatTutorial.current(BT.practice)) {
         BT.waiting = false;
         renderBattle();
-        BT.timer = setTimeout(() => finishPractice(true), actionDelay(1000));
+        BT.timer = setTimeout(() => finishPractice(B.winner === 'party'), actionDelay(1800)); // long enough to see the dummy fall
         return;
       }
     }
@@ -5610,7 +5659,7 @@
   const clsName = c => c ? c[0] + c.slice(1).toLowerCase() : '';
   /** Status icons for a plate: the shared status list plus the per-fighter counters it does not carry. */
   function plateEffects(u) {
-    const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label }));
+    const list = window.AVStatus.list(u).map(s => ({ icon: s.icon, n: typeof s.value === 'number' && s.value > 1 ? shortNum(s.value) : '', tone: s.tone, label: s.label, term: `status:${s.id}` }));
     if (u.sneak > 0) list.unshift({ icon: '🥷', n: u.sneak > 1 ? u.sneak : '', tone: 'buff', label: `Sneak Attack ${u.sneak}` });
     if (u.dmgCheck && u.dmgCheck.turns > 0) list.unshift({ icon: '⏱️', n: u.dmgCheck.turns, tone: 'debuff', label: `Damage check: ${fmt(Math.max(0, u.dmgCheck.need - (u.dmgCheck.start - u.hp)))} in ${u.dmgCheck.turns}` });
     return list;
@@ -5618,7 +5667,7 @@
   /** Live battle stats for a fighter: ATK, DEF (Block already folded in), SPD and how many times it has focused. */
   function unitStatChips(u, cls) {
     const rows = [['atk', '⚔️', 'ATK', shortNum(u.atk)], ['def', '🛡️', 'DEF', shortNum(u.def)], ['spd', '💨', 'SPD', fmt(u.spd)], ['focus', '🧘', 'Focus', fmt(u.focusCount || 0)]];
-    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
+    return `<div class="${cls}" aria-hidden="true">${rows.map(([k, ico, label, v]) => `<span class="${k}${k === 'def' && u.blocking ? ' boost' : ''}" data-term="${k}" title="${label} ${v}${k === 'def' && u.blocking ? ' (blocking)' : ''}"><i>${ico}</i><small>${label}</small><b>${v}</b></span>`).join('')}</div>`;
   }
   /** Phone held sideways: party cards sit in the right-hand column, always shown (matches the CSS media query). */
   const SIDEWAYS = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
@@ -5668,7 +5717,7 @@
         <div class="bp-hp ${hpPct < 30 ? 'low' : ''}" aria-hidden="true"><i style="width:${hpPct}%"></i><span>${shortNum(u.hp)}<small>/${shortNum(u.maxHp)}</small></span></div>
         <div class="bp-st" aria-hidden="true"><i style="width:${stPct}%"></i><span>${fmt(u.stamina)}</span></div>
         ${u.side === 'party' ? unitStatChips(u, 'bp-stats') : ''}
-        ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}" title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
+        ${shown.length ? `<div class="bp-fx" aria-hidden="true">${shown.map(f => `<span class="${f.tone || ''}"${f.term ? ` data-term="${f.term}"` : ''} title="${esc(f.label)}">${f.icon}${f.n !== '' ? `<b>${f.n}</b>` : ''}</span>`).join('')}${fx.length > 4 ? `<span class="more">+${fx.length - 4}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
   }
@@ -5886,6 +5935,10 @@
     if (scanStatuses.length > 4) TIP.entries.set('status-list', { title: 'All active effects', kind: 'Battle status', body: scanStatuses.map(s => `${s.label}: ${s.detail}`).join(' · '), links: scanStatuses.map(s => `status:${s.id}`) });
   }
 
+  function firstFightTip() {
+    const T = D.TUTORIAL.firstFight, guards = Object.entries(T.guards).filter(([k]) => BT.B.units.some(u => u[k] > 0)).map(([, words]) => words).join(' ');
+    return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
+  }
   function buildBattleLayout() {
     const B = BT.B;
     const spec = BT.spec;
@@ -5897,11 +5950,11 @@
       <div class="arena-box"><canvas id="arena" class="arena"></canvas></div>
       <div class="hud" inert>
         <div class="ah-top">
-          <div class="ah-title"><span class="ah-enc">${esc(BT.enc.title)}</span><span class="ah-chip round" id="roundtag"></span><button type="button" class="ah-chip auto" id="autochip" hidden title="Auto battle is on. Tap to take control.">🤖 Auto</button><button type="button" class="ah-chip speed" id="spdchip" hidden title="Battle speed"></button><button type="button" class="ah-chip icon" id="logbtn" aria-pressed="false" aria-label="Battle log" title="Battle log">📜</button><button type="button" class="ah-chip icon" id="menubtn" aria-label="Battle menu" title="Battle menu">☰</button></div>
+          <div class="ah-title"><span class="ah-enc">${esc(BT.enc.title)}</span><span class="ah-chip round" id="roundtag"></span><button type="button" class="ah-chip auto" id="autochip" hidden title="Auto battle is on. Tap to take control.">🤖 Auto</button><button type="button" class="ah-chip speed" id="spdchip" hidden title="Battle speed"></button><button type="button" class="ah-chip icon" id="logbtn" ${BT.practice ? 'hidden ' : ''}aria-pressed="false" aria-label="Battle log" title="Battle log">📜</button><button type="button" class="ah-chip icon" id="menubtn" aria-label="Battle menu" title="Battle menu">☰</button></div>
           <div class="ah-logpanel" id="ah-logpanel" hidden><div class="log" id="log"></div></div>
           <div class="ah-foes" id="side-enemy"></div>
         </div>
-        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
         <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
           <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
           <div class="inspect-content"></div>
@@ -5916,12 +5969,12 @@
           <div class="ah-menu-card" role="dialog" aria-label="Battle menu">
             <h3>Battle Menu</h3>
             <div class="ah-menu-grid">
-              <button type="button" class="ah-mbtn" id="auto"></button>
+              <button type="button" class="ah-mbtn" id="auto" ${BT.practice ? 'hidden' : ''}></button>
               <button type="button" class="ah-mbtn" id="spd"></button>
               <button type="button" class="ah-mbtn" id="snd"></button>
               <button type="button" class="ah-mbtn" id="foecards"></button>
               <button type="button" class="ah-mbtn" id="bguide">📖<b>Guide</b><small>Battle rules</small></button>
-              <button type="button" class="ah-mbtn danger" id="flee">${BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
+              <button type="button" class="ah-mbtn danger" id="flee">${BT.practice ? `🏳️<b>${esc(D.TUTORIAL.skip.label)}</b><small>${esc(D.TUTORIAL.skip.small)}</small>` : BT.enc.flee ? '🏃<b>Flee</b><small>Leave this fight</small>' : '🏳️<b>Retreat</b><small>No rewards</small>'}</button>
               <button type="button" class="ah-mbtn" data-menu-close>✕<b>Close</b><small>Back to battle</small></button>
             </div>
           </div>
@@ -5954,8 +6007,9 @@
     if (BT.practice) document.getElementById('auto').disabled = true;
     on('#ah-practice', 'click', (_, e) => {
       if (!e.target.closest('[data-practice-next]') || !BT.practice?.pause) return;
-      BT.practice.pause = false;
+      BT.practice.pause = BT.practice.meet = false;
       renderBattle();
+      clearTimeout(BT.timer); // a quick Start can beat the entry's own timer, and two loops would skip a turn
       BT.timer = setTimeout(loop, actionDelay(300));
     });
     on('#auto', 'click', toggleAuto);
@@ -6001,7 +6055,19 @@
       const battle = BT;
       BT.peekTimer = setTimeout(() => { if (BT === battle && !BT.ended && BT.peek?.uid === uid) { BT.peek = null; renderBattleReadouts(); } }, 2000);
     };
-    field.addEventListener('click', e => { const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el); });
+    // An icon or number on a card that is up (or in the strip below) explains itself; the rest of the card opens the scan.
+    const explain = el => {
+      const card = el?.closest('[data-uid]'), u = card && E.byUid(BT.B, card.dataset.uid);
+      if (!u || BT.pending || card.matches('.bp.party:not(.up)')) return false;
+      useTips(scanGlossary(u, window.AVStatus.list(u)), el); hideScanTooltip(); showScanTooltip(el.dataset.term, el, false, true);
+      const pop = tipEl(), r = el.getBoundingClientRect();
+      pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`; pop.style.top = `${Math.max(8, r.top - pop.offsetHeight - 8)}px`;
+      return true;
+    };
+    field.addEventListener('click', e => {
+      if (explain(e.target.closest('[data-term]'))) return;
+      const el = e.target.closest('.bp[data-uid]'); if (el) tapPlate(el);
+    });
     field.addEventListener('keydown', e => {
       const el = e.target.closest('.bp[data-uid]');
       if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapPlate(el); }
@@ -6014,7 +6080,7 @@
       const next = foe?.side === 'enemy' && !foe.dead ? uid : null;
       if (BT.hoverUid !== next) {
         BT.hoverUid = next;
-        if (BT.waiting) document.getElementById('actions').innerHTML = actionsHtml(BT.B);
+        if (BT.waiting) drawDeck();
       }
     };
     field.addEventListener('pointerover', hoverCard);
@@ -6022,7 +6088,7 @@
     field.addEventListener('pointerout', e => {
       if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('.bp[data-uid]')) {
         BT.scene.hoverUnit?.(null, 'card');
-        if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) document.getElementById('actions').innerHTML = actionsHtml(BT.B); }
+        if (BT.hoverUid) { BT.hoverUid = null; if (BT.waiting) drawDeck(); }
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
@@ -6081,10 +6147,10 @@
     let left;
     if (blitz) {
       const Tc = traitOf(cur.universe), muted = Tc && Tc.focus && !Tc.blitzKeepsFocus;
-      const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal, keep your turn.${!Tc ? '' : muted ? ` Your ${Tc.name.split(' · ')[0]} focus effect does not trigger.` : ` Your ${cur.universe} trait keeps its Focus effects.`}`;
-      // Blitz spends all current stamina, so its cost pill is just that number; the sub line names the requirement.
-      const sub = blitz.requiresLevel ? `Unlocks Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : !blitz.enabled ? `Needs ≤ ${D.BLITZ_MAX} ST` : 'Focus now · keep turn';
-      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz <em>${fmt(cur.stamina)}</em></b><small>${sub}</small></button>`;
+      const tip = `Spend all ST and Focus now: bigger ATK/DEF, no heal. Ends this turn; you start the next one at ${D.FOCUS_RECOVERY} ST.${!Tc ? '' : muted ? ` Your ${Tc.name.split(' · ')[0]} focus effect does not trigger.` : ` Your ${cur.universe} trait keeps its Focus effects.`}`;
+      // Blitz spends whatever stamina is left. No price while it can't be used: next to the requirement it read as one.
+      const sub = blitz.requiresLevel ? `Unlocks Lv ${D.RESOLVE_UNLOCK}` : blitz.requiresFocus ? 'Focus first' : !blitz.enabled ? `Needs ≤ ${D.BLITZ_MAX} ST` : 'Focus now · ends turn';
+      left = `<button type="button" class="ah-flank l blitz" data-act="blitz" ${blitz.enabled ? '' : 'disabled'} title="${esc(tip)}"><b>💢 Blitz${blitz.enabled ? ' <em>All</em>' : ''}</b><small>${sub}</small></button>`;
     } else left = `<button type="button" class="ah-flank l blitz" disabled><b>💢 Blitz</b><small>${B.over ? 'Battle over' : cur ? `${esc(cur.name)} acting` : 'Get ready'}</small></button>`;
     const nx = nextActor(B);
     const next = nx ? `Next: ${esc(nx.name)}` : 'New round';
@@ -6135,21 +6201,28 @@
     prompt.innerHTML = ph; prompt.hidden = !ph;
     document.getElementById('ah-dock').innerHTML = dockHtml(B);
     const deck = document.getElementById('actions');
-    deck.innerHTML = actionsHtml(B);
-    renderPracticeHint();
+    drawDeck();
     deck.classList.toggle('waiting', !!BT.waiting && !B.over);
     if (!(performance.now() < BT.readoutsAt)) renderBattleReadouts();
     else battleInsets();
   }
+  /** The move buttons. A mouse over a foe redraws them too, so the lesson's outline is put back every time. */
+  function drawDeck() {
+    document.getElementById('actions').innerHTML = actionsHtml(BT.B);
+    renderPracticeHint();
+    // Redrawing drops the keyboard's place: give it the next button to press. Godot: grab_focus() on the same button.
+    if (!viaKeys || BT.menu || $modal.firstChild || document.activeElement !== document.body) return;
+    const next = BT.practice?.pause ? '[data-practice-next]' : !BT.waiting ? null : BT.practice ? '.tutorial-next' : '.ah-move[data-act]:not(:disabled)';
+    if (next) document.querySelector('.ahud ' + next)?.focus({ preventScroll: true });
+  }
   function renderPracticeHint() {
     const host = document.getElementById('ah-practice');
     if (!host || !BT.practice) return;
-    const t = window.AVCombatTutorial, p = BT.practice;
-    const step = p.pause ? t.steps[p.step - 1] : t.current(p);
-    const heading = step ? 'Lesson ' + (p.step + (p.pause ? 0 : 1)) + '/' + t.steps.length : 'Practice complete';
-    const html = `<small>${heading}</small><strong>${esc(step?.label || 'Summon used')}</strong><p>${esc(step?.hint || 'Your summon acts without using your turn.')}</p>${p.pause ? '<button type="button" class="btn small primary" data-practice-next>Continue</button>' : ''}`;
-    const key = heading + (p.pause ? ':pause' : '');
-    if (host.dataset.lesson !== key) { host.dataset.lesson = key; host.innerHTML = html; }
+    const t = window.AVCombatTutorial, p = BT.practice, step = t.current(p), card = t.card(p, !BT.waiting, BT.B.units[0]);
+    if (card && host.dataset.lesson !== card.key) {
+      host.dataset.lesson = card.key;
+      host.innerHTML = `<small>${esc(card.small)}${card.tag ? `<em class="${card.later ? 'later' : ''}">${esc(card.tag)}</em>` : ''}</small><strong>${esc(card.title)}</strong>${card.note ? `<p class="note">${esc(card.note)}</p>` : ''}<p>${esc(card.text)}</p>${card.press ? `<p class="press">${esc(card.press)}</p>` : ''}${card.button ? `<button type="button" class="btn small primary" data-practice-next>${esc(card.button)}</button>` : ''}`;
+    }
     for (const b of document.querySelectorAll('.ahud [data-act]')) {
       b.classList.toggle('tutorial-next', BT.waiting && !p.pause && b.dataset.act === step?.action);
     }
@@ -6222,7 +6295,7 @@
   }
   function endBattle() {
     if (!BT || BT.ended) return;
-    if (BT.practice) return finishPractice(false);
+    if (BT.practice) return finishPractice(BT.B.winner === 'party');
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
       const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
@@ -6557,6 +6630,7 @@
     const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
+      lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story, storyNote,
       spin: win ? winSpin(spec, enc) : null,
       continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
@@ -6708,7 +6782,7 @@
         if (stage === 'Battle results') {
           const spin = report.spin, W = D.WIN_SPIN;
           panel.innerHTML = `<header class="results-header"><h2 tabindex="-1">${report.win ? 'Victory' : 'Defeat'}</h2><p>${esc(report.title)}</p></header>
-            ${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
+            ${report.lost ? `<div class="result-story" id="result-lost"><p>${esc(report.lost)}</p></div>` : ''}${report.story || report.storyNote ? `<div class="result-story">${report.story ? `<p>${esc(report.story)}</p>` : ''}${report.storyNote ? `<small>${esc(report.storyNote)}</small>` : ''}</div>` : ''}
             ${spin ? `<article class="result-report-item win-spin">${pxIcon(spriteForUnit(spin.foe), 42)}
               <div class="ws-body"><b>Win spin · ${esc(spin.foe.name)} Lv ${spin.foe.level}</b>
                 <div class="ws-reel" role="list">${W.outcomes.map((o, k) => `<span role="listitem" class="ws-slot ws-${o.key} ${spin.done && k === spin.index ? 'on won' : ''}">${o.icon} ${esc(o.label)}</span>`).join('')}</div>

@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-25 · PR #130 · A tutorial tested on new players
+**Shipped:**
+- The Battle Tutorial teaches moves in the order a hero unlocks them, names each button, and ends when the dummy reaches 0 HP.
+- A three-step walking lesson leads to the first story fight. A short tip stays until the first win, and an early loss says what to do next.
+- Advice changed from "Block when your HP is low" to "keep attacking", because attacking wins more at level 1.
+- Status icons explain themselves on a tap, taps near the thumbstick walk, and the black band in phone battles is gone.
+
+**Compatibility:** save v23, no migration. No combat rule, balance or reward changed. Tags bumped to `lesson5` / `lesson6`.
+**Checks:** blind new-player scores went 60 → 93 → 89 → 91 → 91 of 100; the target of 95 was not reached. See PR #130 for the final preflight. No physical-device run.
+**Reflect:**
+- Simulating the advice we gave was worth more than rewording it: the old Block tip cost a tester their first fight.
+- Watch: Poison starts can't finish Road Ambush, Rot starts won none in simulation, and some wild foes are far too strong for level 1. The owner chose no balance changes.
+
+**Next time:** say you see who acts next but not the move; explain the dummy's gold mesh; use one Block rule everywhere; tell Guard Holt's ambush apart from Road Ambush; let A reach anyone beside you.
+
 ## 2026-12-24 · PR #133 · Enhancer badges in Gear
 - **Shipped** — All 22 enhancer types get a short effect badge in Equip and multi-dismantle. The star shows AP for the selected fighter.
 - **Compatibility** — Save v23 and combat rules stay unchanged. Updated game, data and style cache tags.

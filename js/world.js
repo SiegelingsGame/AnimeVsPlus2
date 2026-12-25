@@ -56,7 +56,7 @@
     { name: 'Willowmere', theme: 'timber', lines: [
       ['Farmer Bram', 'npc_farmer', "I used to send a cart north before breakfast. These days I check the road before I hitch the horse.", 'Bandits on the road again. Gorran\'s lot camp past the boar den.'],
       ['Old Wren', 'npc_oldwoman', "Sit by the well long enough and you’ll know every family by the sound of their bucket.", 'Stamina is everything, dear. An Ultimate costs 80 — spend it and you\'ll need to Focus.'],
-      ['Pip', 'npc_child', "I sort the deliveries by their knots. Maren says I’m almost old enough to carry them myself.", 'If you Blitz when you\'re low on stamina, you skip the heal but you keep your turn! Neat, huh?'],
+      ['Pip', 'npc_child', "I sort the deliveries by their knots. Maren says I’m almost old enough to carry them myself.", 'If you Blitz when you\'re low on stamina, you skip the heal, but your next turn comes with full stamina! Neat, huh?'],
       ['Guard Holt', 'npc_guard', "Morning. If you’re headed north, tell me which road you’re taking. I keep a tally until travelers come home.", "Sunscar and the Ember Wastes are west of here. Carry water."],
       ['Maren', 'npc_girl', "If you see a wagon with a blue cloth on the handle, send it my way. I’ve been waiting on that delivery all morning.", "The Arcana trades in moves, and the Dojo sells named arms. Save a little gold for the road home."],
     ], animals: ['npc_chicken', 'npc_chicken', 'npc_sheep', 'npc_dog'] },

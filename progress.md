@@ -1,3 +1,9 @@
+Latest request (2026-12-25, new-player tutorial loop, PR #130)
+- **Implementation** — Five rounds of a designer agent and a blind new-player agent. Rebuilt the Battle Tutorial and walking lesson, corrected the Block advice, added help after an early loss, tappable status icons, better ground taps and the phone arena fix. Words are in `AVData.TUTORIAL`.
+- **Verification** — Last blind score 91/100 (first 60, target 95). The simulator, 200 seeded lessons and the lesson, loading card, studio, menu, towns and place chip browser tests passed. Win rates cover all 60 class and element starts at level 1.
+- **Notes for next change** — The owner paused the loop at 91 and wants no balance changes. Remaining points are in the deploy log. `test_loading_card_browser.cjs` takes about 5 minutes and `test_world_areas.js` about 4, so short time limits report false failures.
+- **Godot impact** — Rebuild the walking lesson and first-fight tip from the same data. Rules and saves are unchanged.
+
 Latest request (2026-12-24, short enhancer badges)
 - **Implementation** — Replaced the long effect line and generic Enhancer tag with one green badge, such as Flog: Steal Attack. Kept the AP star.
 - **Verification** — Checked all 22 arm labels, Move Arm browser tests, phone screenshots in both modes and the arcade style suite.
