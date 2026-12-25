@@ -61,23 +61,25 @@ const DUAL = {
     { cell: 'slash,0', far: [40, 45.5, -28], near: [25.8, 47.7, 168] },
   ],
 };
-/* The 'forward' grip: both weapons point ahead, and the attack is a whirlwind. The body turns through its side, front and
- * back art while both weapons sweep a flat circle round it. `turn` = degrees the pair has turned from straight ahead (90 =
- * towards the viewer); hands are given per facing, for the far and near weapon. */
+/* The 'forward' grip: both weapons point ahead, and the attack is a cyclone. The arms go straight out to the sides with a
+ * weapon pointing outward from each hand, and the body turns through its side, front and back art while the two weapons,
+ * opposite each other, sweep a flat circle round it. `turn` = degrees turned from straight ahead (90 = towards the viewer);
+ * hands are given per facing, for the far weapon (left hand) and the near one (right hand). */
 const WHIRL = {
+  size: 160, // wide enough for an arm and a long weapon on both sides
   walk: { far: DUAL.walk.far, near: DUAL.walk.near.map(([x, y]) => [x, y, -6]) },
-  spread: 22, tilt: 0.42, trail: 75, centre: [32, 45],
-  hands: { e: [[48.3, 44.3], [36.7, 45.3]], s: [[35.5, 46], [29, 46]], w: [[15.7, 44.3], [27.3, 45.3]], n: [[27, 41], [38, 41]] },
+  arm: 90, tilt: 0.38, trail: 130, centre: [32, 38],
+  hands: { e: [[42.3, 37.7], [16.5, 36.5]], s: [[54, 34.5], [9.5, 34.5]], w: [[21.7, 37.7], [47.5, 36.5]], n: [[9.5, 35], [54, 35]] },
   attack: [
     { cell: 'thrust-e,4', far: [44.7, 43.7, -22], near: [34.7, 43.7, -4] },
-    { cell: 'thrust-e,3', far: [38, 43, -48], near: [26.5, 44.5, -30] },
-    ...[['e', 0], ['s', 45], ['s', 90], ['w', 135], ['w', 180], ['n', 225], ['n', 270], ['e', 315]].map(([d, turn]) => ({ cell: `thrust-${d},5`, facing: d, turn })),
-    { cell: 'thrust-e,5', far: [48.3, 44.3, -10], near: [36.7, 45.3, 12] },
+    { cell: 'spellcast-e,4', far: [42.3, 37.7, -12], near: [16.5, 36.5, 168] },
+    ...[['e', 25], ['s', 60], ['s', 90], ['s', 125], ['w', 205], ['n', 240], ['n', 270], ['n', 315]].map(([d, turn]) => ({ cell: `spellcast-${d},4`, facing: d, turn })),
+    { cell: 'spellcast-e,4', far: [42.3, 37.7, -4], near: [16.5, 36.5, 176] },
   ],
 };
 const COMBOS = { dual: DUAL, whirl: WHIRL };
 const FLIP = { e: 'w', w: 'e', n: 'n', s: 's' };
-CUSTOM.whirl = { frameSize: DUAL.size, turns: true, frames: DIRS_ORDER.map(d => WHIRL.attack.map(f => (d === 'w' ? f.cell.replace(/-(.)/, (_, x) => '-' + FLIP[x]) : f.cell))) };
+CUSTOM.whirl = { frameSize: WHIRL.size, turns: true, frames: DIRS_ORDER.map(d => WHIRL.attack.map(f => (d === 'w' ? f.cell.replace(/-(.)/, (_, x) => '-' + FLIP[x]) : f.cell))) };
 CUSTOM.dual = { frameSize: DUAL.size, frames: DIRS_ORDER.map(d => DUAL.attack.map(f => f.cell.replace(',', `-${d},`))) };
 
 // ── definitions + palettes (as tools/build_lpc.js) ──────────────────────
@@ -177,22 +179,22 @@ function drawBlade(buf, F, layer, [hx, hy, deg, len = 1], streakFrom) {
   }
 }
 /**
- * One frame of the whirlwind, facing right. Both weapons and their trails lie on a flat circle round the body, seen from
+ * One frame of the cyclone, facing right. Both weapons and their trails lie on a flat circle round the body, seen from
  * slightly above; what is on the viewer's side goes on the near layer (over the body), the rest on the far layer (behind it).
  */
 function drawSpin(buf, F, layer, step) {
   const pad = (F - 64) / 2, rad = d => d * Math.PI / 180, isNear = layer.hand === 'near', cx = WHIRL.centre[0] + pad, cy = WHIRL.centre[1] + pad;
-  const pair = ['far', 'near'].map((h, i) => ({ l: layerPlan.find(l => l.body === layer.body && l.option === layer.option && l.hand === h), at: WHIRL.hands[step.facing][i], turn: step.turn + (i ? 1 : -1) * WHIRL.spread }));
+  const pair = ['far', 'near'].map((h, i) => ({ l: layerPlan.find(l => l.body === layer.body && l.option === layer.option && l.hand === h), at: WHIRL.hands[step.facing][i], turn: step.turn + (i ? 1 : -1) * WHIRL.arm }));
   for (const { l, turn } of pair) {
-    const b = bladeOf(l), R = Math.min(F / 2 - 1, b.reach + 13);
+    const b = bladeOf(l), R = Math.min(F / 2 - 1, b.reach + 22);
     for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
       const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) / WHIRL.tilt, r = Math.hypot(dx, dy); if ((dy >= 0) !== isNear || r > R) continue;
       const lag = ((turn - Math.atan2(dy, dx) * 180 / Math.PI) % 360 + 360) % 360, k = 1 - lag / WHIRL.trail; // 1 at the blade, 0 where the trail ends
-      if (k > 0 && r > R * (1 - 0.42 * k)) buf.set([...b.bright, Math.round(50 + 130 * k)], (y * F + x) * 4);
+      if (k > 0 && r > R * (1 - 0.34 * k)) buf.set([...b.bright, Math.round(50 + 130 * k)], (y * F + x) * 4);
     }
   }
   for (const { l, at, turn } of pair) {
-    const c = Math.cos(rad(turn)), s = Math.sin(rad(turn)) * WHIRL.tilt; if ((s >= 0) !== isNear) continue;
+    const c = Math.cos(rad(turn)), s = Math.sin(rad(turn)) * WHIRL.tilt; if ((s >= -1e-9) !== isNear) continue;
     drawBlade(buf, F, { ...l, hand: layer.hand }, [...at, Math.atan2(s, c) * 180 / Math.PI, Math.hypot(c, s)]);
   }
 }

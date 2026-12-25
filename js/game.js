@@ -1360,7 +1360,7 @@
     setView(null);
     const L = CU.normalize(look || K.defaults);
     const ui = { step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Whirlwind', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
     // One part at a time, in this order: part, icon, name, card colour, and the square of the 64px frame its pictures show.
     const STEPS = [['body', '🧍', 'Body', '#ffe066', [5, 6, 56]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
       ['torso', '👕', 'Top', '#8fb8ff', [14, 28, 36]], ['cape', '🧥', 'Cape', '#d7a6ff', [10, 26, 38]], ['hands', '🧤', 'Gloves', '#a8e05f', [14, 30, 30]], ['legs', '👖', 'Legs', '#ffb877', [17, 38, 26]], ['feet', '👢', 'Feet', '#7fd6e8', [20, 46, 18]], ['weapon', '⚔️', 'Weapon', '#c9a6ff', null]];
@@ -1494,13 +1494,13 @@
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.imageSmoothingEnabled = false; }
       // whole pixels stay sharp; the wide weapon swings step back so more of the blade is in view
       const floor = Math.min(h * (full ? 0.78 : 0.88), h - (full ? 76 : 58) * dpr); // clear of the animation buttons
-      const S = Math.max(1, Math.floor(Math.min(w / (frame > 64 ? 78 : 60), floor / 58)));
-      return { S, feet: Math.min(floor, Math.round(h / 2 + S * 29)) }; // in the middle, standing 50 or so pixels tall
+      const S = Math.max(1, Math.floor(Math.min(w / (frame > 128 ? 136 : frame > 64 ? 78 : 60), floor / 58)));
+      return { S, feet: Math.min(floor, Math.round(Math.max(h * 0.74, h / 2 + S * 29))) }; // in the middle, standing 50 or so pixels tall
     }
     // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
     function frameLoop() {
       if (!document.getElementById('sb-canvas')) return;
-      const { S, feet } = framing(ui.cur ? Math.max(...Object.values(ui.cur.record.clips).map(c => c.right.f)) : 64);
+      const { S, feet } = framing(ui.cur ? Math.max(...Object.entries(ui.cur.record.clips).map(([k, c]) => (k === ui.anim || c.right.f <= 128 ? c.right.f : 128))) : 64);
       g.clearRect(0, 0, cv.width, cv.height);
       g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, feet - S * 0.8, S * 17.7, S * 3.5, 0, 0, Math.PI * 2); g.fill();
       if (ui.cur) {

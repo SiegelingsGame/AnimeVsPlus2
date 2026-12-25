@@ -43,11 +43,14 @@ for (const g of K.grips) {
   const N = K.layout.attack[g.motion].right.n;
   ok([...(g.idle || []), ...(g.order || [])].every(i => i >= 0 && i < N), `${g.id}: frame lists`);
   for (const body of K.bodies.map(b => b.id)) for (const o of duals) {
-    for (const [group, n, y0] of [['walk_walk_128' + (g === K.grips[0] ? '' : '_' + g.id), 9, 384], [g.motion, N, 128]]) {
+    const F = K.layout.attack[g.motion].right.f;
+    for (const [group, n, y0, f] of [['walk_walk_128' + (g === K.grips[0] ? '' : '_' + g.id), 9, 384, 128], [g.motion, N, F, F]]) {
       const imgs = K.layers[body].weapon[o.id].map(r => r.sheets[group] && decodePNG(fs.readFileSync(path.join(ROOT, r.sheets[group]))));
       ok(imgs.every(Boolean), `${body} ${o.id}: ${group} art`);
       for (let i = 0; i < n; i++) {
-        let px = 0; for (const img of imgs) if (img) for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (img.data[((y0 + y) * img.w + i * 128 + x) * 4 + 3] > 200) px++;
+        let px = 0, edge = false;
+        for (const img of imgs) if (img) for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) if (img.data[((y0 + y) * img.w + i * f + x) * 4 + 3] > 200) { px++; if (g.spins && (x === 0 || x === f - 1)) edge = true; }
+        ok(!edge, `${body} ${o.id}: the weapon is cut off in ${group} frame ${i}`);
         ok(px > 30, `${body} ${o.id}: no weapon in ${group} frame ${i}`);
       }
     }

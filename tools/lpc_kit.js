@@ -195,7 +195,7 @@ module.exports = {
    * and the clip with its repeated turn); poses are in tools/build_lpc_kit.js. */
   grips: [
     { id: 'open', label: 'Front and back', motion: 'dual', fps: 16 },
-    { id: 'forward', label: 'Both forward', motion: 'whirl', fps: 20, spins: true, idle: [0], order: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0] },
+    { id: 'forward', label: 'Both forward', motion: 'whirl', fps: 24, spins: true, idle: [0], order: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0] },
   ],
   /* Single pieces in a colour of their own, listed right after the plain part. One tap picks the part and its colour (which
    * stays editable). Several belong together, which players find out themselves: labels never name a character or a show. */
