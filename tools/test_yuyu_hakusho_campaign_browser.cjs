@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The YuYu Hakusho campaign: the Universe Portal teleports to Sarayashiki, every map draws in 2D and 3D
+// The YuYu Hakusho campaign: the Universe Rift teleports to Sarayashiki, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the portal to Hanging Neck Island
 // stays shut until Suzaku is beaten, and the Younger Toguro boss battle starts. Screenshots go to output/yuyu-*.png.
 const assert = require('node:assert/strict');
@@ -29,7 +29,7 @@ const AREAS = ['sarayashiki', 'mazecastle', 'hangingneck'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Spirit Detective', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

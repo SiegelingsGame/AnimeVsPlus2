@@ -35,13 +35,13 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       await page.evaluate(([l, w, v]) => lockTest.start(l, w, v), [level, by, view]); await page.waitForTimeout(view === '2d' ? 700 : 2500);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `portal_${level}_${view}.png`) });
       return page.evaluate(() => { const ex = lockTest.ex(), portal = AVWorld.getMap('town:0').objs.find(o => o.act === 'universePortal'); lockTest.portal(); const open = !!document.querySelector('.universe-portal'); document.querySelector('#close-portal')?.click();
-        return { there: ex.objs.some(o => o.act === 'universePortal'), drawn: ex.viewMode === '2d' ? null : drawn.includes(`${portal.x},${portal.y}`), solid: ex.blocked(20, 13), marked: lockTest.markers().includes('Universe Portal'), open }; });
+        return { there: ex.objs.some(o => o.act === 'universePortal'), drawn: ex.viewMode === '2d' ? null : drawn.includes(`${portal.x},${portal.y}`), solid: ex.blocked(20, 13), marked: lockTest.markers().includes('Universe Rift'), open }; });
     };
     for (const view of ['2d', 'centered']) {
       for (const level of [1, 5]) assert.deepEqual(await town(level, view), { there: false, drawn: view === '2d' ? null : false, solid: false, marked: false, open: false }, `Lv ${level}, ${view}`);
       assert.deepEqual(await town(6, view), { there: true, drawn: view === '2d' ? null : true, solid: true, marked: true, open: true }, `Lv 6, ${view}`);
     }
-    const listed = async level => { await page.evaluate(([l, w]) => { lockTest.start(l, w); lockTest.quests(); }, [level, by]); return /Universe Portal|Beyond the portal/.test(await page.locator('#app').innerText()); };
+    const listed = async level => { await page.evaluate(([l, w]) => { lockTest.start(l, w); lockTest.quests(); }, [level, by]); return /Universe Rift|Beyond the rift/.test(await page.locator('#app').innerText()); };
     assert.equal(await listed(5), false, 'the quest list keeps quiet about it'); assert.equal(await listed(6), true);
     // somebody already in a portal world can still leave
     await page.evaluate(() => { lockTest.start(3, AVPokemonRegion.arrival.to ? { map: AVPokemonRegion.id, x: AVPokemonRegion.arrival.x, y: AVPokemonRegion.arrival.y, dir: 'down' } : null); lockTest.portal(); });

@@ -63,7 +63,7 @@
     Object.assign(m, {
       region: 0, spawn: home, music: 'rift', groundArtSet: 'digital',
       areaAt: (x, y) => district(x, y).name, biomeAt: (x, y) => district(x, y).biome,
-      journeyLegend: ['👑 You', '♜ Recovery hub', '✦ Relay or cavern', '◆ Encounter', '◉ Portal'],
+      journeyLegend: ['👑 You', '♜ Recovery hub', '✦ Relay or cavern', '◆ Encounter', '◉ Rift'],
       areaLabels: [
         { x: 11, y: 27, name: 'Boot Village' }, { x: 15, y: 12, name: 'Packet Woods' },
         { x: 24, y: 6, name: 'Cache Cavern' }, { x: 33, y: 23, name: 'Signal Causeway' },
@@ -74,7 +74,7 @@
         { ...caveEntry, kind: 'cave', icon: 'lm_cave', name: 'Cache Cavern' },
         { x: 36, y: 28, kind: 'tower', icon: 'lm_tower', name: 'Stackworks Relay' },
         { x: 50, y: 12, kind: 'tower', icon: 'lm_obelisk', name: 'Core Spire' },
-        { x: 7, y: 35, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Portal' },
+        { x: 7, y: 35, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Rift' },
       ],
       routes: [
         { ...caveEntry, dy: -1, name: 'Cache Cavern' },
@@ -126,7 +126,7 @@
     house(36, 27, 3, 3, 'Stackworks Relay', 'digitalHub', 31);
     prop(m, caveEntry.x, caveEntry.y, 'cave_door', 1, { block: false, name: 'Cache Cavern' });
     m.warps[key(caveEntry.x, caveEntry.y)] = { to: caveId, dir: 'up' };
-    prop(m, 7, 35, 'lm_portal', 1.6, { name: 'Willowmere Portal', act: 'universePortal', light: '#c5a4ff' });
+    prop(m, 7, 35, 'lm_portal', 1.6, { name: 'Willowmere Rift', act: 'universePortal', light: '#c5a4ff' });
     npc(m, 9, 31, 'Boot Medic', 'cd_Gatomon', { act: 'field_rest' });
     npc(m, 14, 32, 'Partner Guide', 'cd_Patamon', {
       act: 'digital_partner',

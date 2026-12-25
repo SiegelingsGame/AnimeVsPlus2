@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-25 · PR #137 · The Universe Rift gets its cinematic, its look and its name
+**Shipped:**
+- Reaching level 6 anywhere cuts to Willowmere: the townsfolk gather, the ground shakes, and a rift in space tears open and stays. It plays once and can be skipped.
+- Every portal is now a shimmering tear with stars behind it, in 2D, 3D and on maps.
+- The Universe Portal is called the Universe Rift, and the ways home are Willowmere Rifts.
+
+**Compatibility:** save v23, no migration; one new key, `beat:rift`, in `ws.keys`. Tags `rift1` / `rift2`. No combat or balance change.
+**Checks:** rule tests, the simulator and the browser tests listed in PR #137 passed; see its final preflight. No physical phone.
+**Reflect:**
+- Reusing the town and its people made a film out of data: shots, crowd and lines are one table.
+- Watch: the film's smoothness on phones, and saves that already visited a universe, which skip it by design.
+
+**Next time:** a prologue for a new game, based on PR #135 (asked for, next up); a way to watch the film again.
+
 ## 2026-12-25 · PR #136 · The portal is earned at level 6, and the first minutes run smoother
 **Shipped:**
 - The Universe Portal is hidden until level 6. The first time you are in Willowmere at that level, a scene shows it forming.

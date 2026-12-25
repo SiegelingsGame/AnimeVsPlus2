@@ -139,12 +139,12 @@
     trainerActor(npc, 'rowan');
     trainerActor(npc, 'lin');
     wildActors(npc);
-    m.routes = [{ ...portal, name: 'Willowmere Portal', dy: 1 },
+    m.routes = [{ ...portal, name: 'Willowmere Rift', dy: 1 },
       { ...clinic, dy: -1 }, { x: 58, y: 13, name: gym.name, dy: -1 }];
     m.mapSites = [
       { ...clinic, kind: 'inn', icon: 'sign_inn' },
       { ...cityClinic, kind: 'inn', icon: 'sign_inn' },
-      { ...portal, name: 'Willowmere Portal', kind: 'exit', icon: 'lm_portal' },
+      { ...portal, name: 'Willowmere Rift', kind: 'exit', icon: 'lm_portal' },
       { ...gym, kind: 'town', icon: 'lm_tower' },
       ...caves.map(c => ({ ...c, kind: 'cave', icon: 'lm_cave' })),
     ];

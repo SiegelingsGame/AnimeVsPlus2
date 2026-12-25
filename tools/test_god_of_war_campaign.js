@@ -20,7 +20,7 @@ const se = AJ.campaigns.find(c => c.universe === 'God Of War');
 assert(se, 'God of War has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'God Of War').length, 1, 'one God of War campaign');
 assert.strictEqual(se.start, 'aegean', 'the campaign starts on the Aegean shore');
-assert(AJ.scenes.get(AJ.id('aegean')).portal, 'the Aegean shore has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('aegean')).portal, 'the Aegean shore has the Willowmere Rift');
 assert(drawable(se.icon), `campaign icon ${se.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)

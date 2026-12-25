@@ -88,7 +88,7 @@ assert.strictEqual(boss.requires, 'lancelot', 'Gilgamesh waits until Lancelot is
 assert.strictEqual(AJ.scenes.get(AJ.id('fuyuki')).links[0][6], 'lancer', 'the temple steps open after Lancer');
 assert.strictEqual(AJ.scenes.get(AJ.id('ryuudou')).links[1][6], 'medea', 'the golden gate opens after Caster');
 assert.strictEqual(AJ.scenes.get(AJ.id('ryuudou')).fights.find(f => f.key === 'medea').requires, 'kojirou', 'Caster waits behind Assassin');
-// the campaign's last boss matches the Fate universe boss in the Universe Portal
+// the campaign's last boss matches the Fate universe boss in the Universe Rift
 require(path.join(__dirname, '../js/traits.js'));
 require(path.join(__dirname, '../js/universe_progression.js'));
 const portalBoss = AVUniverseProgression.entries.find(e => e.name === 'Fate')?.boss;
