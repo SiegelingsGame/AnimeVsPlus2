@@ -1,4 +1,10 @@
-Latest request (2026-12-24, Focus and Resolve narrative)
+Latest request (2026-12-24, The Unbound · Red Cord)
+- **Implementation** — Saved the approved arc in `docs/THE_UNBOUND.md`. Play from the prologue or Willowmere’s mailbox to four conflicting accounts of your sister and a two-way reply. The goal chip, portal, Quests and first battle memories track the search.
+- **Verification** — All 47 Node test files, `node tools/simulate.js 1 20`, arcade style and towns browser suites passed. The 2D chapter test covered both replies, Continue and the old-save mailbox path at 390×844 and 375×667. It used the explorer’s tile interactions to skip walking. No physical-device run.
+- **Handoff** — The dragon seal ends chapter one. The summoner’s identity, Aurelion’s proposal and the reunion are planned, not implemented. The six regions and their existing ending remain available independently.
+- **Godot impact** — Pure `AVUnbound` reads existing landmarks, hero battle stats and v23 `ws.keys` flags. No save migration or balance changes.
+
+Earlier request (2026-12-24, Focus and Resolve narrative)
 - **Implementation** — Research and story plan only, in `docs/research/narrative/`. Plato studied 15 works. Nolan wrote the story, dialogue, NPCs, and six optional quests. Shakespeare graded 67, then 85, then 93, then **96/100 PASS**. The shipped six voices, payment chain, and ending stay. No game code changed.
 - **Verification** — Continuity checked against `town_life.js`, town quests, `questNpc`, `talkStep`, `playBeat`, and `arriveInTown`. Not implemented, so no simulator or browser run.
 - **Remaining issues** — Four points under 100, listed in `14_SHAKESPEARE_REVIEW.md`: Ilya’s last glaze, house exits counting as a new walk, Willowmere’s later-visit queue, and Hobb’s “before you go north.”
