@@ -4,6 +4,21 @@
 
 This is the approved story direction. Full spoilers follow. The earlier [writers’ room drafts](research/narrative/) are research, not canon. This is the arc we’re building toward, not a list of scenes already playable.
 
+## Playable turning points
+
+The illustrated scenes are in `js/unbound.js`. These are triggers, not a required route. Replaying a scene in Quests never rewrites your answer.
+
+| When | Moment | What changes |
+| --- | --- | --- |
+| New Game or the Willowmere mailbox | The last night | The player learns the siblings’ signal just before the cord goes slack. |
+| First adventure summon, back in exploration | The other side | For once the player hears someone left behind by their own call. |
+| Any two postmarks | How tall? | A clerk asks the sister a question she can no longer answer. |
+| Four postmarks, then the mailbox | Two tugs / Three tugs | The sister answers the signal the player chose. The dragon seal appears. |
+| Reply and any three regional bosses defeated | The one who called | The player finally sees who took their sister and what the boy was trying to save. |
+| Reply and all six regional bosses defeated | The empty chair | A memory of the agreement reveals whose side the sister took. |
+
+The confrontation and reunion below are still to come. The existing regional ending is separate.
+
 ## The opening
 
 You were a child when your universe was destroyed.

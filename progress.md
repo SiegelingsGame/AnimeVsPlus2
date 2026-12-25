@@ -1,4 +1,9 @@
-Latest request (2026-12-24, The Unbound · Red Cord)
+Latest request (2026-12-24, The Unbound · story moments)
+- **Implementation** — Six illustrated scenes: the opening, first summon, second postmark, mailbox answer, and the third and sixth regional victories with the seal. Quests replays unlocked pages without changing the reply. The final confrontation is still planned.
+- **Verification** — Unbound and towns Node tests and the arcade style suite passed. Browser checks at 390×844 and 375×667 covered every page, both answers, legacy entry and replay (including landscape). Battle milestones used a seeded save, not a full campaign run.
+- **Godot impact** — Page data and conditions stay in `js/unbound.js`. Port the illustrations and reading controls to a paused CanvasLayer. Same v23 beat flags.
+
+Earlier request (2026-12-24, The Unbound · Red Cord)
 - **Implementation** — Saved the approved arc in `docs/THE_UNBOUND.md`. Play from the prologue or Willowmere’s mailbox to four conflicting accounts of your sister and a two-way reply. The goal chip, portal, Quests and first battle memories track the search.
 - **Verification** — All 47 Node test files, `node tools/simulate.js 1 20`, arcade style and towns browser suites passed. The 2D chapter test covered both replies, Continue and the old-save mailbox path at 390×844 and 375×667. It used the explorer’s tile interactions to skip walking. No physical-device run.
 - **Handoff** — The dragon seal ends chapter one. The summoner’s identity, Aurelion’s proposal and the reunion are planned, not implemented. The six regions and their existing ending remain available independently.

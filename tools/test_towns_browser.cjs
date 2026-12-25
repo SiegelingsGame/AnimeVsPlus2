@@ -123,8 +123,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
         for (const [s, r] of Object.entries(box)) assert(r && r.t >= 0 && r.b <= height, `${size}: ${s} is on screen`);
         await page.locator('.goal-close').click();
         await start('town:0'); await page.evaluate(() => townTest.opening());
-        assert.match(await line(), /^The Unbound/);
-        await page.locator('.xskip').click();
+        assert.match(await page.innerText('.story-panel'), /The Unbound/);
+        await page.locator('.story-skip').click();
         assert.match(await line(), /^Guard Holt/); await shot('beat');
         await page.locator('.xskip').click();
         await drawTowns();
@@ -288,8 +288,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
 
       // ---- a new game opens with Willowmere's scene; reopening the world never does
       await start('town:0'); await page.waitForTimeout(1200); assert.equal(await page.evaluate(() => __AVX.dialog), null);
-      await page.evaluate(() => townTest.opening()); assert.match(await line(), /^The Unbound: .*summoning circle/);
-      await page.locator('.xskip').click();
+      await page.evaluate(() => townTest.opening()); assert.match(await page.innerText('.story-panel'), /The Unbound/);
+      await page.locator('.story-skip').click();
       assert.match(await line(), /^Guard Holt: .*mailbox/); await read();
       assert.match(await page.locator('.xgoal').innerText(), /Find your sister/);
 

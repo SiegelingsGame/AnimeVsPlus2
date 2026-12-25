@@ -6,6 +6,7 @@ const home = { map: 'town:0', x: 15, y: 20 };
 const fresh = () => ({ quests: {}, progress: {}, ws: { keys: {}, gone: {} } });
 const state = fresh();
 assert.equal(U.goal(state), null);
+assert.deepEqual(U.moments(state), []);
 const old = fresh();
 old.ws.keys['beat:arrive:0'] = 1;
 assert(J.goals(old, home).some(g => g.id === U.id));
@@ -31,6 +32,7 @@ for (const { universe } of U.missing(state).reverse()) {
   assert.equal(U.traceAt(state, obj.examine).universe, universe);
   assert(!U.traceAt(state, `${obj.examine}:0`));
   U.remember(state, universe);
+  assert.equal(!!U.pendingMoment(state), U.missing(state).length <= 2);
   assert(!U.traceAt(state, obj.examine));
   assert.match(J.route(J.followed(state, here), here, state).label, /Willowmere/);
 }
@@ -44,6 +46,20 @@ for (const part of ['here', 'come']) {
   assert.equal(U.goal(reloaded), null);
   assert.equal(U.journal(reloaded).notes.at(-1).label, U.reply[part].label);
   assert.equal(J.followed(reloaded, home).id, 'main');
+  assert.equal(U.moments(reloaded).at(-1).title, U.reply[part].label);
+  assert.equal(U.pendingMoment(reloaded).id, 'ink');
+  U.remember(reloaded, 'moment:ink');
+  const beforeReply = structuredClone(state);
+  for (const [i, region] of [...AVData.REGIONS].reverse().entries()) {
+    beforeReply.progress[region.id] = reloaded.progress[region.id] = region.stages.length;
+    const expected = i === 2 ? 'wish' : i === 5 ? 'pact' : undefined;
+    assert.equal(U.pendingMoment(reloaded)?.id, expected, `boss ${i + 1}`);
+    if (expected) U.remember(reloaded, `moment:${expected}`);
+    assert(!U.moments(beforeReply).some(m => ['wish', 'pact'].includes(m.id)), 'wait for the dragon seal');
+  }
+  assert(!U.pendingMoment(reloaded));
+  U.remember(beforeReply, part);
+  assert.deepEqual(U.moments(beforeReply).map(m => m.id), ['origin', 'ink', 'reply', 'wish', 'pact']);
 }
 
 // Run the real actions on the tutorial's combatants. Practice itself bypasses settlement.
@@ -64,4 +80,9 @@ assert.equal(hero.stats.summons, 1);
 assert.deepEqual(U.battleMemories({ ...fresh(), heroId: 'absent' }, battle.units), []);
 assert.equal(U.battleMemories(save, battle.units).length, 3);
 assert.deepEqual(U.battleMemories(save, battle.units), []);
+assert(!U.pendingMoment(save));
+U.remember(save, 'origin');
+assert.equal(U.pendingMoment(save).id, 'summon');
+U.remember(save, 'moment:summon');
+assert(!U.pendingMoment(save));
 console.log('Unbound: portal routing, both replies and one-time combat memories passed.');

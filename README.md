@@ -42,7 +42,9 @@ Someone summoned your older sister just as she was about to save your world. Yea
 
 Start a new adventure or **check the mailbox west of Willowmere’s inn** on an existing save. Follow **Find your sister** through the Universe Portal. Inspect the landmarks marked in **Quests** in any order, then come back to the mailbox to choose your reply. The goal chip lets you switch back to the regional battles at any point. Your first Focus, Resolve and Summon in adventure battles also add memories to the journal.
 
-This is the first playable chapter. The [full story outline](docs/THE_UNBOUND.md) contains spoilers for later chapters.
+**Story moments** are illustrated scenes. Read at your own pace with Back and Next (or the arrow keys), or Skip with Escape. In **Quests → Find your sister** (later **Red Cord**), choose a scene and tap **Replay**. Replays keep your original reply and never change your progress.
+
+Watch for the first summon and the second postmark. Once you’ve answered your sister, the dragon seal reveals more at three and six regional victories, in any order. If you already cleared the regions, those scenes follow your reply. The [full story outline](docs/THE_UNBOUND.md) contains spoilers, including the planned reunion.
 
 ## 3D exploration (HD-2D)
 

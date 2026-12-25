@@ -3404,12 +3404,16 @@
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
     const trail = UB.journal(S);
+    const moments = UB.moments(S);
     const main = [
       questRow(UB.id, { icon: '🧵', name: trail.done ? 'Red Cord' : UB.title, where: 'The Unbound · Chapter 1', state: trail.done ? 'done' : 'active',
         progress: trail.progress, status: esc(trail.status),
         body: `<div class="qx-notes"><select class="arc-input cord-notes" aria-label="Red Cord journal">
           ${trail.notes.map(n => `<option>${esc(n.label)}</option>`).join('')}</select>
-          <div aria-live="polite">${esc(trail.notes[0].line)}</div></div>` }),
+          <div aria-live="polite">${esc(trail.notes[0].line)}</div></div>
+          ${moments.length ? `<div class="story-replay"><select class="arc-input" aria-label="Story moments">
+            ${moments.map(m => `<option>${esc(m.title)}</option>`).join('')}</select>
+            <button class="btn">Replay</button></div>` : ''}` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3447,6 +3451,7 @@
       + section('🌀 Beyond the portal', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s portal to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`);
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
     on('.cord-notes', 'change', select => { select.nextElementSibling.textContent = trail.notes[select.selectedIndex].line; }, t);
+    on('.story-replay button', 'click', b => storyPanel(moments[b.previousElementSibling.selectedIndex], () => b.focus()), t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
   const GOAL_ICONS = { main: '◆', boss: '♛', side: '⚑' };
@@ -3518,11 +3523,62 @@
     const beat = TL.nextBeat('town:0', S);
     if (!UB.seen(S, 'origin')) showOrigin(exp, () => { if (beat) playBeat(exp, beat); });
   }
+  /** Reading and replaying never apply rewards or change the reply. Godot: a
+   * paused CanvasLayer with a TextureRect, a voice label and page controls. */
+  function storyPanel(moment, done) {
+    let page = 0;
+    modal(`<header><span>The Unbound</span><button class="story-skip">Skip ››</button></header>
+      <div class="story-art"></div><section aria-live="polite">
+        <h2 id="moment-title">${esc(moment.title)}</h2><b></b><p></p>
+      </section><footer><button class="btn ghost story-prev">Back</button><strong></strong>
+        <button class="btn primary story-next">Next</button></footer>`, panel => {
+      panel.parentElement.dataset.dismiss = 'no';
+      panel.classList.add('story-panel');
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      panel.setAttribute('aria-labelledby', 'moment-title');
+      const prev = panel.querySelector('.story-prev'), next = panel.querySelector('.story-next');
+      const finish = () => { closeModal(); done?.(); };
+      function draw() {
+        const [art, voice, text] = moment.pages[page];
+        panel.querySelector('.story-art').innerHTML = window.AVStoryPanel(art);
+        panel.querySelector('section b').textContent = voice;
+        panel.querySelector('section p').textContent = text;
+        panel.querySelector('footer strong').textContent = `${page + 1} / ${moment.pages.length}`;
+        prev.disabled = !page;
+        next.textContent = page === moment.pages.length - 1 ? 'Continue' : 'Next ›';
+        if (!page) next.focus({ preventScroll: true });
+      }
+      prev.onclick = () => { page--; draw(); };
+      next.onclick = () => { if (++page === moment.pages.length) finish(); else draw(); };
+      panel.querySelector('.story-skip').onclick = finish;
+      panel.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); }
+        if (e.key === 'ArrowLeft') prev.click();
+        if (e.key === 'ArrowRight') next.click();
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const buttons = [...panel.querySelectorAll('button:enabled')];
+          buttons[(buttons.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+        }
+      });
+      draw();
+    });
+  }
+  function playPendingMoment(exp) {
+    if (VIEW !== exp || exp.dialog || $modal.firstChild) return;
+    const moment = UB.pendingMoment(S);
+    if (!moment) return;
+    UB.remember(S, `moment:${moment.id}`);
+    save();
+    storyPanel(moment, () => playPendingMoment(exp));
+  }
   function showOrigin(exp, next) {
     UB.remember(S, 'origin');
     if (!S.follow) J.follow(S, UB.id, exp.state());
     save();
-    exp.say('The Unbound', [...UB.opening, UB.waking(char(S.heroId))], next, null, { skip: true });
+    exp.updateGoal();
+    storyPanel(UB.moments(S).find(m => m.id === 'origin'), next);
   }
   function readMailbox(exp, ordinary) {
     // The mailbox also gives returning players the opening, without forcing a scene on Continue.
@@ -3539,7 +3595,8 @@
         UB.remember(S, part);
         if (S.follow === UB.id) J.follow(S, 'main', exp.state());
         save();
-        exp.say('Red cord', [...choice.lines, UB.closing]);
+        exp.updateGoal();
+        storyPanel(UB.moments(S).find(m => m.id === 'reply'), () => playPendingMoment(exp));
       }
     })));
   }
@@ -3553,7 +3610,7 @@
     exp.sparkle(o.x, o.y, '#ff4fa7');
     const clue = [...lines, ...trace.lines];
     if (!UB.missing(S).length) clue.push(UB.returnLine);
-    exp.say(o.name, clue);
+    exp.say(o.name, clue, () => playPendingMoment(exp));
   }
   function waystone(exp) {
     const here = exp.map.id, open = S.ws.visited;
@@ -3773,7 +3830,10 @@
     });
     tutorialExplorer = ex;
     setView(ex);
-    if (!lesson) setTimeout(() => playOpening(ex), 1200);
+    if (!lesson) {
+      if (openingDue) setTimeout(() => playOpening(ex), 1200);
+      else playPendingMoment(ex);
+    }
     if (lesson) {
       ex.$('.xw').insertAdjacentHTML('beforeend', '<div class="xtutorial" role="status"></div>');
       tutorialTip(`STEP 1 / 2 · Move around ${tutorialPlace} with WASD, arrow keys, or the touch stick.`);
