@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-25 (new game prologue).
+Last updated: 2026-12-25 (PR #138, new game prologue).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -173,7 +173,7 @@ Last updated: 2026-12-25 (new game prologue).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-25 New game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
+- 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
 - 2026-12-25 [PR #137](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/137) (via /gamedeploy): Universe Rift cinematic, picture and name. The owner loves big cinematic moments with the townsfolk in them.
 - 2026-12-25 [PR #136](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/136) (via /gamedeploy): portal at level 6 with a scene, tool hints, premades at level 5, first-play lag, full-screen sprite. The owner's family plays on a new iPhone: startup smoothness matters.
 - 2026-12-25 [PR #130](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/130) (merged via /gamedeploy): tutorial rework, blind new-player scores 60 → 91. The owner paused it below the 95 target and wants no balance changes (Poison, Rot, Reckless and the wild pool stay). Next points to fix are in `docs/DEPLOY_LOG.md`.
