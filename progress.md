@@ -1,3 +1,9 @@
+Latest request (2026-12-25, a prologue for new games)
+- **Implementation** — A new game now opens with "The last night", a one-minute film from PR #135's story: the red cord, the sky tearing open, the sister finding her Focus and Resolve, the summoning circle, the end of the universe. The hero then walks into the real Willowmere and the player takes over. The film player moved out of the rift cinematic into `js/film.js`, so both share it.
+- **Verification** — New `test_prologue.js` (story order, reading time, clear road) and `test_prologue_browser.cjs` (phone both ways up, new game to first step, skipping, tutorial order, reduced motion). Other results are in the pull request. No physical phone test.
+- **Notes for next change** — PR #135 marks its own opening with the same key, `beat:unbound:origin`, so its picture version is skipped after this film, but its first goal and Guard Holt's lines still need joining up. Without WebGL the siblings and words show in 2D, without the sky. The save version is unchanged.
+- **Godot impact** — Story, times and rules are pure data. The drawing needs redoing, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
 - **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
 - **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.

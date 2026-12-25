@@ -1813,6 +1813,7 @@
       return colors[(Math.floor((this.clubClock || 0) / 0.85) + offset) % colors.length];
     }
     dancePose(n) {
+      if (n.pose) return n.pose; // a film moves this one itself (js/prologue_cinematic.js): { lift, sway, dir, clip, at }
       if (!n.dance || this.clubReduced || this.dialog?.speaker === n) return null;
       const groove = (this.clubClock || 0) * Math.PI * 4 / 0.85 + n.dance * 1.2;
       const sway = Math.sin(groove * 0.5);

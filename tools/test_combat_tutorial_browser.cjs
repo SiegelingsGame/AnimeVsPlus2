@@ -153,6 +153,10 @@ const path = require('node:path');
     await page.locator('#menubtn').click();
     assert.equal(await page.locator('#auto').isVisible(), false, 'The lesson cannot play itself');
     await page.locator('#flee').click();
+    await page.waitForFunction(() => window.AVFilm.run.now?.t > 0, null, { timeout: 90000 }); // the prologue, then the walk into town
+    await page.locator('.cine > .xskip').click();
+    await page.waitForFunction(() => window.__AVX?.arriving, null, { timeout: 90000 });
+    assert.equal(await page.locator('.xtutorial').count() + await page.evaluate(() => +!!__AVX.dialog), 0, 'The lesson waits until the hero has walked in');
     await page.waitForFunction(() => window.__AVX?.dialog, null, { timeout: 90000 });
     // One order at a time: no step while somebody is speaking.
     const banner = () => page.locator('.xtutorial').isVisible();
