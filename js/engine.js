@@ -410,6 +410,11 @@
   }
   /** Level a tool unlocks at in shops, or 0 if it is already available at this level. */
   function toolLockLevel(id, level) { const t = D.TOOLS[id]; return t && level < t.level ? t.level : 0; }
+  /** What to tell a player who lacks a tool: which one, what for, and where to get it at this party level. */
+  function toolNeed(id, level) {
+    const t = D.TOOLS[id], lock = toolLockLevel(id, level);
+    return `You need a ${t.name} to ${t.use}. Outfitters (🏯) sell it${lock ? ` once a fighter in your party is Lv ${lock}` : ''}${t.also ? `, or ${t.also}` : ''}.`;
+  }
   /** Gold price of a tool; consumables scale with the region multiplier. */
   function toolPrice(id, regionMult = 1) { const t = D.TOOLS[id]; return Math.round(t.gold * (t.consumable ? regionMult : 1)); }
   /** Wood from one chopped tree. */
@@ -2210,7 +2215,7 @@
 
   root.AVEngine = {
     seed, getSeed: () => rngSeed, random: () => random(), rand, randInt, chance, pick, newId, fmt,
-    xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
+    xpToNext, foeXp, classTier, levelTrainCost, trainLevel, tierTrainInfo, trainTier, teachCost, distillValue, distillBlock, distillMove, battleEssence, catchTool, rollCatch, rollHunt, rollFind, rollWood, toolLockLevel, toolNeed, toolPrice, levelGapMult, classMoveName, generateAttackMove, generateEnhancer, generateShopMove, moveShopPrice, createCharacter, learnMove, levelUp, gainXp, classEnhancers, recordEnhancerUses, newAffinity, recordAffinity, affinityCost, trainAffinity, chooseAffinity,
     slotUnlocked, ensureUnlockedMoves, standardChoices, chooseStandardMove, charStats, applyFormat, equippedMove, loadoutMove, canEquipMove, moveApAt, moveApFor, growthOf, growthSpent, growthFree, growthRoom, spendGrowth, autoGrowth, respecGrowth, respecCost, growthLevels,
     MAX_ARM_LEVEL, armXpToNext, armLearnCost, armUsesToLearn, armEssence, gearArmEssence, draconicAp,
     makeUnit, makeEnemy, makeCardUnit, charFromCard, applyCardTemplate, cardElement, findCard, findArm, findTitle, findPet, registerPets, cardSummon, rollWinSpin, zoneLevel, bandLevel, moveFromArm, armPool,

@@ -82,7 +82,9 @@
     }
     const scouts = root.AVWorld.overworld().sideQuests.map((_, i) => scoutGoal(state, i));
     const quests = root.AVWillowmere.entries.map(([id]) => questGoal(state, id));
-    const open = [...quests, ...scouts].filter(Boolean).sort((a, b) => b.ready - a.ready);
+    // An older save can hold a portal quest from before the portal was hidden. It waits until there is a way there.
+    const wayIn = root.AVUniverseProgression?.portalOpen(state) ?? true;
+    const open = [...quests, ...scouts].filter(g => g && (wayIn || !g.targets.every(universe))).sort((a, b) => b.ready - a.ready);
     return [mainGoal(state), ...open].filter(Boolean);
   }
   /** The followed goal. A finished or unknown one falls back to the main story, then to any open quest.

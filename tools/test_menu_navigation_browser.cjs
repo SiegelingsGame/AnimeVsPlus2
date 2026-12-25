@@ -73,7 +73,20 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('[data-m="new"]').click(); await page.locator('#create-path').click(); await page.locator('#look-custom').click();
     await on('#sb-tab [data-part]');
     const other = page.locator('#sb-tab [data-part]:not(.sel)').first(), pick = await other.evaluate(b => [b.dataset.part, b.dataset.val]);
-    await other.click(); await page.locator('#sb-done').click(); await on('.custom-studio');
+    await other.click();
+    // a tap on the sprite shows it full screen; Back and Escape return to the same choices, not to the menu
+    const covers = () => page.evaluate(() => { const r = document.querySelector('.sb-stage').getBoundingClientRect(); return r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight; });
+    const drawn = () => page.evaluate(() => { const c = document.getElementById('sb-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] === 255) return true; return false; });
+    await page.locator('#sb-tab').evaluate(e => { e.dataset.kept = '1'; });
+    for (const leave of [() => page.locator('#sb-unzoom').click(), () => key(page, 'Escape')]) {
+      await page.waitForTimeout(400); await page.locator('#sb-canvas').click(); await on('#sb-unzoom'); await page.waitForTimeout(400);
+      assert.ok(await covers(), 'the sprite fills the screen'); assert.ok(await drawn(), 'the sprite is drawn full screen');
+      assert.ok(!await page.locator('#back').isVisible() && !await page.locator('#sb-done').isVisible(), 'the builder is hidden behind it');
+      await page.locator('[data-anim="attack"]').click(); assert.equal(await page.locator('.sb-anim .sel').getAttribute('data-anim'), 'attack');
+      await leave(); await on('#sb-done'); assert.ok(!await covers()); assert.equal(await at(), 'sb-zoom');
+      assert.ok(await page.locator(`#sb-tab[data-kept] [data-part="${pick[0]}"][data-val="${pick[1]}"].sel`).count(), 'the choice is still there');
+    }
+    await page.waitForTimeout(400); await page.locator('#sb-done').click(); await on('.custom-studio');
     await page.locator('#back').click(); await on('#sb-tab [data-part]');
     assert.ok(await page.locator(`#sb-tab [data-part="${pick[0]}"][data-val="${pick[1]}"].sel`).count(), `${pick} was lost`);
     await page.locator('#back').click(); await on('#look-custom');

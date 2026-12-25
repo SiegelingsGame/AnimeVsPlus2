@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-25 (PR #130, tutorial rework).
+Last updated: 2026-12-25 (PR #136, portal at level 6 and first-play loading).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -66,6 +66,9 @@ Last updated: 2026-12-25 (PR #130, tutorial rework).
 - **Paper-arcade look:** paper cards, thick ink outlines, hard ink shadows, yellow/pink/mint skewed pills, Bebas headings. No dark navy panels. Run `test_arcade_style_browser.cjs` after UI work.
 - **Sprite icons in HTML:** `R.spriteCss` draws atlas sprites from a cached 16x16 image of the one frame (`frameUrl` in `js/render.js`), not by scaling the whole `sprites.png` as a CSS background. iPhones sliced big icons into strips of the wrong frames that way. `pxIcon` tags icons with `data-px` so ones drawn before the sheet loads switch over when it does. `test_premade_card_browser.cjs` checks it.
 - **Sprite sheets** load through `AVSprites.load` (`js/sprite_sheet.js`), which tries again when a phone fails. Never set `new Image().src` for a sheet yourself: that is how the title went black.
+- **First-play lag:** the overworld takes over a second to generate, so `warmWorld()` builds it in slices from the title on. Add a `yield` if you add a slow step to the build, and never let a slice change the result. three.js compiles every shader again when the renderer or the number of point lights changes: get renderers from `takeRenderer`, and keep towns on `LAMP_LEVELS`.
+- **Story scenes in the world:** `ex.startForming(uid, scene, then)` pauses play, hides the HUD (`.in-scene`) and points the camera at a spot; `endForming()` gives control back. A browser test that puts a level 6+ hero in `town:0` meets the portal scene after a second: set `S.ws.keys['beat:portal']` or turn cutscenes off.
+- **What a save doesn't have yet** (the portal before level 6) is filtered from `ex.objs`, not `map.objs`. Draw from `ex.objs`.
 - **Title town:** the boot card in `index.html` and `titleScreen()` show the same still in the same place. If you move the demo camera (`leaderTarget` in `js/world3d.js`), capture both stills again or the change to the live town will jump.
 - **Universe names:** saves and cards keep the raw key (`7ds`, `Chainsawman`). Show `D.universeName(key)`. A new playable universe needs a row in `UNIVERSE_SELECT`.
 - **Menu keys:** one listener in `js/game.js` handles arrows and Esc for all `.setup-shell` screens. A new screen only needs a `#back` button and real `<button>`s.
@@ -75,6 +78,7 @@ Last updated: 2026-12-25 (PR #130, tutorial rework).
 
 ## Current systems (recent)
 
+- **Universe Portal** opens at hero level 6 (`P.portalOpen`), stands once its scene has begun (`P.portalFormed`). Premades start at `D.PREMADE_LEVEL` (5) so it is still earned. Missing tools are explained by `E.toolNeed`.
 - Naruto adds 14 maps to Shinobi Lands, with 13 patrol assignments and 60 placements. Preserve the original portal ID and the 44 linked scenario IDs.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
 - **Intros** (`js/intro.js`): New Game shuffles the wide clips on landscape screens and the `*-portrait` clips on upright ones, each without replacement. `clips` has one row per fight; `portrait: true` means `<id>-portrait.mp4`/`.webp` exist (Swordsman vs Ranger has none yet). Rotating during New Game swaps cuts on the same `<video>` element (iOS keeps sound only on the tapped one) at the same second, so both cuts must share a timeline. Theatre picks a fight, then a format that ignores rotation; WebP stills load per step and an MP4 only on selection. Portrait stills are 216×384 and wide ones 192×108. The `portrait-clip` class identifies the actual clip. CSS fills matching orientations and keeps mismatched replays fully visible. Landscape framing favors the top to preserve title lettering. On iPhone Home Screen launches, measure the missing height only for portrait clips. Chromium can check the layout and mock the native player, but only iOS can verify status bar coverage. Keep matching filenames in `assets/video/` and update the displayed duration when replacing a clip. Run `tools/test_intro_browser.cjs` with real media for this flow.
@@ -166,6 +170,7 @@ Last updated: 2026-12-25 (PR #130, tutorial rework).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-25 [PR #136](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/136) (via /gamedeploy): portal at level 6 with a scene, tool hints, premades at level 5, first-play lag, full-screen sprite. The owner's family plays on a new iPhone: startup smoothness matters.
 - 2026-12-25 [PR #130](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/130) (merged via /gamedeploy): tutorial rework, blind new-player scores 60 → 91. The owner paused it below the 95 target and wants no balance changes (Poison, Rot, Reckless and the wild pool stay). Next points to fix are in `docs/DEPLOY_LOG.md`.
 - 2026-12-24 Tutorial rework, round 4: measured at level 1 over all 60 class and element starts, attacking beats Blocking at low HP (74% against 69% in wild fights). A start with a POISON or ROT Basic can't win Road Ambush at all and RECKLESS rarely does (reported, not changed). The lessons now say keep attacking. The black top of the arena on phones was a Chromium occlusion fault, cured by the stage's 1px corner radius: keep it.
 - 2026-12-24 Tutorial rework, round 3: every lesson names its button, tips wait for dialogue, Sakura Haruno is the lent fighter, first-fight line on Shield/Parry, danger-dot tip, and a story battle opens from its tent, the ⚔ place card or A within two steps.

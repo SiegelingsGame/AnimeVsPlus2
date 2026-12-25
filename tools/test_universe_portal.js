@@ -15,4 +15,17 @@ for (const entry of P.entries) {
 // Only Bleach and Digimon keep the starry rift look on purpose; everyone else has a themed arena.
 const rift = P.entries.filter(entry => entry.biome === 'rift').map(entry => entry.name).sort();
 assert.deepStrictEqual(rift, ['Bleach', 'Digimon']);
+// The portal itself is hidden until the hero, not a helper, reaches PORTAL_LEVEL.
+const save = (hero, ally) => ({ heroId: 'h', roster: [{ id: 'a', level: ally }, { id: 'h', level: hero }] });
+assert.strictEqual(P.PORTAL_LEVEL, 6);
+assert.deepStrictEqual([save(1, 1), save(5, 40), save(6, 1), save(30, 1)].map(P.portalOpen), [false, false, true, true]);
+// the scene in which it forms
+{
+  const P = globalThis.AVUniverseProgression, at = level => ({ heroId: 'h', roster: [{ id: 'h', level }], ws: { keys: {} } }), S = P.PORTAL_SCENE;
+  const six = at(6); assert.equal(P.portalFormed(six), false, 'open, but its scene has not played'); six.ws.keys[S.key] = 1; assert.equal(P.portalFormed(six), true);
+  const five = at(5); five.ws.keys[S.key] = 1; assert.equal(P.portalFormed(five), false);
+  assert.deepEqual(P.portalShape(0), { charge: 0, height: 0, width: 0 });
+  const end = P.portalShape(P.portalSceneLength); assert.ok(end.charge === 1 && end.height === 1 && Math.abs(end.width - 1) < 1e-9, 'it ends fully open');
+  assert.ok(S.sounds.every(([ms], i) => ms < P.portalSceneLength && (!i || ms >= S.sounds[i - 1][0])), 'sounds are in order and inside the scene');
+}
 console.log(`universe portal OK: ${P.entries.length} universes, ${new Set(P.entries.map(e => e.biome)).size} arena biomes`);

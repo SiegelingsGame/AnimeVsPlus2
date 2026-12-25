@@ -1,3 +1,21 @@
+Latest request (2026-12-25, a scene when the portal forms)
+- **Implementation** — The first time the hero is in Willowmere at level 6, the camera goes to the spot, light gathers, the portal tears open and Guard Holt speaks. It is in the town itself, in 2D, 3D and first person. Skippable, plays once (`beat:portal` in `ws.keys`).
+- **Verification** — The new `test_portal_scene_browser.cjs` (2D, 3D, first person, three ways to skip, cutscenes off), 12 other browser tests, the portal, towns and world quest rule tests and the simulator passed. No physical phone test.
+- **Notes for next change** — Saves that have already visited a universe, and players with cutscenes off, get the portal without the scene. The save version is unchanged.
+- **Godot impact** — Times, lines and shape are data and a pure function. See the portal scene line in [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, portal at level 6, tool hints, premade start, first-play lag)
+- **Implementation** — The Universe Portal is hidden and closed until the main fighter is level 6 (`portalOpen`). Trees, animals, mounds, crystals, cracked walls and water name the tool they need (`toolNeed`). Premades start at level 5 (`PREMADE_LEVEL`). The overworld is built in slices during the menus, and 3D views share one renderer and its shaders.
+- **Verification** — All Node tests, the simulator (1–20) and 18 browser tests passed, with two new ones for the portal lock and the premade start. `test_loading_card_browser.cjs` now holds the early build back for the card and checks there is no wait after the tutorial.
+- **Notes for next change** — The sliced build gives the same world as before, tile for tile. Battles still make their own renderer, about 0.4 s on this machine at the first fight. Loading was measured with software graphics; no iPhone was tested.
+- **Godot impact** — Rules and data port as they are. Loading notes are in [the port notes](docs/GODOT_PORT.md). Saves are unchanged.
+
+Latest request (2026-12-25, sprite full screen)
+- **Implementation** — Tapping the stage or 🔍 in the sprite builder shows the sprite full screen, animated and drawn in whole pixels. Back or Escape returns to the same tab and choices. The small preview no longer stretches on tall desktop windows.
+- **Verification** — Menu navigation, arcade style and studio layout browser tests, plus screenshots at 390×844, 320×568, 667×375 and 1440×900. No physical phone test.
+- **Notes for next change** — The builder is hidden with `visibility`, not redrawn, while `.zoomed` is on. On phones a long weapon swing still runs past the screen edge, as it does in the small preview.
+- **Godot impact** — Presentation only. See the sprite builder line in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, new-player tutorial loop, PR #130)
 - **Implementation** — Five rounds of a designer agent and a blind new-player agent. Rebuilt the Battle Tutorial and walking lesson, corrected the Block advice, added help after an early loss, tappable status icons, better ground taps and the phone arena fix. Words are in `AVData.TUTORIAL`.
 - **Verification** — Last blind score 91/100 (first 60, target 95). The simulator, 200 seeded lessons and the lesson, loading card, studio, menu, towns and place chip browser tests passed. Win rates cover all 60 class and element starts at level 1.

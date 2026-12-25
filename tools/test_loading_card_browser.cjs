@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * The card shown while the overworld is built for the first time ("Unrolling the map…", withWorld in js/game.js).
+ * The menus build the world ahead (warmWorld), so the card is for a player who is faster than that.
  * Goes through all three ways into the world by tapping, at 390x844 and 844x390:
- *  - Continue on the title screen, a new game, and the end of the Battle Tutorial;
+ *  - Continue on the title screen and a new game, with the early build held back;
+ *  - the end of the Battle Tutorial with the early build on: the world is ready, no card and no wait;
  *  - the card is on screen, and has been painted, before the world is built; afterwards it is gone;
  *  - the card fits the screen;
  *  - trying the tutorial again starts the tutorial, and the world does not cut in.
@@ -22,9 +24,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true }), page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-      const open = async () => {
+      const open = async (early = false) => {
         await page.goto(URL, { waitUntil: 'load' });
-        await page.evaluate(() => {
+        await page.evaluate(early => {
+          if (!early) AVWorld.prepare = () => true; // warmWorld thinks it is done
           window.AVIntro = null; window.builds = []; const build = AVWorld.overworld; let frames = 0, seen = 0;
           (function count() { frames++; if (!document.querySelector('.world-loading')) seen = 0; else if (!seen) seen = frames; requestAnimationFrame(count); })();
           AVWorld.overworld = () => {
@@ -32,11 +35,12 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
             const card = document.querySelector('.world-loading-card'), r = card?.getBoundingClientRect(), t = performance.now(), m = build();
             window.builds.push({ text: card?.textContent.replace(/\s+/g, ' ').trim(), painted: seen > 0, fits: !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, ms: performance.now() - t }); return m;
           };
-        });
+        }, early);
       };
-      const inWorld = async way => {
+      const inWorld = async (way, early = false) => {
         await page.waitForFunction(() => window.__AVX && document.querySelector('#world-host .xw'), null, { timeout: 60000 });
         const builds = await page.evaluate(() => window.builds), at = `${width}x${height} ${way}`;
+        if (early) { assert.equal(builds.length, 0, `${at}: the world was ready`); assert.equal(await page.locator('.world-loading').count(), 0); console.log(`  ${at}: no wait`); return; }
         assert.equal(builds.length, 1, `${at}: the world is built once`);
         assert.match(builds[0].text || '', /Unrolling the map….*Rivers first, then roads\./, `${at}: the card is up before the world is built`);
         assert(builds[0].painted, `${at}: the card was painted first`); assert(builds[0].fits, `${at}: the card fits`);
@@ -50,7 +54,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       await page.evaluate(() => window.__AVX.o.onMove?.(window.__AVX.state())); await page.waitForTimeout(300);
       await open(); await page.locator('[data-m="cont"]').click(); await inWorld('Continue');
 
-      await open(); await toStudio(); await lastStep('#tutorial'); await page.locator('#tutorial').click();
+      await open(true); await toStudio(); await lastStep('#tutorial'); await page.locator('#tutorial').click();
       await page.locator('#newgame-go').click(); // with a save the game asks first, in a panel of its own (it was the browser's confirm box)
       const lessons = async () => {
         await page.locator('#ah-practice').getByText('Meet Sakura Haruno').waitFor(); await page.locator('#ah-practice [data-practice-next]').click();
@@ -65,7 +69,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
         await page.locator('#practice-retry').click(); await page.locator('#ah-practice').getByText('Meet Sakura Haruno').waitFor(); await page.waitForTimeout(2500);
         assert.equal(await page.locator('.world-loading, #world-host').count(), 0, 'the world does not cut into the second try'); await lessons();
       }
-      await page.locator('#practice-finish').click(); await inWorld('after the tutorial');
+      await page.locator('#practice-finish').click(); await inWorld('after the tutorial', true);
       if (SHOTS) {   // hold the card on screen: no next frame, so no world
         await open(); await page.evaluate(() => { window.requestAnimationFrame = () => 0; document.querySelector('[data-m="cont"]').click(); });
         await page.waitForTimeout(200); await page.screenshot({ path: path.join(SHOTS, `loading-card-${width}x${height}.png`) });
@@ -73,5 +77,5 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
       assert.deepEqual(errors, []); await context.close();
     }
   } finally { await browser.close(); }
-  console.log('The loading card is on screen before the world is built, on Continue, a new game and after the tutorial.');
+  console.log('The loading card is on screen before the world is built, and the menus build it before the tutorial ends.');
 })().catch(e => { console.error(e); process.exit(1); });

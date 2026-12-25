@@ -116,6 +116,30 @@
   }
 
   /** Can a fighter at `level` start this universe's Tale or Dungeon? A cleared prerequisite (opensAfter) waives the level. */
+  /* The scene that plays in Willowmere the first time the hero walks its streets at PORTAL_LEVEL. Times in ms.
+   * Godot: an AnimationPlayer track; `sounds` are its audio keys, [ms, effect]. */
+  const PORTAL_SCENE = {
+    key: 'beat:portal', color: '#b47bff', pan: 1300, gather: 2600, open: 1100, hold: 1100,
+    sounds: [[1300, 'rumble'], [2500, 'rumble'], [3000, 'summon'], [3500, 'whoosh'], [3900, 'thunder'], [4300, 'levelup']],
+    title: 'Universe Portal', sub: 'The way is open', voice: 'Guard Holt', lines: [
+      'That patch of air has been humming since breakfast. I wrote it down as bees.',
+      'It didn’t open until you were strong enough to walk through. I don’t think that’s luck, and I don’t think it’s bees.',
+      'I can’t follow you in there. So look around, mind yourself, and come home and tell me what to put in the tally.'],
+  };
+  /** How open the portal is `t` ms into the scene: `charge` as light gathers, `width` and `height` of the tear, 0 to 1. */
+  function portalShape(t) {
+    const S = PORTAL_SCENE, part = (from, ms) => Math.max(0, Math.min(1, (t - from) / ms));
+    const charge = part(S.pan, S.gather), seam = part(S.pan + S.gather * 0.6, S.gather * 0.4), k = part(S.pan + S.gather, S.open) - 1;
+    return { charge, height: seam, width: seam * 0.07 + 0.93 * (k <= -1 ? 0 : 1 + 2.7 * k ** 3 + 1.7 * k ** 2) }; // opens a little too far, then settles
+  }
+  const portalSceneLength = PORTAL_SCENE.pan + PORTAL_SCENE.gather + PORTAL_SCENE.open + PORTAL_SCENE.hold;
+  /** The portal stands in the town once its scene has begun. */
+  const portalFormed = state => portalOpen(state) && !!state.ws?.keys?.[PORTAL_SCENE.key];
+  /** Willowmere's portal is not there at all until the hero reaches PORTAL_LEVEL. `state` is the save. */
+  function portalOpen(state) {
+    const hero = state.roster?.find(c => c.id === state.heroId);
+    return !hero || hero.level >= PORTAL_LEVEL; // rule tests use saves without a hero
+  }
   function canEnter(progress, universe, kind, level) {
     const mode = MODES[kind], entry = byName.get(universe);
     if (!mode || !entry?.towers[kind]?.length) return false;
@@ -177,5 +201,5 @@
   }
 
   root.AVUniverseProgression = { PORTAL_LEVEL, BOSS_LEVEL, EQUIP_LEVEL, ESSENCE_COST, PORTAL, MODES, entries, byName, byId,
-    restore, floorFor, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
+    restore, floorFor, portalOpen, PORTAL_SCENE, portalShape, portalSceneLength, portalFormed, canEnter, startRun, clearBoss, attuneCost, attune, completeFloor };
 })(typeof window !== 'undefined' ? window : globalThis);
