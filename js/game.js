@@ -3525,6 +3525,20 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
   }
+  /** Level 6: the Universe Portal forms in front of the player, once. It is simply there when cutscenes are off, or for
+   *  somebody who has already been through it (saves from before the scene). */
+  function portalForms(m, exp, { from }) {
+    if (m.id !== 'town:0' || !P.portalOpen(S) || P.portalFormed(S)) return;
+    const { key, voice, lines, title, sub } = P.PORTAL_SCENE, begin = () => { S.ws.keys[key] = 1; save(); };
+    const been = from && WQS.universeOf(from) || [...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)]);
+    if (been || cutsceneMode() === 'off') { begin(); exp.syncObj(P.PORTAL.uid); return; }
+    const wait = setInterval(() => { // after the fade, and after anybody who is already speaking
+      if (VIEW !== exp || exp.map !== m) return clearInterval(wait);
+      if (exp.dialog || exp.paused || exp.switchingView || $modal.firstChild) return;
+      clearInterval(wait); begin();
+      exp.startForming(P.PORTAL.uid, P.PORTAL_SCENE, () => exp.say(voice, lines.slice(), () => { exp.endForming(); exp.banner(title, sub); exp.updateHud(); }, null, { skip: true }));
+    }, 1000);
+  }
   /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
   function arriveInUniverse(m, exp, { initial }) {
     const universe = WQS.universeOf(m.id);
@@ -3699,6 +3713,7 @@
       // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
+        portalForms(m, exp, arrival);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
@@ -3786,7 +3801,7 @@
       },
       onShop: (type, ri, npc, exp) => { openShop(type, ri, npc, exp); lessonTalked(npc?.name); },
       onSceneryTree: (o, exp) => exp.say('', [`🌳 This tree is only for show. ${S.ws.tools.axe ? 'Look for trees out in the open world to chop.' : `Trees in the open world can be chopped. ${needTool('axe')}`}`]),
-      isGone: uid => uid === P.PORTAL.uid ? !P.portalOpen(S) : AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
+      isGone: uid => uid === P.PORTAL.uid ? !P.portalFormed(S) : AR.isGone(S, uid) ?? !!(S.ws.gone[uid] || S.ws.mined[uid]),
       isSearched: uid => !!S.ws.searched[uid],
       onObject: (o, exp, isNpc) => { interactObject(o, exp, isNpc); if (isNpc) lessonTalked(o.name); },
       onFish: exp => fish(exp),

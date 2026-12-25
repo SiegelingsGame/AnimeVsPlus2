@@ -3701,3 +3701,18 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 @media (max-width: 345px) { .zoomed .sb-anim-btn { padding-inline: 9px; font-size: 13px; } }
 .sb-stage canvas { object-fit: contain; } /* a tall desktop stage must not stretch the fighter */
 .sb-head .btn:hover { background: #fff; color: var(--arc-text); } /* the pointer rests here after leaving full screen */
+
+/* ---- A story scene in the world (js/explore.js startForming): the controls step aside, bars close in. Godot: a CanvasLayer over the scene camera. */
+.xscene { position: absolute; inset: 0; z-index: 6; cursor: pointer; }
+.xscene .xskip { top: auto; right: max(14px, env(safe-area-inset-right)); bottom: calc(9% + 14px); min-height: 44px; }
+.xw::before, .xw::after { content: ''; position: absolute; left: 0; right: 0; height: 9%; z-index: 3; background: #07050f; pointer-events: none; transform: scaleY(0); transition: transform .5s ease; }
+.xw::before { top: 0; transform-origin: top; } .xw::after { bottom: 0; transform-origin: bottom; }
+.xw.in-scene::before, .xw.in-scene::after { transform: none; }
+.xw.in-scene > :not(.xcanvas, .x3d, .xscene, .xdialog, .xfade) { visibility: hidden; }
+.xscene-flash { position: absolute; inset: 0; background: #f3e6ff; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-flash .xscene-flash { animation: sceneFlash .7s ease-out; }
+  .scene-shake :is(.xcanvas, .x3d) { animation: sceneShake .16s linear infinite; }
+}
+@keyframes sceneFlash { 0% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes sceneShake { 0%, 100% { transform: scale(1.02) translate(2px, -1px); } 50% { transform: scale(1.02) translate(-2px, 2px); } }

@@ -1,3 +1,9 @@
+Latest request (2026-12-25, a scene when the portal forms)
+- **Implementation** — The first time the hero is in Willowmere at level 6, the camera goes to the spot, light gathers, the portal tears open and Guard Holt speaks. It is in the town itself, in 2D, 3D and first person. Skippable, plays once (`beat:portal` in `ws.keys`).
+- **Verification** — The new `test_portal_scene_browser.cjs` (2D, 3D, first person, three ways to skip, cutscenes off), 12 other browser tests, the portal, towns and world quest rule tests and the simulator passed. No physical phone test.
+- **Notes for next change** — Saves that have already visited a universe, and players with cutscenes off, get the portal without the scene. The save version is unchanged.
+- **Godot impact** — Times, lines and shape are data and a pure function. See the portal scene line in [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, portal at level 6, tool hints, premade start, first-play lag)
 - **Implementation** — The Universe Portal is hidden and closed until the main fighter is level 6 (`portalOpen`). Trees, animals, mounds, crystals, cracked walls and water name the tool they need (`toolNeed`). Premades start at level 5 (`PREMADE_LEVEL`). The overworld is built in slices during the menus, and 3D views share one renderer and its shaders.
 - **Verification** — All Node tests, the simulator (1–20) and 18 browser tests passed, with two new ones for the portal lock and the premade start. `test_loading_card_browser.cjs` now holds the early build back for the card and checks there is no wait after the tutorial.

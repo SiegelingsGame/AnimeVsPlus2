@@ -1624,6 +1624,7 @@
         if (!this.wildWarningMs) this.encounter();
       }
       this.tickDialog(dt);
+      this.tickForming(dt);
       // NPC wander
       const now = performance.now();
       for (const n of this.npcs) {
@@ -1647,7 +1648,7 @@
       // camera
       const f = this.dialogFocus()?.actor || this.camFollow || this.p; // dialogue shots or attract mode
       const tx = f.px * T + 8 - this.VW / 2 + (this.o.camShift || 0) * this.VW, ty = f.py * DP + 6 - this.VH / 2 - 10;
-      const lag = this.o.demo ? 520 : 120;
+      const lag = this.o.demo ? 520 : this.forming ? 380 : 120;
       if (!this.switchingView) {
         this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
         this.clampCam();
@@ -2043,6 +2044,14 @@
       for (let i = 3; i < 10; i += 2) g.fillRect(x + 5, y + i, 6, 1);
     }
     drawObj(g, o) {
+      const f = this.forming;
+      if (f?.o !== o || f.still) return this.paintObj(g, o);
+      const x = this.sx(o.x) + 8, base = this.sy(o.y + 1) - 1, s = f.shape;
+      if (s.charge) this.lights.push({ x, y: base - 14, r: 14 + 34 * s.charge, c: f.scene.color, a: 0.35 + 0.65 * s.charge });
+      if (!s.height) return;
+      g.save(); g.translate(x, base - 14); g.scale(s.width, s.height); g.translate(-x, 14 - base); this.paintObj(g, o); g.restore();
+    }
+    paintObj(g, o) {
       if (this.map.kind === 'interior' && o.key.startsWith('modern_rug_')) {
         const rug = root.AVRender.interiorRug(this.map), tile = Number(o.key.at(-1));
         const w = rug.width / 3, h = rug.height / 2;
@@ -2502,9 +2511,53 @@
       const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
       this.v3?.addObject(o);
     }
+    /** A story scene: the camera goes to where `uid` will stand, light gathers there and it tears open (AVUniverseProgression.portalShape).
+     *  Taps, keys and Skip jump to the end. `then` runs with the camera still there; call endForming() to give the player back.
+     *  Godot: an AnimationPlayer with its own Camera3D, and a skip input. */
+    startForming(uid, scene, then) {
+      const o = this.map.objs.find(o => o.uid === uid);
+      for (const who of [this.p, ...this.party, ...this.npcs]) if (Math.round(who.px) === o.x && Math.round(who.py) === o.y) Object.assign(who, { x: o.x, y: o.y + 1, px: o.x, py: o.y + 1, mv: null }); // nobody stands inside it
+      this.pause(true);
+      this.forming = { o, scene, then, t: 0, cue: 0, shape: root.AVUniverseProgression.portalShape(0) };
+      this.camFollow = { px: o.x, py: o.y };
+      this.syncObj(uid);
+      const xw = this.$('.xw'), cover = document.createElement('div'); cover.className = 'xscene';
+      cover.innerHTML = '<i class="xscene-flash"></i><button type="button" class="xskip">Skip ▸▸</button>';
+      xw.classList.add('in-scene'); xw.append(cover);
+      cover.addEventListener('click', e => { e.stopPropagation(); this.skipForming(); });
+      this.forming.keys = e => { if (['Escape', 'Enter', ' '].includes(e.key) && !this.forming?.still) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.skipForming(); } };
+      root.addEventListener('keydown', this.forming.keys, true);
+    }
+    tickForming(dt) {
+      const f = this.forming, P = root.AVUniverseProgression; if (!f || f.still) return;
+      f.t += dt; f.shape = P.portalShape(f.t);
+      const { scene, o } = f, opens = scene.pan + scene.gather;
+      while (scene.sounds[f.cue]?.[0] <= f.t) root.AVAudio?.sfx(scene.sounds[f.cue++][1]);
+      const xw = this.$('.xw'); xw.classList.toggle('scene-shake', f.shape.charge > 0.25 && f.t < opens + 350); xw.classList.toggle('scene-flash', f.t >= opens);
+      if (this.viewMode === '2d') {
+        const x = this.sx(o.x) + 8, y = this.sy(o.y + 1) - 15, out = f.t > opens;
+        if (f.shape.charge > 0 && f.t < opens + 260) for (let i = 0; i < (out ? 5 : 2); i++) {
+          const a = Math.random() * 7, r = out ? 4 : 34 + Math.random() * 26, life = 500, v = (out ? 60 : -r) / life;
+          this.particles.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.8, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, c: Math.random() < 0.4 ? '#ffffff' : scene.color, size: Math.random() < 0.3 ? 2 : 1, life, age: 0, glow: 1 });
+        }
+      }
+      if (f.t >= P.portalSceneLength) this.settleForming();
+    }
+    skipForming() { if (this.forming && !this.forming.still) this.settleForming(); }
+    settleForming() {
+      const f = this.forming; f.t = root.AVUniverseProgression.portalSceneLength; f.shape = root.AVUniverseProgression.portalShape(f.t); f.still = true;
+      root.removeEventListener('keydown', f.keys, true);
+      this.$('.xscene')?.remove(); this.$('.xw').classList.remove('scene-shake', 'scene-flash');
+      this.pause(false); f.then();
+    }
+    endForming() {
+      this.forming = null; this.camFollow = null; this.dialogCameraUntil = this.t + 900;
+      this.$('.xw').classList.remove('in-scene'); this.updateGoal();
+    }
     sparkle(x, y, color = '#ffe08a') { for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
+      if (this.forming) root.removeEventListener('keydown', this.forming.keys, true);
       if (this.v3) { this.v3.destroy(); this.v3 = null; }
       root.removeEventListener('keydown', this._kd); root.removeEventListener('keyup', this._ku);
       root.removeEventListener('blur', this._blur); root.removeEventListener('resize', this._resize);

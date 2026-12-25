@@ -464,7 +464,8 @@
     levelLamps() {
       let lamps = 0; this.scene.traverse(o => { if (o.isPointLight) lamps++; });
       const level = LAMP_LEVELS.find(n => n >= lamps) || lamps;
-      for (; lamps < level; lamps++) this.scene.add(new THREE.PointLight(0, 0, 0.01));
+      this.spareLamps = [];
+      for (; lamps < level; lamps++) { const spare = new THREE.PointLight(0, 0, 0.01); this.spareLamps.push(spare); this.scene.add(spare); }
     }
 
     // ------------------------------------------------------------ scene
@@ -1233,10 +1234,42 @@
     }
     /** Something came back to the map (js/explore.js syncObj). */
     addObject(o) {
-      if (!this.adventure) return;
+      if (!this.adventure) { // a town is built once: stand it up there. Its light is a spare lamp, because a new one compiles every shader again
+        const mesh = this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX), lamp = this.spareLamps.pop();
+        if (lamp) { lamp.color.set(o.light || this.ex.forming?.scene.color || '#ffffff'); lamp.distance = 7; lamp.decay = 1.7; lamp.position.set(o.x + 0.5, 1.4, o.y + 1.2); lamp.intensity = this.L.lampI * 0.7; }
+        if (this.ex.forming?.o === o) this.tear = this.makeTear(o, mesh, lamp);
+        return;
+      }
       const indexed = this.chunkIndex.get(W.key(Math.floor(o.x / CHUNK), Math.floor(o.y / CHUNK)));
       if (indexed && !indexed.props.includes(o)) indexed.props.push(o);
       this.refreshObject(o);
+    }
+    /** The light around something that is tearing open (js/explore.js startForming). Godot: GPUParticles3D and an additive quad. */
+    makeTear(o, mesh, lamp) {
+      const group = new THREE.Group(), color = this.ex.forming.scene.color, N = 110, at = [], seeds = [];
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), fade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      fade.addColorStop(0, 'rgba(255,255,255,1)'); fade.addColorStop(0.35, 'rgba(255,255,255,.45)'); fade.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = fade; g.fillRect(0, 0, 64, 64);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      halo.position.z = -0.12;
+      for (let i = 0; i < N; i++) { at.push(0, 0, 0); seeds.push([Math.random() * Math.PI * 2, 1.4 + Math.random() * 2.4, Math.random(), Math.random() - 0.5]); }
+      const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+      const motes = new THREE.Points(dots, new THREE.PointsMaterial({ color, size: 0.1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); motes.frustumCulled = false;
+      group.add(halo, motes); group.position.set(o.x + 0.5, 0.85, o.y + 0.62); this.scene.add(group);
+      return { mesh, lamp, group, halo, motes, seeds, size: mesh.scale.x, bright: lamp?.intensity };
+    }
+    updateTear() {
+      const w = this.tear, f = this.ex.forming; if (!w) return;
+      const { charge, width, height } = f ? f.shape : { charge: 1, width: 1, height: 1 }, over = !f || f.still, burst = f && !f.still ? Math.max(0, (f.t - f.scene.pan - f.scene.gather) / 900) : 9;
+      w.mesh.visible = height > 0; w.mesh.scale.set(w.size * Math.max(0.001, width), w.size * Math.max(0.001, height), 1); w.mesh.position.y = (1 - height) * w.size * 0.5; // the tear opens from its middle
+      if (w.lamp) w.lamp.intensity = w.bright * (charge + (burst < 1 ? 3 * (1 - burst) * Math.sign(burst) : 0));
+      if (over) { this.scene.remove(w.group); this.disposeObjects(w.group); this.tear = null; return; }
+      const glow = charge * 2.6 + (burst > 0 && burst < 1 ? 5 * Math.sin(burst * Math.PI) : 0); w.halo.scale.set(glow, glow, 1); w.halo.material.opacity = burst > 0 ? Math.max(0.25, 1 - burst) : 0.75 * charge;
+      const p = w.motes.geometry.attributes.position;
+      w.seeds.forEach(([a, r, s, z], i) => {
+        const k = (f.t / 900 + s) % 1, out = burst > 0, d = out ? r * Math.min(1.6, burst * 2.2) : r * (1 - k) * (1 - k), turn = a + (out ? 0 : k * 2.6);
+        p.setXYZ(i, Math.cos(turn) * d, Math.max(-0.8, Math.sin(turn) * d * 0.8), z * d);
+      });
+      p.needsUpdate = true; w.motes.material.opacity = burst > 0 ? Math.max(0, 1 - burst) : Math.min(1, charge * 2);
     }
     removeObject(o) {
       if (!this.adventure) return;
@@ -1711,6 +1744,7 @@
         const off = portrait ? V3(side * 1.5, 2.6, 5.2) : V3(side * 2.4, 2.35, 4.6);
         return { pos: target.clone().add(off), look: target.clone().add(V3(0, 0.15, 0)), fov: portrait ? 37 : 30 };
       }
+      if (this.ex.forming) return { pos: target.clone().add(portrait ? V3(0, 2.6, 8.6) : V3(0, 2.4, 6.8)), look: target.clone().add(V3(0, 0.5, 0)), fov };
       // Godot: use a higher Camera3D orbit to keep streets visible behind village gates.
       if (mode === 'centered' && this.ex.map.kind === 'journey' && !indoors) {
         return { pos: target.clone().add(V3(0, 8, portrait ? 10 : 9)), look: target, fov };
@@ -1822,8 +1856,9 @@
         if (this.explorationLight) this.explorationLight.position.set(ex.p.px + 0.5, 2.4, ex.p.py + 0.5);
       }
       const tgt = this.leaderTarget(), move = this.viewMove && this.sampleViewMove(now, tgt);
-      const eye = move ? move.eye : Number(ex.viewMode === 'first'), first = eye > 0.92;
-      let pose = move || this.viewPose(ex.viewMode, tgt);
+      const eye = move ? move.eye : Number(ex.viewMode === 'first' && !ex.forming), first = eye > 0.92;
+      this.updateTear();
+      let pose = move || this.viewPose(ex.forming ? 'centered' : ex.viewMode, tgt);
       if (move) {
         this.camPos = move.pos; this.camLook = move.look;
       } else if (first) {
@@ -1834,7 +1869,7 @@
         this.camPos = pose.pos; this.camLook = pose.look;
       } else {
         if (!this.camPos) { this.camPos = pose.pos.clone(); this.camLook = pose.look.clone(); }
-        const k = ex.o.demo ? 0.03 : ex.dialog || ex.t < (ex.dialogCameraUntil || 0) ? 0.1 : ex.viewMode === 'offset' ? 0.12 : 1;
+        const k = ex.o.demo ? 0.03 : ex.forming && !ex.dialog ? 0.06 : ex.dialog || ex.t < (ex.dialogCameraUntil || 0) ? 0.1 : ex.viewMode === 'offset' ? 0.12 : 1;
         this.camPos.lerp(pose.pos, k); this.camLook.lerp(pose.look, k);
       }
       this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
@@ -1945,7 +1980,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
+      this.scene = null; this.tear = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }
