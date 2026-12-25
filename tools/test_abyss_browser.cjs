@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** The Abyss from the title: random build, a walkable first room, phone sizes. Needs the game on port 8765. */
+/** The Abyss from the title: random build, a point map of floors, phone sizes. Needs the game on port 8765. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
@@ -25,8 +25,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-go').click();
   await page.locator('#abyss-map').waitFor();
   assert.match(await page.locator('.abyss-hud').innerText(), /Fight/);
+  assert.equal(await page.locator('.abyss-point').count(), 12, 'each floor is a point');
+  assert.equal(await page.locator('.abyss-point.is-now').count(), 1);
   const box = await page.locator('#abyss-map').boundingBox();
-  assert.ok(box.height > 160, 'the room map has room to walk');
+  assert.ok(box.height > 160, 'the floor map has room for its points');
   const scroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   assert.ok(scroll <= 1, `the Abyss shell scrolled by ${scroll}px`);
   await page.locator('#abyss-act').click();

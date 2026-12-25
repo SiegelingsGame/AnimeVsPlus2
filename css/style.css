@@ -3730,7 +3730,18 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-hud, .abyss-line { margin: 0; color: #fff; font-weight: 700; text-shadow: 1px 1px 0 var(--ink); }
 .abyss-hud { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
 .abyss-line { font-size: 14px; }
-.abyss-map { flex: 0 1 auto; align-self: center; width: min(100%, calc((100dvh - 230px) * 11 / 13)); height: auto; aspect-ratio: 11 / 13; border: 3px solid var(--ink); border-radius: 15px; background: var(--paper); box-shadow: 0 5px 0 var(--ink); touch-action: none; }
+.abyss-points { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; border: 3px solid var(--ink); border-radius: 15px; background: var(--paper); box-shadow: 0 5px 0 var(--ink); overflow: hidden; }
+.abyss-points li { position: relative; flex: 1; min-height: 0; display: flex; }
+.abyss-points li:not(:last-child)::after { content: ''; position: absolute; left: 27px; top: 50%; width: 4px; height: 100%; background: var(--ink); z-index: 0; }
+.abyss-point { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 2px 8px; border: 0; background: transparent; color: var(--arc-text); text-align: left; }
+.abyss-point i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-style: normal; font-size: 16px; box-shadow: 0 3px 0 var(--ink); }
+.abyss-point span { min-width: 0; }
+.abyss-point b, .abyss-point small { display: block; line-height: 1.1; }
+.abyss-point small { color: var(--arc-muted); font-weight: 700; }
+.abyss-point.is-now i, .abyss-point.is-next i { background: var(--arc-yellow); }
+.abyss-point.is-hit i { background: var(--arc-mint); }
+.abyss-point.is-ahead { opacity: .45; }
+.abyss-point:disabled { cursor: default; }
 .abyss-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
 .abyss-fighter, .abyss-offer { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; }
 .abyss-fighter.still { pointer-events: none; }
@@ -3739,6 +3750,12 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-face { flex: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   .abyss-shell { padding-block: 6px; }
-  .abyss-map { width: min(46vw, calc((100dvh - 148px) * 11 / 13)); }
+  .abyss-points { flex-direction: row-reverse; align-items: stretch; padding: 8px; }
+  .abyss-points li { flex-direction: column; justify-content: center; }
+  .abyss-points li:not(:last-child)::after { left: auto; right: 50%; top: 50%; width: 100%; height: 4px; transform: translateY(-50%); }
+  .abyss-point { flex-direction: column; justify-content: center; gap: 2px; padding: 2px; text-align: center; }
+  .abyss-point i { width: 28px; height: 28px; font-size: 13px; }
+  .abyss-point small { display: none; }
+  .abyss-point b { font-size: 11px; }
   .lp-menu .lp-abyss span { font-size: clamp(14px, 2vw, 18px); }
 }

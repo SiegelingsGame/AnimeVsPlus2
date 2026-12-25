@@ -1,3 +1,8 @@
+Latest request (2026-12-25, Abyss floor map as points)
+- **Implementation** — Each floor is a point on the Abyss map. Hit the current point to play that floor. A hit floor is marked, and the next point opens. The tile room is no longer walked.
+- **Verification** — Abyss browser check and phone screenshots of the point map. No physical phone test.
+- **Godot impact** — The map is a list of floor points. Room tile generation remains in the rules and is unused by the screen.
+
 Latest request (2026-12-25, The Abyss as an alternative to New Game)
 - **Implementation** — The Abyss is a title start, beside New Game, and is no longer opened from a Guild Hall. With no saved descent, the title goes straight to the random build. A saved descent offers Continue or a new run. New Game still starts the adventure.
 - **Verification** — Abyss rule and browser checks, plus title screenshots on phone portrait and landscape. No physical phone test.

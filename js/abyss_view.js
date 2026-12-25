@@ -88,98 +88,55 @@
     app().querySelector('#abyss-go').onclick = () => { X().begin(run); saveRun(); show(); };
   }
 
-  function drawMap(canvas) {
-    const map = X().roomMap(run);
-    const css = getComputedStyle(canvas);
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.floor(w * dpr));
-    canvas.height = Math.max(1, Math.floor(h * dpr));
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const tile = Math.floor(Math.min(w / map.w, h / map.h));
-    const ox = Math.floor((w - tile * map.w) / 2), oy = Math.floor((h - tile * map.h) / 2);
-    ctx.fillStyle = '#efe6fb';
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-      const t = X().tile(map, x, y);
-      ctx.fillStyle = t === X().WALL ? '#2a0f4a' : t === X().ROCK ? '#6d5a8c' : '#fff8e8';
-      ctx.fillRect(ox + x * tile + 1, oy + y * tile + 1, tile - 2, tile - 2);
-    }
-    const mark = (p, fill, text) => {
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.arc(ox + p.x * tile + tile / 2, oy + p.y * tile + tile / 2, tile * 0.32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#2a0f4a';
-      ctx.font = `700 ${Math.max(10, tile * 0.42)}px Inter, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, ox + p.x * tile + tile / 2, oy + p.y * tile + tile / 2 + 1);
-    };
-    mark(map.exit, run.room.resolved ? '#ffe066' : '#d9cfe8', run.room.resolved ? '▲' : '■');
-    if (!run.room.used || run.rooms[run.depth] === 'shop') mark(map.feature, '#ff4fa7', kindOf().icon);
-    if (!run.room.resolved) for (const f of map.foes) mark(f, '#ff8a3d', '!');
-    mark({ x: run.room.x, y: run.room.y }, '#7be0a8', '●');
-    canvas._tile = { tile, ox, oy, map };
+  function floorState(i) {
+    if (i < run.depth || (i === run.depth && run.room.resolved)) return 'hit';
+    if (i === run.depth) return 'now';
+    if (i === run.depth + 1 && run.room.resolved) return 'next';
+    return 'ahead';
+  }
+
+  function pointMap() {
+    return `<ol class="abyss-points" id="abyss-map" aria-label="Floor map">${run.rooms.map((kind, i) => {
+      const info = A().kinds[kind], state = floorState(i);
+      const open = state === 'now' || state === 'next';
+      return `<li><button type="button" class="abyss-point is-${state}" data-floor="${i}" ${open ? '' : 'disabled'} aria-current="${state === 'now' ? 'step' : 'false'}">
+        <i aria-hidden="true">${state === 'hit' ? '✓' : info.icon}</i>
+        <span><b>Floor ${i + 1}</b><small>${state === 'ahead' ? 'Not hit yet' : esc(info.name)}</small></span>
+      </button></li>`;
+    }).reverse().join('')}</ol>`;
   }
 
   function roomScreen() {
     const party = X().partyOf(run);
     const k = kindOf();
-    shell(`Room ${run.depth + 1} / ${run.rooms.length}`, `
+    const ready = run.room.resolved;
+    shell(`Floor ${run.depth + 1} / ${run.rooms.length}`, `
       <div class="abyss-hud">
         <span>${esc(k.icon)} ${esc(k.name)}</span>
         <span>🪙 ${run.gold}</span>
         <span>${party.map(c => `${esc(c.name.split(' ')[0])} ${hpLine(c)}`).join(' · ')}</span>
       </div>
-      <p class="abyss-line">${esc(k.line)} ${run.room.resolved ? 'The way onward is open.' : 'Clear the room, then take the north door.'}</p>
-      <canvas id="abyss-map" class="abyss-map" aria-label="Room map"></canvas>`,
-      `<button type="button" class="arc-back" id="abyss-act">${run.room.resolved ? 'Onward' : 'Use'}</button>
+      <p class="abyss-line">${ready ? 'This floor is hit. Tap the next point to go on.' : `Hit this floor. ${esc(k.line)}`}</p>
+      ${pointMap()}`,
+      `<button type="button" class="arc-go" id="abyss-act">${ready ? 'Next floor' : 'Hit floor'}</button>
        <button type="button" class="arc-back" id="abyss-quit">${esc(A().words.abandon)}</button>`);
-    const canvas = app().querySelector('#abyss-map');
-    const paint = () => drawMap(canvas);
-    paint();
-    const go = (dx, dy) => {
-      const out = X().step(run, dx, dy);
-      saveRun();
-      handle(out.event);
+    const hit = i => {
+      if (i === run.depth && !run.room.resolved) return useFeature();
+      if (run.room.resolved && (i === run.depth || i === run.depth + 1)) {
+        X().tryExit(run);
+        saveRun();
+        return show();
+      }
     };
-    canvas.onclick = ev => {
-      const box = canvas.getBoundingClientRect(), info = canvas._tile;
-      if (!info) return;
-      const x = Math.floor((ev.clientX - box.left - info.ox) / info.tile);
-      const y = Math.floor((ev.clientY - box.top - info.oy) / info.tile);
-      const out = X().walkTo(run, x, y);
-      saveRun();
-      handle(out.event);
-    };
-    app().querySelector('#abyss-act').onclick = () => {
-      if (run.room.resolved) {
-        const map = X().roomMap(run);
-        const out = X().walkTo(run, map.exit.x, map.exit.y);
-        saveRun(); handle(out.event === 'move' ? 'locked' : out.event);
-      } else useFeature();
-    };
+    app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
+    app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
     app().querySelector('#abyss-quit').onclick = () => leave(true);
-    bindKeys(go);
-    window.addEventListener('resize', paint);
-    canvas._cleanup = () => window.removeEventListener('resize', paint);
-  }
-
-  function handle(event) {
-    if (event === 'fight') return host.fight(run);
-    if (event === 'feature') return useFeature();
-    if (event === 'next' || event === 'won' || event === 'locked') return show();
-    if (run.phase !== 'room') return show();
-    roomScreen();
+    const current = app().querySelector('.abyss-point.is-now, .abyss-point.is-next');
+    current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function useFeature() {
     const kind = run.rooms[run.depth];
-    if (!X().nearFeature(run) && kind !== 'fight' && kind !== 'elite' && kind !== 'boss') {
-      host.toast('Walk up to the mark in this room.');
-      return roomScreen();
-    }
     if ((kind === 'fight' || kind === 'elite' || kind === 'boss') && !run.room.resolved) return host.fight(run);
     if (kind === 'shop') return shopScreen();
     if (kind === 'rest') return restScreen();
@@ -232,7 +189,7 @@
       <div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c)).join('')}</div></section>`,
       `${run.room.used ? '' : '<button type="button" class="arc-go" id="abyss-rest">Rest</button>'}
        <button type="button" class="arc-back" id="abyss-rest-back">Back to the room</button>`);
-    app().querySelector('#abyss-rest-back').onclick = () => show();
+    app().querySelector('#abyss-rest-back').onclick = () => show(); // back to the floor map
     const rest = app().querySelector('#abyss-rest');
     if (rest) rest.onclick = () => { X().useRest(run); saveRun(); show(); };
   }
