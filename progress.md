@@ -1,3 +1,9 @@
+Latest request (2026-12-25, The Abyss as an alternative to New Game)
+- **Implementation** — The Abyss is a title start, beside New Game, and is no longer opened from a Guild Hall. With no saved descent, the title goes straight to the random build. A saved descent offers Continue or a new run. New Game still starts the adventure.
+- **Verification** — Abyss rule and browser checks, plus title screenshots on phone portrait and landscape. No physical phone test.
+- **Notes for next change** — The adventure save is still separate. Starting The Abyss does not replace it.
+- **Godot impact** — Title choice only. The Abyss rules are unchanged.
+
 Latest request (2026-12-25, start The Abyss roguelike)
 - **Implementation** — The Abyss is a separate descent from the title and the Guild Hall. A seed rolls a card build. Twelve small rooms follow: fights, shops, rest, recruits and caches, with a boss last. Loot replaces the worn title, arm or summon, or upgrades a stat. The adventure save is not used. Abyss Tower is unchanged.
 - **Verification** — `node tools/test_abyss.js`, `node tools/test_abyss_browser.cjs`, the simulator (1–20) and the arcade style check passed. A first fight was played through to loot. Shop, rest, recruit, cache and the next room were opened from a saved run. Menu arrow order was updated. The menu safe-area checks failed in this Playwright build (`setSafeAreaInsetsOverride` missing), including checks unrelated to this change. No physical phone test.

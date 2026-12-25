@@ -46,7 +46,7 @@
   function shell(title, body, foot) {
     host.stopWorld();
     app().innerHTML = `<main class="setup-shell abyss-shell">
-      <header class="arc-head"><button type="button" class="arc-back" id="back">← ${esc(from === 'guild' ? 'Guild' : 'Title')}</button><h1>${esc(title)}</h1></header>
+      <header class="arc-head"><button type="button" class="arc-back" id="back">← Title</button><h1>${esc(title)}</h1></header>
       <div class="abyss-body">${body}</div>
       <footer class="abyss-foot">${foot || ''}</footer>
     </main>`;
@@ -61,9 +61,16 @@
         <p class="small">${A().rooms} rooms. The first is a fight and the last is a boss. Shops, rest rooms, recruits and caches sit between them.</p>
         ${saved ? `<p class="small"><b>Saved descent:</b> room ${saved.depth + 1} of ${saved.rooms.length}${saved.phase === 'build' ? ' · choosing a build' : ''}.</p>` : ''}
       </section>`,
-      `${saved && saved.phase !== 'build' ? `<button type="button" class="arc-go" id="abyss-cont">${esc(A().words.continue)}</button>` : ''}
-       <button type="button" class="arc-go" id="abyss-new">${esc(A().words.fresh)}</button>`);
-    app().querySelector('#abyss-new').onclick = () => { run = X().newRun(); saveRun(); show(); };
+      `${saved ? `<button type="button" class="arc-go" id="abyss-cont">${esc(A().words.continue)}</button>` : ''}
+       <button type="button" class="${saved ? 'arc-back' : 'arc-go'}" id="abyss-new">${esc(A().words.fresh)}</button>`);
+    app().querySelector('#abyss-new').onclick = () => {
+      if (!saved) { run = X().newRun(); saveRun(); show(); return; }
+      shell(A().words.title, `<section class="arc-press abyss-hero"><p>${esc(A().words.replace)}</p></section>`,
+        `<button type="button" class="arc-back" id="abyss-keep">Keep run</button>
+         <button type="button" class="arc-go" id="abyss-replace">New descent</button>`);
+      app().querySelector('#abyss-keep').onclick = () => lobby();
+      app().querySelector('#abyss-replace').onclick = () => { run = X().newRun(); saveRun(); show(); };
+    };
     const cont = app().querySelector('#abyss-cont');
     if (cont) cont.onclick = () => { run = saved; show(); };
   }
@@ -295,7 +302,9 @@
     host = opts.host;
     from = opts.from || 'title';
     run = null;
-    lobby();
+    const saved = loadRun();
+    if (saved) lobby();
+    else { run = X().newRun(); saveRun(); show(); }
   }
 
   /** Called by the host after an Abyss battle. */

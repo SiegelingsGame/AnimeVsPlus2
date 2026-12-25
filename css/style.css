@@ -1018,21 +1018,21 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .lp-band { padding: 24px max(16px, calc(env(safe-area-inset-right) + 8px)) max(14px, env(safe-area-inset-bottom)) max(16px, calc(env(safe-area-inset-left) + 8px)); clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
   .lp-chips { display: none; }
   .lp-menu { gap: clamp(7px, 1.2vw, 12px); }
-  .lp-menu :is(.lp-cont, .lp-new) span { white-space: nowrap; }
+  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) span { white-space: nowrap; }
   .lp-menu button { gap: 8px; min-height: 66px; padding: 6px clamp(5px, 1.2vw, 12px); }
   .lp-menu button span { font-size: clamp(17px, 2.5vw, 22px); letter-spacing: .03em; }
-  .lp-menu button:not(.lp-cont, .lp-new) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
-  .lp-menu button:not(.lp-cont, .lp-new) i { width: 28px; height: 28px; font-size: 15px; }
+  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
+  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) i { width: 28px; height: 28px; font-size: 15px; }
   .lp-menu button:not(.lp-cont) small { display: none; }
-  .lp-menu button:not(.lp-cont, .lp-new) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
+  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
   .lp-menu .lp-hero { display: none; } .lp-menu .lp-hero-short { display: inline; }
   .lp-loc { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: 5px 12px 5px 8px; } .lp-loc b { font-size: 13px; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .lp-menu button small, .lp-menu :is(.lp-cont, .lp-new) i { display: none !important; }
-  .lp-menu :is(.lp-cont, .lp-new) { justify-content: center; }
+  .lp-menu button small, .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) i { display: none !important; }
+  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) { justify-content: center; }
 }
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-cont, .lp-new) span { font-size: 14px; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .landing *, .landing *::before { animation: none !important; transition: none !important; } }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */

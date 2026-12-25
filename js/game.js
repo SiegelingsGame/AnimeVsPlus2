@@ -838,8 +838,10 @@
     const counts = rosterCounts();
     const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
+    const abyssSave = window.AVAbyssView?.loadRun?.();
     const small = {
       cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Room ${abyssSave.depth + 1} of ${abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
@@ -4502,14 +4504,12 @@
       modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
         <div class="movelist">
           <button class="btn mv" id="g-party" style="width:100%">👥 <div><b>Manage party</b><div class="small muted">Swap fighters, moves and gear.</div></div></button>
-          <button class="btn mv" id="g-descent" style="width:100%">🕳️ <div><b>The Abyss</b> <span class="tag">Roguelike</span><div class="small muted">A random build and random rooms. Loot replaces what you carry. Your adventure stays saved.</div></div></button>
           <button class="btn mv" id="g-abyss" style="width:100%">🗼 <div><b>Abyss Tower</b> <span class="tag">Floor ${S.abyss} cleared</span><div class="small muted">Climb 100 floors of fighters from across universes. Each new floor rewards a title, an arm and a summon.</div></div></button>
           <button class="btn mv" id="g-rift" style="width:100%">🌀 <div><b>Crown Rifts</b> <span class="tag">${activeRiftBosses.filter(({ boss }) => S.rifts[boss.n]).length}/${activeRiftBosses.length}</span><div class="small muted">Universe bosses with their own tactics and signature gear. Opens after Abyss floor ${RIFT_FLOOR}.</div></div></button>
         </div>
         <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
         on('#x', 'click', close, m);
         on('#g-party', 'click', () => { closeModal(); hub('party'); }, m);
-        on('#g-descent', 'click', () => { closeModal(); openAbyss('guild'); }, m);
         on('#g-abyss', 'click', () => abyssMenu(close), m);
         on('#g-rift', 'click', () => riftMenu(close), m);
       });

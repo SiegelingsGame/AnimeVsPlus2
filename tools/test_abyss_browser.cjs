@@ -18,7 +18,6 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   }
   const page = await open({ width: 390, height: 844 });
   await page.locator('[data-m="abyss"]').click();
-  await page.locator('#abyss-new').click();
   await page.locator('#abyss-go').waitFor();
   const name = await page.locator('.abyss-fighter b').innerText();
   assert.ok(name.length > 1, 'the build names a fighter');
@@ -40,7 +39,6 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     const titleBox = await p.locator('[data-m="abyss"]').boundingBox();
     assert.ok(titleBox && titleBox.height >= 40, `The Abyss stays tappable at ${viewport.width}×${viewport.height}`);
     await p.locator('[data-m="abyss"]').click();
-    await p.locator('#abyss-new').click();
     await p.locator('#abyss-go').click();
     await p.locator('#abyss-map').waitFor();
     const overflow = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);

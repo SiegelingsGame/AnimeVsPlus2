@@ -1301,7 +1301,7 @@
     menu: [
       { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
       { id: 'new', icon: '✦', label: 'New Game', small: 'Create a fighter' },
-      { id: 'abyss', icon: '🕳️', label: 'The Abyss', small: 'A random descent' },
+      { id: 'abyss', icon: '🕳️', label: 'The Abyss', small: 'A random run instead' },
       { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
       { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
       { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },
@@ -1427,7 +1427,8 @@
     },
     words: {
       title: 'The Abyss',
-      blurb: 'A random build. Random rooms. Loot replaces what you carry. A loss ends the run. Your adventure save stays as it is.',
+      blurb: 'Play this instead of New Game. A random build, random rooms, and loot that replaces what you carry. Your adventure save stays as it is.',
+      replace: 'Start a new descent? The saved run will be replaced. Your adventure stays as it is.',
       descend: 'Descend',
       reroll: 'Reroll build',
       continue: 'Continue descent',
