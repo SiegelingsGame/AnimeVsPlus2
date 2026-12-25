@@ -18,10 +18,13 @@ const ROUND = {
 };
 
 (async () => {
+  // Two screen sizes at a time, each in its own browser: one after another they outlast the deploy check's time limit.
+  const sizes = [[390, 844], [375, 667], [844, 390], [360, 640], [320, 568]];
+  const checkSize = async ([width, height]) => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [width, height] of [[390, 844], [375, 667], [844, 390], [360, 640], [320, 568]]) {
-      const size = `${width}x${height}`; if (process.env.ONLY && process.env.ONLY !== size) continue;
+    {
+      const size = `${width}x${height}`; if (process.env.ONLY && process.env.ONLY !== size) return;
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       const page = await context.newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message));
@@ -151,6 +154,9 @@ const ROUND = {
       }
       assert.deepEqual(errors, [], `${size}: no page errors`); console.log(`ok ${size}`); await context.close();
     }
-    console.log('Place chip checks passed.');
   } finally { await browser.close(); }
+  };
+  const worker = async () => { while (sizes.length) await checkSize(sizes.shift()); };
+  await Promise.all([worker(), worker()]);
+  console.log('Place chip checks passed.');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -137,7 +137,7 @@ Last updated: 2026-12-25 (PR #130, tutorial rework).
 
 ## Known pre-existing issues
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
-- Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. Rerun them alone with a longer limit before believing a failure.
+- Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. `tools/test_place_chip_browser.cjs` (about 4 min) checks two screen sizes at a time to stay under it. Rerun them alone with a longer limit before believing a failure.
 - 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
 - `cave_door` has no atlas frame on purpose: the 2D Explorer draws it as a doorway, and 3D swaps it for `lm_cave` on maps with `mapSites` (every map with a regional service). A prop-art check must allow for that (see `test_mha_campaign_browser.cjs`).
 - Settings selects are tight in iPhone SE landscape (4 columns, about 73px of text room): keep option labels about 10 characters or less, or `test_landing_settings_browser.cjs` reports a clipped option.
