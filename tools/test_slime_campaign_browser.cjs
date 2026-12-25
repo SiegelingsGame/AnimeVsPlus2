@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Slime campaign: the Universe Portal teleports to Tempest, every map draws in 2D and 3D
+// The Slime campaign: the Universe Rift teleports to Tempest, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the way to the Walpurgis
 // Council stays shut until Laplace is beaten, and the Milim Nava boss battle starts. Screenshots go to output/slime-*.png.
 const assert = require('node:assert/strict');
@@ -29,7 +29,7 @@ const AREAS = ['tempest', 'jura', 'walpurgis'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Tempest Recruit', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

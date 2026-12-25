@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The One Punch Man campaign: the Universe Portal teleports to Hero Association HQ, every map draws in 2D
+// The One Punch Man campaign: the Universe Rift teleports to Hero Association HQ, every map draws in 2D
 // and 3D without errors, and each fight builds its foe (Lord Boros's battle starts with his class sprite,
 // since One Punch Man has no fighter sprites yet). Screenshots go to output/one-punch-man-*.png.
 const assert = require('node:assert/strict');
@@ -29,7 +29,7 @@ const AREAS = ['herohq', 'acity', 'mothership'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Caped Rookie', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode) {
           const w = AJ.warp(key);

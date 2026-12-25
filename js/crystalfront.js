@@ -117,7 +117,7 @@
       'Campkeepers restore your party for free. Open the Region map for cave entrances and bridges.',
     ] });
     prop(returnPortal.x, returnPortal.y, 'lm_portal', 1.45, { light: '#c5a4ff', act: 'universePortal' });
-    m.routes.push({ ...returnPortal, dx: -1, name: 'Willowmere Portal' });
+    m.routes.push({ ...returnPortal, dx: -1, name: 'Willowmere Rift' });
 
     const occupied = new Set(m.objs.concat(m.npcs).map(o => key(o.x, o.y)));
     for (const b of m.buildings) for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) occupied.add(key(x, y));

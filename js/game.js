@@ -2476,7 +2476,7 @@
           const action = cost > 0 && c.unboundStarter ? `Learn · ${cost}` : 'Equip trait';
           return `<div class="mv"><div><b>${esc(name)}</b><div class="small muted">${status}</div></div><span class="spacer"></span>
             ${c.universe === name ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-attune="${esc(name)}" ${ready ? '' : 'disabled'}>${action}</button>`}</div>`;
-        }).join('')}</div>${pg.html}${earned.length ? '' : '<p class="muted small">Defeat a boss through Willowmere’s portal to earn a new trait.</p>'}</div>`;
+        }).join('')}</div>${pg.html}${earned.length ? '' : '<p class="muted small">Defeat a boss through Willowmere’s rift to earn a new trait.</p>'}</div>`;
     }
     else {
       const [slot, label, help, find, desc] = kinds[sub.cur];
@@ -3140,7 +3140,7 @@
     if (map.id === CF.id && !S.crystalfront.won) return [{ ...CF.boss, kind: 'boss', label: 'Enemy Nexus' }];
     if (WQS.universeOf(map.id)) return [];
     const local = willowmereMarkers(map);
-    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Portal' }];
+    if (map.id === 'town:0' && P.portalOpen(S)) return [...local, { x: P.PORTAL.x, y: P.PORTAL.y, kind: 'side', label: 'Universe Rift' }];
     if (map.universe) return [{ x: 7, y: 4, kind: 'boss', label: P.byName.get(map.universe).boss.name }];
     if (map.kind !== 'world') return local;
     const markers = [], story = storyObjective();
@@ -3440,7 +3440,7 @@
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
         body: `<div class="xpbar"><i style="width:${100 * story.next / stages.length}%"></i></div><p class="small muted">Boss · <b>${esc(stages[story.boss].name)}</b></p>` })
         : questRow('main', { icon: '🏆', name: 'Every region cleared', where: 'Main story', state: 'done', status: 'You have beaten every region boss.' }),
-      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Portal', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
+      P.portalOpen(S) && questRow('portal', { icon: '🌀', name: 'Universe Rift', where: 'East of Willowmere’s fountain', state: 'active', progress: 'Explore',
         status: 'Catch Pokémon in Verdant Reach or break the siege in Crystalfront.' }),
     ].filter(Boolean);
     const side = WD.overworld().sideQuests.map((quest, ri) => {
@@ -3469,7 +3469,7 @@
     t.innerHTML = section('⚔️ Main quest', main, '')
       + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
-      + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the portal', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s portal to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
+      + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
@@ -3494,7 +3494,7 @@
         <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
-      <p class="goal-why">${esc(beyond ? `The main story waits on the other side of the portal. Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
+      <p class="goal-why">${esc(beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
       <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
       ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
       <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
@@ -3526,19 +3526,30 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) playBeat(exp, beat); }, 900);
   }
-  /** Level 6: the Universe Portal forms in front of the player, once. It is simply there when cutscenes are off, or for
-   *  somebody who has already been through it (saves from before the scene). */
-  function portalForms(m, exp, { from }) {
-    if (m.id !== 'town:0' || !P.portalOpen(S) || P.portalFormed(S)) return;
-    const { key, voice, lines, title, sub } = P.PORTAL_SCENE, begin = () => { S.ws.keys[key] = 1; save(); };
-    const been = from && WQS.universeOf(from) || [...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)]);
-    if (been || cutsceneMode() === 'off') { begin(); exp.syncObj(P.PORTAL.uid); return; }
-    const wait = setInterval(() => { // after the fade, and after anybody who is already speaking
-      if (VIEW !== exp || exp.map !== m) return clearInterval(wait);
-      if (exp.dialog || exp.paused || exp.switchingView || $modal.firstChild) return;
-      clearInterval(wait); begin();
-      exp.startForming(P.PORTAL.uid, P.PORTAL_SCENE, () => exp.say(voice, lines.slice(), () => { exp.endForming(); exp.banner(title, sub); exp.updateHud(); }, null, { skip: true }));
+  /** Level 6, wherever that happens: the cinematic of the Universe Rift opening plays once, then the hero is back where they
+   *  stood. Without it the portal is simply there: cutscenes off, or somebody who has been through it already (older saves). */
+  function watchPortal(exp) {
+    if (P.portalFormed(S)) return;
+    const scene = P.PORTAL_SCENE, formed = () => { S.ws.keys[scene.key] = 1; save(); }; // marked before it plays: a reload in the middle never replays it
+    const quietly = () => {
+      if (!P.portalOpen(S) || cutsceneMode() !== 'off' && ![...WQS.byUniverse.keys()].some(u => S.ws.keys[WQS.seenKey(u)])) return false;
+      formed(); if (exp.map.id === scene.map) exp.syncObj(P.PORTAL.uid); return true;
+    };
+    const wait = setInterval(() => { // a level can also come from a quest, so keep looking while this view is open
+      if (VIEW !== exp || P.portalFormed(S)) return clearInterval(wait);
+      if (!P.portalOpen(S) || exp.dialog || exp.paused || exp.switchingView || exp.wildWarningMs > 0 || exp.mapExpanded || $modal.firstChild) return;
+      clearInterval(wait); if (quietly()) return;
+      formed(); portalCinematic(exp.map.id === scene.map);
     }, 1000);
+    quietly();
+  }
+  function portalCinematic(inTown) {
+    const scene = P.PORTAL_SCENE, spot = WD.getMap(scene.map).objs.find(o => o.uid === P.PORTAL.uid);
+    const back = () => { if (VIEW !== playing) return; enterWorld(true); VIEW.banner(scene.title, inTown ? scene.sub : scene.away); };
+    setView(null); AU.music(scene.music); // the world's view closes first and hands its 3D renderer on
+    const film = window.AVPortalCinematic.play({ scene, spot, uid: P.PORTAL.uid, graphics: () => S.settings.graphics, party: inTown ? partyChars().map(spriteForChar) : null }, back);
+    const playing = { destroy: film.close, pause() {} };
+    setView(playing);
   }
   /** First steps in a universe: remember it for the Quests tab, and give one line about the place. */
   function arriveInUniverse(m, exp, { initial }) {
@@ -3714,7 +3725,7 @@
       // A scenario scene greets you once, in the voice of someone from that story (js/scenario_quests.js).
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
-        portalForms(m, exp, arrival);
+        watchPortal(exp);
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
@@ -4337,7 +4348,7 @@
     if (type === 'universeBoss') {
       const entry = P.byName.get(exp.map.universe);
       if (!entry || (char(S.heroId)?.level || 0) < P.PORTAL_LEVEL) return;
-      if (S.universeProgress.unlocked[entry.name]) return exp.say(entry.boss.name, [`You already earned the ${entry.name} trait. Return to the portal to travel to another universe.`]);
+      if (S.universeProgress.unlocked[entry.name]) return exp.say(entry.boss.name, [`You already earned the ${entry.name} trait. Return to the rift to travel to another universe.`]);
       return preBattle({ type: 'traitBoss', universe: entry.name, ri: 5, biome: entry.biome });
     }
     if (type === 'inn') {
@@ -4553,7 +4564,7 @@
     }
 
     modal(`<section class="universe-portal">
-      <header class="portal-header"><h2 id="portal-title" tabindex="-1">Universe Portal</h2>
+      <header class="portal-header"><h2 id="portal-title" tabindex="-1">Universe Rift</h2>
         <button type="button" class="btn ghost" id="close-portal">Close</button></header>
       ${returning ? '' : `<div class="portal-universe"><label for="portal-universe">Universe</label>
         <select id="portal-universe">
@@ -4796,7 +4807,7 @@
           </article>`).join('')}</div></section>
       <section class="profile-stage"><div class="profile-stage-title"><span>LV ${D.RESOLVE_UNLOCK}</span><h3>Resolve and summon</h3></div>
         <p>Gain ${D.RESOLVE_STAMINA} ST with Resolve. Chick joins when your first active fighter reaches this level.</p></section>
-      <section class="profile-stage"><div class="profile-stage-title"><span>LV ${P.PORTAL_LEVEL}</span><h3>Universe Portal</h3></div>
+      <section class="profile-stage"><div class="profile-stage-title"><span>LV ${P.PORTAL_LEVEL}</span><h3>Universe Rift</h3></div>
         <p>Travel from Willowmere to a boss domain. Win to earn the universe trait.</p></section>
     </div>`;
   }
@@ -4898,10 +4909,10 @@
         step(1, '🎨', 'Look', '', [gPill('class sprite'), gPill('custom sprite builder', 'info')], 'Use your class sprite, or build your own in the sprite builder. You can change it later in Party.'),
         step(2, '🥊', 'Class', 'cls', [gPill('stats'), gPill('perk'), gPill('6 starting elements', 'info'), gPill(`enhancer pick Lv ${D.SLOT_UNLOCK.enhancer}`, 'info')], 'Sets your HP, ATK, DEF and speed, plus a battle perk.'),
         step(3, '🔥', 'Element', 'el', [gPill('six options per class')], 'Sets the element of your starting Basic attack.'),
-        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s portal opens at level ${P.PORTAL_LEVEL}.`),
+        step(4, '✴️', 'Unbound', 'uni', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], `Learn your first boss trait by defeating a universe's Lv ${P.BOSS_LEVEL} boss once Willowmere’s rift opens at level ${P.PORTAL_LEVEL}.`),
         gCard('⚖️', 'Combat style', 'later, in Party', [gPill('looks only', 'info'), '<button class="bg-pill link" data-vs="style">Open ▸</button>'], 'Starts from your class and weapon. Change how elements leave your weapon, plus your finisher and aura, any time from Party → Style.'),
       ].join('')) + gSec('🃏 Or pick a premade', gCard('📚', 'Premade roster', '', [gPill('fixed class, element & moves'), gPill('universe trait', 'info')], 'Browse a universe and choose a fighter. Their class, element, moves and trait are already set.'))
-        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 Universe Portal Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
+        + gSec('🔓 Unlocks by level', `<div class="bg-pills">${gPill(slot('basic'), 'info')}${gPill(`${slot('enhancer')} · pick 1 of 2`, 'info')}${gPill(`${slot('special')} · subclass`, 'info')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`${slot('ultimate')} · speciality`, 'info')}${gPill(`🌀 Universe Rift Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}</div>`);
     } else if (sub === 'cls') {
       intro = 'Your class sets your stats, battle perk, starting elements, and level 2 enhancer choices.';
       cards = Object.entries(CLASSES).map(([k, c]) => gCard(c.emoji, tipName(`class:${k}`, k[0] + k.slice(1).toLowerCase()), esc(CLASS_PREVIEW[k] || ''), [mult('❤️', c.hp), mult('⚔️', c.atk), mult('🛡️', c.def), gPill(`💨 ${c.spd}`, c.spd > 50 ? 'up' : c.spd < 50 ? 'down' : ''), gPill(`🔮 ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${tipName(`enh:${e}`, e)}`).join(' · ')}`, 'info')], scanRich(c.desc))).join('');
@@ -4927,10 +4938,10 @@
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
       cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
-      intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s portal leads to universe trials where you earn traits.`;
+      intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
         gCard('✴️', 'Unbound', 'every created fighter', [gPill(`free Basic above ${D.UNBOUND.staminaThreshold} ST`, 'up')], 'Equip Unbound in Gear whenever you want to use its effect.'),
-        gCard('🌀', 'Universe Portal', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
+        gCard('🌀', 'Universe Rift', `Willowmere · Lv ${P.PORTAL_LEVEL}`, [gPill(`${P.MODES.tale.name}s from Lv ${P.MODES.tale.level}`, 'info'), gPill(`${P.MODES.dungeon.name}s after a Tale`, 'info'), gPill('floors scale with your level', 'up'), gPill('rewards grow each floor', 'up')], 'Each universe has a boss and floors of its own fighters. Floors pay Essence for that universe.'),
         gCard('👑', 'Defeat the boss', `Lv ${P.BOSS_LEVEL}`, [gPill('unlocks its trait', 'up'), gPill('first trait equips at once', 'up')], 'Created fighters learn and equip their first boss trait immediately.'),
         gCard('💎', 'Attune', `Lv ${P.EQUIP_LEVEL}`, [gPill(`${P.ESSENCE_COST} Essence`, 'info'), gPill('any unlocked trait', 'up')], 'Spend matching Essence to equip another unlocked trait. Created fighters can switch freely between Unbound and any traits they’ve learned in Gear.'),
       ].join('')) + (window.AVSiegelings ? (K => gSec('🔗 Siegelings', [
@@ -4977,7 +4988,7 @@
     } else if (sub === 'bosses') {
       extra = gSec('⚠️ Boss tactics', Object.entries(D.MECHANICS).map(([k, m]) => gCard('👹', tipName(`mech:${k}`, m.name), '', [], scanRich(m.desc))).join(''));
     } else if (sub === 'grow') {
-      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 Universe Portal Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
+      extra = gSec('🔓 Unlocks', `<div class="bg-pills">${[...D.SLOT_ORDER].sort((a, b) => D.SLOT_UNLOCK[a] - D.SLOT_UNLOCK[b]).map(k => gPill(`${D.SLOT_LABEL[k]} Lv ${D.SLOT_UNLOCK[k]}${k === 'special' ? ' · subclass' : k === 'ultimate' ? ' · speciality' : ''}`, 'info')).join('')}${gPill(`💢 Blitz · ⚡ Resolve · 🧬 summons Lv ${D.RESOLVE_UNLOCK}`, 'info')}${gPill(`🌀 Universe Rift Lv ${P.PORTAL_LEVEL}`, 'info')}${gPill(`✴️ attune traits Lv ${P.EQUIP_LEVEL}`, 'info')}${gPill(`🔁 swap moves Lv ${D.TRAIN_UNLOCK}`, 'info')}</div>`)
         + gSec('🤝 Recruits', Object.values(D.RECRUITS).map(r => gCard(CLASSES[r.cls].emoji, esc(r.name), '', [gPill(`${CLASSES[r.cls].emoji} ${tipName(`class:${r.cls}`, r.cls[0] + r.cls.slice(1).toLowerCase())}`), gPill(`${ELEMENTS[r.element].emoji} ${tipName(`element:${r.element}`, r.element[0] + r.element.slice(1).toLowerCase())}`), r.universe ? gPill(`✴️ ${tipName(`trait:${r.universe}`, r.universe)}`, 'info') : ''].filter(Boolean), scanRich(r.blurb))).join(''));
     }
     return `<div class="bguide"><div class="gd-subtabs">${CODEX_TABS.map(([k, l]) => `<button class="gd-sub ${k === sub ? 'on' : ''}" data-cx="${k}">${l}</button>`).join('')}</div><p class="bg-intro">${intro}</p>${sub === 'towns' ? extra + fromData(D.GUIDE_CODEX[sub]) : fromData(D.GUIDE_CODEX[sub]) + extra}</div>`;
@@ -6674,9 +6685,9 @@
         grant(D.RESOLVE_UNLOCK, 'Summoning unlocked');
       }
       if (crossed(D.TRAIN_UNLOCK)) grant(D.TRAIN_UNLOCK, 'Move training and equipment changes unlocked');
-      if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'Willowmere’s Universe Portal opened');
+      if (fighter.id === S.heroId && crossed(P.PORTAL_LEVEL)) grant(P.PORTAL_LEVEL, 'Willowmere’s Universe Rift opened');
       if (crossed(P.EQUIP_LEVEL)) grant(P.EQUIP_LEVEL, 'Universe trait equipment unlocked');
-      if (fighter.id === S.heroId && crossed(P.MODES.dungeon.level)) grant(P.MODES.dungeon.level, 'Dungeons opened at Willowmere’s portal');
+      if (fighter.id === S.heroId && crossed(P.MODES.dungeon.level)) grant(P.MODES.dungeon.level, 'Dungeons opened at Willowmere’s rift');
       for (const move of levelUp?.learned || []) grant(move.learnedAt, `${move.name} learned`);
       levelRewards.push(...[
         ...[...grants].map(([level, rewards]) => ({ fighter, level, grants: rewards, chick: chickAward === fighter && level === D.RESOLVE_UNLOCK })),

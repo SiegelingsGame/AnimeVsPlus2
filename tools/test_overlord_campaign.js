@@ -21,7 +21,7 @@ const ov = AJ.campaigns.find(c => c.universe === 'Overlord');
 assert(ov, 'Overlord has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'Overlord').length, 1, 'one Overlord campaign');
 assert.strictEqual(ov.start, 'erantel', 'the campaign starts in E-Rantel');
-assert(AJ.scenes.get(AJ.id('erantel')).portal, 'E-Rantel has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('erantel')).portal, 'E-Rantel has the Willowmere Rift');
 assert(drawable(ov.icon), `campaign icon ${ov.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)

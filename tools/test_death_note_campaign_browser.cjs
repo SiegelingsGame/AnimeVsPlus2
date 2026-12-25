@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Death Note campaign: the Universe Portal teleports to the Kira Task Force HQ, every map draws in 2D and 3D
+// The Death Note campaign: the Universe Rift teleports to the Kira Task Force HQ, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the way into the Shinigami Realm
 // stays shut until Light is beaten, and the Ryuk boss battle starts. Screenshots go to output/death-note-*.png.
 const assert = require('node:assert/strict');
@@ -29,7 +29,7 @@ const AREAS = ['taskforcehq', 'kantonight', 'shinigamirealm'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Task Force Recruit', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

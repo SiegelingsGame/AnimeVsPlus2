@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The Soul Eater campaign: the Universe Portal teleports to Death City, every map draws in 2D and 3D
+// The Soul Eater campaign: the Universe Rift teleports to Death City, every map draws in 2D and 3D
 // without errors, each fight builds its card foe with its stand-in sprite, the way down to the Kishin's
 // Chamber stays shut until Mosquito is beaten, and the Asura boss battle starts. Screenshots go to output/soul-eater-*.png.
 const assert = require('node:assert/strict');
@@ -29,7 +29,7 @@ const AREAS = ['deathcity', 'witchroad', 'kishin'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Meister Recruit', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

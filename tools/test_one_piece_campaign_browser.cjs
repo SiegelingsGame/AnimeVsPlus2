@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Serve the repo with python3 -m http.server 8765 first.
-// The One Piece campaign: the Universe Portal teleports to Loguetown, every map draws in 2D and 3D
+// The One Piece campaign: the Universe Rift teleports to Loguetown, every map draws in 2D and 3D
 // without errors, every boat crossing draws, and each fight builds its foe (Kaido's battle starts).
 // Screenshots go to output/one-piece-*.png.
 const assert = require('node:assert/strict');
@@ -28,7 +28,7 @@ const AREAS = ['loguetown', 'merry', 'wano', 'onigashima'];
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Straw Hat', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));
-          S.roster[0].level = 25;
+          S.roster[0].level = 25; S.ws.keys['beat:rift'] = 1; // the portal's cinematic has already played
         },
         enter(key, mode, at) {
           const w = AJ.warp(key, at);

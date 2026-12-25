@@ -19,7 +19,7 @@ const dn = AJ.campaigns.find(c => c.universe === 'Death Note');
 assert(dn, 'Death Note has a campaign');
 assert.strictEqual(AJ.campaigns.filter(c => c.universe === 'Death Note').length, 1, 'one Death Note campaign');
 assert.strictEqual(dn.start, 'taskforcehq', 'the campaign starts at the Task Force HQ');
-assert(AJ.scenes.get(AJ.id('taskforcehq')).portal, 'Task Force HQ has the Willowmere Portal');
+assert(AJ.scenes.get(AJ.id('taskforcehq')).portal, 'Task Force HQ has the Willowmere Rift');
 assert(drawable(dn.icon), `campaign icon ${dn.icon} can be drawn`);
 
 // every campaign owns its own areas (pushing onto `campaigns` and `grouped` keeps them paired)

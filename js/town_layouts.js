@@ -1,6 +1,6 @@
 /* Town layouts: one drawn 32x26 grid per town, with its buildings, props, paving and where people stand.
  * Pure data, read by town() in js/world.js. Willowmere (town 0) keeps the layout in js/world.js, because the
- * tutorial, the Universe Portal and its quest sites are placed on it.
+ * tutorial, the Universe Rift and its quest sites are placed on it.
  *
  * Grid letters: T border tree, '.' open ground, '#' paving, '-' second surface (ice, asphalt, mosaic),
  * '=' boardwalk, '~' water. Doors face south; the path from a door to the nearest paving is painted by town().

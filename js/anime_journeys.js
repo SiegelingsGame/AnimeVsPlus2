@@ -1528,8 +1528,8 @@
     }
     if (a.portal) {
       const [x, y] = a.portal;
-      prop(x, y, 'lm_portal', { name: 'Willowmere Portal', act: 'universePortal', light: '#c5a4ff', scale: 1.6 });
-      site(x, y, 'Willowmere Portal', 'lm_portal', 'tower');
+      prop(x, y, 'lm_portal', { name: 'Willowmere Rift', act: 'universePortal', light: '#c5a4ff', scale: 1.6 });
+      site(x, y, 'Willowmere Rift', 'lm_portal', 'tower');
     }
     for (const [sprite, x, y] of a.scenery || []) {
       const isTree = sprite.startsWith('map_outskirts_') || sprite === 'digital_tree' || sprite === 'hueco_tree' || sprite === 'wano_blossom';

@@ -287,7 +287,7 @@
     const start = { Pokemon: PK.id, 'League Of Legends': CF.id, Naruto: SH.id, 'Attack On Titan': WM.id, Digimon: DW.id }[universe] ||
       AJ.id(AJ.campaigns.find(c => c.universe === universe).start);
     const gateObject = root.AVWorld.getMap(start).objs.find(o => o.act === 'universePortal');
-    return { map: start, x: gateObject.x, y: gateObject.y, label: 'Portal back to Willowmere', via: 'exit' };
+    return { map: start, x: gateObject.x, y: gateObject.y, label: 'Rift back to Willowmere', via: 'exit' };
   }
   /** Where to walk next, for js/journal.js. Handles every case where the player or the target is in a portal universe. */
   function waypoints(targets, here, state) {

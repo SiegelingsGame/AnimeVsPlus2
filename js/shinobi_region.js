@@ -61,9 +61,9 @@
         { x: 16, y: 12, kind: 'town', icon: 'lm_castle', name: 'Amegakure' },
         { x: 24, y: 10, kind: 'cave', icon: 'lm_cave', name: 'Rain Sluice' },
         { x: 14, y: 35, kind: 'town', icon: 'lm_castle', name: 'Kazekage Hall' },
-        { ...portal, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Portal' },
+        { ...portal, kind: 'tower', icon: 'lm_portal', name: 'Willowmere Rift' },
       ],
-      routes: [{ ...portal, dy: -1, name: 'Willowmere Portal' }],
+      routes: [{ ...portal, dy: -1, name: 'Willowmere Rift' }],
     });
     const fill = (x1, y1, x2, y2, tile) => paint(m, W, x1, y1, x2, y2, tile);
     function road(...points) {
@@ -140,7 +140,7 @@
     house(17, 42, 4, 3, 'sandAdobe', 'Sand Residence');
 
     prop(m, 48, 44, 'shinobi_leaf_gate', 5, { block: false });
-    prop(m, portal.x, portal.y, 'lm_portal', 1.7, { name: 'Willowmere Portal', light: '#c5a4ff', act: 'universePortal' });
+    prop(m, portal.x, portal.y, 'lm_portal', 1.7, { name: 'Willowmere Rift', light: '#c5a4ff', act: 'universePortal' });
     npc(m, 49, 40, 'Leaf Gate Guard', 'npc_guard', { lines: [
       'Welcome to Konoha. Ichiraku is west of the main street and the Hokage Hall is at the top.',
       'Leave through the south gate, then turn west at the river bridge for the Hidden Rain and Hidden Sand.',
