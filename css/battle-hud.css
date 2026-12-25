@@ -160,7 +160,7 @@
 .ahud .ah-bottom { position: relative; flex: none; display: flex; flex-direction: column; gap: 0; pointer-events: none; }
 .ahud .ah-party { padding-left: 8px; padding-right: 8px; }
 
-.ahud .ah-stage { position: relative; z-index: 2; padding: 8px 8px 0; background: linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-top: 3px solid var(--ink); pointer-events: auto; border-radius: 1px 1px 0 0; } /* the radius matters: with square corners Chromium counts the arena behind the swaying card as covered and leaves its top black (phones) */
+.ahud .ah-stage { position: relative; z-index: 2; padding: 8px 8px 0; background: linear-gradient(160deg, #ff4fa7 0%, #b03fd8 52%, #5b2bb5 100%); border-top: 3px solid var(--ink); pointer-events: auto; border-radius: 1px 1px 0 0; } /* the radius matters: with square corners Chromium counts the arena behind the swaying card as covered and leaves its top black (phones). Godot: not needed */
 .ahud .ah-stage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px); pointer-events: none; }
 .ahud .ah-deck { position: relative; display: flex; flex-direction: column; height: var(--ah-deck-h); }
 

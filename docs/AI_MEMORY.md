@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-24 (PR #133, enhancer badges).
+Last updated: 2026-12-25 (PR #130, tutorial rework).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -137,6 +137,7 @@ Last updated: 2026-12-24 (PR #133, enhancer badges).
 
 ## Known pre-existing issues
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
+- Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. Rerun them alone with a longer limit before believing a failure.
 - 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
 - `cave_door` has no atlas frame on purpose: the 2D Explorer draws it as a doorway, and 3D swaps it for `lm_cave` on maps with `mapSites` (every map with a regional service). A prop-art check must allow for that (see `test_mha_campaign_browser.cjs`).
 - Settings selects are tight in iPhone SE landscape (4 columns, about 73px of text room): keep option labels about 10 characters or less, or `test_landing_settings_browser.cjs` reports a clipped option.
@@ -165,6 +166,7 @@ Last updated: 2026-12-24 (PR #133, enhancer badges).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-25 [PR #130](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/130) (merged via /gamedeploy): tutorial rework, blind new-player scores 60 → 91. The owner paused it below the 95 target and wants no balance changes (Poison, Rot, Reckless and the wild pool stay). Next points to fix are in `docs/DEPLOY_LOG.md`.
 - 2026-12-24 Tutorial rework, round 4: measured at level 1 over all 60 class and element starts, attacking beats Blocking at low HP (74% against 69% in wild fights). A start with a POISON or ROT Basic can't win Road Ambush at all and RECKLESS rarely does (reported, not changed). The lessons now say keep attacking. The black top of the arena on phones was a Chromium occlusion fault, cured by the stage's 1px corner radius: keep it.
 - 2026-12-24 Tutorial rework, round 3: every lesson names its button, tips wait for dialogue, Sakura Haruno is the lent fighter, first-fight line on Shield/Parry, danger-dot tip, and a story battle opens from its tent, the ⚔ place card or A within two steps.
 - 2026-12-24 Tutorial rework, round 1 of a designer/new-player loop: lessons in unlock order, a dummy that is really beaten, Block shown working, first-fight tip, three-step walking lesson, Practice fight and How to Play reachable from Options, Blitz text says it ends the turn (it always did).
