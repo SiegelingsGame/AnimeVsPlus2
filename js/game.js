@@ -3599,8 +3599,6 @@
     const up = m.atlasParent, atlas = up && WD.getMap(up.id); if (atlas && MM.covers(atlas)) { seenMap(atlas); MM.see(S, atlas, up.x, up.y); }
   }
 
-  /** Building the overworld holds the page for a moment the first time, so a card goes on screen before it starts.
-   *  Godot: a loading scene over a worker thread. */
   /** Build the world a slice at a time while the player is in the menus, so that entering it doesn't wait. */
   let warming = false;
   function warmWorld() {
@@ -3609,6 +3607,8 @@
     const step = () => { if (!WD.prepare()) setTimeout(step, 30); };
     setTimeout(step, 1200); // the title draws itself first
   }
+  /** Building the overworld holds the page for a moment when the menus were too quick for warmWorld, so a card goes on screen before it starts.
+   *  Godot: a loading scene over a worker thread. */
   function withWorld(enter) {
     if (WD.ready()) { enter(); return; }
     setView(null);

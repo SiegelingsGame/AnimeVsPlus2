@@ -7,6 +7,22 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-25 · PR #136 · The portal is earned at level 6, and the first minutes run smoother
+**Shipped:**
+- The Universe Portal is hidden until level 6. The first time you are in Willowmere at that level, a scene shows it forming.
+- Trees, animals, mounds, crystals, cracked walls and water name the tool they need and where to get it.
+- Premade fighters start at level 5 with everything a level 5 fighter has.
+- The world is built while you are in the menus, so walking into the first town freezes for much less time.
+- Tap the sprite in the builder to see it full screen.
+
+**Compatibility:** save v23, no migration; one new key, `beat:portal`, in `ws.keys`. Players below level 6 lose sight of the portal until they reach it. Tags bumped to `portal6` / `portal7`. No combat rule changed; premades fight the first region at a higher level than before.
+**Checks:** Node tests, simulator 1–20 and 19 browser tests passed. First-town freezes went from 1.9 s and 1.3 s to 0.5 s and 0.3 s with software graphics. No physical phone.
+**Reflect:**
+- Profiling paid off: most of the 3D freeze was shaders compiled again because one town had one lamp fewer than another.
+- Watch: lag on real iPhones, and a premade's first fights being too easy.
+
+**Next time:** a bigger cinematic for the portal that plays wherever you are, with townsfolk, an earthquake and a rift (asked for, next up); the first battle still compiles its own shaders.
+
 ## 2026-12-25 · PR #130 · A tutorial tested on new players
 **Shipped:**
 - The Battle Tutorial teaches moves in the order a hero unlocks them, names each button, and ends when the dummy reaches 0 HP.
