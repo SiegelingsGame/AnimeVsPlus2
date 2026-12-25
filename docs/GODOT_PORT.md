@@ -86,7 +86,7 @@ Import optional `atk` alongside `hp` in each expansion fight Resource. It can be
    - Unit and move IDs use a separate, unseeded stream, so they never shift battle rolls.
 2. **One town:** Willowmere built in the editor (or generated), with movement, NPCs, doors and dialogue. Compare it against the web version on a phone.
 3. **Battles:** the location scenery, camera shots, effects and the battle HUD.
-4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss/Crown Rifts.
+4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss Tower/Crown Rifts, and The Abyss.
 5. **World:** the overworld, caves, interiors, the title attract mode, saves, export targets.
 
 ## Known gaps to fix before (or during) the port
@@ -98,12 +98,16 @@ Import optional `atk` alongside `hp` in each expansion fight Resource. It can be
 - Each fighter starts with `waveDecay = 0`. A spent non-Focus turn advances one half-step; a completed Focus reverses one, stopping at zero. Other fighters' turns do not advance this counter. A free Summon does not itself spend a turn. The scaled AP of the actual Wave move is its cap, and the engine only floors the displayed/used power, not the stored charge. There is no round-10 reset for Wave.
 - The battle deck reads `movePower().atCap` to render the gold MAX badge. Use the same state for a Godot theme override and accessible label.
 
+### The Abyss
+`ABYSS` in `js/data.js` holds room count, weights, prices and words. `js/abyss.js` is pure: a seed plans the 12 rooms, builds each tile map, rolls the card build, and applies loot that replaces a title, arm or summon. The run is its own JSON (`animevs_abyss_run_v1`), separate from the adventure save. Godot: an AbyssRun autoload, the same seed, and a TileMap room. The floor point map and paper screens in `js/abyss_view.js` are web presentation and need a scene. Each floor is one point; hitting the current point plays that floor. Battles reuse the existing battle engine. Foes are database cards by name.
+
 ## Web-only work the port will have to redo
 - Boombox DJ scratch (`AVAudio.scratch` in `audio.js` + the disc drag in `mountBoombox()`): forward = playbackRate with pitch, backward = seeking the song back each move, plus a WebAudio filtered-noise swoosh. Godot: AudioStreamPlayer.pitch_scale + seek(), and an AudioStreamGenerator (or a looping noise sample through a band-pass AudioEffect) for the swoosh.
 - `js/siegeling_sprites.js` registers each Siegeling sheet as an animated species on `AVCustom` (canvas `drawImage` per frame). The sprite filter itself runs in `tools/build_siegelings.py` (build time), so Godot imports the finished sheets. Godot: `SpriteFrames` per sheet; no runtime filter needed.
 Add an entry whenever a change adds presentation work with no direct Godot equivalent.
 - Sprite builder screen (`spriteBuilder()` in `game.js`) and runtime compositing in `js/lpc_custom.js` (canvas stacking + CPU palette swap, blob URL). Godot: a builder scene with an AnimatedSprite2D preview and a palette-swap shader. Hide the hair layers for hoods and helmets, draw headbands and bandanas over visible hair, and animate a separate arrow on the bow preview's release frame. A tap on the stage shows it full screen: set the stage Panel to the full rect, scale the sprite by whole pixels and hide the editor until Back.
 - The sheet player in `battle3d.js` (`fxSheet`/`updateSheet`: frame stepping, impact-frame alignment, aiming projectiles on screen, status overlays). Godot: `AnimatedSprite3D` + a small script for alignment and aiming. The 2D fallback (`render.js`) still uses the old 16 px effect sprites.
+- The Abyss floor point map and its paper screens in `js/abyss_view.js`. Godot: a column of floor buttons and Control scenes for the build, shop, rest, recruit and loot.
 - Battle cutscenes: `js/cutscene_data.js` (pure spec builders) and `js/cutscene.js` (overlay player). Godot: bake the specs to frames with the PixelForge CLI, or port `pixelforge/core.js`, and play them on a `CanvasLayer` with a skip input. The game's await-then-act flow maps to awaiting a `finished` signal.
 - Protection auras in `js/defense_fx.js` (barrier mesh sphere over a fresnel bubble, mesh shield badge, orbiting parry blades, siphon motes and sigil): small ShaderMaterials with fresnel and ordered-dither maths plus CPU-animated points. Godot: `MeshInstance3D` + `ShaderMaterial` with the same formulas (dither on `FRAGCOORD`), and `GPUParticles3D` for the motes.
 - Overworld light (`easeAir` in `world3d.js`): sky, fog, sun and grade are averaged over the ground looks around the player and eased over about 1.5 seconds. Godot: tween one `WorldEnvironment` and `DirectionalLight3D`.

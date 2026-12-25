@@ -1004,7 +1004,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .lp-band { clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); padding-top: 38px; }
   .lp-chips { gap: 6px; margin-bottom: 14px; flex-wrap: nowrap; } .lp-chips li { font-size: 12px; padding: 5px 9px; white-space: nowrap; }
   .lp-menu { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 14px; max-width: 560px; }
-  .lp-menu :is(.lp-cont, .lp-new) { grid-column: 1 / -1; }
+  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) { grid-column: 1 / -1; }
   .lp-menu button { min-height: 52px; padding-block: 5px; }
 }
 @media (orientation: portrait) and (max-height: 700px) {
@@ -1018,21 +1018,21 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   .lp-band { padding: 24px max(16px, calc(env(safe-area-inset-right) + 8px)) max(14px, env(safe-area-inset-bottom)) max(16px, calc(env(safe-area-inset-left) + 8px)); clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%); }
   .lp-chips { display: none; }
   .lp-menu { gap: clamp(7px, 1.2vw, 12px); }
-  .lp-menu :is(.lp-cont, .lp-new) span { white-space: nowrap; }
+  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) span { white-space: nowrap; }
   .lp-menu button { gap: 8px; min-height: 66px; padding: 6px clamp(5px, 1.2vw, 12px); }
   .lp-menu button span { font-size: clamp(17px, 2.5vw, 22px); letter-spacing: .03em; }
-  .lp-menu button:not(.lp-cont, .lp-new) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
-  .lp-menu button:not(.lp-cont, .lp-new) i { width: 28px; height: 28px; font-size: 15px; }
+  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
+  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) i { width: 28px; height: 28px; font-size: 15px; }
   .lp-menu button:not(.lp-cont) small { display: none; }
-  .lp-menu button:not(.lp-cont, .lp-new) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
+  .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: clamp(15px, 2.1vw, 19px); white-space: nowrap; }
   .lp-menu .lp-hero { display: none; } .lp-menu .lp-hero-short { display: inline; }
   .lp-loc { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: 5px 12px 5px 8px; } .lp-loc b { font-size: 13px; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
-  .lp-menu button small, .lp-menu :is(.lp-cont, .lp-new) i { display: none !important; }
-  .lp-menu :is(.lp-cont, .lp-new) { justify-content: center; }
+  .lp-menu button small, .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) i { display: none !important; }
+  .lp-menu :is(.lp-cont, .lp-new, .lp-abyss) { justify-content: center; }
 }
-@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-cont, .lp-new) span { font-size: 14px; } }
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) { .lp-menu button:not(.lp-cont, .lp-new, .lp-abyss) span { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .landing *, .landing *::before { animation: none !important; transition: none !important; } }
 
 /* 3D town view (js/world3d.js) — low-res render scaled up crisp */
@@ -3718,3 +3718,44 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .cine-cap b { display: block; color: var(--arc-yellow); font-size: .8em; }
 .cine-cap.place { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 12vw, 72px); font-weight: 400; letter-spacing: .04em; text-shadow: 0 4px 0 var(--ink); }
 .cine .xskip { top: auto; right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; }
+
+/* The Abyss: paper rooms on the arcade stage. The shell never scrolls; the map takes the spare height.
+   Godot: an Abyss screen with a TileMap and the same paper panels. */
+.abyss-shell { display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); overflow: hidden; }
+.abyss-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.abyss-foot { flex: none; display: flex; gap: 8px; justify-content: flex-end; }
+.abyss-foot .arc-go, .abyss-foot .arc-back { flex: 1; }
+.abyss-hero { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.abyss-hero p { margin: 0; }
+.abyss-hud, .abyss-line { margin: 0; color: #fff; font-weight: 700; text-shadow: 1px 1px 0 var(--ink); }
+.abyss-hud { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
+.abyss-line { font-size: 14px; }
+.abyss-points { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; border: 3px solid var(--ink); border-radius: 15px; background: var(--paper); box-shadow: 0 5px 0 var(--ink); overflow: hidden; }
+.abyss-points li { position: relative; flex: 1; min-height: 0; display: flex; }
+.abyss-points li:not(:last-child)::after { content: ''; position: absolute; left: 27px; top: 50%; width: 4px; height: 100%; background: var(--ink); z-index: 0; }
+.abyss-point { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 2px 8px; border: 0; background: transparent; color: var(--arc-text); text-align: left; }
+.abyss-point i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-style: normal; font-size: 16px; box-shadow: 0 3px 0 var(--ink); }
+.abyss-point span { min-width: 0; }
+.abyss-point b, .abyss-point small { display: block; line-height: 1.1; }
+.abyss-point small { color: var(--arc-muted); font-weight: 700; }
+.abyss-point.is-now i, .abyss-point.is-next i { background: var(--arc-yellow); }
+.abyss-point.is-hit i { background: var(--arc-mint); }
+.abyss-point.is-ahead { opacity: .45; }
+.abyss-point:disabled { cursor: default; }
+.abyss-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.abyss-fighter, .abyss-offer { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; }
+.abyss-fighter.still { pointer-events: none; }
+.abyss-fighter span, .abyss-offer { text-align: left; }
+.abyss-fighter small, .abyss-offer small { display: block; color: var(--arc-muted); font-weight: 700; }
+.abyss-face { flex: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .abyss-shell { padding-block: 6px; }
+  .abyss-points { flex-direction: row-reverse; align-items: stretch; padding: 8px; }
+  .abyss-points li { flex-direction: column; justify-content: center; }
+  .abyss-points li:not(:last-child)::after { left: auto; right: 50%; top: 50%; width: 100%; height: 4px; transform: translateY(-50%); }
+  .abyss-point { flex-direction: column; justify-content: center; gap: 2px; padding: 2px; text-align: center; }
+  .abyss-point i { width: 28px; height: 28px; font-size: 13px; }
+  .abyss-point small { display: none; }
+  .abyss-point b { font-size: 11px; }
+  .lp-menu .lp-abyss span { font-size: clamp(14px, 2vw, 18px); }
+}

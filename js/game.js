@@ -432,8 +432,10 @@
   // ------------------------------------------------------------------
   let S = null; // game state
   let practiceActive = false;
+  let abyssActive = false; // The Abyss keeps its own run; never write that party over the adventure.
+  let abyssHold = null; // adventure state set aside while an Abyss battle uses S
   function save() {
-    if (practiceActive) return false; // Never write the borrowed fighter into the adventure.
+    if (practiceActive || abyssActive) return false; // Never write a borrowed or Abyss party into the adventure.
     if (S && unlockChick(S)) toast('🐥 Chick joined your party. Healing Chirp restores an ally’s HP.');
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
   }
@@ -740,6 +742,92 @@
   const soundWords = () => settingTile('sound').options.find(([v]) => v === AU.mode)[1];
   /** The town of a save, 0 to 5. Anything else counts as the first town. */
   const homeTown = save => WD.TOWNS[save?.lastInn] ? save.lastInn : 0;
+
+  // ---- The Abyss: a separate descent. The adventure save stays in abyssHold during a fight. ----
+  function abyssBattleState(run) {
+    return {
+      roster: run.fighters, party: run.party.slice(), heroId: run.heroId,
+      settings: (S && S.settings) || defaultSettings(),
+      affinityLog: {}, chickMode: 'heal', moveArms: [], cardSummons: [], wins: 1, gold: run.gold,
+      gear: { titles: [], arms: [], pets: [], talismans: [] },
+      world: { map: 'abyss', x: 1, y: 1, dir: 'up' }, items: {}, essence: 0, lastInn: 0,
+      progress: {}, quests: {}, recruited: [],
+      ws: { gone: {}, searched: {}, mined: {}, tools: {}, keys: {}, gems: 0, visited: [], mapSeen: {} },
+      universeProgress: P.restore(),
+    };
+  }
+  function openAbyss(from) {
+    abyssActive = true;
+    abyssHold = { adventure: S, from };
+    setView(null);
+    muteChip(true);
+    window.AVAbyssView.open({
+      from,
+      host: {
+        stopWorld() { setView(null); },
+        sprite(c) { return spriteForChar(c); },
+        icon(key, size) { return pxIcon(key, size); },
+        toast(msg) { toast(esc(msg)); },
+        fight(run) { startAbyssFight(run); },
+        leave(back) { closeAbyss(back); },
+      },
+    });
+  }
+  function closeAbyss(back) {
+    abyssActive = false;
+    if (abyssHold) { S = abyssHold.adventure; abyssHold = null; }
+    closeModal();
+    if (back === 'guild' && S) withWorld(() => enterWorld(true));
+    else titleScreen();
+  }
+  function startAbyssFight(run) {
+    S = abyssBattleState(run);
+    preBattle({ type: 'abyssRoom', depth: run.depth, biome: 'abyss' });
+  }
+  const runPartyHas = row => {
+    const run = window.AVAbyssView.current();
+    return !!run && run.party.includes(row.id) && (row.hp == null || row.hp > 0);
+  };
+  function finishAbyssBattle() {
+    BT.ended = true; clearTimeout(BT.timer);
+    const { B, enc } = BT;
+    const win = B.winner === 'party';
+    writeBackHp(B);
+    let xp = 0, gold = 0;
+    for (const e of enc.enemies) { xp += E.foeXp(e.level, e.isBoss); gold += (8 + e.level * 6) * (e.isBoss ? 4 : 1); }
+    if (!win) xp = Math.round(xp * 0.25);
+    const xpRows = [];
+    for (const c of S.roster) {
+      const active = S.party.includes(c.id);
+      const share = active ? xp : Math.round(xp / 2);
+      const beforeLevel = c.level, beforeXp = c.xp;
+      const r = E.gainXp(c, share);
+      while (c.pendingChoices?.length) {
+        const slot = c.pendingChoices[0], choice = E.standardChoices(c, slot)[0];
+        if (!choice || !E.chooseStandardMove(c, slot, choice.type || choice.element)) break;
+      }
+      if (r.levels) c.hp = null;
+      xpRows.push({ c, active, share, beforeLevel, beforeXp, ...r });
+    }
+    const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => (b.stats?.dealt || 0) - (a.stats?.dealt || 0))[0] || null;
+    AU.stopMusic(); AU.sfx(win ? 'victory' : 'defeat');
+    const snapshot = S.roster.map(c => ({ id: c.id, hp: c.hp, level: c.level, xp: c.xp, moves: c.moves, equipped: c.equipped, bonus: c.bonus, gear: c.gear }));
+    showBattleResults({
+      win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: win ? `+${fmt(gold)}` : '0',
+      lost: null, xpRows, encounterXp: xp, baseXp: xp, xp, levelRewards: [], spoils: [],
+      notes: [win ? 'Take one piece of loot. It replaces what that fighter carries.' : 'The descent ends here. Your adventure save is unchanged.'],
+      story: null, storyNote: null, spin: null,
+      continueLabel: win ? 'Take loot' : 'End run',
+      onContinue: () => {
+        const standing = snapshot.some(row => runPartyHas(row));
+        BT = null; closeModal();
+        if (abyssHold) S = abyssHold.adventure;
+        window.AVAbyssView.afterBattle(win && standing, snapshot);
+      },
+      menuLabel: null, openMenu: null,
+    });
+  }
+
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
     setView(null);
@@ -750,8 +838,10 @@
     const counts = rosterCounts();
     const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
+    const abyssSave = window.AVAbyssView?.loadRun?.();
     const small = {
       cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
+      abyss: () => `<small>${esc(abyssSave ? (abyssSave.phase === 'build' ? 'Continue the build' : `Room ${abyssSave.depth + 1} of ${abyssSave.rooms.length}`) : D.TITLE_SCREEN.menu.find(m => m.id === 'abyss').small)}</small>`,
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
@@ -766,7 +856,7 @@
         <div class="lp-band">
           <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
           <nav class="land-menu lp-menu" aria-label="Main menu">
-            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
+            ${T.menu.filter(m => (m.id !== 'cont' || existing) && (m.id !== 'theatre' || window.AVIntro)).map((m, i) => `<button type="button" class="lp-${m.id}${i ? '' : ' on lead'}${['cont', 'new', 'abyss'].includes(m.id) ? ' xsound' : ''}" data-m="${m.id}"${i ? '' : ' data-first'}><i aria-hidden="true">${m.id === 'sound' ? AU.icon() : m.icon}</i><span>${esc(m.label)}${small[m.id] ? small[m.id]() : `<small>${esc(m.small)}</small>`}</span></button>`).join('')}
           </nav>
         </div>
       </div>`;
@@ -782,6 +872,9 @@
         AU.sfx('start');
         setView(null);  // Stop rendering the title tour while the video plays.
         if (window.AVIntro) window.AVIntro.play(() => fighterStartScreen()); else fighterStartScreen();
+      } else if (m === 'abyss') {
+        AU.sfx('start');
+        openAbyss('title');
       } else if (m === 'rules') {
         openGuide('start'); modalOpener = b;
         if (viaKeys) $modal.querySelector('#start-go')?.focus({ preventScroll: true });
@@ -5328,6 +5421,12 @@
       }
       return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
     }
+    if (spec.type === 'abyssRoom') {
+      const run = window.AVAbyssView.current();
+      const enc = window.AVAbyss.encounter(run);
+      const enemies = enc.foes.map(f => E.makeEnemy({ card: f.card }, f.level, { isBoss: !!f.boss, hpMult: enc.hpMult, gear: { title: null, arm: null, pet: null } }));
+      return { title: enc.title, enemies, level: enc.level, boss: enc.kind === 'boss', abyss: true };
+    }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
       const names = fl.en.filter(n => E.findCard(n));
@@ -6366,6 +6465,12 @@
   function endBattle() {
     if (!BT || BT.ended) return;
     if (BT.practice) return finishPractice(BT.B.winner === 'party');
+    if (BT.spec.type === 'abyssRoom' && BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
+      BT.victoryShown = true;
+      const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
+    }
+    if (BT.spec.type === 'abyssRoom') return finishAbyssBattle();
     if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
       BT.victoryShown = true;
       const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
