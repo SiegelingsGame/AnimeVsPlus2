@@ -1331,6 +1331,7 @@
   /** Call an unlocked summon without spending the turn. Trait calls can waive the charge. */
   function doSummon(B, u, t, free) {
     const s = u.summon; if (!s || !summonUnlocked(u) || (!free && u.summonUses <= 0)) return;
+    u.stats.summons = (u.stats.summons || 0) + 1;
     if (!free) u.summonUses--;
     const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
     const sc = gearScale(u);

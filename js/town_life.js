@@ -129,9 +129,9 @@
    * walk in once its region boss is beaten. `onward` is added only while that next region still needs beating. */
   const beats = [
     { id: 'arrive:0', map: 'town:0', kind: 'arrive', voice: 'Guard Holt', lines: [
-      'You’re the first person through from the south in a week, and I’d like to know how you managed it.',
-      'A man called Gorran has the north road. He takes a cut of every cart, and lately he takes the cart.',
-      'I’ve nobody to send. So I’m writing your name in my tally, and I’d take it kindly if you came back to be crossed off.'] },
+      'Easy. You’ve been asleep since we pulled you out of the portal. Is that red cord tied to anything?',
+      'Only I’ve just seen the other end. Sticking out of the mailbox, west of here. I’d have sworn that box was empty.',
+      'If you go north, mind Gorran’s bandits. I keep a tally of everyone who takes that road. I’d like to cross you off it.'] },
     { id: 'after:0', map: 'town:0', kind: 'after', when: cleared('outskirts'), voice: 'Guard Holt', lines: [
       'Listen. That’s cartwheels. You can go a year without a sound and only notice when it’s back.',
       'Gorran had burn marks on his coin, did you see? Somebody in the desert was paying him to keep this road shut.'],

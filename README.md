@@ -36,6 +36,18 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 
 **Play as an app on phones:** the first time the game opens in a phone browser tab (not from the Home Screen), a one-time sheet explains how to add it to the Home Screen so it runs full screen: Share → Add to Home Screen on iPhone/iPad, the browser menu → Install app on Android (or a one-tap **Install app** button when the browser offers one). It never shows on desktop or when already launched from the Home Screen; **Settings → Play as an app** shows the steps again. Code: `js/install-guide.js` + `css/install-guide.css`, ported from Siegelings TCG.
 
+## The Unbound · Red Cord
+
+Someone summoned your older sister just as she was about to save your world. Years later, you wake in Willowmere with a length of red cord around your wrist.
+
+Start a new adventure or **check the mailbox west of Willowmere’s inn** on an existing save. Follow **Find your sister** through the Universe Portal. Inspect the landmarks marked in **Quests** in any order, then come back to the mailbox to choose your reply. The goal chip lets you switch back to the regional battles at any point. Your first Focus, Resolve and Summon in adventure battles also add memories to the journal.
+
+**Story moments** are illustrated scenes. Read at your own pace with Back and Next (or the arrow keys), or Skip with Escape. In **Quests → Find your sister** (later **Red Cord**), choose a scene and tap **Replay**. Replays keep your original reply and never change your progress.
+
+Watch for the first summon and the second postmark. Once you’ve answered your sister, the dragon seal reveals more at three and six regional victories, in any order. If you already cleared the regions, those scenes follow your reply. The [full story outline](docs/THE_UNBOUND.md) contains spoilers, including the planned reunion.
+
+**Companion stories.** Each of the nine campaign companions remembers a world that ended. Finish **A Place on the Team** in Willowmere or clear **Boar Den** to meet one. Ask either question on their card, tap it again to see the introduction, or leave with **Let’s go**. To talk again, open **Party → fighter → Talk** (or **Bench → View → Talk**). This also works for companions recruited on older saves.
+
 ## 3D exploration (HD-2D)
 
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
