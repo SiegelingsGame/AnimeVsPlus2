@@ -1615,7 +1615,7 @@
     item: { icon: 'sign_item', blurb: 'Herbs, Hi-Potions, Spirit Orbs and Elixirs.' },
     arcana: { icon: 'ui_scroll', blurb: 'New moves to learn: basics, specials, ultimates and enhancers.' },
     dojo: { icon: 'fx_SWORD', blurb: 'Named arms for your fighters and affinity training.' },
-    guild: { icon: 'sign_guild', blurb: 'Manage your party, climb the Abyss Tower and open the Crown Rifts.' },
+    guild: { icon: 'sign_guild', blurb: 'Join for 1000 gold. Members manage the party, climb the Abyss Tower, open the Crown Rifts and trade gold for gems.' },
     club: { icon: 'fx_ELECTRIC', blurb: 'Dance floor and city music.' },
     house: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },
     owhouse: { icon: 'lm_house', blurb: 'A local home. Residents share tips.' },

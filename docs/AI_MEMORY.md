@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #150, builds and faces).
+Last updated: 2026-12-26 (guild join and gem trade).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -92,6 +92,7 @@ Last updated: 2026-12-26 (PR #150, builds and faces).
 ## Current systems (recent)
 
 - **Quest scenes:** every stop that isn’t a conversation or a shop needs one (tested). A cast member who lives on the map plays themselves. Never cast a famous character. `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
+- **Guild Hall:** joining costs `ECONOMY.guildFee` (1000 gold) once. Membership is `ws.keys.guild`. Members get the party shortcut, the Abyss Tower, the Crown Rifts and the gem trade (`ECONOMY.gemTradeGold` gold per gem, bundles in `ECONOMY.gemTradePacks`). A save that already has Abyss or Crown Rift progress is marked a member on load. No save version change. The Menu party tab still works before joining. Test: `tools/test_guild.js` and `tools/test_guild_browser.cjs`.
 - **Universe Portal** opens at hero level 6 (`P.portalOpen`), stands once its scene has begun (`P.portalFormed`). Premades start at `D.PREMADE_LEVEL` (5) so it is still earned. Missing tools are explained by `E.toolNeed`.
 - Naruto adds 14 maps to Shinobi Lands, with 13 patrol assignments and 60 placements. Preserve the original portal ID and the 44 linked scenario IDs.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
@@ -186,6 +187,7 @@ Last updated: 2026-12-26 (PR #150, builds and faces).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 guild join: 1000 gold opens the hall, and members can trade gold for gems.
 - 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
 - 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
 - 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) (via /gamedeploy): The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.

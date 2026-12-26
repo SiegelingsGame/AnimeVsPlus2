@@ -711,6 +711,9 @@
     // v23: the parts of each map walked past so far (`ws.mapSeen`, js/map_memory.js). Places an older save has clearly been to
     // are filled in when their map is first opened (see `seenMap`).
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
+    // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
+    // used the hall before the fee, so it keeps access without paying again. No save version change.
+    if (!st.ws.keys.guild && ((st.abyss || 0) > 0 || Object.values(st.rifts || {}).some(Boolean))) st.ws.keys.guild = 1;
     st.follow ??= null;
     st.ws.visited = Array.isArray(st.ws.visited) ? st.ws.visited : ['town:0'];
     st.ws.mapSeen = st.ws.mapSeen && typeof st.ws.mapSeen === 'object' && !Array.isArray(st.ws.mapSeen) ? st.ws.mapSeen : {};
@@ -2929,7 +2932,7 @@
           <div class="tier-pips">${Array.from({ length: D.ECONOMY.maxTier }, (_, i) => `<i class="${i < tier ? 'on' : ''}"></i>`).join('')}</div></div>
         <div class="panel train-card" style="margin-top:10px"><div class="train-head"><span class="train-ico">🎯</span><div><h3>Battle Tutorial</h3><p class="muted small">Practice every battle mechanic on a Training Dummy with a borrowed fighter. Free, and your save is untouched.</p></div></div>
           <div class="train-row"><span class="spacer"></span><button class="btn" id="train-practice">Train with the dummy</button></div></div>
-        <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, or climb the Abyss for more.</p>`;
+        <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, climb the Abyss, or trade gold at a Guild Hall.</p>`;
       on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
       on('#train-practice', 'click', () => { save(); startPractice('dojo'); });
       on('#train-level', 'click', () => {
@@ -4114,7 +4117,7 @@
           return {
             sub: 'Wallet', title: 'Currency',
             html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
-              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won from rivals, bosses and the Abyss Tower. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
+              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, won from rivals, bosses and the Abyss Tower, or traded for gold at a Guild Hall. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
               <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win, or made by dismantling arms (Gear) or distilling eligible learned moves. Spent to craft talismans in Arcana.</small></div></div>
               ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
               <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
@@ -4747,21 +4750,83 @@
       S.inDojo = true; hub('dojo');
       return;
     }
-    if (type === 'guild') {
-      const bench = S.roster.filter(c => !S.party.includes(c.id));
-      modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
-        <div class="movelist">
-          <button class="btn mv" id="g-party" style="width:100%">👥 <div><b>Manage party</b><div class="small muted">Swap fighters, moves and gear.</div></div></button>
-          <button class="btn mv" id="g-abyss" style="width:100%">🗼 <div><b>Abyss Tower</b> <span class="tag">Floor ${S.abyss} cleared</span><div class="small muted">Climb 100 floors of fighters from across universes. Each new floor rewards a title, an arm and a summon.</div></div></button>
-          <button class="btn mv" id="g-rift" style="width:100%">🌀 <div><b>Crown Rifts</b> <span class="tag">${activeRiftBosses.filter(({ boss }) => S.rifts[boss.n]).length}/${activeRiftBosses.length}</span><div class="small muted">Universe bosses with their own tactics and signature gear. Opens after Abyss floor ${RIFT_FLOOR}.</div></div></button>
-        </div>
-        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
-        on('#x', 'click', close, m);
-        on('#g-party', 'click', () => { closeModal(); hub('party'); }, m);
-        on('#g-abyss', 'click', () => abyssMenu(close), m);
-        on('#g-rift', 'click', () => riftMenu(close), m);
-      });
-    }
+    if (type === 'guild') return openGuild(town, exp);
+  }
+
+  const GUILD_KEY = 'guild';
+  const guildMember = () => !!S.ws.keys[GUILD_KEY];
+  const guildWallet = () => `<span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span> <span class="guild-gems">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
+
+  function openGuild(town, exp) {
+    const close = () => { closeModal(); exp.updateHud(); };
+    if (!guildMember()) return guildJoin(town, exp, close);
+    guildHall(town, exp, close);
+  }
+
+  function guildJoin(town, exp, close) {
+    const fee = D.ECONOMY.guildFee;
+    modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"Join for ${fmt(fee)} gold. Members manage the party, climb the Abyss Tower, open the Crown Rifts and trade gold for gems."</p></div></div>
+      <div class="row guild-wallet">${guildWallet()}</div>
+      <p class="muted small">You have ${fmt(S.gold)} gold.${S.gold >= fee ? '' : ` You need ${fmt(fee - S.gold)} more.`}</p>
+      <div class="row guild-actions"><span class="spacer"></span><button class="btn" id="x">Leave</button><button class="btn primary" id="g-join" ${S.gold >= fee ? '' : 'disabled'}>Join · ${fmt(fee)}</button></div>`, m => {
+      m.classList.add('guild-card');
+      on('#x', 'click', close, m);
+      on('#g-join', 'click', () => {
+        if (guildMember() || S.gold < fee) return;
+        S.gold -= fee;
+        S.ws.keys[GUILD_KEY] = 1;
+        if (!save()) { S.gold += fee; delete S.ws.keys[GUILD_KEY]; return toast('Could not save. Please try again.'); }
+        AU.sfx('coin');
+        exp.updateHud();
+        guildHall(town, exp, close);
+      }, m);
+    });
+  }
+
+  function guildHall(town, exp, close) {
+    const bench = S.roster.filter(c => !S.party.includes(c.id));
+    modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting` : ''}. Party, Abyss Tower, Crown Rifts and the gem trade are open."</p></div></div>
+      <div class="row guild-wallet">${guildWallet()}</div>
+      <div class="movelist">
+        <button class="btn mv" id="g-party" style="width:100%">👥 <div><b>Manage party</b><div class="small muted">Swap fighters, moves and gear.</div></div></button>
+        <button class="btn mv" id="g-abyss" style="width:100%">🗼 <div><b>Abyss Tower</b> <span class="tag">Floor ${S.abyss} cleared</span><div class="small muted">100 floors. A new floor pays a title, an arm and a summon.</div></div></button>
+        <button class="btn mv" id="g-rift" style="width:100%">🌀 <div><b>Crown Rifts</b> <span class="tag">${activeRiftBosses.filter(({ boss }) => S.rifts[boss.n]).length}/${activeRiftBosses.length}</span><div class="small muted">Universe bosses. Opens after Abyss floor ${RIFT_FLOOR}.</div></div></button>
+        <button class="btn mv" id="g-trade" style="width:100%">${pxIcon('i_gem', 22)} <div><b>Gem trade</b><div class="small muted">${fmt(D.ECONOMY.gemTradeGold)} gold buys 1 gem.</div></div></button>
+      </div>
+      <div class="row guild-actions"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+      m.classList.add('guild-card');
+      on('#x', 'click', close, m);
+      on('#g-party', 'click', () => { closeModal(); hub('party'); }, m);
+      on('#g-abyss', 'click', () => { if (guildMember()) abyssMenu(close); }, m);
+      on('#g-rift', 'click', () => { if (guildMember()) riftMenu(close); }, m);
+      on('#g-trade', 'click', () => guildTrade(town, exp, close), m);
+    });
+  }
+
+  function guildTrade(town, exp, close) {
+    if (!guildMember()) return guildJoin(town, exp, close);
+    const rate = D.ECONOMY.gemTradeGold;
+    const render = () => modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>Gem trade</h2><p class="muted">"${fmt(rate)} gold for one gem. Pick a bundle."</p></div></div>
+      <div class="row guild-wallet">${guildWallet()}</div>
+      <div class="movelist">${D.ECONOMY.gemTradePacks.map(gems => {
+        const cost = gems * rate;
+        return `<div class="mv">${pxIcon('i_gem', 32)} <div><b>${fmt(gems)} gems</b><div class="small muted">${fmt(cost)} gold</div></div><span class="spacer"></span><button class="btn small" data-trade="${gems}" ${S.gold >= cost ? '' : 'disabled'}>Trade ${fmt(cost)}</button></div>`;
+      }).join('')}</div>
+      <div class="row guild-actions"><span class="spacer"></span><button class="btn" id="g-back">Back</button></div>`, m => {
+      m.classList.add('guild-card');
+      on('#g-back', 'click', () => guildHall(town, exp, close), m);
+      on('[data-trade]', 'click', b => {
+        const gems = +b.dataset.trade, cost = gems * rate;
+        if (!guildMember() || !D.ECONOMY.gemTradePacks.includes(gems) || S.gold < cost) return;
+        S.gold -= cost;
+        S.ws.gems += gems;
+        if (!save()) { S.gold += cost; S.ws.gems -= gems; return toast('Could not save. Please try again.'); }
+        AU.sfx('coin');
+        exp.updateHud();
+        render();
+      }, m);
+    });
+    render();
   }
 
   function chooseDigitalPartner(guide, exp) {

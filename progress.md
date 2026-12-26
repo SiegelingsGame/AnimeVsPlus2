@@ -1,3 +1,9 @@
+Latest request (2026-12-26, pay to join the guild)
+- **Implementation** — The Guild Hall stays closed until the player pays 1000 gold, once, for every town. Members keep the party, Abyss Tower and Crown Rifts, and can trade gold for gems at 40 gold a gem. A save that already climbed the Abyss or cleared a Crown Rift keeps its membership. The Menu party tab is unchanged.
+- **Verification** — `tools/test_guild.js`, `tools/test_guild_browser.cjs` on iPhone 13 and iPhone SE, and the paper-arcade style check. No physical phone test.
+- **Notes for next change** — Membership is `ws.keys.guild`. The fee, rate and bundles are in `ECONOMY`.
+- **Godot impact** — Prices are data and membership is a save flag. The hall screens are part of the existing Guild menu work.
+
 Latest request (2026-12-26, more builds and faces)
 - **Implementation** — The sprite builder has six builds, five heights (a new step) and 20 faces, up from four. `bend()` in `js/lpc_custom.js` reshapes every layer from the tables in `tools/lpc_kit.js`. The zombie, robot, half-machine and young faces are drawn by `tools/build_lpc_kit.js`; the others are openly licensed LPC heads. Faces can bring a skin colour.
 - **Verification** — See the pull request. No physical phone test.

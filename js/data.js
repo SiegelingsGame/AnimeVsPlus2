@@ -98,6 +98,8 @@
     battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
     distillShare: 0.5,   // distilling a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
+    // Guild Hall: one payment opens every town's hall. Members trade gold for gems at this rate.
+    guildFee: 1000, gemTradeGold: 40, gemTradePacks: [5, 10, 25, 50],
   };
   // ---------- Field work: wildlife, tools, digging ----------
   // size: 'small' = 🥅 Net, 'medium' = 🪤 Trap, 'large' = hunt only. drops = item ids (FIELD_ITEMS / AVWorld.ITEMS).
@@ -776,7 +778,7 @@
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower, or from the guild gem trade at 40 gold a gem. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms · guild fee'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
@@ -795,11 +797,12 @@
       { icon: '📦', name: 'Where gear comes from', desc: 'Chick joins once an active fighter reaches level 4.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
     ],
     bosses: [
-      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
+      { icon: '🏛️', name: 'Guild Hall', tag: '1000 gold to join', desc: 'Joining costs 1000 gold and opens party management, the Abyss Tower, the Crown Rifts and the gem trade, at 40 gold a gem.', pills: [['🪙 1000 gold', 'down'], ['💎 40 gold a gem', 'info']] },
+      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear. Guild members only.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
       { icon: '👑', name: 'Crown Rifts', tag: 'after Abyss floor 10', desc: 'The universe bosses with their card, tactics and gear.', pills: [['tactics', 'down'], ['their gear + legendary gear', 'up']] },
     ],
     grow: [
-      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage at the Guild Hall', 'info']] },
+      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage from Menu or a joined Guild Hall', 'info']] },
       { icon: '🦾', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['Move Arms', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
       { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can pick it at level 2 forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
       { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s rift opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['rift Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
