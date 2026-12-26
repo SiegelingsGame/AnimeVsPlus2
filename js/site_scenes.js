@@ -1,7 +1,7 @@
 /* What happens at a quest marker. Pure data and rules (runs in Node); js/scene_player.js acts the scenes out.
  *
  * A scene belongs to one stop: 'scout:<quest>:<point>' for the scouting quests (js/world.js) or '<quest id>:<step>' for the
- * quests in js/willowmere_quests.js and js/town_quests.js. It has a cast, { id: [sprite key, name] }, and steps in order:
+ * quests in js/willowmere_quests.js and js/town_quests.js. The universe quests' scenes are in js/rift_scenes.js. It has a cast, { id: [sprite key, name] }, and steps in order:
  *   ['enter', id…]                somebody walks up          ['leave', id…]   and goes again
  *   ['say', id, line]             a cast member speaks       ['note', line]   the narrator does
  *   ['jolt', sound]               the ground or the air shakes
@@ -374,6 +374,46 @@
       note('It’s nine o’clock. It’s still nine o’clock. Something is standing in the gap where ten ought to be.'), jolt('rumble'), enter('hour'),
       ask('hour', 'They lent me out, night after night. Nobody ever asked for me back.', ['We’re asking now', [note('The hands on every clock in Starfall twitch, all at once.'), say('hour', 'You’re late. But you did ask.'), edge, fight()]], ['Give it back', [say('hour', 'Which part of it?'), fight()]]),
     ] },
+    // ================================================================ the quiet stops inside the towns
+    'the-ninth-well:2': { cast: { kid: ['npc_child', 'Bucket Carrier'] }, steps: [
+      enter('kid'), say('kid', 'My gran says it’s a dry well. She says it’s a well for show.'),
+      act('Dig!', [jolt('mine'), note('You dig like a dog after a bone. Sand goes everywhere, and a good deal of it is on you.')], [jolt('mine'), say('kid', 'You’re doing it wrong. Here. Two hands!')]), clue,
+      ask('kid', 'It’s COLD! Is that water? Is that what it does?', ['Go and get everybody', [say('kid', 'EVERYBODY! GRAN! IT’S A REAL ONE!')]], ['Hold my place', [note('The Bucket Carrier puts the bucket down on the exact spot, and sits on it, like a guard.')]]), leave('kid'),
+    ] },
+    'lamp-on-the-ice:0': { cast: { fisher: ['npc_fisherman', 'Night Fisher'] }, steps: [
+      enter('fisher'), say('fisher', 'Careful. It’s thinner there. Whoever that was, they knew to go round.'), clue,
+      ask('fisher', 'I fish till late. I see a light, some nights. I never asked.', ['How late?', [say('fisher', 'After the last boat’s bell. There hasn’t been a last boat in years. I ring it all the same.')]], ['Why didn’t you ask?', [say('fisher', 'It didn’t look like the sort of light you shout at.')]]), leave('fisher'),
+    ] },
+    'the-empty-shift:0': { cast: { hand: ['npc_miner', 'Night Loader'] }, steps: [
+      jolt('clang'), note('High above you the hook swings, once, and stops. There isn’t any wind.'), enter('hand'), say('hand', 'It does that. We’ve stopped looking up.'), clue,
+      ask('hand', 'We had a vote about who’d go up and check. It was a tie. Nobody, and nobody.', ['Wave at the cab', [jolt('blip'), note('One blue light on the crane blinks. It might have been going to do that anyway.')]], ['Weed? On a crane?', [say('hand', 'Sea weed. And we unload on the dry side. So you tell me.')]]), leave('hand'),
+    ] },
+    'somebody-knocking:0': { cast: { neighbor: ['npc_girl', 'Doubtful Neighbor'] }, steps: [
+      enter('neighbor'), say('neighbor', 'It’s the wind. I tell the child every night. It’s only the wind.'),
+      act('Hold your breath', [note('There. Under the wind. Under the street.')], [note('You hear your own heart. Then you hear something else, and it’s not in time with it.')]), clue,
+      ask('neighbor', 'Well? It’s the wind, isn’t it?', ['Put your hand here', [note('The neighbor touches the bronze, and takes the hand away again quickly.'), say('neighbor', '…That’s not wind.')]], ['There isn’t any wind', [say('neighbor', 'No. No, there isn’t, is there? I’m going in now.')]]), leave('neighbor'),
+    ] },
+    'still-here:3': { cast: { a: ['npc_oldman', 'Miner’s Grandson'], b: ['npc_oldwoman', 'Candle Seller'] }, steps: [
+      enter('a', 'b'), say('b', 'Who’s ringing? Who’s died?'), say('a', 'Shh. Let them count.'),
+      act('Three. And then one.', [jolt('clang'), jolt('clang'), jolt('clang'), note('A breath.'), jolt('clang')], [jolt('clang'), jolt('clang'), note('The rope slips. The old man puts his hands over yours, and you pull the rest together.'), jolt('clang')]), clue,
+      say('a', 'That’s my grandfather’s ring. That’s his. I’d know it anywhere, and I never heard it in my life.'), leave('a', 'b'),
+    ] },
+    'one-hour-apart:0': { cast: { west: ['npc_scholar', 'West Side Clerk'] }, steps: [
+      enter('west'), say('west', 'It’s nine. It’s always nine when somebody asks. What’s it like over there? On the EAST side?'), clue,
+      ask('west', 'They’re an hour ahead, you know. They think they’re so clever.', ['They say it’s you who’s behind', [say('west', 'They WOULD say that. They’ve had an hour to think of it.')]], ['When did you last go across?', [say('west', 'I set off once. It was yesterday when I got there.')]]), leave('west'),
+    ] },
+    'one-hour-apart:1': { cast: { east: ['npc_librarian', 'East Side Clerk'] }, steps: [
+      enter('east'), say('east', 'You’ve come from the west side. You’ve got that look. Behind.'),
+      act('Wipe off the dust', [note('One night’s worth comes off on your sleeve. There’s another one under it.')], [note('You sneeze. Two nights of dust go up, and one of them seems to come down first.')]), clue, say('east', 'Two nights? But I dusted it last night. I dust it every… Oh.'), leave('east'),
+    ] },
+    'the-hour-between:0': { cast: { mason: ['npc_oldman', 'Old Mason'] }, steps: [
+      act('Mind the step!', [note('It tips under you. You’re ready for it. You can’t think why.')], [jolt('thud'), note('It tips, and down you go. It feels like the hundredth time.')]), enter('mason'), say('mason', 'I’ll fix that. I’ll do it tonight. It’s an easy job. It’s funny I never got round to it.'), clue,
+      ask('mason', 'What are you looking at my thumb for?', ['Press it here', [note('He does. It goes in like a key.'), say('mason', 'Well, I never.'), note('He has, though. About two hundred times.')]], ['No reason', [say('mason', 'It aches, that thumb. It aches as if I’d been working.')]]), leave('mason'),
+    ] },
+    'the-hour-between:3': { cast: {}, steps: [
+      note('Every window on the square has a face in it. None of them know why they got up.'), act('One, two… stop!', [jolt('click'), note('Both hands stop. It’s the quietest thing you’ve ever done.')], [jolt('click'), note('You’re a hair late. So is Orin, by just the same hair.')]), clue,
+      jolt('clang'), jolt('light'), note('It’s one minute past nine. Somebody up at a window begins to clap, and then stops, amazed, because it’s a new sound.'),
+    ] },
   };
 
   /** Every list of steps in a scene: its own, and those behind replies, prompts and fights. */
@@ -390,5 +430,6 @@
   /** Sprite of a foe a quest names itself, taken from the scene in front of its fight. */
   const spriteOf = (scene, name) => Object.values(scene?.cast || {}).find(c => c[1] === name)?.[0];
 
-  root.AVSiteScenes = { scenes, EDGE, ALONE, ACT_MS, SCOUT_LEVEL, lists, foes, spriteOf };
+  root.AVSiteScenes = { scenes, EDGE, ALONE, ACT_MS, SCOUT_LEVEL, lists, foes, spriteOf,
+    steps: { enter, leave, say, note, jolt, clue, edge, ask, act, gift, fight } }; // js/rift_scenes.js writes its scenes with the same words
 })(typeof window !== 'undefined' ? window : globalThis);

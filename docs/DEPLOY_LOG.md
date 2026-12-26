@@ -21,6 +21,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 **Next time:** carry the story into play from the first step in Willowmere (asked for, next up); joining PR #135.
 
+## 2026-12-26 · PR #144 · The universe quests come alive
+**Shipped:**
+- All 90 text and fight stops of the 27 universe quests now have a scene: people walk up, you choose, tap in time, and see the foe before the fight.
+- The nine quiet stops inside the towns have scenes too.
+- People who live nearby join in themselves, and the camera shows everyone.
+- Two quest foes that were invisible (Number Two and the Apologetic Skeletons) can be seen.
+
+**Compatibility:** save v23, no migration. Tags `sites2`. Clever replies and quick taps can start a universe quest fight, or the first of its rounds, with 25% less enemy HP; no other balance change.
+**Checks:** the preflight result is in PR #144. No physical phone.
+**Reflect:**
+- Asking the renderer about every foe found a bug that had been live since the quests shipped.
+- Watch: whether scenes feel long on a second character, and the shorter fights after a clever reply.
+
+**Next time:** replies that only certain classes can give, with rewards of their own (asked for, next up).
+
 ## 2026-12-26 · PR #143 · Lighter 3D and first-person frames
 **Shipped:**
 - The 3D and first-person views redraw the sun's shadows every other frame, about a quarter fewer draw calls in towns.
