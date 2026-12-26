@@ -70,7 +70,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       const page = await open(w, h, `window.ubTest = { start(o) {
           S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: o.level || 1 })); S.settings.viewMode = '2d'; if (o.cuts) S.settings.cutscenes = o.cuts;
           Object.assign(S.ws.keys, o.keys); Object.assign(S.progress, o.progress); S.world = { map: 'town:0', x: 9, y: 22, dir: 'up' }; save(); enterWorld(true); },
-        go(map, x, y) { S.world = { map, x, y, dir: 'up' }; enterWorld(true); }, quests() { UI.qopen = { unbound: true }; hub('quests'); }, state: () => S,
+        go(map, x, y) { S.world = { map, x, y, dir: 'up' }; enterWorld(true); }, quests() { UI.qopen = { unbound: true }; hub('quests'); }, state: () => S, memory(u) { UB.meet(S, u); save(); },
         fight() { const spec = { type: 'stage', ri: 0, si: 0 }, enc = buildEncounter(spec), B = E.newBattle(partyChars().map(c => E.makeUnit(c, 'party')), enc.enemies); B.units[0].focusGains = {}; B.winner = 'party'; B.over = true; BT = { B, spec, enc }; endBattle(); } }`);
       const box = () => page.evaluate(() => { const o = __AVX.map.objs.find(o => o.examine === '0:mailbox'); __AVX.interact({ x: o.x, y: o.y }); });
       const K = Object.fromEntries(['origin', 'letter'].map(p => [`beat:unbound:${p}`, 1])), old = { 'beat:arrive:0': 1 };
@@ -81,7 +81,10 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
         const at = await page.evaluate(u => { const l = AVWorldQuests.byUniverse.get(u).landmark; ubTest.go(l.map, l.x, l.y + 1); return [l.x, l.y]; }, u);
         await page.waitForFunction(() => window.__AVX && !__AVX.switchingView); await page.waitForTimeout(1100); if (await page.says()) await page.read();
         await page.evaluate(([x, y]) => { const p = __AVX.p; p.x = p.px = x; p.y = p.py = y + 1; __AVX.interact({ x, y }); }, at); await page.speech();
-        assert((await page.says()).lines.some(l => /sister|cord/i.test(l)), u); if (u === 'Naruto') await page.shot('postmark'); await page.read(); assert((await page.keys())[`beat:unbound:${u}`]);
+if (u === 'Naruto') await page.shot('postmark');
+        // each postmark is a scene (js/sister_scenes.js; tools/test_sister_scenes_browser.cjs plays them all): read on, take the first reply, tap the prompts, win the fight
+        for (let i = 0; i < 400 && !(await page.keys())[`beat:unbound:with:${u}`]; i++) { await page.evaluate(() => { if (document.querySelector('.prebattle')) { document.querySelector('.prebattle #x').click(); return ubTest.memory('Solo Leveling'); } const b = document.querySelector('.xact, .xreplies button'); if (b) b.click(); else if (__AVX?.dialog) { __AVX.dialog.shown = 1e4; __AVX.advanceDialog(); } }); await page.waitForTimeout(50); }
+        assert((await page.keys())[`beat:unbound:${u}`], u); await page.waitForTimeout(300); if (await page.says()) await page.read();
       }
       await page.evaluate(() => ubTest.go('town:0', 9, 22)); await page.waitForTimeout(600); await box(); await page.speech(); await page.evaluate(() => { __AVX.dialog.shown = 1e4; }); await page.waitForSelector('.xreplies button'); await page.shot('answer');
       await page.locator('.xreplies button').nth(1).click(); await page.speech(); assert.match((await page.says()).lines[1], /Come get me/); await page.read(); assert((await page.keys())['beat:unbound:come']);

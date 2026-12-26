@@ -8,7 +8,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
 const HOOK = `window.ruTest = { start(cutscenes) {
     S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 35 })); for (const r of ['kaede', 'brakk']) grantRecruit(r); S.settings.cutscenes = cutscenes; openingDue = false;
     for (const r of D.REGIONS) S.progress[r.id] = r.stages.length; S.finished = true;
-    for (const p of ['origin', 'letter', 'pull', 'come', 'focus', 'resolve', 'summon', ...UB.traces.map(t => t.universe)]) UB.remember(S, p);
+    for (const p of ['origin', 'letter', 'pull', 'come', 'focus', 'resolve', 'summon', ...UB.postmarks]) UB.remember(S, p);
     for (const b of TL.beats) S.ws.keys[TL.beatKey(b.id)] = 1; S.ws.keys[P.PORTAL_SCENE.key] = 1; S.gold = 1000; S.wins = 9;
     S.world = { map: 'town:5', x: 15, y: 11, dir: 'up' }; save(); enterWorld(true); },
   battle: () => BT && { type: BT.spec.type, foe: BT.enc.enemies[0], units: BT.B.units.length }, end(win) { const B = BT.B; clearTimeout(BT.timer); BT.victoryShown = true; B.winner = win ? 'party' : 'enemy'; B.over = true; endBattle(); },

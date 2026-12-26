@@ -96,7 +96,7 @@
     if (!local) return chosen || list[0] || null;
     const inside = g => g.targets.some(t => universe(t) === local);
     // with one postmark found, the cord leads back out toward the next; a world without one still shows its own road first
-    const cord = chosen && chosen.id === root.AVUnbound?.id && root.AVUnbound.hasTrace(local);
+    const cord = chosen && chosen.id === root.AVUnbound?.id && root.AVUnbound.isPostmark(local);
     if (chosen && (inside(chosen) || state.followIn === local || cord)) return chosen;
     return list.find(inside) || chosen || null;
   }

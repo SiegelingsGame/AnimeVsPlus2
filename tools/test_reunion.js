@@ -1,11 +1,11 @@
 'use strict';
 /* The reunion (js/reunion.js, js/unbound.js): when it is due, where the goal points, both films' tables, the fight's difficulty and life afterwards. */
 const assert = require('node:assert/strict');
-const W = require('./portal_tiles').load(['journal', 'reunion', 'unbound', 'town_life']);
+const W = require('./portal_tiles').load(['journal', 'reunion', 'site_scenes', 'sister_scenes', 'unbound', 'town_life']);
 const R = AVReunion, U = AVUnbound, J = AVJournal, E = AVEngine, D = AVData, T = AVTownLife, here = { map: 'town:5', x: 15, y: 20 };
 const s = { quests: {}, progress: {}, heroId: 'h', follow: null, roster: [{ id: 'h', level: 33 }], ws: { keys: {}, gone: {}, visited: [] } };
 s.ws.keys[AVUniverseProgression.PORTAL_SCENE.key] = 1;
-for (const part of ['origin', 'letter', 'pull', ...U.traces.map(t => t.universe)]) U.remember(s, part);
+for (const part of ['origin', 'letter', 'pull', ...U.postmarks]) U.remember(s, part);
 
 // Both halves are needed, in either order: her answer, and all six regions.
 const free = () => { for (const r of D.REGIONS) s.progress[r.id] = r.stages.length; };

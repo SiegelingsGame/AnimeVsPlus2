@@ -2192,7 +2192,7 @@
       const dance = a.npc && this.dancePose(a.npc);
       const dir = dance?.dir || a.dir, moving = !!dance || a.moving;
       const px = x + (dance?.sway || 0) * T, py = base - (dance?.lift || 0) * T;
-      if (!drawLpc(g, a.key, px, py, dir, moving, this.t)) {
+      if (!drawLpc(g, a.key, px, py, dir, moving, this.t, 1, a.npc?.ghost ? 0.7 : undefined)) { // a memory is see-through. Godot: modulate.a
         const artKey = root.AVSpriteAnim.frame(a.key, moving ? 'walk' : 'idle', this.t, dir);
         spr(g, artKey, px, py - bob, a.npc && a.npc.animal ? 0.8 : 1, { flip: dir === 'left' && artKey === a.key });
       }

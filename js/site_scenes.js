@@ -3,6 +3,7 @@
  * A scene belongs to one stop: 'scout:<quest>:<point>' for the scouting quests (js/world.js) or '<quest id>:<step>' for the
  * quests in js/willowmere_quests.js and js/town_quests.js. The universe quests' scenes are in js/rift_scenes.js. It has a cast, { id: [sprite key, name] }, and steps in order:
  *   ['enter', id…]                somebody walks up          ['leave', id…]   and goes again
+ *   ['wake', id] / ['fade', id]   a memory: they stand there, see-through, and go out like a light
  *   ['say', id, line]             a cast member speaks       ['note', line]   the narrator does
  *   ['jolt', sound]               the ground or the air shakes
  *   ['clue']                      what the stop has to tell (the point's own `lore`); told at the end when no step does it

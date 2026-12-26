@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #148, the reunion).
+Last updated: 2026-12-26 (PR #149, the sister in every universe).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -77,6 +77,7 @@ Last updated: 2026-12-26 (PR #148, the reunion).
 - **Portal picture:** `js/rift_art.js` replaces the atlas art of `lm_portal` everywhere through `AVCustom.alias`. The film uses the same outline (`AVRiftArt.SIDES`), so change the shape there.
 - **Prologue** (`js/prologue.js` data, `js/prologue_cinematic.js` drawing, `js/film.js` shared player): `beginAdventure` in `js/game.js` plays it for a new game, after the practice fight if there was one, then `enterWorld(true, lesson, stage)` and `arrive()` walk the hero in. Marked `beat:unbound:origin` before it plays, the same key PR #135 uses for this story. Until control returns, `ex.arriving` holds back the lesson and Guard Holt.
 - **Finding your sister** (`js/unbound.js`, story and most text from PR #135): parts are flags `beat:unbound:<origin|letter|pull|universe|here|come|focus|resolve|summon>`. The goal is null between the letter and the rift, so level 1 is never sent to a rift that isn't there. `playOpening` uses Holt's `meeting` lines only when `origin` is seen, otherwise `arrive:0` from `js/town_life.js`. Still open: the reunion, and PR #135's illustrated scenes and companion stories (#135 has its own `js/unbound.js`; merging it means keeping this one and adding its `scenes`).
+- **Her memory in every universe** (`js/sister_scenes.js`, played by `playMemory` in `js/game.js`): one scene per world, at that world quest's landmark. Flags: `beat:unbound:<universe>` (the clue counts) and `with:<universe>` (scene played); older saves have only the first, so the scene still waits. Only `UB.postmarks` (four) gate the reunion. A new universe needs a scene here: `tools/test_sister_scenes.js` fails without one. Local people are matched by name and walk over by themselves.
 - **The reunion** (`js/reunion.js` data, `js/reunion_cinematic.js` drawing): due when `UB.reunionDue` (her answer + six regions). `orreryDoor` → film `table` → `startBattle({type:'sister'})` → flag `home`, saved in `endBattle` before the last film → `comeHome`/`walkHome` reuses the prologue's `arrive()`. She is a guest NPC (`guests` in `js/game.js`), dressed by `dressFamily()`. Difficulty is tested: 60–97% for a plain party, about 78% now.
 - **Portal cinematic** (`js/portal_cinematic.js`): `watchPortal` in `js/game.js` closes the world view, plays the film as `VIEW`, then calls `enterWorld(true)`. A browser test with a level 6+ hero meets it after a second: set `S.ws.keys['beat:rift']` or turn cutscenes off. `ex.shot = { pos, look, fov }` places the 3D camera by hand. New lights compile every shader again, so take one from `v3.spareLamps`.
 - **What a save doesn't have yet** (the portal before level 6) is filtered from `ex.objs`, not `map.objs`. Draw from `ex.objs`.
@@ -184,6 +185,7 @@ Last updated: 2026-12-26 (PR #148, the reunion).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
 - 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) (via /gamedeploy): The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
 - 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.
 - 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.

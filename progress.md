@@ -1,3 +1,9 @@
+Latest request (2026-12-26, something of the sister in every universe)
+- **Implementation** — `js/sister_scenes.js` has a scene for each of the 27 universes. `js/unbound.js` says which are open and points the goal at the one in the world you're in. `js/scene_player.js` gained `wake` and `fade` for a memory, drawn see-through. The reunion still needs only the four postmarks.
+- **Verification** — New `test_sister_scenes.js` (rules) and `test_sister_scenes_browser.cjs` (every scene twice, with lost and won fights). No physical phone test.
+- **Notes for next change** — A fight must be the last step of its branch, so the memory fades before it. The old four postmark texts became scenes.
+- **Godot impact** — Scenes are data; the see-through look is presentation, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, the reunion): finish the sister's story, after the offer to build it next.
 - **Implementation** — `js/reunion.js` holds both films, the fight, her lines and the island as data; `js/reunion_cinematic.js` draws them with the prologue's circle. `js/unbound.js` says when it is due and leads there. `js/game.js` adds the Orrery's door, the fight, the walk home and her place in Willowmere.
 - **Verification** — New `test_reunion.js` (rules, reading time, win rate) and `test_reunion_browser.cjs` (upright, sideways, cutscenes off; a loss, a win, afterwards). No physical phone test.

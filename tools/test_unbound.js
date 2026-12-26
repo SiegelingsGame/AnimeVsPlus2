@@ -1,7 +1,7 @@
 'use strict';
 /* The search for the hero's sister (js/unbound.js): what is open when, where the goal points, both answers, and the memories of battle. */
 const assert = require('node:assert/strict');
-const W = require('./portal_tiles').load(['journal', 'unbound', 'combat_tutorial', 'town_life']);
+const W = require('./portal_tiles').load(['journal', 'site_scenes', 'sister_scenes', 'unbound', 'combat_tutorial', 'town_life']);
 const U = AVUnbound, J = AVJournal, E = AVEngine, T = AVTownLife, P = AVUniverseProgression;
 const home = { map: 'town:0', x: 15, y: 20 };
 const save = (level = 1) => ({ quests: {}, progress: {}, heroId: 'h', roster: [{ id: 'h', level }], ws: { keys: {}, gone: {}, visited: [] } });
@@ -39,13 +39,16 @@ for (const [ri, r] of AVData.REGIONS.entries()) {
 s.roster[0].level = P.PORTAL_LEVEL; s.ws.keys[P.PORTAL_SCENE.key] = 1;
 assert(U.pullDue(s)); U.remember(s, 'pull'); assert(!U.pullDue(s)); J.follow(s, U.id, home);
 const rift = J.route(J.followed(s, home), home, s); assert.deepEqual([rift.x, rift.y], [P.PORTAL.x, P.PORTAL.y]);
-assert.notEqual(J.followed(s, AVWorldQuests.recovery('One Piece')).id, U.id, 'a world without a postmark shows its own road');
-for (const { universe } of U.missing(s).reverse()) {
+assert.equal(J.followed(s, AVWorldQuests.recovery('One Piece')).where, 'One Piece', 'every world has a memory of her to walk to');
+const been = JSON.parse(JSON.stringify(s)); U.meet(been, 'One Piece');
+assert.notEqual(J.followed(been, AVWorldQuests.recovery('One Piece')).id, U.id, 'after it, a world without a postmark shows its own road'); assert.equal(U.missing(been).length, 4);
+for (const universe of U.missing(s).reverse()) {
   const here = AVWorldQuests.recovery(universe), goal = J.followed(s, here), route = J.route(goal, here, s);
   assert.equal(goal.where, universe); assert.equal(U.marker(s, here.map === goal.targets[0].map ? here.map : goal.targets[0].map).label, 'Red cord');
   const obj = W.getMap(here.map).objs.find(o => o.x === route.x && o.y === route.y && o.examine);
-  assert.equal(U.traceAt(s, obj.examine).universe, universe);
-  U.remember(s, universe); assert.equal(U.traceAt(s, obj.examine), null);
+  assert.equal(U.traceAt(s, obj.examine), universe);
+  const older = JSON.parse(JSON.stringify(s)); U.remember(older, universe); assert.equal(U.traceAt(older, obj.examine), universe, 'a clue read before there were scenes counts, and its scene still waits'); assert(!U.missing(older).includes(universe));
+  U.meet(s, universe); assert.equal(U.traceAt(s, obj.examine), null);
   assert.match(J.route(J.followed(s, here), here, s).label, /Willowmere/);
 }
 const back = J.route(J.followed(s, home), home, s); assert.deepEqual([back.x, back.y], [post.x, post.y]);
@@ -69,6 +72,6 @@ assert.equal(hero.stats.summons, 1);
 assert.deepEqual(U.battleMemories({ ...save(), heroId: hero.charId }, B.units), [], 'no prologue, no memories');
 assert.equal(U.battleMemories(mine, B.units).length, 3); assert.deepEqual(U.battleMemories(mine, B.units), []);
 
-const words = JSON.stringify([U.meeting, U.told, U.letter, U.plan(6), U.ready, U.road, U.pull, U.traces, U.reply, U.closing]);
+const words = JSON.stringify([U.meeting, U.told, U.letter, U.plan(6), U.ready, U.road, U.pull, U.worlds, U.reply, U.closing]);
 assert(!/portal/i.test(words), 'players read “rift”');
 console.log('Unbound: the letter, six regions, four postmarks, both answers and three memories passed.');
