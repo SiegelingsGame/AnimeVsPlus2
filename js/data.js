@@ -1464,12 +1464,12 @@
       ['fight', 46], ['elite', 8], ['shop', 12], ['rest', 12], ['recruit', 10], ['loot', 12],
     ],
     layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
-    zones: [
+    zones: [                   // 0-indexed depth ranges read by AVAbyss.zoneOf and paintAbyssCanvas
       { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3 },
       { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7 },
       { id: 'rift', name: 'Rift Core', from: 8, to: 11 },
     ],
-    sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' },
+    sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
     kinds: {
       fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this room.' },
       elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.' },

@@ -7,6 +7,22 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #140 · The Abyss roguelike descent and animated 3-stratum chasm map
+**Shipped:**
+- **The Abyss** starts from the title screen beside New Game (separate run JSON `animevs_abyss_run_v1`; your adventure save stays untouched), rolling a seeded random fighter build with up to 3 rerolls.
+- Twelve floors descend through three animated underground strata (**Ruin Shaft**, **Crystal Cavern**, **Rift Core**) with alternating forked lightning storms, an occasional colossal shadowy eldritch leviathan gliding behind the deep cliff walls, stratum wildlife (bats, mana jelly-wisps, blinking cliff eyes, orbiting void eyes, comets), rising torch embers, and waterfall droplets.
+- Every floor medallion shows its real seeded pixel-art enemy, ally, boss, merchant, hearth, or chest (which pops open when cleared), alongside a bouncing `YOU` hero pawn, party HP-bar HUD, and tap-to-scout intel bar.
+- Loot caches, shops, rest rooms, recruits, and post-fight rewards replace worn titles, arms, or summons or boost stats for that descent.
+
+**Compatibility:** save v23, no migration (runs live in `animevs_abyss_run_v1`); cache tags bumped to `abyss18` (`css/style.css`), `abyss8` (`js/data.js`), `abyss4` (`js/game.js`), plus new `abyss2` (`js/abyss.js`) and `abyss19` (`js/abyss_view.js`). Added `ABYSS` tuning table in `js/data.js`; no adventure combat or balance change.
+**Checks:** see final preflight run on PR #140 (`tools/test_abyss.js`, `tools/simulate.js 1 20`, `tools/test_abyss_browser.cjs` across iPhone 13 / iPhone SE / landscape, and live MP4 reviews). No physical phone test.
+**Reflect:**
+- Keeping `AVAbyss.floorPreview` and `zoneOf` pure and data-driven let the chasm canvas go all-out on visuals while staying trivial to port to Godot.
+- Iterating with visual reviews caught cliff-path/text overlaps, Boss rift clipping on SE, and a short lightning window before release.
+- Watch: balance of 12-floor foe HP multipliers (`ABYSS.hpMult`) and canvas animation battery/FPS on older phones (calm / reduced-motion freezes it cleanly).
+
+**Next time:** optional thunder crackle SFX on lightning strikes, a hero-pawn hop animation between cleared floors, and a victory summary / run seed share code.
+
 ## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
 **Shipped:**
 - A Gun move puts the fighter's own weapon away, draws a pistol, aims from a shooting pose, fires and holsters it again.
