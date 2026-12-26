@@ -760,7 +760,7 @@
       { icon: '🕹️', name: 'Moving', desc: 'Move freely in any direction.', pills: [['👆 thumbstick: left half of the screen'], ['⌨️ WASD / arrows · Shift runs'], ['🖱️ tap to walk'], ['🅰️ Space · Enter · A: interact', 'info'], ['☰ Esc: menu', 'info']] },
       { icon: '🗺️', name: 'Map', desc: 'Tap the minimap to open it full screen.', pills: [['World · Region · Local'], ['🟡 next story fight', 'info'], ['🩷 region boss', 'down'], ['🔵 side quest', 'info'], ['👑 you']] },
       { icon: '⚠️', name: 'Encounters', desc: 'Your party aura warns you before a fight.', pills: [['⚪ → 🟡 → 🔴 = closer'], ['🔴 wild: 4 s to reach safe ground', 'down'], ['🌾 tall grass: more fights', 'down']] },
-      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['2D'], ['3D'], ['1st person'], ['V to switch', 'info']] },
+      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['3D'], ['1st person'], ['V to switch', 'info']] },
       { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
@@ -1129,12 +1129,27 @@
   const GRAPHICS = {
     order: ['sharp', 'balanced', 'retro'],
     presets: {
-      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35 },
-      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7 },
-      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1 },
+      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35, weather: 1 },
+      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7, weather: 0.7 },
+      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1, weather: 0.45 },
     },
     portraitFocus: 0.24, // half-height of the in-focus band on tall screens (screen fraction)
     landscapeFocus: 0.16,
+  };
+
+  // What drifts through the air of the 3D world, by the look of the land (js/world3d_air.js). `count`: drops in the 18 x 9 x 18
+  // tiles round the party, times the Graphics preset's `weather`. `wind`: tiles a second (east, up, south). `sway` and `size` in
+  // tiles; `streak` instead of `size` draws each drop as a line that many seconds of its fall long.
+  // Godot: one GPUParticles3D process material each.
+  const WORLD_WEATHER = {
+    outskirts: { count: 70, colors: ['#9fdc6a', '#ffd1e8'], wind: [0.5, -0.45, 0.1], sway: 0.35, size: 0.1, alpha: 0.9 }, // leaves and petals
+    ember: { count: 110, colors: ['#ffb347', '#ff6a2a'], wind: [0.25, 0.7, 0], sway: 0.25, size: 0.07, alpha: 0.95, twinkle: true },
+    frost: { count: 560, colors: ['#ffffff', '#e4f2ff'], wind: [0.35, -1.1, 0.1], sway: 0.3, size: 0.065, alpha: 0.95 },
+    storm: { count: 420, colors: ['#aac8ff', '#d5e4ff'], wind: [-1.6, -13, 0.4], streak: 0.045, alpha: 0.5 },
+    abyss: { count: 80, colors: ['#c77dff', '#9a5cff'], wind: [0.12, 0.16, 0], sway: 0.3, size: 0.08, alpha: 0.9, twinkle: true },
+    rift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    cave: { count: 60, colors: ['#ffdcaa'], wind: [0.1, -0.1, 0], sway: 0.25, size: 0.05, alpha: 0.5 },
+    crypt: { count: 70, colors: ['#c77dff'], wind: [0.1, 0.14, 0], sway: 0.25, size: 0.06, alpha: 0.8, twinkle: true },
   };
 
   // Music. Each slot plays its files in turn (looping the list); a slot with no files falls back to
@@ -1324,7 +1339,16 @@
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
+    // `flatView` turns the 2D map on as a choice. It is off: it lags on phones. A save that still says '2d' opens in 3D,
+    // and 2D is only drawn where 3D can't run (no WebGL). The guide's Views card lists the views too.
+    flatView: false,
     views: [['2d', '2D', '2D map'], ['centered', '3D', '3D'], ['first', '1st', '1st person']],
+    // Something only first person shows (a ladder with a `discovery`, js/world.js). Within `see` tiles an eye floats over the
+    // spot and the view button glows; within `near` tiles the place chip offers to switch the view.
+    // Names over things in 3D: how near in tiles each kind shows its name. A shopkeeper's mark shows from `mark` tiles off.
+    names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
+    rival: 'Rival · {name}', stageLevel: 'Lv {n}',
+    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
     rows: {
       music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
@@ -1419,7 +1443,7 @@
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
   const NAMES = {
-    TITLE_SCREEN, WORLD_HUD, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
       quiet: 0.18, loud: 0.06, backupHP: 0.3,

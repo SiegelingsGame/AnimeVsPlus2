@@ -71,7 +71,7 @@ if git diff "$BASE"...HEAD -- js/engine.js js/data.js js/traits.js | grep -E '^\
 
 # 7. Node tests + simulator, classified against main
 run_node() { # dir -> writes "name status" lines
-  ( cd "$1" && for t in tools/test_*.js; do timeout 180 node "$t" >/dev/null 2>&1 && echo "$t pass" || echo "$t FAIL"; done
+  ( cd "$1" && ls tools/test_*.js | xargs -P "$(nproc)" -I{} sh -c 'timeout 180 node {} >/dev/null 2>&1 && echo "{} pass" || echo "{} FAIL"' | sort
     timeout 300 node tools/simulate.js 1 20 >/dev/null 2>&1 && echo "tools/simulate.js pass" || echo "tools/simulate.js FAIL" )
 }
 echo "-- node tests (branch)"; run_node . >"$SCR/here"
@@ -93,10 +93,14 @@ ok "node tests: $(grep -c pass "$SCR/here") passed of $(wc -l <"$SCR/here")"
 if ! curl -s -o /dev/null http://127.0.0.1:8765/index.html; then python3 -m http.server 8765 >/dev/null 2>&1 & SRV=$!; sleep 1; fi
 if [ $ALLB = 1 ]; then BT=$(ls tools/*_browser.cjs)
 else BT=$( (echo tools/test_arcade_style_browser.cjs; echo "$CHANGED" | grep -E '^tools/.*_browser\.cjs$') | sort -u); fi
+# Half the cores: each one also drives a browser that draws in software. What fails in company is run again by itself.
+BT=$(for t in $BT; do [ -f "$t" ] && echo "$t"; done); P=$(( $(nproc) / 2 )); mkdir -p "$SCR/b"
+echo "$BT" | SCR="$SCR" xargs -P "$(( P > 0 ? P : 1 ))" -I{} sh -c 'timeout 300 node {} >"$SCR/b/$(basename {}).log" 2>&1 && touch "$SCR/b/$(basename {}).ok"; [ -f "$SCR/b/$(basename {}).ok" ] && echo "-- {} pass" || echo "-- {} FAIL"'
 for t in $BT; do
-  [ -f "$t" ] || continue
-  echo "-- $t"
-  if timeout 300 node "$t" >"$SCR/b.log" 2>&1; then ok "$t passed"; else block "$t failed: $(tail -3 "$SCR/b.log" | tr '\n' ' ')"; fi
+  L="$SCR/b/$(basename "$t")"
+  if [ -f "$L.ok" ]; then ok "$t passed"
+  elif timeout 600 node "$t" >"$L.log" 2>&1; then warn "$t failed beside another test and passed alone"
+  else block "$t failed: $(tail -3 "$L.log" | tr '\n' ' ')"; fi
 done
 
 echo; echo "== RESULT"

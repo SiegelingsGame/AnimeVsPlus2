@@ -16,7 +16,8 @@ const CORNERS = [[222, 250], [433, 111], [90, 330], [66, 41], [305, 240], [150, 
       page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.rockTest = { start(x, y, view) {
+        const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.rockTest = { start(x, y, view) {
           S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = view; S.settings.cutscenes = 'off';
           S.world = { map: 'world', x, y, dir: 'up' }; save(); enterWorld(true); } }; titleScreen();\n})();`);
         assert.notEqual(body, src, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });

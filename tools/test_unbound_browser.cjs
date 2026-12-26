@@ -68,7 +68,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     }
     if (!ONLY || ONLY === 'later') for (const [w, h] of [[390, 844], [844, 390]].filter(([w]) => !process.env.WIDTH || w === +process.env.WIDTH)) {
       const page = await open(w, h, `window.ubTest = { start(o) {
-          S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: o.level || 1 })); S.settings.viewMode = '2d'; if (o.cuts) S.settings.cutscenes = o.cuts;
+          S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: o.level || 1 })); AVData.WORLD_HUD.flatView = true; /* the parked 2D view */ S.settings.viewMode = '2d'; if (o.cuts) S.settings.cutscenes = o.cuts;
           Object.assign(S.ws.keys, o.keys); Object.assign(S.progress, o.progress); S.world = { map: 'town:0', x: 9, y: 22, dir: 'up' }; save(); enterWorld(true); },
         go(map, x, y) { S.world = { map, x, y, dir: 'up' }; enterWorld(true); }, quests() { UI.qopen = { unbound: true }; hub('quests'); }, state: () => S, memory(u) { UB.meet(S, u); save(); },
         fight() { const spec = { type: 'stage', ri: 0, si: 0 }, enc = buildEncounter(spec), B = E.newBattle(partyChars().map(c => E.makeUnit(c, 'party')), enc.enemies); B.units[0].focusGains = {}; B.winner = 'party'; B.over = true; BT = { B, spec, enc }; endBattle(); } }`);

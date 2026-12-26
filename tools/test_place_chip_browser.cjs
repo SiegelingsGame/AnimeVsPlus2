@@ -29,7 +29,8 @@ const roundAt = (width, height) => { // low landscape screens draw the cluster a
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.townTest = {
+        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.townTest = {
           start(map, o = {}) {
             S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true }));
             for (let i = 1; i < (o.party || 1); i++) { const c = E.createCharacter({ name: 'Companion Number ' + i, cls: 'MAGE', element: 'ICE' }); S.roster.push(c); S.party.push(c.id); }
@@ -131,6 +132,7 @@ const roundAt = (width, height) => { // low landscape screens draw the cluster a
       assert.deepEqual((await says()).slice(0, 4), [l.climb === 'down' ? '↓' : '↑', l.name, `Ladder ${l.climb}`, 'Climb']); await shot('ladder');
       await chip.click(); await page.waitForFunction(() => __AVX.map.id !== 'cave:inn_cellar' && !__AVX.paused);
       await start('world', { ...goal, ...hatch }); await page.waitForTimeout(3500); assert(!/hatch/.test((await says()).join()), 'a hidden hatch is not given away');
+      assert.deepEqual((await says()).slice(0, 4), ['👁', 'Hidden here', 'Look in 1st person', 'Look'], 'but the way to see it is'); await fits(`${size} hidden`); await shot('hidden');
       await start('world', { ...goal, view: 'first', ...hatch }); await shown(); await fits(`${size} hatch`);
       assert.deepEqual((await says()).slice(0, 4), ['?', 'Survey hatch', 'Something is under it', 'Inspect']); await shot('hatch');
       await start('town:1', goal); const stone = await page.evaluate(() => __AVX.map.waystone.arrive); await stand(stone.x, stone.y); await shown(); await fits(`${size} waystone`);
