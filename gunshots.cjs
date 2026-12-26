@@ -30,6 +30,7 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
         performance.now = () => at;
         return { hs: !!hs };
       };
+      window.__props = () => window.__scene.fx.filter(f => f.kind === 'prop').map(f => ({ t0: f.t0, dur: f.dur, hand: f.hand, size: f.size, canvas: !!f.canvas, vis: f.mesh && f.mesh.visible, pos: f.mesh && f.mesh.position.toArray().map(v => +v.toFixed(2)), scale: f.mesh && f.mesh.scale.toArray().map(v => +v.toFixed(2)), op: f.mesh && f.mesh.material.opacity, ro: f.mesh && f.mesh.renderOrder, inScene: f.mesh && !!f.mesh.parent, map: !!(f.mesh && f.mesh.material.map), now: performance.now(), unit: window.__scene.units.get(window.__hero.uid).g.position.toArray().map(v => +v.toFixed(2)), usize: window.__scene.units.get(window.__hero.uid).size }));
       window.__where = () => { const scene = window.__scene, x = scene.units.get(window.__hero.uid), p = x.g.position.clone(); p.y += 0.6; p.project(scene.camera);
         const c = document.getElementById('fx-arena'); return { x: (p.x + 1) / 2 * c.clientWidth, y: (1 - p.y) / 2 * c.clientHeight }; };
       titleScreen();
@@ -38,7 +39,7 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
     if (body === source) throw Error('hook not installed');
     await route.fulfill({ contentType: 'text/javascript', body });
   });
-  const cases = [['class-ranger', null, 'cls_RANGER'], ['custom-katana', { weapon: 'katana' }], ['custom-twin-katanas', { weapon: 'dualkatana' }], ['custom-bow', { weapon: 'bow' }], ['atlas-foe', null, 'en_Syndicate Gunner']];
+  const cases = [['class-ranger', null, 'cls_RANGER'], ['custom-twin-katanas', { weapon: 'dualkatana' }]];
   for (const [name, look, sprite] of cases) {
     for (const k of [0.08, 0.5]) {
       await page.goto('http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
@@ -46,6 +47,7 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
       await page.evaluate(([k]) => window.__fire('special', k), [k]);
       await page.waitForTimeout(2500);
       const w = await page.evaluate(() => window.__where());
+      fs.appendFileSync(path.join(OUT, 'gunshots-props.txt'), name + ' ' + k + ' ' + JSON.stringify(await page.evaluate(() => window.__props())) + '\n');
       const clip = { x: Math.max(0, w.x - 150), y: Math.max(0, w.y - 150), width: 300, height: 260 };
       await page.screenshot({ path: path.join(OUT, `gun-${name}-${Math.round(k * 100)}.png`), clip });
     }
