@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #143, faster 3D views).
+Last updated: 2026-12-26 (PR #144, universe quest scenes).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -42,7 +42,7 @@ Last updated: 2026-12-26 (PR #143, faster 3D views).
 | Overworld land, map sheet and landmarks | `js/world_geography.js` (pure), `js/world_ground.js`, `js/world3d_land.js`, `js/world_map_art.js`, `js/world_landmarks.js` |
 | What the player has seen of each map | `js/map_memory.js` (pure), `MAP_MEMORY` in `js/data.js` |
 | Main towns, waystones and goals | `js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js` and `js/town_props.js`. Travel and save migration live in `js/game.js`. |
-| Scenes at quest markers (scouting, Willowmere and town quests) | data and rules `js/site_scenes.js` (pure), acted out by `js/scene_player.js`, glue `playSite` / `finishSite` / `siteAftermath` in `js/game.js`, tests `tools/test_site_scenes.js` (`--table` for the odds) and `tools/test_site_scenes_browser.cjs` (`SHARD=i/n`). A new stop out in the world must have a scene; the owner finds “walk there and read a line” boring |
+| Scenes at quest markers (scouting, Willowmere, town and universe quests) | data and rules `js/site_scenes.js` (pure), universe quests in `js/rift_scenes.js` (pure), acted out by `js/scene_player.js`, glue `playSite` / `finishSite` / `siteAftermath` in `js/game.js`, tests `tools/test_site_scenes.js` (`--table` for the odds) and `tools/test_site_scenes_browser.cjs` (`SHARD=i/n`). A new stop out in the world must have a scene; the owner finds “walk there and read a line” boring |
 | World quests (one per portal universe) | data `js/world_quest_data.js`, rules `js/world_quests.js` (pure), 2D art `js/world_quest_props.js`, 3D parts `js/world_quest_models.js`, tests `tools/test_world_quests.js` and `tools/test_world_quests_browser.cjs`, fight table `tools/world_quest_balance.js` |
 | Title, start, look, settings and universe screens | words and choices in `js/data.js` (`TITLE_SCREEN`, `START_CARDS`, `LOOK_CARDS`, `SETTINGS_BOARD`, `UNIVERSE_SELECT`, `universeName`), screens in `js/game.js` (`titleScreen`, `fighterStartScreen`, `lookChoiceScreen`, `settingsScreen`, `createScreen`), look in the last part of `css/style.css` (`--arc-stage`, `.arc-*`, `.path-card`, `.setting-tile`, `.uni-tile`), tests `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. Why it looks this way: `docs/research/MENU_VISION.md` |
 | Expansion areas (Demon Slayer: the Lamp Road) | content `js/areas_demon_slayer.js`, ground `js/area_layouts.js` (written by `tools/draw_areas.js`), rules `js/world_areas.js` (pure), props `js/area_props.js`, battle places `js/battle_places.js`, pictures of our own residents `assets/people/` (written by `tools/build_area_people.py`, which also writes `js/area_people_data.js`), tests `tools/test_world_areas.js`, `tools/test_world_areas_browser.cjs`, `tools/test_area_places_browser.cjs`, difficulty `tools/area_balance.js`, plan and verdicts `docs/research/WORLD_EXPANSION_PLAN.md` |
@@ -85,7 +85,7 @@ Last updated: 2026-12-26 (PR #143, faster 3D views).
 
 ## Current systems (recent)
 
-- **Quest scenes:** `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
+- **Quest scenes:** every stop that isn’t a conversation or a shop needs one (tested). A cast member who lives on the map plays themselves. Never cast a famous character. `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
 - **Universe Portal** opens at hero level 6 (`P.portalOpen`), stands once its scene has begun (`P.portalFormed`). Premades start at `D.PREMADE_LEVEL` (5) so it is still earned. Missing tools are explained by `E.toolNeed`.
 - Naruto adds 14 maps to Shinobi Lands, with 13 patrol assignments and 60 placements. Preserve the original portal ID and the 44 linked scenario IDs.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
@@ -178,6 +178,7 @@ Last updated: 2026-12-26 (PR #143, faster 3D views).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #144](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/144) (via /gamedeploy): scenes for the 9 quiet town stops and all 90 text and fight stops of the universe quests. Two foes pointed at sprites that don’t exist and were invisible; `test_site_scenes_browser.cjs` now asks the renderer about every quest foe.
 - 2026-12-26 [PR #143](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/143) (via /gamedeploy): 3D shadows every other frame, corner map 10 times a second. Not changed, as they'd change the look: Willowmere's tree leaves (about 200k triangles a frame) and 14 lamps.
 - 2026-12-26 [PR #141](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/141) (via /gamedeploy): the 2D map froze because sprite outlines and shore tiles read pixels back from GPU canvases. The owner reported the lag on a call; their family plays on a new iPhone.
 - 2026-12-25 [PR #139](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/139) (via /gamedeploy): scenes at quest markers, step-by-step sprite builder, anime headwear and hair, two-weapon grips. The owner wants the fighter front and centre, buttons that say where they lead, and look-alike pieces offered singly without saying who they belong to.
