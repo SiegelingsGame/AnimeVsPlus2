@@ -39,9 +39,9 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
     if (body === source) throw Error('hook not installed');
     await route.fulfill({ contentType: 'text/javascript', body });
   });
-  const cases = [['class-ranger', null, 'cls_RANGER'], ['custom-twin-katanas', { weapon: 'dualkatana' }]];
+  const cases = [['class-ranger', null, 'cls_RANGER'], ['custom-katana', { weapon: 'katana' }], ['custom-twin-katanas', { weapon: 'dualkatana' }], ['class-assassin', null, 'cls_ASSASSIN'], ['atlas-foe', null, 'en_Syndicate Gunner']];
   for (const [name, look, sprite] of cases) {
-    for (const k of [0.08, 0.5]) {
+    for (const k of [0.1, 0.5]) {
       await page.goto('http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
       await page.evaluate(([look, sprite]) => window.__gun(look, sprite), [look, sprite]);
       await page.evaluate(([k]) => window.__fire('special', k), [k]);
