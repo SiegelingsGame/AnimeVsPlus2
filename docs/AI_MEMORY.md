@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-25 (PR #139, quest scenes and sprite builder).
+Last updated: 2026-12-26 (PR #141, 2D map freeze fix).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -69,6 +69,7 @@ Last updated: 2026-12-25 (PR #139, quest scenes and sprite builder).
 - **Sprite builder screen**: the stage must keep about half a phone screen, so the editor has a fixed height: one part per step and options in a sideways strip. Don't wrap options onto more lines; `test_sprite_builder_browser.cjs` checks the share at six sizes.
 - **Sprite kit parts** are data in `tools/lpc_kit.js` (`fit`, `tint`, `offhand`, `art`, `pieces`). Two-weapon sets are drawn by the build from `DUAL` and `WHIRL` (hand position and angle per frame), one per entry in `grips`; `whirl` turns the body with the front and back rows, so battle3d must not also flip the sprite (`style.spins`). LPC's near-arm swings (`halfslash`, `backslash`) are missing for robes, capes and leather, so the combo uses `slash`, `spellcast`, `shoot` and `thrust` poses. Players asked for no ready-made outfits: signature looks are offered only as single `pieces`, with labels that never name a character or show. A new story universe needs an entry in `sets` (test data, not shipped) and pieces for its coloured parts; `test_lpc_kit.js` checks both. Rebuild with `node tools/build_lpc_kit.js <LPC checkout>` (about 30 s; clone the LPC generator repo with `--depth 1`, 0.5 GB, outside this repo). Unchanged parts come out byte for byte. Only CC0/OGA-BY/CC-BY art passes. For screenshots of composed looks, load only the four `lpc_*` scripts in a blank page: the title's 3D town starves the browser without a GPU.
 - **Sprite sheets** load through `AVSprites.load` (`js/sprite_sheet.js`), which tries again when a phone fails. Never set `new Image().src` for a sheet yourself: that is how the title went black.
+- **Pixel reads:** never `getImageData` a canvas that is drawn on screen or was made without `willReadFrequently`. On a GPU canvas the read waits for every queued frame, and the 2D map froze each time an animal showed a new frame (fixed Dec 25). Paint into a `willReadFrequently` scratch canvas and copy.
 - **First-play lag:** the overworld takes over a second to generate, so `warmWorld()` builds it in slices from the title on. Add a `yield` if you add a slow step to the build, and never let a slice change the result. three.js compiles every shader again when the renderer or the number of point lights changes: get renderers from `takeRenderer`, and keep towns on `LAMP_LEVELS`.
 - **Naming:** players see “Universe Rift” and “Willowmere Rift”, never “portal” (owner's choice). Code, ids, save keys and `lm_portal` keep the word portal. Celestial Rift (a region) and Crown Rifts (boss fights) are something else.
 - **Portal picture:** `js/rift_art.js` replaces the atlas art of `lm_portal` everywhere through `AVCustom.alias`. The film uses the same outline (`AVRiftArt.SIDES`), so change the shape there.
@@ -176,6 +177,7 @@ Last updated: 2026-12-25 (PR #139, quest scenes and sprite builder).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #141](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/141) (via /gamedeploy): the 2D map froze because sprite outlines and shore tiles read pixels back from GPU canvases. The owner reported the lag on a call; their family plays on a new iPhone.
 - 2026-12-25 [PR #139](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/139) (via /gamedeploy): scenes at quest markers, step-by-step sprite builder, anime headwear and hair, two-weapon grips. The owner wants the fighter front and centre, buttons that say where they lead, and look-alike pieces offered singly without saying who they belong to.
 - 2026-12-25 [PR #137](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/137) (via /gamedeploy): Universe Rift cinematic, picture and name. The owner loves big cinematic moments with the townsfolk in them.
 - 2026-12-25 [PR #136](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/136) (via /gamedeploy): portal at level 6 with a scene, tool hints, premades at level 5, first-play lag, full-screen sprite. The owner's family plays on a new iPhone: startup smoothness matters.
@@ -185,9 +187,6 @@ Last updated: 2026-12-25 (PR #139, quest scenes and sprite builder).
 - 2026-12-24 Tutorial rework, round 1 of a designer/new-player loop: lessons in unlock order, a dummy that is really beaten, Block shown working, first-fight tip, three-step walking lesson, Practice fight and How to Play reachable from Options, Blitz text says it ends the turn (it always did).
 - 2026-12-24 [PR #133](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/133) — Prefer short type and effect badges like Flog: Steal Attack in Gear.
 - 2026-12-24 [PR #131](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/131) — The Five Bells. Gatewatch remains independent. See docs/research/SHINOBI_QA.md for the 95/100 review.
-- 2026-12-24 [PR #129](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/129) — Seoul Crossing, persistent survey signals and portal catch-up XP. Keep the urban setting and varied rifts.
-- 2026-12-24 [PR #128](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/128) (merged via /gamedeploy, review 88 → 97): launch, menus and options in the arcade look, a title that is never black, a still per town. The owner wants the Vs Guide design, the arcade retro style and the boombox kept. Plan and ideas for later: `docs/research/MENU_VISION.md`.
-- 2026-12-24 One Piece expansion and series foes (PR #127; the new foes are not reviewed yet, next steps in `docs/CODEX_HANDOFF.md`): 12 islands, 52 new fights, a sea chart. An area world may now set `sea`, `ending`, `legend`, `trees`, `flowers`, `post`, `jump`, `lights` and per-area `music`; without them everything is as it was for Demon Slayer. `selectOption('3')` in Playwright matches a label before a value.
 
 ### Naruto expansion
 

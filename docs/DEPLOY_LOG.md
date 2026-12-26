@@ -7,6 +7,16 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #141 · The 2D map stops freezing
+**Shipped:**
+- Walking on the 2D map no longer freezes each time an animal shows a new frame or the camera reaches new shore or worn paving.
+**Compatibility:** save v23 unchanged; cache tags bumped for custom_sprites, world_ground, world_quest_props and world_landmarks; no data or balance change.
+**Checks:** all Node tests, the simulator and the browser tests for map reveal, world quests, region services, towns and portal lock passed. Measured in headless Chromium with software graphics, not on a phone.
+**Reflect:**
+- The frame time looked fine in a CPU profile; the stall only showed as `getImageData` waiting on the GPU, so the profile had to run with GPU canvases.
+- Risk: a 1-step colour difference in a few pixels of some townsfolk frames (invisible), and none on other browsers is proven.
+**Next time:** check the 2D map on the family's iPhone; Willowmere's 3D tree leaves and 14 lamps are the next big costs (see PR #143).
+
 ## 2026-12-25 · PR #139 · Quest markers you play, and a new sprite builder
 **Shipped:**
 - Walking onto a quest marker outside town starts a scene: 70 of them, with fights, choices and tap-in-time buttons.
