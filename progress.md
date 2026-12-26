@@ -1,3 +1,9 @@
+Latest request (2026-12-26, move the maps by hand): pinch to zoom and drag, because players always try to.
+- **Implementation** — `js/map_hand.js` reads one or two fingers, double-taps and the wheel. The big map (`js/explore.js`) has a camera, `mapCam`; zooming passes from World to Region to Local, and + − ◎ do the same without gestures. The sea chart (`js/sea_chart_view.js`) uses the same hands. Two old bugs went with it: names of the open map stayed on the corner map after closing it, and the name of a tapped pin was wiped at once.
+- **Verification** — New `test_map_hand.js` (the sums) and `test_map_hand_browser.cjs` (real touches upright and sideways, and a mouse). No physical phone test.
+- **Notes for next change** — a tap on the open map no longer closes it: × or a tap beside it does. `MAP_ZOOM` holds the widths where the map changes scale.
+- **Godot impact** — A Camera2D with limits, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, more builds and faces)
 - **Implementation** — The sprite builder has six builds, five heights (a new step) and 20 faces, up from four. `bend()` in `js/lpc_custom.js` reshapes every layer from the tables in `tools/lpc_kit.js`. The zombie, robot, half-machine and young faces are drawn by `tools/build_lpc_kit.js`; the others are openly licensed LPC heads. Faces can bring a skin colour.
 - **Verification** — See the pull request. No physical phone test.
