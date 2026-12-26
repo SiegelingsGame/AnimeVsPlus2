@@ -1810,6 +1810,7 @@
   const holdMap = id => { heldMap = id; };
 
   function getBaseMap(id) {
+    if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
       const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });

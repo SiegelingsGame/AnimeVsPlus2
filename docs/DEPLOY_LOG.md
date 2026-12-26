@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #138 · A prologue: the last night of your universe
+**Shipped:**
+- New games open with a one-minute film: your sister, the red cord, the thing behind the sky, the summoning circle, the end of your universe.
+- Your fighter then walks into the real Willowmere and you take over.
+- It plays once per new game, after the practice fight if you chose the tutorial, and can be skipped.
+
+**Compatibility:** save v23, no migration; one new key, `beat:unbound:origin`, in `ws.keys` (shared with PR #135). Tags `prologue1` / `prologue2`. No combat or balance change. Continue never shows it.
+**Checks:** rule tests, the simulator and the browser tests listed in PR #138; see its final preflight. No physical phone.
+**Reflect:**
+- Splitting the film player out of the rift scene made the second film mostly data and drawing.
+- Watch: smoothness on phones, and players who skip it arriving without knowing who they are.
+
+**Next time:** carry the story into play from the first step in Willowmere (asked for, next up); joining PR #135.
+
 ## 2026-12-26 · PR #144 · The universe quests come alive
 **Shipped:**
 - All 90 text and fight stops of the 27 universe quests now have a scene: people walk up, you choose, tap in time, and see the foe before the fight.

@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #144, universe quest scenes).
+Last updated: 2026-12-26 (PR #138, new game prologue; PR #144, universe quest scenes).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -74,6 +74,7 @@ Last updated: 2026-12-26 (PR #144, universe quest scenes).
 - **First-play lag:** the overworld takes over a second to generate, so `warmWorld()` builds it in slices from the title on. Add a `yield` if you add a slow step to the build, and never let a slice change the result. three.js compiles every shader again when the renderer or the number of point lights changes: get renderers from `takeRenderer`, and keep towns on `LAMP_LEVELS`.
 - **Naming:** players see “Universe Rift” and “Willowmere Rift”, never “portal” (owner's choice). Code, ids, save keys and `lm_portal` keep the word portal. Celestial Rift (a region) and Crown Rifts (boss fights) are something else.
 - **Portal picture:** `js/rift_art.js` replaces the atlas art of `lm_portal` everywhere through `AVCustom.alias`. The film uses the same outline (`AVRiftArt.SIDES`), so change the shape there.
+- **Prologue** (`js/prologue.js` data, `js/prologue_cinematic.js` drawing, `js/film.js` shared player): `beginAdventure` in `js/game.js` plays it for a new game, after the practice fight if there was one, then `enterWorld(true, lesson, stage)` and `arrive()` walk the hero in. Marked `beat:unbound:origin` before it plays, the same key PR #135 uses for this story. Until control returns, `ex.arriving` holds back the lesson and Guard Holt.
 - **Portal cinematic** (`js/portal_cinematic.js`): `watchPortal` in `js/game.js` closes the world view, plays the film as `VIEW`, then calls `enterWorld(true)`. A browser test with a level 6+ hero meets it after a second: set `S.ws.keys['beat:rift']` or turn cutscenes off. `ex.shot = { pos, look, fov }` places the 3D camera by hand. New lights compile every shader again, so take one from `v3.spareLamps`.
 - **What a save doesn't have yet** (the portal before level 6) is filtered from `ex.objs`, not `map.objs`. Draw from `ex.objs`.
 - **Title town:** the boot card in `index.html` and `titleScreen()` show the same still in the same place. If you move the demo camera (`leaderTarget` in `js/world3d.js`), capture both stills again or the change to the live town will jump.
@@ -155,7 +156,7 @@ Last updated: 2026-12-26 (PR #144, universe quest scenes).
 - Settings selects are tight in iPhone SE landscape (4 columns, about 73px of text room): keep option labels about 10 characters or less, or `test_landing_settings_browser.cjs` reports a clipped option.
 - Growth points: roster fighters use `D.GROWTH.playerPlan` ('manual'), set the first time `promptGrowth()` (run from `hub()`) sees them. Don't change `defaultPlan`: enemies and `simulate.js` rely on Balanced.
 - Phone browser tests must dismiss the install-as-app guide before tapping: `page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'))`. Otherwise `#installGuide` opens after 1.2 s on a touch viewport and catches the clicks.
-- Tests that press New Game set `window.AVIntro = null` first to skip the opening music video. Create Your Vs Fighter now asks for a look first (`#look-class`), and the creator has 3 steps (Class, Element, Starting trait).
+- Tests that press New Game set `window.AVIntro = null` first to skip the opening music video, and `AVPrologue.due = () => false` to skip the prologue. Create Your Vs Fighter now asks for a look first (`#look-class`), and the creator has 3 steps (Class, Element, Starting trait).
 - Routes that swap in a hooked `game.js` must use `'**/js/game.js*'` (trailing `*`): `index.html` loads it with a `?v=` cache tag.
 - A GUN move fires the drawn pistol's own bullet (an fx of kind `proj` with `weapon.kind === 'bullet'`), which replaces the generic GUN travel sheet. `test_attack_fx_browser.cjs` checks the bullet.
 - Headless CI renders WebGL in software and starves page timers. Sample animations at fixed points of their timeline (`scene.updateUnit(x, now, t)`), not with `setTimeout` polling.
@@ -178,6 +179,7 @@ Last updated: 2026-12-26 (PR #144, universe quest scenes).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
 - 2026-12-26 [PR #144](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/144) (via /gamedeploy): scenes for the 9 quiet town stops and all 90 text and fight stops of the universe quests. Two foes pointed at sprites that don’t exist and were invisible; `test_site_scenes_browser.cjs` now asks the renderer about every quest foe.
 - 2026-12-26 [PR #143](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/143) (via /gamedeploy): 3D shadows every other frame, corner map 10 times a second. Not changed, as they'd change the look: Willowmere's tree leaves (about 200k triangles a frame) and 14 lamps.
 - 2026-12-26 [PR #141](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/141) (via /gamedeploy): the 2D map froze because sprite outlines and shore tiles read pixels back from GPU canvases. The owner reported the lag on a call; their family plays on a new iPhone.
