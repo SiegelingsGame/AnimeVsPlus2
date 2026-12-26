@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #149 · Your sister in every universe
+**Shipped:**
+- One landmark in each of the 27 universes plays a memory of her, with local people and a choice, a timed tap or a fight.
+- Four are still the postmarks the story needs; the other 23 are optional.
+- Quests counts them, the rift's list marks worlds still to find, and she talks about them once home.
+
+**Compatibility:** save v23, no migration; new flags `beat:unbound:with:<universe>` and `met:<universe>`. Tags `worlds1`. No change to existing fights.
+**Checks:** the preflight, every scene twice upright, nine worlds sideways, and the neighbouring story and quest scene tests. The browser tests end the fights themselves, so the five new fights' difficulty is not measured. No physical phone.
+**Reflect:**
+- The existing scene format carried 27 scenes with only two new steps.
+- Watch: the five fights for small parties, and whether players notice the red cord.
+
+**Next time:** measure the five fights; PR #135's companion stories; a faster preflight.
+
 ## 2026-12-26 · PR #148 · The reunion
 **Shipped:**
 - After her answer and all six regions, the red cord leads to the Orrery in Starfall Sanctum, where you find your sister.
