@@ -58,6 +58,7 @@
     const N = cust0 ? cust0.width : 16;   // 32px creatures keep their resolution
     const c = document.createElement('canvas'); c.width = c.height = N;
     const t = nearest(new THREE.CanvasTexture(c));
+    t.isSharedSprite = true;
     const draw = () => {
       // sprites drawn in code (NPC variants, animated monsters: js/custom_sprites.js) come from their own canvas
       const C = root.AVCustom, cust = C && C.has(key) && (!C.baseOf(key) || C.isReady()) ? C.source(key) : null;
@@ -148,7 +149,7 @@
     if (side) { off.x += -dir.z * side; off.z += dir.x * side; }
     return { off, lift, alpha, spin, turn };
   }
-  function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
+  function lpcTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); t.isSharedSprite = true; lpcTexCache.set(canvas, t); } return t; }
   function canvasTex(w, h, paint, repeat) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     paint(c.getContext('2d'), w, h);
@@ -188,6 +189,8 @@
       this.P = R.BIOMES[this.biome];
       this.box = canvas.parentElement;
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+      this._onLost = e => e.preventDefault();
+      canvas.addEventListener('webglcontextlost', this._onLost);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -1494,11 +1497,17 @@
 
     // ------------------------------------------------------------ per-frame
     loop() {
-      if (this._dead) return;
+      if (this._dead || this._still) return;
       const now = performance.now();
       const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       try { this.frame(now, dt); } catch (e) { console.error(e); }
-      this._raf = requestAnimationFrame(() => this.loop());
+      if (!this._dead && !this._still) this._raf = requestAnimationFrame(() => this.loop());
+    }
+    /** Pause or resume the render loop while a full-screen modal covers the battle. */
+    halt(still) {
+      if (this._dead || !!still === !!this._still) return;
+      this._still = !!still; cancelAnimationFrame(this._raf);
+      if (!still) { this.last = performance.now(); this._raf = requestAnimationFrame(() => this.loop()); }
     }
     frame(now, dt) {
       const t = now - this.t0;
@@ -1925,9 +1934,25 @@
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
+      this.canvas.removeEventListener('webglcontextlost', this._onLost);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
-      this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      const disposeMat = m => {
+        if (!m) return;
+        for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k] && !m[k].isSharedSprite) m[k].dispose();
+        m.dispose();
+      };
+      this.scene.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(disposeMat);
+      });
+      for (const f of this.fx) { if (f.tex && !f.tex.isSharedSprite) f.tex.dispose(); }
+      for (const m of this.spritePool) { if (m.geometry) m.geometry.dispose(); disposeMat(m.material); }
+      this.fx = []; this.spritePool = [];
+      for (const g of [this.shadowGeo, this.ringGeo, this.barrierGeo]) g?.dispose();
+      this.shadowTex?.dispose(); this.waterTex?.dispose();
       this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
+      this.canvas.width = this.canvas.height = 0;
+      this.ov.width = this.ov.height = 0;
       if (this.ov.parentNode) this.ov.parentNode.removeChild(this.ov);
     }
   }

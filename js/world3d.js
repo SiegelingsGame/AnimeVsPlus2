@@ -83,7 +83,7 @@
   /** Sprite texture (optionally flipped) from the atlas. */
   // LPC characters (class sprites and the cast): one texture per LPC frame canvas, nearest-filtered
   const lpcTexCache = new WeakMap();
-  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); lpcTexCache.set(canvas, t); } return t; }
+  function lpcFrameTex(canvas) { let t = lpcTexCache.get(canvas); if (!t) { t = nearest(new THREE.CanvasTexture(canvas)); t.isSharedSprite = true; lpcTexCache.set(canvas, t); } return t; }
   const LPC_ID = key => (window.AVLpc && window.AVLpc.resolve(key)) || null;
   // an LPC frame (64px, character ~48px) sits in a cutout this much larger than a 16px atlas sprite's
   const LPC_CUTOUT = 64 / 48 * 1.04;
@@ -361,7 +361,9 @@
   const held = new WeakSet();
   function giveBack(renderer) {
     if (parked || renderer.getContext().isContextLost()) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
-    renderer.setRenderTarget(null); renderer.renderLists.dispose(); parked = renderer;
+    renderer.setRenderTarget(null); renderer.renderLists.dispose();
+    renderer.setPixelRatio(1); renderer.setSize(1, 1, false); // keep shader programs warm while freeing the full-screen framebuffer
+    parked = renderer;
   }
   const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
 
@@ -380,7 +382,11 @@
       // Phones may take the WebGL context away (app switch, low memory). The canvas is then black until the browser
       // gives it back, so whoever owns the view is told. `destroy()` stops listening before it lets the context go.
       // Godot: web only, no counterpart.
-      this.onLost = () => ex.o.onGraphics?.('lost'); this.onRestored = () => ex.o.onGraphics?.('restored');
+      this.onLost = e => { e.preventDefault(); ex.o.onGraphics?.('lost'); };
+      this.onRestored = () => {
+        if (this.ex.map && this.active) { this.mapId = null; this.setMap(this.ex.map); }
+        ex.o.onGraphics?.('restored');
+      };
       this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
@@ -1578,7 +1584,7 @@
     actor(id, key) {
       let a = this.actors.get(id);
       if (!a || a.key !== key) {
-        if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); }
+        if (a) { this.scene.remove(a.mesh); this.scene.remove(a.shadow); this.disposeObjects(a.mesh); this.disposeObjects(a.shadow); }
         const mesh = this.addCutout(key, 0, 0, 1.25, false, null);
         mesh.userData.faceCamera = false;
         const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
@@ -1938,7 +1944,7 @@
     disposeObjects(parent) {
       parent.traverse(o => {
         if (o.userData.shared) { o.dispose?.(); return; }
-        o.geometry?.dispose();
+        if (!o.userData.sharedGeo) o.geometry?.dispose();
         if (o.userData.roomFloor || this.roomMaterials?.includes(o.material)) {
           o.dispose?.();
           return;
@@ -1964,6 +1970,7 @@
       this.terrainBox?.dispose(); this.propPlane?.dispose(); this.propLit?.dispose(); this.propLit = this.glints = this.air = this.skyline = null; this.land = false; this.floorProp?.dispose();
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
+      this.actors?.clear(); this.warningRings = []; this.cutouts = []; this.buildings = [];
       this.sun?.shadow.map?.dispose();
       this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
@@ -1972,7 +1979,7 @@
     destroy() {
       this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
       this.listening.abort(); holdPrograms(this.renderer);
-      this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose();
+      this.dispose(); this.disposeObjects(this.postScene); this.rt.setSize(1, 1); this.rt.dispose();
       this.canvas.remove(); giveBack(this.renderer);
     }
   }

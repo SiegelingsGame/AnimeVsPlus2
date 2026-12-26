@@ -112,6 +112,7 @@
   }
   function modal(html, onMount) {
     if (VIEW && VIEW.pause) VIEW.pause(true);
+    if (VIEW && VIEW.halt) VIEW.halt(true);
     $modal.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
     const bg = $modal.firstChild;
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
@@ -146,7 +147,9 @@
   }
   function closeModal() {
     if ($modal.querySelector('.menu-panel')) guardDoubleTap();
-    $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false);
+    $modal.innerHTML = '';
+    if (VIEW && VIEW.pause && !BT) VIEW.pause(false);
+    if (VIEW && VIEW.halt && (!BT || !BT.ended)) VIEW.halt(false);
     const opener = modalOpener; modalOpener = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
@@ -3963,6 +3966,7 @@
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
+    setView(null); // release any previous 3D battle/world view before building the next one
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
     WQS.refresh(S);
@@ -6433,6 +6437,7 @@
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
   function buildBattleLayout() {
+    setView(null); // release the world view before creating Battle3D's WebGL context
     const B = BT.B;
     const spec = BT.spec;
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
@@ -7242,6 +7247,7 @@
   }
 
   function showBattleResults(report) {
+    if (BT?.ended && VIEW === BT.scene) { setView(null); BT.scene = null; } // battle is over: free Battle3D before the summary and any level-up preview
     const activeRows = report.xpRows.filter(row => row.active);
     const reserveRows = report.xpRows.filter(row => !row.active);
     const stages = ['Battle results', 'Party XP', ...(report.levelRewards.length ? ['Level rewards'] : []), 'Summary'];
