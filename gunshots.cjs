@@ -13,6 +13,8 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
         const hero = E.makeUnit(E.createCharacter({ name: 'Shooter', cls: 'RANGER', element: 'GUN', isHero: true, universe: 'Naruto' }), 'party');
         const foe = E.makeEnemy(D.REGIONS[0].enemies[0], 1);
         const battle = E.newBattle([hero], [foe]); battle.anims.length = 0; battle.events.length = 0;
+        // no shield bubble or parry glow over the shooter in the pictures
+        for (const k of ['barrier', 'shield', 'parry']) hero[k] = 0;
         let key = sprite;
         if (look) key = await AVLpcCustom.register('shot' + Math.random().toString(36).slice(2, 6), { ...AVLpcKit.defaults, ...look }, { cls: 'RANGER' });
         document.body.innerHTML = '<div style="position:fixed;inset:0"><canvas id="fx-arena" style="width:100%;height:100%"></canvas></div>';
@@ -39,7 +41,7 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
     if (body === source) throw Error('hook not installed');
     await route.fulfill({ contentType: 'text/javascript', body });
   });
-  const cases = [['class-ranger', null, 'cls_RANGER'], ['custom-katana', { weapon: 'katana' }], ['custom-twin-katanas', { weapon: 'dualkatana' }], ['class-assassin', null, 'cls_ASSASSIN'], ['atlas-foe', null, 'en_Syndicate Gunner']];
+  const cases = [['class-ranger', null, 'cls_RANGER'], ['class-assassin', null, 'cls_ASSASSIN'], ['class-mage', null, 'cls_MAGE'], ['custom-katana', { weapon: 'katana' }], ['custom-twin-katanas', { weapon: 'dualkatana' }], ['cast-gunner', null, 'en_Syndicate Gunner']];
   for (const [name, look, sprite] of cases) {
     for (const k of [0.1, 0.5]) {
       await page.goto('http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
