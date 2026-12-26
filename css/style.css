@@ -3752,6 +3752,11 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .cine-flash.on { animation: cineFlash 1.1s ease-out; }
 @keyframes cineFlash { 0% { opacity: .95; } 25% { opacity: .75; } 100% { opacity: 0; } }
 .cine-cap { position: absolute; left: 50%; bottom: calc(11% + 16px); width: min(560px, calc(100% - 32px)); margin: 0; transform: translateX(-50%); color: #fff; font-size: clamp(16px, 4.4vw, 21px); font-weight: 700; line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 2px 0 var(--ink), 0 0 8px #000, 0 0 3px #000; opacity: 0; transition: opacity .3s ease; }
+.cine-stars { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; pointer-events: none; }
+.cine .cine-cap { z-index: 1; } /* words can stand on the black */
+.cine-cap.tell { font-weight: 600; font-style: italic; }
+.xw.arriving > :not(.xcanvas, .x3d) { visibility: hidden; } /* the prologue walks the hero in: the HUD waits */
+@media (max-height: 500px) { .cine-cap { bottom: 14px; width: min(560px, calc(100% - 260px)); } } /* a phone on its side: words go in the bar, clear of the faces */
 .cine-cap.on { opacity: 1; }
 .cine-cap b { display: block; color: var(--arc-yellow); font-size: .8em; }
 .cine-cap.place { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 12vw, 72px); font-weight: 400; letter-spacing: .04em; text-shadow: 0 4px 0 var(--ink); }

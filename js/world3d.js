@@ -1592,7 +1592,7 @@
       const a = this.actor(id, key);
       if (a.lpc) {
         // LPC characters: their own walk / idle frame for the direction they face
-        const L = window.AVLpc, fr = L.frame(a.lpc, moving ? 'move' : 'idle', dir || 'down', 0, t);
+        const L = window.AVLpc, fr = L.frame(a.lpc, dance?.clip || (moving ? 'move' : 'idle'), dir || 'down', dance?.at || 0, t); // a film may ask for another clip, `at` 0 to 1 through it
         if (fr.key !== a.frameKey) {
           const c = L.canvas(fr);
           if (c) {

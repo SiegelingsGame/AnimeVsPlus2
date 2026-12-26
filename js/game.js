@@ -16,6 +16,7 @@
   const WQ = window.AVWillowmere;
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
+  const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
   const OPS = window.AVOperations, J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
@@ -1911,7 +1912,7 @@
       S = newState(hero); unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
-      if (tutorial) startPractice('world'); else withWorld(() => enterWorld(false));
+      if (tutorial) startPractice('world'); else beginAdventure(false);
     }
     function premadeRoster() {
       const query = st.q.trim().toLowerCase();
@@ -3688,7 +3689,7 @@
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) exp.say('', [line]); }, 700);
   }
   function playOpening(exp) {
-    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || VIEW !== exp) return;
+    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || exp.arriving || VIEW !== exp) return;
     openingDue = false;
     const beat = TL.nextBeat('town:0', S);
     if (beat) playBeat(exp, beat);
@@ -3757,7 +3758,25 @@
     requestAnimationFrame(() => setTimeout(() => { if (card.isConnected) { WD.overworld(); enter(); } }));   // the frame paints the card, then the work starts
   }
 
-  function enterWorld(quiet, tutorial = false) {
+  /** The first steps of a new game: the prologue, which ends with the walk into Willowmere. `lesson`: the walking lesson follows. */
+  function beginAdventure(lesson) {
+    if (!PRO.due(S)) { withWorld(() => enterWorld(false, lesson)); return; }
+    PRO.mark(S); save(); setView(null); $app.replaceChildren(); muteChip(false);
+    const hero = char(S.heroId), people = PRO.family(hero.look), kit = window.AVLpcCustom;
+    // Premades have no look of their own to copy (and tiny sprites that turn to blocks up close), so they get the default pair.
+    const dressed = Promise.all([['prologue_sister', people.sister], ['prologue_child', people.child]].map(([id, look]) => kit.register(id, look))).catch(() => []);
+    let film = null, closed = false; const playing = { destroy() { closed = true; film?.close(); }, pause() {} }; setView(playing);
+    dressed.then(([sister, child]) => {
+      if (closed) return;
+      film = window.AVPrologueCinematic.play({ sister: sister || 'lpc:SWORDSMAN_katana', child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, stage => {
+        const A = PRO.SCENE.arrival; S.world = { map: A.map, x: A.from[0], y: A.from[1], dir: 'up' }; WD.overworld(); // built behind the black, so the first step out of town never waits for it
+        enterWorld(true, lesson, stage);
+      });
+    });
+  }
+
+  /** `stage`: the prologue's black cover. The world waits behind it until the hero has walked in. */
+  function enterWorld(quiet, tutorial = false, stage = null) {
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
@@ -3868,7 +3887,7 @@
       seen: seenMap,
       onMove: st => {
         S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
-        if (!lesson) return;
+        if (!lesson || VIEW?.arriving) return;
         const far = Math.hypot(st.x - lesson.x, st.y - lesson.y);
         if (lessonOn() && lesson.phase === 'walk' && far >= 2) lessonStep('talk');
         else if (lessonOn() && lesson.phase === 'go' && st.map === 'world') { lesson.x = st.x; lesson.y = st.y; lessonStep('wild'); }
@@ -3947,12 +3966,16 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
-    if (!lesson) setTimeout(() => playOpening(ex), 1200);
-    if (!lessonOn()) return;
-    lesson.map = S.world.map;
-    if (lesson.phase === 'heard') lesson.phase = 'talk';
-    lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
-    if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
+    const begin = () => {
+      if (!lesson) setTimeout(() => playOpening(ex), stage ? 500 : 1200);
+      if (!lessonOn()) return;
+      lesson.map = S.world.map;
+      if (stage) { lesson.x = S.world.x; lesson.y = S.world.y; } // the walk in was not the player's
+      if (lesson.phase === 'heard') lesson.phase = 'talk';
+      lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
+      if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
+    };
+    if (stage) window.AVPrologueCinematic.arrive(ex, stage, begin); else begin();
   }
 
   // ---------------- Gathering, loot and wildlife (adventure-mode rules from rpg_class.py) ----------------
@@ -5683,7 +5706,7 @@
     practiceActive = false;
     closeModal();
     if (again) startPractice(practice.after);
-    else if (practice.after === 'world') withWorld(() => enterWorld(false, true));
+    else if (practice.after === 'world') beginAdventure(true);
     else if (practice.after === 'dojo') { S.inDojo = true; hub('dojo'); }
     else if (practice.after === 'back') withWorld(() => enterWorld(true));
     else titleScreen();

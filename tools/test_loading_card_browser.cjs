@@ -28,7 +28,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765/', SHOTS = process.en
         await page.goto(URL, { waitUntil: 'load' });
         await page.evaluate(early => {
           if (!early) AVWorld.prepare = () => true; // warmWorld thinks it is done
-          window.AVIntro = null; window.builds = []; const build = AVWorld.overworld; let frames = 0, seen = 0;
+          window.AVIntro = null; AVPrologue.due = () => false; window.builds = []; const build = AVWorld.overworld; let frames = 0, seen = 0;
           (function count() { frames++; if (!document.querySelector('.world-loading')) seen = 0; else if (!seen) seen = frames; requestAnimationFrame(count); })();
           AVWorld.overworld = () => {
             if (AVWorld.ready()) return build();

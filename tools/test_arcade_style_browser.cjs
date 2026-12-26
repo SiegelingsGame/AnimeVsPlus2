@@ -68,7 +68,7 @@ async function phoneScreens(browser, errors) {
   page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
   await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('[data-m="new"]');
-  await page.evaluate(() => { window.AVIntro = null; });
+  await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; });
   await page.tap('[data-m="new"]'); await page.tap('#premade-path');
 
   await page.tap('#universe-query'); await page.waitForSelector('.text-entry-overlay');
@@ -161,7 +161,7 @@ async function phoneScreens(browser, errors) {
     await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.modal-bg')?.remove());
 
     // 2. Character studio (New Game → Create → class look)
-    await page.evaluate(() => { window.AVIntro = null; });
+    await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; });
     await page.click('[data-m="new"]');
     // the setup screens before it: Create Your Fighter, Settings, Select A Universe, Choose Your Look
     await expect(page, 'fighter start', '#create-path', { paper: true, ink: true, shadow: true });
