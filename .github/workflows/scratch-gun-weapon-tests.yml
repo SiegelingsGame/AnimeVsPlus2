@@ -31,7 +31,6 @@ jobs:
       - name: Browser tests
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
-          STILLS_ONLY: '1'
         run: |
           cd "$GITHUB_WORKSPACE/repo"; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
           mkdir -p output; REPO_DIR="$GITHUB_WORKSPACE/repo" OUT_DIR="$GITHUB_WORKSPACE/repo/output" timeout 600 node "$GITHUB_WORKSPACE/scratch/gunshots.cjs" > output/gunshots.log 2>&1 || echo "gunshots failed"
