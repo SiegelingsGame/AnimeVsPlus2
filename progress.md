@@ -4,6 +4,23 @@ Latest request (2026-12-26, class deeds)
 - **Notes for next change** — A deed joins the first question of its scene. Every class needs at least five. `S.deeds` is optional, so the save version is unchanged.
 - **Godot impact** — Deeds and titles are data and pure functions, see [the port notes](docs/GODOT_PORT.md).
 
+Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
+- **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
+- **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.
+- **Notes for next change:** `playPrologue(next)` is the film alone; `beginAdventure` adds the walk in. `UB.marker` puts the sign over the mailbox and landmarks.
+
+Latest request (2026-12-26, grade and improve the buttons over the world)
+- **Implementation** — The pink A button names what it will do (`verbHere()` in `js/explore.js`, words in `AVData.WORLD_HUD`). Bag, Menu and Options stand on an even arc with drawn icons; the view button moved under the minimap. Options shows every choice for sound, view and graphics with the current one lit, and any view can be picked from any other.
+- **Verification** — New `test_world_hud_browser.cjs` on five screens, the place chip, style, settings, menu, region and shop browser tests, and the simulator. `test_towns_browser.cjs` stops at "nine-wells missed 0", on unchanged main too. No physical phone test.
+- **Notes for next change** — `verbHere()` copies the order of `interact()`; change both together. On narrow screens the place chip drops its icon to keep its name whole beside the view button.
+- **Godot impact** — Words are data. The cluster and the Options panel need redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, a prologue for new games)
+- **Implementation** — A new game now opens with "The last night", a one-minute film from PR #135's story: the red cord, the sky tearing open, the sister finding her Focus and Resolve, the summoning circle, the end of the universe. The hero then walks into the real Willowmere and the player takes over. The film player moved out of the rift cinematic into `js/film.js`, so both share it.
+- **Verification** — New `test_prologue.js` (story order, reading time, clear road) and `test_prologue_browser.cjs` (phone both ways up, new game to first step, skipping, tutorial order, reduced motion). Other results are in the pull request. No physical phone test.
+- **Notes for next change** — PR #135 marks its own opening with the same key, `beat:unbound:origin`, so its picture version is skipped after this film, but its first goal and Guard Holt's lines still need joining up. Without WebGL the siblings and words show in 2D, without the sky. The save version is unchanged.
+- **Godot impact** — Story, times and rules are pure data. The drawing needs redoing, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, the quiet town stops and the universe quests)
 - **Review** — The 27 universe quests have 122 steps. The 32 conversations were already interactive; 59 stops only showed a text, and 31 fights opened on a menu without a lead-in.
 - **Implementation** — 90 scenes in the new `js/rift_scenes.js` and nine for the town stops in `js/site_scenes.js`. A stop that asks a question asks it after its scene. People who live on the map play themselves and go home afterwards. The camera stays wide when the hero isn't alone, and people stand where a wall doesn't hide them. Clever replies and quick taps start the first round of a fight with 25% less enemy HP.

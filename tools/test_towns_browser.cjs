@@ -189,6 +189,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       // game's interactions, choices, progress, rewards and save writes all the way through.
       if (width === 390) {
         await start('town:1');
+        // The stops outside town play a scene first (test_site_scenes_browser.cjs plays them all). Here they finish at once.
+        await page.evaluate(() => { window.keptScenes = { ...AVSiteScenes.scenes }; for (const key in keptScenes) delete AVSiteScenes.scenes[key]; });
         const finished = await page.evaluate(() => {
           const s = townTest.state(), done = [];
           const check = (ok, where) => { if (!ok) throw Error(where); };
@@ -249,6 +251,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
           const saved = JSON.parse(localStorage.getItem('animevs_adventure_save_v1'));
           return done.filter(id => saved.quests[id]?.done);
         });
+        await page.evaluate(() => { Object.assign(AVSiteScenes.scenes, keptScenes); });
         assert.equal(finished.length, 10, 'all ten town quests paid and saved');
       }
 

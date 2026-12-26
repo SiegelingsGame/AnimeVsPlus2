@@ -80,6 +80,10 @@ The title screen shows a live preview of the game (`startAttract` in `js/game.js
 
 **New Game** plays one opening before fighter selection. In landscape, the game shuffles six wide openings and plays each once before repeating during the same session. Held upright, it shuffles five portrait cuts (Fighter vs Strategist, Healer vs Monstrosity, Tank vs Assassin, Mage vs Summoner and Boss Fight) the same way. In New Game and Theatre, wide openings fill landscape screens and portrait cuts fill upright phones. The picture keeps its proportions, so extra-wide screens crop the top and bottom and tall phones crop the sides. Turning the device during New Game swaps to the other cut of the same fight and carries on from the same moment. Swordsman vs Ranger has no portrait cut yet, so held upright it shows the whole wide frame. The skip controls stay clear of the status bar and home indicator. Double-tap, double-click, press **Esc** or choose **Skip** to continue.
 
+**The prologue** plays when your fighter is ready (after the practice fight, if you chose the tutorial). It takes about a minute: the last night of your home universe, your big sister, the red cord between you, the thing that tears the sky open, and the summoning circle that takes her just before she wins. Your universe ends, and years later your fighter walks into Willowmere, where you take over. Your sister and your younger self share the skin and hair colours you picked; premades get a standard pair. **Skip**, Esc or Enter jumps ahead: once past the story, once more past the walk. It plays once per new game, never on Continue.
+
+**Finding your sister** carries that story into play. Guard Holt meets you on the road into Willowmere and recognises your red cord. Her letter waits in the mailbox: get strong, and the sky will let you through. After each region's boss, that town tells you what she did there. At level 6 the cord pulls toward the Universe Rift, where four postmarks lead to landmarks in Naruto, Demon Slayer, Solo Leveling and Souls, in any order. With all four found, answer her at the mailbox. The **Quests** tab keeps every clue, and lets you read the letter or watch the prologue again. A save from before the prologue can start all this at the mailbox.
+
 When you launch from an iPhone Home Screen icon, **Full screen** opens the iOS player if available during the portrait intro. Pinch outward there to fill a tall screen. Closing that player continues to fighter selection.
 
 **Theatre** (on the title, and in Settings) lets you replay any of the six openings. Pick a fight, then **Landscape** or **Portrait**, and use the player controls to pause or seek. The format you pick stays put when you turn the phone. **Close** or **Esc** returns to the format choice, and **Back** to the list. Replays leave the New Game order and your save alone.
@@ -635,8 +639,9 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **Interact:** Space, Enter or the A button. Esc opens the menu.
   - **World HUD (one hand):**
     - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
-    - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
-    - Options holds sound, view, graphics quality, How to Play, all settings and **Quit to title**.
+    - At the bottom right, the big **A** button says what it will do from where you stand (Talk, Shop, Fight, Fish, Open, Climb…), or just A when there is nothing to use. Bag (B), Menu (Esc) and Options stand on an arc around it.
+    - The **view** button is under the minimap. It shows the view you are in (2D / 3D / 1st); tap it or press V for the next one.
+    - Options shows every choice for sound, view and graphics with the current one lit, so one tap picks any of them. Below are the Music Player (once owned), How to Play, all settings and **Quit to title**.
     - Tap the HUD for details:
       - The **location plate** (top left) shows what the place holds: buildings and what each one sells, people, region progress and the nearest town.
       - The **party chips** show each fighter's HP, XP and stats.

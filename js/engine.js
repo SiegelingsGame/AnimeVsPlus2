@@ -588,7 +588,7 @@
       waveDecay: 0, focusCount: 0, resolved: false, usedBlitz: false, blitzBuff: 0, healStore: 0, healRate: 0, magic: 0,
       focusGains: null, resolveGains: null,
       intimidate: null, mechanics: opts.mechanics || [], isBoss: !!opts.isBoss, regenUsed: false, enraged: false,
-      dead: false, stats: { dealt: 0, taken: 0, healed: 0 },
+      dead: false, stats: { dealt: 0, taken: 0, healed: 0, summons: 0 },
       universe: src.universe || 'Unbound', card: src.card || null, tr: {}, rot: 0, strategy: 0, siphon: 0, mana: 0,
       unboundStarter: src.unboundStarter === true,
       title: null, arm: null, summon: null, summonUses: 0, blitzCount: 0, dmgCheck: null,
@@ -1336,6 +1336,7 @@
   /** Call an unlocked summon without spending the turn. Trait calls can waive the charge. */
   function doSummon(B, u, t, free) {
     const s = u.summon; if (!s || !summonUnlocked(u) || (!free && u.summonUses <= 0)) return;
+    u.stats.summons++;
     if (!free) u.summonUses--;
     const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
     const sc = gearScale(u);

@@ -7,6 +7,64 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #146 · Your class matters at quest markers
+**Shipped:**
+- 55 quest scenes have a golden reply that only one or two classes can give. Anybody in the party counts.
+- Five fights can be settled peacefully; in front of the others a golden reply catches the foes off guard.
+- Each one pays a gift once, and a class's first and fourth earn a title that can't be bought or found.
+- Without the class a locked line shows whom to bring. The Quests tab counts class deeds.
+
+**Compatibility:** save v23, no migration; new optional key `S.deeds`. Tags `deeds2`. Balance: 20 new titles; in mirror fights the best adds about 23 points of win rate.
+**Checks:** the preflight result is in PR #146. No physical phone.
+**Reflect:**
+- Measuring the titles paid off: extra stamina made Summoners and Tacticians lose, and the first Healer titles won far too often.
+- Watch: whether the locked lines feel like a hint or a nag, and the second Healer title.
+
+**Next time:** deeds in conversations with townsfolk, not only at markers.
+
+## 2026-12-26 · PR #147 · Finding your sister
+**Shipped:**
+- Guard Holt meets you on the road into Willowmere, and your first goal is your sister's letter in the mailbox.
+- Each region's boss leads to something she did there. At level 6 four postmarks lead through the Universe Rift, and you answer her.
+- Your first Focus, Resolve and Summon bring back her words. The Quests tab keeps the clues, the letter and the prologue.
+
+**Compatibility:** save v23, no migration; new keys `beat:unbound:*` in `ws.keys`. Older saves start it at the mailbox. New battle count `stats.summons`; no balance change. Tags `unbound1` / `unbound2`.
+**Checks:** the preflight, the story's own tests and the towns, world quest and quest scene tests. No physical phone.
+**Reflect:**
+- Most of the text came from PR #135; gating it at level 6 is what made it fit.
+- The tutorial test met a wandering chicken. Tests that talk to people should hold everyone still.
+- Watch: whether new players go to the mailbox first, and the longer start.
+
+**Next time:** the reunion; PR #135's illustrated scenes and companion stories; a faster preflight.
+
+## 2026-12-26 · PR #145 · The A button says what it does
+**Shipped:**
+- A names its action from where you stand: Talk, Shop, Fight, Fish, Open, Climb.
+- Bag, Menu and Options sit evenly around it with drawn icons; the view button is under the minimap and shows the view you are in.
+- Options shows every sound, view and graphics choice with the current one lit.
+
+**Compatibility:** save v23 unchanged; cache tags bumped for style, data, explore and game; new word table `WORLD_HUD`; no balance change.
+**Checks:** the preflight result is in PR #145. The towns browser test stopped at "nine-wells missed 0" here, with and without this change. No physical phone.
+**Reflect:**
+- Moving the view button up was the hard part: the place chip shares that space on narrow phones and now drops its icon when squeezed.
+- Risk: the word on A comes from a look-only copy of what A does. If one changes without the other, the word is wrong.
+
+**Next time:** the bottom tabs inside Menu are cramped and still navy; bring them to the paper-arcade look.
+
+## 2026-12-26 · PR #138 · A prologue: the last night of your universe
+**Shipped:**
+- New games open with a one-minute film: your sister, the red cord, the thing behind the sky, the summoning circle, the end of your universe.
+- Your fighter then walks into the real Willowmere and you take over.
+- It plays once per new game, after the practice fight if you chose the tutorial, and can be skipped.
+
+**Compatibility:** save v23, no migration; one new key, `beat:unbound:origin`, in `ws.keys` (shared with PR #135). Tags `prologue1` / `prologue2`. No combat or balance change. Continue never shows it.
+**Checks:** rule tests, the simulator and the browser tests listed in PR #138; see its final preflight. No physical phone.
+**Reflect:**
+- Splitting the film player out of the rift scene made the second film mostly data and drawing.
+- Watch: smoothness on phones, and players who skip it arriving without knowing who they are.
+
+**Next time:** carry the story into play from the first step in Willowmere (asked for, next up); joining PR #135.
+
 ## 2026-12-26 · PR #144 · The universe quests come alive
 **Shipped:**
 - All 90 text and fight stops of the 27 universe quests now have a scene: people walk up, you choose, tap in time, and see the foe before the fight.
