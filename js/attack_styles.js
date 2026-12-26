@@ -351,10 +351,10 @@
 
   /*
    * The gun stance (presentation data). While a pistol is out the fighter's own weapon is put away: the sprite plays
-   * empty-handed frames instead of its weapon clips. Custom sprites carry a 'gun' clip (lpc_custom.js: the LPC shoot row
-   * stacked without the weapon layers); class sheets use their spellcast row, which LPC draws without weapons. `draw` is
-   * the path from standing to the aim (reversed to put it away), `aim` the frame held for one pistol and for two.
-   * Sheets whose cast row is a staff thrust have no empty hands: they keep the staff, with the pistol drawn over it.
+   * empty-handed frames instead of its weapon clips. Every LPC fighter sheet carries a 'gun' clip, the LPC shoot row
+   * stacked without its weapon and shield (tools/build_lpc.js, tools/build_lpc_cast.py, js/lpc_custom.js). A sheet
+   * without one falls back to its spellcast row, which LPC also draws without weapons. `draw` is the path from standing
+   * to the aim (reversed to put it away), `aim` the frame held for one pistol and for two.
    * Godot: an 'aim' SpriteFrames animation per sheet, or hide the weapon layer while the Gun prop scene is shown.
    */
   const GUN_SHOTS = { basic: 1, special: 2, ultimate: 3 };
@@ -367,11 +367,13 @@
   /**
    * The empty-handed frame while a pistol is out. `record` is the AVLpcData sheet, `guns` 1 or 2, `k` 0..1 across the
    * time the pistol is out (draw, aim, put away). Returns { clip, progress } for AVLpc.frame, or null when the sheet has
-   * no empty-handed frames (then it keeps its own weapon in view).
+   * no empty-handed frames (then it keeps its own weapon in view). Pass the sheet `id` where its picture may be loading.
    */
-  function gunPose(record, guns, k) {
+  function gunPose(record, guns, k, id) {
     if (!record || !record.clips) return null;
-    const clip = record.clips.gun ? 'gun' : record.clips.cast && record.clips.cast.anim === 'spellcast' ? 'cast' : null;
+    // `id` (the sheet id) lets an older cached picture without the gun row fall back to the spellcast row
+    const L = root.AVLpc, gunRow = record.clips.gun && (!id || !L || !L.holds || L.holds(id, 'gun'));
+    const clip = gunRow ? 'gun' : record.clips.cast && record.clips.cast.anim === 'spellcast' ? 'cast' : null;
     if (!clip) return null;
     const pose = GUN_POSE[clip], n = record.clips[clip].right.n, aim = pose.aim[guns > 1 ? 1 : 0];
     if (aim >= n) return null;

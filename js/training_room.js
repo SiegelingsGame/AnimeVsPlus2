@@ -375,7 +375,7 @@
           time: playTime, progress: clamp(playTime / 570) };
         // a GUN move: the weapon is put away and the fighter aims the drawn pistol(s) from empty hands, as in battle
         const id = info.style.holster && acting && root.AVLpc?.resolve(opts.key);
-        const aim = id && root.AVAttackStyle.gunPose(root.AVLpc.sheet(id), info.style.guns, (elapsed - info.ready) / (info.hit + 260 - info.ready));
+        const aim = id && root.AVAttackStyle.gunPose(root.AVLpc.sheet(id), info.style.guns, (elapsed - info.ready) / (info.hit + 260 - info.ready), id);
         if (aim) { pose.clip = aim.clip; pose.progress = aim.progress; }
       } else {
         spr.position.set(0, 0, 0); shadow.position.set(0, 0.015, 0);

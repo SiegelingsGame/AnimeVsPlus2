@@ -44,7 +44,7 @@
   // Where drawn pistols sit, as [across the screen, height] in fighter heights, measured on the empty-handed aim frames
   // (AVAttackStyle.gunPose): the fist is about 0.35 out and 0.55 up; a pistol's centre sits a little ahead of its grip.
   // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held at the chest.
-  const GUN_ANCHOR = { aim: [0.4, 0.57], muzzle: [0.56, 0.6], aim2: [0.2, 0.5], muzzle2: [0.34, 0.53] };
+  const GUN_ANCHOR = { aim: [0.45, 0.57], muzzle: [0.62, 0.6], aim2: [0.24, 0.5], muzzle2: [0.4, 0.53] };
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
@@ -964,7 +964,7 @@
       const now0 = performance.now();
       for (let h = 0; h < guns; h++) {
         const t0 = start + h * 60;
-        const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.56 : 0.6 };
+        const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.64 : 0.7 };
         this.addFx(prop);
         // the second pistol sits a little behind the first, a shade darker
         if (h && prop.mesh) { prop.mesh.renderOrder = 6; prop.mesh.material.color.set(0xc4c8d0); }
@@ -1743,7 +1743,7 @@
         const hs = x.holster;
         if (hs && now >= hs.to) x.holster = null;
         const aim = !emptyHanded && hs && now >= hs.from && now < hs.to && ['idle', 'attack', 'cast', 'move'].includes(clip)
-          ? root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), hs.guns, (now - hs.from) / (hs.to - hs.from)) : null;
+          ? root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), hs.guns, (now - hs.from) / (hs.to - hs.from), lpcId) : null;
         if (emptyHanded) { clip = 'cast'; progress = Math.min(0.999, 0.45 + 0.55 * clamp((now - eh.from) / (eh.to - eh.from), 0, 1)); }
         else if (aim) { clip = aim.clip; progress = aim.progress; }
         // each style walks in on the move clip and lands its swing in its own window of the motion

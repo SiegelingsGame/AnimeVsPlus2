@@ -93,7 +93,7 @@ const path = require('node:path');
       }
     }
     // gun attacks swap the weapon sprite: the held weapon is put away while the pistol(s) are out
-    await page.waitForFunction(() => AVLpc.canvas(AVLpc.frame('RANGER_bow', 'cast', 'right', 0.64, 0)), null, { timeout: 20000 });
+    await page.waitForFunction(() => AVLpc.canvas(AVLpc.frame('RANGER_bow', 'gun', 'right', 0.88, 0)), null, { timeout: 20000 });
     const gun = {};
     for (const [type, dual, shots] of [['basic', false, 1], ['special', false, 2], ['ultimate', false, 3], ['special', true, 4]]) {
       const r = gun[type + (dual ? '-dual' : '')] = await page.evaluate(([type, dual]) => window.__fxGun(type, dual), [type, dual]);
@@ -104,7 +104,7 @@ const path = require('node:path');
       const t = r.bullets.map(b => b.t0);
       if (t.some((v, i) => i && v <= t[i - 1]) || t[0] < r.holster.from + 150) throw Error(`GUN ${type}: shots out of order or before the draw: ${t}`);
       if (dual && new Set(r.bullets.map(b => b.anchor)).size !== 2) throw Error('GUN dual: both shots left the same pistol');
-      if (!r.pose || r.pose.clip !== 'cast' || !r.frame || !r.frame.includes('|cast|') || !r.frame.endsWith(`|${r.pose.frame}`))
+      if (!r.pose || r.pose.clip !== 'gun' || !r.frame || !r.frame.includes('|gun|') || !r.frame.endsWith(`|${r.pose.frame}`))
         throw Error(`GUN ${type}: the fighter did not aim from empty hands (${r.frame}, ${JSON.stringify(r.pose)})`);
     }
     // screenshots with the pistols out, for review (output/gun-*.png): one pistol, then two

@@ -10,7 +10,8 @@
  * that only offers CC-BY-SA / GPL fails the build instead of shipping. Credits are written to
  * assets/lpc/CREDITS.csv and summarised in assets/ATTRIBUTION.md.
  *
- * Output per class/weapon: one sheet holding four clips (idle, attack, cast, ko) facing left and right.
+ * Output per class/weapon: one sheet holding the clips idle, move, attack, cast, ko and gun (the shoot motion without the
+ * weapon, for drawn pistols) facing left and right.
  * Each weapon picks its own attack motion from the animations it supports (oversize swings first).
  * Godot: the sheet + js/lpc_data.js records import as SpriteFrames (one animation per clip/direction).
  */
@@ -180,7 +181,10 @@ function clipsFor(cls, w) {
     attack: { motion: att, fps: /shoot/.test(att) ? 16 : 12 },
     // designed loadouts say how they cast; hand-written base classes cast with their staff or bare-handed
     cast: { motion: w.cast || (CLASSES[cls].attack === 'spellcast' ? att : 'spellcast'), fps: 10 },
-    ko: { motion: 'hurt', fps: 8 }
+    ko: { motion: 'hurt', fps: 8 },
+    // the gun stance: the shoot motion with the weapon (and shield) left out, so a GUN move can put the weapon away and
+    // aim a drawn pistol from empty hands (js/attack_styles.js gunPose); appended last, so the rows above keep their place
+    gun: { motion: 'shoot', fps: 16, bare: true }
   };
 }
 
@@ -190,7 +194,7 @@ for (const cls of Object.keys(CLASSES)) for (const w of CLASSES[cls].weapons) {
   const entry = { id: `${cls}_${w.id}`, cls, weapon: w.id, label: w.label, clips: {} };
   for (const [name, c] of Object.entries(clipsFor(cls, w))) {
     const p = [];
-    entry.clips[name] = { ...c, aura: CLASSES[cls].aura || null, layers: layersFor(loadout(cls, w), CLASSES[cls].body, c.motion, p) };
+    entry.clips[name] = { ...c, aura: CLASSES[cls].aura || null, layers: layersFor(loadout(cls, c.bare ? { layers: [] } : w), CLASSES[cls].body, c.motion, p) };
     p.forEach(x => problems.push(`${entry.id}/${name}: ${x}`));
     entry.clips[name].layers.forEach(l => Object.values(l.files).filter(Boolean).forEach(f => needed.add('spritesheets/' + f)));
     // every item should show up in the attack clip, or the loadout silently loses a piece

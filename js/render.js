@@ -780,7 +780,7 @@
           // a GUN move: the weapon is put away and the drawn pistol(s) are aimed from empty hands (as in js/battle3d.js)
           const gunOut = active && mStyle && mStyle.prop === 'gun' && motion.kind === 'cast';
           const lpcId = gunOut && mStyle.holster && root.AVLpc && root.AVLpc.resolve(baseKey);
-          const aim = lpcId && root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), mStyle.guns, lpcProgress);
+          const aim = lpcId && root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), mStyle.guns, lpcProgress, lpcId);
           sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: aim ? aim.clip : lpcClip, progress: aim ? aim.progress : lpcProgress, time: t });
           const pistol = gunOut && root.AVAttackStyle.projectile('gun');
           if (pistol) {
