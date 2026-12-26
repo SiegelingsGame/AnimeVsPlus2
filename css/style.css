@@ -479,7 +479,10 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 }
 .xreplies button:hover { background: #ffe6a7; }
 .xreplies button:focus-visible { outline: 2px solid #ffe194; outline-offset: 1px; background: #ffe6a7; }
+.xreplies .is-deed { background: var(--arc-yellow, #ffd84d); border-color: #b8780a; }
+.xreplies .is-deed:disabled { background: transparent; border-style: dashed; border-color: #8d7aa8; color: #d9cdea; cursor: default; min-height: 0; padding-block: 6px; font-size: 13px; }
 .xreplies small { display: block; color: #544361; font-size: 12px; font-weight: 600; }
+.xreplies .is-deed:disabled small { color: #b9a9cf; }
 .xreply-icon { float: left; margin-right: 8px; }
 #app:has(.xdialog:not([hidden])) ~ #toast-root { pointer-events: none; }
 @media (pointer: coarse), (max-width: 760px) {
@@ -3287,6 +3290,10 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xw.is-scene::before, .xw.is-scene::after { height: clamp(20px, 6vh, 54px); }
 .xw.is-scene :is(.xhud-top, .xmap, .xparty, .xstick, .xcluster, .xgoal, .xplace, .xtutorial, .xbanner) { visibility: hidden; } /* nothing to press but the scene */
 .xw.is-scene .xdialog { bottom: calc(clamp(20px, 6vh, 54px) + 26px); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .xw.is-scene .xdialog { width: min(640px, calc(100vw - 48px)); } /* the pad is away during a scene, so there is room */
+  .xw.is-scene .xreplies:has(.is-deed) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 40dvh; }
+}
 .xact {
   position: absolute; left: 50%; bottom: 24%; z-index: 30; min-width: min(280px, 74vw); min-height: 72px; padding: 12px 26px 20px; overflow: hidden; translate: -50% 0;
   border: 4px solid var(--ink); border-radius: 18px; background: var(--arc-pink); color: #fff; box-shadow: 0 7px 0 var(--ink); font: 34px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .03em; text-shadow: 0 3px 0 var(--ink);

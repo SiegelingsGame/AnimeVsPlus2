@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #146 · Your class matters at quest markers
+**Shipped:**
+- 55 quest scenes have a golden reply that only one or two classes can give. Anybody in the party counts.
+- Five fights can be settled peacefully; in front of the others a golden reply catches the foes off guard.
+- Each one pays a gift once, and a class's first and fourth earn a title that can't be bought or found.
+- Without the class a locked line shows whom to bring. The Quests tab counts class deeds.
+
+**Compatibility:** save v23, no migration; new optional key `S.deeds`. Tags `deeds2`. Balance: 20 new titles; in mirror fights the best adds about 23 points of win rate.
+**Checks:** the preflight result is in PR #146. No physical phone.
+**Reflect:**
+- Measuring the titles paid off: extra stamina made Summoners and Tacticians lose, and the first Healer titles won far too often.
+- Watch: whether the locked lines feel like a hint or a nag, and the second Healer title.
+
+**Next time:** deeds in conversations with townsfolk, not only at markers.
+
 ## 2026-12-26 · PR #147 · Finding your sister
 **Shipped:**
 - Guard Holt meets you on the road into Willowmere, and your first goal is your sister's letter in the mailbox.

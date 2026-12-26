@@ -2,6 +2,11 @@ Latest request (2026-12-26, the reunion): finish the sister's story, after the o
 - **Implementation** — `js/reunion.js` holds both films, the fight, her lines and the island as data; `js/reunion_cinematic.js` draws them with the prologue's circle. `js/unbound.js` says when it is due and leads there. `js/game.js` adds the Orrery's door, the fight, the walk home and her place in Willowmere.
 - **Verification** — New `test_reunion.js` (rules, reading time, win rate) and `test_reunion_browser.cjs` (upright, sideways, cutscenes off; a loss, a win, afterwards). No physical phone test.
 - **Notes for next change** — the win is saved before the last film, so a reload there skips it; Quests can play it. Captions must stay up at least 1.2 s plus 26 ms a letter.
+Latest request (2026-12-26, class deeds)
+- **Implementation** — 55 quest scenes gained a reply that only one or two classes can give (`js/class_deeds.js`). Anybody in the party counts. A deed pays a gift once, catches foes off guard or settles the matter without a fight (five scenes), and earns the class a title at its first and fourth deed. Without the class the reply shows locked, so the player knows whom to bring. The Quests tab lists the deeds.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — A deed joins the first question of its scene. Every class needs at least five. `S.deeds` is optional, so the save version is unchanged.
+- **Godot impact** — Deeds and titles are data and pure functions, see [the port notes](docs/GODOT_PORT.md).
 
 Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
 - **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.

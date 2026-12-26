@@ -21,10 +21,11 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
     await page.route('**/js/game.js*', route => {
       const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
       const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.siteTest = {
-        start(key, view, more = {}) {
+        start(key, view, more = {}, cls) {
           const [a, b, c] = key.split(':'), id = a === 'scout' ? +b : a, index = +(a === 'scout' ? c : b);
           S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 40 }));
           for (let i = 1; i < 3; i++) { const c = E.createCharacter({ name: 'Companion ' + i, cls: 'MAGE', element: 'ICE', level: 40 }); S.roster.push(c); S.party.push(c.id); }
+          if (cls) { const c = E.createCharacter({ name: 'Kit', cls, element: 'WIND', level: 40 }); S.roster[2] = c; S.party[2] = c.id; }
           S.settings.viewMode = view; S.settings.cutscenes = 'off'; for (const b of ['rift']) S.ws.keys['beat:' + b] = 1; S.ws.visited = [0, 1, 2, 3, 4, 5].map(i => 'town:' + i);
           for (const beat of TL.beats || []) S.ws.keys[TL.beatKey(beat.id)] = 1;
           const quest = WQ.quests[id], rift = quest?.universe, after = typeof id === 'string' ? quest.objectives.map((_, i) => i).filter(i => rift ? i < index : i !== index) : [];
@@ -39,7 +40,7 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
         own: () => { const o = typeof siteTest.at.id === 'string' && WQ.quests[siteTest.at.id].universe && WQ.quests[siteTest.at.id].objectives[siteTest.at.index]; return o ? { fight: o.kind === 'fight', rounds: o.rounds?.length, answers: (o.ask?.choices || []).filter(c => c.right).map(c => c.label), home: VIEW.npcs.map(n => n.name + ' ' + n.x + ',' + n.y).sort() } : null; },
         art: () => Object.entries(SITE.scenes).flatMap(([k, s]) => Object.values(s.cast).filter(([key]) => !R.has(key)).map(c => k + ' ' + c[0]))
           .concat(window.AVWorldQuestData.worlds.flatMap(w => w.steps.flatMap(s => [s, ...(s.variants || [])].flatMap(v => (v.rounds || []).flat()).filter(f => f.sprite && !R.has(f.sprite)).map(f => w.id + ' ' + f.name + ' ' + f.sprite)))),
-        look: () => ({ quest: JSON.parse(JSON.stringify(S.quests[siteTest.at.id])), items: { ...S.items }, scene: !!VIEW?.sceneFocus, cast: VIEW?.npcs?.filter(n => n.scene).length || 0, paused: !!VIEW?.paused, map: S.world.map,
+        look: () => ({ deeds: S.deeds, titles: [...S.gear.titles], quest: JSON.parse(JSON.stringify(S.quests[siteTest.at.id])), items: { ...S.items }, scene: !!VIEW?.sceneFocus, cast: VIEW?.npcs?.filter(n => n.scene).length || 0, paused: !!VIEW?.paused, map: S.world.map,
           battle: BT && !BT.B.over ? { title: BT.enc.title, foes: BT.enc.enemies.map(e => [e.name, e.sprite, e.maxHp, e.level]) } : null }),
         end(won) { const { B } = BT; if (!won) for (const u of B.units.filter(u => u.side === 'party')) u.hp = 0; B.winner = won ? 'party' : 'enemy'; B.over = true; endBattle(); },
       }; titleScreen();\n})();`);
@@ -49,19 +50,19 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
     await page.goto(URL); await page.waitForFunction(() => window.siteTest && window.AVSprites);
     assert.deepEqual(await page.evaluate(() => siteTest.art()), [], 'the renderer can draw everybody');
     const look = () => page.evaluate(() => siteTest.look());
-    const start = async (key, view = '2d', more) => { const map = await page.evaluate(a => siteTest.start(...a), [key, view, more]); await page.waitForFunction(id => window.__AVX?.map.id === id && !__AVX.switchingView && !__AVX.paused, map); };
+    const start = async (key, view = '2d', more, cls) => { const map = await page.evaluate(a => siteTest.start(...a), [key, view, more, cls]); await page.waitForFunction(id => window.__AVX?.map.id === id && !__AVX.switchingView && !__AVX.paused, map); };
     const shot = name => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
     /** Play what is on the screen until the scene is over or a fight's panel opens. pick: which reply. tap: hit the prompts. */
-    const act = async ({ pick = 0, tap = true, name, skip } = {}) => {
+    const act = async ({ pick = 0, tap = true, deed = false } = {}) => {
       const said = []; let quiet = 0;
       for (let i = 0; i < 700; i++) {
-        const s = await page.evaluate(([pick, tap]) => {
+        const s = await page.evaluate(([pick, tap, deed]) => {
           if (document.querySelector('.prebattle')) return { panel: true };
           const x = window.__AVX, d = x?.dialog, b = document.querySelector('.xact');
           if (b && tap) { b.click(); return { hit: b.innerText }; } if (b) return { waiting: true };
-          if (d) { const text = d.lines[d.i], replies = [...document.querySelectorAll('.xreplies:not([hidden]) button')]; if (replies.length) { const right = siteTest.own()?.answers.map(l => replies.find(b => b.innerText.startsWith(l))).find(Boolean); (right || replies[pick % replies.length]).click(); return { text }; } d.shown = text.length; if (!d.choices) x.advanceDialog(); return { text }; }
+          if (d) { const text = d.lines[d.i], gold = document.querySelector('.xreplies:not([hidden]) .is-deed:enabled'), replies = [...document.querySelectorAll('.xreplies:not([hidden]) button:not(.is-deed)')]; if (deed && gold) { gold.click(); return { text }; } if (replies.length) { const right = siteTest.own()?.answers.map(l => replies.find(b => b.innerText.startsWith(l))).find(Boolean); (right || replies[pick % replies.length]).click(); return { text }; } d.shown = text.length; if (!d.choices) x.advanceDialog(); return { text }; }
           return { idle: !x?.sceneFocus };
-        }, [pick, tap]);
+        }, [pick, tap, deed]);
         if (s.panel) return { said, panel: true };
         if (s.text) said.push(s.text);
         if (s.idle && ++quiet > 6) return { said }; if (!s.idle) quiet = 0;
@@ -78,19 +79,27 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
         const own = await page.evaluate(k => AVSiteScenes.lists(AVSiteScenes.scenes[k]).flat().some(s => s[0] === 'fight' && !s[1]), key);
         await start(key); const rift = await page.evaluate(() => siteTest.own()), index = await page.evaluate(() => siteTest.at.index);
         assert.ok(await page.evaluate(() => siteTest.begin(true)), 'walking onto the marker starts it');
-        let r = await act({ pick: n }); const lore = await page.evaluate(k => { const { id, index } = siteTest.at; return (typeof id === 'number' ? AVWorld.overworld().sideQuests[id].points[index] : AVWillowmere.quests[id].objectives[index]).lore; }, key);
+        let rounds = false, r = await act({ pick: n }); const lore = await page.evaluate(k => { const { id, index } = siteTest.at; return (typeof id === 'number' ? AVWorld.overworld().sideQuests[id].points[index] : AVWillowmere.quests[id].objectives[index]).lore; }, key);
         assert.ok(r.said.length || r.panel, 'something was said');
         if (r.panel) {
           if (rift) assert.ok(rift.fight, 'only its own fights');
           assert.ok(!(await look()).quest.visited.includes(index), 'not ticked before the fight');
           const battle = await won(); assert.ok(battle.foes.every(f => f[1]), 'foes have a sprite');
-          if (rift?.rounds > 1) { await page.waitForFunction(i => siteTest.look().quest.rounds?.[i] === 1, index); continue; } // the next round follows by itself
-          await home(); if (!own) r = { said: [...r.said, ...(await act()).said] };
+          if (rift?.rounds > 1) { await page.waitForFunction(i => siteTest.look().quest.rounds?.[i] === 1, index); rounds = true; } // the next round follows by itself
+          else await home(); if (!own && !rounds) r = { said: [...r.said, ...(await act()).said] };
         }
-        const s = await look();
+        const s = await look(); if (!rounds) {
         assert.ok(s.quest.visited.includes(index), 'ticked off'); assert.ok(!s.quest.met, 'nothing left over');
         if (rift && !rift.fight) { await page.waitForFunction(home => siteTest.own().home.every(n => home.includes(n)), rift.home, { timeout: 9000 }).catch(() => { throw Error('somebody did not go home'); }); } assert.ok(!s.cast && !s.paused, 'the stage is empty');
-        if (lore && !rift?.answers.length) assert.equal(r.said.filter(t => t === lore).length, 1, 'the clue is told once');
+        if (lore && !rift?.answers.length) assert.equal(r.said.filter(t => t === lore).length, 1, 'the clue is told once'); }
+        // once more with somebody who can do the class deed
+        const deed = await page.evaluate(k => AVClassDeeds.deeds[k], key); if (!deed) continue;
+        const cls = deed.cls[n % deed.cls.length], [item, count] = deed.gift;
+        await start(key, '2d', undefined, cls); const had = (await look()).items[item] || 0; await page.evaluate(() => siteTest.begin(true));
+        const d = await act({ deed: true }); assert.equal(!!d.panel, (own || await page.evaluate(k => AVSiteScenes.lists(AVSiteScenes.scenes[k]).flat().some(s => s[0] === 'fight'), key)) && !deed.peace, 'the deed leads where it should');
+        const now = await look(); assert.ok((now.items[item] || 0) >= had + count, 'the gift is paid'); assert.deepEqual(Object.values(now.deeds).flat(), [key], 'written down');
+        assert.ok(now.titles.includes(await page.evaluate(c => AVClassDeeds.titles[c][0].n, Object.keys(now.deeds)[0])), 'a first title');
+        if (!d.panel) assert.ok(now.quest.visited.includes(index), 'the deed finishes the stop'); else await page.evaluate(() => document.querySelector('.prebattle #x').click());
       } catch (e) { throw Error(`${key}: ${e.message}`); }
     }
     if (!shard && !process.env.SHOTS_ONLY) {
@@ -110,7 +119,7 @@ if (!process.env.SHARD && !process.env.SHOTS_ONLY) {
       for (const [tap, more] of [[false, 0], [true, 1]]) { await start('scout:0:1'); const before = (await look()).items.potion || 0; await page.evaluate(() => siteTest.begin(true)); await act({ tap }); s = await look(); assert.equal((s.items.potion || 0) - before, more); assert.deepEqual(s.quest.visited, [1]); }
       // Skip runs to the next thing to do, and the stop still counts
       await start('scout:2:1'); await page.evaluate(() => siteTest.begin(true)); await page.locator('.xskip').click(); await page.waitForSelector('.xreplies button'); await page.waitForTimeout(100); assert.equal((await look()).cast, 1);
-      await page.locator('.xreplies button').first().click(); await page.locator('.xskip').click(); await page.waitForFunction(() => siteTest.look().quest.visited.length === 1);
+      await page.locator('.xreplies button:not(.is-deed)').first().click(); await page.locator('.xskip').click(); await page.waitForFunction(() => siteTest.look().quest.visited.length === 1);
       // leaving in the middle does not tick it off
       await start('scout:0:1'); await page.evaluate(() => siteTest.begin(true)); await start('scout:0:1'); await page.waitForTimeout(600); assert.deepEqual((await look()).quest.visited, []);
     }
