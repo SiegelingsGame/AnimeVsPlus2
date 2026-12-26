@@ -1,5 +1,9 @@
 # Godot port plan
 
+## Mobile view lifetime
+
+Pause the covered exploration or arena node and its SubViewport until all layers release it. Leave the visible map controls, dialogue and result animations interactive. Reuse a suspended exploration node on a simple menu return. Free the outgoing scene before creating a battle, reward preview or replacement world. Settle each battle once, save, then play the optional victory animation. The completion signal only presents the report. Browser resize listeners, canvas cleanup and WebGL loss recovery stay on the web. No JSON migration or engine changes.
+
 In Gear, give enhancer arms a green badge with the type and armLabel. Use the selected fighter’s moveApFor result for the star badge.
 
 The web version stays the main build for now: it's the fastest to test and share. The end goal is **Godot 4**, for

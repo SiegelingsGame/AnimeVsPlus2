@@ -246,6 +246,14 @@
 
     // ------------------------------------------------------------ setup
     resize() {
+      if (!this.host.isConnected || this._still) {
+        this.resizePending = true;
+        if (this.host.isConnected && this.mapExpanded && !this.covers?.has('modal')) {
+          this.drawMinimap(this.o.questMarkers?.(this.map) || []);
+        }
+        return;
+      }
+      this.resizePending = false;
       const cw = this.canvas.clientWidth || this.host.clientWidth || 800, ch = this.canvas.clientHeight || this.host.clientHeight || 600;
       // Match the backing store to physical pixels (iPhones are 3x). A 2x cap made the browser stretch every
       // frame by 1.5x, so art pixels came out 4 or 5 device pixels wide and the sprites looked soft and uneven.
@@ -263,7 +271,7 @@
     }
     bindInput() {
       this._kd = e => {
-        if (this.o.demo) return; // attract mode: no player input
+        if (this.o.demo || this.covers?.has('modal') || this.covers?.has('hub')) return;
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
         if (e.target === this.$('.xmini') && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.toggleMap(); return; }
         if (this.mapExpanded && MAP_KEYS[e.key]) { e.preventDefault(); this.nudgeMap(...MAP_KEYS[e.key]); return; }
@@ -326,6 +334,8 @@
       this.toggleOptions = open => {
         open = open ?? pop.hidden;
         const held = pop.contains(document.activeElement);
+        this.optionsOpen = open;
+        this.halt(open && !this.switchingView || !!this.covers?.size);
         pop.hidden = !open; setBtn.setAttribute('aria-expanded', String(open)); setBtn.classList.toggle('on', open);
         if (open) { this.refreshOptions(); pop.querySelector('.is-on')?.focus({ preventScroll: true }); }
         else if (held) setBtn.focus({ preventScroll: true });
@@ -444,7 +454,7 @@
       this.$('.xsheet-body').innerHTML = content.html || '';
       this.$('.xsheet-actions').innerHTML = (content.actions || []).map(a => `<button type="button" class="btn${a.primary ? ' primary' : ''}" data-sheet-act="${a.id}">${a.label}</button>`).join('');
       const sheet = this.$('.xsheet'); sheet.hidden = false; sheet.dataset.kind = kind;
-      if (!this.paused) { this.pause(true); this.overlayPaused = true; }
+      if (!this.paused) { this.pause(true, 'sheet'); this.overlayPaused = true; }
       if (!this.o.demo) root.AVAudio?.menuMusic(true);
       this.$('.xsheet-close').focus({ preventScroll: true });
     }
@@ -452,7 +462,7 @@
       const sheet = this.$('.xsheet'); if (sheet.hidden) return;
       sheet.hidden = true; this.sheetKind = null;
       if (!this.o.demo) root.AVAudio?.menuMusic(false);
-      if (this.overlayPaused) { this.overlayPaused = false; this.pause(false); }
+      if (this.overlayPaused) { this.overlayPaused = false; this.pause(false, 'sheet'); }
     }
     /** Place panel content: what this town / area / building holds, from world data. */
     placeSheet() {
@@ -517,8 +527,8 @@
       if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
       // Full-screen map: hold the player still while it covers the view.
-      if (open && !this.paused && !this.o.demo) { this.pause(true); this.mapPaused = true; }
-      else if (!open && this.mapPaused) { this.mapPaused = false; this.pause(false); }
+      if (open && !this.paused && !this.o.demo) { this.pause(true, 'map'); this.mapPaused = true; }
+      else if (!open && this.mapPaused) { this.mapPaused = false; this.pause(false, 'map'); }
       this.$('.xmap').classList.toggle('is-open', open);
       this.$('.xmini').classList.toggle('big', open);
       this.$('.xmini').setAttribute('aria-expanded', String(open));
@@ -670,7 +680,7 @@
       setTimeout(() => {
         if (this._dead) return;
         delete frame.dataset.climb;
-        mid(); setTimeout(() => { f.classList.remove('on'); this.paused = false; }, 60);
+        mid(); setTimeout(() => { f.classList.remove('on'); this.paused = !!this.covers?.size; }, 60);
       }, 260);
     }
     banner(title, sub) {
@@ -773,6 +783,8 @@
     mapBase(m) {
       if (m.tileLook && root.AVWorldMap) return root.AVWorldMap.base(m);
       if (this.mapBases.has(m.id)) return this.mapBases.get(m.id);
+      // Expedition maps can be large. Keep only recent minimap canvases.
+      if (this.mapBases.size >= 8) this.mapBases.delete(this.mapBases.keys().next().value);
       if (m.mapSites) return this.expeditionMapBase(m);
       const c = document.createElement('canvas'); c.width = m.w; c.height = m.h;
       const g = c.getContext('2d');
@@ -1880,18 +1892,20 @@
 
     // ------------------------------------------------------------ drawing
     frame() {
-      if (this._dead) return;
+      if (this._dead || this._still) return;
       const now = performance.now(); const dt = Math.min(50, now - this.last); this.last = now;
       this.update(dt);
+      if (this._dead || this._still) return;
       if (root.AVRiftArt?.tick(now)) this.riftFrame = (this.riftFrame || 0) + 1;
       this.draw();
       this.o.onFrame?.(this.v3?.active ? this.v3.drawing : true); // did this frame really reach the screen?
       if (!this._still) this._raf = requestAnimationFrame(() => this.frame());
     }
-    /** Stop or go on drawing and moving altogether, for a view that is covered. (`pause` keeps drawing.) */
+    /** Stop movement and rendering together while covered. */
     halt(still) {
       if (this._dead || !!still === !!this._still) return;
       this._still = !!still; cancelAnimationFrame(this._raf);
+      if (!still && this.resizePending) this.resize();
       if (!still && this._started) { this.last = performance.now(); this._raf = requestAnimationFrame(() => this.frame()); }
     }
     /* The camera is read in 64ths of a pixel. An eased camera can stop a hair beside a half pixel (12.499999999999986); then
@@ -1928,6 +1942,7 @@
         if (next === '2d') this.draw2D(this.o.questMarkers?.(this.map) || []);
         if (next === '2d' || this.viewMode === '2d') this.canvas.style.visibility = '';
         this.switchingView = true;
+        if (this.optionsOpen) this.halt(false);
         button.disabled = true;
         this.$('.xreticle').hidden = true;
       } catch (error) {
@@ -1943,6 +1958,7 @@
       this.o.setViewMode(mode);
       this.sync3D();
       this.draw();
+      if (this.optionsOpen) this.halt(true);
     }
 
     activate3D() {
@@ -1955,7 +1971,7 @@
      *  Godot: port the 3D views only. */
     sync3D() {
       const V = root.AVWorld3D;
-      const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
+      const can = !!(!this.graphicsLost && V && V.supported() && V.handles(this.map) && this.o.viewMode);
       const previous = this.viewMode;
       this.viewMode = can ? this.o.viewMode(this.map) : '2d';
       if (can && this.viewMode === '2d' && !HUD.flatView) this.viewMode = 'centered'; // chosen in an older save
@@ -1969,6 +1985,7 @@
           this.canvas.style.visibility = 'hidden';
         } catch (e) {
           console.warn('3D world unavailable', e);
+          this.v3?.destroy(); this.v3 = null;
           this.viewMode = '2d';
           this.$('.xw').dataset.view = this.viewMode;
         }
@@ -2686,7 +2703,15 @@
     }
 
     /** Every panel, menu page and fight over the world pauses it: css `.xw.is-paused` puts the lesson's tip away. */
-    pause(v) { this.paused = v; this.$('.xw')?.classList.toggle('is-paused', !!v); if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; } }
+    pause(covered, owner = 'local') {
+      this.covers ||= new Set();
+      if (covered) this.covers.add(owner); else this.covers.delete(owner);
+      const v = !!this.covers.size;
+      this.halt(v || this.optionsOpen && !this.switchingView);
+      this.paused = v;
+      this.$('.xw')?.classList.toggle('is-paused', v);
+      if (v) { this.keys.clear(); this.path = []; this.stick = { x: 0, y: 0 }; }
+    }
     /** A landmark changed its look: 2D draws `key` every frame, 3D has to rebuild it. */
     redrawProp(o) { this.v3?.refreshObject(o); }
     removeObj(o) {
@@ -2709,6 +2734,9 @@
     sparkle(x, y, color = '#ffe08a') { if (this.v3?.active) { this.v3.sparkle(x, y, color); return; } for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
+      if (root.__AVX === this) root.__AVX = null;
+      this.mapBases.clear();
+      for (const canvas of [this.canvas, this.low, this.dof, this.lightC]) canvas.width = canvas.height = 0;
       if (this.v3) { this.v3.destroy(); this.v3 = null; }
       root.removeEventListener('keydown', this._kd); root.removeEventListener('keyup', this._ku);
       root.removeEventListener('blur', this._blur); root.removeEventListener('resize', this._resize);

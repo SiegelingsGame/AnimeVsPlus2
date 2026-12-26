@@ -390,7 +390,14 @@
       renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
       renderer.domElement.remove();
     }
-    return { destroy };
+    let paused = false;
+    function pause(covered) {
+      if (!alive || paused === covered) return;
+      paused = covered;
+      if (paused) cancelAnimationFrame(raf);
+      else raf = requestAnimationFrame(frame);
+    }
+    return { destroy, pause };
   }
 
   root.AVTrainingRoom = { supported, mount };

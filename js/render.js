@@ -377,6 +377,20 @@
     g.restore();
   }
 
+  // Godot: suspend the arena node until the last covering layer leaves.
+  function pauseArena(scene, covered, owner) {
+    if (scene._dead) return;
+    const covers = scene.covers ||= new Set();
+    const wasCovered = covers.size > 0;
+    if (covered) covers.add(owner); else covers.delete(owner);
+    if (wasCovered === !!covers.size) return;
+    cancelAnimationFrame(scene._raf);
+    if (!covers.size && scene.started) {
+      scene.last = performance.now();
+      scene._raf = requestAnimationFrame(() => scene.loop());
+    }
+  }
+
   class BattleScene {
     /** opts: { biome, spriteFor(unit) -> key, onPick(uid) } */
     constructor(canvas, B, opts) {
@@ -424,7 +438,7 @@
       canvas.addEventListener('mouseleave', this._leave);
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver && canvas.parentElement) { this._ro = new ResizeObserver(() => this.S.resize()); this._ro.observe(canvas.parentElement); }
-      onReady(() => this.loop());
+      onReady(() => { this.started = true; this.loop(); });
     }
     get W() { return this.S.w; }
     get H() { return this.S.h; }
@@ -595,8 +609,9 @@
     hoverUnit(uid, source = 'arena') { updateHoveredUnit(this, uid, source); }
     setInsets(ins) { this.insets = ins; }
     inspectUnit(uid) { this.inspectUid = uid && this.pos.has(uid) ? uid : null; this.inspectAt = performance.now(); }
+    pause(covered, owner) { pauseArena(this, covered, owner); }
     loop() {
-      if (this._dead) return;
+      if (this._dead || this.covers?.size) return;
       const now = performance.now();
       this.update(now, Math.min(0.05, (now - this.last) / 1000)); this.last = now;
       this.draw(now);
@@ -955,5 +970,5 @@
     rugTextures.set(style, canvas);
     return canvas;
   }
-  root.AVRender = { drawSprite: sprite, statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
+  root.AVRender = { pauseArena, drawSprite: sprite, statPop, interiorRug, groundArtSheet, groundGlowSheet, drawGroundArt, BattleScene, portrait, spriteCss, has, onReady, BIOMES, attackNameHold, battleVitals, shownVitals, updateHoveredUnit, cameraHit, DEFENSE_COLOR, SHIELD_PROFILE };
 })(window);

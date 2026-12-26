@@ -71,6 +71,7 @@
     };
     if (sheetReady) draw(); else waiters.push(draw);
     if (root.AVCustom && root.AVCustom.baseOf(key) && !root.AVCustom.isReady()) root.AVCustom.whenReady(draw);
+    if (texCache.size >= 256) texCache.delete(texCache.keys().next().value);
     texCache.set(k, t);
     return t;
   }
@@ -187,7 +188,26 @@
       this.biome = this.place ? root.AVBattlePlaces.biome(this.place) : R.BIOMES[opts.biome] ? opts.biome : 'outskirts';
       this.P = R.BIOMES[this.biome];
       this.box = canvas.parentElement;
+      root.AVWorld3D?.releaseParked?.();
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+      try { this.initialize(canvas, B); }
+      catch (error) { this.destroy(); throw error; }
+    }
+    initialize(canvas, B) {
+      this._lost = e => {
+        e.preventDefault();
+        this.pause(true, 'context');
+        // Keep the scene graph and turn state. Three uploads these resources
+        // again on the first uncovered frame after restoration.
+        this.releaseResources();
+      };
+      this._restored = () => {
+        this.o.renderHeight = Math.min(this.o.renderHeight || 400, 400);
+        this.resize();
+        this.pause(false, 'context');
+      };
+      canvas.addEventListener('webglcontextlost', this._lost);
+      canvas.addEventListener('webglcontextrestored', this._restored);
       this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
@@ -216,11 +236,14 @@
       this._move = e => { const u = this.pickAt(e); this.hoverUnit(u); canvas.style.cursor = u ? 'pointer' : 'default'; };
       this._leave = () => this.hoverUnit(null);
       canvas.addEventListener('click', this._click); canvas.addEventListener('mousemove', this._move); canvas.addEventListener('mouseleave', this._leave);
-      this._resize = () => this.resize();
+      this._resize = () => {
+        if (this.covers?.size) this.resizePending = true;
+        else this.resize();
+      };
       root.addEventListener('resize', this._resize);
       if (root.ResizeObserver) { this._ro = new ResizeObserver(this._resize); this._ro.observe(this.box); }
       this.resize();
-      this._dead = false;
+      this._dead = false; this.started = true;
       this.loop();
     }
 
@@ -1493,8 +1516,15 @@
     }
 
     // ------------------------------------------------------------ per-frame
+    pause(covered, owner) {
+      R.pauseArena(this, covered, owner);
+      if (!this._dead && !this.covers.size && this.resizePending) {
+        this.resizePending = false;
+        this.resize();
+      }
+    }
     loop() {
-      if (this._dead) return;
+      if (this._dead || this.covers?.size) return;
       const now = performance.now();
       const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       try { this.frame(now, dt); } catch (e) { console.error(e); }
@@ -1922,13 +1952,32 @@
       this.bars = lerp(this.bars || 0, cine ? 1 : 0, 0.12);
       if (this.bars > 0.01) { const bh = H * 0.06 * this.bars; g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
     }
+    releaseResources() {
+      const resources = new Set();
+      const collect = o => {
+        if (o.isInstancedMesh) resources.add(o);
+        resources.add(o.geometry);
+        resources.add(o.shadow?.map);
+        for (const material of [].concat(o.material || [], o.customDepthMaterial || [])) {
+          resources.add(material);
+          for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+        }
+      };
+      this.scene?.traverse(collect);
+      this.spritePool?.forEach(collect);
+      for (const resource of resources) resource?.dispose?.();
+      for (const texture of texCache.values()) if (!resources.has(texture)) texture.dispose();
+    }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       this.canvas.removeEventListener('click', this._click); this.canvas.removeEventListener('mousemove', this._move); this.canvas.removeEventListener('mouseleave', this._leave);
       root.removeEventListener('resize', this._resize); if (this._ro) this._ro.disconnect();
-      this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      this.canvas.removeEventListener('webglcontextlost', this._lost);
+      this.canvas.removeEventListener('webglcontextrestored', this._restored);
+      this.releaseResources();
       this.renderer.dispose(); this.renderer.forceContextLoss(); // dispose() alone keeps the context alive
-      if (this.ov.parentNode) this.ov.parentNode.removeChild(this.ov);
+      this.ov?.remove();
+      this.canvas.width = this.canvas.height = 0;
     }
   }
   Battle3D.supported = supported;
