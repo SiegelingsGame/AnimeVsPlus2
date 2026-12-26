@@ -171,6 +171,20 @@
     const seed = cfg.seed;
     const INK = '#2a0f4a';
 
+    // Shared lightning storm timing so deep-chasm shadows can react to lightning flashes
+    let stormEnv = 0, stormId = 0, stormRift = false;
+    if (!calm) {
+      const stormCycle = 3.8;
+      stormId = Math.floor((timeSec + 1.1) / stormCycle);
+      const sAge = (timeSec + 1.1) % stormCycle;
+      const sDur = 0.68;
+      if (sAge < sDur) {
+        const u = sAge / sDur;
+        stormEnv = u < 0.18 ? u / 0.18 : u < 0.34 ? 0.38 : u < 0.56 ? 1 : Math.max(0, 1 - (u - 0.56) / 0.44);
+        stormRift = stormId % 2 === 1;
+      }
+    }
+
     // Helper: deterministic jagged forked lightning bolt + endpoint spark burst (Godot: Line2D + GPUParticles2D)
     const drawLightningBolt = (x1, y1, x2, y2, glowCol, coreCol, alpha, bSeed) => {
       if (alpha <= 0.02) return;
@@ -348,6 +362,140 @@
       }
     }
     g.restore();
+
+    // 3b. Occasional colossal eldritch leviathan shadow gliding through the deep chasm behind the cliffs
+    // Godot: Parallax2D / CanvasLayer shadowy AnimatedSprite2D + ShaderMaterial rim-light on lightning
+    {
+      const eldCycle = 10.5;
+      const eldDur = 6.2;
+      const shifted = timeSec + 0.6;
+      const passId = Math.floor(shifted / eldCycle);
+      const eAge = (shifted % eldCycle) / eldDur;
+      if (!calm && eAge < 1) {
+        const dir = passId % 2 ? -1 : 1;
+        const fade = Math.pow(Math.sin(eAge * Math.PI), 0.72);
+        const S = wide ? Math.min(h * 0.25, w * 0.11) : Math.min(w * 0.27, h * 0.14);
+        const drift = (eAge - 0.5) * 2;
+        const depthBias = 0.60 + (passId % 3) * 0.055;
+        const ex = wide
+          ? w * depthBias + Math.sin(timeSec * 0.9 + passId) * 8
+          : w * 0.5 + dir * drift * w * 0.38;
+        const ey = wide
+          ? h * 0.5 + dir * drift * h * 0.38
+          : h * depthBias + Math.sin(eAge * Math.PI * 2) * 14;
+        const breathe = 1 + 0.045 * Math.sin(timeSec * 2.1 + passId);
+        const flashRim = stormEnv > 0.05
+          ? (stormRift ? `rgba(255, 118, 214, ${(0.35 + stormEnv * 0.55) * fade})` : `rgba(110, 245, 255, ${(0.35 + stormEnv * 0.55) * fade})`)
+          : `rgba(154, 78, 255, ${0.34 * fade})`;
+
+        g.save();
+        g.translate(ex, ey);
+        // Subtle tilt along travel direction
+        g.rotate(wide ? (dir > 0 ? 0.14 : -0.14) : dir * 0.12);
+
+        // Vast abyssal shadow veil that dims the stars behind the titan
+        const veil = g.createRadialGradient(0, 0, S * 0.2, 0, S * 0.2, S * 2.1);
+        veil.addColorStop(0, `rgba(6, 1, 18, ${0.62 * fade})`);
+        veil.addColorStop(0.6, `rgba(12, 2, 32, ${0.34 * fade})`);
+        veil.addColorStop(1, 'rgba(6, 1, 18, 0)');
+        g.fillStyle = veil;
+        g.beginPath(); g.arc(0, S * 0.15, S * 2.1, 0, Math.PI * 2); g.fill();
+
+        const bodyFill = `rgba(9, 2, 24, ${0.78 * fade})`;
+        g.fillStyle = bodyFill;
+        g.strokeStyle = flashRim;
+        g.lineWidth = stormEnv > 0.05 ? 2.4 : 1.5;
+        g.lineCap = 'round'; g.lineJoin = 'round';
+
+        // 7 writhing sinuous eldritch tentacles spreading out and trailing below/behind
+        for (let k = 0; k < 7; k++) {
+          const frac = (k - 3) / 3; // -1 .. +1
+          const baseX = frac * S * 0.68;
+          const baseY = S * 0.22;
+          const tLen = S * (1.25 + (1 - Math.abs(frac)) * 0.45);
+          const wave1 = Math.sin(timeSec * 2.6 + k * 1.15 + passId) * S * 0.28;
+          const wave2 = Math.cos(timeSec * 2.1 + k * 1.45) * S * 0.36;
+          const tipX = baseX + frac * S * 0.72 + wave2 - dir * S * 0.18;
+          const tipY = baseY + tLen;
+          const c1x = baseX + frac * S * 0.3 + wave1;
+          const c1y = baseY + tLen * 0.42;
+          const c2x = baseX + frac * S * 0.58 - wave1 * 0.7;
+          const c2y = baseY + tLen * 0.78;
+          const thick = S * (0.14 - Math.abs(frac) * 0.03);
+
+          g.beginPath();
+          g.moveTo(baseX - thick, baseY);
+          g.bezierCurveTo(c1x - thick * 0.65, c1y, c2x - thick * 0.3, c2y, tipX, tipY);
+          g.bezierCurveTo(c2x + thick * 0.3, c2y, c1x + thick * 0.65, c1y, baseX + thick, baseY);
+          g.closePath();
+          g.fill();
+          if (k === 0 || k === 3 || k === 6 || stormEnv > 0.15) g.stroke();
+        }
+
+        // Sweeping crown of asymmetrical horned eldritch crests
+        for (const side of [-1, 1]) {
+          // Outer great curved horn
+          g.beginPath();
+          g.moveTo(side * S * 0.55, -S * 0.15);
+          g.quadraticCurveTo(side * S * 1.12, -S * 0.55, side * S * 0.92, -S * 1.12 * breathe);
+          g.quadraticCurveTo(side * S * 0.78, -S * 0.62, side * S * 0.32, -S * 0.55);
+          g.closePath();
+          g.fill(); g.stroke();
+          // Inner dorsal fin spine
+          g.beginPath();
+          g.moveTo(side * S * 0.24, -S * 0.58);
+          g.quadraticCurveTo(side * S * 0.52, -S * 0.95, side * S * 0.34, -S * 1.28 * breathe);
+          g.quadraticCurveTo(side * S * 0.16, -S * 0.88, side * S * 0.04, -S * 0.74);
+          g.closePath();
+          g.fill(); g.stroke();
+        }
+
+        // Colossal bulbous eldritch mantle / cranium
+        g.beginPath();
+        g.moveTo(-S * 0.74 * breathe, S * 0.26);
+        g.bezierCurveTo(-S * 0.92 * breathe, -S * 0.36, -S * 0.54, -S * 0.92 * breathe, 0, -S * 0.96 * breathe);
+        g.bezierCurveTo(S * 0.54, -S * 0.92 * breathe, S * 0.92 * breathe, -S * 0.36, S * 0.74 * breathe, S * 0.26);
+        g.quadraticCurveTo(0, S * 0.52, -S * 0.74 * breathe, S * 0.26);
+        g.closePath();
+        g.fill(); g.stroke();
+
+        // Cluster of 5 eerie glowing eldritch eyes that open, glance, and blink
+        const wake = Math.min(1, Math.max(0, (eAge - 0.1) / 0.16)) * Math.min(1, Math.max(0, (0.9 - eAge) / 0.16));
+        if (wake > 0.05) {
+          const glanceX = Math.sin(timeSec * 1.1 + passId) * 2.2;
+          const eyeSpecs = [
+            [0, -S * 0.18, S * 0.18, S * 0.105, 0],        // central great slit eye
+            [-S * 0.33, -S * 0.02, S * 0.10, S * 0.06, 0.25],
+            [S * 0.33, -S * 0.02, S * 0.10, S * 0.06, -0.25],
+            [-S * 0.22, -S * 0.42, S * 0.075, S * 0.048, -0.2],
+            [S * 0.22, -S * 0.42, S * 0.075, S * 0.048, 0.2],
+          ];
+          for (let ei = 0; ei < eyeSpecs.length; ei++) {
+            const [ox, oy, rx, ry, tilt] = eyeSpecs[ei];
+            const blinkWin = (eAge > 0.46 + ei * 0.015 && eAge < 0.53 + ei * 0.015) ? 0.12 : 1;
+            const openY = ry * wake * blinkWin;
+            g.save();
+            g.translate(ox, oy); g.rotate(tilt);
+            // Soft eerie glow halo
+            const eg = g.createRadialGradient(0, 0, 1, 0, 0, rx * 2.2);
+            eg.addColorStop(0, ei === 0 ? `rgba(255, 224, 102, ${0.72 * fade * wake})` : `rgba(255, 79, 167, ${0.65 * fade * wake})`);
+            eg.addColorStop(1, 'rgba(255, 79, 167, 0)');
+            g.fillStyle = eg;
+            g.beginPath(); g.arc(0, 0, rx * 2.2, 0, Math.PI * 2); g.fill();
+            // Glowing eye sclera
+            g.fillStyle = ei === 0 ? `rgba(255, 232, 126, ${0.95 * fade})` : `rgba(255, 110, 206, ${0.92 * fade})`;
+            g.beginPath(); g.ellipse(0, 0, rx, Math.max(0.8, openY), 0, 0, Math.PI * 2); g.fill();
+            // Sharp vertical eldritch slit pupil
+            if (openY > 1.8) {
+              g.fillStyle = `rgba(18, 4, 42, ${0.95 * fade})`;
+              g.beginPath(); g.ellipse(glanceX * (ei === 0 ? 1 : 0.6), 0, Math.max(1.2, rx * 0.2), openY * 0.9, 0, 0, Math.PI * 2); g.fill();
+            }
+            g.restore();
+          }
+        }
+        g.restore();
+      }
+    }
 
     // 4. Layered inked chasm cliff walls & ancient ruin masonry / obsidian teeth
     const drawWall = (side, depthScale, fill, stroke, steps, seedOff) => {
@@ -879,39 +1027,31 @@
 
     // 11. Occasional dramatic forked chasm lightning storms (skipped in calm/reduced-motion)
     // Godot: AnimationPlayer + Line2D lightning + WorldEnvironment flash
-    if (!calm) {
-      const stormCycle = 3.8;
-      const stormId = Math.floor((timeSec + 1.1) / stormCycle);
-      const age = (timeSec + 1.1) % stormCycle;
-      const dur = 0.68;
-      if (age < dur) {
-        const u = age / dur;
-        // Arcade double-flicker envelope: sharp flash -> brief dip -> bright re-strike -> fade
-        const env = u < 0.18 ? u / 0.18 : u < 0.34 ? 0.38 : u < 0.56 ? 1 : Math.max(0, 1 - (u - 0.56) / 0.44);
-        const isRiftBolt = stormId % 2 === 1 && boss;
-        // Subtle atmospheric sky wash over the struck stratum
-        g.save();
-        g.fillStyle = isRiftBolt ? `rgba(255, 130, 224, ${env * 0.2})` : `rgba(128, 246, 255, ${env * 0.18})`;
-        if (isRiftBolt) {
-          if (wide) g.fillRect(w * 0.62, 0, w * 0.38, h); else g.fillRect(0, h * 0.62, w, h * 0.38);
-        } else {
-          if (wide) g.fillRect(w * 0.32, 0, w * 0.38, h); else g.fillRect(0, h * 0.32, w, h * 0.38);
-        }
-        g.restore();
+    if (!calm && stormEnv > 0) {
+      const env = stormEnv;
+      const isRiftBolt = stormRift && boss;
+      // Subtle atmospheric sky wash over the struck stratum
+      g.save();
+      g.fillStyle = isRiftBolt ? `rgba(255, 130, 224, ${env * 0.2})` : `rgba(128, 246, 255, ${env * 0.18})`;
+      if (isRiftBolt) {
+        if (wide) g.fillRect(w * 0.62, 0, w * 0.38, h); else g.fillRect(0, h * 0.62, w, h * 0.38);
+      } else {
+        if (wide) g.fillRect(w * 0.32, 0, w * 0.38, h); else g.fillRect(0, h * 0.32, w, h * 0.38);
+      }
+      g.restore();
 
-        if (isRiftBolt) {
-          // Twin dramatic forked bolts exploding outward from the Boss Rift into both chasm walls!
-          const txL = wide ? w * (0.64 + hash01(seed, 950 + stormId) * 0.16) : w * 0.06;
-          const tyL = wide ? h * 0.07 : h * (0.63 + hash01(seed, 960 + stormId) * 0.14);
-          const txR = wide ? w * (0.72 + hash01(seed, 970 + stormId) * 0.18) : w * 0.94;
-          const tyR = wide ? h * 0.93 : h * (0.66 + hash01(seed, 980 + stormId) * 0.14);
-          drawLightningBolt(boss.x, boss.y, txL, tyL, '#ff4fa7', '#fff8d6', env, seed + stormId * 97);
-          drawLightningBolt(boss.x, boss.y, txR, tyR, '#ffe066', '#ffffff', env * 0.92, seed + stormId * 131);
-        } else if (crystalNodes.length >= 6) {
-          const aNode = crystalNodes[(stormId * 2) % 6];
-          const bNode = crystalNodes[(stormId * 2 + 1) % 6];
-          drawLightningBolt(aNode.x, aNode.y, bNode.x, bNode.y, '#5ef2ff', '#ffffff', env, seed + stormId * 71);
-        }
+      if (isRiftBolt) {
+        // Twin dramatic forked bolts exploding outward from the Boss Rift into both chasm walls!
+        const txL = wide ? w * (0.64 + hash01(seed, 950 + stormId) * 0.16) : w * 0.06;
+        const tyL = wide ? h * 0.07 : h * (0.63 + hash01(seed, 960 + stormId) * 0.14);
+        const txR = wide ? w * (0.72 + hash01(seed, 970 + stormId) * 0.18) : w * 0.94;
+        const tyR = wide ? h * 0.93 : h * (0.66 + hash01(seed, 980 + stormId) * 0.14);
+        drawLightningBolt(boss.x, boss.y, txL, tyL, '#ff4fa7', '#fff8d6', env, seed + stormId * 97);
+        drawLightningBolt(boss.x, boss.y, txR, tyR, '#ffe066', '#ffffff', env * 0.92, seed + stormId * 131);
+      } else if (crystalNodes.length >= 6) {
+        const aNode = crystalNodes[(stormId * 2) % 6];
+        const bNode = crystalNodes[(stormId * 2 + 1) % 6];
+        drawLightningBolt(aNode.x, aNode.y, bNode.x, bNode.y, '#5ef2ff', '#ffffff', env, seed + stormId * 71);
       }
     }
 
