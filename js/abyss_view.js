@@ -154,8 +154,8 @@
     return `${prefix} · ${info.name} · ${info.line}`;
   }
 
-  // Godot: replace with a layered CanvasLayer / Node2D chasm scene (3 depth strata, crystals, cosmic rift, path Line2D, GPUParticles2D).
-  function paintAbyssCanvas(canvas, cfg, timeSec) {
+  // Godot: replace with a layered CanvasLayer / Node2D chasm scene (3 depth strata, crystals, cosmic rift, path Line2D, GPUParticles2D, AnimatedSprite2D wildlife).
+  function paintAbyssCanvas(canvas, cfg, timeSec, calm) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -170,6 +170,53 @@
     const wide = w > h * 1.15;
     const seed = cfg.seed;
     const INK = '#2a0f4a';
+
+    // Helper: deterministic jagged forked lightning bolt + endpoint spark burst (Godot: Line2D + GPUParticles2D)
+    const drawLightningBolt = (x1, y1, x2, y2, glowCol, coreCol, alpha, bSeed) => {
+      if (alpha <= 0.02) return;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const segs = 7;
+      const ptsBolt = [{ x: x1, y: y1 }];
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const j = (hash01(bSeed, i * 13) - 0.5) * len * 0.24;
+        ptsBolt.push({ x: x1 + dx * t + nx * j, y: y1 + dy * t + ny * j });
+      }
+      ptsBolt.push({ x: x2, y: y2 });
+      const strokePath = arr => {
+        g.beginPath();
+        g.moveTo(arr[0].x, arr[0].y);
+        for (let i = 1; i < arr.length; i++) g.lineTo(arr[i].x, arr[i].y);
+        g.stroke();
+      };
+      g.save();
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.globalAlpha = alpha * 0.42; g.strokeStyle = glowCol; g.lineWidth = 9; strokePath(ptsBolt);
+      g.globalAlpha = alpha * 0.88; g.strokeStyle = glowCol; g.lineWidth = 4; strokePath(ptsBolt);
+      g.globalAlpha = alpha; g.strokeStyle = coreCol; g.lineWidth = 1.9; strokePath(ptsBolt);
+      for (let b = 0; b < 2; b++) {
+        const idx = 2 + b * 2;
+        const p0 = ptsBolt[idx];
+        const side = b % 2 ? 1 : -1;
+        const fLen = len * (0.22 + hash01(bSeed, 90 + b) * 0.14);
+        const fAng = Math.atan2(dy, dx) + side * (0.45 + hash01(bSeed, 110 + b) * 0.35);
+        const p1 = { x: p0.x + Math.cos(fAng) * fLen * 0.55 + nx * side * 5, y: p0.y + Math.sin(fAng) * fLen * 0.55 + ny * side * 5 };
+        const p2 = { x: p0.x + Math.cos(fAng) * fLen, y: p0.y + Math.sin(fAng) * fLen };
+        g.globalAlpha = alpha * 0.72; g.strokeStyle = glowCol; g.lineWidth = 2.6; strokePath([p0, p1, p2]);
+        g.globalAlpha = alpha * 0.9; g.strokeStyle = coreCol; g.lineWidth = 1.1; strokePath([p0, p1, p2]);
+      }
+      g.fillStyle = coreCol;
+      for (let sp = 0; sp < 6; sp++) {
+        const a = hash01(bSeed, 200 + sp) * Math.PI * 2;
+        const dist = (1 - alpha * 0.4) * (8 + hash01(bSeed, 220 + sp) * 16);
+        g.globalAlpha = alpha * 0.9;
+        g.beginPath();
+        g.arc(x2 + Math.cos(a) * dist, y2 + Math.sin(a) * dist, 1.5 + (sp % 2), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    };
 
     // 1. Stratified chasm sky: Sunlit Ruin Shaft -> Crystal Cavern -> Cosmic Rift Core
     const bg = wide ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
@@ -228,6 +275,48 @@
     for (let f = 0; f < 3; f++) {
       if (wide) g.fillRect(w * 0.34, h * (0.28 + f * 0.2), w * 0.34, 8 + f * 2);
       else g.fillRect(w * (0.36 + f * 0.13), h * 0.33, 9 + f * 2, h * 0.36);
+      // Animated mana waterfall droplets & foaming splash mist (Godot: GPUParticles2D)
+      for (let d = 0; d < 5; d++) {
+        const flow = (timeSec * (0.42 + f * 0.08) + d * 0.2 + f * 0.13) % 1;
+        const fx = wide ? w * (0.34 + flow * 0.34) : w * (0.36 + f * 0.13) + 4 + Math.sin(flow * 9 + d) * 2;
+        const fy = wide ? h * (0.28 + f * 0.2) + 4 + Math.sin(flow * 9 + d) * 2 : h * (0.33 + flow * 0.35);
+        g.fillStyle = `rgba(198, 253, 255, ${0.55 * Math.sin(flow * Math.PI)})`;
+        g.beginPath(); g.arc(fx, fy, 2.1 + (d % 2) * 0.9, 0, Math.PI * 2); g.fill();
+      }
+      const mistR = 7 + 4 * Math.sin(timeSec * 3.4 + f * 2.1);
+      const mx = wide ? w * 0.67 : w * (0.36 + f * 0.13) + 5;
+      const my = wide ? h * (0.28 + f * 0.2) + 5 : h * 0.68;
+      g.fillStyle = 'rgba(130, 245, 255, 0.16)';
+      g.beginPath(); g.arc(mx, my, mistR, 0, Math.PI * 2); g.fill();
+    }
+    // Periodic cosmic shooting comet streaking through Rift Core
+    {
+      const cCycle = 4.4;
+      const cId = Math.floor(timeSec / cCycle);
+      const cAge = (timeSec % cCycle) / 0.95;
+      if (!calm && cAge < 1) {
+        const startV = 0.15 + hash01(seed, 370 + cId) * 0.65;
+        const dir = cId % 2 ? 1 : -1;
+        const x0 = wide ? w * (0.72 + hash01(seed, 380 + cId) * 0.1) : w * (dir > 0 ? 0.12 : 0.88);
+        const y0 = wide ? h * startV : h * (0.71 + hash01(seed, 385 + cId) * 0.15);
+        const x1 = x0 + (wide ? w * 0.22 : dir * w * 0.72);
+        const y1 = y0 + (wide ? dir * h * 0.26 : h * 0.12);
+        const cx = x0 + (x1 - x0) * cAge, cy = y0 + (y1 - y0) * cAge;
+        const tx = cx - (x1 - x0) * 0.22, ty = cy - (y1 - y0) * 0.22;
+        const fade = Math.sin(cAge * Math.PI);
+        const cg = g.createLinearGradient(cx, cy, tx, ty);
+        cg.addColorStop(0, `rgba(255, 252, 210, ${fade})`);
+        cg.addColorStop(0.4, `rgba(255, 110, 215, ${0.78 * fade})`);
+        cg.addColorStop(1, 'rgba(130, 80, 255, 0)');
+        g.strokeStyle = cg; g.lineWidth = 4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, ty); g.stroke();
+        // 4-point comet star head
+        g.fillStyle = `rgba(255, 255, 235, ${fade})`;
+        g.beginPath();
+        g.moveTo(cx, cy - 6); g.lineTo(cx + 1.8, cy - 1.8); g.lineTo(cx + 6, cy);
+        g.lineTo(cx + 1.8, cy + 1.8); g.lineTo(cx, cy + 6); g.lineTo(cx - 1.8, cy + 1.8);
+        g.lineTo(cx - 6, cy); g.lineTo(cx - 1.8, cy - 1.8); g.closePath(); g.fill();
+      }
     }
     // Zone 3 nebula clouds
     for (let n = 0; n < 3; n++) {
@@ -379,6 +468,14 @@
       g.quadraticCurveTo(tx + 3.5, ty - 1, tx, ty + 1);
       g.quadraticCurveTo(tx - 3.5, ty - 1, tx, ty - 6 * flick);
       g.fill();
+      // Rising flickering ember sparks from each wall torch
+      for (let e = 0; e < 3; e++) {
+        const life = (timeSec * 0.85 + phase * 0.37 + e / 3) % 1;
+        const ex = tx + Math.sin(life * 7 + phase + e * 2) * 5;
+        const ey = ty - 9 - life * 24;
+        g.fillStyle = life < 0.5 ? `rgba(255, 236, 128, ${1 - life})` : `rgba(255, 118, 54, ${(1 - life) * 0.9})`;
+        g.beginPath(); g.arc(ex, ey, (1 - life) * 2.1 + 0.6, 0, Math.PI * 2); g.fill();
+      }
     };
 
     for (let k = 0; k < 4; k++) {
@@ -388,6 +485,7 @@
       const ty = wide ? (side < 0 ? h * 0.11 : h * 0.89) : u * h;
       drawFlameTorch(tx, ty, k * 2.1);
     }
+    const crystalNodes = [];
     for (let k = 0; k < 8; k++) {
       const u = 0.36 + k * 0.075;
       const side = k % 2 ? 1 : -1;
@@ -395,8 +493,129 @@
       const cy = wide ? (side < 0 ? h * 0.065 : h * 0.935) : u * h;
       const ang = wide ? (side < 0 ? Math.PI : 0) : (side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
       const pink = k >= 5 || k % 3 === 1;
+      crystalNodes.push({ x: cx, y: cy, pink });
       drawCrystalCluster(cx, cy, ang, wide ? 17 + (k % 3) * 3 : 20 + (k % 3) * 5, pink ? '#ff5db8' : '#4ce9ff', pink ? '#ffd1ef' : '#dcffff');
     }
+
+    // 5b. Living background wildlife & occasional ambient chasm events (Godot: AnimatedSprite2D + GPUParticles2D)
+    // (a) Zone 1 Ruin Shaft — swooping cave bat flock every ~6.4s
+    {
+      const batCycle = 6.4;
+      const flockId = Math.floor((timeSec + 1.8) / batCycle);
+      const prog = ((timeSec + 1.8) % batCycle) / 2.6;
+      if (prog < 1) {
+        const dir = flockId % 2 ? 1 : -1;
+        const lane = 0.07 + hash01(seed, 610 + flockId) * 0.21;
+        g.save();
+        for (let b = 0; b < 3; b++) {
+          const bp = prog - b * 0.065;
+          if (bp < 0 || bp > 1) continue;
+          const bx = wide ? w * (lane + Math.sin(bp * Math.PI * 2 + b) * 0.03) : (dir > 0 ? -12 + bp * (w + 24) : w + 12 - bp * (w + 24));
+          const by = wide ? (dir > 0 ? -12 + bp * (h + 24) : h + 12 - bp * (h + 24)) : h * lane + Math.sin(bp * Math.PI * 3 + b * 1.4) * 14 + (b - 1) * 9;
+          const flap = Math.sin(timeSec * 19 + b * 2.4) * 5.5;
+          const alpha = Math.min(1, Math.sin(bp * Math.PI) * 3) * 0.92;
+          g.globalAlpha = alpha;
+          g.fillStyle = '#250b42';
+          g.beginPath();
+          g.moveTo(bx, by);
+          g.quadraticCurveTo(bx - 6, by - 5 - flap, bx - 11.5, by + flap * 0.55);
+          g.quadraticCurveTo(bx - 5, by + 2.5, bx, by + 3);
+          g.quadraticCurveTo(bx + 5, by + 2.5, bx + 11.5, by + flap * 0.55);
+          g.quadraticCurveTo(bx + 6, by - 5 - flap, bx, by);
+          g.fill();
+          // Tiny glowing yellow eyes
+          g.fillStyle = '#ffe066';
+          g.fillRect(bx - 2.3, by - 1, 1.7, 1.7);
+          g.fillRect(bx + 0.8, by - 1, 1.7, 1.7);
+        }
+        g.restore();
+      }
+    }
+
+    // (b) Zone 1 Ruin Shaft — occasional tumbling cliff pebbles & dust puff
+    {
+      const rockCycle = 5.6;
+      const rId = Math.floor((timeSec + 0.9) / rockCycle);
+      const rAge = ((timeSec + 0.9) % rockCycle) / 1.45;
+      if (!calm && rAge < 1) {
+        const side = rId % 2 ? 1 : -1;
+        const rx0 = wide ? w * (0.08 + hash01(seed, 640 + rId) * 0.2) : (side < 0 ? w * 0.1 : w * 0.9);
+        const ry0 = wide ? (side < 0 ? h * 0.12 : h * 0.88) : h * (0.05 + hash01(seed, 645 + rId) * 0.14);
+        g.save();
+        // Little dust cloud where pebbles broke loose
+        if (rAge < 0.45) {
+          g.fillStyle = `rgba(255, 232, 185, ${(0.45 - rAge) * 0.9})`;
+          g.beginPath(); g.arc(rx0, ry0, 4 + rAge * 18, 0, Math.PI * 2); g.fill();
+        }
+        for (let p = 0; p < 3; p++) {
+          const t = Math.max(0, rAge - p * 0.08);
+          const px = rx0 - side * t * (10 + p * 6);
+          const py = ry0 + t * t * 68 + p * 3;
+          g.globalAlpha = Math.max(0, 1 - t * 1.15);
+          g.fillStyle = '#5a324f'; g.strokeStyle = INK; g.lineWidth = 1.4;
+          g.beginPath(); g.arc(px, py, 2.2 + (p % 2), 0, Math.PI * 2); g.fill(); g.stroke();
+        }
+        g.restore();
+      }
+    }
+
+    // (c) Zone 2 Crystal Cavern — drifting glowing mana jelly-wisps & occasional crystal resonance wave
+    g.save();
+    for (let j = 0; j < 2; j++) {
+      const drift = (timeSec * (0.055 + j * 0.02) + j * 0.48) % 1;
+      const jx = wide ? w * (0.37 + j * 0.16 + Math.sin(timeSec * 0.9 + j * 3) * 0.06) : w * (0.2 + ((j ? 1 - drift : drift) * 0.6));
+      const jy = wide ? h * (0.2 + ((j ? 1 - drift : drift) * 0.6)) : h * (0.42 + j * 0.17) + Math.sin(timeSec * 2.1 + j * 2.7) * 10;
+      const pulse = 0.85 + 0.2 * Math.sin(timeSec * 4.2 + j * 2);
+      const col = j ? '#ff79d1' : '#5ef2ff';
+      const glow = g.createRadialGradient(jx, jy, 1, jx, jy, 16 * pulse);
+      glow.addColorStop(0, col + '99'); glow.addColorStop(1, col + '00');
+      g.fillStyle = glow; g.beginPath(); g.arc(jx, jy, 16 * pulse, 0, Math.PI * 2); g.fill();
+      // Trailing wiggly tendrils
+      g.strokeStyle = col; g.lineWidth = 1.5; g.globalAlpha = 0.72;
+      for (let t = -1; t <= 1; t++) {
+        g.beginPath();
+        g.moveTo(jx + t * 2.5, jy + 3);
+        g.quadraticCurveTo(jx + t * 4 + Math.sin(timeSec * 7 + t + j) * 3, jy + 9, jx + t * 2 - Math.sin(timeSec * 5 + j) * 3, jy + 14);
+        g.stroke();
+      }
+      // Translucent pulsing bell
+      g.globalAlpha = 0.88;
+      g.fillStyle = j ? '#ffd4f2' : '#d6feff';
+      g.strokeStyle = INK; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(jx, jy, 5.2 * pulse, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    }
+    // Crystal resonance shimmer sweeping from one crystal cluster to its neighbor
+    {
+      const resCycle = 4.6;
+      const resId = Math.floor((timeSec + 2.2) / resCycle);
+      const resAge = ((timeSec + 2.2) % resCycle) / 1.1;
+      if (!calm && resAge < 1 && crystalNodes.length >= 6) {
+        const src = crystalNodes[resId % 6];
+        g.globalAlpha = Math.sin(resAge * Math.PI) * 0.6;
+        g.strokeStyle = src.pink ? '#ff8be0' : '#7cf6ff';
+        g.lineWidth = 2.4;
+        g.beginPath(); g.arc(src.x, src.y, 12 + resAge * 58, 0, Math.PI * 2); g.stroke();
+      }
+    }
+    // (d) Blinking cavern creature eyes peeking out of dark cliff crevices
+    {
+      const eyeCycle = 5.0;
+      const eId = Math.floor((timeSec + 0.5) / eyeCycle);
+      const eAge = ((timeSec + 0.5) % eyeCycle) / 2.6;
+      if (eAge < 1) {
+        const side = eId % 2 ? 1 : -1;
+        const u = 0.4 + hash01(seed, 670 + eId) * 0.36;
+        const ex = wide ? w * u : (side < 0 ? w * 0.042 : w * 0.958);
+        const ey = wide ? (side < 0 ? h * 0.045 : h * 0.955) : h * u;
+        const blink = (eAge > 0.42 && eAge < 0.52) ? 0.15 : 1;
+        const fade = Math.min(1, Math.sin(eAge * Math.PI) * 3.5);
+        g.globalAlpha = fade * 0.95;
+        g.fillStyle = eId % 3 === 0 ? '#67f3ff' : '#ffe066';
+        g.beginPath(); g.ellipse(ex - 3.5, ey, 2.3, 1.5 * blink, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(ex + 3.5, ey, 2.3, 1.5 * blink, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.restore();
 
     // Floating shattered obsidian monoliths near Rift Core
     for (let m = 0; m < 4; m++) {
@@ -482,6 +701,40 @@
         g.lineTo(Math.cos(za + 0.16) * rr * 0.82, Math.sin(za + 0.16) * rr * 0.82);
         g.lineTo(Math.cos(za - 0.08) * rr * 1.08, Math.sin(za - 0.08) * rr * 1.08);
         g.stroke();
+      }
+      // Expanding periodic gravity shockwave ring & inward-spiraling void motes
+      if (!calm) {
+        const sw = (timeSec * 0.24) % 1;
+        if (sw < 0.55) {
+          const p = sw / 0.55;
+          g.strokeStyle = `rgba(255, 110, 210, ${(1 - p) * 0.7})`;
+          g.lineWidth = 2.6 * (1 - p * 0.5);
+          g.beginPath(); g.arc(0, 0, rr * (0.65 + p * 1.15), 0, Math.PI * 2); g.stroke();
+        }
+        for (let v = 0; v < 5; v++) {
+          const pull = (timeSec * 0.45 + v * 0.2) % 1;
+          const dist = rr * (1.55 - pull * 1.2);
+          const ang = v * 1.26 + pull * 2.8 + timeSec * 0.6;
+          g.fillStyle = v % 2 ? `rgba(255, 224, 102, ${Math.sin(pull * Math.PI) * 0.9})` : `rgba(110, 245, 255, ${Math.sin(pull * Math.PI) * 0.85})`;
+          g.beginPath(); g.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, 1.8 + (1 - pull) * 1.4, 0, Math.PI * 2); g.fill();
+        }
+      }
+      g.restore();
+
+      // Orbiting shadow rift phantoms (blinking neon eyes floating in the deep Rift Core)
+      g.save();
+      for (let ph = 0; ph < 2; ph++) {
+        const orbitA = timeSec * (ph ? -0.45 : 0.38) + ph * 3.1;
+        const ox = boss.x + Math.cos(orbitA) * (wide ? rr * 1.45 : Math.min(w * 0.34, rr * 1.9));
+        const oy = boss.y + Math.sin(orbitA) * (wide ? Math.min(h * 0.36, rr * 1.1) : rr * 0.85);
+        if (ox < 14 || ox > w - 14 || oy < 14 || oy > h - 14) continue;
+        const blink = Math.sin(timeSec * 1.7 + ph * 4) > 0.93 ? 0.15 : 1;
+        g.fillStyle = 'rgba(26, 8, 56, 0.72)';
+        g.beginPath(); g.ellipse(ox, oy, 8, 5, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = ph ? '#ff6bc8' : '#67f3ff';
+        g.beginPath(); g.ellipse(ox, oy, 4.5, 2.2 * blink, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff';
+        g.beginPath(); g.arc(ox, oy, 1.1 * blink, 0, Math.PI * 2); g.fill();
       }
       g.restore();
     }
@@ -599,20 +852,79 @@
       g.restore();
     }
 
-    // 10. Floating ambient dust motes, crystal fireflies, and rift embers
+    // 10. Floating ambient dust motes, glowing crystal fireflies, and rift embers
     g.save();
-    for (let p = 0; p < 22; p++) {
+    for (let p = 0; p < 28; p++) {
       const baseU = hash01(seed, 800 + p);
-      const baseV = 0.14 + hash01(seed, 900 + p) * 0.72;
-      const drift = (baseU + timeSec * (0.018 + (p % 3) * 0.008) * (baseU > 0.66 ? -1 : 1) + 10) % 1;
-      const wob = Math.sin(timeSec * 1.8 + p * 2.3) * 0.025;
+      const baseV = 0.12 + hash01(seed, 900 + p) * 0.76;
+      const drift = (baseU + timeSec * (0.018 + (p % 4) * 0.007) * (baseU > 0.66 ? -1 : 1) + 10) % 1;
+      const wob = Math.sin(timeSec * (1.7 + (p % 3) * 0.4) + p * 2.3) * 0.028;
       const px = wide ? drift * w : (baseV + wob) * w;
       const py = wide ? (baseV + wob) * h : drift * h;
-      const col = drift < 0.34 ? 'rgba(255, 242, 168, 0.8)' : drift < 0.68 ? 'rgba(110, 245, 255, 0.8)' : 'rgba(255, 118, 206, 0.85)';
+      const shimmer = 0.55 + 0.45 * Math.sin(timeSec * 4.5 + p * 1.7);
+      const col = drift < 0.34
+        ? `rgba(255, 244, 170, ${0.85 * shimmer})`
+        : drift < 0.68
+          ? `rgba(110, 245, 255, ${0.88 * shimmer})`
+          : `rgba(255, 118, 206, ${0.9 * shimmer})`;
+      const pr = 1.6 + (p % 3) * 0.75;
+      if (p % 4 === 0) {
+        g.fillStyle = drift < 0.68 ? `rgba(110, 245, 255, ${0.22 * shimmer})` : `rgba(255, 110, 210, ${0.24 * shimmer})`;
+        g.beginPath(); g.arc(px, py, pr * 2.6, 0, Math.PI * 2); g.fill();
+      }
       g.fillStyle = col;
-      g.beginPath(); g.arc(px, py, 1.8 + (p % 3) * 0.7, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
     }
     g.restore();
+
+    // 11. Occasional dramatic forked chasm lightning storms (skipped in calm/reduced-motion)
+    // Godot: AnimationPlayer + Line2D lightning + WorldEnvironment flash
+    if (!calm) {
+      const stormCycle = 3.8;
+      const stormId = Math.floor((timeSec + 1.1) / stormCycle);
+      const age = (timeSec + 1.1) % stormCycle;
+      const dur = 0.68;
+      if (age < dur) {
+        const u = age / dur;
+        // Arcade double-flicker envelope: sharp flash -> brief dip -> bright re-strike -> fade
+        const env = u < 0.18 ? u / 0.18 : u < 0.34 ? 0.38 : u < 0.56 ? 1 : Math.max(0, 1 - (u - 0.56) / 0.44);
+        const isRiftBolt = stormId % 2 === 1 && boss;
+        // Subtle atmospheric sky wash over the struck stratum
+        g.save();
+        g.fillStyle = isRiftBolt ? `rgba(255, 130, 224, ${env * 0.2})` : `rgba(128, 246, 255, ${env * 0.18})`;
+        if (isRiftBolt) {
+          if (wide) g.fillRect(w * 0.62, 0, w * 0.38, h); else g.fillRect(0, h * 0.62, w, h * 0.38);
+        } else {
+          if (wide) g.fillRect(w * 0.32, 0, w * 0.38, h); else g.fillRect(0, h * 0.32, w, h * 0.38);
+        }
+        g.restore();
+
+        if (isRiftBolt) {
+          // Twin dramatic forked bolts exploding outward from the Boss Rift into both chasm walls!
+          const txL = wide ? w * (0.64 + hash01(seed, 950 + stormId) * 0.16) : w * 0.06;
+          const tyL = wide ? h * 0.07 : h * (0.63 + hash01(seed, 960 + stormId) * 0.14);
+          const txR = wide ? w * (0.72 + hash01(seed, 970 + stormId) * 0.18) : w * 0.94;
+          const tyR = wide ? h * 0.93 : h * (0.66 + hash01(seed, 980 + stormId) * 0.14);
+          drawLightningBolt(boss.x, boss.y, txL, tyL, '#ff4fa7', '#fff8d6', env, seed + stormId * 97);
+          drawLightningBolt(boss.x, boss.y, txR, tyR, '#ffe066', '#ffffff', env * 0.92, seed + stormId * 131);
+        } else if (crystalNodes.length >= 6) {
+          const aNode = crystalNodes[(stormId * 2) % 6];
+          const bNode = crystalNodes[(stormId * 2 + 1) % 6];
+          drawLightningBolt(aNode.x, aNode.y, bNode.x, bNode.y, '#5ef2ff', '#ffffff', env, seed + stormId * 71);
+        }
+      }
+    }
+
+    // 12. Interactive cyan radar ping when scouting any floor ahead
+    if (cfg.scout != null && pts[cfg.scout]) {
+      const sp = pts[cfg.scout];
+      const ping = (timeSec * 1.15) % 1;
+      g.save();
+      g.strokeStyle = `rgba(76, 233, 255, ${(1 - ping) * 0.9})`;
+      g.lineWidth = 2.6;
+      g.beginPath(); g.arc(sp.x, sp.y, 22 + ping * 26, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
 
     g.restore();
   }
@@ -623,10 +935,10 @@
     const start = performance.now();
     const frame = now => {
       if (!canvas.isConnected) { stopAnim(); return; }
-      paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (now - start) / 1000);
+      paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (now - start) / 1000, calm);
       if (!calm) rafId = requestAnimationFrame(frame);
     };
-    resizeOn = () => { if (canvas.isConnected) paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (performance.now() - start) / 1000); };
+    resizeOn = () => { if (canvas.isConnected) paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (performance.now() - start) / 1000, calm); };
     window.addEventListener('resize', resizeOn);
     frame(start);
   }
@@ -719,7 +1031,8 @@
        <button type="button" class="arc-back abyss-quit" id="abyss-quit">${esc(A().words.abandon)}</button>`);
 
     const canvas = app().querySelector('.abyss-canvas');
-    if (canvas) startMapCanvas(canvas, { seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at });
+    const mapCfg = { seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout };
+    if (canvas) startMapCanvas(canvas, mapCfg);
 
     const hit = i => {
       if (i === run.depth && !run.room.resolved) { scout = null; return useFeature(); }
@@ -730,6 +1043,7 @@
         return show();
       }
       scout = scout === i ? null : i;
+      mapCfg.scout = scout;
       const pv = previews[scout != null ? scout : at];
       app().querySelectorAll('.abyss-point').forEach(el => el.classList.toggle('is-scout', +el.dataset.floor === scout));
       const bar = app().querySelector('#abyss-intel');
