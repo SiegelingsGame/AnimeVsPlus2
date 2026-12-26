@@ -94,7 +94,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     const expected = await phone.evaluate(() => {
       const key = 'lpc:SUB_duelist_main';
       trainingFixture(key);
-      return Object.keys(AVLpc.sheet(AVLpc.resolve(key)).clips);
+      // the empty-handed gun row only shows with a drawn pistol (a GUN move), never in the clip cycle
+      return Object.keys(AVLpc.sheet(AVLpc.resolve(key)).clips).filter(name => name !== 'gun');
     });
     await phone.locator('[data-open-char]').first().tap();
     const canvas = phone.locator('.train-room canvas.tr-canvas');
