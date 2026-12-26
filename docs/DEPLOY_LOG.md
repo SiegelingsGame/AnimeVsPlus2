@@ -7,6 +7,13 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · Party conversations
+**Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
+
+**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tag party1.
+
+**Checks** — Companion fixture covers focus, questions and unchanged saves. Watch small landscape views on iOS. Next time include physical Safari in layout checks.
+
 ## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
 **Shipped:**
 - A Gun move puts the fighter's own weapon away, draws a pistol, aims from a shooting pose, fires and holsters it again.
