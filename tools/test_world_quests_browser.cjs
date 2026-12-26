@@ -8,13 +8,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env.WORLD_QUEST_SCREENSHOTS;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
-(async () => {
+// All of it takes too long in one browser: without ONLY it runs itself once per part, side by side.
+if (!process.env.ONLY) {
+  const { spawn } = require('node:child_process');
+  Promise.all(['390x844', '375x667', '844x390'].map(part => new Promise(done => spawn(process.execPath, [__filename], { stdio: 'inherit', env: { ...process.env, ONLY: part } }).on('close', done)))).then(codes => process.exit(codes.some(c => c !== 0) ? 1 : 0));
+} else (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] });
   try {
     for (const [width, height, plays] of [
       [390, 844, ['nine-lamps', 'threat-level-pending', 'the-eighth-umbrella', 'the-empty-slot']],
       [375, 667, ['the-unlit-name', 'the-eleventh-lantern', 'half-of-a-pair']],
       [844, 390, ['the-route-that-sings', 'the-man-who-was-never-there']]]) {
+      if (process.env.ONLY && process.env.ONLY !== `${width}x${height}`) continue; // one screen size, to run them side by side
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
       const page = await context.newPage(), errors = [], size = `${width}x${height}`;
       page.on('pageerror', e => errors.push(e.message));
@@ -72,6 +77,13 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       const site = async o => {
         await place(o.map, o.x, o.y); await settled(o.map); await page.evaluate(() => { __AVX.dialog = null; });
         assert.ok(await page.evaluate(([x, y]) => __AVX.o.onQuestSite(x, y, __AVX), [o.x, o.y]), `${o.label} answers`);
+        // a stop starts with a scene (js/rift_scenes.js): play it as far as the fight, the stop's own question or the end
+        await page.waitForFunction(() => {
+          const x = window.__AVX, d = x?.dialog; if (!x?.sceneFocus || document.querySelector('.modal')) return true;
+          const b = document.querySelector('.xact') || document.querySelector('.xreplies:not([hidden]) button');
+          if (b) b.click(); else if (d) { d.shown = d.lines[d.i].length; if (!d.choices) x.advanceDialog(); }
+          return false;
+        }, null, { polling: 40 });
         await page.waitForTimeout(100);
       };
       /** Press on through the result panel until the world, the next round or its panel is up. */

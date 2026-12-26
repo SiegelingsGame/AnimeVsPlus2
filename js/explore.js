@@ -1486,7 +1486,7 @@
     dialogFocus() {
       const dg = this.dialog;
       if (!dg || this.o.dialogueCamera?.() === false) return null;
-      if (!dg.speaker) return this.sceneFocus ? { actor: this.sceneFocus, shot: 0 } : null; // a scene's narrator: look at the marker (js/scene_player.js)
+      if (!dg.speaker) return this.sceneFocus && !this.sceneFocus.wide ? { actor: this.sceneFocus, shot: 0 } : null; // a scene's narrator: look at the marker (js/scene_player.js)
       const shot = (dg.i + Math.floor((this.t - dg.started) / 2400)) % 2;
       return { actor: shot ? this.p : dg.speaker, shot };
     }

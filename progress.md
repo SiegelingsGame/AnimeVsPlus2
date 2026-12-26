@@ -4,6 +4,14 @@ Latest request (2026-12-26, grade and improve the buttons over the world)
 - **Notes for next change** — `verbHere()` copies the order of `interact()`; change both together. On narrow screens the place chip drops its icon to keep its name whole beside the view button.
 - **Godot impact** — Words are data. The cluster and the Options panel need redoing, see [the port notes](docs/GODOT_PORT.md).
 
+Latest request (2026-12-26, the quiet town stops and the universe quests)
+- **Review** — The 27 universe quests have 122 steps. The 32 conversations were already interactive; 59 stops only showed a text, and 31 fights opened on a menu without a lead-in.
+- **Implementation** — 90 scenes in the new `js/rift_scenes.js` and nine for the town stops in `js/site_scenes.js`. A stop that asks a question asks it after its scene. People who live on the map play themselves and go home afterwards. The camera stays wide when the hero isn't alone, and people stand where a wall doesn't hide them. Clever replies and quick taps start the first round of a fight with 25% less enemy HP.
+- **Fix** — Number Two and the Apologetic Skeletons were invisible, because their sprites didn't exist.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — In `js/rift_scenes.js` f0, f1 and f2 are the foes of the fight. Their lines must suit every version the player's answers can make. Later rounds follow without a scene.
+- **Godot impact** — Scenes are data. The player is the same presentation file as before, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, faster 3D and first-person views)
 - **Implementation** — The sun's shadow map is drawn every other frame (`SHADOW_EVERY` in `js/world3d.js`) instead of every frame, and at once after a new map, a resize, a scripted shot or a view change. Static shadows don't move because the map is read with the matrix it was drawn with; a walking sprite's shadow is one frame behind. The corner map redraws ten times a second while walking (`tickMinimap`, `MINIMAP_MS` in `js/explore.js`), and at once when it is opened, on a new map or in another mode. This also helps the 2D view.
 - **Verification** — Headless Chromium, software graphics, Willowmere at 390×844: draw calls per frame 250 → about 180 in 3D and 220 → about 155 in first person; frames 25–40% faster in 3D and 10–20% in first person; script time per frame about 12 ms → 8 ms. Portal cinematic, towns (six towns in 2D and 3D), region services, portal lock and map reveal browser tests passed. No phone test.
