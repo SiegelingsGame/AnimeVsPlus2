@@ -1,1 +1,5 @@
-Training Room browser check passed: equipped attacks and enhancer FX, worn Move Arm, swaps, locked slots, generic cycle, reduced motion, and iPhone SE fallback.
+page.waitForFunction: Timeout 20000ms exceeded.
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/repo/tools/test_training_room_browser.cjs:102:17 {
+  log: [],
+  name: 'TimeoutError'
+}
