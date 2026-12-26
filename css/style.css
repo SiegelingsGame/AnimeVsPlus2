@@ -645,6 +645,7 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .modal .guild-gems { color: #1d6f8a; font-weight: 800; margin-left: 8px; }
 .modal .guild-wallet { justify-content: flex-end; gap: 4px; margin: -4px 0 8px; }
 .modal .guild-actions { margin-top: 12px; }
+/* Godot: compact Theme overrides for the Guild PopupPanel on short phone viewports (iPhone SE). */
 @media (max-height: 700px) {
   .modal.guild-card { padding: 12px; }
   .modal.guild-card .shop-head { margin-bottom: 6px; padding-bottom: 6px; gap: 8px; }

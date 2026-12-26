@@ -98,7 +98,7 @@
     battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
     distillShare: 0.5,   // distilling a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
-    // Guild Hall: one payment opens every town's hall. Members trade gold for gems at this rate.
+    // Guild Hall (openGuild/guildTrade in js/game.js): guildFee in gold (paid once), gemTradeGold in gold per gem, gemTradePacks in gems.
     guildFee: 1000, gemTradeGold: 40, gemTradePacks: [5, 10, 25, 50],
   };
   // ---------- Field work: wildlife, tools, digging ----------
