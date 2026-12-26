@@ -3,6 +3,12 @@ Latest request (2026-12-25, bring the story into play from the entrance into Wil
 - **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.
 - **Notes for next change:** `playPrologue(next)` is the film alone; `beginAdventure` adds the walk in. `UB.marker` puts the sign over the mailbox and landmarks.
 
+Latest request (2026-12-26, grade and improve the buttons over the world)
+- **Implementation** — The pink A button names what it will do (`verbHere()` in `js/explore.js`, words in `AVData.WORLD_HUD`). Bag, Menu and Options stand on an even arc with drawn icons; the view button moved under the minimap. Options shows every choice for sound, view and graphics with the current one lit, and any view can be picked from any other.
+- **Verification** — New `test_world_hud_browser.cjs` on five screens, the place chip, style, settings, menu, region and shop browser tests, and the simulator. `test_towns_browser.cjs` stops at "nine-wells missed 0", on unchanged main too. No physical phone test.
+- **Notes for next change** — `verbHere()` copies the order of `interact()`; change both together. On narrow screens the place chip drops its icon to keep its name whole beside the view button.
+- **Godot impact** — Words are data. The cluster and the Options panel need redoing, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, a prologue for new games)
 - **Implementation** — A new game now opens with "The last night", a one-minute film from PR #135's story: the red cord, the sky tearing open, the sister finding her Focus and Resolve, the summoning circle, the end of the universe. The hero then walks into the real Willowmere and the player takes over. The film player moved out of the rift cinematic into `js/film.js`, so both share it.
 - **Verification** — New `test_prologue.js` (story order, reading time, clear road) and `test_prologue_browser.cjs` (phone both ways up, new game to first step, skipping, tutorial order, reduced motion). Other results are in the pull request. No physical phone test.

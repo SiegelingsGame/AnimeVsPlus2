@@ -165,6 +165,17 @@
     3: { color: '#ff574f', period: 680 },
   };
 
+  const HUD = root.AVData.WORLD_HUD;
+  const hudChoices = k => k === 'view' ? HUD.views : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
+  // Drawn icons, so the buttons look the same on every phone (emoji don't). Godot: four SVG textures.
+  const hudIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const HUD_ICON = {
+    bag: hudIcon('<path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><path class="fill" d="M5 11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8.5 21v-6h7v6M9 11h6"/>'),
+    menu: hudIcon('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+    options: hudIcon('<path d="M4 7h16M4 17h16"/><circle class="fill" cx="9" cy="7" r="3"/><circle class="fill" cx="15" cy="17" r="3"/>'),
+    view: hudIcon('<path class="fill" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle class="ink" cx="12" cy="12" r="2.6"/>'),
+  };
+
   class Explorer {
     constructor(host, opts) {
       this.o = opts; this.host = host;
@@ -184,6 +195,7 @@
             <div class="xmap-caption" hidden></div>
             <div class="xmap-next" hidden><i></i><span><b></b><small></small></span><em></em></div>
             <div class="xmap-stage"><div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div>
+            <button class="xview" type="button" hidden>${HUD_ICON.view}<span>3D</span></button>
             <div class="xmap-key" hidden><span>★ Your goal</span><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
           <div class="xparty" role="button" tabindex="0" aria-label="Party details"></div>
@@ -195,21 +207,15 @@
           <div class="xdialog" hidden><div class="xportrait" hidden></div><div class="xname"></div><div class="xtext"></div><div class="xmore" aria-hidden="true">▼</div><div class="xreplies" role="group" aria-label="Dialogue replies" hidden></div><button type="button" class="xskip" hidden>Skip ▸▸</button></div>
           <div class="xstick"><div class="xstick-base"><div class="xstick-knob"></div></div></div>
           <div class="xcluster" role="toolbar" aria-label="Actions">
-            <button class="xc xview" type="button" hidden><i aria-hidden="true">👁</i><span>3D</span></button>
-            <button class="xc xbag" type="button" title="Bag (B)" aria-label="Bag"><i aria-hidden="true">🎒</i><span>Bag</span></button>
-            <button class="xc xmenu" type="button" title="Menu (Esc)" aria-label="Menu"><i aria-hidden="true">☰</i><span>Menu</span></button>
-            <button class="xc xset" type="button" title="Options" aria-label="Options" aria-expanded="false" aria-haspopup="menu"><i aria-hidden="true">⚙</i><span>Options</span></button>
-            <button class="xa" type="button" aria-label="Interact (Space)">A</button>
+            <button class="xc xbag" type="button" title="Bag (B)" aria-label="Bag">${HUD_ICON.bag}<span>Bag</span></button>
+            <button class="xc xmenu" type="button" title="Menu (Esc)" aria-label="Menu">${HUD_ICON.menu}<span>Menu</span></button>
+            <button class="xc xset" type="button" title="Options" aria-label="Options" aria-expanded="false" aria-haspopup="dialog">${HUD_ICON.options}<span>Options</span></button>
+            <button class="xa" type="button" aria-label="Interact (Space)"><b>A</b><span class="xa-verb" hidden></span></button>
           </div>
-          <div class="xsettings" role="menu" hidden>
+          <div class="xsettings" role="dialog" aria-label="Options" hidden>
             <div class="xs-title">Options</div>
-            <button class="xs-row xsound" type="button" role="menuitem"></button>
-            <button class="xs-row xs-music" type="button" role="menuitem" hidden><i>📻</i><span>Music Player<small>Pick any song in the game</small></span></button>
-            <button class="xs-row xs-view" type="button" role="menuitem"></button>
-            <button class="xs-row xs-gfx" type="button" role="menuitem"></button>
-            <button class="xs-row xs-help" type="button" role="menuitem"><i>📖</i><span>How to Play<small>The basics, and a practice fight</small></span></button>
-            <button class="xs-row xs-all" type="button" role="menuitem"><i>⚙</i><span>All settings<small>Battle control, speed, dialogue, cutscenes, graphics</small></span></button>
-            <button class="xs-row xs-quit" type="button" role="menuitem"><i>⏏</i><span>Quit to title<small>Your progress is saved</small></span></button>
+            ${['sound', 'view', 'graphics'].map(k => `<div class="xs-pick" data-pick="${k}"><b id="xs-${k}">${HUD.quick[k]}</b><div class="xs-choices" role="group" aria-labelledby="xs-${k}">${hudChoices(k).map(([v, short, long]) => `<button type="button" class="${k === 'sound' ? 'xsound' : ''}" data-value="${v}" aria-label="${long || short}">${short}</button>`).join('')}</div></div>`).join('')}
+            ${[['music', '📻'], ['help', '📖'], ['all', '⚙️'], ['quit', '⏏️']].map(([k, icon]) => `<button class="xs-row xs-${k}" type="button"${k === 'music' ? ' hidden' : ''}><i aria-hidden="true">${icon}</i><span>${HUD.rows[k][0]}<small>${HUD.rows[k][1]}</small></span></button>`).join('')}
           </div>
           <div class="xfade"></div>
         </div>`;
@@ -310,38 +316,42 @@
       this.$('.xmenu').addEventListener('click', () => !this.dialog && this.o.onMenu());
       this.$('.xbag').addEventListener('click', () => !this.dialog && (this.o.onBag ? this.o.onBag() : this.o.onMenu()));
       this.$('.xview').addEventListener('click', () => this.changeView());
-      // Options popover (sound, view, all settings, quit). Godot: a PopupMenu anchored to the action cluster.
+      // Options popover (sound, view, graphics, all settings, quit). Godot: a PopupPanel anchored to the action cluster;
+      // each row of choices is an HBox of toggle Buttons in one ButtonGroup.
       const pop = this.$('.xsettings'), setBtn = this.$('.xset');
       this.toggleOptions = open => {
         open = open ?? pop.hidden;
+        const held = pop.contains(document.activeElement);
         pop.hidden = !open; setBtn.setAttribute('aria-expanded', String(open)); setBtn.classList.toggle('on', open);
-        if (open) { this.refreshOptions(); pop.querySelector('button')?.focus({ preventScroll: true }); }
+        if (open) { this.refreshOptions(); pop.querySelector('.is-on')?.focus({ preventScroll: true }); }
+        else if (held) setBtn.focus({ preventScroll: true });
         if (!this.o.demo && (open || this.$('.xsheet')?.hidden !== false)) root.AVAudio?.menuMusic(open);  // keep pause music while a panel is still open
       };
       setBtn.addEventListener('click', e => { e.stopPropagation(); if (!this.dialog) this.toggleOptions(); });
       this.host.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.xsettings, .xset')) this.toggleOptions(false); });
-      pop.querySelector('.xs-view').addEventListener('click', () => { this.changeView(); this.refreshOptions(); });
-      pop.querySelector('.xs-gfx').addEventListener('click', () => this.cycleGraphics());
+      const set = { sound: v => root.AVAudio?.setMode(v), view: v => this.changeView(v), graphics: v => this.setGraphics(v) };
+      pop.addEventListener('click', e => {
+        const choice = e.target.closest('.xs-choices button'); if (!choice) return;
+        const kind = choice.closest('.xs-pick').dataset.pick;
+        set[kind](choice.dataset.value);
+        if (kind === 'sound') root.AVAudio?.sfx('blip'); // after the change, so Off is silent
+        this.refreshOptions();
+      });
       pop.querySelector('.xs-music').addEventListener('click', () => { this.toggleOptions(false); this.o.onMusic?.(); });
       pop.querySelector('.xs-help').addEventListener('click', () => { this.toggleOptions(false); this.o.onHelp?.(); });
       pop.querySelector('.xs-all').addEventListener('click', () => { this.toggleOptions(false); this.o.onSettings ? this.o.onSettings() : this.o.onMenu(); });
       pop.querySelector('.xs-quit').addEventListener('click', () => { this.toggleOptions(false); this.o.onQuit ? this.o.onQuit() : this.o.onMenu(); });
       this.$('.xplace').addEventListener('click', e => { e.stopPropagation(); this.usePlace(); });
-      const snd = this.$('.xsound');
-      const showSnd = () => { if (root.AVAudio) snd.innerHTML = `<i>${root.AVAudio.icon()}</i><span>Sound<small>${root.AVAudio.label()} · tap to change</small></span>`; else snd.style.display = 'none'; };
-      snd.addEventListener('click', e => { e.stopPropagation(); if (root.AVAudio) root.AVAudio.cycle(); showSnd(); });
       this.refreshOptions = () => {
-        showSnd();
         this.$('.xs-music').hidden = !this.o.hasMusic?.();
-        const v = this.$('.xs-view'), can = !this.$('.xview').hidden;
-        v.hidden = !can;
-        const names = { '2d': '2D map', centered: '3D', first: '1st Person' };
-        if (can) v.innerHTML = `<i>👁</i><span>View: ${names[this.viewMode] || '3D'}<small>Tap for ${names[this.nextViewMode()]} · V</small></span>`;
-        const gfx = this.$('.xs-gfx'), G = root.AVData && root.AVData.GRAPHICS;
-        gfx.hidden = !(can && G && this.o.setGraphics);
-        if (!gfx.hidden) { const p = G.presets[this.graphicsKey()]; gfx.innerHTML = `<i>✨</i><span>Graphics: ${p.label}<small>${p.blurb} · tap to change</small></span>`; }
+        const can = !this.$('.xview').hidden;
+        const now = { sound: root.AVAudio?.mode, view: can && (this.viewTarget || (this.viewMode === 'offset' ? 'centered' : this.viewMode)), graphics: can && this.o.setGraphics && this.graphicsKey() };
+        for (const row of pop.querySelectorAll('.xs-pick')) {
+          const value = now[row.dataset.pick]; row.hidden = !value;
+          for (const c of row.querySelectorAll('button')) { const on = c.dataset.value === value; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); }
+        }
       };
-      showSnd();
+      this.refreshOptions();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
       this.$('.xskip').addEventListener('click', e => { e.stopPropagation(); const dg = this.dialog; if (dg) { dg.onSkip?.(); this.finishDialog(dg.cb); } });
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
@@ -1298,7 +1308,36 @@
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
-    updatePlace() { this.updateNearbyTown(); this.showPlace(this.placeHere()); }
+    updatePlace() { this.updateNearbyTown(); this.showPlace(this.placeHere()); this.showVerb(); }
+    /** What A would do from here, as a key of AVData.WORLD_HUD.verbs, or null. It only looks: it takes the same steps in the
+     *  same order as interact(), so change the two together. Godot: the InteractionArea's nearest target names its verb. */
+    verbHere() {
+      if (this.dialog) return 'next';
+      if (this.o.demo || this.p.mv || this.paused || this.switchingView || this.mapExpanded) return null;
+      const { x, y } = this.facingTile(), p = this.p, known = act => (HUD.verbs[act] ? act : 'use');
+      const l = this.nearbyLadder();
+      if (l && Math.abs(l.x - p.x) + Math.abs(l.y - p.y) <= 1) return this.ladderKnown(l) ? 'climb' : 'look';
+      if (this.o.questSiteAt?.(x, y, this)) return 'look';
+      let n = this.npcAt(x, y);
+      if (!n && this.objs.some(o => o.counter && o.x === x && o.y === y)) n = this.npcAt(2 * x - p.x, 2 * y - p.y);
+      if (n) return n.shop && !n.act ? 'shop' : n.act && HUD.verbs[n.act] ? n.act : 'talk';
+      if (this.o.questSiteAt?.(p.x, p.y, this)) return 'look';
+      const g = this.gateAt(x, y);
+      if (g && !this.o.gateOpen(g)) return 'look';
+      const act = this.objs.find(o => o.x === x && o.y === y && o.act) || this.serviceAt(p.x, p.y);
+      if (act) return known(act.act);
+      const ring = this.nearbySite();
+      if (this.tile(x, y) === K.WATER && !(ring && ring.site.si === this.o.cleared(ring.site.ri))) return 'fish';
+      if (this.map.buildings.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.d)) return 'look';
+      return ring || this.objs.some(o => o.x === x && o.y === y && o.site) ? 'fight' : null;
+    }
+    showVerb() {
+      if (this.o.demo || (this.verbAt = ((this.verbAt || 0) + 1) % 6)) return; // ten times a second is plenty
+      const key = this.verbHere(); if (key === this.verb) return;
+      this.verb = key; const a = this.$('.xa'), word = this.$('.xa-verb');
+      word.hidden = !key; word.textContent = key ? HUD.verbs[key] : ''; a.classList.toggle('ready', !!key);
+      a.setAttribute('aria-label', key ? `${HUD.verbs[key]} (Space)` : 'Interact (Space)');
+    }
     /** The place chip under the goal chip. Godot: one HUD Button in the same VBox as the goal chip; it reads the player's tile. */
     showPlace(place) {
       const key = place && [place.kind, place.name, place.note, place.verb].join('|'); this.place = place;
@@ -1319,14 +1358,20 @@
     dockPlace() {
       const chip = this.$('.xplace'), goal = this.$('.xgoal'), screen = this.$('.xw'), party = this.$('.xparty');
       const start = party.offsetTop + party.offsetHeight + 8;
-      goal.classList.remove('fold'); goal.style.top = `${start}px`; chip.style.left = chip.style.maxWidth = '';
+      goal.classList.remove('fold'); chip.classList.remove('tight'); goal.style.top = `${start}px`; chip.style.left = chip.style.maxWidth = '';
       if (chip.hidden) return;
       let top = goal.hidden ? start : start + goal.offsetHeight + 8, left = chip.offsetLeft;
       const beside = !goal.hidden && top + chip.offsetHeight > screen.clientHeight * 0.4;
       if (beside) { goal.classList.add('fold'); top = start; left += goal.offsetWidth + 8; chip.style.left = `${left}px`; }
-      const frame = screen.getBoundingClientRect(), map = this.$('.xmini').getBoundingClientRect(), edge = map.left - frame.left - 8, low = map.bottom - frame.top + 8;
+      const frame = screen.getBoundingClientRect(), map = this.$('.xmini').getBoundingClientRect(), view = this.$('.xview').getBoundingClientRect(), edge = map.left - frame.left - 8, low = map.bottom - frame.top + 8;
       if (left + chip.offsetWidth > edge && top < low) {
         if (low - top < 40) { top = low; if (beside) goal.style.top = `${top}px`; } else chip.style.maxWidth = `${edge - left}px`;
+      }
+      // The view button hangs under the minimap and is narrower, so the chip only needs to stop short of it.
+      const room = view.left - frame.left - 8 - left;
+      if (view.width && top + chip.offsetHeight > low && top < view.bottom - frame.top + 8 && chip.offsetWidth > room) {
+        chip.style.maxWidth = `${room}px`;
+        const name = chip.querySelector('b'); chip.classList.toggle('tight', name.scrollWidth > name.clientWidth); // the name matters more than the icon
       }
       chip.style.top = `${top}px`;
     }
@@ -1718,10 +1763,9 @@
     heightAt(x, y) { const t = this.tile(x, y); if (t === K.CLIFF) return this.map.height[W.idx(this.map, x, y)] || 2; if (t === K.BLDG) return 3; if (t === K.WALL) return 0; return W.get(this.map, x, y) === K.VOID ? 0 : this.map.height[W.idx(this.map, Math.max(0, Math.min(this.map.w - 1, x)), Math.max(0, Math.min(this.map.h - 1, y)))] || 0; }
 
     graphicsKey() { const G = root.AVData.GRAPHICS, k = this.o.graphics && this.o.graphics(); return G.presets[k] ? k : G.order[0]; }
-    /** Step to the next 3D quality preset and re-size the 3D view to it. */
-    cycleGraphics() {
-      const order = root.AVData.GRAPHICS.order, next = order[(order.indexOf(this.graphicsKey()) + 1) % order.length];
-      this.o.setGraphics(next);
+    /** Choose a 3D quality preset and re-size the 3D view to it. */
+    setGraphics(key) {
+      this.o.setGraphics(key);
       if (this.v3) this.v3.resize();
       this.refreshOptions();
     }
@@ -1732,11 +1776,14 @@
       return { x: this.cam.x / T + width / 2, z: this.cam.y / DP + depth / 2, width, depth };
     }
 
-    changeView() {
+    /** Go to a view, or to the next one. `viewTarget` names it while the camera is still on its way. */
+    changeView(mode) {
       if (this.switchingView || this.paused || this.dialog || !this.o.setViewMode) return;
       const button = this.$('.xview');
       if (button.hidden) return;
-      const next = this.nextViewMode();
+      const next = mode || this.nextViewMode();
+      if (next === this.viewMode) return;
+      this.viewTarget = next;
       if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.finishView(next); return; }
       try {
         this.activate3D().beginViewMove(this.viewMode, next);
@@ -1753,7 +1800,7 @@
 
     finishView(mode) {
       this.v3?.endViewMove();
-      this.switchingView = false;
+      this.switchingView = false; this.viewTarget = null;
       this.$('.xview').disabled = false;
       this.o.setViewMode(mode);
       this.sync3D();
@@ -1791,8 +1838,10 @@
         this.canvas.style.visibility = '';
       }
       const label = { '2d': '2D', centered: '3D', first: '1st Person' }[this.nextViewMode()];
-      button.querySelector('span').textContent = { '2d': '2D', centered: '3D', first: '1st' }[this.nextViewMode()];
+      // like the choices in Options, it shows the view you are in; the label says where a tap goes
+      button.querySelector('span').textContent = { '2d': '2D', first: '1st' }[this.viewMode] || '3D';
       button.title = `Switch to ${label} (V)`;
+      if (!this.$('.xsettings').hidden) this.refreshOptions();
       button.setAttribute('aria-label', button.title);
       this.$('.xreticle').hidden = this.viewMode !== 'first';
       this.$('.xhint').textContent = this.viewMode === 'first' ? 'WASD / Arrows to move and strafe · Drag to look · E to interact · V to switch view' : 'WASD / Arrows to move · Shift to run · Space / Enter to talk · Esc for menu · Click to walk';

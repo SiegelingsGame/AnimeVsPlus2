@@ -13,7 +13,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Each region's boss leads to something she did there. At level 6 four postmarks lead through the Universe Rift, and you answer her.
 - Your first Focus, Resolve and Summon bring back her words. The Quests tab keeps the clues, the letter and the prologue.
 
-**Compatibility:** save v23, no migration; new keys `beat:unbound:*` in `ws.keys`. Older saves start it at the mailbox. New battle count `stats.summons`; no balance change. Tag `unbound1`.
+**Compatibility:** save v23, no migration; new keys `beat:unbound:*` in `ws.keys`. Older saves start it at the mailbox. New battle count `stats.summons`; no balance change. Tags `unbound1` / `unbound2`.
 **Checks:** the preflight, the story's own tests and the towns, world quest and quest scene tests. No physical phone.
 **Reflect:**
 - Most of the text came from PR #135; gating it at level 6 is what made it fit.
@@ -21,6 +21,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Watch: whether new players go to the mailbox first, and the longer start.
 
 **Next time:** the reunion; PR #135's illustrated scenes and companion stories; a faster preflight.
+
+## 2026-12-26 · PR #145 · The A button says what it does
+**Shipped:**
+- A names its action from where you stand: Talk, Shop, Fight, Fish, Open, Climb.
+- Bag, Menu and Options sit evenly around it with drawn icons; the view button is under the minimap and shows the view you are in.
+- Options shows every sound, view and graphics choice with the current one lit.
+
+**Compatibility:** save v23 unchanged; cache tags bumped for style, data, explore and game; new word table `WORLD_HUD`; no balance change.
+**Checks:** the preflight result is in PR #145. The towns browser test stopped at "nine-wells missed 0" here, with and without this change. No physical phone.
+**Reflect:**
+- Moving the view button up was the hard part: the place chip shares that space on narrow phones and now drops its icon when squeezed.
+- Risk: the word on A comes from a look-only copy of what A does. If one changes without the other, the word is wrong.
+
+**Next time:** the bottom tabs inside Menu are cramped and still navy; bring them to the paper-arcade look.
 
 ## 2026-12-26 · PR #138 · A prologue: the last night of your universe
 **Shipped:**

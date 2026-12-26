@@ -8,13 +8,11 @@ const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
 const SHOTS = process.env.SHOTS;
-// The round buttons as they were before the chip: left, top, width, height. They must not move or change.
-const ROUND = {
-  '390x844': {".xview":"194 758 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xbag":"212 697 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xmenu":"260 656 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xset":"324 647 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xa":"292 744 84 84 rgba(0, 0, 0, 0) rgb(42, 15, 74) 0px 5px 0px 0px, rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset, rgba(0, 0, 0, 0.35) 0px 10px 22px 0px"},
-  '375x667': {".xview":"179 581 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xbag":"197 520 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xmenu":"245 479 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xset":"309 470 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xa":"277 567 84 84 rgba(0, 0, 0, 0) rgb(42, 15, 74) 0px 5px 0px 0px, rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset, rgba(0, 0, 0, 0.35) 0px 10px 22px 0px"},
-  '844x390': {".xview":"681 317 46 46 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xbag":"696 267 46 46 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xmenu":"735 233 46 46 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xset":"787 226 46 46 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xa":"761 305 69 69 rgba(0, 0, 0, 0) rgb(42, 15, 74) 0px 5px 0px 0px, rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset, rgba(0, 0, 0, 0.35) 0px 10px 22px 0px"},
-  '360x640': {".xview":"164 554 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xbag":"182 493 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xmenu":"230 452 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xset":"294 443 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xa":"262 540 84 84 rgba(0, 0, 0, 0) rgb(42, 15, 74) 0px 5px 0px 0px, rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset, rgba(0, 0, 0, 0.35) 0px 10px 22px 0px"},
-  '320x568': {".xview":"124 482 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xbag":"142 421 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xmenu":"190 380 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xset":"254 371 56 56 rgb(255, 224, 102) rgb(42, 15, 74) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3) 0px 6px 14px 0px",".xa":"222 468 84 84 rgba(0, 0, 0, 0) rgb(42, 15, 74) 0px 5px 0px 0px, rgba(255, 255, 255, 0.35) 0px 0px 0px 3px inset, rgba(0, 0, 0, 0.35) 0px 10px 22px 0px"},
+// Where the round buttons stand, [right, bottom, size] from the cluster's corner (css .xcluster). The chip must not move them.
+const ROUND = { '.xbag': [113, 17, 58], '.xmenu': [85, 85, 58], '.xset': [17, 113, 58], '.xa': [0, 0, 92] };
+const roundAt = (width, height) => { // low landscape screens draw the cluster at 82%
+  const k = width > height && height <= 560 ? 0.82 : 1;
+  return Object.fromEntries(Object.entries(ROUND).map(([s, [r, b, w]]) => [s, [width - 14 - (r + w) * k, height - 16 - (b + w) * k, w * k, w * k].map(v => Math.round(v)).join(' ')]));
 };
 
 (async () => {
@@ -73,8 +71,8 @@ const ROUND = {
         const c = document.querySelector('.xplace'), name = c.querySelector('b'), style = getComputedStyle(c);
         return { chip: box(c), hud, folded: document.querySelector('.xgoal').classList.contains('fold'), cut: name.scrollWidth > name.clientWidth, back: style.backgroundColor, radius: style.borderRadius };
       });
-      const round = () => page.evaluate(() => Object.fromEntries(['.xview', '.xbag', '.xmenu', '.xset', '.xa'].map(s => {
-        const el = document.querySelector(s), r = el.getBoundingClientRect(), c = getComputedStyle(el); return [s, [r.left, r.top, r.width, r.height].map(v => Math.round(v)).join(' ') + ` ${c.backgroundColor} ${c.boxShadow}`];
+      const round = () => page.evaluate(() => Object.fromEntries(['.xbag', '.xmenu', '.xset', '.xa'].map(s => {
+        const r = document.querySelector(s).getBoundingClientRect(); return [s, [r.left, r.top, r.width, r.height].map(v => Math.round(v)).join(' ')];
       })));
       const over = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 0.5;
       const fits = async (at, { whole = true } = {}) => {
@@ -97,7 +95,7 @@ const ROUND = {
         assert.equal(await page.evaluate(() => __AVX.viewMode), view);
         await shown(); await fits(at); await shot(`${view}-${party}`);
         assert.deepEqual(await says(), ['⌂', 'Willowmere', 'Town · safe', 'Enter', 'Enter Willowmere. Town · safe', 'Enter']);
-        const before = await round(); if (ROUND[size] && view === '2d') assert.deepEqual(before, ROUND[size], `${at}: the round buttons are as they were`);
+        const before = await round(); assert.deepEqual(before, roundAt(width, height), `${at}: the round buttons are in their places`);
         await stand(257, 330); await gone(); assert(!(await layout()).folded, `${at}: the goal chip opens again`); assert.deepEqual(await round(), before, `${at}: the round buttons do not move`);
         if (party !== 2) { // the longest town name, a made-up long name, and no goal to stand by
           const spot = await page.evaluate(() => AVWorld.overworld().pois.find((p, i) => AVWorld.TOWNS[i].name === 'Starfall Sanctum').town); await stand(...spot); await shown(); await fits(`${at} Starfall Sanctum`, { whole: width > 320 });

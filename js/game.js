@@ -3237,6 +3237,12 @@
     if (!quest?.points.length || state?.done) return null;
     return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
   }
+  /** Is an open quest site on this tile? Only looks: reachWillowmereSite and investigateScoutingSite act on it. */
+  function questSiteAt(x, y, map) {
+    return !!map.willowmereSites?.some(p => p.x === x && p.y === y && willowmereSiteVisible(p))
+      || map.kind === 'world' && [...map.sideQuests.entries()].some(([ri, quest]) => { const state = S.quests[ri];
+        return state && !state.done && quest.points.some((p, i) => p.x === x && p.y === y && !state.visited.includes(i)); });
+  }
   function investigateScoutingSite(x, y, exp) {
     if (exp.map.kind !== 'world') return false;
     for (const [ri, quest] of exp.map.sideQuests.entries()) {
@@ -3918,6 +3924,7 @@
       },
       onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true) || investigateScoutingSite(x, y, exp),
       hour: map => AR.hourOf(S, map.id), areaList: map => areaWorld(map.id), onAreaList: () => areaList(VIEW.map.id),
+      questSiteAt: (x, y, exp) => questSiteAt(x, y, exp.map),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
       discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },

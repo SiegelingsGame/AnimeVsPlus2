@@ -638,8 +638,9 @@ Oasis City ─ Scorched Lands ─ Pocket Dimension (hub) ─ Frosty Peaks ─ Wi
   - **Interact:** Space, Enter or the A button. Esc opens the menu.
   - **World HUD (one hand):**
     - The location plate and the gold/gems wallet sit side by side at the top, with the party and the minimap below.
-    - At the bottom right, the big **A** button has four helpers on an arc around it: 👁 view (2D / 3D / 1st person, V), 🎒 Bag (B), ☰ Menu (Esc) and ⚙ Options.
-    - Options holds sound, view, graphics quality, How to Play, all settings and **Quit to title**.
+    - At the bottom right, the big **A** button says what it will do from where you stand (Talk, Shop, Fight, Fish, Open, Climb…), or just A when there is nothing to use. Bag (B), Menu (Esc) and Options stand on an arc around it.
+    - The **view** button is under the minimap. It shows the view you are in (2D / 3D / 1st); tap it or press V for the next one.
+    - Options shows every choice for sound, view and graphics with the current one lit, so one tap picks any of them. Below are the Music Player (once owned), How to Play, all settings and **Quit to title**.
     - Tap the HUD for details:
       - The **location plate** (top left) shows what the place holds: buildings and what each one sells, people, region progress and the nearest town.
       - The **party chips** show each fighter's HP, XP and stats.
