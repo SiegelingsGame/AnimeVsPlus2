@@ -1,5 +1,5 @@
 /* ANIME VS+ — custom LPC sprites built in the browser from the part kit (presentation only).
- * A fighter's look (c.look) is plain data: { body, head, hair, headwear, torso, cape, hands, legs, feet, weapon,
+ * A fighter's look (c.look) is plain data: { body, build, height, head, hair, headwear, torso, cape, hands, legs, feet, weapon,
  * grip (two-weapon sets only: a KIT.grips id), colors: { skin, eye, hair, headwear, torso, cape, legs, feet } }. compose() stacks the kit's per-layer sheets
  * (tools/build_lpc_kit.js -> assets/lpc/kit, js/lpc_kit_data.js) in z order, recolours each layer by swapping its
  * LPC base ramp for the chosen ramp, and packs the clips exactly like tools/build_lpc.js. The result is registered
@@ -23,6 +23,8 @@
   function normalize(look) {
     const d = KIT.defaults, L = Object.assign({}, d, look || {}), out = { colors: Object.assign({}, d.colors, (look && look.colors) || {}) };
     out.body = KIT.bodies.some(b => b.id === L.body) ? L.body : d.body;
+    out.build = KIT.builds.some(b => b.id === L.build) ? L.build : d.build;
+    out.height = KIT.heights.some(h => h.id === L.height) ? L.height : d.height;
     for (const p of PARTS.slice(1)) out[p] = KIT.options[p].some(o => o.id === L[p]) ? L[p] : d[p];
     out.grip = KIT.grips.some(g => g.id === L.grip) ? L.grip : KIT.grips[0].id;
     return out;
@@ -85,6 +87,67 @@
       ctx.putImageData(im, x0, y0);
     }
   }
+  /* Builds and heights: every layer is bent the same way before it is stacked, so clothes keep fitting.
+   * The head, hair and hat only move up or down; a weapon moves as one piece with the hand that holds it.
+   * Godot: bake the same per-pixel move into the SpriteFrames, or give each layer a displacement shader. */
+  const PAD = 8; // room added round a frame for tall fighters and wide shoulders
+  const HEAD = ['head', 'hair', 'headwear'];
+  /** What a look does to a frame, or null for the average figure. */
+  function figureOf(look) {
+    const wide = KIT.builds.find(b => b.id === look.build).wide, h = KIT.heights.find(x => x.id === look.height), rows = h.grow || h.shrink || [];
+    if (!wide.length && !rows.length) return null;
+    const at = (y, k) => { const n = wide.findIndex(w => w[0] >= y); if (n < 0) return wide.length ? wide[wide.length - 1][k] : 0; if (!n) return wide[0][k]; const [a, b] = [wide[n - 1], wide[n]]; return Math.round(a[k] + (b[k] - a[k]) * (y - a[0]) / (b[0] - a[0])); };
+    return { front: y => (wide.length ? at(y, 1) : 0), back: y => (wide.length ? at(y, 2) : 0), rows, sign: h.grow ? 1 : -1 };
+  }
+  const riseOf = look => { const h = KIT.heights.find(x => x.id === look.height); return h.grow ? h.grow.length : h.shrink ? -h.shrink.length : 0; };
+  /** Falling over: the figure's height goes as the fighter folds up, and lying down it has no waist to widen. */
+  const UPRIGHT = [1, 1, 0.6, 0.3, 0, 0];
+  /** Bend every frame of one group. `layers` = [{ part, data }], `rows` = [y, frame size, clip, facing]; returns the wider frames. */
+  function bend(layers, fig, w, rows, spins) {
+    const out = layers.map(() => ({})), H = rows.reduce((a, r) => a + r[1] + 2 * PAD, 0), cols = Math.max(...rows.map(r => Math.floor(w / r[1]))), W = Math.max(...rows.map(r => Math.floor(w / r[1]) * (r[1] + 2 * PAD)));
+    const px = layers.map(() => new ImageData(W, H)), base = layers.findIndex(l => l.part === 'base');
+    let oy = 0;
+    for (const [y0, f, clip, dir] of rows) {
+      const off = (f - 64) / 2, F = f + 2 * PAD;
+      for (let i = 0; i < cols && (i + 1) * f <= w; i++) {
+        const x0 = i * f, alpha = (k, x, y) => layers[k].data[((y0 + y) * w + x0 + x) * 4 + 3];
+        const part = clip === 'ko' ? UPRIGHT[i] ?? 0 : 1, seams = fig.rows.slice(0, Math.round(fig.rows.length * part)), flat = clip === 'ko' && part < 0.5, even = clip === 'ko' || (spins && clip === 'attack');
+        // the middle of the body: half way through its solid pixels at the hips
+        let n = 0; const seen = [];
+        if (base >= 0) for (let y = off + 44; y < off + 50; y++) for (let x = 0; x < f; x++) if (alpha(base, x, y)) { seen[x] = (seen[x] || 0) + 1; n++; }
+        let cx = f / 2; if (n) { let k = 0; for (let x = 0; x < f; x++) { k += seen[x] || 0; if (k * 2 >= n) { cx = x; break; } } }
+        const side = (y, right) => { if (flat) return 0; const a = fig.front(y - off), b = fig.back(y - off); return even ? Math.round((a + b) / 2) : (right === (dir === 'right') ? a : b); };
+        const lift = y => fig.sign * seams.filter(s => s + off >= y).length;
+        const total = lift(-1);
+        // out row -> source row for the body
+        const from = []; for (let y = f - 1, o = f - 1; y >= 0; y--) { const s = seams.includes(y - off); if (s && fig.sign < 0) continue; from[o-- + PAD] = y; if (s) from[o-- + PAD] = y; }
+        const copy = (k, sx, sy, dx, dy) => { const s = ((y0 + sy) * w + x0 + sx) * 4, d = layers[k].data; if (!d[s + 3] || dx < 0 || dy < 0 || dx >= F || dy >= F) return; const t = ((oy + dy) * W + i * F + dx) * 4, q = px[k].data; q[t] = d[s]; q[t + 1] = d[s + 1]; q[t + 2] = d[s + 2]; q[t + 3] = d[s + 3]; };
+        // the hand: where the weapon and the body touch
+        let hx = 0, hy = 0, hn = 0;
+        layers.forEach((l, k) => { if (l.part !== 'weapon' || base < 0) return; for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) if (alpha(k, x, y) && alpha(base, x, y) && y > off + 30) { hx += x; hy += y; hn++; } });
+        const hand = hn ? { x: hx / hn, y: Math.round(hy / hn) } : { x: cx, y: off + 44 };
+        const wx = Math.abs(hand.x - cx) < 3 ? 0 : hand.x > cx ? side(hand.y, true) : -side(hand.y, false), wy = -lift(hand.y);
+        layers.forEach((l, k) => {
+          if (HEAD.includes(l.part) || l.part === 'weapon') {
+            const mx = PAD + (l.part === 'weapon' ? wx : 0), my = PAD + (l.part === 'weapon' ? wy : -total);
+            for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) copy(k, x, y, x + mx, y + my);
+            return;
+          }
+          for (let o = 0; o < F; o++) {
+            const y = from[o]; if (y == null) continue;
+            const R = side(y, true), L = side(y, false), zone = 9; // the outline moves whole; what is inside it stretches or closes up
+            for (let dx = -PAD; dx < f + PAD; dx++) {
+              const d = dx - cx, a = d >= 0 ? R : L, m = Math.abs(d);
+              const s = !a ? m : a > 0 ? (m >= zone + a ? m - a : Math.round(m * zone / (zone + a))) : (m < 3 ? m : m - a);
+              const x = cx + (d < 0 ? -s : s); if (x >= 0 && x < f) copy(k, x, y, dx + PAD, o);
+            }
+          }
+        });
+      }
+      oy += F;
+    }
+    return { px, W, H };
+  }
   /** Stack one sheet group ('common' or an attack motion) into a canvas of size w x h, starting at `from` in the sheets. */
   async function stack(layers, group, w, h, look, rows, from = [0, 0]) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -99,14 +162,20 @@
       const i = layers.findIndex(L => L.part === 'headwear' && L.rec === KIT.layers[look.body].headwear[look.headwear][0]);
       if (imgs[i]) hat.drawImage(imgs[i], -from[0], -from[1]); else hat = null;
     }
+    const fig = figureOf(look), bent = [];
     layers.forEach((L, i) => {
       const img = imgs[i]; if (!img) return;
       tg.clearRect(0, 0, w, h); tg.drawImage(img, -from[0], -from[1]);
       const maps = L.rec.channels.map(ch => ({ from: ch.from, to: rampFor(ch, L.part, look) })).filter(m => m.to);
       recolour(tg, Math.min(w, img.width - from[0]), Math.min(h, img.height - from[1]), maps);
       if (L.trim && hat) trimHair(tg, hat, w, rows);
-      g.drawImage(tmp, 0, 0);
+      if (fig) bent.push({ part: L.part, data: tg.getImageData(0, 0, w, h).data }); else g.drawImage(tmp, 0, 0);
     });
+    if (fig) {
+      const grip = gripOf(look), { px, W, H } = bend(bent, fig, w, rows, !!(grip && grip.spins));
+      c.width = tmp.width = W; c.height = tmp.height = H;
+      for (const p of px) { tg.putImageData(p, 0, 0); g.drawImage(tmp, 0, 0); }
+    }
     return c;
   }
 
@@ -119,12 +188,12 @@
     const sheetName = { [walk]: walk, attack: motion, common: 'common' };
     const canv = {};
     await Promise.all(Object.entries(groups).map(async ([g, clips]) => { const { w, h } = size(clips); 
-      let y = 0; const rows = Object.entries(clips).flatMap(([clip, c]) => [[clip, c.left.f], [clip, c.right.f]]).map(([clip, f]) => { const row = [y, f, clip]; y += f; return row; });
+      let y = 0; const rows = Object.entries(clips).flatMap(([clip, c]) => [[clip, c.left.f, 'left'], [clip, c.right.f, 'right']]).map(([clip, f, dir]) => { const row = [y, f, clip, dir]; y += f; return row; });
       canv[g] = await stack(layers, sheetName[g], w, h, look, rows);
     }));
     // where each clip/direction row sits inside its group canvas
-    const src = {};
-    for (const [g, clips] of Object.entries(groups)) { let y = 0; for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) { src[clip + dir] = { canvas: canv[g], sy: y, n: c[dir].n, f: c[dir].f }; y += c[dir].f; } }
+    const src = {}, pad = figureOf(look) ? 2 * PAD : 0; // reshaped frames are a little larger
+    for (const [g, clips] of Object.entries(groups)) { let y = 0; for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) { src[clip + dir] = { canvas: canv[g], sy: y, n: c[dir].n, f: c[dir].f + pad }; y += c[dir].f + pad; } }
     // pack in clip order idle, move, attack, cast, ko (as tools/build_lpc.js), left row then right row
     const rows = [];
     for (const clip of ['idle', 'move', 'attack', 'cast', 'ko']) for (const dir of ['left', 'right']) {
@@ -146,17 +215,18 @@
     // a short blob: URL (not a data: URL) because portraits put the sheet URL in inline CSS
     const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
     const held = optionOf('weapon', look.weapon);
-    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, custom: true };
+    const record = { img: URL.createObjectURL(blob), cls: meta.cls || 'FIGHTER', weapon: held.style || look.weapon, dual: !!held.dual, spins: !!(grip && grip.spins), shield: held.shield || null, label: meta.label || 'Custom sprite', move: null, clips, rise: riseOf(look), pad, custom: true };
     return { canvas: out, record, look };
   }
 
-  /** One standing frame of a look, facing right, as a square canvas: for picture buttons. `part` draws just that part. */
-  async function still(rawLook, part) {
-    const look = normalize(rawLook), layers = layersOf(look).filter(L => !part || L.part === part), walk = 'walk_' + KIT.walks[look.weapon];
+  /** One standing frame of a look, facing right, as a square canvas: for picture buttons. `part` draws just that part. The average
+   *  figure keeps every part in the same place; `figure` draws the look's own build and height, in the middle of a frame PAD larger all round. */
+  async function still(rawLook, part, figure) {
+    const look = normalize(figure ? rawLook : { ...rawLook, build: 'average', height: 'average' }), layers = layersOf(look).filter(L => !part || L.part === part), walk = 'walk_' + KIT.walks[look.weapon];
     if (part === 'weapon' && gripOf(look)) { // two weapons: the moment both are raised, which fits a square
       const m = KIT.grips[0].motion, f = KIT.layout.attack[m].right.f; return stack(layers, m, f, f, look, [[0, f, 'attack']], [6 * f, f]);
     }
-    if (!part || layers.some(L => L.rec.sheets[walk])) { const f = KIT.layout[walk].idle.right.f; return stack(layers, walk, f, f, look, [[0, f, 'idle']], [0, f]); }
+    if (!part || layers.some(L => L.rec.sheets[walk])) { const f = KIT.layout[walk].idle.right.f; return stack(layers, walk, f, f, look, [[0, f, 'idle', 'right']], [0, f]).then(c => { if (!figure || c.width > f) return c; const o = document.createElement('canvas'); o.width = o.height = f + 2 * PAD; o.getContext('2d').drawImage(c, PAD, PAD); return o; }); }
     // some weapons only appear in the attack
     const { n, f } = KIT.layout.attack[KIT.motions[look.weapon]].right;
     return stack(layers, KIT.motions[look.weapon], f, f, look, [[0, f, 'attack']], [Math.max(0, n - 2) * f, f]);
@@ -176,9 +246,10 @@
   const ready = id => !!(root.AVLpcAlias && root.AVLpcAlias['cu_' + id]);
   function randomLook(rand = Math.random) {
     const pick = list => list[Math.floor(rand() * list.length)];
-    const look = { body: pick(KIT.bodies).id, colors: {} };
+    const look = { body: pick(KIT.bodies).id, build: pick(KIT.builds).id, height: pick(KIT.heights).id, colors: {} };
     for (const p of PARTS.slice(1)) look[p] = pick(KIT.options[p]).id;
     for (const [slot, mat] of [['skin', 'body'], ['eye', 'eye'], ['hair', 'hair']]) look.colors[slot] = pick(Object.keys(KIT.swatches[mat]));
+    look.colors.skin = optionOf('head', look.head).skin || look.colors.skin;
     for (const p of ['headwear', 'torso', 'cape', 'hands', 'legs', 'feet']) { const m = (KIT.materials[p] || {})[look[p]] || 'cloth'; look.colors[p] = pick(Object.keys(KIT.swatches[m])); }
     look.grip = pick(KIT.grips).id;
     return normalize(look);

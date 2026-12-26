@@ -1364,31 +1364,40 @@
     muteChip(true);
     setView(null);
     const L = CU.normalize(look || K.defaults);
-    const ui = { step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
+    const ui = { skin: 'light', step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
     const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
     // One part at a time, in this order: part, icon, name, card colour, and the square of the 64px frame its pictures show.
-    const STEPS = [['body', '🧍', 'Body', '#ffe066', [5, 6, 56]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
+    const STEPS = [['body', '🧍', 'Body', '#ffe066', [9, 10, 62]], ['height', '📏', 'Height', '#ffb3a7', [9, 10, 62]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
       ['torso', '👕', 'Top', '#8fb8ff', [14, 28, 36]], ['cape', '🧥', 'Cape', '#d7a6ff', [10, 26, 38]], ['hands', '🧤', 'Gloves', '#a8e05f', [14, 30, 30]], ['legs', '👖', 'Legs', '#ffb877', [17, 38, 26]], ['feet', '👢', 'Feet', '#7fd6e8', [20, 46, 18]], ['weapon', '⚔️', 'Weapon', '#c9a6ff', null]];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
     /** What a step offers, in order: each option, then its ready-coloured pieces. `set` is what picking it changes. */
     function choicesOf(part) {
-      if (part === 'body') return K.bodies.map(b => ({ label: b.label, attr: `data-part="body" data-val="${b.id}"`, id: b.id }));
+      if (part === 'body') return K.builds.flatMap(w => K.bodies.map((b, i) => ({ label: `${w.label} ${'AB'[i]}`, attr: `data-part="body" data-val="${b.id}" data-build="${w.id}"`, id: b.id, build: w.id })));
+      if (part === 'height') return K.heights.map(h => ({ label: h.label, attr: `data-part="height" data-val="${h.id}"`, id: h.id }));
       return K.options[part].flatMap(o => [{ label: o.label, attr: `data-part="${part}" data-val="${o.id}"`, id: o.id, color: o.tint },
         ...(K.pieces[part] || []).flatMap((p, i) => (p.of === o.id ? [{ label: p.label, attr: `data-piece="${part}:${i}"`, id: p.of, color: p.color, piece: true }] : []))]);
     }
-    const wear = (look, part, c) => ({ ...look, [part]: c.id, colors: c.color ? { ...look.colors, [part]: c.color } : look.colors });
+    const skinOf = head => K.options.head.find(o => o.id === head).skin;
+    /** A look with choice `c` on. A zombie or robot brings its own skin colour, and the player's comes back with the next plain face. */
+    const wear = (look, part, c) => {
+      const colors = c.color ? { ...look.colors, [part]: c.color } : { ...look.colors };
+      if (part === 'head') { const now = skinOf(look.head), own = now === colors.skin ? ui.skin : colors.skin; colors.skin = skinOf(c.id) || own; }
+      return { ...look, [part]: c.id, ...(c.build && { build: c.build }), colors };
+    };
     /** The choice that is on: a piece wins over its plain option when its colour is on. */
     function chosen(part, list) {
+      if (part === 'body') return list.findIndex(c => c.id === L.body && c.build === L.build);
       const i = list.findIndex(c => c.piece && c.id === L[part] && c.color === L.colors[part]);
       return i >= 0 ? i : list.findIndex(c => !c.piece && c.id === L[part]);
     }
     const swatches = (slot, material, label) => !material ? '' : `<div class="sb-row"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
     const partMat = part => (K.materials[part] || {})[L[part]] || null;
+    const headUses = slot => K.layers[L.body].head[L.head].some(r => r.channels.some(c => c.use === slot));
     /** The row under the pictures: the part's colours, or the grip of two weapons. */
     function extrasHtml(part) {
       if (part === 'weapon' && K.options.weapon.find(o => o.id === L.weapon)?.dual) return `<div class="sb-row"><h4>Grip</h4><div class="sb-grips">${K.grips.map(g => `<button class="btn chip ${L.grip === g.id ? 'sel' : ''}" data-part="grip" data-val="${g.id}">${esc(g.label)} <small>${MOTION[g.motion]}</small></button>`).join('')}</div></div>`;
-      const row = part === 'body' ? swatches('skin', 'body', 'Skin') : part === 'head' ? (['human', 'bearded'].includes(L.head) ? swatches('eye', 'eye', 'Eyes') : '')
-        : part === 'hair' ? swatches('hair', L.hair === 'none' ? null : 'hair', 'Colour') : swatches(part, partMat(part), part === 'weapon' ? 'Shield' : 'Colour');
+      const row = part === 'body' || part === 'height' ? swatches('skin', 'body', 'Skin') : part === 'head' ? (headUses('eye') ? swatches('eye', 'eye', 'Eyes') : swatches('skin', 'body', 'Skin'))
+        : part === 'hair' ? swatches('hair', L.hair === 'none' && !headUses('hair') ? null : 'hair', L.hair === 'none' ? 'Beard' : 'Colour') : swatches(part, partMat(part), part === 'weapon' ? 'Shield' : 'Colour');
       return row || '<p class="sb-none">No colours to pick for this one.</p>';
     }
     const noteOf = part => { if (part !== 'weapon') return ''; const o = K.options.weapon.find(x => x.id === L.weapon); return ` · ${MOTION[o.dual ? K.grips.find(x => x.id === L.grip).motion : K.motions[o.id]] || ''}`; };
@@ -1424,7 +1433,7 @@
     const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { watcher.unobserve(e.target); picture(e.target); } }, { root: strip, rootMargin: '120px' });
     async function picture(btn) {
       const [part, , , , box] = STEPS[ui.step], look = wear(L, part, list[+btn.dataset.i]);
-      const c = await CU.still(part === 'weapon' ? look : { ...look, weapon: 'none' }, part === 'weapon' ? 'weapon' : null).catch(() => null);
+      const c = await CU.still(part === 'weapon' ? look : { ...look, weapon: 'none' }, part === 'weapon' ? 'weapon' : null, part === 'body' || part === 'height').catch(() => null);
       const to = btn.isConnected && btn.querySelector('canvas'); if (!c || !to) return;
       let [x, y, s] = box || [0, 0, 0];
       if (!box) { // fit the picture to the weapon
@@ -1455,7 +1464,7 @@
       const b = strip.querySelector('.sel'); if (!b) return;
       strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, top: b.offsetTop - (strip.clientHeight - b.offsetHeight) / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
     }
-    function choose(i) { const [part] = STEPS[ui.step]; Object.assign(L, CU.normalize(wear(L, part, list[i]))); rebuild(); paint(); }
+    function choose(i) { const [part] = STEPS[ui.step]; if (skinOf(L.head) !== L.colors.skin) ui.skin = L.colors.skin; Object.assign(L, CU.normalize(wear(L, part, list[i]))); rebuild(); paint(); }
     function renderStep() {
       const [part, , , color] = STEPS[ui.step], last = ui.step === STEPS.length - 1;
       ui.seen.add(ui.step); list = choicesOf(part);
@@ -1499,13 +1508,13 @@
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.imageSmoothingEnabled = false; }
       // whole pixels stay sharp; the wide weapon swings step back so more of the blade is in view
       const floor = Math.min(h * (full ? 0.78 : 0.88), h - (full ? 76 : 58) * dpr); // clear of the animation buttons
-      const S = Math.max(1, Math.floor(Math.min(w / (frame > 128 ? 136 : frame > 64 ? 78 : 60), floor / 58)));
+      const S = Math.max(1, Math.floor(Math.min(w / (frame > 128 ? 136 : frame > 64 ? 78 : 60), floor / (58 + Math.max(0, ui.cur?.record.rise || 0)))));
       return { S, feet: Math.min(floor, Math.round(Math.max(h * 0.74, h / 2 + S * 29))) }; // in the middle, standing 50 or so pixels tall
     }
     // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
     function frameLoop() {
       if (!document.getElementById('sb-canvas')) return;
-      const { S, feet } = framing(ui.cur ? Math.max(...Object.entries(ui.cur.record.clips).map(([k, c]) => (k === ui.anim || c.right.f <= 128 ? c.right.f : 128))) : 64);
+      const { S, feet } = framing(ui.cur ? Math.max(...Object.entries(ui.cur.record.clips).map(([k, c]) => [k, c.right.f - ui.cur.record.pad]).map(([k, f]) => (k === ui.anim || f <= 128 ? f : 128))) : 64);
       g.clearRect(0, 0, cv.width, cv.height);
       g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, feet - S * 0.8, S * 17.7, S * 3.5, 0, 0, Math.PI * 2); g.fill();
       if (ui.cur) {

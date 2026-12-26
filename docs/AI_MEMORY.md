@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #149, the sister in every universe).
+Last updated: 2026-12-26 (PR #150, builds and faces).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -69,6 +69,7 @@ Last updated: 2026-12-26 (PR #149, the sister in every universe).
 - **Sprite icons in HTML:** `R.spriteCss` draws atlas sprites from a cached 16x16 image of the one frame (`frameUrl` in `js/render.js`), not by scaling the whole `sprites.png` as a CSS background. iPhones sliced big icons into strips of the wrong frames that way. `pxIcon` tags icons with `data-px` so ones drawn before the sheet loads switch over when it does. `test_premade_card_browser.cjs` checks it.
 - **Sprite builder screen**: the stage must keep about half a phone screen, so the editor has a fixed height: one part per step and options in a sideways strip. Don't wrap options onto more lines; `test_sprite_builder_browser.cjs` checks the share at six sizes.
 - **Sprite kit parts** are data in `tools/lpc_kit.js` (`fit`, `tint`, `offhand`, `art`, `pieces`). Two-weapon sets are drawn by the build from `DUAL` and `WHIRL` (hand position and angle per frame), one per entry in `grips`; `whirl` turns the body with the front and back rows, so battle3d must not also flip the sprite (`style.spins`). LPC's near-arm swings (`halfslash`, `backslash`) are missing for robes, capes and leather, so the combo uses `slash`, `spellcast`, `shoot` and `thrust` poses. Players asked for no ready-made outfits: signature looks are offered only as single `pieces`, with labels that never name a character or show. A new story universe needs an entry in `sets` (test data, not shipped) and pieces for its coloured parts; `test_lpc_kit.js` checks both. Rebuild with `node tools/build_lpc_kit.js <LPC checkout>` (about 30 s; clone the LPC generator repo with `--depth 1`, 0.5 GB, outside this repo). Unchanged parts come out byte for byte. Only CC0/OGA-BY/CC-BY art passes. For screenshots of composed looks, load only the four `lpc_*` scripts in a blank page: the title's 3D town starves the browser without a GPU.
+- **Builds and heights** (`look.build`, `look.height`) bend the finished layers at runtime, so new clothes need no extra art. Heads, hair and hats only shift; a weapon moves with the hand. Frames of a reshaped fighter are 16 px larger: use the record's `f` and `feet`, never 64. The LPC zombie head, elven ears and several others are share-alike only; ours are drawn in `face()` in `tools/build_lpc_kit.js` or use other parts.
 - **Sprite sheets** load through `AVSprites.load` (`js/sprite_sheet.js`), which tries again when a phone fails. Never set `new Image().src` for a sheet yourself: that is how the title went black.
 - **3D shadows** are drawn every other frame (`SHADOW_EVERY`, `renderer.shadowMap.autoUpdate = false` in `js/world3d.js`). Something that must cast a fresh shadow at once (a cut, a scripted shot) sets `ex.shot` or changes `shadowFor`. The corner map redraws at most every `MINIMAP_MS` unless it is open full size.
 - **Pixel reads:** never `getImageData` a canvas that is drawn on screen or was made without `willReadFrequently`. On a GPU canvas the read waits for every queued frame, and the 2D map froze each time an animal showed a new frame (fixed Dec 25). Paint into a `willReadFrequently` scratch canvas and copy.
@@ -185,6 +186,7 @@ Last updated: 2026-12-26 (PR #149, the sister in every universe).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
 - 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
 - 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) (via /gamedeploy): The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
 - 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.
