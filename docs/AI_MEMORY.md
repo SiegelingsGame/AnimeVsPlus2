@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #151, 3D and first person only).
+Last updated: 2026-12-26 (PR #153, guild fee and gem trade).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -94,6 +94,7 @@ Last updated: 2026-12-26 (PR #151, 3D and first person only).
 ## Current systems (recent)
 
 - **Quest scenes:** every stop that isn’t a conversation or a shop needs one (tested). A cast member who lives on the map plays themselves. Never cast a famous character. `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
+- **Guild Hall:** joining costs `ECONOMY.guildFee` (1000 gold) once. Membership is `ws.keys.guild`. Members get the party shortcut, the Abyss Tower, the Crown Rifts and the gem trade (`ECONOMY.gemTradeGold` gold per gem, bundles in `ECONOMY.gemTradePacks`). A save that already has Abyss or Crown Rift progress is marked a member on load. No save version change. The Menu party tab still works before joining. Test: `tools/test_guild.js` and `tools/test_guild_browser.cjs`.
 - **Universe Portal** opens at hero level 6 (`P.portalOpen`), stands once its scene has begun (`P.portalFormed`). Premades start at `D.PREMADE_LEVEL` (5) so it is still earned. Missing tools are explained by `E.toolNeed`.
 - Naruto adds 14 maps to Shinobi Lands, with 13 patrol assignments and 60 placements. Preserve the original portal ID and the 44 linked scenario IDs.
 - **Landing and Settings:** the title demo uses the camera’s live aspect ratio to choose its landscape pose, independent of gameplay. Keep the occlusion ray on the followed character, not on the lifted look point. Landscape phone controls stay in one row. Settings uses native selects and a responsive grid; the layout regression covers safe areas, rotation and real save writes.
@@ -190,6 +191,7 @@ Last updated: 2026-12-26 (PR #151, 3D and first person only).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #153](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/153) (via /gamedeploy): Guild Hall membership costs 1,000 gold once (`ws.keys.guild`), unlocking the hall and a gem trade (40 gold a gem, bundles in `ECONOMY`).
 - 2026-12-26 [PR #151](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/151) (via /gamedeploy): the 2D view is off, and hidden things ask for first person. The owner wants players told when a view shows more. Weather, sparkles, names and the rival `!` came to 3D with it. The preflight runs its tests side by side.
 - 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
 - 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
@@ -199,17 +201,6 @@ Last updated: 2026-12-26 (PR #151, 3D and first person only).
 - 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
 - 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
 - 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
-- 2026-12-26 [PR #144](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/144) (via /gamedeploy): scenes for the 9 quiet town stops and all 90 text and fight stops of the universe quests. Two foes pointed at sprites that don’t exist and were invisible; `test_site_scenes_browser.cjs` now asks the renderer about every quest foe.
-- 2026-12-26 [PR #143](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/143) (via /gamedeploy): 3D shadows every other frame, corner map 10 times a second. Not changed, as they'd change the look: Willowmere's tree leaves (about 200k triangles a frame) and 14 lamps.
-- 2026-12-26 [PR #141](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/141) (via /gamedeploy): the 2D map froze because sprite outlines and shore tiles read pixels back from GPU canvases. The owner reported the lag on a call; their family plays on a new iPhone.
-- 2026-12-25 [PR #139](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/139) (via /gamedeploy): scenes at quest markers, step-by-step sprite builder, anime headwear and hair, two-weapon grips. The owner wants the fighter front and centre, buttons that say where they lead, and look-alike pieces offered singly without saying who they belong to.
-- 2026-12-25 [PR #137](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/137) (via /gamedeploy): Universe Rift cinematic, picture and name. The owner loves big cinematic moments with the townsfolk in them.
-- 2026-12-25 [PR #136](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/136) (via /gamedeploy): portal at level 6 with a scene, tool hints, premades at level 5, first-play lag, full-screen sprite. The owner's family plays on a new iPhone: startup smoothness matters.
-- 2026-12-25 [PR #130](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/130) (merged via /gamedeploy): tutorial rework, blind new-player scores 60 → 91. The owner paused it below the 95 target and wants no balance changes (Poison, Rot, Reckless and the wild pool stay). Next points to fix are in `docs/DEPLOY_LOG.md`.
-- 2026-12-24 Tutorial rework, round 4: measured at level 1 over all 60 class and element starts, attacking beats Blocking at low HP (74% against 69% in wild fights). A start with a POISON or ROT Basic can't win Road Ambush at all and RECKLESS rarely does (reported, not changed). The lessons now say keep attacking. The black top of the arena on phones was a Chromium occlusion fault, cured by the stage's 1px corner radius: keep it.
-- 2026-12-24 Tutorial rework, round 3: every lesson names its button, tips wait for dialogue, Sakura Haruno is the lent fighter, first-fight line on Shield/Parry, danger-dot tip, and a story battle opens from its tent, the ⚔ place card or A within two steps.
-- 2026-12-24 Tutorial rework, round 1 of a designer/new-player loop: lessons in unlock order, a dummy that is really beaten, Block shown working, first-fight tip, three-step walking lesson, Practice fight and How to Play reachable from Options, Blitz text says it ends the turn (it always did).
-- 2026-12-24 [PR #133](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/133) — Prefer short type and effect badges like Flog: Steal Attack in Gear.
 
 ### Naruto expansion
 

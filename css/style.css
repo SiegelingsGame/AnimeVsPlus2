@@ -642,6 +642,19 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
   border-color: color-mix(in srgb, var(--slotc) 75%, #2a0f4a);
 }
 .modal .gold { color: #b8860b; }
+.modal .guild-gems { color: #1d6f8a; font-weight: 800; margin-left: 8px; }
+.modal .guild-wallet { justify-content: flex-end; gap: 4px; margin: -4px 0 8px; }
+.modal .guild-actions { margin-top: 12px; }
+/* Godot: compact Theme overrides for the Guild PopupPanel on short phone viewports (iPhone SE). */
+@media (max-height: 700px) {
+  .modal.guild-card { padding: 12px; }
+  .modal.guild-card .shop-head { margin-bottom: 6px; padding-bottom: 6px; gap: 8px; }
+  .modal.guild-card .shop-head p { font-size: 13px; }
+  .modal.guild-card .guild-wallet { margin: 0 0 4px; }
+  .modal.guild-card .movelist { gap: 3px; margin-top: 4px; }
+  .modal.guild-card .mv { padding: 4px 7px; }
+  .modal.guild-card .guild-actions { margin-top: 8px; }
+}
 .modal .tag { background: rgba(42,15,74,.08); border-color: rgba(42,15,74,.3); color: #2a1840; }
 /* Battle results base (the paper-arcade theme at the end of this file restyles it; keep both in step) */
 .modal.battle-results-modal {

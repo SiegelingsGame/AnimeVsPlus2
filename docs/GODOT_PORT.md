@@ -86,7 +86,7 @@ Import optional `atk` alongside `hp` in each expansion fight Resource. It can be
    - Unit and move IDs use a separate, unseeded stream, so they never shift battle rolls.
 2. **One town:** Willowmere built in the editor (or generated), with movement, NPCs, doors and dialogue. Compare it against the web version on a phone.
 3. **Battles:** the location scenery, camera shots, effects and the battle HUD.
-4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss/Crown Rifts.
+4. **Menus:** creation, party, moves, gear, bag, codex, shops, Guild/Abyss/Crown Rifts. Guild membership is `ws.keys.guild`. The fee, gem rate and trade bundles are `ECONOMY.guildFee`, `ECONOMY.gemTradeGold` and `ECONOMY.gemTradePacks`. A save that already has Abyss or Crown Rift progress is treated as a member on load.
 5. **World:** the overworld, caves, interiors, the title attract mode, saves, export targets.
 
 ## Known gaps to fix before (or during) the port

@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #153 · Guild Hall membership and gem trade
+**Shipped:**
+- Joining the Guild Hall now costs 1,000 gold once, opening every town's hall. Under 1,000 gold, Join stays disabled and shows how much more is needed.
+- Members keep Manage party, Abyss Tower and Crown Rifts, and gain a Gem trade that exchanges gold for gems at 40 gold a gem (bundles of 5, 10, 25 or 50).
+- Saves that already climbed the Abyss or cleared a Crown Rift keep their membership without paying again. The Menu party tab still works before joining.
+
+**Compatibility:** save v23, no migration (membership lives in `ws.keys.guild`); cache tags bumped to `guild1` for `css/style.css`, `js/data.js`, `js/world.js` and `js/game.js`; added `guildFee`, `gemTradeGold` and `gemTradePacks` to `ECONOMY`. No battle balance shift.
+**Checks:** preflight against `origin/main` passed (`READY TO MERGE`): 54/55 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` hit the 180 s timeout here and on `origin/main`, pre-existing); `test_arcade_style_browser.cjs` passed; `test_guild_browser.cjs` passed alone on iPhone 13 and iPhone SE after software-WebGL contention beside the style check. No physical phone test.
+**Reflect:**
+- Keeping membership in `ws.keys.guild` and rates in `ECONOMY` avoided a save migration and kept the Godot port cheap.
+- On iPhone SE the four-option member modal overflowed by 9 px until a short-viewport compact class tightened padding.
+- Watch: whether 40 gold per gem feels too cheap or too steep once players reach mid-game gold income.
+
+**Next time:** consider a custom/max gold-to-gems option or regional guild perks if players trade in bulk.
+
 ## 2026-12-26 · PR #151 · A livelier 3D world, and no more 2D
 **Shipped:**
 - The laggy 2D map is off. The world opens in 3D, and the view button goes between 3D and first person.

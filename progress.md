@@ -1,3 +1,9 @@
+Latest request (2026-12-26, pay to join the guild)
+- **Implementation** — The Guild Hall stays closed until the player pays 1000 gold, once, for every town. Members keep the party, Abyss Tower and Crown Rifts, and can trade gold for gems at 40 gold a gem. A save that already climbed the Abyss or cleared a Crown Rift keeps its membership. The Menu party tab is unchanged.
+- **Verification** — `tools/test_guild.js`, `tools/test_guild_browser.cjs` on iPhone 13 and iPhone SE, and the paper-arcade style check. No physical phone test.
+- **Notes for next change** — Membership is `ws.keys.guild`. The fee, rate and bundles are in `ECONOMY`.
+- **Godot impact** — Prices are data and membership is a save flag. The hall screens are part of the existing Guild menu work.
+
 Latest request (2026-12-26, weather, sparkles and names in 3D): what only the 2D map drew.
 - **Implementation** — `js/world3d_air.js` draws weather and pickup sparks in the shader; `WORLD_WEATHER` (`js/data.js`) tunes it. `nameTags()` in `js/explore.js` puts names and marks over people, shops, rivals, caves and fights.
 - **Verification** — New `test_world_air_browser.cjs`: weather by region, none indoors or with reduced motion, sparks, names that stay on screen. No physical phone test.
