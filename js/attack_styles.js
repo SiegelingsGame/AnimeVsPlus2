@@ -12,7 +12,8 @@
  *                          weapons; casters overload instead — blink in and detonate at point blank.
  *   RANGED                 the weapon flies: arrows, bolts, sling stones, thrown daggers and boomerangs; swords
  *                          and maces are hurled and recalled (the only time a melee weapon is thrown); fists throw a rock.
- *   GUN                    a pistol is drawn, aimed and fired (crossbows, the designs' gun stand-in, fire it themselves).
+ *   GUN                    every fighter puts its own weapon away, draws a pistol (two with a two-weapon set), aims and
+ *                          fires, then holsters it and takes its weapon back (gunPose picks the empty-handed aim frames).
  *   TIME                   time stops — the camera freezes and the fighter teleports behind the target to strike.
  *   GRAVITY                melee (imbued) for melee wielders; ranged for casters and ranged weapons. The target
  *                          is crushed flat for a moment (battle3d).
@@ -45,6 +46,9 @@
  *   st.overload    a caster's point-blank detonation (RECKLESS)
  *   st.timeStop    freeze the camera for the attack (TIME)
  *   st.prop        null, or 'gun' — a weapon drawn just for this attack
+ *   st.holster     the held weapon is put away while the prop is out (the sprite plays gunPose's empty-handed aim)
+ *   st.guns        pistols drawn: 1, or 2 for a fighter holding two weapons (they fire in turn)
+ *   st.shots       bullets fired: 1 / 2 / 3 per pistol for basic / special / ultimate
  *   st.combo       null, or the signature combo id (see COMBOS) battle3d plays for this weapon + element
  *   st.hits        strikes in a melee flurry (the swing clip replays once per hit)
  *   st.swings      times the swing clip plays (hits, except that one two-weapon swing holds two of them)
@@ -193,7 +197,7 @@
   const STRIKE_CLIP = { bow: 'cast', sling: 'cast' };
 
   const RANGED_MOVES = ['hover', 'channel', 'recoil', 'step'], MELEE_MOVES = ['lunge', 'charge', 'leap', 'blink'];
-  const GUN = { melee: false, clip: 'idle', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet, prop: 'gun', force: true };
+  const GUN = { melee: false, clip: 'idle', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet, prop: 'gun', holster: true, force: true };
 
   function isMelee(element) { return MELEE_ELEMENTS.includes(element); }
 
@@ -225,7 +229,8 @@
     const strikeClip = STRIKE_CLIP[family] || 'attack';
     const strike = extra => Object.assign({ melee: true, clip: strikeClip, move: approach, pace, sfx: 'swing' }, extra);
 
-    if (el === 'GUN') return name === 'crossbow' ? { melee: false, clip: 'attack', move: 'recoil', release: 0.45, pace: 0.9, sfx: 'gun', projectile: P.bullet } : GUN;
+    // every weapon, bows and crossbows too, is put away for a drawn pistol (owner: a gun attack swaps the weapon sprite)
+    if (el === 'GUN') return GUN;
     if (el === 'TIME') return strike({ move: 'warp', imbue: true, timeStop: true, pace: 1.15, force: true });
     if (el === 'RECKLESS') {
       if (caster) return strike({ move: 'blink', overload: true, catalyst: { at: 'tip' }, release: 0.62, pace: 1.1, force: true });
@@ -309,6 +314,8 @@
     // has an approach of its own
     if (sh && sh.spins && base.melee && !base.bash) base = Object.assign({}, base, { swings: 1, spins: true }, base.force ? {} : { move: 'whirl', force: true });
     const melee = !!base.melee;
+    // a drawn pistol: two of them, fired in turn, for a fighter that holds two weapons; more shots on bigger moves
+    const guns = base.prop === 'gun' ? (sh && sh.dual ? 2 : 1) : 0;
     // the sheet's designed movement style (tools/lpc_designs.js) keeps the last word when it fits the lane, unless
     // the attack has its own signature motion (spins, time warp, the gun stance)
     const designed = !base.force && sh && sh.move && (melee ? MELEE_MOVES : RANGED_MOVES).includes(sh.move) ? sh.move : null;
@@ -325,6 +332,9 @@
       overload: !!base.overload,
       timeStop: !!base.timeStop,
       prop: base.prop || null,
+      holster: !!(base.holster && held),
+      guns,
+      shots: guns * (GUN_SHOTS[type] || 1),
       combo: base.combo || null,
       hits: base.hits || 1,
       swings: base.swings || base.hits || 1,
@@ -337,6 +347,38 @@
       aura: prefs.aura || null,
       sfx: base.sfx || (melee ? 'swing' : 'cast')
     };
+  }
+
+  /*
+   * The gun stance (presentation data). While a pistol is out the fighter's own weapon is put away: the sprite plays
+   * empty-handed frames instead of its weapon clips. Custom sprites carry a 'gun' clip (lpc_custom.js: the LPC shoot row
+   * stacked without the weapon layers); class sheets use their spellcast row, which LPC draws without weapons. `draw` is
+   * the path from standing to the aim (reversed to put it away), `aim` the frame held for one pistol and for two.
+   * Sheets whose cast row is a staff thrust have no empty hands: they keep the staff, with the pistol drawn over it.
+   * Godot: an 'aim' SpriteFrames animation per sheet, or hide the weapon layer while the Gun prop scene is shown.
+   */
+  const GUN_SHOTS = { basic: 1, special: 2, ultimate: 3 };
+  const GUN_POSE = {
+    gun: { draw: [0, 2, 3], aim: [11, 9] },
+    cast: { draw: [0, 1, 2, 3], aim: [4, 4] },
+    drawPart: 0.16, awayPart: 0.14
+  };
+  /**
+   * The empty-handed frame while a pistol is out. `record` is the AVLpcData sheet, `guns` 1 or 2, `k` 0..1 across the
+   * time the pistol is out (draw, aim, put away). Returns { clip, progress } for AVLpc.frame, or null when the sheet has
+   * no empty-handed frames (then it keeps its own weapon in view).
+   */
+  function gunPose(record, guns, k) {
+    if (!record || !record.clips) return null;
+    const clip = record.clips.gun ? 'gun' : record.clips.cast && record.clips.cast.anim === 'spellcast' ? 'cast' : null;
+    if (!clip) return null;
+    const pose = GUN_POSE[clip], n = record.clips[clip].right.n, aim = pose.aim[guns > 1 ? 1 : 0];
+    if (aim >= n) return null;
+    const path = pose.draw.concat(aim), d = GUN_POSE.drawPart, a = GUN_POSE.awayPart;
+    k = Math.max(0, Math.min(1, k));
+    const step = k < d ? Math.floor(k / d * path.length) : k > 1 - a ? Math.floor((1 - k) / a * path.length) : path.length - 1;
+    const i = path[Math.max(0, Math.min(path.length - 1, step))];
+    return { clip, progress: (i + 0.5) / n, frame: i };
   }
 
   /*
@@ -489,5 +531,5 @@
     return c;
   }
 
-  root.AVAttackStyle = { of, heldOf, shieldOf, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, ELEMENT_COMBOS, CLASS_FLAVOR };
+  root.AVAttackStyle = { of, heldOf, shieldOf, gunPose, GUN_POSE, projectile, motes, isMelee, MELEE_ELEMENTS, FAMILY, CLASS_IMBUE, COMBOS, ELEMENT_COMBOS, CLASS_FLAVOR };
 })(typeof window !== 'undefined' ? window : globalThis);

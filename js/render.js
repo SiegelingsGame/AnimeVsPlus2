@@ -776,8 +776,20 @@
           const mStyle = motion && motion.style;
           const lpcClip = motion && motion.kind === 'ko' ? 'ko' : active && motion.kind === 'dash' ? 'attack'
             : active && motion.kind === 'cast' ? ((mStyle && mStyle.clip) || 'cast') : 'idle';
-          const lpcProgress = motion && (active || motion.kind === 'ko') ? Math.max(0, Math.min(1, (now - motion.t0) / motion.dur)) : 0;
-          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: lpcClip, progress: lpcProgress, time: t });
+          let lpcProgress = motion && (active || motion.kind === 'ko') ? Math.max(0, Math.min(1, (now - motion.t0) / motion.dur)) : 0;
+          // a GUN move: the weapon is put away and the drawn pistol(s) are aimed from empty hands (as in js/battle3d.js)
+          const gunOut = active && mStyle && mStyle.prop === 'gun' && motion.kind === 'cast';
+          const lpcId = gunOut && mStyle.holster && root.AVLpc && root.AVLpc.resolve(baseKey);
+          const aim = lpcId && root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), mStyle.guns, lpcProgress);
+          sprite(g, artKey, o.x, o.y - bob, sc, { flip: u.side === 'enemy' && artKey === baseKey, flash: o.flash, alpha: o.alpha * (protection.dead ? 0.4 : 1), clip: aim ? aim.clip : lpcClip, progress: aim ? aim.progress : lpcProgress, time: t });
+          const pistol = gunOut && root.AVAttackStyle.projectile('gun');
+          if (pistol) {
+            const face = u.side === 'enemy' ? -1 : 1, s = 9 * sc, k = Math.min(1, lpcProgress / 0.16) * (lpcProgress > 0.86 ? (1 - lpcProgress) / 0.14 : 1);
+            for (let h = Math.max(1, mStyle.guns || 1) - 1; h >= 0; h--) {
+              g.save(); g.globalAlpha = o.alpha * k; g.translate(o.x + face * (h ? 2.5 : 5) * sc, o.y - bob - (h ? 7.5 : 8.5) * sc); g.scale(face, 1);
+              g.drawImage(pistol, -s / 2, -s / 2, s, s); g.restore();
+            }
+          }
           if (u.frozen) {
             g.fillStyle = 'rgba(120,220,255,.24)'; g.fillRect(o.x - 6 * sc, o.y - 16 * sc, 12 * sc, 16 * sc);
             g.strokeStyle = 'rgba(205,250,255,.9)'; g.lineWidth = 1;

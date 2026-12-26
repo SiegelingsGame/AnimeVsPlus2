@@ -66,6 +66,8 @@
     };
     if (lpcClips) {
       for (const [name, clip] of Object.entries(lpcClips)) {
+        // the empty-handed gun stance only shows with a drawn pistol (GUN moves below)
+        if (name === 'gun') continue;
         const frames = Math.max(clip.left?.n || 0, clip.right?.n || 0);
         add(name, 1000 * frames / clip.fps, clip.loop);
       }
@@ -151,7 +153,7 @@
     const moves = plan.map(p => ({ ...p, assets: p.assets.map(a => ({ ...a,
       tex: texture(a.id, () => new THREE.TextureLoader().load(a.asset.img)) })) }));
     const pool = Array.from({ length: Math.max(0, ...moves.map(x => x.assets.length)) }, makeSprite);
-    const shot = makeSprite(), prop = makeSprite();
+    const shot = makeSprite(), prop = makeSprite(), prop2 = makeSprite();
     const art = kind => root.AVAttackStyle?.projectile(kind);
     const weaponTexture = kind => { const canvas = art(kind); return canvas ? texture('weapon:' + kind, () => new THREE.CanvasTexture(canvas)) : null; };
     const setMap = (sprite, tex) => {
@@ -177,7 +179,7 @@
       }
     };
     function draw(state, actor, target) {
-      pool.forEach(s => { s.visible = false; }); shot.visible = prop.visible = false;
+      pool.forEach(s => { s.visible = false; }); shot.visible = prop.visible = prop2.visible = false;
       const info = state?.info;
       if (info !== last) {
         last = info;
@@ -229,11 +231,17 @@
           setMap(prop, tex); prop.scale.set(0.62, 0.62, 1);
           v.copy(target).sub(actor).normalize().multiplyScalar(0.55).add(actor);
           prop.position.copy(v).setY(actor.y + 0.96); prop.visible = true;
+          // a two-weapon set draws a second pistol, nearer the body
+          if (info.style.guns > 1) {
+            setMap(prop2, tex); prop2.scale.set(0.56, 0.56, 1); prop2.material.color.set(0xc4c8d0); prop2.renderOrder = 2;
+            v.copy(target).sub(actor).normalize().multiplyScalar(0.3).add(actor);
+            prop2.position.copy(v).setY(actor.y + 0.84); prop2.visible = true;
+          }
         }
       }
     }
     return { cycle, draw, destroy: () => {
-      [...pool, shot, prop].forEach(s => { s.material.map = null; });
+      [...pool, shot, prop, prop2].forEach(s => { s.material.map = null; });
       textures.forEach(t => t.dispose());
     } };
   }
@@ -365,6 +373,10 @@
         const playTime = Math.max(0, elapsed - info.ready);
         pose = { clip: acting ? info.style.clip : approach > 0.04 ? 'move' : 'idle',
           time: playTime, progress: clamp(playTime / 570) };
+        // a GUN move: the weapon is put away and the fighter aims the drawn pistol(s) from empty hands, as in battle
+        const id = info.style.holster && acting && root.AVLpc?.resolve(opts.key);
+        const aim = id && root.AVAttackStyle.gunPose(root.AVLpc.sheet(id), info.style.guns, (elapsed - info.ready) / (info.hit + 260 - info.ready));
+        if (aim) { pose.clip = aim.clip; pose.progress = aim.progress; }
       } else {
         spr.position.set(0, 0, 0); shadow.position.set(0, 0.015, 0);
       }
