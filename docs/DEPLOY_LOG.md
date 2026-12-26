@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #148 · The reunion
+**Shipped:**
+- After her answer and all six regions, the red cord leads to the Orrery in Starfall Sanctum, where you find your sister.
+- Two films with a fight against her between them. Lose and you can go straight back.
+- She comes home and lives in Willowmere. Quests replays both films.
+
+**Compatibility:** save v23, no migration; new flags `beat:unbound:table` and `beat:unbound:home`. Tags `reunion1` / `reunion2`. New boss only, no other balance change: a plain party wins about 78% (Aurelion about 95%).
+**Checks:** the preflight, the reunion upright, sideways and with cutscenes off, and the neighbouring story, town and quest scene tests. The browser tests end the fights early. No physical phone.
+**Reflect:**
+- Reusing the prologue's circle made the ending land with little new drawing.
+- Watch: whether the fight is too hard for younger players, and the films on older phones.
+
+**Next time:** the search through the universes is one clue in each of four worlds, and deserves more; PR #135's companion stories; a faster preflight.
+
 ## 2026-12-26 · PR #146 · Your class matters at quest markers
 **Shipped:**
 - 55 quest scenes have a golden reply that only one or two classes can give. Anybody in the party counts.
