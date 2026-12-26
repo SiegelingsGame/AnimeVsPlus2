@@ -58,7 +58,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
       await skipFilm(page); await page.speech(); assert.equal((await page.says()).name, 'Guard Holt'); assert.equal(await page.locator('.xtutorial').count(), 0);
       await page.read(); await page.speech(); assert.match((await page.says()).name, /Guide/, 'the walking lesson follows him'); await page.read();
       await page.waitForSelector('.xtutorial[data-phase="walk"]'); assert(await page.evaluate(() => __AVX.walkTo(12, 20))); await page.waitForSelector('.xtutorial[data-phase="talk"]');
-      await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name === 'Pip'), p = __AVX.p; __AVX.path = []; p.mv = null; p.x = p.px = n.x; p.y = p.py = n.y + 1; __AVX.interact({ x: n.x, y: n.y }); });
+      await page.evaluate(() => { const n = __AVX.npcs.find(n => n.name === 'Old Wren'), p = __AVX.p; __AVX.path = []; p.mv = null; p.x = p.px = n.x; p.y = p.py = n.y + 1; __AVX.interact({ x: n.x, y: n.y }); });
       await page.speech(); await page.read(); await page.waitForFunction(() => /Guide/.test(__AVX.dialog?.name)); await page.read(); await page.waitForSelector('.xtutorial[data-phase="go"]');
       await page.goal(); assert.match(await page.locator('.xtutorial').innerText(), /Find your sister.*mailbox/); await page.shot('lesson');
       await page.evaluate(() => { const o = __AVX.map.objs.find(o => o.examine === '0:mailbox'), p = __AVX.p; __AVX.path = []; p.mv = null; p.x = p.px = o.x; p.y = p.py = o.y + 1; __AVX.interact({ x: o.x, y: o.y }); });
