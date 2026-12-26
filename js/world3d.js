@@ -1877,6 +1877,7 @@
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         const dance = ex.dancePose(n);
         this.placeActor('npc' + n.id, n.key, n.px, n.py, dance?.dir || n.dir, !!dance || !!n.mv, t, dance);
+        if (n.ghost) { const m = this.actors.get('npc' + n.id).mesh; m.castShadow = false; m.material.opacity = 0.72 + 0.08 * Math.sin(t / 420); m.material.emissiveIntensity = 0.5; m.material.emissive.set('#9fdcff'); } // a memory. Godot: modulate + emission
       }
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();

@@ -36,7 +36,7 @@
       const cost = t => Math.hypot(t[0] - x, t[1] - y) + Math.max(0, t[2] - 3) + (ex.blocked(t[0], t[1] + 1) ? 1.6 : 0) + (taken.has(W.key(t[0], t[1])) ? 9 : 0);
       return tiles.reduce((a, b) => (cost(b) < cost(a) ? b : a));
     };
-    function add(id, walk) {
+    function add(id, walk, ghost) {
       if (cast.has(id)) return cast.get(id);
       const [key, name] = people[id], [ox, oy] = PLACES[cast.size % PLACES.length], tiles = ground();
       const stand = tiles.length ? place(tiles, spot.x + ox, spot.y + oy) : [spot.x, spot.y];
@@ -44,7 +44,7 @@
       if (local) return join(id, local, stand, tiles, walk);
       const from = walk && tiles.length ? nearest(tiles, spot.x + ox + Math.sign(ox) * WALK_IN, spot.y + oy) : stand;
       const dressed = key.startsWith('npc_') && root.AVCustom ? root.AVCustom.npcVariant(key, name) : key;
-      const a = { id: 'scene:' + id, key: dressed, name, lines: [], wander: 0, scene: true, pace: 190, x: from[0], y: from[1], px: from[0], py: from[1], home: { x: stand[0], y: stand[1] }, spot: stand, dir: 'down', mv: null, next: Infinity };
+      const a = { id: 'scene:' + id, key: dressed, name, lines: [], wander: 0, scene: true, ghost, pace: 190, x: from[0], y: from[1], px: from[0], py: from[1], home: { x: stand[0], y: stand[1] }, spot: stand, dir: 'down', mv: null, next: Infinity };
       cast.set(id, a); ex.npcs.push(a); frame();
       a.route = ex.findPath(from[0], from[1], stand[0], stand[1], false) || [];
       return a;
@@ -112,6 +112,8 @@
           if (!skipping && tiles.length) { const [x, y] = nearest(tiles, n.x + side * WALK_IN, n.y); n.route = ex.findPath(n.x, n.y, x, y, false) || []; await walk(n); }
           drop(id);
         }));
+        else if (kind === 'wake') { const n = add(a[0], false, true); face(ex.p, n); face(n, ex.p); if (!skipping) ex.sparkle(n.x, n.y, '#9fe8ff'); }
+        else if (kind === 'fade') { const n = cast.get(a[0]); if (n && !skipping) { ex.sparkle(n.x, n.y, '#9fe8ff'); await jolt('light'); } drop(a[0]); }
         else if (kind === 'say') { face(ex.p, cast.get(a[0]) || add(a[0], false)); await line(people[a[0]][1], a[1]); }
         else if (kind === 'note') await line('', a[0]);
         else if (kind === 'jolt') await jolt(a[0]);

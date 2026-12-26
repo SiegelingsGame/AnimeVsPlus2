@@ -3314,6 +3314,8 @@
   const siteLevel = (id, ri) => ri ? D.REGIONS[ri].minLevel : Math.max(1, Math.min(4, WQ.quests[id].requires.length));
   /** Back on the map after a won site fight: the rest of the scene, with the beaten foes still there. */
   function siteAftermath() {
+    const memory = UI.memoryWon; UI.memoryWon = null;
+    if (memory && VIEW?.p) return playMemory(VIEW, memory.universe, memory);
     const won = UI.siteWon, exp = VIEW; UI.siteWon = null;
     if (!won || !exp?.p) return;
     const scene = siteScene(won.id, won.index), point = sitePoint(won.id, won.index);
@@ -3580,7 +3582,7 @@
     const trail = UB.journal(S);
     const main = [
       trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
-        body: `<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
+        body: `${trail.trail ? `<p class="cord-trail">🧵 She’s remembered in <b>${trail.trail.total}</b> worlds past the rift. You’ve found <b>${trail.trail.found}</b>.</p>` : ''}<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
           <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
@@ -3826,17 +3828,39 @@
     return [{ id, name, key: kin?.keys?.[0] || SISTER_LOOK, x, y, home: { x, y }, wander: 1, lines: [] }];
   }
   /** She says the next thing each time, then starts over. */
-  function sisterTalks() { const L = RU.person.lines, i = UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length; return L[i].slice(); }
+  function sisterTalks() { const L = [...RU.person.lines, ...UB.homeLines(S)], i = UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length; return L[i].slice(); }
 
   /** Something to look at. Two of them can belong to the search for the hero's sister. */
   function examine(o, exp) {
     const lines = WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S);
     if (o.examine === UB.mailbox) return mailbox(exp, o.name, lines);
     if (o.examine === UB.orrery && UB.reunionDue(S)) return orreryDoor(exp, o.name);
-    const trace = UB.traceAt(S, o.examine);
-    if (!trace) return exp.say(o.name, lines);
-    UB.remember(S, trace.universe); save(); exp.sparkle(o.x, o.y, '#ff4fa7');
-    exp.say(o.name, [...lines, ...trace.lines, ...(UB.missing(S).length ? [] : [UB.returnLine])], () => exp.updateGoal());
+    const universe = UB.traceAt(S, o.examine);
+    if (universe) return playMemory(exp, universe);
+    exp.say(o.name, lines);
+  }
+  /** What a world remembers of the hero's sister (js/sister_scenes.js), acted out at its landmark. `won`: back from the scene's fight, for the rest of it. */
+  function playMemory(exp, universe, won) {
+    if (!won && (exp.dialog || exp.paused || exp.sceneFocus)) return;
+    const scene = UB.worlds[universe], at = UB.landmark(universe), tried = `met:${universe}`;
+    if (!won) exp.sparkle(at.x, at.y, '#ff4fa7');
+    exp.paused = true;
+    dressFamily().then(kin => {
+      if (VIEW !== exp) return; exp.paused = false;
+      window.AVScenePlayer.play(exp, scene, {
+        label: at.name, lore: '', told: true, brief: !won && UB.seen(S, tried), cast: { sister: [kin[0] || SISTER_LOOK, scene.cast.sister[1]] }, ...(won && { steps: won.after, here: won.here }),
+        alive: () => VIEW === exp && !$modal.firstChild,
+        done: gifts => { if (won) memoryFound(exp, universe, won.fresh); else { const fresh = UB.missing(S).length; const found = keepMemory(universe, gifts); memoryFound(exp, universe, fresh, found); } },
+        fight: (foes, after, edge) => { UB.remember(S, tried); save(); preBattle({ type: 'memory', universe, ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); },
+      });
+    });
+  }
+  function keepMemory(universe, gifts = []) { UB.meet(S, universe); const found = gifts.map(([item, count]) => grantItem(item, count)); save(); return found; }
+  /** The memory is safe. `left`: how many postmarks were missing before it; the last one leads back to the mailbox. */
+  function memoryFound(exp, universe, left, found) {
+    exp.updateGoal(); const { trail } = UB.journal(S);
+    toast([`🧵 ${esc(portalName(universe))} remembers her · ${trail.found} of ${trail.total} worlds`, foundLine(found)].filter(Boolean).join('<br>'));
+    if (left && !UB.missing(S).length) exp.say('Red cord', [UB.returnLine]);
   }
   /** Whoever speaks first in the opening does so when talked to before it has played, instead of their usual words. */
   function openingFrom(npc, exp) {
@@ -4789,7 +4813,7 @@
       startBattle(spec, buildEncounter(spec));
     }
 
-    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}</option>`;
+    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}${UB.waiting(S, name) ? ' 🧵' : ''}</option>`;
     const action = (title, detail, button, attrs, icon = '', primary = false) => `
       <article class="portal-action">
         ${icon}<div><h3>${esc(title)}</h3><p>${esc(detail)}</p></div>
@@ -5644,6 +5668,10 @@
       const scene = siteScene(spec.id, spec.index); // the foe of the scene in front of the fight is the one in the battle
       return { title: point.label, level: point.level, tip: spec.edge ? EDGE_TIP : null,
         enemies: point.enemies.map(enemy => siteFoe({ ...enemy, sprite: SITE.spriteOf(scene, enemy.name) }, point.level, spec.edge)) };
+    }
+    if (spec.type === 'memory') { // js/sister_scenes.js: they rise with the party, since the worlds come in any order
+      const level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()), foes = SITE.foes(UB.worlds[spec.universe], spec.foes, conscious().length);
+      return { title: UB.landmark(spec.universe).name, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
     if (spec.type === 'questSite') {
       const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
@@ -6898,6 +6926,7 @@
     const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
     if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
+    if (win && spec.type === 'memory') { UI.memoryWon = { universe: spec.universe, after: spec.after, here: spec.foes.map(f => f[0]), fresh: UB.missing(S).length }; keepMemory(spec.universe); }
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
