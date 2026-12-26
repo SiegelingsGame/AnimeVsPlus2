@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #143, faster 3D views).
+Last updated: 2026-12-26 (PR #145, world buttons and Options).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -149,6 +149,7 @@ Last updated: 2026-12-26 (PR #143, faster 3D views).
 - Wave's cap is the equipped move's scaled AP, never a global 500. Pure engine state `waveDecay` is battle-local and per fighter: a non-Focus turn halves power, Focus reverses a half-step, and the battle card shows a gold MAX badge at full charge. The tenth-round reset still applies to Creation, not Wave.
 
 ## Known pre-existing issues
+- 2026-12-26: `tools/test_towns_browser.cjs` stopped at "nine-wells missed 0" on 3a226c2 (before PR #145) as well as with it; its later checks did not run.
 - Three stacked portrait toasts can cover Bag and part of Menu, including on main before PR #120. On v22 the crown can obscure the opening star, and a full party crowds the crane and bell at 375 px. See [review images](research/towns/).
 - Slow, not broken: `tools/test_world_areas.js` (about 4 min) passes the preflight only on a machine faster than its 180 s limit, and `tools/test_loading_card_browser.cjs` (about 5 min) sits near its 300 s limit. `tools/test_place_chip_browser.cjs` (about 4 min) checks two screen sizes at a time to stay under it. Rerun them alone with a longer limit before believing a failure.
 - 2026-12-17: unmerged `codex/chainsaw-man-story` and `codex/chainsaw-world-operations` add a second Chainsaw Man campaign (`division4`/`tokyolockdown`/`hellshore`). The owner chose #114 (`publicsafety`/`tokyonight`/`csmhell`); rebase any world-operations work onto it rather than merging those branches as they are.
@@ -179,6 +180,7 @@ Last updated: 2026-12-26 (PR #143, faster 3D views).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
 - 2026-12-26 [PR #143](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/143) (via /gamedeploy): 3D shadows every other frame, corner map 10 times a second. Not changed, as they'd change the look: Willowmere's tree leaves (about 200k triangles a frame) and 14 lamps.
 - 2026-12-26 [PR #141](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/141) (via /gamedeploy): the 2D map froze because sprite outlines and shore tiles read pixels back from GPU canvases. The owner reported the lag on a call; their family plays on a new iPhone.
 - 2026-12-25 [PR #139](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/139) (via /gamedeploy): scenes at quest markers, step-by-step sprite builder, anime headwear and hair, two-weapon grips. The owner wants the fighter front and centre, buttons that say where they lead, and look-alike pieces offered singly without saying who they belong to.
