@@ -366,6 +366,7 @@
   const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
 
   const LAMP_LEVELS = [1, 3, 8, 14, 18]; // the wilds, rooms, small towns, large towns
+  const SHADOW_EVERY = 2; // frames per redraw of the sun's shadow map
 
   class World3D {
     /** ex: the Explorer (owns map, player, party, NPCs). */
@@ -382,6 +383,10 @@
       this.onLost = () => ex.o.onGraphics?.('lost'); this.onRestored = () => ex.o.onGraphics?.('restored');
       this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
+      // the map with the matrix it was drawn with, so they stay put; only a moving sprite's shadow is a frame behind.
+      // Godot: DirectionalLight3D shadows update at their own rate; nothing to port.
+      this.renderer.shadowMap.autoUpdate = false; this.shadowAge = 0;
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 }, dof: { value: 1 }, focus: { value: 0.16 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
@@ -442,7 +447,7 @@
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
       this.post.uniforms.dof.value = q.dof * (isRoom(this.ex.map) ? 0.3 : 1);
       this.post.uniforms.focus.value = G ? (w / h < 0.8 ? G.portraitFocus : G.landscapeFocus) : 0.16;
-      this.camera.aspect = w / h;
+      this.camera.aspect = w / h; this.shadowFor = null;
       // narrow (portrait) screens: wider lens so the street still reads
       this.camera.fov = this.viewFov(this.ex.viewMode);
       this.camera.updateProjectionMatrix();
@@ -1917,7 +1922,10 @@
       if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
-      // render → post
+      // render → post. Shadows: every other frame, and at once after a cut (a new map, a size, a scripted or moving camera)
+      const sm = this.renderer.shadowMap; sm.autoUpdate = false;
+      sm.needsUpdate = !!move || !!ex.shot || this.mapId !== this.shadowFor || ++this.shadowAge >= SHADOW_EVERY;
+      if (sm.needsUpdate) { this.shadowAge = 0; this.shadowFor = this.mapId; }
       this.renderer.setRenderTarget(this.rt); this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null); this.renderer.render(this.postScene, this.postCam);
       return move?.done;
