@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #145 · The A button says what it does
+**Shipped:**
+- A names its action from where you stand: Talk, Shop, Fight, Fish, Open, Climb.
+- Bag, Menu and Options sit evenly around it with drawn icons; the view button is under the minimap and shows the view you are in.
+- Options shows every sound, view and graphics choice with the current one lit.
+
+**Compatibility:** save v23 unchanged; cache tags bumped for style, data, explore and game; new word table `WORLD_HUD`; no balance change.
+**Checks:** the preflight result is in PR #145. The towns browser test stopped at "nine-wells missed 0" here, with and without this change. No physical phone.
+**Reflect:**
+- Moving the view button up was the hard part: the place chip shares that space on narrow phones and now drops its icon when squeezed.
+- Risk: the word on A comes from a look-only copy of what A does. If one changes without the other, the word is wrong.
+
+**Next time:** the bottom tabs inside Menu are cramped and still navy; bring them to the paper-arcade look.
+
 ## 2026-12-26 · PR #138 · A prologue: the last night of your universe
 **Shipped:**
 - New games open with a one-minute film: your sister, the red cord, the thing behind the sky, the summoning circle, the end of your universe.
