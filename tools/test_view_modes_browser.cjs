@@ -59,6 +59,27 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.keyboard.press('Escape');
     await page.evaluate(() => __AVX.changeView('2d')); await page.waitForTimeout(300); assert.equal(await now(), 'first', '2D is not taken');
     assert.equal(await page.evaluate(() => __AVX.flatDraws), 0, 'the 2D painter never ran');
+    // ---- something only first person shows: an eye over the spot, a glowing view button, and a chip that looks at it
+    const spot = await page.evaluate(() => { const { x, y } = AVWorld.overworld().ladders.find(l => l.discovery); return [x, y]; });
+    const beside = async (n, view = 'centered') => {
+      await start('world', { viewMode: view }); // the free tile n steps from the hatch, or the nearest to that
+      await page.evaluate(([[hx, hy], n]) => {
+        const X = __AVX; X.o.onEncounter = () => {}; X.updateBattleWarning = () => {}; let best;
+        for (let y = hy - 9; y <= hy + 9; y++) for (let x = hx - 9; x <= hx + 9; x++) { const off = Math.abs(Math.hypot(x - hx, y - hy) - n); if (!X.blocked(x, y) && !X.nearbySite.call({ ...X, map: X.map, objs: X.objs, o: X.o, p: { x, y } }) && (!best || off < best[2])) best = [x, y, off]; }
+        Object.assign(X.p, { x: best[0], y: best[1], px: best[0], py: best[1], mv: null }); for (const f of X.party) Object.assign(f, { px: best[0], py: best[1] }); X.bannerUntil = 0;
+      }, [spot, n]); await page.waitForTimeout(2500);
+    };
+    const hint = () => page.evaluate(() => ({ eye: !!document.querySelector('.xmarker[data-kind="peek"]'), glow: document.querySelector('.xview').classList.contains('is-hint'), chip: document.querySelector('.xplace').hidden ? '' : document.querySelector('.xplace').dataset.kind }));
+    const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${name}.png`) }); };
+    await beside(9); assert.deepEqual([(await hint()).eye, (await hint()).glow], [false, false], 'nothing from far off');
+    await beside(5); let h = await hint(); assert.equal(h.glow, true); assert.notEqual(h.chip, 'peek', 'the chip waits until the player is close'); await shot('peek-far');
+    await beside(2); h = await hint(); assert.deepEqual(h, { eye: true, glow: true, chip: 'peek' }); await shot('peek-near');
+    await page.locator('.xplace').click(); await settled('first'); await page.waitForTimeout(600); await shot('peek-first');
+    h = await hint(); assert.deepEqual([h.eye, h.glow], [false, false], 'the hint is done once it is followed');
+    const seen = await page.evaluate(([x, y]) => { const X = __AVX, at = X.v3.projectMarker(x, y, 0); return at && [at.x / X.v3.canvas.clientWidth, at.y / X.v3.canvas.clientHeight]; }, spot);
+    assert(seen && seen.every(v => v > 0.2 && v < 0.8), `the hatch is in the picture: ${seen}`);
+    await beside(1); assert.equal((await hint()).chip, 'peek'); await page.evaluate(() => __AVX.o.discover('woodlands-hatch')); await page.waitForTimeout(500);
+    h = await hint(); assert.equal(h.glow, false, 'found: no more hint'); assert.notEqual(h.chip, 'peek');
     // ---- 3D can draw every map: walk every door from the start, the portal worlds, the areas and the shops
     const maps = await page.evaluate(() => {
       const W = AVWorld, seen = new Set(), bad = [], todo = ['world', ...W.TOWNS.map((_, i) => `town:${i}`), ...AVAnimeJourneys.scenes.keys(), ...AVWorldAreas.byMap.keys(), ...AVRegionServices.rooms.keys(),

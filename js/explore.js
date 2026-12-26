@@ -154,7 +154,7 @@
   const MARKER_STYLES = {
     main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['⚑', '#bde8a9'],
     questClue: ['✦', '#ffe0a0'], questFight: ['⚔', '#ffa485'], questCache: ['◇', '#ffbf78'],
-    questShop: ['⌂', '#a5e4b7'], route: ['', '#eee0aa'], npc: ['', '#ffe0a0'], ladder: ['↕', '#d9b8ff'],
+    questShop: ['⌂', '#a5e4b7'], route: ['', '#eee0aa'], npc: ['', '#ffe0a0'], ladder: ['↕', '#d9b8ff'], peek: ['👁', '#ffe45c'],
   };
   // encounter tuning lives in data (AVData.ENCOUNTERS)
   const ENC = () => root.AVData.ENCOUNTERS;
@@ -1106,6 +1106,9 @@
       const marks = this.sceneFocus ? [] : [...questMarkers, ...this.placeMarkers]; // nothing hangs over a scene
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
       for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
+      const hidden = !this.sceneFocus && this.hiddenNearby(HUD.peek.see);
+      if (hidden) marks.push({ x: hidden.x, y: hidden.y, kind: 'peek', label: HUD.peek.label });
+      this.$('.xview').classList.toggle('is-hint', !!hidden);
       // Survey gates can share a platform. Label the closest one above the arriving player.
       const routes = this.map.routes || [];
       let nearest, best = Infinity;
@@ -1129,7 +1132,7 @@
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
         const themed = kind !== 'route' && kind !== 'ladder';
-        const lift = marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const lift = marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -1279,6 +1282,12 @@
     ladderAt(x, y) { return this.map.ladders.find(l => l.x === x && l.y === y); }
     ladderKnown(l) { return !l.discovery || this.o.discovered?.(l.discovery); }
     ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'first'; }
+    /** The closest thing only first person shows, while in another view. Godot: an Area3D around each hidden thing. */
+    hiddenNearby(reach) {
+      if (this.viewMode === 'first' || this.$('.xview').hidden) return null;
+      const far = l => Math.hypot(l.x - this.p.px, l.y - this.p.py);
+      return this.map.ladders.filter(l => !this.ladderKnown(l) && far(l) <= reach).sort((a, b) => far(a) - far(b))[0] || null;
+    }
     nearbyLadder() {
       const tile = this.facingTile();
       return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
@@ -1305,6 +1314,8 @@
       if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
       const site = still && this.nearbySite(), stage = site && root.AVData.REGIONS[site.site.ri].stages[site.site.si];
       if (stage) return { kind: 'stage', icon: '⚔', name: stage.name, note: `Battle · Lv ${stage.level}`, verb: 'Fight', at: site };
+      const hidden = this.hiddenNearby(HUD.peek.near);
+      if (hidden) return { kind: 'peek', icon: '👁', name: HUD.peek.name, note: HUD.peek.note, verb: HUD.peek.verb, at: hidden };
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1375,9 +1386,18 @@
       }
       chip.style.top = `${top}px`;
     }
+    /** Turn to a hidden thing and go to first person, so it is in the middle of the picture. */
+    peekAt({ x, y }) {
+      const dx = x - this.p.x, dy = y - this.p.y; this.path = []; this.pendingInteract = null;
+      if (dx || dy) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const far = Math.hypot(dx, dy); // look right at it, down to the ground at its feet
+      this.peekAim = { yaw: far ? Math.atan2(dx, -dy) : { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[this.p.dir], pitch: Math.max(-1, -Math.atan2(1.2, far || 0.5)) };
+      this.activate3D().firstAim = this.peekAim;
+      this.changeView('first');
+    }
     usePlace() {
       const place = this.placeHere(); if (!place) return;
-      if (place.kind === 'town') this.enterNearbyTown(); else this.interact({ x: place.at.x, y: place.at.y });
+      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1829,7 +1849,7 @@
       if (this.viewMode !== '2d') {
         try {
           this.activate3D();
-          if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); this.v3.resize(); }
+          if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); if (this.peekAim) this.v3.firstAim = this.peekAim; this.peekAim = null; this.v3.resize(); }
           this.canvas.style.visibility = 'hidden';
         } catch (e) {
           console.warn('3D world unavailable', e);

@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #151 · 3D and first person only
+**Shipped:**
+- The laggy 2D map is off. The world opens in 3D, and the view button goes between 3D and first person.
+- Near something only first person shows, an eye floats over the spot, the view button glows and a card takes you to look at it.
+
+**Compatibility:** save v23, no migration; a save that says 2D opens in 3D. Tags `view3d1`. No balance change. Devices without WebGL still get the 2D map.
+**Checks:** the preflight with every browser test; its result is in PR #151. No physical phone.
+**Reflect:**
+- One data switch did it, because the 3D view already took all 452 maps.
+- Watch: 3D speed on older phones, whose owners can no longer pick 2D. Graphics → Retro is the lighter choice.
+- 3D has no weather, sparkles, names over people or `!` over a rival yet.
+
+**Next time:** those four things in 3D, already asked for.
+
 ## 2026-12-26 · PR #149 · Your sister in every universe
 **Shipped:**
 - One landmark in each of the 27 universes plays a memory of her, with local people and a choice, a timed tap or a fight.

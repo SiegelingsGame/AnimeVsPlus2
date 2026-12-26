@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #149, the sister in every universe).
+Last updated: 2026-12-26 (PR #151, 3D and first person only).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -186,6 +186,7 @@ Last updated: 2026-12-26 (PR #149, the sister in every universe).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #151](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/151) (via /gamedeploy): the 2D view is off, and hidden things ask for first person. The owner wants players told when a view shows more. Next, already asked for: weather, sparkles, names and the rival `!` in 3D. The preflight runs its tests side by side.
 - 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
 - 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) (via /gamedeploy): The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
 - 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.

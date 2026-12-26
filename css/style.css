@@ -1406,6 +1406,14 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; width: 48px; height: 46px; padding: 0; color: var(--arc-text);
   border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font: 400 16px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .5px;
 }
+/* something here only shows in first person: the button asks for a tap. Godot: an AnimationPlayer on the view button */
+.xw .xview.is-hint { background: var(--arc-yellow); box-shadow: 0 0 0 4px #ffe45c99, 0 4px 0 var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .xw .xview.is-hint { animation: view-hint 1s ease-in-out infinite alternate; }
+  .xmarker[data-kind="peek"] .xmarker-emblem { animation: view-hint-eye 1s ease-in-out infinite alternate; }
+}
+@keyframes view-hint { to { transform: scale(1.12); box-shadow: 0 0 0 9px #ffe45c44, 0 4px 0 var(--ink); } }
+@keyframes view-hint-eye { to { transform: scale(1.18); } }
 .xw .xview:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .xw .xview[hidden], .xw .xmap.is-open .xview { display: none; }
 
@@ -3394,6 +3402,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xplace:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
 .xplace > i { align-self: center; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px; background: var(--arc-mint); color: var(--ink); font-style: normal; font-weight: 900; font-size: 17px; }
 .xplace[data-kind="portal"] > i { background: #9fd8ff; }
+.xplace[data-kind="peek"] > i { background: var(--arc-yellow); }
 .xplace[data-kind="search"] > i { background: var(--paper-3); }
 .xplace-text { align-self: center; min-width: 0; display: grid; gap: 1px; }
 .xplace-text b, .xplace-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

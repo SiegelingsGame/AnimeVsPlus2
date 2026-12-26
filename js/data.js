@@ -1325,6 +1325,9 @@
     // and 2D is only drawn where 3D can't run (no WebGL). The guide's Views card lists the views too.
     flatView: false,
     views: [['2d', '2D', '2D map'], ['centered', '3D', '3D'], ['first', '1st', '1st person']],
+    // Something only first person shows (a ladder with a `discovery`, js/world.js). Within `see` tiles an eye floats over the
+    // spot and the view button glows; within `near` tiles the place chip offers to switch the view.
+    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Something is hidden', note: 'Look in 1st person', verb: 'Look' },
     quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
     rows: {
       music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
