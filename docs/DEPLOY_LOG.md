@@ -21,6 +21,22 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 **Next time:** carry the story into play from the first step in Willowmere (asked for, next up); joining PR #135.
 
+## 2026-12-25 · PR #139 · Quest markers you play, and a new sprite builder
+**Shipped:**
+- Walking onto a quest marker outside town starts a scene: 70 of them, with fights, choices and tap-in-time buttons.
+- The sprite builder keeps the fighter big, goes one part at a time and shows options as pictures.
+- 33 kinds of headwear, 42 hairstyles, robes, cloaks and coats, and single pieces that add up to every universe's main character without the game saying so.
+- Two-weapon sets show a weapon in each hand. The grip picks a two-blade combo or a cyclone spin.
+
+**Compatibility:** save v23, no migration; optional `look.grip` and `quests[id].met`. Cache tags bumped. No engine or balance table changed; the 25 new site fights have their own levels.
+**Checks:** the full preflight result is in PR #139. No physical phone.
+**Reflect:**
+- Scenes as step lists made 70 of them cheap, and the data test found stops that had been missed.
+- Two odds tests looked fine only because they always sent the same hero. Rotate who fights.
+- Watch: the sprite kit download on slow phones (the data script is 370 KB before compression), and whether scenes feel long on a second character.
+
+**Next time:** scenes for the nine quiet town stops; a second weapon while casting.
+
 ## 2026-12-25 · PR #137 · The Universe Rift gets its cinematic, its look and its name
 **Shipped:**
 - Reaching level 6 anywhere cuts to Willowmere: the townsfolk gather, the ground shakes, and a rift in space tears open and stays. It plays once and can be skipped.

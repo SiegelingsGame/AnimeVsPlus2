@@ -130,16 +130,19 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 
 "Create your VS fighter" now starts with a choice: **use the class sprite** (the creator as before) or **design your sprite**.
 
-- **Layout:** a preview stage (with a 🎲 Random button and Idle / Walk / Attack / Cast / Hurt pills along its floor), seven coloured part tabs that always fit in one row, and an options card tinted by the open tab. Phones stack the stage over the editor; landscape puts them side by side. It uses the paper-arcade look.
+- **Layout:** the fighter takes most of the screen (about half of a phone, however many options there are), with a 🎲 Random button and Idle / Walk / Attack / Cast / Hurt pills. Under it, or beside it in landscape, you dress one part at a time.
+- **Ten steps:** Body, Face, Hair, Hat, Top, Cape, Gloves, Legs, Feet, Weapon. **Next: Hair →** opens the next part and **←** the one before; the icons jump to any part, and visited ones get a tick. **Finish ✓** leaves the builder at any time. On the last step it becomes the big button (**Use this sprite ✓**, or **Save sprite** from the party screen).
+- **Picking:** a strip of pictures shows your own fighter wearing each option. Swipe it, tap one, or use ◀ ▶; the picked name is in large letters. Colours are in the row below. Large windows show the pictures as a grid.
 - **Look closer:** tap the stage (or 🔍) to see the sprite full screen, still animated. **← Back** or Escape returns to the builder with everything as you left it.
-- **Builder tabs:**
-  - **Body:** build and skin.
-  - **Head:** human or orc, eye colour, headwear and its colour. Hoods and helmets tuck away your hairstyle. Headbands and bandanas sit over visible hair.
-  - **Hair:** 14 styles plus bald, and hair colour.
-  - **Outfit:** top (shirt, leather or plate) and cape, with colours.
+- **What each part offers:**
+  - **Body:** build and skin; there are no ready-made outfits.
+  - **Ready-coloured pieces** sit in the normal lists (Blonde spikes, Orange track jacket, Red hero boots, Purple trimmed cloak). Many belong to a set fans will recognise, which the game never says; the parts for the main character of all 28 story universes are there to find.
+  - **Face and Hat:** human, bearded, orc or skull, eye colour, 33 kinds of headwear and their colour: a straw hat with a ribbon, a ninja headband with a steel plate, a trainer cap, goggles, pirate, wizard and Santa hats, viking, winged and knight helms, cat and wolf ears and more. Full helmets tuck away your hairstyle. Hats let it hang out below the rim. Headbands and bandanas sit over visible hair.
+  - **Hair:** 42 styles plus bald, and hair colour.
+  - **Outfit:** top (17 kinds, from shirts and armour to a reaper robe, checkered haori, open coat and fighting gi), cape (plain, tattered or trimmed) and gloves, wristbands or bracers, with colours. Robes and cloaks start out black.
   - **Legs:** legs, with colour.
   - **Feet:** shoes, boots or plate, with colour.
-  - **Weapon:** 13 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash).
+  - **Weapon:** bare fists or 24 weapons, each with its own attack animation (heavy slash, long slash, thrust, staff strike, shoot, overhead smash). They include a scythe and two-weapon sets (twin katanas, scimitars, longswords, daggers, energy swords and maces, or rapier & dagger). Two-weapon fighters hold one in each hand, standing, walking and fighting: the front hand cuts upwards, both rise, then the back hand chops down. That lands one more visible strike in a melee attack; damage is the same. **Grip** picks how they hold them: *Front and back* (that combo) or *Both forward*, where both point ahead and melee attacks become a cyclone: arms straight out to the sides, a weapon pointing outward from each hand, spinning the whole body.
 - **Preview and Randomize:** a live preview plays Idle, Walk, Attack, Cast and Hurt. The bow's Attack preview shows the arrow fly before the shot resets. 🎲 Randomize rolls a whole look.
 - **No sprite step in the creator:** the look choice settles it. The class sprite follows the class you pick; a designed sprite stays your sprite.
 - **Party menu → Sprite:** pick how a fighter appears.
@@ -149,6 +152,7 @@ Battle results report new weaknesses, upgrades and progress. The fighter card sh
 - **How it works:**
   - The parts are LPC layers exported once by `tools/build_lpc_kit.js` (spec: `tools/lpc_kit.js`) into `assets/lpc/kit/`.
   - `js/lpc_custom.js` stacks and recolours them in the browser into a normal LPC sheet (`cu_<id>`), so battles, the world and portraits animate it like any class sprite.
+  - LPC has no openly licensed straw hat, ninja plate, cap, goggles, haori, scythe or second weapon hand, so the build script makes them from other LPC parts. `node tools/test_lpc_kit.js` and `node tools/test_sprite_builder_browser.cjs` check the kit and the builder.
   - The look is saved as plain data on the fighter (`look`, `spriteMode`).
 
 ## Subclass sprites and signature attacks
@@ -593,7 +597,8 @@ The overworld layout comes from the Discord version's **adventure mode**: the ma
 - Click the minimap to enlarge it. Yellow marks the next story fight, pink marks the region boss, brass compass pins mark investigations, and green flags mark quest contacts.
 - Maps fill in as you explore. The open world and every portal world start as blank paper, and the places you walk past are drawn in and saved. The key shows how much you have explored. Your goal, the main story and the six towns are always marked; towns, rooms and small caves are always shown whole.
 - The map is an inked paper sheet with three scales. **World** shows all the land with its regions, waters and six towns. **Region** shows 165×165 tiles with area, village and landmark names. Every town in view has its name; a small pin in the way moves a little aside. **Local** shows nearby terrain, doors, buildings and exits, and names the shops, inns and exits. The key lists only what the open scale shows. A strip shows your next goal. A gold crown marks the player at every scale. The small map stays on Local; open it to switch scales. Local maps also work inside towns, caves, and interiors.
-- Talk to a town Gatekeeper or village quest giver marked `!` to take a scouting quest. Approach each compass pin and click or tap it, or face it and press Space, E, or the on-screen A button. Investigations reveal local lore. Return to the quest giver marked `?` to collect your reward. The Quests tab keeps your discoveries under Field notes.
+- Talk to a town Gatekeeper or village quest giver marked `!` to take a scouting quest. Walk onto each compass pin and a scene starts. Return to the quest giver marked `?` to collect your reward. The Quests tab keeps your discoveries under Field notes.
+- **Something happens at every quest marker outside town.** People and creatures walk up, the camera moves in, and you answer, act or fight. Some scenes ask you to **tap in time**; being late never blocks the quest. Clever answers and quick taps give a small gift, or start the fight with 25% less enemy HP. Lose or cancel a fight and the marker stays open; next time you go straight to the choice. **Skip** jumps to the next choice. Scenes are data in `js/site_scenes.js`, played by `js/scene_player.js`; `node tools/test_site_scenes.js --table` lists how winnable each fight is.
 - Quest givers explain their requests in conversation. Advance the dialogue, then choose a reply to help, ask about another quest, or report back. Click or tap a reply, or use the arrow keys and Enter. Talking to a quest giver again lets you ask what is left to do.
 - Look for house markers for Copperwell, Pinewatch, Switchback, Lantern End, and Skyrest on the world or region map. Interact with a roadside marker to enter the village. Each has a supply shop, two homes with residents, a quest giver, and a save crystal you can interact with to save your location and progress.
 - Pulse Club is on the lower lane in Neon Harbor, in the Stormspire City region. Enter through its lightning-bolt sign to see dancers and colored floor panels and lights reacting to the city soundtrack. The club uses steady lights and idle dancers when your device requests reduced motion.

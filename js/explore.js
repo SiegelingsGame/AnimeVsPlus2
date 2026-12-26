@@ -342,7 +342,7 @@
       };
       showSnd();
       this.$('.xdialog').addEventListener('click', () => this.advanceDialog());
-      this.$('.xskip').addEventListener('click', e => { e.stopPropagation(); if (this.dialog) this.finishDialog(this.dialog.cb); });
+      this.$('.xskip').addEventListener('click', e => { e.stopPropagation(); const dg = this.dialog; if (dg) { dg.onSkip?.(); this.finishDialog(dg.cb); } });
       this.$('.xa').addEventListener('click', () => (this.dialog ? this.advanceDialog() : this.interact()));
       // Floating thumbstick: touch anywhere in the left half, drag in any direction.
       this.stick = { x: 0, y: 0 };
@@ -1085,7 +1085,7 @@
 
     drawMapMarkers(questMarkers) {
       if (this.o.demo) return;
-      const marks = [...questMarkers, ...this.placeMarkers];
+      const marks = this.sceneFocus ? [] : [...questMarkers, ...this.placeMarkers]; // nothing hangs over a scene
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
       for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
       // Survey gates can share a platform. Label the closest one above the arriving player.
@@ -1370,10 +1370,10 @@
     }
 
     // ------------------------------------------------------------ dialog
-    say(name, lines, cb, choices, { skip = false } = {}) {
+    say(name, lines, cb, choices, { skip = false, onSkip } = {}) {
       // `skip` marks a story scene: its speaker may stand anywhere in town, and the player can skip it.
       const speaker = name && this.npcs.find(n => n.name === name && (skip || Math.abs(n.px - this.p.px) + Math.abs(n.py - this.p.py) <= 5));
-      this.dialog = { lines: lines.slice(), cb, choices, i: 0, shown: 0, name, speaker, started: this.t, lastBeep: -100 };
+      this.dialog = { lines: lines.slice(), cb, choices, i: 0, shown: 0, name, speaker, onSkip, started: this.t, lastBeep: -100 };
       this.keys.clear(); this.path = []; this.pendingInteract = null;
       const d = this.$('.xdialog'); d.hidden = false;
       this.$('.xskip').hidden = !skip;
@@ -1432,7 +1432,8 @@
     }
     dialogFocus() {
       const dg = this.dialog;
-      if (!dg?.speaker || this.o.dialogueCamera?.() === false) return null;
+      if (!dg || this.o.dialogueCamera?.() === false) return null;
+      if (!dg.speaker) return this.sceneFocus ? { actor: this.sceneFocus, shot: 0 } : null; // a scene's narrator: look at the marker (js/scene_player.js)
       const shot = (dg.i + Math.floor((this.t - dg.started) / 2400)) % 2;
       return { actor: shot ? this.p : dg.speaker, shot };
     }
@@ -1629,7 +1630,7 @@
       const now = performance.now();
       for (const n of this.npcs) {
         if (n.mv) {
-          n.mv.t += dt / 400;
+          n.mv.t += dt / (n.pace || 400);
           if (n.mv.t >= 1) { n.x = n.mv.tx; n.y = n.mv.ty; n.px = n.x; n.py = n.y; n.mv = null; }
           else { n.px = n.mv.fx + (n.mv.tx - n.mv.fx) * n.mv.t; n.py = n.mv.fy + (n.mv.ty - n.mv.fy) * n.mv.t; }
         } else if (n.wander && now > n.next && this.pendingInteract?.animal !== n && !this.dialog && !this.paused) {

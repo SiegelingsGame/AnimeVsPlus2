@@ -189,12 +189,15 @@ async function phoneScreens(browser, errors) {
 
     // 2b. Sprite builder (fighter menu → Create → Design your sprite)
     await page.click('#back'); // Back from the class look goes to Choose Your Look now, one step instead of two
-    await page.click('#look-custom'); await page.waitForSelector('.sb-tab .sb-group');
+    await page.click('#look-custom'); await page.waitForSelector('.sb-tab .sb-thumb');
     await expect(page, 'sprite builder', '.sb-tab', { paper: true, ink: true, inkSide: 'right', shadow: true });
     await expect(page, 'sprite builder', '.sb-stage', { ink: true, shadow: true });
     await expect(page, 'sprite builder', '.sb-dice', { fill: YELLOW, ink: true, shadow: true });
     await expect(page, 'sprite builder', '.sb-tabbtn:not(.sel)', { paper: true, ink: true, shadow: true });
     await expect(page, 'sprite builder', '.sb-foot .btn.primary', { fill: PINK, ink: true, shadow: true });
+    await expect(page, 'sprite builder', '.sb-foot #sb-done', { paper: true, ink: true, shadow: true });
+    await expect(page, 'sprite builder', '.sb-thumb:not(.sel)', { paper: true, ink: true, shadow: true });
+    await expect(page, 'sprite builder', '.sb-arrow', { fill: YELLOW, ink: true, shadow: true });
 
     // full screen: the stage covers the page and Back is a paper button
     await page.click('#sb-canvas'); await page.waitForSelector('#sb-unzoom', { state: 'visible' });

@@ -14,6 +14,7 @@
   const RS = window.AVRegionServices;
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
+  const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
@@ -1353,35 +1354,43 @@
   }
 
   /** The builder: tabs for each body area, colour swatches, and a live animated preview. */
-  function spriteBuilder({ look, onDone, onBack, title = 'Design your sprite', doneLabel = 'Continue →' }) {
+  function spriteBuilder({ look, onDone, onBack, title = 'Design your sprite', doneLabel = 'Use this sprite ✓' }) {
     AU.music('create');
     const K = window.AVLpcKit, CU = window.AVLpcCustom;
     if (!K || !CU) { toast('The sprite builder needs the LPC kit.'); return onBack(); }
     muteChip(true);
     setView(null);
     const L = CU.normalize(look || K.defaults);
-    const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
-    // each part tab has its own colour, which the options card picks up (paper-arcade palette)
-    const TABS = [['body', '🧍', 'Body', '#ffe066'], ['head', '🙂', 'Head', '#ff9ccb'], ['hair', '💇', 'Hair', '#7be0a8'], ['outfit', '👕', 'Outfit', '#8fb8ff'], ['legs', '👖', 'Legs', '#ffb877'], ['feet', '👢', 'Feet', '#7fd6e8'], ['weapon', '⚔️', 'Weapon', '#c9a6ff']];
+    const ui = { step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    // One part at a time, in this order: part, icon, name, card colour, and the square of the 64px frame its pictures show.
+    const STEPS = [['body', '🧍', 'Body', '#ffe066', [5, 6, 56]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
+      ['torso', '👕', 'Top', '#8fb8ff', [14, 28, 36]], ['cape', '🧥', 'Cape', '#d7a6ff', [10, 26, 38]], ['hands', '🧤', 'Gloves', '#a8e05f', [14, 30, 30]], ['legs', '👖', 'Legs', '#ffb877', [17, 38, 26]], ['feet', '👢', 'Feet', '#7fd6e8', [20, 46, 18]], ['weapon', '⚔️', 'Weapon', '#c9a6ff', null]];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
-    const chips = (part, label) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => `<button class="btn chip ${L[part] === o.id ? 'sel' : ''}" data-part="${part}" data-val="${o.id}">${esc(o.label)}${part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''}</button>`).join('')}</div></div>`;
-    const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
-    const partMat = part => (K.materials[part] || {})[L[part]] || null;
-    function tabHtml() {
-      switch (ui.tab) {
-        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}`;
-        case 'head': return chips('head', 'Head') + (L.head === 'human' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">Orc heads have their own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
-        case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
-        case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape') + swatches('cape', partMat('cape'), 'Cape colour');
-        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour');
-        case 'feet': return chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
-        case 'weapon': return chips('weapon', 'Weapon · sets your attack');
-      }
-      return '';
+    /** What a step offers, in order: each option, then its ready-coloured pieces. `set` is what picking it changes. */
+    function choicesOf(part) {
+      if (part === 'body') return K.bodies.map(b => ({ label: b.label, attr: `data-part="body" data-val="${b.id}"`, id: b.id }));
+      return K.options[part].flatMap(o => [{ label: o.label, attr: `data-part="${part}" data-val="${o.id}"`, id: o.id, color: o.tint },
+        ...(K.pieces[part] || []).flatMap((p, i) => (p.of === o.id ? [{ label: p.label, attr: `data-piece="${part}:${i}"`, id: p.of, color: p.color, piece: true }] : []))]);
     }
-    // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a tab row and a
-    // ScrollContainer of option groups on the shared paper/ink Theme.
+    const wear = (look, part, c) => ({ ...look, [part]: c.id, colors: c.color ? { ...look.colors, [part]: c.color } : look.colors });
+    /** The choice that is on: a piece wins over its plain option when its colour is on. */
+    function chosen(part, list) {
+      const i = list.findIndex(c => c.piece && c.id === L[part] && c.color === L.colors[part]);
+      return i >= 0 ? i : list.findIndex(c => !c.piece && c.id === L[part]);
+    }
+    const swatches = (slot, material, label) => !material ? '' : `<div class="sb-row"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
+    const partMat = part => (K.materials[part] || {})[L[part]] || null;
+    /** The row under the pictures: the part's colours, or the grip of two weapons. */
+    function extrasHtml(part) {
+      if (part === 'weapon' && K.options.weapon.find(o => o.id === L.weapon)?.dual) return `<div class="sb-row"><h4>Grip</h4><div class="sb-grips">${K.grips.map(g => `<button class="btn chip ${L.grip === g.id ? 'sel' : ''}" data-part="grip" data-val="${g.id}">${esc(g.label)} <small>${MOTION[g.motion]}</small></button>`).join('')}</div></div>`;
+      const row = part === 'body' ? swatches('skin', 'body', 'Skin') : part === 'head' ? (['human', 'bearded'].includes(L.head) ? swatches('eye', 'eye', 'Eyes') : '')
+        : part === 'hair' ? swatches('hair', L.hair === 'none' ? null : 'hair', 'Colour') : swatches(part, partMat(part), part === 'weapon' ? 'Shield' : 'Colour');
+      return row || '<p class="sb-none">No colours to pick for this one.</p>';
+    }
+    const noteOf = part => { if (part !== 'weapon') return ''; const o = K.options.weapon.find(x => x.id === L.weapon); return ` · ${MOTION[o.dual ? K.grips.find(x => x.id === L.grip).motion : K.motions[o.id]] || ''}`; };
+    // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a row of
+    // steps, a name between two arrows, a horizontal ScrollContainer of TextureButtons, and Previous / Next / Finish.
     $app.innerHTML = `<main class="setup-shell sprite-builder">
       <header class="sb-head"><button class="btn ghost" id="back">← Back</button><div class="sb-title"><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
       <div class="sb-body">
@@ -1394,21 +1403,73 @@
           <div class="sb-anim" role="group" aria-label="Preview animation">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="sb-anim-btn ${ui.anim === k ? 'sel' : ''}" type="button" data-anim="${k}">${l}</button>`).join('')}</div>
         </section>
         <section class="sb-panel">
-          <nav class="sb-tabs" id="sb-tabs" aria-label="Sprite parts">${TABS.map(([k, ico, l, c]) => `<button class="sb-tabbtn ${ui.tab === k ? 'sel' : ''}" type="button" data-tab="${k}" style="--tabc:${c}"><span aria-hidden="true">${ico}</span>${l}</button>`).join('')}</nav>
-          <div id="sb-tab" class="sb-tab"></div>
+          <nav class="sb-tabs" id="sb-tabs" aria-label="Sprite parts">${STEPS.map(([k, ico, l, c]) => `<button class="sb-tabbtn" type="button" data-tab="${k}" title="${l}" aria-label="${l}" style="--tabc:${c}"><span aria-hidden="true">${ico}</span><b>${l}</b></button>`).join('')}</nav>
+          <div id="sb-tab" class="sb-tab">
+            <div class="sb-name"><button class="sb-arrow" id="sb-less" type="button" aria-label="Previous option">◀</button><div aria-live="polite"><small id="sb-where"></small><strong id="sb-label"></strong></div><button class="sb-arrow" id="sb-more" type="button" aria-label="Next option">▶</button></div>
+            <div class="sb-strip" id="sb-strip"></div>
+            <div id="sb-extras"></div>
+          </div>
         </section>
       </div>
-      <footer class="sb-foot"><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
+      <footer class="sb-foot"><button class="btn" id="sb-prev" type="button"></button><button class="btn primary" id="sb-next" type="button"></button><button class="btn" id="sb-done" type="button"></button></footer>
     </main>`;
-    const tabEl = document.getElementById('sb-tab'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
+    const strip = document.getElementById('sb-strip'), extras = document.getElementById('sb-extras'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     const bowArrow = window.AVAttackStyle?.projectile('arrow');
-    function renderTab() {
-      tabEl.innerHTML = tabHtml();
-      document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
-      document.querySelector('.sb-panel').style.setProperty('--tabc', TABS.find(([k]) => k === ui.tab)[3]);
-      on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
-      on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
+    let list = [];
+    /** Pictures are drawn as they scroll into view: the fighter as they are now, wearing that option (a weapon on its own). */
+    const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { watcher.unobserve(e.target); picture(e.target); } }, { root: strip, rootMargin: '120px' });
+    async function picture(btn) {
+      const [part, , , , box] = STEPS[ui.step], look = wear(L, part, list[+btn.dataset.i]);
+      const c = await CU.still(part === 'weapon' ? look : { ...look, weapon: 'none' }, part === 'weapon' ? 'weapon' : null).catch(() => null);
+      const to = btn.isConnected && btn.querySelector('canvas'); if (!c || !to) return;
+      let [x, y, s] = box || [0, 0, 0];
+      if (!box) { // fit the picture to the weapon
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let l = c.width, r = -1, t = c.height, b = -1;
+        for (let i = 3; i < d.length; i += 4) if (d[i]) { const px = (i >> 2) % c.width, py = Math.floor((i >> 2) / c.width); l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py); }
+        if (r < 0) { to.replaceWith(Object.assign(document.createElement('i'), { textContent: '👊' })); return; }
+        s = Math.max(r - l, b - t) + 5; x = Math.round((l + r - s) / 2); y = Math.round((t + b - s) / 2);
+      }
+      const o = to.getContext('2d'); to.width = to.height = s * 4; o.imageSmoothingEnabled = false; o.drawImage(c, x, y, s, s, 0, 0, s * 4, s * 4);
+    }
+    const repaint = () => strip.querySelectorAll('.sb-thumb').forEach(b => { watcher.unobserve(b); watcher.observe(b); });
+    /** Show what is picked: the highlighted picture, its name, and the row that goes with it. */
+    function paint() {
+      const [part, , name] = STEPS[ui.step], at = chosen(part, list);
+      strip.querySelectorAll('.sb-thumb').forEach((b, i) => { b.classList.toggle('sel', i === at); b.setAttribute('aria-pressed', i === at); });
+      document.getElementById('sb-label').textContent = list[at].label;
+      document.getElementById('sb-where').textContent = `${name} · ${at + 1} of ${list.length}${noteOf(part)}`;
+      const row = extras.querySelector('.sb-swatches'), left = row ? row.scrollLeft : 0;
+      extras.innerHTML = extrasHtml(part);
+      if (extras.querySelector('.sb-swatches')) extras.querySelector('.sb-swatches').scrollLeft = left;
+      on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); paint(); repaint(); keepOn(b); }, extras);
+      on('[data-part]', 'click', b => { L.grip = b.dataset.val; rebuild(); paint(); keepOn(b); }, extras);
+    }
+    // the row is drawn again after a pick; a keyboard player stays on the same button
+    const keepOn = b => { if (viaKeys) focusQuietly(extras.querySelector(b.dataset.color ? `[data-color="${b.dataset.color}"][data-val="${b.dataset.val}"]` : `[data-part="grip"][data-val="${b.dataset.val}"]`)); };
+    /** Bring the picked picture to the middle of the strip (or into view where the pictures are a grid). */
+    function centre(smooth) {
+      const b = strip.querySelector('.sel'); if (!b) return;
+      strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, top: b.offsetTop - (strip.clientHeight - b.offsetHeight) / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    }
+    function choose(i) { const [part] = STEPS[ui.step]; Object.assign(L, CU.normalize(wear(L, part, list[i]))); rebuild(); paint(); }
+    function renderStep() {
+      const [part, , , color] = STEPS[ui.step], last = ui.step === STEPS.length - 1;
+      ui.seen.add(ui.step); list = choicesOf(part);
+      watcher.disconnect();
+      strip.innerHTML = list.map((c, i) => `<button class="sb-thumb" type="button" data-i="${i}" ${c.attr}><canvas width="8" height="8" aria-hidden="true"></canvas><span>${esc(c.label)}</span></button>`).join('');
+      on('.sb-thumb', 'click', b => choose(+b.dataset.i), strip);
+      document.querySelectorAll('#sb-tabs [data-tab]').forEach((b, i) => { b.classList.toggle('sel', i === ui.step); b.classList.toggle('seen', i !== ui.step && ui.seen.has(i)); if (i === ui.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      document.querySelector('.sb-panel').style.setProperty('--tabc', color);
+      const prev = document.getElementById('sb-prev'), next = document.getElementById('sb-next'), done = document.getElementById('sb-done');
+      prev.disabled = !ui.step; prev.textContent = '←'; prev.setAttribute('aria-label', ui.step ? `Previous part: ${STEPS[ui.step - 1][2]}` : 'Previous part');
+      next.hidden = last; if (!last) next.textContent = `Next: ${STEPS[ui.step + 1][2]} →`;
+      done.classList.toggle('primary', last); done.textContent = last ? doneLabel : 'Finish ✓';
+      paint(); centre(false); repaint();
+    }
+    function goStep(i) {
+      ui.step = Math.max(0, Math.min(STEPS.length - 1, i)); renderStep();
+      if (ui.step === STEPS.length - 1) { guardDoubleTap(); if (viaKeys) focusQuietly(document.getElementById('sb-done')); } // Finish takes Next's place
     }
     let timer = null;
     function rebuild() {
@@ -1430,18 +1491,18 @@
     }
     /** Where the fighter stands and how large one sprite pixel is: { S, feet }, in canvas pixels. */
     function framing(frame) {
-      const full = shell.classList.contains('zoomed'), dpr = full ? Math.min(3, window.devicePixelRatio || 1) : 1;
-      const w = full ? Math.round(stage.clientWidth * dpr) : 240, h = full ? Math.round(stage.clientHeight * dpr) : 200;
+      const full = shell.classList.contains('zoomed'), dpr = Math.min(3, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.imageSmoothingEnabled = false; }
-      if (!full) return { S: 2.6, feet: 186 };
-      const feet = Math.min(h * 0.78, h - 76 * dpr); // clear of the animation buttons
       // whole pixels stay sharp; the wide weapon swings step back so more of the blade is in view
-      return { S: Math.max(1, Math.floor(Math.min(w / (frame > 64 ? 92 : 60), feet / 64))), feet };
+      const floor = Math.min(h * (full ? 0.78 : 0.88), h - (full ? 76 : 58) * dpr); // clear of the animation buttons
+      const S = Math.max(1, Math.floor(Math.min(w / (frame > 128 ? 136 : frame > 64 ? 78 : 60), floor / 58)));
+      return { S, feet: Math.min(floor, Math.round(Math.max(h * 0.74, h / 2 + S * 29))) }; // in the middle, standing 50 or so pixels tall
     }
     // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
     function frameLoop() {
       if (!document.getElementById('sb-canvas')) return;
-      const { S, feet } = framing(ui.cur ? ui.cur.record.clips[ui.anim].right.f : 64);
+      const { S, feet } = framing(ui.cur ? Math.max(...Object.entries(ui.cur.record.clips).map(([k, c]) => (k === ui.anim || c.right.f <= 128 ? c.right.f : 128))) : 64);
       g.clearRect(0, 0, cv.width, cv.height);
       g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, feet - S * 0.8, S * 17.7, S * 3.5, 0, 0, Math.PI * 2); g.fill();
       if (ui.cur) {
@@ -1462,15 +1523,18 @@
       }
       requestAnimationFrame(frameLoop);
     }
-    on('#sb-tabs [data-tab]', 'click', b => { ui.tab = b.dataset.tab; renderTab(); });
+    on('#sb-tabs [data-tab]', 'click', b => goStep(STEPS.findIndex(([k]) => k === b.dataset.tab)));
+    on('#sb-prev', 'click', () => goStep(ui.step - 1));
+    on('#sb-next', 'click', () => goStep(ui.step + 1));
+    for (const [id, by] of [['#sb-less', -1], ['#sb-more', 1]]) on(id, 'click', () => { choose((chosen(STEPS[ui.step][0], list) + by + list.length) % list.length); centre(true); });
     on('[data-anim]', 'click', b => { ui.anim = b.dataset.anim; ui.t0 = performance.now(); document.querySelectorAll('[data-anim]').forEach(x => x.classList.toggle('sel', x === b)); });
     on('#sb-zoom', 'click', () => zoom(true));
     on('#sb-unzoom', 'click', () => zoom(false));
     stage.addEventListener('click', e => { if (!e.target.closest('button, .sb-anim')) zoom(true); });
-    on('#sb-random', 'click', () => { Object.assign(L, CU.randomLook()); rebuild(); renderTab(); });
+    on('#sb-random', 'click', () => { Object.assign(L, CU.randomLook()); rebuild(); renderStep(); });
     on('#back', 'click', onBack);
     on('#sb-done', 'click', () => onDone(CU.normalize(L)));
-    renderTab(); rebuild(); requestAnimationFrame(frameLoop);
+    renderStep(); rebuild(); requestAnimationFrame(frameLoop);
     arrive('#sb-tabs .sel');
   }
 
@@ -3179,15 +3243,62 @@
       if (!state || state.done) continue;
       const index = quest.points.findIndex(point => point.x === x && point.y === y);
       if (index < 0 || state.visited.includes(index)) continue;
-      state.visited.push(index);
-      save();
+      if (playSite(exp, ri, index, ri)) return true;
+      finishSite(ri, index);
       const { label, lore } = quest.points[index];
-      exp.say(label, [lore], () => toast(state.visited.length === quest.points.length
-        ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.`
-        : `Site investigated · ${state.visited.length} / ${quest.points.length}`));
+      exp.say(label, [lore], () => toast(siteNext(ri)));
       return true;
     }
     return false;
+  }
+  // ---- Scenes at quest markers: what happens is data in js/site_scenes.js, js/scene_player.js acts it out. `id` is the number of
+  // a scouting quest or the key of a town quest.
+  const siteScene = (id, index) => SITE.scenes[typeof id === 'number' ? `scout:${id}:${index}` : `${id}:${index}`];
+  const sitePoint = (id, index) => typeof id === 'number' ? WD.overworld().sideQuests[id].points[index] : WQ.quests[id].objectives[index];
+  /** `met`: stops whose fight was lost or put off. */
+  const forgetMet = (state, index) => { const met = state.met?.filter(i => i !== index); if (met?.length) state.met = met; else delete state.met; };
+  function siteNext(id) {
+    if (typeof id === 'string') return questNext(id);
+    const quest = WD.overworld().sideQuests[id], n = S.quests[id].visited.length;
+    return n === quest.points.length ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.` : `Site investigated · ${n} / ${quest.points.length}`;
+  }
+  /** Tick the stop off and pay what was found there. Returns the finds; null when it was done already. */
+  function finishSite(id, index, gifts = []) {
+    const state = S.quests[id], point = sitePoint(id, index);
+    if (!state || state.done || state.visited.includes(index)) return null;
+    if (typeof id === 'number') { state.visited.push(index); forgetMet(state, index); } else completeWillowmereObjective(id, index);
+    const found = [...(point.kind === 'cache' ? [[point.item, point.count]] : []), ...gifts].map(([item, count]) => grantItem(item, count));
+    save();
+    return found;
+  }
+  const foundLine = found => found?.length ? `Found ${esc(found.join(' and '))}.` : '';
+  /** Act out the scene of a stop, if it has one. `ri` sets the battle's region. */
+  function playSite(exp, id, index, ri) {
+    const scene = siteScene(id, index), point = sitePoint(id, index), state = S.quests[id];
+    if (!scene || exp.dialog || exp.paused || exp.sceneFocus) return !!scene;
+    window.AVScenePlayer.play(exp, scene, {
+      label: point.label, lore: point.lore || '', brief: state.met?.includes(index), alive: () => VIEW === exp && !$modal.firstChild,
+      done: gifts => { const found = finishSite(id, index, gifts); showQuestChange(exp); toast([foundLine(found), siteNext(id)].filter(Boolean).join('<br>')); },
+      fight: (foes, after, edge, told) => {
+        if (!state.met?.includes(index)) { (state.met ??= []).push(index); save(); } // lost or walked away: next time it starts at the choice
+        const biome = exp.map.biomeAt(exp.p.x, exp.p.y);
+        if (point.kind === 'fight') preBattle({ type: 'willowmere', id, index, ri, biome, edge });
+        else preBattle({ type: 'questSite', id, index, ri, biome, edge, foes, after, told, level: point.level ?? (typeof id === 'number' ? SITE.SCOUT_LEVEL[id] : siteLevel(id, ri)) });
+      },
+    });
+    return true;
+  }
+  /** A clue that turns into a fight is as hard as the fights of its quest's region: Willowmere's grow with the chain. */
+  const siteLevel = (id, ri) => ri ? D.REGIONS[ri].minLevel : Math.max(1, Math.min(4, WQ.quests[id].requires.length));
+  /** Back on the map after a won site fight: the rest of the scene, with the beaten foes still there. */
+  function siteAftermath() {
+    const won = UI.siteWon, exp = VIEW; UI.siteWon = null;
+    if (!won || !exp?.p) return;
+    const scene = siteScene(won.id, won.index), point = sitePoint(won.id, won.index);
+    window.AVScenePlayer.play(exp, scene, {
+      label: point.label, lore: point.lore, steps: won.after, here: won.here, told: won.told, alive: () => VIEW === exp && !$modal.firstChild,
+      fight() {}, done: () => { showQuestChange(exp); toast([foundLine(won.found), siteNext(won.id)].filter(Boolean).join('<br>')); },
+    });
   }
   const QUEST_SITE_KINDS = { clue: 'questClue', fight: 'questFight', cache: 'questCache', shop: 'questShop' };
   const QUEST_SITE_ACTIONS = { clue: 'Investigate', cache: 'Search', shop: 'Visit' };
@@ -3344,6 +3455,7 @@
     if (!state || state.done || state.visited.includes(index)) return false;
     WQS.choose(state, index, pick);
     state.visited.push(index);
+    forgetMet(state, index);
     if (WQ.quests[id].universe) WQS.learn(WQ.quests[id], state, index, S.affinityLog);
     return true;
   }
@@ -3353,6 +3465,7 @@
     if (!site) return false;
     const { id, index } = site, quest = WQ.quests[id];
     const point = index === -1 ? quest.start : quest.universe ? WQS.resolve(quest.objectives[index], S.quests[id]) : quest.objectives[index];
+    if (index >= 0 && !quest.universe && siteScene(id, index)) return playSite(exp, id, index, WQ.givers[quest.giver].region || 0);
     if (point.kind === 'fight') {
       preBattle({ type: 'willowmere', id, index, ri: WQ.givers[quest.giver].region || 0, biome: exp.map.biomeAt(x, y) });
       return true;
@@ -3731,7 +3844,7 @@
         exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
         return true;
       },
-      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true),
+      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true) || investigateScoutingSite(x, y, exp),
       hour: map => AR.hourOf(S, map.id), areaList: map => areaWorld(map.id), onAreaList: () => areaList(VIEW.map.id),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
@@ -5257,6 +5370,8 @@
   }
   /** Portal-zone foes and domain bosses scale with the party's top fighter (D.ZONE_SCALE via AVEngine.zoneLevel). */
   const zoneLv = (base, boss) => E.zoneLevel(base, partyTop(), !!boss);
+  const EDGE_TIP = `You caught them off guard: they start with ${Math.round((1 - SITE.EDGE) * 100)}% less HP.`;
+  const siteFoe = (foe, level, edge) => E.makeEnemy(foe, level, { hpMult: (foe.hpMult || 0.5) * (edge ? SITE.EDGE : 1) });
   function buildEncounter(spec) {
     if (spec.type === 'animeJourney') {
       const f = journeyFight(spec.mapId, spec.fight), level = f.area ? E.bandLevel(f.level, partyTop(), f.boss) : zoneLv(f.level, f.boss);
@@ -5349,7 +5464,13 @@
           tip: [...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
         };
       }
-      return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
+      const scene = siteScene(spec.id, spec.index); // the foe of the scene in front of the fight is the one in the battle
+      return { title: point.label, level: point.level, tip: spec.edge ? EDGE_TIP : null,
+        enemies: point.enemies.map(enemy => siteFoe({ ...enemy, sprite: SITE.spriteOf(scene, enemy.name) }, point.level, spec.edge)) };
+    }
+    if (spec.type === 'questSite') {
+      const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
+      return { title: sitePoint(spec.id, spec.index).label, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
     if (spec.type === 'abyss') {
       const fl = VS.abyss[spec.f], lvl = abyssLevel(spec.f);
@@ -6599,6 +6720,7 @@
     const questFight = worldQuest && WQS.resolve(worldQuest.objectives[spec.index], S.quests[spec.id]);
     const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
+    if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
@@ -6720,7 +6842,7 @@
     const nextTower = floor && P.floorFor(progress.run);
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
-    const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
+    const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); siteAftermath(); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
