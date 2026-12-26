@@ -16,6 +16,7 @@
   const WQ = window.AVWillowmere;
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
+  const RU = window.AVReunion; // how that search ends (js/reunion.js)
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
   const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
@@ -3564,9 +3565,9 @@
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
     const trail = UB.journal(S);
     const main = [
-      trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
+      trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
         body: `<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
-          <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}</div>` }),
+          <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3604,6 +3605,8 @@
       + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
     on('[data-cord="letter"]', 'click', b => readLetter(() => b.focus()), t);
+    if (cutsceneMode() === 'off') t.querySelectorAll('[data-cord="table"],[data-cord="home"]').forEach(b => b.remove()); // nothing to watch
+    for (const key of Object.keys(RU.films)) on(`[data-cord="${key}"]`, 'click', () => playReunion(key, ({ leave }) => { setView(null); leave(); hub('quests'); }), t);
     on('[data-cord="film"]', 'click', () => playPrologue(({ leave }) => { setView(null); leave(); hub('quests'); }), t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
@@ -3745,10 +3748,71 @@
     UB.remember(S, 'pull'); if (!S.follow) J.follow(S, UB.id, exp.state()); save(); exp.updateGoal();
     exp.say('Red cord', UB.pull, null, null, { skip: true });
   }
+  /** The hero's sister as a sprite, dressed once per session. `[sister, child]` are the prologue's own pair. */
+  let kin = null;
+  function dressFamily() {
+    const people = PRO.family(char(S.heroId).look), kit = window.AVLpcCustom, look = JSON.stringify(people);
+    if (kin?.look !== look) kin = { look, keys: null, wait: Promise.all([['prologue_sister', people.sister], ['prologue_child', people.child]].map(([id, look]) => kit.register(id, look))).catch(() => []) };
+    const mine = kin; mine.wait.then(keys => { mine.keys = keys; }); return mine.wait;
+  }
+  const SISTER_LOOK = 'lpc:SWORDSMAN_katana'; // if she can't be dressed
+  /** The way to her: the smallest ring of the Orrery. The film plays the first time, then the fight. */
+  function orreryDoor(exp, name) {
+    const again = UB.seen(S, 'table'), ask = again ? RU.ask.again : RU.ask.first;
+    exp.choose(name, ask.lines, [
+      { label: ask.go, next: () => {
+        if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
+        const fight = () => { const spec = { type: 'sister', ri: RU.fight.ri, biome: RU.fight.biome }; startBattle(spec, buildEncounter(spec)); };
+        if (again) return dressFamily().then(() => { if (VIEW === exp) fight(); });
+        playReunion('table', ({ leave }) => { UB.remember(S, 'table'); save(); leave(); fight(); });
+      } },
+      { label: RU.ask.stay, next: () => {} }]);
+  }
+  /** One of the two films of js/reunion.js, or its words when cutscenes are off. `next({ cover, leave })` opens what follows behind the black cover. */
+  function playReunion(key, next) {
+    const scene = RU.films[key];
+    if (cutsceneMode() === 'off') {
+      const told = RU.told(scene), exp = VIEW, stage = { cover: null, leave() {} };
+      const say = i => { if (i >= told.length) return dressFamily().then(() => next(stage)); exp.say(told[i][0], [told[i][1]], () => say(i + 1), null, { skip: true }); };
+      return exp?.say ? say(0) : next(stage);
+    }
+    setView(null); $app.replaceChildren(); muteChip(false);
+    let film = null, closed = false; setView({ destroy() { closed = true; film?.close(); }, pause() {} });
+    const kit = window.AVLpcCustom, wear = (id, look) => (scene.boy == null || kit.ready(id) ? kit.key(id) : kit.register(id, look).catch(() => null));
+    Promise.all([dressFamily(), wear('reunion_boy', RU.boy), wear('reunion_mother', RU.mother)]).then(([[sister], boy, mother]) => {
+      if (closed) return; const hero = char(S.heroId);
+      film = window.AVReunionCinematic.play({ scene, hero: spriteForChar(hero), sister: sister || SISTER_LOOK, boy: boy || 'npc_kid', mother: mother || 'npc_villager', name: hero.name, graphics: () => S.settings.graphics }, next);
+    });
+  }
+  /** She lost, and she is coming home: the second film, then the walk up the south road with her beside the hero. */
+  function comeHome() {
+    if (cutsceneMode() === 'off') { enterWorld(true); return playReunion('home', () => walkHome(null)); }
+    playReunion('home', walkHome);
+  }
+  function walkHome(stage) {
+    const A = RU.arrival, [x, y] = stage ? A.from : A.to; S.world = { map: 'town:0', x, y, dir: 'up' }; save();
+    const meet = exp => {
+      const sister = exp.npcs.find(n => n.id === RU.person.id), at = PRO.SCENE.arrival.meet;
+      if (sister) sister.path = []; exp.say(at.name, A.lines, () => { guardGoesHome(exp, at.name); guardGoesHome(exp, RU.person.name); }, null, { skip: true });
+    };
+    enterWorld(true, false, stage && { ...stage, words: A.words, beside: A.sister, met: meet });
+    if (!stage) meet(VIEW);
+  }
+  /** Who is in a place only for this save: the sister, once she is home. */
+  function guests(map) {
+    if (map.id !== 'town:0' || !UB.isHome(S)) return [];
+    const { id, name, home: [x, y] } = RU.person;
+    if (!kin?.keys) dressFamily().then(([key]) => { const n = key && VIEW?.npcs?.find(n => n.id === id); if (n) n.key = key; });
+    return [{ id, name, key: kin?.keys?.[0] || SISTER_LOOK, x, y, home: { x, y }, wander: 1, lines: [] }];
+  }
+  /** She says the next thing each time, then starts over. */
+  function sisterTalks() { const L = RU.person.lines, i = UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length; return L[i].slice(); }
+
   /** Something to look at. Two of them can belong to the search for the hero's sister. */
   function examine(o, exp) {
     const lines = WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S);
     if (o.examine === UB.mailbox) return mailbox(exp, o.name, lines);
+    if (o.examine === UB.orrery && UB.reunionDue(S)) return orreryDoor(exp, o.name);
     const trace = UB.traceAt(S, o.examine);
     if (!trace) return exp.say(o.name, lines);
     UB.remember(S, trace.universe); save(); exp.sparkle(o.x, o.y, '#ff4fa7');
@@ -3829,13 +3893,12 @@
   /** The film alone, for a new game, an older save at the mailbox and the Quests tab. `next({ cover, leave })` opens what follows behind the black cover. */
   function playPrologue(next) {
     PRO.mark(S); save(); setView(null); $app.replaceChildren(); muteChip(false);
-    const hero = char(S.heroId), people = PRO.family(hero.look), kit = window.AVLpcCustom;
     // Premades have no look of their own to copy (and tiny sprites that turn to blocks up close), so they get the default pair.
-    const dressed = Promise.all([['prologue_sister', people.sister], ['prologue_child', people.child]].map(([id, look]) => kit.register(id, look))).catch(() => []);
+    const hero = char(S.heroId), dressed = dressFamily();
     let film = null, closed = false; const playing = { destroy() { closed = true; film?.close(); }, pause() {} }; setView(playing);
     dressed.then(([sister, child]) => {
       if (closed) return;
-      film = window.AVPrologueCinematic.play({ sister: sister || 'lpc:SWORDSMAN_katana', child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, next);
+      film = window.AVPrologueCinematic.play({ sister: sister || SISTER_LOOK, child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, next);
     });
   }
 
@@ -3898,7 +3961,9 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
+      guests,
       linesFor: npc => {
+        if (npc.id === RU.person.id) return sisterTalks();
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
         if (!op) return lines;
@@ -4044,7 +4109,9 @@
     if (stage) {
       const { name, at: [x, y] } = PRO.SCENE.arrival.meet, n = ex.npcs.find(n => n.name === name);
       if (n) Object.assign(n, { x, y, px: x, py: y, dir: 'down', next: Infinity });
-      window.AVPrologueCinematic.arrive(ex, stage, () => begin());
+      const kinBeside = stage.beside && ex.npcs.find(n => n.id === RU.person.id);
+      if (kinBeside) { const [sx, sy] = stage.beside; Object.assign(kinBeside, { x: sx, y: sy, px: sx, py: sy, dir: 'up', next: Infinity, path: ex.findPath(sx, sy, sx, RU.arrival.to[1], false) || [] }); }
+      window.AVPrologueCinematic.arrive(ex, stage, () => (stage.met ? stage.met(ex) : begin()), stage.words);
     } else begin();
   }
 
@@ -5526,6 +5593,10 @@
         tip: walls.length ? `🛡️ ${walls.join(', ')} ${walls.length > 1 ? 'shrug' : 'shrugs'} off physical hits. Bring Move Arms or moves of other elements.` : null,
       };
     }
+    if (spec.type === 'sister') { // js/reunion.js
+      const F = RU.fight, level = zoneLv(F.level, true), enemy = E.makeEnemy({ ...F, sprite: kin?.keys?.[0] || SISTER_LOOK }, level, { isBoss: true, hpMult: F.hpMult, mechanics: F.mechanics });
+      return { title: F.title, enemies: [enemy], level, boss: true, mechanics: F.mechanics, flee: true };
+    }
     if (spec.type === 'traitBoss') {
       const entry = P.byName.get(spec.universe);
       const b = entry.boss, mechanics = b.tactics.filter(key => D.MECHANICS[key]);
@@ -6819,7 +6890,8 @@
       }
     }
     const chickAward = unlockChick(S);
-    const memories = UB.battleMemories(S, B.units);
+    const memories = UB.battleMemories(S, B.units), found = win && spec.type === 'sister';
+    if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
     save();
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
@@ -6930,17 +7002,17 @@
     const nextTower = floor && P.floorFor(progress.run);
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
-    const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); siteAftermath(); };
+    const continueToWorld = () => { BT = null; closeModal(); if (found) return comeHome(); enterWorld(!wiped); siteAftermath(); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: story || memories.at(-1), storyNote,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.fight.won : story || memories.at(-1), storyNote,
       spin: win ? winSpin(spec, enc) : null,
-      continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
+      continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
         : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds || areaMore ? 'Rest first' : 'Pause mission' : 'Open menu',
-      openMenu: nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
+      openMenu: found ? null : nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
         : null,
     });

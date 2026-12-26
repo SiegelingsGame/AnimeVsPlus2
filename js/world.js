@@ -1811,6 +1811,7 @@
 
   function getBaseMap(id) {
     if (id === root.AVPrologue?.MAP) return root.AVPrologue.build({ K, makeMap, set }); // the hero's lost home, seen only in the prologue
+    if (id === root.AVReunion?.MAP) return root.AVReunion.build({ K, makeMap, set }); // where she is found, seen only in the films
     const journeys = root.AVAnimeJourneys;
     if (journeys?.scenes.has(id)) {
       const map = animeJourneyMaps.get(id) || journeys.build(id, { K, makeMap, get, set, key, idx });

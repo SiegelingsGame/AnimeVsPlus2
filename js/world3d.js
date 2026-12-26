@@ -578,7 +578,7 @@
         this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
       // Forest beyond the map edge, with an opening for the exit road.
-      for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
+      if (!m.island) for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) { // `island`: nothing around it at all (js/reunion.js)
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
         if (x >= m.w && this.seaEast) continue;
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
@@ -586,8 +586,8 @@
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
-      for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
-      groundSet(road, paved.get(K.PLAZA) || cob);
+      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
       if (!m.paving) this.addFences(m, L, rnd);

@@ -1,3 +1,8 @@
+Latest request (2026-12-26, the reunion): finish the sister's story, after the offer to build it next.
+- **Implementation** — `js/reunion.js` holds both films, the fight, her lines and the island as data; `js/reunion_cinematic.js` draws them with the prologue's circle. `js/unbound.js` says when it is due and leads there. `js/game.js` adds the Orrery's door, the fight, the walk home and her place in Willowmere.
+- **Verification** — New `test_reunion.js` (rules, reading time, win rate) and `test_reunion_browser.cjs` (upright, sideways, cutscenes off; a loss, a win, afterwards). No physical phone test.
+- **Notes for next change** — the win is saved before the last film, so a reload there skips it; Quests can play it. Captions must stay up at least 1.2 s plus 26 ms a letter.
+
 Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
 - **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
 - **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.

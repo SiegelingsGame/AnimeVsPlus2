@@ -1,7 +1,7 @@
 /* What the main towns say: how people react to what the player has done, who lives in each house, the short story
  * beats, and the text on signs, stalls and landmarks. Pure data and small lookups (runs in Node).
  *
- * `when` conditions are plain data and every part must hold (letter: the hero has read their sister's letter, js/unbound.js):
+ * `when` conditions are plain data and every part must hold (letter: the hero has read their sister's letter, sisterHome: she came back, js/unbound.js):
  *   cleared: region id whose boss is beaten · quest: quest id turned in · finished: all six bosses beaten.
  * Rows are checked top to bottom and the first match wins, so rarer news goes higher.
  * Godot: export the tables as Resources; `linesFor` and `nextBeat` become methods on a TownLife autoload. */
@@ -16,6 +16,7 @@
     };
     if (when.cleared && !beaten(when.cleared)) return false;
     if (when.quest && !state.quests?.[when.quest]?.done) return false;
+    if (when.sisterHome && !root.AVUnbound?.isHome(state)) return false;
     if (when.letter && !root.AVUnbound?.seen(state, 'letter')) return false;
     if (when.finished && !REGIONS().every(r => beaten(r.id))) return false;
     return true;
@@ -26,6 +27,12 @@
 
   const reactions = [
     // ---- Willowmere
+    // the hero's sister is home (js/reunion.js): the biggest news there is
+    row('t0n0', { sisterHome: true }, 'Your sister helped me with the fence. She asked it nicely and then moved it with one hand.', 'I’ve started a third row of turnips. Seems we’re more people than we were.'),
+    row('t0n1', { sisterHome: true }, 'All those years that letter sat there, dear, and now the two of you walk past it to buy bread.', 'My mother would have liked to know how it ended.'),
+    row('t0n2', { sisterHome: true }, 'Your sister taught me the tug code! Two means “I’m here”. I’ve tied one to Maren and she says it’s mostly me.', 'She says you chipped that tooth on a peach stone. You told ME it was a fight.'),
+    row('t0n3', { sisterHome: true }, 'No empty lines in the tally tonight. I read it twice.', 'She offered to stand a watch. I said the road’s quiet. She said she’d like to see what that’s like.'),
+    row('t0n4', { sisterHome: true }, 'I cut your sister a new length of red cord. She wouldn’t take it. She says the old one still works.', 'So I gave her ribbon for her hair.'),
     row('t0n0', cleared('outskirts'), 'First cart went north before breakfast. Came back empty, too. Sold the lot.', 'Gorran used to take one sack in five. I keep setting the fifth one aside out of habit. Do you want some turnips?'),
     row('t0n0', quest('boar-at-the-boundary'), 'No new prints since you saw to that boar. I’ve mended the fence anyway. A fence is a sort of letter to the next one.', 'Gorran’s lot still camp up the road, mind.'),
     row('t0n1', cleared('outskirts'), 'I heard eleven buckets at the well this morning. We were down to seven while Gorran had the road.', 'Families are coming home, dear. You can hear it.'),
