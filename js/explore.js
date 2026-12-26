@@ -9,6 +9,7 @@
   const K = W.K;
   const META = root.AVSprites;
   const T = 16, DP = 12, E = 8; // tile width, tile depth on screen, elevation step
+  const MINIMAP_MS = 100; // the corner map's redraw interval while walking
 
   // ---------------------------------------------------------------- sprites
   const SHEET = new Image(); let ready = false; const waiters = [];
@@ -891,6 +892,13 @@
       if (Math.hypot(x + step * 2 - land.x, y - land.y) > 100) return false;
       let n = 0; for (let k = 0; k < 5; k++) if (land.looks.includes(m.lookAt(Math.round(x + k * step), Math.round(y)))) n++;
       return n >= 3;
+    }
+    /** The corner map from the frame loop: ten times a second is plenty for its dots, and redrawing it every frame cost
+     *  2 to 4 ms. Opened full size, on a new map or in another mode, it draws at once. Godot: a timer on the minimap node. */
+    tickMinimap(markers) {
+      const now = performance.now(), key = `${this.map.id}|${this.mapExpanded}|${this.mapMode}`;
+      if (!this.mapExpanded && key === this._miniKey && now - (this._miniAt || 0) < MINIMAP_MS) return;
+      this._miniKey = key; this._miniAt = now; this.drawMinimap(markers);
     }
     drawMinimap(markers) {
       const mode = this.mapExpanded ? this.mapMode : 'local';
@@ -1792,7 +1800,7 @@
       if (this.v3?.active) {
         const done = this.v3.render();
         if (done) { this.finishView(done); return; }
-        this.drawMinimap(markers); this.drawMapMarkers(markers); return;
+        this.tickMinimap(markers); this.drawMapMarkers(markers); return;
       }
       this.draw2D(markers);
     }
@@ -1863,7 +1871,7 @@
       this.drawLighting(g);
       this.drawGroundGlow(g);
       this.present();
-      this.drawMinimap(markers);
+      this.tickMinimap(markers);
       this.drawMapMarkers(markers);
     }
 
