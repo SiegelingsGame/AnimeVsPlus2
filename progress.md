@@ -1,3 +1,9 @@
+Latest request (2026-12-26, class deeds)
+- **Implementation** — 55 quest scenes gained a reply that only one or two classes can give (`js/class_deeds.js`). Anybody in the party counts. A deed pays a gift once, catches foes off guard or settles the matter without a fight (five scenes), and earns the class a title at its first and fourth deed. Without the class the reply shows locked, so the player knows whom to bring. The Quests tab lists the deeds.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — A deed joins the first question of its scene. Every class needs at least five. `S.deeds` is optional, so the save version is unchanged.
+- **Godot impact** — Deeds and titles are data and pure functions, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
 - **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
 - **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.

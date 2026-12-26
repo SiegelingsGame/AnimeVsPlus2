@@ -365,7 +365,7 @@
     ] },
     'three-sealed-notes:2': { cast: {}, steps: [
       note('Footsteps behind you. You stop, and they stop. All six of them.'), enter('f0', 'f1', 'f2'),
-      ask(null, 'Three faces, one expression. It’s raining, and only one of them is getting wet.', ['Go for the wet one', [note('He says “How did you” before he can stop himself.'), edge, go]], ['Hide the note', [note('Three hands go out for it at once.'), go]]),
+      ask(null, 'Three faces, one expression. It’s raining hard, and one of them has to be the real one.', ['Go for the one in the middle', [note('Your hand goes straight through a face. It’s like slapping a wet curtain.'), go]], ['Hide the note', [note('Three hands go out for it at once.'), go]]),
     ] },
 
     // ================================================================ Attack On Titan · The Eleventh Lantern

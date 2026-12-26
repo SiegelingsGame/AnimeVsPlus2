@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #147, finding your sister).
+Last updated: 2026-12-26 (PR #146, class deeds).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -43,6 +43,7 @@ Last updated: 2026-12-26 (PR #147, finding your sister).
 | What the player has seen of each map | `js/map_memory.js` (pure), `MAP_MEMORY` in `js/data.js` |
 | Main towns, waystones and goals | `js/town_layouts.js`, `js/town_life.js`, `js/town_quests.js`, `js/journal.js` and `js/town_props.js`. Travel and save migration live in `js/game.js`. |
 | Scenes at quest markers (scouting, Willowmere, town and universe quests) | data and rules `js/site_scenes.js` (pure), universe quests in `js/rift_scenes.js` (pure), acted out by `js/scene_player.js`, glue `playSite` / `finishSite` / `siteAftermath` in `js/game.js`, tests `tools/test_site_scenes.js` (`--table` for the odds) and `tools/test_site_scenes_browser.cjs` (`SHARD=i/n`). A new stop out in the world must have a scene; the owner finds “walk there and read a line” boring |
+| Class deeds: replies only some classes can give, and the titles they earn | `js/class_deeds.js` (pure), shown by `js/scene_player.js`, glue `earnDeed` in `js/game.js`, tests `tools/test_class_deeds.js` (`--table`: what each title is worth) and `tools/test_site_scenes_browser.cjs` |
 | World quests (one per portal universe) | data `js/world_quest_data.js`, rules `js/world_quests.js` (pure), 2D art `js/world_quest_props.js`, 3D parts `js/world_quest_models.js`, tests `tools/test_world_quests.js` and `tools/test_world_quests_browser.cjs`, fight table `tools/world_quest_balance.js` |
 | Title, start, look, settings and universe screens | words and choices in `js/data.js` (`TITLE_SCREEN`, `START_CARDS`, `LOOK_CARDS`, `SETTINGS_BOARD`, `UNIVERSE_SELECT`, `universeName`), screens in `js/game.js` (`titleScreen`, `fighterStartScreen`, `lookChoiceScreen`, `settingsScreen`, `createScreen`), look in the last part of `css/style.css` (`--arc-stage`, `.arc-*`, `.path-card`, `.setting-tile`, `.uni-tile`), tests `tools/test_title_never_empty_browser.cjs`, `tools/test_menu_navigation_browser.cjs`, `tools/test_universe_select.js`. Why it looks this way: `docs/research/MENU_VISION.md` |
 | Expansion areas (Demon Slayer: the Lamp Road) | content `js/areas_demon_slayer.js`, ground `js/area_layouts.js` (written by `tools/draw_areas.js`), rules `js/world_areas.js` (pure), props `js/area_props.js`, battle places `js/battle_places.js`, pictures of our own residents `assets/people/` (written by `tools/build_area_people.py`, which also writes `js/area_people_data.js`), tests `tools/test_world_areas.js`, `tools/test_world_areas_browser.cjs`, `tools/test_area_places_browser.cjs`, difficulty `tools/area_balance.js`, plan and verdicts `docs/research/WORLD_EXPANSION_PLAN.md` |
@@ -182,6 +183,7 @@ Last updated: 2026-12-26 (PR #147, finding your sister).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.
 - 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
 - 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
 - 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.

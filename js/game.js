@@ -14,6 +14,7 @@
   const RS = window.AVRegionServices;
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
+  const CD = window.AVClassDeeds; // what only some classes can do there
   const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
   const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
@@ -3279,11 +3280,24 @@
     return found;
   }
   const foundLine = found => found?.length ? `Found ${esc(found.join(' and '))}.` : '';
+  const className = cls => cls[0] + cls.slice(1).toLowerCase();
+  function earnDeed(cls, key) {
+    const won = CD.earn(S, cls, key);
+    if (!won) return;
+    const item = grantItem(...won.gift); if (won.title) grantGear('titles', won.title);
+    save();
+    const next = CD.next(S, cls);
+    toast(`${D.CLASSES[cls].emoji} <b>${className(cls)} deed ${won.count}</b> · ${esc(item)}${won.title ? `<br>🎖️ New title: <b>${esc(won.title)}</b>` : next ? `<br>${next.need - won.count} more for a new title` : ''}`);
+  }
   /** Act out the scene of a stop, if it has one. `ri` sets the battle's region. */
   function playSite(exp, id, index, ri, riftDone) {
     const scene = siteScene(id, index), state = S.quests[id], rift = typeof id === 'string' && WQ.quests[id].universe, point = rift ? WQS.resolve(WQ.quests[id].objectives[index], state) : sitePoint(id, index);
     if (!scene || exp.dialog || exp.paused || exp.sceneFocus) return !!scene;
+    const key = typeof id === 'number' ? `scout:${id}:${index}` : `${id}:${index}`, deed = CD.deeds[key], doer = deed && CD.doer(deed, partyChars());
     window.AVScenePlayer.play(exp, scene, {
+      deed: !deed ? null : doer ? { label: deed.label, detail: `${D.CLASSES[doer.cls].emoji} ${className(doer.cls)} · ${doer.name}`, steps: CD.steps(scene, deed) }
+        : { label: `${deed.cls.map(c => `${D.CLASSES[c].emoji} ${className(c)}`).join(' or ')} only`, detail: 'Bring one along to see what they’d do', locked: true },
+      onDeed: () => earnDeed(doer.cls, key),
       label: point.label, lore: point.lore || '', brief: state.met?.includes(index), told: !!point.ask, cast: rift && point.rounds ? Object.fromEntries(point.rounds[0].map((foe, i) => ['f' + i, [spriteForUnit(foe.card ? { ...E.findCard(foe.card), ...foe } : foe), foe.name || foe.card]])) : null, alive: () => VIEW === exp && !$modal.firstChild,
       done: gifts => { if (riftDone) return riftDone(gifts); const found = finishSite(id, index, gifts); showQuestChange(exp); toast([foundLine(found), siteNext(id)].filter(Boolean).join('<br>')); },
       fight: (foes, after, edge, told) => {
@@ -3600,6 +3614,12 @@
     const section = (title, rows, empty, extra = '') => `<section class="qsec"><h3>${title}${extra}</h3>${rows.length ? `<div class="qx-list">${rows.join('')}</div>` : `<p class="qx-empty">${empty}</p>`}</section>`;
     t.innerHTML = section('⚔️ Main quest', main, '')
       + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
+      + section('🎖️ Class deeds', Object.keys(D.CLASSES).filter(cls => CD.count(S, cls) || partyChars().some(c => c.cls === cls)).map(cls => {
+        const n = CD.count(S, cls), next = CD.next(S, cls);
+        return questRow('deeds' + cls, { icon: D.CLASSES[cls].emoji, name: className(cls), where: '', state: next ? 'active' : 'done', progress: `${n} / ${next?.need}`,
+          status: next ? `${next.need - n} more to earn the title <b>${esc(next.title)}</b>.` : 'Both titles earned.',
+          body: CD.titles[cls].map((t, i) => n >= CD.NEEDS[i] ? `<p class="small">🎖️ <b>${esc(t.n)}</b> · ${esc(TR.titleDesc(t))}</p>` : '').join('') });
+      }), 'Golden replies in quest scenes belong to certain classes. Each one earns a deed.')
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
       + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);

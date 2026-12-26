@@ -80,7 +80,7 @@ if (!process.env.ONLY) {
         // a stop starts with a scene (js/rift_scenes.js): play it as far as the fight, the stop's own question or the end
         await page.waitForFunction(() => {
           const x = window.__AVX, d = x?.dialog; if (!x?.sceneFocus || document.querySelector('.modal')) return true;
-          const b = document.querySelector('.xact') || document.querySelector('.xreplies:not([hidden]) button');
+          const b = document.querySelector('.xact') || document.querySelector('.xreplies:not([hidden]) button:not(.is-deed)');
           if (b) b.click(); else if (d) { d.shown = d.lines[d.i].length; if (!d.choices) x.advanceDialog(); }
           return false;
         }, null, { polling: 40 });
