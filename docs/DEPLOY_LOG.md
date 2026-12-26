@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #150 · Fighters of every shape
+**Shipped:**
+- The sprite builder has six builds (average, lean, buff, chubby, round, hulking) and a Height step from tiny to giant. Everything a fighter wears fits all of them.
+- 20 faces instead of four: young, old, elf, dwarf, zombie, robot and more. Some bring a skin colour.
+- Seven more skin colours, including steel, gold and crimson.
+
+**Compatibility:** save v23, no migration; new optional `look.build` and `look.height`, average when missing. Tags `figures1`. Looks only, no balance change.
+**Checks:** the preflight result is in PR #150. No physical phone.
+**Reflect:**
+- Reshaping the finished layers in the browser meant no extra art for the clothes, which only exist for slim bodies.
+- Watch: the time to build a reshaped sprite on older phones, and very wide builds with the bow.
+
+**Next time:** the same builds and faces for townsfolk and foes.
+
 ## 2026-12-26 · PR #149 · Your sister in every universe
 **Shipped:**
 - One landmark in each of the 27 universes plays a memory of her, with local people and a choice, a timed tap or a fight.
