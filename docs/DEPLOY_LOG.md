@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
+**Shipped:**
+- A Gun move puts the fighter's own weapon away, draws a pistol, aims from a shooting pose, fires and holsters it again.
+- Fighters holding two weapons draw two pistols and fire them in turn; 1 / 2 / 3 shots per pistol for basic / special / ultimate.
+- Every LPC fighter sheet (142 class, 32 cast) has a new empty-handed `gun` row; custom looks compose one too. Same in the training room and the 2D fallback.
+
+**Compatibility:** save v23, no migration; no engine or balance change (shots are visual). Cache tags `guns2` for lpc_data, lpc_cast_data, lpc_sprites, lpc_custom, attack_styles, render, battle3d, training_room. Sheets rebuilt from the LPC generator at 505d947: old rows identical pixel for pixel, gun rows appended below; `AVLpc.holds()` falls back to spellcast while a phone still has an older picture cached.
+**Checks:** `tools/test_gun_attacks.js` (new) and the other node tests pass (`test_world_areas.js` skipped locally, slow); 9 browser tests passed on GitHub Actions on a scratch branch (no Chromium in the cloud container): attack fx, sprite builder, arcade style, training room, LPC moves, LPC, move arms, premade card, battle format. No physical phone test.
+**Reflect:**
+- The first version aimed class sheets from their spellcast row; the owner saw it as casting at once. A real shoot row was the fix.
+- Risk: phones holding the old sheet pictures for a while show the spellcast pose until they refresh.
+
+**Next time:** a pistol option in the sprite builder, if the owner wants a gun as a held weapon; delete the scratch branch `claude/scratch-gun-weapon-tests`.
+
 ## 2026-12-26 · PR #153 · Guild Hall membership and gem trade
 **Shipped:**
 - Joining the Guild Hall now costs 1,000 gold once, opening every town's hall. Under 1,000 gold, Join stays disabled and shows how much more is needed.
