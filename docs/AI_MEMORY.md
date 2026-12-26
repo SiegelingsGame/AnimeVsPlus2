@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #138, new game prologue; PR #144, universe quest scenes).
+Last updated: 2026-12-26 (PR #147, finding your sister).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -180,7 +180,7 @@ Last updated: 2026-12-26 (PR #138, new game prologue; PR #144, universe quest sc
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
+- 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
 - 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
 - 2026-12-26 [PR #144](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/144) (via /gamedeploy): scenes for the 9 quiet town stops and all 90 text and fight stops of the universe quests. Two foes pointed at sprites that don’t exist and were invisible; `test_site_scenes_browser.cjs` now asks the renderer about every quest foe.
 - 2026-12-26 [PR #143](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/143) (via /gamedeploy): 3D shadows every other frame, corner map 10 times a second. Not changed, as they'd change the look: Willowmere's tree leaves (about 200k triangles a frame) and 14 lamps.
