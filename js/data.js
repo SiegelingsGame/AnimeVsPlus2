@@ -1307,6 +1307,26 @@
       { id: 'sound', icon: '🔊', label: 'Sound' }, // its small line is the current sound mode
     ],
   };
+  // The buttons over the world (js/explore.js). `verbs` is what the A button says it will do, by the `act` of the thing in
+  // front of the player or by the kind of thing; an act that isn't listed says `use`. Six letters at most, so it fits.
+  // Godot: a Resource read by the HUD scene.
+  const WORLD_HUD = {
+    verbs: {
+      use: 'Use', next: 'Next', talk: 'Talk', shop: 'Shop', look: 'Look', climb: 'Climb', fish: 'Fish', fight: 'Fight',
+      chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
+      key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
+      examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
+      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+    },
+    // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
+    // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
+    views: [['2d', '2D', '2D map'], ['centered', '3D', '3D'], ['first', '1st', '1st person']],
+    quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
+    rows: {
+      music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
+      all: ['All settings', 'Battle, dialogue, effects, cutscenes'], quit: ['Quit to title', 'Your progress is saved'],
+    },
+  };
   // Panels and full screens opened from the menus: typing on a phone, Full details, and starting over a save.
   const MENU_PANELS = {
     typing: { // by the id of the field that was tapped
@@ -1395,7 +1415,7 @@
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
   const NAMES = {
-    TITLE_SCREEN, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    TITLE_SCREEN, WORLD_HUD, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
       quiet: 0.18, loud: 0.06, backupHP: 0.3,

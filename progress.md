@@ -1,3 +1,9 @@
+Latest request (2026-12-26, grade and improve the buttons over the world)
+- **Implementation** — The pink A button names what it will do (`verbHere()` in `js/explore.js`, words in `AVData.WORLD_HUD`). Bag, Menu and Options stand on an even arc with drawn icons; the view button moved under the minimap. Options shows every choice for sound, view and graphics with the current one lit, and any view can be picked from any other.
+- **Verification** — New `test_world_hud_browser.cjs` on five screens, the place chip, style, settings, menu, region and shop browser tests, and the simulator. `test_towns_browser.cjs` stops at "nine-wells missed 0", on unchanged main too. No physical phone test.
+- **Notes for next change** — `verbHere()` copies the order of `interact()`; change both together. On narrow screens the place chip drops its icon to keep its name whole beside the view button.
+- **Godot impact** — Words are data. The cluster and the Options panel need redoing, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, quest markers that do something, and a better sprite builder)
 - **Implementation** — Quest stops outside town play a scene from `js/site_scenes.js` through `js/scene_player.js`. A won fight ticks the stop off in `endBattle` and `siteAftermath` plays the rest of the scene; a lost or cancelled one is kept in `quests[id].met`. The sprite builder has ten steps with picture options (`AVLpcCustom.still`). The kit gained headwear, hair, clothes, ready-coloured `pieces`, two-weapon sets and `grips` (combo or cyclone).
 - **Verification** — New `test_site_scenes.js`, `test_site_scenes_browser.cjs` and `test_sprite_builder_browser.cjs`, plus the style, menu, LPC, place chip, town and world quest tests and the simulator. The preflight result is in PR #139. No physical phone test.
