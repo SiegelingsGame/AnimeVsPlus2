@@ -1,3 +1,10 @@
+Latest request (2026-12-25, the 2D map is very laggy)
+- **Cause** — Animal sprites (and landmark props) got their ink outline by reading their pixels back from a canvas the GPU draws, and the overworld's shore and wear tiles read their ground pictures back the same way. Each read made the browser finish every queued frame first, so the 2D map froze each time an animal showed a new frame or the camera reached new ground.
+- **Implementation** — `js/custom_sprites.js` paints and outlines on a scratch canvas kept in memory (`willReadFrequently`) and copies the result; `js/world_ground.js` gets a picture's pixels by painting it again into such a canvas; the scratch canvases in `js/world_landmarks.js` and `js/world_quest_props.js` say `willReadFrequently`. Pictures are the same (at most 2 pixels of a 16×16 frame differ by 1 colour step).
+- **Verification** — A headless Chromium profile at 390×844 (3x): in Willowmere the frame's script time fell from about 150–210 ms to 9–13 ms, and freezes of 0.7–2 s are gone; on the overworld at 1x it fell from 20–50 ms (worst frames 230–500 ms) to 12–14 ms (worst about 85 ms). All 46 Node tests, the map reveal, world quests, region services, towns and portal lock browser tests passed. Software graphics only, no phone.
+- **Notes for next change** — Never call `getImageData` on a canvas that is drawn to the screen or on one made without `willReadFrequently`.
+- **Godot impact** — Presentation only; Godot bakes these frames once. Nothing to port.
+
 Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
 - **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
 - **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.
