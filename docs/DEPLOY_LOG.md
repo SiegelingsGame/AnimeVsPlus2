@@ -14,7 +14,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Saves that already climbed the Abyss or cleared a Crown Rift keep their membership without paying again. The Menu party tab still works before joining.
 
 **Compatibility:** save v23, no migration (membership lives in `ws.keys.guild`); cache tags bumped to `guild1` for `css/style.css`, `js/data.js`, `js/world.js` and `js/game.js`; added `guildFee`, `gemTradeGold` and `gemTradePacks` to `ECONOMY`. No battle balance shift.
-**Checks:** full preflight against `origin/main` (all Node tests, `simulate.js 1 20`, `test_arcade_style_browser.cjs`, `test_guild_browser.cjs` on iPhone 13 and iPhone SE). No physical phone test.
+**Checks:** preflight against `origin/main` passed (`READY TO MERGE`): 54/55 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` hit the 180 s timeout here and on `origin/main`, pre-existing); `test_arcade_style_browser.cjs` passed; `test_guild_browser.cjs` passed alone on iPhone 13 and iPhone SE after software-WebGL contention beside the style check. No physical phone test.
 **Reflect:**
 - Keeping membership in `ws.keys.guild` and rates in `ECONOMY` avoided a save migration and kept the Godot port cheap.
 - On iPhone SE the four-option member modal overflowed by 9 px until a short-viewport compact class tightened padding.
