@@ -12,7 +12,8 @@ const path = require('node:path');
     page.on('pageerror', e => errors.push(e.message));
     await page.route(/\/js\/game\.js(\?.*)?$/, async route => {
       const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
-      const hook = `  window.__ff = {
+      const hook = `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.__ff = {
         start() {
           const mk = (name, cls, el) => E.createCharacter({ name, cls, element: el, level: 5, isHero: name === 'Kaito', universe: 'Naruto' });
           S = newState(mk('Kaito', 'SWORDSMAN', 'FIRE'));

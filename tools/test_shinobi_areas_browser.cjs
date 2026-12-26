@@ -7,7 +7,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const shots = process.env.AREA_SCREENSHOTS, all = process.env.AREA_ALL === '1';
 const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/save_before_areas.json')));
 const game = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-const source = game.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.shinobiQA = {
+const source = game.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.shinobiQA = {
   open(map, view, old, boss) {
     S = old ? migrate(old) : newState(E.createCharacter({ name: 'QA', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 8 }));
     if (!old) {

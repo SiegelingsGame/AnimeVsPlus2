@@ -1,7 +1,7 @@
 /* What the main towns say: how people react to what the player has done, who lives in each house, the short story
  * beats, and the text on signs, stalls and landmarks. Pure data and small lookups (runs in Node).
  *
- * `when` conditions are plain data and every part must hold:
+ * `when` conditions are plain data and every part must hold (letter: the hero has read their sister's letter, sisterHome: she came back, js/unbound.js):
  *   cleared: region id whose boss is beaten · quest: quest id turned in · finished: all six bosses beaten.
  * Rows are checked top to bottom and the first match wins, so rarer news goes higher.
  * Godot: export the tables as Resources; `linesFor` and `nextBeat` become methods on a TownLife autoload. */
@@ -16,6 +16,8 @@
     };
     if (when.cleared && !beaten(when.cleared)) return false;
     if (when.quest && !state.quests?.[when.quest]?.done) return false;
+    if (when.sisterHome && !root.AVUnbound?.isHome(state)) return false;
+    if (when.letter && !root.AVUnbound?.seen(state, 'letter')) return false;
     if (when.finished && !REGIONS().every(r => beaten(r.id))) return false;
     return true;
   }
@@ -25,6 +27,12 @@
 
   const reactions = [
     // ---- Willowmere
+    // the hero's sister is home (js/reunion.js): the biggest news there is
+    row('t0n0', { sisterHome: true }, 'Your sister helped me with the fence. She asked it nicely and then moved it with one hand.', 'I’ve started a third row of turnips. Seems we’re more people than we were.'),
+    row('t0n1', { sisterHome: true }, 'All those years that letter sat there, dear, and now the two of you walk past it to buy bread.', 'My mother would have liked to know how it ended.'),
+    row('t0n2', { sisterHome: true }, 'Your sister taught me the tug code! Two means “I’m here”. I’ve tied one to Maren and she says it’s mostly me.', 'She says you chipped that tooth on a peach stone. You told ME it was a fight.'),
+    row('t0n3', { sisterHome: true }, 'No empty lines in the tally tonight. I read it twice.', 'She offered to stand a watch. I said the road’s quiet. She said she’d like to see what that’s like.'),
+    row('t0n4', { sisterHome: true }, 'I cut your sister a new length of red cord. She wouldn’t take it. She says the old one still works.', 'So I gave her ribbon for her hair.'),
     row('t0n0', cleared('outskirts'), 'First cart went north before breakfast. Came back empty, too. Sold the lot.', 'Gorran used to take one sack in five. I keep setting the fifth one aside out of habit. Do you want some turnips?'),
     row('t0n0', quest('boar-at-the-boundary'), 'No new prints since you saw to that boar. I’ve mended the fence anyway. A fence is a sort of letter to the next one.', 'Gorran’s lot still camp up the road, mind.'),
     row('t0n1', cleared('outskirts'), 'I heard eleven buckets at the well this morning. We were down to seven while Gorran had the road.', 'Families are coming home, dear. You can hear it.'),
@@ -35,6 +43,13 @@
     row('t0n4', cleared('outskirts'), 'The wagon with the blue cloth came in! The driver says Gorran’s camp is just cold ash now.', 'It was ribbon. Eleven weeks I waited for ribbon. I cut you a piece.'),
     row('t0n4', quest('market-charter'), 'The charter’s hanging behind the stall, under glass. Nobody has mentioned a toll since.', 'The Arcana trades in moves, and the Dojo sells named arms. Save a little gold for the road home.'),
     row('t0gate', cleared('outskirts'), 'The north road’s quiet. I can leave the gate on the latch at night, and I’d forgotten it had one.', 'The desert road runs to Sunscar if you’re after your next fight.'),
+
+    // the first days after the letter, until there is bigger news
+    row('t0n0', { letter: true }, 'So it was you the letter was for. My father used to say hello to it on his way to market.', 'Bandits on the road again. Gorran’s lot camp past the boar den.'),
+    row('t0n1', { letter: true }, 'I was a girl when that letter came, dear, and they were calling it old then. Whoever wrote it never stopped hoping.', 'Stamina is everything. An Ultimate costs 80, so spend it and you’ll need to Focus.'),
+    row('t0n2', { letter: true }, 'You’re the letter! I kept it on the top so it wouldn’t get squashed. It said eight years old, though. I’m nearly nine.', 'If you Blitz when you’re low on stamina, you skip the heal, but your next turn comes with full stamina! Neat, huh?'),
+    row('t0n3', { letter: true }, 'You’re in the tally. I left a line under your name for your sister.', 'Sunscar and the Ember Wastes are west of here. Carry water.'),
+    row('t0n4', { letter: true }, 'I’ve waited eleven weeks for ribbon and thought that was long. I hope you find her.', 'The Arcana trades in moves, and the Dojo sells named arms. Save a little gold for the road home.'),
 
     // ---- Sunscar
     row('t1n0', quest('the-ninth-well'), 'Nine wells, nine buckets, and I had to have the sign repainted. I’ve never been so pleased to pay for paint.', 'The new one’s the sweetest water on the road. Sefu says it was always there. He says that about everything.'),
@@ -190,10 +205,11 @@
       return !holds(beats.find(o => o.map === map && o.kind === 'after').when, state);
     }) || null;
   }
-  /** The lines to show for a beat, with its onward line only when that region is still to be beaten. */
+  /** The lines to show for a beat, with what the hero's sister left behind there and its onward line only when that region is still to be beaten. */
   function beatLines(beat, state) {
     const { onward } = beat;
-    return onward && !holds(cleared(onward.region), state) ? [...beat.lines, onward.line] : beat.lines.slice();
+    const sister = root.AVUnbound?.roadLine(beat.id, state), lines = sister ? [...beat.lines, sister] : beat.lines.slice();
+    return onward && !holds(cleared(onward.region), state) ? [...lines, onward.line] : lines;
   }
 
   /** Why the current region matters, for the goal picker. */

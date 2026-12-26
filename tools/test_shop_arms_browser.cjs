@@ -71,7 +71,7 @@ async function tapA(page, times = 1) {
     page.on('pageerror', e => errors.push(e.message));
 
     await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => { window.AVIntro = null; }); // skip the opening music video
+    await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; }); // skip the opening music video
     await page.locator('[data-m="new"]').click();
     await page.locator('#create-path').click();
     await page.locator('#look-class').click();

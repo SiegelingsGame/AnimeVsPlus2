@@ -18,7 +18,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.townTest = {
+        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.townTest = {
           start(map, o = {}) {
             S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true }));
             for (let i = 1; i < (o.party || 1); i++) { const c = E.createCharacter({ name: 'Companion Number ' + i, cls: 'MAGE', element: 'ICE' }); S.roster.push(c); S.party.push(c.id); }
@@ -189,6 +190,8 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
       // game's interactions, choices, progress, rewards and save writes all the way through.
       if (width === 390) {
         await start('town:1');
+        // The stops outside town play a scene first (test_site_scenes_browser.cjs plays them all). Here they finish at once.
+        await page.evaluate(() => { window.keptScenes = { ...AVSiteScenes.scenes }; for (const key in keptScenes) delete AVSiteScenes.scenes[key]; });
         const finished = await page.evaluate(() => {
           const s = townTest.state(), done = [];
           const check = (ok, where) => { if (!ok) throw Error(where); };
@@ -249,6 +252,7 @@ const SHOTS = process.env.TOWN_SCREENSHOTS;
           const saved = JSON.parse(localStorage.getItem('animevs_adventure_save_v1'));
           return done.filter(id => saved.quests[id]?.done);
         });
+        await page.evaluate(() => { Object.assign(AVSiteScenes.scenes, keptScenes); });
         assert.equal(finished.length, 10, 'all ten town quests paid and saved');
       }
 

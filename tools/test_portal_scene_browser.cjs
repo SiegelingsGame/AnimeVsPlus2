@@ -21,13 +21,13 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
           S.world = { map: 'town:0', x: 16, y: 20, dir: 'up', ...at }; save(); enterWorld(true);
         },
         level: n => { S.roster[0].level = n; }, again: () => enterWorld(true), leave: () => titleScreen(),
-        state: () => { const ex = VIEW?.p ? VIEW : null, cover = document.querySelector('.cine:not(.gone)'), now = cover && AVPortalCinematic.play.now; return { on: !!cover, ...now, map: ex?.map.id, p: ex && [ex.p.x, ex.p.y],
+        state: () => { const ex = VIEW?.p ? VIEW : null, cover = document.querySelector('.cine:not(.gone)'), now = cover && AVFilm.run.now; return { on: !!cover, ...now, map: ex?.map.id, p: ex && [ex.p.x, ex.p.y],
           there: !!ex?.objs.some(o => o.act === 'universePortal'), solid: !!ex && ex.map.id === 'town:0' && ex.blocked(20, 13), banner: document.querySelector('.xbanner')?.textContent || '', key: !!load().ws.keys['beat:rift'], cap: document.querySelector('.cine-cap.on')?.textContent || '' }; },
       };\n})();`);
       assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
     });
     await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.sceneTest);
-    const state = () => page.evaluate(() => sceneTest.state()), start = async o => { await page.evaluate(() => { AVPortalCinematic.play.now = null; }); await page.evaluate(o => sceneTest.start(o), o); };
+    const state = () => page.evaluate(() => sceneTest.state()), start = async o => { await page.evaluate(() => { AVFilm.run.now = null; }); await page.evaluate(o => sceneTest.start(o), o); };
     const begun = () => page.waitForFunction(() => sceneTest.state().t > 0), over = () => page.waitForFunction(() => { const s = sceneTest.state(); return !s.on && s.map; }, null, { timeout: 180000 });
     const past = ms => page.waitForFunction(ms => { const s = sceneTest.state(); return s.t >= ms || !s.on; }, ms, { polling: 30, timeout: 180000 });
 

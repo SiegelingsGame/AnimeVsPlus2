@@ -103,8 +103,8 @@
   }
   /** A finished sheet for a window. The World sheet is kept; the last few closer ones too. */
   function sheet(m, view, s) {
-    const { sheets } = read(m), key = `${view.x},${view.y},${view.w}:${s}`; let c = sheets.get(key);
-    if (!c) { c = wash(m, view, s); glyphs(c.getContext('2d'), m, view, s); sheets.set(key, c); const close = [...sheets.keys()].filter(k => !k.startsWith(`0,0,${m.w}:`)); if (close.length > 3) sheets.delete(close[0]); }
+    const { sheets } = read(m), key = `${view.x},${view.y},${view.w},${view.h}:${s}`; let c = sheets.get(key);
+    if (!c) { c = wash(m, view, s); glyphs(c.getContext('2d'), m, view, s); sheets.set(key, c); const close = [...sheets.keys()].filter(k => !k.startsWith(`0,0,${m.w},`)); if (close.length > 3) sheets.delete(close[0]); }
     return c;
   }
   /** Ground without glyphs for the corner map, two pixels a tile. */
@@ -114,8 +114,8 @@
   const fogs = new Map(), ragged = GEO.noise(9401, 1);
   /** Blank parchment over what the player has not seen (reader: AVMapMemory.reader), with a torn, inked edge. Transparent elsewhere.
    *  Works for any map, open or in the corner. Godot: one ImageTexture over the sheet, redrawn when the reader changes. */
-  function fog(m, reader, view, width, height) {
-    const key = width > 200 ? 'open' : 'corner', old = fogs.get(key), stamp = `${m.id}:${view.x},${view.y},${view.w}:${width}x${height}`;
+  function fog(m, reader, view, width, height, key = width > 200 ? 'open' : 'corner') {
+    const old = fogs.get(key), stamp = `${m.id}:${view.x},${view.y},${view.w},${view.h}:${width}x${height}`;
     if (old && old.stamp === stamp && old.reader === reader) return old.c;
     const w = Math.min(width, 440), h = Math.max(1, Math.round(height * w / width)), c = old?.c || document.createElement('canvas'); c.width = width; c.height = height;
     const small = document.createElement('canvas'); small.width = w; small.height = h; const q = small.getContext('2d'), img = q.createImageData(w, h), out = new Uint32Array(img.data.buffer), blank = new Uint8Array(w * h);

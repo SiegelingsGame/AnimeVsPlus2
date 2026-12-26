@@ -18,7 +18,8 @@ const CEMETERY = 'journey:anime:souls_cemetery', SHIBUYA = 'journey:anime:shibuy
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
         const explorer = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{\r?\n      state: S\.world, quiet,/, 'const ex = window.regionalExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
         assert.notEqual(explorer, source, 'real Explorer hook installed');
-        const body = explorer.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.regionTest = {
+        const body = explorer.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.regionTest = {
           start(map) {
             S = newState(E.createCharacter({name: 'Local Scout', cls: 'FIGHTER', element: 'FIRE', isHero: true}));
             S.gold = 1500; S.settings.viewMode = '2d'; S.settings.cutscenes = 'off';

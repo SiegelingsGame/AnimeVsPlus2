@@ -1,25 +1,12 @@
 /* ANIME VS+ — the Universe Rift cinematic (presentation only).
  * Plays over whatever is on screen: Willowmere is built as its own small world (like the town on the title), the townsfolk
  * walk up to the light, the ground shakes, a rift in space tears open and leaves the portal behind.
- * What happens when is data: PORTAL_SCENE and riftAt(t) in js/universe_progression.js. This file only draws it.
+ * What happens when is data: PORTAL_SCENE and riftAt(t) in js/universe_progression.js. This file only draws it;
+ * js/film.js plays it.
  * Godot: a scene of its own with an AnimationPlayer, a Camera3D per shot, GPUParticles3D and an OmniLight3D. */
 (function (root) {
   'use strict';
-  const T3 = () => root.THREE, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
-  const V = (x, y, z) => new (T3().Vector3)(x, y, z);
-  const ADD = () => ({ transparent: true, blending: T3().AdditiveBlending, depthWrite: false, fog: false });
-
-  function canvasTex(w, h, paint) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'));
-    const t = new (T3().CanvasTexture)(c); t.magFilter = T3().NearestFilter; t.encoding = T3().sRGBEncoding; return t;
-  }
-  const glowTex = () => { const t = canvasTex(64, 64, g => { const f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, '#fff'); f.addColorStop(0.3, 'rgba(255,255,255,.45)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }); t.magFilter = T3().LinearFilter; return t; };
-  /** Deep space, seen through the rift. */
-  const spaceTex = () => canvasTex(96, 160, g => {
-    g.fillStyle = '#0a0424'; g.fillRect(0, 0, 96, 160);
-    for (let i = 0; i < 46; i++) { const x = Math.random() * 96, y = Math.random() * 160, r = 10 + Math.random() * 26, f = g.createRadialGradient(x, y, 0, x, y, r), c = ['90,40,190', '30,90,210', '210,50,170'][i % 3]; f.addColorStop(0, `rgba(${c},.3)`); f.addColorStop(1, `rgba(${c},0)`); g.fillStyle = f; g.fillRect(0, 0, 96, 160); }
-    for (let i = 0; i < 190; i++) { g.fillStyle = ['#fff', '#cfe4ff', '#ffd9f6'][i % 3]; const s = Math.random() < 0.12 ? 2 : 1; g.globalAlpha = 0.45 + Math.random() * 0.55; g.fillRect(Math.floor(Math.random() * 96), Math.floor(Math.random() * 160), s, s); }
-  });
+  const T3 = () => root.THREE, { clamp, lerp, ease, ADD, glowTex, spaceTex } = root.AVFilm;
 
   /** Everything that glows, breaks or flies, in the 3D town `v3`, around the spot `at` (tile centre on the ground). */
   class Rift {
@@ -103,31 +90,11 @@
     dispose() { this.v3.scene?.remove(this.group); this.v3.disposeObjects(this.group); this.space.dispose(); this.glow.dispose(); }
   }
 
-  /** Where the camera is at `t`. A shot is [from, until, position, position, look, look, fov], measured from the portal's spot. */
-  function shotAt(scene, t, at, portrait) {
-    const s = scene.shots.findLast(s => t >= s[0]) || scene.shots[0], k = ease(clamp((t - s[0]) / (s[1] - s[0]), 0, 1)), mix = (a, b) => a.map((v, i) => lerp(v, b[i], k));
-    const far = portrait ? 1.42 : 1, p = mix(s[2], s[3]), l = mix(s[4], s[5]);
-    return { pos: V(at.x + p[0], l[1] + (p[1] - l[1]) * (portrait ? 1.2 : 1), at.z + p[2] * far), look: V(at.x + l[0], l[1], at.z + l[2]), fov: s[6] + (portrait ? 9 : 0) };
-  }
-
   /** Play it. `o`: { scene, spot, uid, party (sprite keys standing in the crowd, or none), graphics, speed }. `done` runs once, whatever happens. */
   function play(o, done) {
-    const P = root.AVUniverseProgression, { scene, spot } = o, calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cover = document.createElement('div'); cover.className = 'cine'; cover.setAttribute('role', 'dialog'); cover.setAttribute('aria-label', scene.title);
-    cover.innerHTML = '<div class="cine-world"></div><i class="cine-flash"></i><i class="cine-bar"></i><i class="cine-bar low"></i><p class="cine-cap" aria-live="polite"></p><i class="cine-black"></i><button type="button" class="xskip">Skip ▸▸</button>';
-    document.body.append(cover);
-    const $ = s => cover.querySelector(s), cap = $('.cine-cap');
-    let ex = null, rift = null, frames = 0, t = 0, last = 0, cue = 0, said = null, over = false, open = false;
-    const finish = () => {
-      if (over) return; over = true; clearTimeout(guard); root.removeEventListener('keydown', keys, true); $('.cine-black').classList.remove('off');
-      setTimeout(() => { if (over === 'closed') { cover.remove(); return; } done(); requestAnimationFrame(() => { cover.classList.add('gone'); setTimeout(() => cover.remove(), 420); }); }, 380); // `done` opens the next view, which closes this one
-    };
-    const keys = e => { e.stopImmediatePropagation(); if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) finish(); } };
-    root.addEventListener('keydown', keys, true); $('.xskip').addEventListener('click', finish);
-    const guard = setTimeout(() => { if (frames < 3) finish(); }, 12000); // no picture: never keep the player waiting behind a black screen
-    const walkers = [];
-    const stage = () => {
-      ex.camFollow = { px: spot.x, py: spot.y };
+    const P = root.AVUniverseProgression, { scene, spot } = o, walkers = [];
+    let rift = null, open = false, f = null;
+    const stage = ex => {
       ex.npcs = ex.npcs.filter(n => !n.animal); // a sheep once walked into the shot
       for (const [who, x, y, wait] of scene.crowd) {
         const hero = who === 'hero', n = hero ? o.party?.length && ex.p : ex.npcs.find(n => n.name === who || n.id === who); if (!n) continue;
@@ -138,49 +105,29 @@
       }
     };
     const face = (n, x, y) => { const dx = spot.x - x, dy = spot.y - y; n.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; };
-    const people = f => {
+    const people = t => {
       for (const w of walkers) {
         const { n } = w; if (n.mv) continue;
         if (t > scene.stir + w.wait && w.path.length) { const [x, y] = w.path.shift(); n.mv = { fx: n.x, fy: n.y, tx: x, ty: y, t: 0 }; n.dir = x > n.x ? 'right' : x < n.x ? 'left' : y > n.y ? 'down' : 'up'; continue; }
         if (t < scene.stir) continue;
         if (!w.path.length) { // there: watch, stagger while the ground moves, step back when the sky tears
-          const dx = n.x - spot.x, dy = n.y - spot.y, d = Math.hypot(dx, dy) || 1, back = 0.75 * ease(clamp(f.rift * 1.6, 0, 1)) * (1 - 0.6 * f.portal), sway = calm ? 0 : f.quake * 0.09;
+          const dx = n.x - spot.x, dy = n.y - spot.y, d = Math.hypot(dx, dy) || 1, back = 0.75 * ease(clamp(f.rift * 1.6, 0, 1)) * (1 - 0.6 * f.portal), sway = film.calm ? 0 : f.quake * 0.09;
           n.px = n.x + dx / d * back + Math.sin(t / 43 + w.x * 7) * sway; n.py = n.y + dy / d * back * 0.6 + Math.sin(t / 57 + w.y * 5) * sway * 0.5;
         }
         face(n, n.x, n.y);
       }
     };
-    const tick = () => {
-      if (over || !ex) return; const now = performance.now();
-      if (frames++ < 3) { last = now; if (frames === 3) $('.cine-black').classList.add('off'); }
-      const dt = Math.min(60, now - last) * (o.speed || 1); last = now; if (frames >= 3) t += dt;
-      const f = P.riftAt(t); people(f);
-      while (scene.sounds[cue]?.[0] <= t) root.AVAudio?.sfx(scene.sounds[cue++][1]);
-      const line = scene.captions.find(c => t >= c[0] && t < c[1]); if (line !== said) { said = line; cap.classList.toggle('on', !!line); cap.classList.toggle('place', !!line && !line[2]); if (line) { cap.replaceChildren(); if (line[2]) { const b = document.createElement('b'); b.textContent = line[2]; cap.append(b); } cap.append(line[3]); } }
-      if (!open && f.portal > 0) { open = true; if (!calm) $('.cine-flash').classList.add('on'); const mesh = ex.syncObj(o.uid); if (mesh) rift?.portal(mesh); else ex.sparkle(spot.x, spot.y, scene.color); }
-      const shake = calm ? 0 : f.quake * 0.11 + f.rift * (1 - f.portal) * 0.035 + (f.burst > 0 && f.burst < 1 ? 0.16 * (1 - f.burst) : 0);
-      if (ex.v3?.scene && ex.viewMode !== '2d') {
-        const at = V(spot.x + 0.5, 0, spot.y + 0.62); rift ||= new Rift(ex.v3, at, scene.color);
-        const s = shotAt(scene, t, at, ex.v3.camera.aspect < 0.8), j = [Math.sin(t / 23) + Math.sin(t / 41), Math.sin(t / 29) + Math.sin(t / 17)]; s.pos.x += j[0] * shake; s.pos.y += j[1] * shake; s.look.x += j[1] * shake * 0.5; ex.shot = s; rift.update(f, t);
-      } else { $('.cine-world').style.transform = shake ? `scale(1.03) translate(${Math.sin(t / 23) * shake * 40}px, ${Math.sin(t / 29) * shake * 40}px)` : ''; if (f.energy > 0 && Math.random() < 0.25 + f.rift) ex.sparkle(spot.x, spot.y, scene.color); }
-      play.now = { t, ...f, crowd: walkers.filter(w => !w.path.length && !w.n.mv).length, people: walkers.length, view: ex.viewMode }; // for tests
-      if (t >= scene.end) finish();
+    const tick = (t, ex) => {
+      f = P.riftAt(t); people(t);
+      if (!open && f.portal > 0) { open = true; film.flash(); const mesh = ex.syncObj(o.uid); if (mesh) rift?.portal(mesh); else ex.sparkle(spot.x, spot.y, scene.color); }
+      return { shake: f.quake * 0.11 + f.rift * (1 - f.portal) * 0.035 + (f.burst > 0 && f.burst < 1 ? 0.16 * (1 - f.burst) : 0),
+        now: { ...f, crowd: walkers.filter(w => !w.path.length && !w.n.mv).length, people: walkers.length } };
     };
-    const noop = () => {};
-    requestAnimationFrame(() => setTimeout(() => { // the black screen is painted before the town is built behind it
-      if (over) return;
-      try {
-        ex = new root.AVExplore.Explorer($('.cine-world'), {
-          state: { map: scene.map, x: spot.x, y: spot.y + 4, dir: 'up' }, quiet: true, demo: true, dusk: 0.3, viewMode: () => 'centered', graphics: o.graphics,
-          partyKeys: () => o.party || [], cleared: () => 0, regionOpen: () => true, gateOpen: () => true, gateText: () => '', isGone: uid => uid === o.uid && !open, isSearched: () => false, caveName: () => 'Cave',
-          onMove: noop, onMenu: noop, hud: noop, onEncounter: noop, onStage: noop, onShop: noop, onObject: noop, onFish: noop, onFrame: () => { try { tick(); } catch (e) { console.warn('Portal cinematic stopped', e); finish(); } },
-        });
-        stage();
-      } catch (e) { console.warn('Portal cinematic unavailable', e); finish(); }
-    }));
-    /** Somebody else takes the screen: stop at once, without calling `done`. */
-    const close = () => { if (over !== 'closed') { const quiet = !over; over = 'closed'; clearTimeout(guard); root.removeEventListener('keydown', keys, true); rift?.dispose(); ex?.destroy(); rift = ex = null; if (quiet) cover.remove(); } };
-    return { finish, close };
+    const light = (v3, at, t) => { rift ||= new Rift(v3, at, scene.color); rift.update(f, t); };
+    const flat = ex => { if (f.energy > 0 && Math.random() < 0.25 + f.rift) ex.sparkle(spot.x, spot.y, scene.color); };
+    const film = root.AVFilm.run({ scene, at: [spot.x, spot.y], party: o.party, graphics: o.graphics, speed: o.speed, world: { isGone: uid => uid === o.uid && !open } },
+      { stage, tick, light, flat, dispose: () => { rift?.dispose(); rift = null; } }, done);
+    return film;
   }
   root.AVPortalCinematic = { play };
 })(window);

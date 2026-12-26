@@ -7,6 +7,217 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #154 · Gun attacks swap the weapon for a drawn pistol
+**Shipped:**
+- A Gun move puts the fighter's own weapon away, draws a pistol, aims from a shooting pose, fires and holsters it again.
+- Fighters holding two weapons draw two pistols and fire them in turn; 1 / 2 / 3 shots per pistol for basic / special / ultimate.
+- Every LPC fighter sheet (142 class, 32 cast) has a new empty-handed `gun` row; custom looks compose one too. Same in the training room and the 2D fallback.
+
+**Compatibility:** save v23, no migration; no engine or balance change (shots are visual). Cache tags `guns2` for lpc_data, lpc_cast_data, lpc_sprites, lpc_custom, attack_styles, render, battle3d, training_room. Sheets rebuilt from the LPC generator at 505d947: old rows identical pixel for pixel, gun rows appended below; `AVLpc.holds()` falls back to spellcast while a phone still has an older picture cached.
+**Checks:** `tools/test_gun_attacks.js` (new) and the other node tests pass (`test_world_areas.js` skipped locally, slow); 9 browser tests passed on GitHub Actions on a scratch branch (no Chromium in the cloud container): attack fx, sprite builder, arcade style, training room, LPC moves, LPC, move arms, premade card, battle format. No physical phone test.
+**Reflect:**
+- The first version aimed class sheets from their spellcast row; the owner saw it as casting at once. A real shoot row was the fix.
+- Risk: phones holding the old sheet pictures for a while show the spellcast pose until they refresh.
+
+**Next time:** a pistol option in the sprite builder, if the owner wants a gun as a held weapon; delete the scratch branch `claude/scratch-gun-weapon-tests`.
+
+## 2026-12-26 · PR #153 · Guild Hall membership and gem trade
+**Shipped:**
+- Joining the Guild Hall now costs 1,000 gold once, opening every town's hall. Under 1,000 gold, Join stays disabled and shows how much more is needed.
+- Members keep Manage party, Abyss Tower and Crown Rifts, and gain a Gem trade that exchanges gold for gems at 40 gold a gem (bundles of 5, 10, 25 or 50).
+- Saves that already climbed the Abyss or cleared a Crown Rift keep their membership without paying again. The Menu party tab still works before joining.
+
+**Compatibility:** save v23, no migration (membership lives in `ws.keys.guild`); cache tags bumped to `guild1` for `css/style.css`, `js/data.js`, `js/world.js` and `js/game.js`; added `guildFee`, `gemTradeGold` and `gemTradePacks` to `ECONOMY`. No battle balance shift.
+**Checks:** preflight against `origin/main` passed (`READY TO MERGE`): 54/55 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` hit the 180 s timeout here and on `origin/main`, pre-existing); `test_arcade_style_browser.cjs` passed; `test_guild_browser.cjs` passed alone on iPhone 13 and iPhone SE after software-WebGL contention beside the style check. No physical phone test.
+**Reflect:**
+- Keeping membership in `ws.keys.guild` and rates in `ECONOMY` avoided a save migration and kept the Godot port cheap.
+- On iPhone SE the four-option member modal overflowed by 9 px until a short-viewport compact class tightened padding.
+- Watch: whether 40 gold per gem feels too cheap or too steep once players reach mid-game gold income.
+
+**Next time:** consider a custom/max gold-to-gems option or regional guild perks if players trade in bulk.
+
+## 2026-12-26 · PR #151 · A livelier 3D world, and no more 2D
+**Shipped:**
+- The laggy 2D map is off. The world opens in 3D, and the view button goes between 3D and first person.
+- Near something only first person shows, an eye floats over the spot, the view button glows and a card takes you to look at it.
+- Weather in 3D: snow, embers, night rain, leaves and wisps. Pickups throw sparks.
+- People, shops, caves and fights show their names up close; shopkeepers and rivals have a `!`.
+
+**Compatibility:** save v23, no migration; a save that says 2D opens in 3D. Tags `air3`. No balance change. Devices without WebGL still get the 2D map.
+**Checks:** the preflight with every browser test; its result is in PR #151. No physical phone.
+**Reflect:**
+- One data switch did it, because the 3D view already took all 452 maps.
+- Watch: 3D speed on older phones, whose owners can no longer pick 2D. Graphics → Retro is the lighter choice.
+- Watch: whether names crowd a busy town.
+
+**Next time:** weather sounds, and lightning over Stormspire.
+
+## 2026-12-26 · PR #152 · Maps you can move
+**Shipped:**
+- Drag the big map with a finger or the mouse; pinch, double-tap, wheel or + and − to zoom. World turns into Region and Local as you go closer, and ◎ goes back to you.
+- The sea chart moves the same way.
+- Names no longer pile up on the corner map after closing the big one, and a tapped pin's name stays.
+
+**Compatibility:** save v23, no migration. Tags `hands1`. No balance or data change.
+**Checks:** every browser test that opens a map passed; the preflight result is in PR #152. No physical phone.
+**Reflect:**
+- Moving the drawn picture while the finger is down and redrawing on release kept it smooth without a new renderer.
+- Watch: the redraw on older phones, and players who used to close the map by tapping it.
+
+**Next time:** ask how it feels on a real phone; perhaps a flick that glides on.
+
+## 2026-12-26 · PR #150 · Fighters of every shape
+**Shipped:**
+- The sprite builder has six builds (average, lean, buff, chubby, round, hulking) and a Height step from tiny to giant. Everything a fighter wears fits all of them.
+- 20 faces instead of four: young, old, elf, dwarf, zombie, robot and more. Some bring a skin colour.
+- Seven more skin colours, including steel, gold and crimson.
+
+**Compatibility:** save v23, no migration; new optional `look.build` and `look.height`, average when missing. Tags `figures1`. Looks only, no balance change.
+**Checks:** the preflight result is in PR #150. No physical phone.
+**Reflect:**
+- Reshaping the finished layers in the browser meant no extra art for the clothes, which only exist for slim bodies.
+- Watch: the time to build a reshaped sprite on older phones, and very wide builds with the bow.
+
+**Next time:** the same builds and faces for townsfolk and foes.
+
+## 2026-12-26 · PR #149 · Your sister in every universe
+**Shipped:**
+- One landmark in each of the 27 universes plays a memory of her, with local people and a choice, a timed tap or a fight.
+- Four are still the postmarks the story needs; the other 23 are optional.
+- Quests counts them, the rift's list marks worlds still to find, and she talks about them once home.
+
+**Compatibility:** save v23, no migration; new flags `beat:unbound:with:<universe>` and `met:<universe>`. Tags `worlds1`. No change to existing fights.
+**Checks:** the preflight, every scene twice upright, nine worlds sideways, and the neighbouring story and quest scene tests. The browser tests end the fights themselves, so the five new fights' difficulty is not measured. No physical phone.
+**Reflect:**
+- The existing scene format carried 27 scenes with only two new steps.
+- Watch: the five fights for small parties, and whether players notice the red cord.
+
+**Next time:** measure the five fights; PR #135's companion stories; a faster preflight.
+
+## 2026-12-26 · PR #148 · The reunion
+**Shipped:**
+- After her answer and all six regions, the red cord leads to the Orrery in Starfall Sanctum, where you find your sister.
+- Two films with a fight against her between them. Lose and you can go straight back.
+- She comes home and lives in Willowmere. Quests replays both films.
+
+**Compatibility:** save v23, no migration; new flags `beat:unbound:table` and `beat:unbound:home`. Tags `reunion1` / `reunion2`. New boss only, no other balance change: a plain party wins about 78% (Aurelion about 95%).
+**Checks:** the preflight, the reunion upright, sideways and with cutscenes off, and the neighbouring story, town and quest scene tests. The browser tests end the fights early. No physical phone.
+**Reflect:**
+- Reusing the prologue's circle made the ending land with little new drawing.
+- Watch: whether the fight is too hard for younger players, and the films on older phones.
+
+**Next time:** the search through the universes is one clue in each of four worlds, and deserves more; PR #135's companion stories; a faster preflight.
+
+## 2026-12-26 · PR #146 · Your class matters at quest markers
+**Shipped:**
+- 55 quest scenes have a golden reply that only one or two classes can give. Anybody in the party counts.
+- Five fights can be settled peacefully; in front of the others a golden reply catches the foes off guard.
+- Each one pays a gift once, and a class's first and fourth earn a title that can't be bought or found.
+- Without the class a locked line shows whom to bring. The Quests tab counts class deeds.
+
+**Compatibility:** save v23, no migration; new optional key `S.deeds`. Tags `deeds2`. Balance: 20 new titles; in mirror fights the best adds about 23 points of win rate.
+**Checks:** the preflight result is in PR #146. No physical phone.
+**Reflect:**
+- Measuring the titles paid off: extra stamina made Summoners and Tacticians lose, and the first Healer titles won far too often.
+- Watch: whether the locked lines feel like a hint or a nag, and the second Healer title.
+
+**Next time:** deeds in conversations with townsfolk, not only at markers.
+
+## 2026-12-26 · PR #147 · Finding your sister
+**Shipped:**
+- Guard Holt meets you on the road into Willowmere, and your first goal is your sister's letter in the mailbox.
+- Each region's boss leads to something she did there. At level 6 four postmarks lead through the Universe Rift, and you answer her.
+- Your first Focus, Resolve and Summon bring back her words. The Quests tab keeps the clues, the letter and the prologue.
+
+**Compatibility:** save v23, no migration; new keys `beat:unbound:*` in `ws.keys`. Older saves start it at the mailbox. New battle count `stats.summons`; no balance change. Tags `unbound1` / `unbound2`.
+**Checks:** the preflight, the story's own tests and the towns, world quest and quest scene tests. No physical phone.
+**Reflect:**
+- Most of the text came from PR #135; gating it at level 6 is what made it fit.
+- The tutorial test met a wandering chicken. Tests that talk to people should hold everyone still.
+- Watch: whether new players go to the mailbox first, and the longer start.
+
+**Next time:** the reunion; PR #135's illustrated scenes and companion stories; a faster preflight.
+
+## 2026-12-26 · PR #145 · The A button says what it does
+**Shipped:**
+- A names its action from where you stand: Talk, Shop, Fight, Fish, Open, Climb.
+- Bag, Menu and Options sit evenly around it with drawn icons; the view button is under the minimap and shows the view you are in.
+- Options shows every sound, view and graphics choice with the current one lit.
+
+**Compatibility:** save v23 unchanged; cache tags bumped for style, data, explore and game; new word table `WORLD_HUD`; no balance change.
+**Checks:** the preflight result is in PR #145. The towns browser test stopped at "nine-wells missed 0" here, with and without this change. No physical phone.
+**Reflect:**
+- Moving the view button up was the hard part: the place chip shares that space on narrow phones and now drops its icon when squeezed.
+- Risk: the word on A comes from a look-only copy of what A does. If one changes without the other, the word is wrong.
+
+**Next time:** the bottom tabs inside Menu are cramped and still navy; bring them to the paper-arcade look.
+
+## 2026-12-26 · PR #138 · A prologue: the last night of your universe
+**Shipped:**
+- New games open with a one-minute film: your sister, the red cord, the thing behind the sky, the summoning circle, the end of your universe.
+- Your fighter then walks into the real Willowmere and you take over.
+- It plays once per new game, after the practice fight if you chose the tutorial, and can be skipped.
+
+**Compatibility:** save v23, no migration; one new key, `beat:unbound:origin`, in `ws.keys` (shared with PR #135). Tags `prologue1` / `prologue2`. No combat or balance change. Continue never shows it.
+**Checks:** rule tests, the simulator and the browser tests listed in PR #138; see its final preflight. No physical phone.
+**Reflect:**
+- Splitting the film player out of the rift scene made the second film mostly data and drawing.
+- Watch: smoothness on phones, and players who skip it arriving without knowing who they are.
+
+**Next time:** carry the story into play from the first step in Willowmere (asked for, next up); joining PR #135.
+
+## 2026-12-26 · PR #144 · The universe quests come alive
+**Shipped:**
+- All 90 text and fight stops of the 27 universe quests now have a scene: people walk up, you choose, tap in time, and see the foe before the fight.
+- The nine quiet stops inside the towns have scenes too.
+- People who live nearby join in themselves, and the camera shows everyone.
+- Two quest foes that were invisible (Number Two and the Apologetic Skeletons) can be seen.
+
+**Compatibility:** save v23, no migration. Tags `sites2`. Clever replies and quick taps can start a universe quest fight, or the first of its rounds, with 25% less enemy HP; no other balance change.
+**Checks:** the preflight result is in PR #144. No physical phone.
+**Reflect:**
+- Asking the renderer about every foe found a bug that had been live since the quests shipped.
+- Watch: whether scenes feel long on a second character, and the shorter fights after a clever reply.
+
+**Next time:** replies that only certain classes can give, with rewards of their own (asked for, next up).
+
+## 2026-12-26 · PR #143 · Lighter 3D and first-person frames
+**Shipped:**
+- The 3D and first-person views redraw the sun's shadows every other frame, about a quarter fewer draw calls in towns.
+- The corner map redraws ten times a second while walking (2D too), at once when opened or on a new map.
+**Compatibility:** save v23 unchanged; cache tags bumped for world3d and explore; no data or balance change.
+**Checks:** Node tests, the simulator, the arcade style test and the portal cinematic, towns, region services, portal lock and map reveal browser tests passed. Software graphics only, no phone.
+**Reflect:**
+- Splitting the town trees into blocks didn't help: the 3D view sees the whole town, so it only added draw calls, and it was dropped.
+- Risk: a walking sprite's shadow is one frame behind its sprite.
+**Next time:** Willowmere's leaves (about 200k triangles, drawn twice) and its 14 lamps are the next costs; both need a look change the owner hasn't chosen.
+
+## 2026-12-26 · PR #141 · The 2D map stops freezing
+**Shipped:**
+- Walking on the 2D map no longer freezes each time an animal shows a new frame or the camera reaches new shore or worn paving.
+**Compatibility:** save v23 unchanged; cache tags bumped for custom_sprites, world_ground, world_quest_props and world_landmarks; no data or balance change.
+**Checks:** all Node tests, the simulator and the browser tests for map reveal, world quests, region services, towns and portal lock passed. Measured in headless Chromium with software graphics, not on a phone.
+**Reflect:**
+- The frame time looked fine in a CPU profile; the stall only showed as `getImageData` waiting on the GPU, so the profile had to run with GPU canvases.
+- Risk: a 1-step colour difference in a few pixels of some townsfolk frames (invisible), and none on other browsers is proven.
+**Next time:** check the 2D map on the family's iPhone; Willowmere's 3D tree leaves and 14 lamps are the next big costs (see PR #143).
+
+## 2026-12-25 · PR #139 · Quest markers you play, and a new sprite builder
+**Shipped:**
+- Walking onto a quest marker outside town starts a scene: 70 of them, with fights, choices and tap-in-time buttons.
+- The sprite builder keeps the fighter big, goes one part at a time and shows options as pictures.
+- 33 kinds of headwear, 42 hairstyles, robes, cloaks and coats, and single pieces that add up to every universe's main character without the game saying so.
+- Two-weapon sets show a weapon in each hand. The grip picks a two-blade combo or a cyclone spin.
+
+**Compatibility:** save v23, no migration; optional `look.grip` and `quests[id].met`. Cache tags bumped. No engine or balance table changed; the 25 new site fights have their own levels.
+**Checks:** the full preflight result is in PR #139. No physical phone.
+**Reflect:**
+- Scenes as step lists made 70 of them cheap, and the data test found stops that had been missed.
+- Two odds tests looked fine only because they always sent the same hero. Rotate who fights.
+- Watch: the sprite kit download on slow phones (the data script is 370 KB before compression), and whether scenes feel long on a second character.
+
+**Next time:** scenes for the nine quiet town stops; a second weapon while casting.
+
 ## 2026-12-25 · PR #137 · The Universe Rift gets its cinematic, its look and its name
 **Shipped:**
 - Reaching level 6 anywhere cuts to Willowmere: the townsfolk gather, the ground shakes, and a rift in space tears open and stays. It plays once and can be skipped.

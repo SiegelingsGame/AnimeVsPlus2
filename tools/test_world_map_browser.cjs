@@ -20,7 +20,8 @@ const MAX_CALLS = 350, MAX_TRIANGLES = 120000;
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.mapTest = { start(map, o) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = o.view; S.settings.cutscenes = 'off'; S.world = { map, x: o.x, y: o.y, dir: 'down' }; window.AVMapMemory.see(S, WD.overworld(), 275, 275, 999); save(); enterWorld(true); } }; titleScreen();\n})();`);
+        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.mapTest = { start(map, o) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = o.view; S.settings.cutscenes = 'off'; S.world = { map, x: o.x, y: o.y, dir: 'down' }; window.AVMapMemory.see(S, WD.overworld(), 275, 275, 999); save(); enterWorld(true); } }; titleScreen();\n})();`);
         assert.notEqual(body, source, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
       });
       await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.mapTest);

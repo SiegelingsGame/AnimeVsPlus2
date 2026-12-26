@@ -19,7 +19,8 @@ const out = path.join(root,'output');
         const source=fs.readFileSync(path.join(root,'js/game.js'),'utf8');
         const ex=source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{\r?\n      state: S\.world, quiet,/,'const ex = window.soulsExplorer = new window.AVExplore.Explorer(host, {\n      state: S.world, quiet,');
         assert.notEqual(ex,source,'Explorer hook installed');
-        const body=ex.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/,`  window.soulsTest = { explore: m => window.AVMapMemory.see(S, m, m.w / 2, m.h / 2, 999),
+        const body=ex.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/,`  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.soulsTest = { explore: m => window.AVMapMemory.see(S, m, m.w / 2, m.h / 2, 999),
           start() {
             E.seed(10);
             S = newState(E.createCharacter({name:'Ash Scout',cls:'FIGHTER',element:'FIRE',isHero:true}));

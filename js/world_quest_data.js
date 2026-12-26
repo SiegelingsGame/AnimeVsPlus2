@@ -251,13 +251,13 @@
           pick('large', '“Large. The largest”', '“Thank you,” says something down the road, and it puffs itself up. It’s flattered. It’s going to be ages. Siren’s going!'),
           pick('pending', '“Pending. Like it says”', '…It’s sat down. It’s actually sat down. It’s too tired of waiting to be angry. Go now, while it’s sighing!'),
         ], 'The siren needed one word on a form. The monster heard which word.', { knows: ['Number Two', ['PSYCHIC', 'GUN']] }),
-        fight('Now serving: Number Two', 'acity', 25, 14, 5, [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 2.8, 'en_Crusher')]], { mechanics: ['DAMAGE_CHECK'],
+        fight('Now serving: Number Two', 'acity', 25, 14, 5, [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 2.8, 'en_Yeti Brute')]], { mechanics: ['DAMAGE_CHECK'],
           intro: 'It has seen its number come up at last. It hands you the ticket. Then it hands you the road.',
           won: 'It looks at the ticket, looks at you, and nods. It’s been served. That is all anybody wants, really.',
           variants: [
-            { step: 1, pick: 'small', mechanics: ['ENRAGE'], rounds: [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 2.1, 'en_Crusher')]], intro: '“SMALL,” it says, and picks up a bus.' },
-            { step: 1, pick: 'large', mechanics: ['DAMAGE_CHECK'], rounds: [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 3.4, 'en_Crusher')]], intro: 'It is standing very straight. It wants you to know that it is the largest. It would like you to prove it.' },
-            { step: 1, pick: 'pending', mechanics: [], rounds: [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 2.6, 'en_Crusher')]], intro: 'It gets to its feet one elbow at a time. “Nine hours,” it says. “Nine.”' },
+            { step: 1, pick: 'small', mechanics: ['ENRAGE'], rounds: [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 2.1, 'en_Yeti Brute')]], intro: '“SMALL,” it says, and picks up a bus.' },
+            { step: 1, pick: 'large', mechanics: ['DAMAGE_CHECK'], rounds: [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 3.4, 'en_Yeti Brute')]], intro: 'It is standing very straight. It wants you to know that it is the largest. It would like you to prove it.' },
+            { step: 1, pick: 'pending', mechanics: [], rounds: [[foe('Number Two', 'MONSTROSITY', 'PHYSICAL', 2.6, 'en_Yeti Brute')]], intro: 'It gets to its feet one elbow at a time. “Nine hours,” it says. “Nine.”' },
           ] }),
         clue('The box marked Outcome', 'acity', 20, 17, 'There’s nothing left but the yellow line, a flat bit of road and the form. In the box marked OUTCOME you write one word. You have to press hard. It’s in triplicate.'),
       ],
@@ -758,7 +758,7 @@
       thanks: '“Works carried out to a high standard. Staff courteous. One wall ambush mislaid, since found.” I’ve stamped it Resolved. (Stamp.) They’ve sent US a feedback form. It’s got five little skulls on it.',
       steps: [
         clue('The complaint', 'erantel', 18, 15, '“1. Not one cobweb. 2. A skeleton held the door. 3. We were told ‘mind the step’. 4. There WAS a step.” It’s been signed by four adventurers and one very neat paw.'),
-        fight('The mislaid ambush', 'nazarick', 11, 22, 3, [[foe('Apologetic Skeleton', 'FIGHTER', 'ROT', 0.2, 'en_Bone Sentinel'), foe('Apologetic Skeleton', 'FIGHTER', 'ROT', 0.2, 'en_Bone Sentinel'), foe('New Starter', 'ASSASSIN', 'DARK', 0.2, 'mon_ghost_white')]], {
+        fight('The mislaid ambush', 'nazarick', 11, 22, 3, [[foe('Apologetic Skeleton', 'FIGHTER', 'ROT', 0.2, 'en_Grave Knight'), foe('Apologetic Skeleton', 'FIGHTER', 'ROT', 0.2, 'en_Grave Knight'), foe('New Starter', 'ASSASSIN', 'DARK', 0.2, 'mon_ghost_white')]], {
           intro: 'Three undead jump out from behind a pillar, see your face, and visibly check their notes. “Um,” says one. “Boo?”',
           won: 'It’s over in moments. “Was that all right?” says a skull by your foot. “You can say. We’re collecting comments.”' }),
         talk('mott', 'Ask Mott about the visitors', 'I do apologise. That should have been ready for the last party. Somebody forgot to put it out. We should like to make it right. What do people LIKE in a tomb?', [

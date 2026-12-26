@@ -13,7 +13,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     page.setDefaultTimeout(20000); page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     const saved = () => page.evaluate(() => Object.values(localStorage).map(v => { try { return JSON.parse(v); } catch { return null; } }).find(v => v?.roster));
-    const open = async () => { await page.goto(URL, { waitUntil: 'load' }); await page.evaluate(() => { window.AVIntro = null; }); await page.locator('[data-m="new"]').click(); };
+    const open = async () => { await page.goto(URL, { waitUntil: 'load' }); await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; }); await page.locator('[data-m="new"]').click(); };
 
     await open(); await page.locator('#premade-path').click();
     await page.locator('[data-preset-uni]').first().click(); await page.waitForSelector('.premade-studio');

@@ -17,7 +17,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', route => {
       const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.placeTest = {
+      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.placeTest = {
         start(map, o = {}) {
           S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true, level: 40 }));
           for (let i = 1; i < 3; i++) { const c = E.createCharacter({ name: 'Companion ' + i, cls: 'MAGE', element: 'ICE', level: 40 }); S.roster.push(c); S.party.push(c.id); }

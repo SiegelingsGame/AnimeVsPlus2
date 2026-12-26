@@ -333,7 +333,7 @@
   function edged(draw, size) {
     return g => {
       const sheet = document.createElement('canvas'); sheet.width = sheet.height = size;
-      const s = sheet.getContext('2d'); draw(s);
+      const s = sheet.getContext('2d', { willReadFrequently: true }); draw(s);
       const px = s.getImageData(0, 0, size, size).data, solid = (x, y) => x >= 0 && y >= 0 && x < size && y < size && px[(y * size + x) * 4 + 3] > 150;
       g.fillStyle = '#1a1420';
       for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) g.fillRect(x, y, 1, 1);

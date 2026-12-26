@@ -41,7 +41,7 @@
     function draw() {
       ports = SC.ports(state, mapId);
       const onShip = ports.find(p => p.key === here), goal = o.goal && ports.find(p => p.mapId === o.goal && p.state !== 'here');
-      panel.querySelector('.sea-water').innerHTML = `<svg viewBox="0 0 ${cols} ${deep}" aria-hidden="true"><g class="grid">${grid()}</g><g class="lanes">${lanes()}</g></svg>
+      panel.querySelector('.sea-zoom').innerHTML = `<svg viewBox="0 0 ${cols} ${deep}" aria-hidden="true"><g class="grid">${grid()}</g><g class="lanes">${lanes()}</g></svg>
         ${ports.map(p => `<button type="button" class="sea-isle ${p.state}${p.at[0] > cols - 1.2 ? ' east' : p.at[0] < 1.05 ? ' west' : ''}${p === goal ? ' goal' : ''}${p.key === picked ? ' picked' : ''}" data-isle="${p.key}" style="${pct(...p.at)}" aria-label="${esc(name(p))}${p === goal ? ', your next stop' : ''}${p.state === 'here' ? ', you are here' : ''}">
           ${p.state === 'far' ? '<i class="fog" aria-hidden="true"></i>' : `<img alt="" src="${picture(p.mapId, tone(p.key), p.state === 'near')}">`}<b>${p.state === 'far' ? '?' : esc(p.name.replace(/^The /, ''))}</b></button>`).join('')}
         <i class="sea-boat" aria-hidden="true" style="${pct(...(onShip ? onShip.at : [0, 0]))}"><u></u><s></s></i>`;
@@ -58,7 +58,7 @@
     function voyage(key) {
       const v = o.sail(key); if (!v) return;
       const pins = v.path.map(at), boatEl = panel.querySelector('.sea-boat'), done = () => { if (sailing) { cancelAnimationFrame(sailing); sailing = null; o.arrive(v); } };
-      panel.classList.add('under-way'); say('', v.finds.length ? v.finds[0].text : v.talk); o.sfx('item');
+      panel.classList.add('under-way'); Object.assign(cam, { x: 0, y: 0, w: cols, h: deep }); place(); say('', v.finds.length ? v.finds[0].text : v.talk); o.sfx('item');
       panel.querySelector('.sea-card').innerHTML = `<p><b>${esc(boat[0].toUpperCase() + boat.slice(1))}</b> is under way.</p><button type="button" class="btn" data-skip>Land now</button>`;
       if (calm) { sailing = 1; setTimeout(done, 700); return; }
       const legs = pins.length - 1, each = Math.max(620, Math.min(1250, 2200 / legs)), start = performance.now();
@@ -79,9 +79,21 @@
     const lines = SC.bearings(state, world), puzzle = lines.length && !SC.found(state, world);
     panel.classList.add('sea-modal');
     panel.innerHTML = `<section class="sea${lines.length && !SC.found(state, world) ? ' puzzling' : ''}" aria-labelledby="sea-title"><header><h2 id="sea-title" tabindex="-1">${esc(world.sea.title || 'Sea chart')}</h2><button type="button" class="btn sea-list">All places</button><button type="button" class="btn sea-close" aria-label="Close the chart">✕</button></header>
-      <div class="sea-sheet"><div class="sea-water"></div><i class="sea-rose" aria-hidden="true">N</i>${Array.from({ length: cols }, (_, i) => `<span class="col" style="left:${(i + 0.5) / cols * 100}%">${String.fromCharCode(65 + i)}</span>`).join('')}${Array.from({ length: deep }, (_, i) => `<span class="row" style="top:${(i + 0.5) / deep * 100}%">${i + 1}</span>`).join('')}</div>
+      <div class="sea-sheet"><div class="sea-water"><div class="sea-zoom"></div></div><i class="sea-rose" aria-hidden="true">N</i>${Array.from({ length: cols }, (_, i) => `<span class="col" style="left:${(i + 0.5) / cols * 100}%">${String.fromCharCode(65 + i)}</span>`).join('')}${Array.from({ length: deep }, (_, i) => `<span class="row" style="top:${(i + 0.5) / deep * 100}%">${i + 1}</span>`).join('')}</div>
       <aside><p class="sea-log" role="status">${esc(puzzle ? lines.map(b => `${b.who}: ${b.words}.`).join(' ') : o.aboard ? `Aboard ${boat}.` : 'The chart, folded small.')}</p><div class="sea-card"></div>
       ${lines.length === world.sea.hidden?.bearings.length && !SC.found(state, world) ? `<form class="sea-look"><label>Square <select name="c" aria-label="Column">${Array.from({ length: cols }, (_, i) => `<option value="${i}">${String.fromCharCode(65 + i)}</option>`).join('')}</select><select name="r" aria-label="Row">${Array.from({ length: deep }, (_, i) => `<option value="${i}">${i + 1}</option>`).join('')}</select></label><button class="btn">Look there</button></form>` : ''}</aside></section>`;
+    // the chart in the player's hands: the paper grows under the finger, the letters and numbers of the squares follow along the edge
+    const cam = { x: 0, y: 0, w: cols, h: deep }, sheet = { w: cols, h: deep }, water = panel.querySelector('.sea-water'), Hand = root.AVMapHand;
+    const place = () => {
+      const z = water.firstElementChild.style, k = cols / cam.w; z.width = z.height = `${k * 100}%`; z.left = `${-cam.x / cam.w * 100}%`; z.top = `${-cam.y / cam.h * 100}%`;
+      const edge = (s, from, size) => panel.querySelectorAll(s).forEach((el, i) => { const at = (i + 0.5 - from) / size; el.style[s === '.sea-sheet .col' ? 'left' : 'top'] = `${at * 100}%`; el.hidden = at < 0.02 || at > 0.98; });
+      edge('.sea-sheet .col', cam.x, cam.w); edge('.sea-sheet .row', cam.y, cam.h);
+    };
+    Hand.attach(water, {
+      pan: (dx, dy) => { cam.x -= dx / water.clientWidth * cam.w; cam.y -= dy / water.clientHeight * cam.h; Hand.hold(cam, sheet); place(); },
+      zoom: (k, x, y) => { const q = water.getBoundingClientRect(); Hand.zoomed(cam, sheet, k, (x - q.left) / q.width, (y - q.top) / q.height, cols / 4); place(); },
+      end: () => {},
+    });
     draw();
     const goal = o.goal && ports.find(p => p.mapId === o.goal && p.state !== 'here'); picked = goal && goal.path ? goal.key : null; draw(); card();
     panel.addEventListener('click', e => {
@@ -93,7 +105,7 @@
       if (hit('[data-show]')) return o.show(row(hit('[data-show]').dataset.show));
       if (sailing) return hit('.sea-water') && panel._land?.();
       const isle = hit('.sea-isle'); if (isle) { const again = picked === isle.dataset.isle; picked = isle.dataset.isle; draw(); card(); panel.querySelector(`[data-isle="${picked}"]`).focus({ preventScroll: true }); if (!again) o.sfx('menu'); return; }
-      const water = hit('.sea-water'); if (water) { const r = water.getBoundingClientRect(); looked(Math.min(cols - 0.01, (e.clientX - r.left) / r.width * cols), Math.min(deep - 0.01, (e.clientY - r.top) / r.height * deep)); }
+      const water = hit('.sea-water'); if (water) { const r = water.firstElementChild.getBoundingClientRect(); looked(Math.min(cols - 0.01, (e.clientX - r.left) / r.width * cols), Math.min(deep - 0.01, (e.clientY - r.top) / r.height * deep)); }
     });
     panel.querySelector('.sea-look')?.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target); looked(+f.get('c') + 0.5, +f.get('r') + 0.5); });
     panel.querySelector('#sea-title').focus({ preventScroll: true });

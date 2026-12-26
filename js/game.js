@@ -14,7 +14,12 @@
   const RS = window.AVRegionServices;
   const MS = window.AVMissions;
   const WQ = window.AVWillowmere;
+  const CD = window.AVClassDeeds; // what only some classes can do there
+  const SITE = window.AVSiteScenes; // what happens at a quest marker
   const TL = window.AVTownLife;
+  const RU = window.AVReunion; // how that search ends (js/reunion.js)
+  const UB = window.AVUnbound; // the search for the hero's sister (js/unbound.js)
+  const PRO = window.AVPrologue; // a new game's prologue (js/prologue.js)
   const MM = window.AVMapMemory; // which parts of each map have been seen (js/map_memory.js)
   const WQS = window.AVWorldQuests; // one quest in every portal universe (js/world_quests.js)
   const OPS = window.AVOperations, J = window.AVJournal, AR = window.AVWorldAreas, SC = window.AVSeaChart;
@@ -708,6 +713,9 @@
     // v23: the parts of each map walked past so far (`ws.mapSeen`, js/map_memory.js). Places an older save has clearly been to
     // are filled in when their map is first opened (see `seenMap`).
     if (st.v < 23) { st.ws.mapSeen = {}; st.v = 23; }
+    // Guild membership lives in ws.keys.guild. A save that already climbed the Abyss or cleared a Crown Rift
+    // used the hall before the fee, so it keeps access without paying again. No save version change.
+    if (!st.ws.keys.guild && ((st.abyss || 0) > 0 || Object.values(st.rifts || {}).some(Boolean))) st.ws.keys.guild = 1;
     st.follow ??= null;
     st.ws.visited = Array.isArray(st.ws.visited) ? st.ws.visited : ['town:0'];
     st.ws.mapSeen = st.ws.mapSeen && typeof st.ws.mapSeen === 'object' && !Array.isArray(st.ws.mapSeen) ? st.ws.mapSeen : {};
@@ -1445,35 +1453,52 @@
   }
 
   /** The builder: tabs for each body area, colour swatches, and a live animated preview. */
-  function spriteBuilder({ look, onDone, onBack, title = 'Design your sprite', doneLabel = 'Continue →' }) {
+  function spriteBuilder({ look, onDone, onBack, title = 'Design your sprite', doneLabel = 'Use this sprite ✓' }) {
     AU.music('create');
     const K = window.AVLpcKit, CU = window.AVLpcCustom;
     if (!K || !CU) { toast('The sprite builder needs the LPC kit.'); return onBack(); }
     muteChip(true);
     setView(null);
     const L = CU.normalize(look || K.defaults);
-    const ui = { tab: 'body', anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
-    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
-    // each part tab has its own colour, which the options card picks up (paper-arcade palette)
-    const TABS = [['body', '🧍', 'Body', '#ffe066'], ['head', '🙂', 'Head', '#ff9ccb'], ['hair', '💇', 'Hair', '#7be0a8'], ['outfit', '👕', 'Outfit', '#8fb8ff'], ['legs', '👖', 'Legs', '#ffb877'], ['feet', '👢', 'Feet', '#7fd6e8'], ['weapon', '⚔️', 'Weapon', '#c9a6ff']];
+    const ui = { skin: 'light', step: 0, seen: new Set([0]), anim: 'idle', cur: null, t0: performance.now(), busy: 0 };
+    const MOTION = { slash: 'Slash', slash_oversize: 'Heavy slash', slash_reverse_oversize: 'Overhead smash', slash_128: 'Long slash', dual: 'Two-blade combo', whirl: 'Cyclone', thrust: 'Thrust', thrust_oversize: 'Staff strike', shoot: 'Shoot' };
+    // One part at a time, in this order: part, icon, name, card colour, and the square of the 64px frame its pictures show.
+    const STEPS = [['body', '🧍', 'Body', '#ffe066', [9, 10, 62]], ['height', '📏', 'Height', '#ffb3a7', [9, 10, 62]], ['head', '🙂', 'Face', '#ff9ccb', [15, 9, 34]], ['hair', '💇', 'Hair', '#7be0a8', [11, 6, 42]], ['headwear', '🎩', 'Hat', '#ffd08a', [13, 3, 38]],
+      ['torso', '👕', 'Top', '#8fb8ff', [14, 28, 36]], ['cape', '🧥', 'Cape', '#d7a6ff', [10, 26, 38]], ['hands', '🧤', 'Gloves', '#a8e05f', [14, 30, 30]], ['legs', '👖', 'Legs', '#ffb877', [17, 38, 26]], ['feet', '👢', 'Feet', '#7fd6e8', [20, 46, 18]], ['weapon', '⚔️', 'Weapon', '#c9a6ff', null]];
     const mid = ramp => ramp[Math.min(ramp.length - 1, Math.floor(ramp.length * 0.6))];
-    const chips = (part, label) => `<div class="sb-group"><h4>${label}</h4><div class="sb-chips">${K.options[part].map(o => `<button class="btn chip ${L[part] === o.id ? 'sel' : ''}" data-part="${part}" data-val="${o.id}">${esc(o.label)}${part === 'weapon' ? ` <small>${MOTION[K.motions[o.id]] || ''}</small>` : ''}</button>`).join('')}</div></div>`;
-    const swatches = (slot, material, label) => !material ? '' : `<div class="sb-group"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
-    const partMat = part => (K.materials[part] || {})[L[part]] || null;
-    function tabHtml() {
-      switch (ui.tab) {
-        case 'body': return `<div class="sb-group"><h4>Build</h4><div class="sb-chips">${K.bodies.map(b => `<button class="btn chip ${L.body === b.id ? 'sel' : ''}" data-part="body" data-val="${b.id}">${esc(b.label)}</button>`).join('')}</div></div>${swatches('skin', 'body', 'Skin')}`;
-        case 'head': return chips('head', 'Head') + (L.head === 'human' ? swatches('eye', 'eye', 'Eyes') : '<p class="muted small">Orc heads have their own eyes.</p>') + chips('headwear', 'Headwear') + swatches('headwear', partMat('headwear'), 'Headwear colour');
-        case 'hair': return chips('hair', 'Hair style') + swatches('hair', L.hair === 'none' ? null : 'hair', 'Hair colour');
-        case 'outfit': return chips('torso', 'Top') + swatches('torso', partMat('torso'), 'Top colour') + chips('cape', 'Cape') + swatches('cape', partMat('cape'), 'Cape colour');
-        case 'legs': return chips('legs', 'Legs') + swatches('legs', partMat('legs'), 'Legs colour');
-        case 'feet': return chips('feet', 'Feet') + swatches('feet', partMat('feet'), 'Feet colour');
-        case 'weapon': return chips('weapon', 'Weapon · sets your attack');
-      }
-      return '';
+    /** What a step offers, in order: each option, then its ready-coloured pieces. `set` is what picking it changes. */
+    function choicesOf(part) {
+      if (part === 'body') return K.builds.flatMap(w => K.bodies.map((b, i) => ({ label: `${w.label} ${'AB'[i]}`, attr: `data-part="body" data-val="${b.id}" data-build="${w.id}"`, id: b.id, build: w.id })));
+      if (part === 'height') return K.heights.map(h => ({ label: h.label, attr: `data-part="height" data-val="${h.id}"`, id: h.id }));
+      return K.options[part].flatMap(o => [{ label: o.label, attr: `data-part="${part}" data-val="${o.id}"`, id: o.id, color: o.tint },
+        ...(K.pieces[part] || []).flatMap((p, i) => (p.of === o.id ? [{ label: p.label, attr: `data-piece="${part}:${i}"`, id: p.of, color: p.color, piece: true }] : []))]);
     }
-    // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a tab row and a
-    // ScrollContainer of option groups on the shared paper/ink Theme.
+    const skinOf = head => K.options.head.find(o => o.id === head).skin;
+    /** A look with choice `c` on. A zombie or robot brings its own skin colour, and the player's comes back with the next plain face. */
+    const wear = (look, part, c) => {
+      const colors = c.color ? { ...look.colors, [part]: c.color } : { ...look.colors };
+      if (part === 'head') { const now = skinOf(look.head), own = now === colors.skin ? ui.skin : colors.skin; colors.skin = skinOf(c.id) || own; }
+      return { ...look, [part]: c.id, ...(c.build && { build: c.build }), colors };
+    };
+    /** The choice that is on: a piece wins over its plain option when its colour is on. */
+    function chosen(part, list) {
+      if (part === 'body') return list.findIndex(c => c.id === L.body && c.build === L.build);
+      const i = list.findIndex(c => c.piece && c.id === L[part] && c.color === L.colors[part]);
+      return i >= 0 ? i : list.findIndex(c => !c.piece && c.id === L[part]);
+    }
+    const swatches = (slot, material, label) => !material ? '' : `<div class="sb-row"><h4>${label}</h4><div class="sb-swatches">${Object.entries(K.swatches[material]).map(([name, ramp]) => `<button class="sb-swatch ${L.colors[slot] === name ? 'sel' : ''}" data-color="${slot}" data-val="${name}" title="${name.replace(/_/g, ' ')}" aria-label="${label}: ${name.replace(/_/g, ' ')}" style="background:linear-gradient(135deg, ${mid(ramp)} 55%, ${ramp[Math.max(0, Math.floor(ramp.length * 0.3))]})"></button>`).join('')}</div></div>`;
+    const partMat = part => (K.materials[part] || {})[L[part]] || null;
+    const headUses = slot => K.layers[L.body].head[L.head].some(r => r.channels.some(c => c.use === slot));
+    /** The row under the pictures: the part's colours, or the grip of two weapons. */
+    function extrasHtml(part) {
+      if (part === 'weapon' && K.options.weapon.find(o => o.id === L.weapon)?.dual) return `<div class="sb-row"><h4>Grip</h4><div class="sb-grips">${K.grips.map(g => `<button class="btn chip ${L.grip === g.id ? 'sel' : ''}" data-part="grip" data-val="${g.id}">${esc(g.label)} <small>${MOTION[g.motion]}</small></button>`).join('')}</div></div>`;
+      const row = part === 'body' || part === 'height' ? swatches('skin', 'body', 'Skin') : part === 'head' ? (headUses('eye') ? swatches('eye', 'eye', 'Eyes') : swatches('skin', 'body', 'Skin'))
+        : part === 'hair' ? swatches('hair', L.hair === 'none' && !headUses('hair') ? null : 'hair', L.hair === 'none' ? 'Beard' : 'Colour') : swatches(part, partMat(part), part === 'weapon' ? 'Shield' : 'Colour');
+      return row || '<p class="sb-none">No colours to pick for this one.</p>';
+    }
+    const noteOf = part => { if (part !== 'weapon') return ''; const o = K.options.weapon.find(x => x.id === L.weapon); return ` · ${MOTION[o.dual ? K.grips.find(x => x.id === L.grip).motion : K.motions[o.id]] || ''}`; };
+    // Godot: a Control scene — header, a stage (AnimatedSprite2D + an HBox of animation toggles), a row of
+    // steps, a name between two arrows, a horizontal ScrollContainer of TextureButtons, and Previous / Next / Finish.
     $app.innerHTML = `<main class="setup-shell sprite-builder">
       <header class="sb-head"><button class="btn ghost" id="back">← Back</button><div class="sb-title"><small>ANIME VS+ / SPRITE BUILDER</small><h1>${esc(title)}</h1></div></header>
       <div class="sb-body">
@@ -1486,21 +1511,73 @@
           <div class="sb-anim" role="group" aria-label="Preview animation">${[['idle', 'Idle'], ['move', 'Walk'], ['attack', 'Attack'], ['cast', 'Cast'], ['ko', 'Hurt']].map(([k, l]) => `<button class="sb-anim-btn ${ui.anim === k ? 'sel' : ''}" type="button" data-anim="${k}">${l}</button>`).join('')}</div>
         </section>
         <section class="sb-panel">
-          <nav class="sb-tabs" id="sb-tabs" aria-label="Sprite parts">${TABS.map(([k, ico, l, c]) => `<button class="sb-tabbtn ${ui.tab === k ? 'sel' : ''}" type="button" data-tab="${k}" style="--tabc:${c}"><span aria-hidden="true">${ico}</span>${l}</button>`).join('')}</nav>
-          <div id="sb-tab" class="sb-tab"></div>
+          <nav class="sb-tabs" id="sb-tabs" aria-label="Sprite parts">${STEPS.map(([k, ico, l, c]) => `<button class="sb-tabbtn" type="button" data-tab="${k}" title="${l}" aria-label="${l}" style="--tabc:${c}"><span aria-hidden="true">${ico}</span><b>${l}</b></button>`).join('')}</nav>
+          <div id="sb-tab" class="sb-tab">
+            <div class="sb-name"><button class="sb-arrow" id="sb-less" type="button" aria-label="Previous option">◀</button><div aria-live="polite"><small id="sb-where"></small><strong id="sb-label"></strong></div><button class="sb-arrow" id="sb-more" type="button" aria-label="Next option">▶</button></div>
+            <div class="sb-strip" id="sb-strip"></div>
+            <div id="sb-extras"></div>
+          </div>
         </section>
       </div>
-      <footer class="sb-foot"><button class="btn primary" id="sb-done">${esc(doneLabel)}</button></footer>
+      <footer class="sb-foot"><button class="btn" id="sb-prev" type="button"></button><button class="btn primary" id="sb-next" type="button"></button><button class="btn" id="sb-done" type="button"></button></footer>
     </main>`;
-    const tabEl = document.getElementById('sb-tab'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
+    const strip = document.getElementById('sb-strip'), extras = document.getElementById('sb-extras'), cv = document.getElementById('sb-canvas'), g = cv.getContext('2d');
     g.imageSmoothingEnabled = false;
     const bowArrow = window.AVAttackStyle?.projectile('arrow');
-    function renderTab() {
-      tabEl.innerHTML = tabHtml();
-      document.querySelectorAll('#sb-tabs [data-tab]').forEach(b => b.classList.toggle('sel', b.dataset.tab === ui.tab));
-      document.querySelector('.sb-panel').style.setProperty('--tabc', TABS.find(([k]) => k === ui.tab)[3]);
-      on('[data-part]', 'click', b => { L[b.dataset.part] = b.dataset.val; Object.assign(L, CU.normalize(L)); rebuild(); renderTab(); }, tabEl);
-      on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); renderTab(); }, tabEl);
+    let list = [];
+    /** Pictures are drawn as they scroll into view: the fighter as they are now, wearing that option (a weapon on its own). */
+    const watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { watcher.unobserve(e.target); picture(e.target); } }, { root: strip, rootMargin: '120px' });
+    async function picture(btn) {
+      const [part, , , , box] = STEPS[ui.step], look = wear(L, part, list[+btn.dataset.i]);
+      const c = await CU.still(part === 'weapon' ? look : { ...look, weapon: 'none' }, part === 'weapon' ? 'weapon' : null, part === 'body' || part === 'height').catch(() => null);
+      const to = btn.isConnected && btn.querySelector('canvas'); if (!c || !to) return;
+      let [x, y, s] = box || [0, 0, 0];
+      if (!box) { // fit the picture to the weapon
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let l = c.width, r = -1, t = c.height, b = -1;
+        for (let i = 3; i < d.length; i += 4) if (d[i]) { const px = (i >> 2) % c.width, py = Math.floor((i >> 2) / c.width); l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py); }
+        if (r < 0) { to.replaceWith(Object.assign(document.createElement('i'), { textContent: '👊' })); return; }
+        s = Math.max(r - l, b - t) + 5; x = Math.round((l + r - s) / 2); y = Math.round((t + b - s) / 2);
+      }
+      const o = to.getContext('2d'); to.width = to.height = s * 4; o.imageSmoothingEnabled = false; o.drawImage(c, x, y, s, s, 0, 0, s * 4, s * 4);
+    }
+    const repaint = () => strip.querySelectorAll('.sb-thumb').forEach(b => { watcher.unobserve(b); watcher.observe(b); });
+    /** Show what is picked: the highlighted picture, its name, and the row that goes with it. */
+    function paint() {
+      const [part, , name] = STEPS[ui.step], at = chosen(part, list);
+      strip.querySelectorAll('.sb-thumb').forEach((b, i) => { b.classList.toggle('sel', i === at); b.setAttribute('aria-pressed', i === at); });
+      document.getElementById('sb-label').textContent = list[at].label;
+      document.getElementById('sb-where').textContent = `${name} · ${at + 1} of ${list.length}${noteOf(part)}`;
+      const row = extras.querySelector('.sb-swatches'), left = row ? row.scrollLeft : 0;
+      extras.innerHTML = extrasHtml(part);
+      if (extras.querySelector('.sb-swatches')) extras.querySelector('.sb-swatches').scrollLeft = left;
+      on('[data-color]', 'click', b => { L.colors[b.dataset.color] = b.dataset.val; rebuild(); paint(); repaint(); keepOn(b); }, extras);
+      on('[data-part]', 'click', b => { L.grip = b.dataset.val; rebuild(); paint(); keepOn(b); }, extras);
+    }
+    // the row is drawn again after a pick; a keyboard player stays on the same button
+    const keepOn = b => { if (viaKeys) focusQuietly(extras.querySelector(b.dataset.color ? `[data-color="${b.dataset.color}"][data-val="${b.dataset.val}"]` : `[data-part="grip"][data-val="${b.dataset.val}"]`)); };
+    /** Bring the picked picture to the middle of the strip (or into view where the pictures are a grid). */
+    function centre(smooth) {
+      const b = strip.querySelector('.sel'); if (!b) return;
+      strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, top: b.offsetTop - (strip.clientHeight - b.offsetHeight) / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    }
+    function choose(i) { const [part] = STEPS[ui.step]; if (skinOf(L.head) !== L.colors.skin) ui.skin = L.colors.skin; Object.assign(L, CU.normalize(wear(L, part, list[i]))); rebuild(); paint(); }
+    function renderStep() {
+      const [part, , , color] = STEPS[ui.step], last = ui.step === STEPS.length - 1;
+      ui.seen.add(ui.step); list = choicesOf(part);
+      watcher.disconnect();
+      strip.innerHTML = list.map((c, i) => `<button class="sb-thumb" type="button" data-i="${i}" ${c.attr}><canvas width="8" height="8" aria-hidden="true"></canvas><span>${esc(c.label)}</span></button>`).join('');
+      on('.sb-thumb', 'click', b => choose(+b.dataset.i), strip);
+      document.querySelectorAll('#sb-tabs [data-tab]').forEach((b, i) => { b.classList.toggle('sel', i === ui.step); b.classList.toggle('seen', i !== ui.step && ui.seen.has(i)); if (i === ui.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      document.querySelector('.sb-panel').style.setProperty('--tabc', color);
+      const prev = document.getElementById('sb-prev'), next = document.getElementById('sb-next'), done = document.getElementById('sb-done');
+      prev.disabled = !ui.step; prev.textContent = '←'; prev.setAttribute('aria-label', ui.step ? `Previous part: ${STEPS[ui.step - 1][2]}` : 'Previous part');
+      next.hidden = last; if (!last) next.textContent = `Next: ${STEPS[ui.step + 1][2]} →`;
+      done.classList.toggle('primary', last); done.textContent = last ? doneLabel : 'Finish ✓';
+      paint(); centre(false); repaint();
+    }
+    function goStep(i) {
+      ui.step = Math.max(0, Math.min(STEPS.length - 1, i)); renderStep();
+      if (ui.step === STEPS.length - 1) { guardDoubleTap(); if (viaKeys) focusQuietly(document.getElementById('sb-done')); } // Finish takes Next's place
     }
     let timer = null;
     function rebuild() {
@@ -1522,18 +1599,18 @@
     }
     /** Where the fighter stands and how large one sprite pixel is: { S, feet }, in canvas pixels. */
     function framing(frame) {
-      const full = shell.classList.contains('zoomed'), dpr = full ? Math.min(3, window.devicePixelRatio || 1) : 1;
-      const w = full ? Math.round(stage.clientWidth * dpr) : 240, h = full ? Math.round(stage.clientHeight * dpr) : 200;
+      const full = shell.classList.contains('zoomed'), dpr = Math.min(3, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round(cv.clientWidth * dpr)), h = Math.max(1, Math.round(cv.clientHeight * dpr));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.imageSmoothingEnabled = false; }
-      if (!full) return { S: 2.6, feet: 186 };
-      const feet = Math.min(h * 0.78, h - 76 * dpr); // clear of the animation buttons
       // whole pixels stay sharp; the wide weapon swings step back so more of the blade is in view
-      return { S: Math.max(1, Math.floor(Math.min(w / (frame > 64 ? 92 : 60), feet / 64))), feet };
+      const floor = Math.min(h * (full ? 0.78 : 0.88), h - (full ? 76 : 58) * dpr); // clear of the animation buttons
+      const S = Math.max(1, Math.floor(Math.min(w / (frame > 128 ? 136 : frame > 64 ? 78 : 60), floor / (58 + Math.max(0, ui.cur?.record.rise || 0)))));
+      return { S, feet: Math.min(floor, Math.round(Math.max(h * 0.74, h / 2 + S * 29))) }; // in the middle, standing 50 or so pixels tall
     }
     // Godot: an AnimatedSprite2D playing the composed SpriteFrames, with a separate preview arrow on release.
     function frameLoop() {
       if (!document.getElementById('sb-canvas')) return;
-      const { S, feet } = framing(ui.cur ? ui.cur.record.clips[ui.anim].right.f : 64);
+      const { S, feet } = framing(ui.cur ? Math.max(...Object.entries(ui.cur.record.clips).map(([k, c]) => [k, c.right.f - ui.cur.record.pad]).map(([k, f]) => (k === ui.anim || f <= 128 ? f : 128))) : 64);
       g.clearRect(0, 0, cv.width, cv.height);
       g.fillStyle = 'rgba(42,15,74,.25)'; g.beginPath(); g.ellipse(cv.width / 2, feet - S * 0.8, S * 17.7, S * 3.5, 0, 0, Math.PI * 2); g.fill();
       if (ui.cur) {
@@ -1554,15 +1631,18 @@
       }
       requestAnimationFrame(frameLoop);
     }
-    on('#sb-tabs [data-tab]', 'click', b => { ui.tab = b.dataset.tab; renderTab(); });
+    on('#sb-tabs [data-tab]', 'click', b => goStep(STEPS.findIndex(([k]) => k === b.dataset.tab)));
+    on('#sb-prev', 'click', () => goStep(ui.step - 1));
+    on('#sb-next', 'click', () => goStep(ui.step + 1));
+    for (const [id, by] of [['#sb-less', -1], ['#sb-more', 1]]) on(id, 'click', () => { choose((chosen(STEPS[ui.step][0], list) + by + list.length) % list.length); centre(true); });
     on('[data-anim]', 'click', b => { ui.anim = b.dataset.anim; ui.t0 = performance.now(); document.querySelectorAll('[data-anim]').forEach(x => x.classList.toggle('sel', x === b)); });
     on('#sb-zoom', 'click', () => zoom(true));
     on('#sb-unzoom', 'click', () => zoom(false));
     stage.addEventListener('click', e => { if (!e.target.closest('button, .sb-anim')) zoom(true); });
-    on('#sb-random', 'click', () => { Object.assign(L, CU.randomLook()); rebuild(); renderTab(); });
+    on('#sb-random', 'click', () => { Object.assign(L, CU.randomLook()); rebuild(); renderStep(); });
     on('#back', 'click', onBack);
     on('#sb-done', 'click', () => onDone(CU.normalize(L)));
-    renderTab(); rebuild(); requestAnimationFrame(frameLoop);
+    renderStep(); rebuild(); requestAnimationFrame(frameLoop);
     arrive('#sb-tabs .sel');
   }
 
@@ -1940,7 +2020,7 @@
       S = newState(hero); unlockChick(S); save();
       openingDue = true; walking = null;
       if (hero.look) ensureCustomSprite(hero, true);
-      if (tutorial) startPractice('world'); else withWorld(() => enterWorld(false));
+      if (tutorial) startPractice('world'); else beginAdventure(false);
     }
     function premadeRoster() {
       const query = st.q.trim().toLowerCase();
@@ -2945,7 +3025,7 @@
           <div class="tier-pips">${Array.from({ length: D.ECONOMY.maxTier }, (_, i) => `<i class="${i < tier ? 'on' : ''}"></i>`).join('')}</div></div>
         <div class="panel train-card" style="margin-top:10px"><div class="train-head"><span class="train-ico">🎯</span><div><h3>Battle Tutorial</h3><p class="muted small">Practice every battle mechanic on a Training Dummy with a borrowed fighter. Free, and your save is untouched.</p></div></div>
           <div class="train-row"><span class="spacer"></span><button class="btn" id="train-practice">Train with the dummy</button></div></div>
-        <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, or climb the Abyss for more.</p>`;
+        <p class="hub-help small">You have 💎 ${fmt(S.ws.gems)} gems. Mine ore and crystals, beat rivals and bosses, climb the Abyss, or trade gold at a Guild Hall.</p>`;
       on('[data-ch]', 'click', b => { S.editChar = b.dataset.ch; hub('dojo'); }, t);
       on('#train-practice', 'click', () => { save(); startPractice('dojo'); });
       on('#train-level', 'click', () => {
@@ -3264,6 +3344,12 @@
     if (!quest?.points.length || state?.done) return null;
     return !state ? '!' : state.visited.length === quest.points.length ? '?' : null;
   }
+  /** Is an open quest site on this tile? Only looks: reachWillowmereSite and investigateScoutingSite act on it. */
+  function questSiteAt(x, y, map) {
+    return !!map.willowmereSites?.some(p => p.x === x && p.y === y && willowmereSiteVisible(p))
+      || map.kind === 'world' && [...map.sideQuests.entries()].some(([ri, quest]) => { const state = S.quests[ri];
+        return state && !state.done && quest.points.some((p, i) => p.x === x && p.y === y && !state.visited.includes(i)); });
+  }
   function investigateScoutingSite(x, y, exp) {
     if (exp.map.kind !== 'world') return false;
     for (const [ri, quest] of exp.map.sideQuests.entries()) {
@@ -3271,15 +3357,77 @@
       if (!state || state.done) continue;
       const index = quest.points.findIndex(point => point.x === x && point.y === y);
       if (index < 0 || state.visited.includes(index)) continue;
-      state.visited.push(index);
-      save();
+      if (playSite(exp, ri, index, ri)) return true;
+      finishSite(ri, index);
       const { label, lore } = quest.points[index];
-      exp.say(label, [lore], () => toast(state.visited.length === quest.points.length
-        ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.`
-        : `Site investigated · ${state.visited.length} / ${quest.points.length}`));
+      exp.say(label, [lore], () => toast(siteNext(ri)));
       return true;
     }
     return false;
+  }
+  // ---- Scenes at quest markers: what happens is data in js/site_scenes.js, js/scene_player.js acts it out. `id` is the number of
+  // a scouting quest or the key of a town quest.
+  const siteScene = (id, index) => SITE.scenes[typeof id === 'number' ? `scout:${id}:${index}` : `${id}:${index}`];
+  const sitePoint = (id, index) => typeof id === 'number' ? WD.overworld().sideQuests[id].points[index] : WQ.quests[id].objectives[index];
+  /** `met`: stops whose fight was lost or put off. */
+  const forgetMet = (state, index) => { const met = state.met?.filter(i => i !== index); if (met?.length) state.met = met; else delete state.met; };
+  function siteNext(id) {
+    if (typeof id === 'string') return questNext(id);
+    const quest = WD.overworld().sideQuests[id], n = S.quests[id].visited.length;
+    return n === quest.points.length ? `Report back to ${esc(quest.giver)} in ${esc(quest.location)}.` : `Site investigated · ${n} / ${quest.points.length}`;
+  }
+  /** Tick the stop off and pay what was found there. Returns the finds; null when it was done already. */
+  function finishSite(id, index, gifts = []) {
+    const state = S.quests[id], point = sitePoint(id, index);
+    if (!state || state.done || state.visited.includes(index)) return null;
+    if (typeof id === 'number') { state.visited.push(index); forgetMet(state, index); } else completeWillowmereObjective(id, index);
+    const found = [...(point.kind === 'cache' ? [[point.item, point.count]] : []), ...gifts].map(([item, count]) => grantItem(item, count));
+    save();
+    return found;
+  }
+  const foundLine = found => found?.length ? `Found ${esc(found.join(' and '))}.` : '';
+  const className = cls => cls[0] + cls.slice(1).toLowerCase();
+  function earnDeed(cls, key) {
+    const won = CD.earn(S, cls, key);
+    if (!won) return;
+    const item = grantItem(...won.gift); if (won.title) grantGear('titles', won.title);
+    save();
+    const next = CD.next(S, cls);
+    toast(`${D.CLASSES[cls].emoji} <b>${className(cls)} deed ${won.count}</b> · ${esc(item)}${won.title ? `<br>🎖️ New title: <b>${esc(won.title)}</b>` : next ? `<br>${next.need - won.count} more for a new title` : ''}`);
+  }
+  /** Act out the scene of a stop, if it has one. `ri` sets the battle's region. */
+  function playSite(exp, id, index, ri, riftDone) {
+    const scene = siteScene(id, index), state = S.quests[id], rift = typeof id === 'string' && WQ.quests[id].universe, point = rift ? WQS.resolve(WQ.quests[id].objectives[index], state) : sitePoint(id, index);
+    if (!scene || exp.dialog || exp.paused || exp.sceneFocus) return !!scene;
+    const key = typeof id === 'number' ? `scout:${id}:${index}` : `${id}:${index}`, deed = CD.deeds[key], doer = deed && CD.doer(deed, partyChars());
+    window.AVScenePlayer.play(exp, scene, {
+      deed: !deed ? null : doer ? { label: deed.label, detail: `${D.CLASSES[doer.cls].emoji} ${className(doer.cls)} · ${doer.name}`, steps: CD.steps(scene, deed) }
+        : { label: `${deed.cls.map(c => `${D.CLASSES[c].emoji} ${className(c)}`).join(' or ')} only`, detail: 'Bring one along to see what they’d do', locked: true },
+      onDeed: () => earnDeed(doer.cls, key),
+      label: point.label, lore: point.lore || '', brief: state.met?.includes(index), told: !!point.ask, cast: rift && point.rounds ? Object.fromEntries(point.rounds[0].map((foe, i) => ['f' + i, [spriteForUnit(foe.card ? { ...E.findCard(foe.card), ...foe } : foe), foe.name || foe.card]])) : null, alive: () => VIEW === exp && !$modal.firstChild,
+      done: gifts => { if (riftDone) return riftDone(gifts); const found = finishSite(id, index, gifts); showQuestChange(exp); toast([foundLine(found), siteNext(id)].filter(Boolean).join('<br>')); },
+      fight: (foes, after, edge, told) => {
+        if (!state.met?.includes(index)) { (state.met ??= []).push(index); save(); } // lost or walked away: next time it starts at the choice
+        const biome = exp.map.biomeAt(exp.p.x, exp.p.y);
+        if (point.kind === 'fight') preBattle({ type: 'willowmere', id, index, ri, biome, edge });
+        else preBattle({ type: 'questSite', id, index, ri, biome, edge, foes, after, told, level: point.level ?? (typeof id === 'number' ? SITE.SCOUT_LEVEL[id] : siteLevel(id, ri)) });
+      },
+    });
+    return true;
+  }
+  /** A clue that turns into a fight is as hard as the fights of its quest's region: Willowmere's grow with the chain. */
+  const siteLevel = (id, ri) => ri ? D.REGIONS[ri].minLevel : Math.max(1, Math.min(4, WQ.quests[id].requires.length));
+  /** Back on the map after a won site fight: the rest of the scene, with the beaten foes still there. */
+  function siteAftermath() {
+    const memory = UI.memoryWon; UI.memoryWon = null;
+    if (memory && VIEW?.p) return playMemory(VIEW, memory.universe, memory);
+    const won = UI.siteWon, exp = VIEW; UI.siteWon = null;
+    if (!won || !exp?.p) return;
+    const scene = siteScene(won.id, won.index), point = sitePoint(won.id, won.index);
+    window.AVScenePlayer.play(exp, scene, {
+      label: point.label, lore: point.lore, steps: won.after, here: won.here, told: won.told, alive: () => VIEW === exp && !$modal.firstChild,
+      fight() {}, done: () => { showQuestChange(exp); toast([foundLine(won.found), siteNext(won.id)].filter(Boolean).join('<br>')); },
+    });
   }
   const QUEST_SITE_KINDS = { clue: 'questClue', fight: 'questFight', cache: 'questCache', shop: 'questShop' };
   const QUEST_SITE_ACTIONS = { clue: 'Investigate', cache: 'Search', shop: 'Visit' };
@@ -3436,6 +3584,7 @@
     if (!state || state.done || state.visited.includes(index)) return false;
     WQS.choose(state, index, pick);
     state.visited.push(index);
+    forgetMet(state, index);
     if (WQ.quests[id].universe) WQS.learn(WQ.quests[id], state, index, S.affinityLog);
     return true;
   }
@@ -3445,27 +3594,36 @@
     if (!site) return false;
     const { id, index } = site, quest = WQ.quests[id];
     const point = index === -1 ? quest.start : quest.universe ? WQS.resolve(quest.objectives[index], S.quests[id]) : quest.objectives[index];
+    const ri = index >= 0 && WQ.givers[quest.giver].region || 0, scene = index >= 0 && siteScene(id, index);
+    if (scene && !quest.universe) return playSite(exp, id, index, ri);
+    // a universe quest's fight: later rounds follow without the scene, which has been seen
+    if (scene && point.kind === 'fight' && !WQS.roundsWon(S.quests[id], index)) return playSite(exp, id, index, ri);
     if (point.kind === 'fight') {
       preBattle({ type: 'willowmere', id, index, ri: WQ.givers[quest.giver].region || 0, biome: exp.map.biomeAt(x, y) });
       return true;
     }
-    if (combatOnly) return false;
+    if (combatOnly && !scene) return false;
     if (index === -1) {
       S.quests[id] = { visited: [], done: false };
       save(); showQuestChange(exp);
       exp.say(point.label, [point.lore], () => toast(`Quest discovered · ${esc(quest.name)}`));
       return true;
     }
-    const finish = choice => {
+    const finish = (choice, gifts) => { // gifts: set once a scene has already told the lore
       if (!completeWillowmereObjective(id, index, choice?.pick)) return;
-      const lines = [choice?.reply || point.lore];
-      if (point.kind === 'cache') lines.push(`Found ${grantItem(point.item, point.count)}.`);
+      const lines = gifts ? [] : [choice?.reply || point.lore];
+      const found = [...(point.kind === 'cache' ? [[point.item, point.count]] : []), ...(gifts || [])].map(([item, count]) => grantItem(item, count));
+      if (found.length && !gifts) lines.push(`Found ${found.join(' and ')}.`);
       closeOwnQuest(id, quest, lines);
       save(); showQuestChange(exp);
-      exp.say(point.label, lines, () => toast([learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>')));
+      if (!lines.length) toast([foundLine(found), learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>'));
+      else exp.say(point.label, lines, () => toast([learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>')));
     };
     if (quest.universe) {
-      if (point.ask) askPlayer(exp, point.label, point.ask.lines, point.ask.choices, finish); else finish();
+      const wonder = () => askPlayer(exp, point.label, point.ask.lines, point.ask.choices, finish), state = S.quests[id];
+      if (!scene) { if (point.ask) wonder(); else finish(); }
+      else if (point.ask && state.met?.includes(index)) wonder(); // thought about it and came back: only the question is left
+      else playSite(exp, id, index, ri, gifts => { if (!point.ask) return finish(null, gifts); (state.met ??= []).push(index); save(); wonder(); });
       return true;
     }
     if (!completeWillowmereObjective(id, index)) {
@@ -3526,7 +3684,11 @@
   function questsTab(t) {
     const story = storyObjective(), stages = story?.region.stages;
     const willowmere = WQ.entries.filter(([id, quest]) => S.quests[id] || (!quest.start && WQ.available(quest, S.quests)));
+    const trail = UB.journal(S);
     const main = [
+      trail && questRow(UB.id, { icon: '🧵', name: UB.title, where: 'Your story', state: trail.home ? 'done' : trail.read ? 'active' : 'ready', progress: trail.progress, status: esc(trail.status),
+        body: `${trail.trail ? `<p class="cord-trail">🧵 She’s remembered in <b>${trail.trail.total}</b> worlds past the rift. You’ve found <b>${trail.trail.found}</b>.</p>` : ''}<ul class="cord-notes">${trail.notes.map(n => `<li><b>${esc(n.label)}</b> ${esc(n.line)}</li>`).join('')}</ul>
+          <div class="cord-again">${trail.read ? '<button type="button" class="btn" data-cord="letter">Read the letter</button>' : ''}${UB.seen(S, 'origin') ? '<button type="button" class="btn" data-cord="film">Watch the last night</button>' : ''}${Object.values(RU.films).filter(f => UB.seen(S, f.key)).map(f => `<button type="button" class="btn" data-cord="${f.key}">Watch ${esc(f.title)}</button>`).join('')}</div>` }),
       story ? questRow('main', { icon: story.region.emoji || '⚔️', name: story.region.name, where: 'Main story', state: 'active',
         progress: `${story.next} / ${stages.length}`,
         status: `Next fight <b>${esc(stages[story.next].name)}</b>`,
@@ -3560,9 +3722,19 @@
     const section = (title, rows, empty, extra = '') => `<section class="qsec"><h3>${title}${extra}</h3>${rows.length ? `<div class="qx-list">${rows.join('')}</div>` : `<p class="qx-empty">${empty}</p>`}</section>`;
     t.innerHTML = section('⚔️ Main quest', main, '')
       + section('🔭 Side quests', sorted(side), 'Talk to someone marked with <b>!</b> in a town or village to accept a scouting quest.', side.length ? ` <span class="qsec-n">${side.length}</span>` : '')
+      + section('🎖️ Class deeds', Object.keys(D.CLASSES).filter(cls => CD.count(S, cls) || partyChars().some(c => c.cls === cls)).map(cls => {
+        const n = CD.count(S, cls), next = CD.next(S, cls);
+        return questRow('deeds' + cls, { icon: D.CLASSES[cls].emoji, name: className(cls), where: '', state: next ? 'active' : 'done', progress: `${n} / ${next?.need}`,
+          status: next ? `${next.need - n} more to earn the title <b>${esc(next.title)}</b>.` : 'Both titles earned.',
+          body: CD.titles[cls].map((t, i) => n >= CD.NEEDS[i] ? `<p class="small">🎖️ <b>${esc(t.n)}</b> · ${esc(TR.titleDesc(t))}</p>` : '').join('') });
+      }), 'Golden replies in quest scenes belong to certain classes. Each one earns a deed.')
       + section('📜 Quest chains', sorted(chains), 'No quest chains yet.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => !quest.universe && S.quests[id]?.done).length} / ${WQ.entries.filter(([, quest]) => !quest.universe).length}</span>`)
       + (!P.portalOpen(S) && !beyond.length ? '' : section('🌀 Beyond the rift', sorted(beyond.map(chainRow)), 'Every universe has somebody who could use a hand. Step through Willowmere’s rift to meet them.', ` <span class="qsec-n">${WQ.entries.filter(([id, quest]) => quest.universe && S.quests[id]?.done).length} / ${WQS.worlds.length}</span>`));
     on('details.qx', 'toggle', d => { (UI.qopen ??= {})[d.dataset.q] = d.open; }, t);
+    on('[data-cord="letter"]', 'click', b => readLetter(() => b.focus()), t);
+    if (cutsceneMode() === 'off') t.querySelectorAll('[data-cord="table"],[data-cord="home"]').forEach(b => b.remove()); // nothing to watch
+    for (const key of Object.keys(RU.films)) on(`[data-cord="${key}"]`, 'click', () => playReunion(key, ({ leave }) => { setView(null); leave(); hub('quests'); }), t);
+    on('[data-cord="film"]', 'click', () => playPrologue(({ leave }) => { setView(null); leave(); hub('quests'); }), t);
   }
   // ---- goal chip and picker, story beats and waystones (rules in js/journal.js and js/town_life.js)
   const GOAL_ICONS = { main: '◆', boss: '♛', side: '⚑' };
@@ -3572,7 +3744,7 @@
   function goalChip(here) {
     const goal = J.followed(S, here), way = J.route(goal, here, S);
     if (!way) return null;
-    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' ? way.label : goal.where,
+    return { icon: goal.ready ? '?' : GOAL_ICONS[goal.kind], kind: goal.kind, ready: goal.ready, name: goal.name, step: way.via ? way.label : goal.ready ? goal.step : goal.targets.length > 1 || goal.kind === 'side' || goal.id === UB.id ? way.label : goal.where,
       distance: way.distance, arrow: way.arrow, compass: way.compass, x: way.x, y: way.y };
   }
   function goalPicker(exp) {
@@ -3586,7 +3758,7 @@
         <span class="goal-way">${on ? '<strong>Following</strong>' : ''}${way && !way.via ? `${way.arrow} ${way.distance}` : ''}</span></button>`;
     }).join('');
     modal(`<div class="goal-picker"><header><h2>Where to?</h2><button type="button" class="goal-close" aria-label="Close">✕</button></header>
-      <p class="goal-why">${esc(beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : TL.why[story ? story.region.id : 'finished'])}</p>
+      <p class="goal-why">${esc(current?.id === UB.id ? UB.journal(S).status : beyond ? `The main story waits on the other side of the rift. Here is what there is to do in ${portalName(beyond.universe)}.` : UB.why(S) + TL.why[story ? story.region.id : 'finished'])}</p>
       <div class="goal-list" role="group" aria-label="Goals">${rows}</div>
       ${list.length < 2 ? '<p class="goal-empty">People marked <b>!</b> in towns have work for you. It shows up here once you take it.</p>' : ''}
       <footer><button type="button" class="goal-map">🗺 Show on map</button></footer></div>`, panel => {
@@ -3601,12 +3773,13 @@
     });
   }
   /** Play a story beat and remember it. Marked before it shows, so a reload in the middle never replays it. */
-  function playBeat(exp, beat) {
+  function playBeat(exp, beat, done) {
     S.ws.keys[TL.beatKey(beat.id)] = 1;
     save();
     exp.say(beat.voice, TL.beatLines(beat, S), () => {
       const more = TL.nextBeat(exp.map.id, S);
       if (more) setTimeout(() => { if (VIEW === exp && !exp.dialog) playBeat(exp, more); }, 500);
+      done?.();
     }, null, { skip: true });
   }
   /** First visits: remember the town for its waystone, then play its scene. Reloads and menu closes don't count as arriving. */
@@ -3653,11 +3826,146 @@
     // Godot: an AnimationPlayer call after the fade
     setTimeout(() => { if (VIEW === exp && exp.map === m && !exp.dialog && !$modal.firstChild) exp.say('', [line]); }, 700);
   }
-  function playOpening(exp) {
-    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || VIEW !== exp) return;
+  /** Willowmere's first scene. After the prologue it is Guard Holt meeting the hero on the road; `done` runs once it is over. */
+  function playOpening(exp, done) {
+    if (!openingDue || exp.map.id !== 'town:0' || exp.dialog || exp.arriving || VIEW !== exp) return;
     openingDue = false;
     const beat = TL.nextBeat('town:0', S);
-    if (beat) playBeat(exp, beat);
+    if (!beat) return done?.();
+    if (!UB.seen(S, 'origin')) return playBeat(exp, beat, done);
+    S.ws.keys[TL.beatKey(beat.id)] = 1; J.follow(S, UB.id, exp.state()); save();
+    exp.say(beat.voice, UB.meeting, () => { guardGoesHome(exp, beat.voice); exp.updateGoal(); done?.(); }, null, { skip: true });
+  }
+  /** Whoever met the hero on the road (AVPrologue.SCENE.arrival.meet) walks back to their post. Godot: a NavigationAgent2D target. */
+  function guardGoesHome(exp, name) {
+    const n = exp.npcs.find(n => n.name === name);
+    if (n && (n.x !== n.home.x || n.y !== n.home.y)) n.path = exp.findPath(n.x, n.y, n.home.x, n.home.y, false) || [];
+  }
+  /** The mailbox in Willowmere: the letter first, the answer once every postmark is found, and otherwise just post. */
+  function mailbox(exp, name, ordinary) {
+    if (!UB.seen(S, 'origin')) { // a save from before the prologue: the letter brings that night back
+      if (cutsceneMode() !== 'off') return playPrologue(({ leave }) => { leave(); enterWorld(true); if (VIEW.map.id === 'town:0') mailbox(VIEW, name, ordinary); });
+      UB.remember(S, 'origin'); save();
+      return exp.say('', UB.told, () => mailbox(exp, name, ordinary));
+    }
+    if (!UB.seen(S, 'letter')) {
+      UB.remember(S, 'letter'); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
+      return readLetter(() => { exp.updateGoal(); exp.say('', P.portalFormed(S) ? UB.ready : UB.plan(P.PORTAL_LEVEL), () => cordPulls(exp)); });
+    }
+    if (UB.answer(S) || UB.missing(S).length) return exp.say(name, ordinary);
+    exp.choose('Red cord', [UB.replyPrompt], Object.entries(UB.reply).map(([part, choice]) => ({ label: choice.label, next: () => {
+      UB.remember(S, part); if (S.follow === UB.id) J.follow(S, 'main', exp.state()); save();
+      exp.updateGoal(); exp.say('Red cord', [...choice.lines, UB.closing]);
+    } })));
+  }
+  /** The letter itself, a paper card with four postmarks. Godot: a paused CanvasLayer with a paper NinePatchRect. */
+  function readLetter(done) {
+    const L = UB.letter;
+    menuPanel(`<article class="letter"><i class="letter-cord" aria-hidden="true"></i><div class="letter-marks" aria-hidden="true">${'<i></i>'.repeat(L.postmarks)}</div>
+      <h2>${esc(L.title)}</h2>${L.lines.map(line => `<p>${esc(line)}</p>`).join('')}<b>${esc(L.sign)}</b>
+      <button type="button" class="btn primary letter-keep">${esc(L.button)}</button></article>`, null, '.letter-keep');
+    const panel = $modal.querySelector('.modal'); panel.classList.add('letter-modal'); panel.parentElement.dataset.dismiss = 'no';
+    let over = false; const close = () => { if (over) return; over = true; closeModal(); done?.(); };
+    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+    panel.querySelector('.letter-keep').onclick = close; AU.sfx('item');
+  }
+  /** With the letter read and the rift open, the cord pulls toward it once, wherever in the main world the hero is. */
+  function cordPulls(exp) {
+    if (!UB.pullDue(S) || WQS.universeOf(exp.map.id) || VIEW !== exp || exp.dialog || $modal.firstChild) return;
+    UB.remember(S, 'pull'); if (!S.follow) J.follow(S, UB.id, exp.state()); save(); exp.updateGoal();
+    exp.say('Red cord', UB.pull, null, null, { skip: true });
+  }
+  /** The hero's sister as a sprite, dressed once per session. `[sister, child]` are the prologue's own pair. */
+  let kin = null;
+  function dressFamily() {
+    const people = PRO.family(char(S.heroId).look), kit = window.AVLpcCustom, look = JSON.stringify(people);
+    if (kin?.look !== look) kin = { look, keys: null, wait: Promise.all([['prologue_sister', people.sister], ['prologue_child', people.child]].map(([id, look]) => kit.register(id, look))).catch(() => []) };
+    const mine = kin; mine.wait.then(keys => { mine.keys = keys; }); return mine.wait;
+  }
+  const SISTER_LOOK = 'lpc:SWORDSMAN_katana'; // if she can't be dressed
+  /** The way to her: the smallest ring of the Orrery. The film plays the first time, then the fight. */
+  function orreryDoor(exp, name) {
+    const again = UB.seen(S, 'table'), ask = again ? RU.ask.again : RU.ask.first;
+    exp.choose(name, ask.lines, [
+      { label: ask.go, next: () => {
+        if (!conscious().length) return exp.say('', ['Your party is too exhausted to fight. Rest at an Inn or use an item.']);
+        const fight = () => { const spec = { type: 'sister', ri: RU.fight.ri, biome: RU.fight.biome }; startBattle(spec, buildEncounter(spec)); };
+        if (again) return dressFamily().then(() => { if (VIEW === exp) fight(); });
+        playReunion('table', ({ leave }) => { UB.remember(S, 'table'); save(); leave(); fight(); });
+      } },
+      { label: RU.ask.stay, next: () => {} }]);
+  }
+  /** One of the two films of js/reunion.js, or its words when cutscenes are off. `next({ cover, leave })` opens what follows behind the black cover. */
+  function playReunion(key, next) {
+    const scene = RU.films[key];
+    if (cutsceneMode() === 'off') {
+      const told = RU.told(scene), exp = VIEW, stage = { cover: null, leave() {} };
+      const say = i => { if (i >= told.length) return dressFamily().then(() => next(stage)); exp.say(told[i][0], [told[i][1]], () => say(i + 1), null, { skip: true }); };
+      return exp?.say ? say(0) : next(stage);
+    }
+    setView(null); $app.replaceChildren(); muteChip(false);
+    let film = null, closed = false; setView({ destroy() { closed = true; film?.close(); }, pause() {} });
+    const kit = window.AVLpcCustom, wear = (id, look) => (scene.boy == null || kit.ready(id) ? kit.key(id) : kit.register(id, look).catch(() => null));
+    Promise.all([dressFamily(), wear('reunion_boy', RU.boy), wear('reunion_mother', RU.mother)]).then(([[sister], boy, mother]) => {
+      if (closed) return; const hero = char(S.heroId);
+      film = window.AVReunionCinematic.play({ scene, hero: spriteForChar(hero), sister: sister || SISTER_LOOK, boy: boy || 'npc_kid', mother: mother || 'npc_villager', name: hero.name, graphics: () => S.settings.graphics }, next);
+    });
+  }
+  /** She lost, and she is coming home: the second film, then the walk up the south road with her beside the hero. */
+  function comeHome() {
+    if (cutsceneMode() === 'off') { enterWorld(true); return playReunion('home', () => walkHome(null)); }
+    playReunion('home', walkHome);
+  }
+  function walkHome(stage) {
+    const A = RU.arrival, [x, y] = stage ? A.from : A.to; S.world = { map: 'town:0', x, y, dir: 'up' }; save();
+    const meet = exp => {
+      const sister = exp.npcs.find(n => n.id === RU.person.id), at = PRO.SCENE.arrival.meet;
+      if (sister) sister.path = []; exp.say(at.name, A.lines, () => { guardGoesHome(exp, at.name); guardGoesHome(exp, RU.person.name); }, null, { skip: true });
+    };
+    enterWorld(true, false, stage && { ...stage, words: A.words, beside: A.sister, met: meet });
+    if (!stage) meet(VIEW);
+  }
+  /** Who is in a place only for this save: the sister, once she is home. */
+  function guests(map) {
+    if (map.id !== 'town:0' || !UB.isHome(S)) return [];
+    const { id, name, home: [x, y] } = RU.person;
+    if (!kin?.keys) dressFamily().then(([key]) => { const n = key && VIEW?.npcs?.find(n => n.id === id); if (n) n.key = key; });
+    return [{ id, name, key: kin?.keys?.[0] || SISTER_LOOK, x, y, home: { x, y }, wander: 1, lines: [] }];
+  }
+  /** She says the next thing each time, then starts over. */
+  function sisterTalks() { const L = [...RU.person.lines, ...UB.homeLines(S)], i = UI.sisterLine = ((UI.sisterLine ?? -1) + 1) % L.length; return L[i].slice(); }
+
+  /** Something to look at. Two of them can belong to the search for the hero's sister. */
+  function examine(o, exp) {
+    const lines = WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S);
+    if (o.examine === UB.mailbox) return mailbox(exp, o.name, lines);
+    if (o.examine === UB.orrery && UB.reunionDue(S)) return orreryDoor(exp, o.name);
+    const universe = UB.traceAt(S, o.examine);
+    if (universe) return playMemory(exp, universe);
+    exp.say(o.name, lines);
+  }
+  /** What a world remembers of the hero's sister (js/sister_scenes.js), acted out at its landmark. `won`: back from the scene's fight, for the rest of it. */
+  function playMemory(exp, universe, won) {
+    if (!won && (exp.dialog || exp.paused || exp.sceneFocus)) return;
+    const scene = UB.worlds[universe], at = UB.landmark(universe), tried = `met:${universe}`;
+    if (!won) exp.sparkle(at.x, at.y, '#ff4fa7');
+    exp.paused = true;
+    dressFamily().then(kin => {
+      if (VIEW !== exp) return; exp.paused = false;
+      window.AVScenePlayer.play(exp, scene, {
+        label: at.name, lore: '', told: true, brief: !won && UB.seen(S, tried), cast: { sister: [kin[0] || SISTER_LOOK, scene.cast.sister[1]] }, ...(won && { steps: won.after, here: won.here }),
+        alive: () => VIEW === exp && !$modal.firstChild,
+        done: gifts => { if (won) memoryFound(exp, universe, won.fresh); else { const fresh = UB.missing(S).length; const found = keepMemory(universe, gifts); memoryFound(exp, universe, fresh, found); } },
+        fight: (foes, after, edge) => { UB.remember(S, tried); save(); preBattle({ type: 'memory', universe, ri: 0, biome: exp.map.biomeAt(exp.p.x, exp.p.y), edge, foes, after }); },
+      });
+    });
+  }
+  function keepMemory(universe, gifts = []) { UB.meet(S, universe); const found = gifts.map(([item, count]) => grantItem(item, count)); save(); return found; }
+  /** The memory is safe. `left`: how many postmarks were missing before it; the last one leads back to the mailbox. */
+  function memoryFound(exp, universe, left, found) {
+    exp.updateGoal(); const { trail } = UB.journal(S);
+    toast([`🧵 ${esc(portalName(universe))} remembers her · ${trail.found} of ${trail.total} worlds`, foundLine(found)].filter(Boolean).join('<br>'));
+    if (left && !UB.missing(S).length) exp.say('Red cord', [UB.returnLine]);
   }
   /** Whoever speaks first in the opening does so when talked to before it has played, instead of their usual words. */
   function openingFrom(npc, exp) {
@@ -3723,7 +4031,28 @@
     requestAnimationFrame(() => setTimeout(() => { if (card.isConnected) { WD.overworld(); enter(); } }));   // the frame paints the card, then the work starts
   }
 
-  function enterWorld(quiet, tutorial = false) {
+  /** The first steps of a new game: the prologue, which ends with the walk into Willowmere. `lesson`: the walking lesson follows. */
+  function beginAdventure(lesson) {
+    if (!PRO.due(S)) { withWorld(() => enterWorld(false, lesson)); return; }
+    playPrologue(stage => {
+      const A = PRO.SCENE.arrival; S.world = { map: A.map, x: A.from[0], y: A.from[1], dir: 'up' }; WD.overworld(); // built behind the black, so the first step out of town never waits for it
+      enterWorld(true, lesson, stage);
+    });
+  }
+  /** The film alone, for a new game, an older save at the mailbox and the Quests tab. `next({ cover, leave })` opens what follows behind the black cover. */
+  function playPrologue(next) {
+    PRO.mark(S); save(); setView(null); $app.replaceChildren(); muteChip(false);
+    // Premades have no look of their own to copy (and tiny sprites that turn to blocks up close), so they get the default pair.
+    const hero = char(S.heroId), dressed = dressFamily();
+    let film = null, closed = false; const playing = { destroy() { closed = true; film?.close(); }, pause() {} }; setView(playing);
+    dressed.then(([sister, child]) => {
+      if (closed) return;
+      film = window.AVPrologueCinematic.play({ sister: sister || SISTER_LOOK, child: child || spriteForChar(hero), graphics: () => S.settings.graphics }, next);
+    });
+  }
+
+  /** `stage`: the prologue's black cover. The world waits behind it until the hero has walked in. */
+  function enterWorld(quiet, tutorial = false, stage = null) {
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
@@ -3764,15 +4093,15 @@
       graphics: () => S.settings.graphics,
       setGraphics: g => { S.settings.graphics = g; save(); },
       onDialogue: name => lessonTalked(name),
-      viewMode: map => S.settings.viewMode ?? ((S.settings.view3d ?? (map.kind === 'town')) ? 'centered' : '2d'),
+      viewMode: () => S.settings.viewMode ?? 'centered',
       setViewMode: mode => { S.settings.viewMode = mode; save(); },
       // fainted fighters don't walk the overworld; if everyone is down, still show the leader
       partyKeys: () => { const all = partyChars(), up = all.filter(c => hpOf(c) > 0); return (up.length ? up : all.slice(0, 1)).map(spriteForChar); },
       cleared: ri => cleared(D.REGIONS[ri].id),
       regionOpen: ri => regionUnlocked(ri),
       questMarkers: map => {
-        const r = RS.records.get(map.id);
-        const markers = questMarkers(map);
+        const r = RS.records.get(map.id), mark = UB.marker(S, map.id);
+        const markers = questMarkers(map).concat(mark || []);
         if (!r || !map.serviceDoor) return markers;
         const sites = [{ x: map.serviceDoor.x, y: map.serviceDoor.y, kind: 'questShop', label: r.shop }];
         if (!r.target && !RS.goal(r, S).done) {
@@ -3781,7 +4110,9 @@
         }
         return markers.concat(sites);
       }, questNpcMark, onQuestNpc: (npc, exp) => openingFrom(npc, exp) || questNpc(npc, exp),
+      guests,
       linesFor: npc => {
+        if (npc.id === RU.person.id) return sisterTalks();
         const lines = npc.id === 'survey:desk' ? AVGatewatch.desk(S) : (npc.areaTalk ? AR.wordsOf(S, npc) : null) || WQS.linesFor(npc, S) || TL.linesFor(npc, S);
         const key = VIEW?.map?.areaKey, op = npc.areaTalk && OPS.status(S,key);
         if (!op) return lines;
@@ -3793,7 +4124,7 @@
       goal: here => {
         if (lessonOn() && !['go', 'wild'].includes(lesson.phase)) return null;
         const chip = goalChip(here), tip = chip && host.querySelector('.xtutorial[data-phase="go"]');
-        if (tip) tip.textContent = W.go[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
+        if (tip) tip.textContent = (J.followed(S, here).id === UB.id ? W.letter : W.go)[hand].replace('{goal}', chip.name); // the step names the card it talks about, whichever goal is followed
         return chip;
       }, onGoal: exp => goalPicker(exp),
       goalOnWorld: here => J.worldTarget(J.followed(S, here), here, S),
@@ -3805,8 +4136,9 @@
         exp.say(AJ.fightLabel(f), [f.warning], () => preBattle({ type:'animeJourney', mapId, fight:f.key, ri:0, biome:exp.map.biomeAt(f.x,f.y) }));
         return true;
       },
-      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true),
+      onQuestEnter: (x, y, exp) => areaStep(x, y, exp) || reachWillowmereSite(x, y, exp, true) || investigateScoutingSite(x, y, exp),
       hour: map => AR.hourOf(S, map.id), areaList: map => areaWorld(map.id), onAreaList: () => areaList(VIEW.map.id),
+      questSiteAt: (x, y, exp) => questSiteAt(x, y, exp.map),
       onQuestSite: (x, y, exp) => reachWillowmereSite(x, y, exp) || investigateScoutingSite(x, y, exp),
       discovered: id => !!S.ws.discovered?.[id],
       discover: id => { (S.ws.discovered ??= {})[id] = true; save(); toast('Survey hatch discovered. Added to your map.'); },
@@ -3818,6 +4150,7 @@
       onArrive: (m, exp, arrival) => {
         arriveInTown(m, exp, arrival);
         watchPortal(exp);
+        if (UB.pullDue(S)) setTimeout(() => cordPulls(exp), 1800); // after the place's own banner, and after the film of the rift
         arriveInUniverse(m, exp, arrival);
         AR.visit(S, m.id); WD.holdMap(m.id);
         const v = landed?.to === m.id ? landed : null; landed = null; // off the boat: the island's own welcome first, then what was fished out
@@ -3833,7 +4166,7 @@
       seen: seenMap,
       onMove: st => {
         S.world = st; lookAround(WD.getMap(st.map), st.x, st.y); save();
-        if (!lesson) return;
+        if (!lesson || VIEW?.arriving) return;
         const far = Math.hypot(st.x - lesson.x, st.y - lesson.y);
         if (lessonOn() && lesson.phase === 'walk' && far >= 2) lessonStep('talk');
         else if (lessonOn() && lesson.phase === 'go' && st.map === 'world') { lesson.x = st.x; lesson.y = st.y; lessonStep('wild'); }
@@ -3877,7 +4210,7 @@
           return {
             sub: 'Wallet', title: 'Currency',
             html: `<div class="xs-coin">${pxIcon('ui_coin', 36)}<div><b>${fmt(S.gold)} gold</b><small>Won from battles, quests and chests. Spent at inns, shops, the Arcana and the Dojo.</small></div></div>
-              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, and won from rivals, bosses and the Abyss Tower. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
+              <div class="xs-coin gem">${pxIcon('i_gem', 36)}<div><b>${fmt(S.ws.gems)} gems</b><small>Mined from ore and crystals with a pickaxe, won from rivals, bosses and the Abyss Tower, or traded for gold at a Guild Hall. Spent on Dojo training (levels and class tier) and at the secret Wizard and Black Market.</small></div></div>
               <div class="xs-coin ess"><span class="xs-ess-ico">✨</span><div><b>${fmt(S.essence)} essence</b><small>Dropped by every battle you win, or made by dismantling arms (Gear) or distilling eligible learned moves. Spent to craft talismans in Arcana.</small></div></div>
               ${items.length ? `<h3>Supplies</h3><div class="xs-people">${items.map(id => `<span class="xs-person">${pxIcon(ITEMS[id].icon, 20)}${esc(ITEMS[id].name)} ×${S.items[id]}</span>`).join('')}</div>` : ''}
               <p class="xs-lead">Record: ${fmt(S.wins)} wins · ${fmt(S.losses)} losses</p>`,
@@ -3912,12 +4245,23 @@
       caveName: (o, m) => { const w = m.warps[WD.key(o.x, o.y)]; return o.name || (w ? WD.CAVES[w.to.slice(5)]?.name : null) || 'Cave'; },
     });
     setView(ex);
-    if (!lesson) setTimeout(() => playOpening(ex), 1200);
-    if (!lessonOn()) return;
-    lesson.map = S.world.map;
-    if (lesson.phase === 'heard') lesson.phase = 'talk';
-    lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
-    if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
+    const begin = met => {
+      if (stage && !met && openingDue) return playOpening(ex, () => begin(true)); // the walking lesson waits until the hero has been met
+      if (!lesson) setTimeout(() => playOpening(ex), stage ? 500 : 1200);
+      if (!lessonOn()) return;
+      lesson.map = S.world.map;
+      if (stage) { lesson.x = S.world.x; lesson.y = S.world.y; } // the walk in was not the player's
+      if (lesson.phase === 'heard') lesson.phase = 'talk';
+      lessonStep(lesson.phase === 'wild' ? null : lesson.phase); // back from a fight or the menu: that tip has been read
+      if (lesson.phase === 'intro') ex.say(lessonGuide, [lessonWords(W.welcome[hand])], () => lessonStep('walk'));
+    };
+    if (stage) {
+      const { name, at: [x, y] } = PRO.SCENE.arrival.meet, n = ex.npcs.find(n => n.name === name);
+      if (n) Object.assign(n, { x, y, px: x, py: y, dir: 'down', next: Infinity });
+      const kinBeside = stage.beside && ex.npcs.find(n => n.id === RU.person.id);
+      if (kinBeside) { const [sx, sy] = stage.beside; Object.assign(kinBeside, { x: sx, y: sy, px: sx, py: sy, dir: 'up', next: Infinity, path: ex.findPath(sx, sy, sx, RU.arrival.to[1], false) || [] }); }
+      window.AVPrologueCinematic.arrive(ex, stage, () => (stage.met ? stage.met(ex) : begin()), stage.words);
+    } else begin();
   }
 
   // ---------------- Gathering, loot and wildlife (adventure-mode rules from rpg_class.py) ----------------
@@ -4068,7 +4412,7 @@
         return exp.say(o.name, ['Game saved.']);
       case 'universePortal': return universePortal(exp);
       case 'waystone': return waystone(exp);
-      case 'examine': return exp.say(o.name, WQS.examineFor(o.examine, S) || TL.examineFor(o.examine, S));
+      case 'examine': return examine(o, exp);
       case 'region_service_door': return exp.warpTo(o.target);
       case 'region_service_quest': return regionalCommission(exp, o);
       case 'scenario_missions': return missionBoard(o.universe, null, o.key);
@@ -4499,21 +4843,83 @@
       S.inDojo = true; hub('dojo');
       return;
     }
-    if (type === 'guild') {
-      const bench = S.roster.filter(c => !S.party.includes(c.id));
-      modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"You have ${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting here` : ''}. The Abyss Tower and the Crown Rifts are open to guild members."</p></div></div>
-        <div class="movelist">
-          <button class="btn mv" id="g-party" style="width:100%">👥 <div><b>Manage party</b><div class="small muted">Swap fighters, moves and gear.</div></div></button>
-          <button class="btn mv" id="g-abyss" style="width:100%">🗼 <div><b>Abyss Tower</b> <span class="tag">Floor ${S.abyss} cleared</span><div class="small muted">Climb 100 floors of fighters from across universes. Each new floor rewards a title, an arm and a summon.</div></div></button>
-          <button class="btn mv" id="g-rift" style="width:100%">🌀 <div><b>Crown Rifts</b> <span class="tag">${activeRiftBosses.filter(({ boss }) => S.rifts[boss.n]).length}/${activeRiftBosses.length}</span><div class="small muted">Universe bosses with their own tactics and signature gear. Opens after Abyss floor ${RIFT_FLOOR}.</div></div></button>
-        </div>
-        <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
-        on('#x', 'click', close, m);
-        on('#g-party', 'click', () => { closeModal(); hub('party'); }, m);
-        on('#g-abyss', 'click', () => abyssMenu(close), m);
-        on('#g-rift', 'click', () => riftMenu(close), m);
-      });
-    }
+    if (type === 'guild') return openGuild(town, exp);
+  }
+
+  const GUILD_KEY = 'guild';
+  const guildMember = () => !!S.ws.keys[GUILD_KEY];
+  const guildWallet = () => `<span class="gold">${pxIcon('ui_coin', 18, 'vertical-align:-4px;')} ${fmt(S.gold)}</span> <span class="guild-gems">${pxIcon('i_gem', 16, 'vertical-align:-3px;')} ${fmt(S.ws.gems)}</span>`;
+
+  function openGuild(town, exp) {
+    const close = () => { closeModal(); exp.updateHud(); };
+    if (!guildMember()) return guildJoin(town, exp, close);
+    guildHall(town, exp, close);
+  }
+
+  function guildJoin(town, exp, close) {
+    const fee = D.ECONOMY.guildFee;
+    modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"Join for ${fmt(fee)} gold. Members manage the party, climb the Abyss Tower, open the Crown Rifts and trade gold for gems."</p></div></div>
+      <div class="row guild-wallet">${guildWallet()}</div>
+      <p class="muted small">You have ${fmt(S.gold)} gold.${S.gold >= fee ? '' : ` You need ${fmt(fee - S.gold)} more.`}</p>
+      <div class="row guild-actions"><span class="spacer"></span><button class="btn" id="x">Leave</button><button class="btn primary" id="g-join" ${S.gold >= fee ? '' : 'disabled'}>Join · ${fmt(fee)}</button></div>`, m => {
+      m.classList.add('guild-card');
+      on('#x', 'click', close, m);
+      on('#g-join', 'click', () => {
+        if (guildMember() || S.gold < fee) return;
+        S.gold -= fee;
+        S.ws.keys[GUILD_KEY] = 1;
+        if (!save()) { S.gold += fee; delete S.ws.keys[GUILD_KEY]; return toast('Could not save. Please try again.'); }
+        AU.sfx('coin');
+        exp.updateHud();
+        guildHall(town, exp, close);
+      }, m);
+    });
+  }
+
+  function guildHall(town, exp, close) {
+    const bench = S.roster.filter(c => !S.party.includes(c.id));
+    modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>${town.name} Guild Hall</h2><p class="muted">"${S.roster.length} fighter${S.roster.length > 1 ? 's' : ''} on the roster${bench.length ? `, ${bench.length} waiting` : ''}. Party, Abyss Tower, Crown Rifts and the gem trade are open."</p></div></div>
+      <div class="row guild-wallet">${guildWallet()}</div>
+      <div class="movelist">
+        <button class="btn mv" id="g-party" style="width:100%">👥 <div><b>Manage party</b><div class="small muted">Swap fighters, moves and gear.</div></div></button>
+        <button class="btn mv" id="g-abyss" style="width:100%">🗼 <div><b>Abyss Tower</b> <span class="tag">Floor ${S.abyss} cleared</span><div class="small muted">100 floors. A new floor pays a title, an arm and a summon.</div></div></button>
+        <button class="btn mv" id="g-rift" style="width:100%">🌀 <div><b>Crown Rifts</b> <span class="tag">${activeRiftBosses.filter(({ boss }) => S.rifts[boss.n]).length}/${activeRiftBosses.length}</span><div class="small muted">Universe bosses. Opens after Abyss floor ${RIFT_FLOOR}.</div></div></button>
+        <button class="btn mv" id="g-trade" style="width:100%">${pxIcon('i_gem', 22)} <div><b>Gem trade</b><div class="small muted">${fmt(D.ECONOMY.gemTradeGold)} gold buys 1 gem.</div></div></button>
+      </div>
+      <div class="row guild-actions"><span class="spacer"></span><button class="btn" id="x">Leave</button></div>`, m => {
+      m.classList.add('guild-card');
+      on('#x', 'click', close, m);
+      on('#g-party', 'click', () => { closeModal(); hub('party'); }, m);
+      on('#g-abyss', 'click', () => { if (guildMember()) abyssMenu(close); }, m);
+      on('#g-rift', 'click', () => { if (guildMember()) riftMenu(close); }, m);
+      on('#g-trade', 'click', () => guildTrade(town, exp, close), m);
+    });
+  }
+
+  function guildTrade(town, exp, close) {
+    if (!guildMember()) return guildJoin(town, exp, close);
+    const rate = D.ECONOMY.gemTradeGold;
+    const render = () => modal(`<div class="shop-head">${pxIcon('npc_barmaid', 48)}<div><h2>Gem trade</h2><p class="muted">"${fmt(rate)} gold for one gem. Pick a bundle."</p></div></div>
+      <div class="row guild-wallet">${guildWallet()}</div>
+      <div class="movelist">${D.ECONOMY.gemTradePacks.map(gems => {
+        const cost = gems * rate;
+        return `<div class="mv">${pxIcon('i_gem', 32)} <div><b>${fmt(gems)} gems</b><div class="small muted">${fmt(cost)} gold</div></div><span class="spacer"></span><button class="btn small" data-trade="${gems}" ${S.gold >= cost ? '' : 'disabled'}>Trade ${fmt(cost)}</button></div>`;
+      }).join('')}</div>
+      <div class="row guild-actions"><span class="spacer"></span><button class="btn" id="g-back">Back</button></div>`, m => {
+      m.classList.add('guild-card');
+      on('#g-back', 'click', () => guildHall(town, exp, close), m);
+      on('[data-trade]', 'click', b => {
+        const gems = +b.dataset.trade, cost = gems * rate;
+        if (!guildMember() || !D.ECONOMY.gemTradePacks.includes(gems) || S.gold < cost) return;
+        S.gold -= cost;
+        S.ws.gems += gems;
+        if (!save()) { S.gold += cost; S.ws.gems -= gems; return toast('Could not save. Please try again.'); }
+        AU.sfx('coin');
+        exp.updateHud();
+        render();
+      }, m);
+    });
+    render();
   }
 
   function chooseDigitalPartner(guide, exp) {
@@ -4574,7 +4980,7 @@
       startBattle(spec, buildEncounter(spec));
     }
 
-    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}</option>`;
+    const option = name => `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(portalName(name))}${UB.waiting(S, name) ? ' 🧵' : ''}</option>`;
     const action = (title, detail, button, attrs, icon = '', primary = false) => `
       <article class="portal-action">
         ${icon}<div><h3>${esc(title)}</h3><p>${esc(detail)}</p></div>
@@ -5327,6 +5733,8 @@
   }
   /** Portal-zone foes and domain bosses scale with the party's top fighter (D.ZONE_SCALE via AVEngine.zoneLevel). */
   const zoneLv = (base, boss) => E.zoneLevel(base, partyTop(), !!boss);
+  const EDGE_TIP = `You caught them off guard: they start with ${Math.round((1 - SITE.EDGE) * 100)}% less HP.`;
+  const siteFoe = (foe, level, edge) => E.makeEnemy(foe, level, { hpMult: (foe.hpMult || 0.5) * (edge ? SITE.EDGE : 1) });
   function buildEncounter(spec) {
     if (spec.type === 'animeJourney') {
       const f = journeyFight(spec.mapId, spec.fight), level = f.area ? E.bandLevel(f.level, partyTop(), f.boss) : zoneLv(f.level, f.boss);
@@ -5396,6 +5804,10 @@
         tip: walls.length ? `🛡️ ${walls.join(', ')} ${walls.length > 1 ? 'shrug' : 'shrugs'} off physical hits. Bring Move Arms or moves of other elements.` : null,
       };
     }
+    if (spec.type === 'sister') { // js/reunion.js
+      const F = RU.fight, level = zoneLv(F.level, true), enemy = E.makeEnemy({ ...F, sprite: kin?.keys?.[0] || SISTER_LOOK }, level, { isBoss: true, hpMult: F.hpMult, mechanics: F.mechanics });
+      return { title: F.title, enemies: [enemy], level, boss: true, mechanics: F.mechanics, flee: true };
+    }
     if (spec.type === 'traitBoss') {
       const entry = P.byName.get(spec.universe);
       const b = entry.boss, mechanics = b.tactics.filter(key => D.MECHANICS[key]);
@@ -5413,13 +5825,24 @@
       if (quest.universe) {
         const state = S.quests[spec.id], round = WQS.round(quest, state, spec.index, E), { step } = round;
         const level = zoneLv(step.level, false), enemies = WQS.units(step, round.foes, level, conscious().length, E, D.BATTLE_FORMATS);
+        if (spec.edge) enemies.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
         const mechanics = round.last ? step.mechanics || [] : [];
         return {
           title: `${step.label}${round.total > 1 ? ` · Round ${round.number + 1} of ${round.total}` : ''}`, enemies, level, mechanics, flee: true, intro: round.text, only: step.format,
-          tip: [...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
+          tip: [spec.edge && EDGE_TIP, ...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
         };
       }
-      return { title: point.label, level: point.level, enemies: point.enemies.map(enemy => E.makeEnemy(enemy, point.level)) };
+      const scene = siteScene(spec.id, spec.index); // the foe of the scene in front of the fight is the one in the battle
+      return { title: point.label, level: point.level, tip: spec.edge ? EDGE_TIP : null,
+        enemies: point.enemies.map(enemy => siteFoe({ ...enemy, sprite: SITE.spriteOf(scene, enemy.name) }, point.level, spec.edge)) };
+    }
+    if (spec.type === 'memory') { // js/sister_scenes.js: they rise with the party, since the worlds come in any order
+      const level = E.zoneLevel(P.PORTAL_LEVEL, partyTop()), foes = SITE.foes(UB.worlds[spec.universe], spec.foes, conscious().length);
+      return { title: UB.landmark(spec.universe).name, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
+    }
+    if (spec.type === 'questSite') {
+      const level = E.bandLevel(spec.level, partyTop()), foes = SITE.foes(siteScene(spec.id, spec.index), spec.foes, conscious().length);
+      return { title: sitePoint(spec.id, spec.index).label, level, tip: spec.edge ? EDGE_TIP : null, enemies: foes.map(foe => siteFoe(foe, level, spec.edge)) };
     }
     if (spec.type === 'abyssRoom') {
       const run = window.AVAbyssView.current();
@@ -5645,7 +6068,7 @@
     practiceActive = false;
     closeModal();
     if (again) startPractice(practice.after);
-    else if (practice.after === 'world') withWorld(() => enterWorld(false, true));
+    else if (practice.after === 'world') beginAdventure(true);
     else if (practice.after === 'dojo') { S.inDojo = true; hub('dojo'); }
     else if (practice.after === 'back') withWorld(() => enterWorld(true));
     else titleScreen();
@@ -6681,6 +7104,8 @@
     const questFight = worldQuest && WQS.resolve(worldQuest.objectives[spec.index], S.quests[spec.id]);
     const areaMore = win && !areaWon, moreRounds = win && worldQuest && !WQS.winRound(worldQuest, S.quests[spec.id], spec.index);
     const questObjectiveDone = win && !moreRounds && spec.type === 'willowmere' && completeWillowmereObjective(spec.id, spec.index);
+    if (win && spec.type === 'questSite') UI.siteWon = { id: spec.id, index: spec.index, after: spec.after, told: spec.told, here: spec.foes.map(f => f[0]), found: finishSite(spec.id, spec.index) };
+    if (win && spec.type === 'memory') { UI.memoryWon = { universe: spec.universe, after: spec.after, here: spec.foes.map(f => f[0]), fresh: UB.missing(S).length }; keepMemory(spec.universe); }
     let recruit = null, regionClear = null;
     if (win && spec.type === 'stage') {
       const r = D.REGIONS[spec.ri];
@@ -6693,6 +7118,8 @@
       }
     }
     const chickAward = unlockChick(S);
+    const memories = UB.battleMemories(S, B.units), found = win && spec.type === 'sister';
+    if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
     save();
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
@@ -6757,6 +7184,7 @@
     const areaNews = areaRoad ? AR.standing(S, areaRoad).filter(line => !roadBefore.includes(line)) : []; // gates this win opened, and the morning
     const storyNote = areaMore || moreRounds || !win && wonRounds ? window.AVWorldQuestData.roundsKept : areaNews.join(' ') || null;
     if (story) notes.push(esc(story));
+    notes.push(...memories.map(esc));
     if (areaNews.length) notes.push(...areaNews.map(esc));
     if (!win && wonRounds) notes.push('Rounds you already won still count.');
     if (questObjectiveDone) notes.push(`Quest objective complete · ${questNext(spec.id)}`);
@@ -6802,17 +7230,17 @@
     const nextTower = floor && P.floorFor(progress.run);
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
-    const continueToWorld = () => { BT = null; closeModal(); enterWorld(!wiped); };
+    const continueToWorld = () => { BT = null; closeModal(); if (found) return comeHome(); enterWorld(!wiped); siteAftermath(); };
     showBattleResults({
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
-      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story, storyNote,
+      xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.fight.won : story || memories.at(-1), storyNote,
       spin: win ? winSpin(spec, enc) : null,
-      continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : 'Continue',
+      continueLabel: nextTower ? 'Next floor' : nextRound ? 'Next round' : floor ? 'Return to town' : found ? RU.fight.next : 'Continue',
       onContinue: nextTower ? () => { BT = null; closeModal(); const next = towerSpec(progress.run); startBattle(next, buildEncounter(next)); }
         : nextRound ? () => { BT = null; closeModal(); if (!conscious().length || (questFight || areaFight?.step)?.format === 'duel') { continueToWorld(); if (conscious().length) preBattle(nextRound); return; } startBattle(nextRound, buildEncounter(nextRound)); } : continueToWorld,
       menuLabel: nextTower ? 'Pause run' : nextRound ? moreRounds || areaMore ? 'Rest first' : 'Pause mission' : 'Open menu',
-      openMenu: nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
+      openMenu: found ? null : nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
         : null,
     });

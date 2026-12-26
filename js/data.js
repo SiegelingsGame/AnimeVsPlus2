@@ -98,6 +98,8 @@
     battleEssence: { base: 2, perRegion: 2, boss: 10, rival: 8 },
     distillShare: 0.5,   // distilling a learned move returns this share of its teach cost as Essence
     startEssence: 20, migrateEssence: 50,
+    // Guild Hall (openGuild/guildTrade in js/game.js): guildFee in gold (paid once), gemTradeGold in gold per gem, gemTradePacks in gems.
+    guildFee: 1000, gemTradeGold: 40, gemTradePacks: [5, 10, 25, 50],
   };
   // ---------- Field work: wildlife, tools, digging ----------
   // size: 'small' = 🥅 Net, 'medium' = 🪤 Trap, 'large' = hunt only. drops = item ids (FIELD_ITEMS / AVWorld.ITEMS).
@@ -746,6 +748,7 @@
       guide: ['Hurt after a fight? Use a Healing Herb from your 🎒 Bag, or pay {inn} gold at the Inn. If you lose, you wake up there with a fifth of your gold gone.',
         'The Arcana sells new moves. Click or tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
       go: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Click the small map to see it all.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Tap the small map to see it all.' },
+      letter: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to the mailbox, then press Space.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to the mailbox, then tap the pink A button.' }, // instead of `go` while the letter waits
       wild: 'Wild fights can start as you walk out here. The dot by your gold warns you: yellow, then red.',
     },
   };
@@ -757,7 +760,7 @@
       { icon: '🕹️', name: 'Moving', desc: 'Move freely in any direction.', pills: [['👆 thumbstick: left half of the screen'], ['⌨️ WASD / arrows · Shift runs'], ['🖱️ tap to walk'], ['🅰️ Space · Enter · A: interact', 'info'], ['☰ Esc: menu', 'info']] },
       { icon: '🗺️', name: 'Map', desc: 'Tap the minimap to open it full screen.', pills: [['World · Region · Local'], ['🟡 next story fight', 'info'], ['🩷 region boss', 'down'], ['🔵 side quest', 'info'], ['👑 you']] },
       { icon: '⚠️', name: 'Encounters', desc: 'Your party aura warns you before a fight.', pills: [['⚪ → 🟡 → 🔴 = closer'], ['🔴 wild: 4 s to reach safe ground', 'down'], ['🌾 tall grass: more fights', 'down']] },
-      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['2D'], ['3D'], ['1st person'], ['V to switch', 'info']] },
+      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['3D'], ['1st person'], ['V to switch', 'info']] },
       { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
@@ -769,13 +772,13 @@
     ],
     quests: [
       { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
-      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, visit both blue waypoints, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
+      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, go to both markers and deal with what you find there, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
       { icon: '📜', name: 'Town jobs', tag: 'every main town', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups, and people remember what you did. Someone marked … has a question for you.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
       { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['🦾 Move Arm', 'up']] },
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },
     ],
     items: [
-      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
+      { icon: '💰', name: 'Currencies', desc: 'Gold comes from battles, quests and chests. Gems come from mining, rivals, bosses and the Abyss Tower, or from the guild gem trade at 40 gold a gem. Essence drops from every battle you win, and you can dismantle arms or distill unused moves for more.', pills: [['🪙 gold: inns · shops · Arcana · Dojo arms · guild fee'], ['💎 gems: Dojo training (levels to 999, class tier to 10) · secret merchants', 'info'], ['✨ essence: craft talismans · attune traits', 'up']] },
       { icon: '⛏️', name: 'Pickaxe', tag: 'Lv 3 · 200g, or the first rock', desc: 'Mine ore and crystals for gems. Nodes regrow when you rest at an inn.', pills: [['🪨 ore'], ['💎 crystals', 'up'], ['regrow at inn', 'info']] },
       { icon: '🎣', name: 'Fishing rod', tag: 'Lv 1 · 120g', desc: 'Fish in any water.', pills: [['🐟 Grilled Fish', 'up']] },
       { icon: '🔨', name: 'Hammer', tag: 'Lv 20 · 900g', desc: 'Break cracked walls to find hidden stashes.', pills: [['🧱 cracked walls'], ['stashes', 'up']] },
@@ -794,11 +797,12 @@
       { icon: '📦', name: 'Where gear comes from', desc: 'Chick joins once an active fighter reaches level 4.', pills: [['universe foes drop their gear', 'up'], ['Abyss floors', 'up'], ['Crown Rifts: legendary', 'up'], ['Dojo: named arms', 'info']] },
     ],
     bosses: [
-      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
+      { icon: '🏛️', name: 'Guild Hall', tag: '1000 gold to join', desc: 'Joining costs 1000 gold and opens party management, the Abyss Tower, the Crown Rifts and the gem trade, at 40 gold a gem.', pills: [['🪙 1000 gold', 'down'], ['💎 40 gold a gem', 'info']] },
+      { icon: '🗼', name: 'Abyss Tower', tag: 'any Guild Hall', desc: '100 floors of database fighters wearing that floor\'s gear. Guild members only.', pills: [['100 floors'], ['new floor: its title, arm & summon', 'up']] },
       { icon: '👑', name: 'Crown Rifts', tag: 'after Abyss floor 10', desc: 'The universe bosses with their card, tactics and gear.', pills: [['tactics', 'down'], ['their gear + legendary gear', 'up']] },
     ],
     grow: [
-      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage at the Guild Hall', 'info']] },
+      { icon: '🧑‍🤝‍🧑', name: 'Party', desc: 'Up to 3 active fighters. Benched fighters still learn.', pills: [['3 active'], ['bench: ½ XP', 'info'], ['manage from Menu or a joined Guild Hall', 'info']] },
       { icon: '🦾', name: 'Learning moves', desc: 'Moves grow with your level, so old favourites stay useful.', pills: [['new move every other level', 'up'], ['Move Arms', 'up'], ['Arcana', 'info'], ['Dojo: own element cheaper', 'info']] },
       { icon: '★', name: 'Enhancer mastery', desc: 'Use an off-class enhancer enough times and that class can pick it at level 2 forever.', pills: [['10 uses', 'info'], ['every future fighter of that class', 'up']] },
       { icon: '✴️', name: 'Universe traits', desc: 'Created fighters start Unbound. Willowmere’s rift opens at level 6: beat a universe’s level 10 boss to unlock its trait, and from level 20 spend 40 of its Essence to attune another unlocked trait.', pills: [['rift Lv 6', 'info'], ['boss Lv 10', 'up'], ['attune Lv 20', 'info']] },
@@ -1125,12 +1129,27 @@
   const GRAPHICS = {
     order: ['sharp', 'balanced', 'retro'],
     presets: {
-      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35 },
-      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7 },
-      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1 },
+      sharp: { label: 'Sharp', blurb: 'Full detail, light focus blur', renderHeight: 720, battleHeight: 720, dof: 0.35, weather: 1 },
+      balanced: { label: 'Balanced', blurb: 'Softer pixels, easier on battery', renderHeight: 480, battleHeight: 540, dof: 0.7, weather: 0.7 },
+      retro: { label: 'Retro', blurb: 'Chunky pixels, strong tilt-shift', renderHeight: 330, battleHeight: 400, dof: 1, weather: 0.45 },
     },
     portraitFocus: 0.24, // half-height of the in-focus band on tall screens (screen fraction)
     landscapeFocus: 0.16,
+  };
+
+  // What drifts through the air of the 3D world, by the look of the land (js/world3d_air.js). `count`: drops in the 18 x 9 x 18
+  // tiles round the party, times the Graphics preset's `weather`. `wind`: tiles a second (east, up, south). `sway` and `size` in
+  // tiles; `streak` instead of `size` draws each drop as a line that many seconds of its fall long.
+  // Godot: one GPUParticles3D process material each.
+  const WORLD_WEATHER = {
+    outskirts: { count: 70, colors: ['#9fdc6a', '#ffd1e8'], wind: [0.5, -0.45, 0.1], sway: 0.35, size: 0.1, alpha: 0.9 }, // leaves and petals
+    ember: { count: 110, colors: ['#ffb347', '#ff6a2a'], wind: [0.25, 0.7, 0], sway: 0.25, size: 0.07, alpha: 0.95, twinkle: true },
+    frost: { count: 560, colors: ['#ffffff', '#e4f2ff'], wind: [0.35, -1.1, 0.1], sway: 0.3, size: 0.065, alpha: 0.95 },
+    storm: { count: 420, colors: ['#aac8ff', '#d5e4ff'], wind: [-1.6, -13, 0.4], streak: 0.045, alpha: 0.5 },
+    abyss: { count: 80, colors: ['#c77dff', '#9a5cff'], wind: [0.12, 0.16, 0], sway: 0.3, size: 0.08, alpha: 0.9, twinkle: true },
+    rift: { count: 110, colors: ['#ffe9a8', '#9fd0ff'], wind: [0, 0.12, 0], sway: 0.2, size: 0.08, alpha: 0.95, twinkle: true },
+    cave: { count: 60, colors: ['#ffdcaa'], wind: [0.1, -0.1, 0], sway: 0.25, size: 0.05, alpha: 0.5 },
+    crypt: { count: 70, colors: ['#c77dff'], wind: [0.1, 0.14, 0], sway: 0.25, size: 0.06, alpha: 0.8, twinkle: true },
   };
 
   // Music. Each slot plays its files in turn (looping the list); a slot with no files falls back to
@@ -1308,6 +1327,35 @@
       { id: 'sound', icon: '🔊', label: 'Sound' }, // its small line is the current sound mode
     ],
   };
+  // The buttons over the world (js/explore.js). `verbs` is what the A button says it will do, by the `act` of the thing in
+  // front of the player or by the kind of thing; an act that isn't listed says `use`. Six letters at most, so it fits.
+  // Godot: a Resource read by the HUD scene.
+  const WORLD_HUD = {
+    verbs: {
+      use: 'Use', next: 'Next', talk: 'Talk', shop: 'Shop', look: 'Look', climb: 'Climb', fish: 'Fish', fight: 'Fight',
+      chest: 'Open', ore: 'Mine', gold_ore: 'Mine', crystal: 'Mine', diamond: 'Mine', boulder: 'Break', brick: 'Break', dig: 'Dig', hunt: 'Hunt',
+      key: 'Take', area_item: 'Take', tree: 'Search', fruit: 'Search', cactus: 'Search', region_service_survey: 'Search',
+      examine: 'Look', village: 'Look', area_secret: 'Look', area_bar: 'Look', sea_chart: 'Look', field_rest: 'Rest', savePoint: 'Rest',
+      region_service_door: 'Enter', waystone: 'Travel', universePortal: 'Travel', rival: 'Fight', anime_journey_battle: 'Fight',
+    },
+    // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
+    // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
+    // `flatView` turns the 2D map on as a choice. It is off: it lags on phones. A save that still says '2d' opens in 3D,
+    // and 2D is only drawn where 3D can't run (no WebGL). The guide's Views card lists the views too.
+    flatView: false,
+    views: [['2d', '2D', '2D map'], ['centered', '3D', '3D'], ['first', '1st', '1st person']],
+    // Something only first person shows (a ladder with a `discovery`, js/world.js). Within `see` tiles an eye floats over the
+    // spot and the view button glows; within `near` tiles the place chip offers to switch the view.
+    // Names over things in 3D: how near in tiles each kind shows its name. A shopkeeper's mark shows from `mark` tiles off.
+    names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
+    rival: 'Rival · {name}', stageLevel: 'Lv {n}',
+    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
+    quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
+    rows: {
+      music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],
+      all: ['All settings', 'Battle, dialogue, effects, cutscenes'], quit: ['Quit to title', 'Your progress is saved'],
+    },
+  };
   // Panels and full screens opened from the menus: typing on a phone, Full details, and starting over a save.
   const MENU_PANELS = {
     typing: { // by the id of the field that was tapped
@@ -1451,7 +1499,7 @@
 
   const NAMES = {
     ABYSS,
-    TITLE_SCREEN, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
+    TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
       quiet: 0.18, loud: 0.06, backupHP: 0.3,

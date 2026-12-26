@@ -151,8 +151,9 @@
     const cache = new Map();
     const make = (key, paint) => {
       let c = cache.get(key); if (c) return c;
-      c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-      paint((color, x, y, a = 1, b = 1) => { g.fillStyle = color; g.fillRect(x, y, a, b); }, rng(code(key)), g); cache.set(key, c); return c;
+      c = document.createElement('canvas'); c.width = w; c.height = h;
+      const draw = g => paint((color, x, y, a = 1, b = 1) => { g.fillStyle = color; g.fillRect(x, y, a, b); }, rng(code(key)), g);
+      draw(c.getContext('2d')); c.repaint = draw; cache.set(key, c); return c;
     };
     const specks = (put, r, P, kind, few = 1) => {
       const spot = () => [Math.floor(r() * (w - 2)), 1 + Math.floor(r() * (h - 3))];
@@ -213,7 +214,14 @@
     const packed = hex => { const n = parseInt(hex.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
     const mix = (c, d, k) => { const part = at => Math.round((c >> at & 255) * (1 - k) + (d >> at & 255) * k) << at; return (255 << 24 | part(16) | part(8) | part(0)) >>> 0; };
     const BLACK = packed('#000000'), WOOD = packed('#122226'), SURF = packed(FOAM), inks = GEO.LOOKS.map(n => ({ lip: packed(COLORS[n].g[1]), rim: packed(COLORS[n].g[3]) })), ranks = GEO.LOOKS.map(n => GEO.LOOK_RANK[n]);
-    const read = new Map(), pixelsOf = c => { let p = read.get(c); if (!p) read.set(c, p = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer)); return p; };
+    // A picture's pixels come from painting it again into a canvas kept in memory. Reading back the canvas that gets
+    // drawn makes the browser finish every frame it has queued on the GPU first, and the map stuttered as it scrolled.
+    const read = new Map(), pixelsOf = c => {
+      let p = read.get(c); if (p) return p;
+      let src = c;
+      if (c.repaint) { src = document.createElement('canvas'); src.width = w; src.height = h; c.repaint(src.getContext('2d', { willReadFrequently: true })); }
+      read.set(c, p = new Uint32Array(src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data.buffer)); return p;
+    };
     // what each pixel is, with one pixel to spare on every side: look * 2, + 1 on a path, or WATER_AT + depth band
     const WATER_AT = 200, PW = w + 2, kinds = new Uint8Array(PW * (h + 2)), wets = new Float32Array(PW * (h + 2)), woods = new Uint8Array(PW * (h + 2));
     const rankOf = k => k >= WATER_AT ? -1 : k & 1 ? 0 : ranks[k >> 1];

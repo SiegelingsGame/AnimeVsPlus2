@@ -39,6 +39,102 @@ Latest request (2026-12-25, start The Abyss roguelike)
 - **Notes for next change** — The run lives in `animevs_abyss_run_v1`. `abyssActive` stops that party being written into the adventure save. Room maps are rebuilt from the seed. Balance is a first pass: start level 5, foe HP multipliers in `ABYSS`.
 - **Godot impact** — Rules and `ABYSS` data port as they are. The room canvas and paper screens need a scene. See the Abyss line in [the port notes](docs/GODOT_PORT.md).
 
+Latest request (2026-12-26, gun attacks swap the weapon): whenever a character uses a gun attack it changes its weapon sprite briefly and plays the gun animation, for single and dual wielding.
+- **Implementation** — `js/attack_styles.js`: every weapon (bows and crossbows too) is put away for a GUN move; `guns` (2 with a two-weapon set), `shots` (1/2/3 per pistol), `gunPose()` with the frame table `GUN_POSE`. `js/battle3d.js` `gunDraw`/`gunShots`: the pistols come out, kick on each shot, fire in turn and go back; the sprite aims from empty hands meanwhile. Every LPC fighter sheet got a `gun` row (the shoot motion without weapon or shield): `tools/build_lpc.js` and `tools/build_lpc_cast.py` append it below the older rows, and `js/lpc_custom.js` composes it for custom looks. The training room and the 2D fallback do the same.
+- **Verification** — New `tools/test_gun_attacks.js` (every LPC sheet); `test_attack_fx_browser.cjs` and `test_sprite_builder_browser.cjs` extended. No physical phone test.
+- **Notes for next change** — The first version aimed class sheets from their spellcast row, which the owner saw as casting; the `gun` row replaced it. Sheets were rebuilt from the LPC generator at 505d947 (Dec 23); the older rows came out pixel for pixel.
+- **Godot impact** — Presentation only, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, pay to join the guild)
+- **Implementation** — The Guild Hall stays closed until the player pays 1000 gold, once, for every town. Members keep the party, Abyss Tower and Crown Rifts, and can trade gold for gems at 40 gold a gem. A save that already climbed the Abyss or cleared a Crown Rift keeps its membership. The Menu party tab is unchanged.
+- **Verification** — `tools/test_guild.js`, `tools/test_guild_browser.cjs` on iPhone 13 and iPhone SE, and the paper-arcade style check. No physical phone test.
+- **Notes for next change** — Membership is `ws.keys.guild`. The fee, rate and bundles are in `ECONOMY`.
+- **Godot impact** — Prices are data and membership is a save flag. The hall screens are part of the existing Guild menu work.
+
+Latest request (2026-12-26, weather, sparkles and names in 3D): what only the 2D map drew.
+- **Implementation** — `js/world3d_air.js` draws weather and pickup sparks in the shader; `WORLD_WEATHER` (`js/data.js`) tunes it. `nameTags()` in `js/explore.js` puts names and marks over people, shops, rivals, caves and fights.
+- **Verification** — New `test_world_air_browser.cjs`: weather by region, none indoors or with reduced motion, sparks, names that stay on screen. No physical phone test.
+- **Notes for next change** — A new land look needs a `WORLD_WEATHER` entry to have weather.
+- **Godot impact** — Particles and labels to rebuild, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, turn the 2D view off): it lags too much. Everything is 3D by default, with first person.
+- **Implementation** — One switch, `flatView: false` in `WORLD_HUD` (`js/data.js`). The view button, `V` and Options offer 3D and first person. Saves that say 2D open in 3D and are not rewritten. The 2D painter stays as the fallback without WebGL.
+- **First-person hint** — Near the survey hatch an eye floats over the spot, the view button glows, and the place card switches the view and looks at it (`WORLD_HUD.peek`, `hiddenNearby`, `peekAt`). It works for any ladder with a `discovery`.
+- **Verification** — New `test_view_modes_browser.cjs`: old and new saves, every way to switch, 3D takes all 452 maps, and no WebGL. Tests of the 2D painter turn the switch on themselves. No physical phone test.
+- **Godot impact** — One view less to port, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, move the maps by hand): pinch to zoom and drag, because players always try to.
+- **Implementation** — `js/map_hand.js` reads one or two fingers, double-taps and the wheel. The big map (`js/explore.js`) has a camera, `mapCam`; zooming passes from World to Region to Local, and + − ◎ do the same without gestures. The sea chart (`js/sea_chart_view.js`) uses the same hands. Two old bugs went with it: names of the open map stayed on the corner map after closing it, and the name of a tapped pin was wiped at once.
+- **Verification** — New `test_map_hand.js` (the sums) and `test_map_hand_browser.cjs` (real touches upright and sideways, and a mouse). No physical phone test.
+- **Notes for next change** — a tap on the open map no longer closes it: × or a tap beside it does. `MAP_ZOOM` holds the widths where the map changes scale.
+- **Godot impact** — A Camera2D with limits, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, more builds and faces)
+- **Implementation** — The sprite builder has six builds, five heights (a new step) and 20 faces, up from four. `bend()` in `js/lpc_custom.js` reshapes every layer from the tables in `tools/lpc_kit.js`. The zombie, robot, half-machine and young faces are drawn by `tools/build_lpc_kit.js`; the others are openly licensed LPC heads. Faces can bring a skin colour.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — Rows in the tables are rows of the 64 px frame. Check a new build in the bow, spear and cyclone attacks and when falling over.
+- **Godot impact** — Tables are data; the reshaping is presentation, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, something of the sister in every universe)
+- **Implementation** — `js/sister_scenes.js` has a scene for each of the 27 universes. `js/unbound.js` says which are open and points the goal at the one in the world you're in. `js/scene_player.js` gained `wake` and `fade` for a memory, drawn see-through. The reunion still needs only the four postmarks.
+- **Verification** — New `test_sister_scenes.js` (rules) and `test_sister_scenes_browser.cjs` (every scene twice, with lost and won fights). No physical phone test.
+- **Notes for next change** — A fight must be the last step of its branch, so the memory fades before it. The old four postmark texts became scenes.
+- **Godot impact** — Scenes are data; the see-through look is presentation, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, the reunion): finish the sister's story, after the offer to build it next.
+- **Implementation** — `js/reunion.js` holds both films, the fight, her lines and the island as data; `js/reunion_cinematic.js` draws them with the prologue's circle. `js/unbound.js` says when it is due and leads there. `js/game.js` adds the Orrery's door, the fight, the walk home and her place in Willowmere.
+- **Verification** — New `test_reunion.js` (rules, reading time, win rate) and `test_reunion_browser.cjs` (upright, sideways, cutscenes off; a loss, a win, afterwards). No physical phone test.
+- **Notes for next change** — the win is saved before the last film, so a reload there skips it; Quests can play it. Captions must stay up at least 1.2 s plus 26 ms a letter.
+Latest request (2026-12-26, class deeds)
+- **Implementation** — 55 quest scenes gained a reply that only one or two classes can give (`js/class_deeds.js`). Anybody in the party counts. A deed pays a gift once, catches foes off guard or settles the matter without a fight (five scenes), and earns the class a title at its first and fourth deed. Without the class the reply shows locked, so the player knows whom to bring. The Quests tab lists the deeds.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — A deed joins the first question of its scene. Every class needs at least five. `S.deeds` is optional, so the save version is unchanged.
+- **Godot impact** — Deeds and titles are data and pure functions, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
+- **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
+- **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.
+- **Notes for next change:** `playPrologue(next)` is the film alone; `beginAdventure` adds the walk in. `UB.marker` puts the sign over the mailbox and landmarks.
+
+Latest request (2026-12-26, grade and improve the buttons over the world)
+- **Implementation** — The pink A button names what it will do (`verbHere()` in `js/explore.js`, words in `AVData.WORLD_HUD`). Bag, Menu and Options stand on an even arc with drawn icons; the view button moved under the minimap. Options shows every choice for sound, view and graphics with the current one lit, and any view can be picked from any other.
+- **Verification** — New `test_world_hud_browser.cjs` on five screens, the place chip, style, settings, menu, region and shop browser tests, and the simulator. `test_towns_browser.cjs` stops at "nine-wells missed 0", on unchanged main too. No physical phone test.
+- **Notes for next change** — `verbHere()` copies the order of `interact()`; change both together. On narrow screens the place chip drops its icon to keep its name whole beside the view button.
+- **Godot impact** — Words are data. The cluster and the Options panel need redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, a prologue for new games)
+- **Implementation** — A new game now opens with "The last night", a one-minute film from PR #135's story: the red cord, the sky tearing open, the sister finding her Focus and Resolve, the summoning circle, the end of the universe. The hero then walks into the real Willowmere and the player takes over. The film player moved out of the rift cinematic into `js/film.js`, so both share it.
+- **Verification** — New `test_prologue.js` (story order, reading time, clear road) and `test_prologue_browser.cjs` (phone both ways up, new game to first step, skipping, tutorial order, reduced motion). Other results are in the pull request. No physical phone test.
+- **Notes for next change** — PR #135 marks its own opening with the same key, `beat:unbound:origin`, so its picture version is skipped after this film, but its first goal and Guard Holt's lines still need joining up. Without WebGL the siblings and words show in 2D, without the sky. The save version is unchanged.
+- **Godot impact** — Story, times and rules are pure data. The drawing needs redoing, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-26, the quiet town stops and the universe quests)
+- **Review** — The 27 universe quests have 122 steps. The 32 conversations were already interactive; 59 stops only showed a text, and 31 fights opened on a menu without a lead-in.
+- **Implementation** — 90 scenes in the new `js/rift_scenes.js` and nine for the town stops in `js/site_scenes.js`. A stop that asks a question asks it after its scene. People who live on the map play themselves and go home afterwards. The camera stays wide when the hero isn't alone, and people stand where a wall doesn't hide them. Clever replies and quick taps start the first round of a fight with 25% less enemy HP.
+- **Fix** — Number Two and the Apologetic Skeletons were invisible, because their sprites didn't exist.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — In `js/rift_scenes.js` f0, f1 and f2 are the foes of the fight. Their lines must suit every version the player's answers can make. Later rounds follow without a scene.
+- **Godot impact** — Scenes are data. The player is the same presentation file as before, see [the port notes](docs/GODOT_PORT.md).
+
+Latest request (2026-12-25, faster 3D and first-person views)
+- **Implementation** — The sun's shadow map is drawn every other frame (`SHADOW_EVERY` in `js/world3d.js`) instead of every frame, and at once after a new map, a resize, a scripted shot or a view change. Static shadows don't move because the map is read with the matrix it was drawn with; a walking sprite's shadow is one frame behind. The corner map redraws ten times a second while walking (`tickMinimap`, `MINIMAP_MS` in `js/explore.js`), and at once when it is opened, on a new map or in another mode. This also helps the 2D view.
+- **Verification** — Headless Chromium, software graphics, Willowmere at 390×844: draw calls per frame 250 → about 180 in 3D and 220 → about 155 in first person; frames 25–40% faster in 3D and 10–20% in first person; script time per frame about 12 ms → 8 ms. Portal cinematic, towns (six towns in 2D and 3D), region services, portal lock and map reveal browser tests passed. No phone test.
+- **Found, not changed** — Willowmere's tree leaves are about 200,000 triangles, drawn twice a frame (picture and shadow) wherever the camera looks; Willowmere has 14 lamps, each lighting every pixel. Fewer leaf faces or a cap on lamps would be faster but change the look.
+- **Godot impact** — Presentation only. Godot updates shadows and the minimap its own way; nothing to port.
+
+Latest request (2026-12-25, the 2D map is very laggy)
+- **Cause** — Animal sprites (and landmark props) got their ink outline by reading their pixels back from a canvas the GPU draws, and the overworld's shore and wear tiles read their ground pictures back the same way. Each read made the browser finish every queued frame first, so the 2D map froze each time an animal showed a new frame or the camera reached new ground.
+- **Implementation** — `js/custom_sprites.js` paints and outlines on a scratch canvas kept in memory (`willReadFrequently`) and copies the result; `js/world_ground.js` gets a picture's pixels by painting it again into such a canvas; the scratch canvases in `js/world_landmarks.js` and `js/world_quest_props.js` say `willReadFrequently`. Pictures are the same (at most 2 pixels of a 16×16 frame differ by 1 colour step).
+- **Verification** — A headless Chromium profile at 390×844 (3x): in Willowmere the frame's script time fell from about 150–210 ms to 9–13 ms, and freezes of 0.7–2 s are gone; on the overworld at 1x it fell from 20–50 ms (worst frames 230–500 ms) to 12–14 ms (worst about 85 ms). All 46 Node tests, the map reveal, world quests, region services, towns and portal lock browser tests passed. Software graphics only, no phone.
+- **Notes for next change** — Never call `getImageData` on a canvas that is drawn to the screen or on one made without `willReadFrequently`.
+- **Godot impact** — Presentation only; Godot bakes these frames once. Nothing to port.
+
+Latest request (2026-12-25, quest markers that do something, and a better sprite builder)
+- **Implementation** — Quest stops outside town play a scene from `js/site_scenes.js` through `js/scene_player.js`. A won fight ticks the stop off in `endBattle` and `siteAftermath` plays the rest of the scene; a lost or cancelled one is kept in `quests[id].met`. The sprite builder has ten steps with picture options (`AVLpcCustom.still`). The kit gained headwear, hair, clothes, ready-coloured `pieces`, two-weapon sets and `grips` (combo or cyclone).
+- **Verification** — New `test_site_scenes.js`, `test_site_scenes_browser.cjs` and `test_sprite_builder_browser.cjs`, plus the style, menu, LPC, place chip, town and world quest tests and the simulator. The preflight result is in PR #139. No physical phone test.
+- **Notes for next change** — A new stop out in the world needs a scene or the data test fails. Gifts are paid at the end of a scene, so a scene that can fight cannot give one. After changing `tools/lpc_kit.js`, rebuild with `tools/build_lpc_kit.js` and an LPC checkout. Never name the characters behind the matching pieces in the game.
+- **Godot impact** — Scenes, parts and grips are data. The scene player, letterbox bars, shake and timed button need redoing, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
 - **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
 - **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.

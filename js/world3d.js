@@ -66,7 +66,7 @@
   LOOK.beach = { ...LOOK.coast };
   // Out in the open the painted ground carries the colour, so every look keeps enough light to read it by.
   const OPEN_AIR = { ember: { sky: '#f2d9b2', sun: '#fff6ff', sunI: 0.72, hemiS: '#dfe6ff' }, frost: { sunI: 0.6, hemiI: 0.62 }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
-  const Land = root.AVWorld3DLand;
+  const Land = root.AVWorld3DLand, Air = root.AVWorld3DAir;
 
   // the expansion areas' own grounds keep the light of the look they stand in for
   Object.assign(LOOK, { terrace: LOOK.meadow || LOOK.outskirts, stair: LOOK.highlands || LOOK.outskirts, moth: LOOK.moor || LOOK.outskirts, salt: LOOK.crypt || LOOK.outskirts });
@@ -366,6 +366,7 @@
   const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
 
   const LAMP_LEVELS = [1, 3, 8, 14, 18]; // the wilds, rooms, small towns, large towns
+  const SHADOW_EVERY = 2; // frames per redraw of the sun's shadow map
 
   class World3D {
     /** ex: the Explorer (owns map, player, party, NPCs). */
@@ -382,6 +383,10 @@
       this.onLost = () => ex.o.onGraphics?.('lost'); this.onRestored = () => ex.o.onGraphics?.('restored');
       this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
+      // the map with the matrix it was drawn with, so they stay put; only a moving sprite's shadow is a frame behind.
+      // Godot: DirectionalLight3D shadows update at their own rate; nothing to port.
+      this.renderer.shadowMap.autoUpdate = false; this.shadowAge = 0;
       this.camera = new THREE.PerspectiveCamera(30, 1, 0.07, 200);
       this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
       this.post = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: this.rt.texture }, res: { value: new THREE.Vector2(4, 4) }, grade: { value: V3(1, 1, 1) }, night: { value: 0 }, dof: { value: 1 }, focus: { value: 0.16 } }, vertexShader: POST_VS, fragmentShader: POST_FS, depthTest: false, depthWrite: false });
@@ -442,7 +447,7 @@
       this.rt.setSize(bw, bh); this.post.uniforms.res.value.set(bw, bh);
       this.post.uniforms.dof.value = q.dof * (isRoom(this.ex.map) ? 0.3 : 1);
       this.post.uniforms.focus.value = G ? (w / h < 0.8 ? G.portraitFocus : G.landscapeFocus) : 0.16;
-      this.camera.aspect = w / h;
+      this.camera.aspect = w / h; this.shadowFor = null;
       // narrow (portrait) screens: wider lens so the street still reads
       this.camera.fov = this.viewFov(this.ex.viewMode);
       this.camera.updateProjectionMatrix();
@@ -456,7 +461,7 @@
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.build(m); this.levelLamps(); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
+      this.build(m); this.airborne = Air && !this.ex.o.demo ? new Air.Air(this.scene, Math.max(...Object.values(root.AVData.WORLD_WEATHER).map(w => w.count))) : null; this.levelLamps(); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
       this.resize();
     }
 
@@ -573,7 +578,7 @@
         this.addCutout(o.key, o.x + 0.5 + (o.dx || 0), o.y + 0.62, (o.scale || 1) * 1.05, o.flipX, o.light);
       }
       // Forest beyond the map edge, with an opening for the exit road.
-      for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) {
+      if (!m.island) for (let y = -5; y < m.h + 6; y++) for (let x = -6; x < m.w + 6; x++) { // `island`: nothing around it at all (js/reunion.js)
         if (x >= 0 && x < m.w && y >= 0 && y < m.h) continue;
         if (x >= m.w && this.seaEast) continue;
         if ((m.exitNorth ? y < 0 : y >= m.h) && x >= m.spawn.x - 1 && x <= m.spawn.x + 2) continue;
@@ -581,8 +586,8 @@
       }
       const road = [];
       const roadStart = m.exitNorth ? -8 : m.h;
-      for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
-      groundSet(road, paved.get(K.PLAZA) || cob);
+      if (!m.island) for (let y = roadStart; y < roadStart + 8; y++) for (const x of [15, 16]) road.push([x, y]);
+      if (road.length) groundSet(road, paved.get(K.PLAZA) || cob);
       this.addTrees(treeSpots, L, rnd);
       // fences around the grassy back gardens (visual only)
       if (!m.paving) this.addFences(m, L, rnd);
@@ -1587,7 +1592,7 @@
       const a = this.actor(id, key);
       if (a.lpc) {
         // LPC characters: their own walk / idle frame for the direction they face
-        const L = window.AVLpc, fr = L.frame(a.lpc, moving ? 'move' : 'idle', dir || 'down', 0, t);
+        const L = window.AVLpc, fr = L.frame(a.lpc, dance?.clip || (moving ? 'move' : 'idle'), dir || 'down', dance?.at || 0, t); // a film may ask for another clip, `at` 0 to 1 through it
         if (fr.key !== a.frameKey) {
           const c = L.canvas(fr);
           if (c) {
@@ -1638,6 +1643,9 @@
         if (this.warningRings[i]) this.warningRings[i].visible = false;
       }
     }
+
+    /** A pickup's sparks, from the ground of tile (x, y). */
+    sparkle(x, y, color) { this.airborne?.sparkle(x + 0.5, this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y)), y + 0.6, color); }
 
     // ------------------------------------------------------------ picking
     projectMarker(x, y, lift) {
@@ -1872,6 +1880,7 @@
         if (this.adventure && !this.chunks.has(W.key(Math.floor(n.px / CHUNK), Math.floor(n.py / CHUNK)))) continue;
         const dance = ex.dancePose(n);
         this.placeActor('npc' + n.id, n.key, n.px, n.py, dance?.dir || n.dir, !!dance || !!n.mv, t, dance);
+        if (n.ghost) { const m = this.actors.get('npc' + n.id).mesh; m.castShadow = false; m.material.opacity = 0.72 + 0.08 * Math.sin(t / 420); m.material.emissiveIntensity = 0.5; m.material.emissive.set('#9fdcff'); } // a memory. Godot: modulate + emission
       }
       for (const a of this.actors.values()) a.mesh.visible = a.shadow.visible = a.seen;
       this.drawWarningAuras();
@@ -1906,6 +1915,7 @@
         glow.position.y = y + flicker * 0.18;
         if (light) light.intensity = strength * (1 + flicker);
       }
+      this.airborne?.update(ex.reducedMotion?.matches ? null : Air.weatherFor(ex.map, ex.look), this.quality().weather ?? 1, tgt, this.rt.height, this.camera.fov);
       if (this.motes) {
         const mp = this.motes.geometry.attributes.position;
         for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
@@ -1917,7 +1927,10 @@
       if (this.townWater) this.townWater.offset.set(now / 16000 % 1, now / 26000 % 1);
       if (this.spray) { const sp = this.spray.pts.geometry.attributes.position; this.spray.seeds.forEach(([a, ph], i) => { const k2 = ((now / 900) + ph) % 1; sp.setXYZ(i, this.spray.x + Math.cos(a) * k2 * 0.55, 1.5 + k2 * 0.6 - k2 * k2 * 1.4, this.spray.z + Math.sin(a) * k2 * 0.55); }); sp.needsUpdate = true; }
       for (let i = 0; i < this.lampLights.length; i++) this.lampLights[i].intensity = this.L.lampI * (0.93 + Math.sin(now / 160 + i * 1.7) * 0.04 + Math.sin(now / 47 + i) * 0.03);
-      // render → post
+      // render → post. Shadows: every other frame, and at once after a cut (a new map, a size, a scripted or moving camera)
+      const sm = this.renderer.shadowMap; sm.autoUpdate = false;
+      sm.needsUpdate = !!move || !!ex.shot || this.mapId !== this.shadowFor || ++this.shadowAge >= SHADOW_EVERY;
+      if (sm.needsUpdate) { this.shadowAge = 0; this.shadowFor = this.mapId; }
       this.renderer.setRenderTarget(this.rt); this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null); this.renderer.render(this.postScene, this.postCam);
       return move?.done;
@@ -1952,7 +1965,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }
