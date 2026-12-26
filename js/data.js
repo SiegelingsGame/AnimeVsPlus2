@@ -769,7 +769,7 @@
     ],
     quests: [
       { icon: '⚔️', name: 'Story battles', desc: 'Five per region. The fifth is the boss.', pills: [['5 per region'], ['5th = boss', 'down'], ['🟡 on the map', 'info'], ['recruits join', 'up']] },
-      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, visit both blue waypoints, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
+      { icon: '🧭', name: 'Scouting quests', desc: 'Talk to a Gatekeeper marked !, go to both markers and deal with what you find there, then report back at ?.', pills: [['! take'], ['🔵 visit 2'], ['? return'], ['🪙 gold', 'up']] },
       { icon: '📜', name: 'Town jobs', tag: 'every main town', desc: 'Residents marked ! give jobs. Finishing one opens follow-ups, and people remember what you did. Someone marked … has a question for you.', pills: [['clues'], ['fights', 'down'], ['treasure', 'up'], ['hidden shops', 'info']] },
       { icon: '🆚', name: 'Rivals', desc: 'Optional elite fights on the Ethereal Plane, in the mines and in the vault.', pills: [['tough', 'down'], ['💎 gems', 'up'], ['🪙 gold', 'up'], ['🦾 Move Arm', 'up']] },
       { icon: '📋', name: 'Quests tab', desc: 'Menu › Quests tracks story and side quests.', pills: [['progress', 'info']] },

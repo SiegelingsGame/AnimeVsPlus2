@@ -7,6 +7,43 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #143 · Lighter 3D and first-person frames
+**Shipped:**
+- The 3D and first-person views redraw the sun's shadows every other frame, about a quarter fewer draw calls in towns.
+- The corner map redraws ten times a second while walking (2D too), at once when opened or on a new map.
+**Compatibility:** save v23 unchanged; cache tags bumped for world3d and explore; no data or balance change.
+**Checks:** Node tests, the simulator, the arcade style test and the portal cinematic, towns, region services, portal lock and map reveal browser tests passed. Software graphics only, no phone.
+**Reflect:**
+- Splitting the town trees into blocks didn't help: the 3D view sees the whole town, so it only added draw calls, and it was dropped.
+- Risk: a walking sprite's shadow is one frame behind its sprite.
+**Next time:** Willowmere's leaves (about 200k triangles, drawn twice) and its 14 lamps are the next costs; both need a look change the owner hasn't chosen.
+
+## 2026-12-26 · PR #141 · The 2D map stops freezing
+**Shipped:**
+- Walking on the 2D map no longer freezes each time an animal shows a new frame or the camera reaches new shore or worn paving.
+**Compatibility:** save v23 unchanged; cache tags bumped for custom_sprites, world_ground, world_quest_props and world_landmarks; no data or balance change.
+**Checks:** all Node tests, the simulator and the browser tests for map reveal, world quests, region services, towns and portal lock passed. Measured in headless Chromium with software graphics, not on a phone.
+**Reflect:**
+- The frame time looked fine in a CPU profile; the stall only showed as `getImageData` waiting on the GPU, so the profile had to run with GPU canvases.
+- Risk: a 1-step colour difference in a few pixels of some townsfolk frames (invisible), and none on other browsers is proven.
+**Next time:** check the 2D map on the family's iPhone; Willowmere's 3D tree leaves and 14 lamps are the next big costs (see PR #143).
+
+## 2026-12-25 · PR #139 · Quest markers you play, and a new sprite builder
+**Shipped:**
+- Walking onto a quest marker outside town starts a scene: 70 of them, with fights, choices and tap-in-time buttons.
+- The sprite builder keeps the fighter big, goes one part at a time and shows options as pictures.
+- 33 kinds of headwear, 42 hairstyles, robes, cloaks and coats, and single pieces that add up to every universe's main character without the game saying so.
+- Two-weapon sets show a weapon in each hand. The grip picks a two-blade combo or a cyclone spin.
+
+**Compatibility:** save v23, no migration; optional `look.grip` and `quests[id].met`. Cache tags bumped. No engine or balance table changed; the 25 new site fights have their own levels.
+**Checks:** the full preflight result is in PR #139. No physical phone.
+**Reflect:**
+- Scenes as step lists made 70 of them cheap, and the data test found stops that had been missed.
+- Two odds tests looked fine only because they always sent the same hero. Rotate who fights.
+- Watch: the sprite kit download on slow phones (the data script is 370 KB before compression), and whether scenes feel long on a second character.
+
+**Next time:** scenes for the nine quiet town stops; a second weapon while casting.
+
 ## 2026-12-25 · PR #137 · The Universe Rift gets its cinematic, its look and its name
 **Shipped:**
 - Reaching level 6 anywhere cuts to Willowmere: the townsfolk gather, the ground shakes, and a rift in space tears open and stays. It plays once and can be skipped.
