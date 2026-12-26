@@ -41,6 +41,10 @@
   const REACTION_DUR = { flatten: 950, freeze: 950, jolt: 600, launch: 900, slide: 750, levitate: 1300, slow: 1300, whiteout: 600, dim: 900, slump: 1100 };
   // Plain weapon damage: when the weapon's own missile flies, it replaces the generic streak for these.
   const WEAPON_ELEMENTS = ['RANGED', 'GUN', 'PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED'];
+  // Where drawn pistols sit, as [across the screen, height] in fighter heights, measured on the empty-handed aim frames
+  // (AVAttackStyle.gunPose): the fist is about 0.35 out and 0.55 up; a pistol's centre sits a little ahead of its grip.
+  // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held at the chest.
+  const GUN_ANCHOR = { aim: [0.45, 0.53], muzzle: [0.6, 0.55], aim2: [0.22, 0.45], muzzle2: [0.36, 0.47] };
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
@@ -960,7 +964,7 @@
       const now0 = performance.now();
       for (let h = 0; h < guns; h++) {
         const t0 = start + h * 60;
-        const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.72 : 0.78 };
+        const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.56 : 0.6 };
         this.addFx(prop);
         // the second pistol sits a little behind the first, a shade darker
         if (h && prop.mesh) { prop.mesh.renderOrder = 6; prop.mesh.material.color.set(0xc4c8d0); }
@@ -1495,8 +1499,15 @@
       const x = this.U(uid); if (!x) return V3(0, 1, 0);
       const base = x.g.position.clone(), T = toUid && this.U(toUid);
       const d = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).sub(base).setY(0).normalize();
-      // aim/muzzle: the main hand held out at the shoulder in the gun stance; aim2/muzzle2: the second pistol, nearer the body
-      const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], aim: [0.3, 0.56], muzzle: [0.5, 0.58], aim2: [0.15, 0.5], muzzle2: [0.34, 0.52], hand: [0.34, 0.5], body: [0, 0.5] })[anchor] || [0.34, 0.5];
+      // the gun stance is measured on the sprite's own aim frames, so it is placed across the screen (toward the side the
+      // fighter faces), not toward the target in depth: a foe far up the screen would lift the pistol over the face
+      const gun = GUN_ANCHOR[anchor];
+      if (gun) {
+        const right = V3(1, 0, 0).applyQuaternion(this.camera.quaternion).setY(0).normalize();
+        const ahead = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).project(this.camera).x >= base.clone().project(this.camera).x ? 1 : -1;
+        return base.add(right.multiplyScalar(ahead * gun[0] * x.size)).add(V3(0, x.size * gun[1], 0));
+      }
+      const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], muzzle: [0.5, 0.55], hand: [0.34, 0.5], body: [0, 0.5] })[anchor] || [0.34, 0.5];
       return base.add(d.multiplyScalar(reach * x.size)).add(V3(0, x.size * h, 0));
     }
     addFx(f) {
@@ -1805,8 +1816,10 @@
         const hand = this.handPos(f.at, f.to, f.hand ? 'aim2' : 'aim');
         const kick = Math.max(0, ...(f.fires || [f.fire]).map(t => { const since = now - t; return since >= 0 && since < 200 ? Math.sin(Math.PI * since / 200) : 0; }));
         const sa = hand.clone().project(this.camera), sb = this.chest(f.to).project(this.camera);
-        let rot = Math.atan2(sb.y - sa.y, sb.x - sa.x), flip = false;
+        let rot = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect), flip = false;
         if (Math.abs(rot) > Math.PI / 2) { flip = true; rot = rot > 0 ? rot - Math.PI : rot + Math.PI; }
+        // the arm is drawn level, so the pistol only tips toward a foe up or down the screen
+        rot = clamp(rot, -0.35, 0.35);
         m.material.rotation = rot + (flip ? -1 : 1) * 0.55 * kick;
         const s = f.size * Math.min(1, (now - f.t0) / 160);
         m.scale.set(flip ? -s : s, s, 1);

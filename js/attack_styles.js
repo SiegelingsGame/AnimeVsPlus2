@@ -359,7 +359,8 @@
    */
   const GUN_SHOTS = { basic: 1, special: 2, ultimate: 3 };
   const GUN_POSE = {
-    gun: { draw: [0, 2, 3], aim: [11, 9] },
+    // shoot row: 11 holds the front arm out and the back hand at the chest, where a second pistol goes
+    gun: { draw: [0, 2, 3], aim: [11, 11] },
     cast: { draw: [0, 1, 2, 3], aim: [4, 4] },
     drawPart: 0.16, awayPart: 0.14
   };
