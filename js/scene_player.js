@@ -7,7 +7,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   /** o: { label (narrator's name), lore, steps (default: the scene's own), here (cast already standing there), cast (more of it: the foes of a quest's own
-   *  fight), brief (seen before:
+   *  fight), deed ({ label, detail, locked, steps } from js/class_deeds.js) with onDeed(), brief (seen before:
    *  straight to the first choice or fight), told (the lore has been read), alive() (is this view still the open one), fight(foes, after, edge, told), done(gifts) } */
   function play(ex, scene, o) {
     const S = root.AVSiteScenes, W = root.AVWorld, people = { ...scene.cast, ...o.cast }, screen = ex.$('.xw'), cast = new Map(), gifts = [];
@@ -94,6 +94,13 @@
       screen.append(b); b.focus({ preventScroll: true }); root.AVAudio?.sfx('encounter');
     });
 
+    /** The class deed joins the scene's first question: as a golden reply, or as a hint when nobody here has the class. */
+    const deedReply = (next, asked) => {
+      const deed = o.deed, first = scene.steps.find(s => s[0] === 'ask');
+      if (!deed || JSON.stringify(first) !== JSON.stringify(asked)) return [];
+      return [{ label: deed.label, detail: deed.detail, deed: true, locked: deed.locked, next: () => { o.onDeed(); next(deed.steps); } }];
+    };
+
     /** Runs steps in order. False once a fight has taken over, or the view is gone. */
     async function run(steps) {
       for (const [kind, ...a] of steps) {
@@ -113,7 +120,7 @@
         else if (kind === 'gift') gifts.push(a);
         else if (kind === 'ask') {
           const [who, text, ...replies] = a; skipping = false; hold(false);
-          const then = await new Promise(next => ex.choose(who ? people[who][1] : '', [text], replies.map(([label, steps]) => ({ label, next: () => next(steps) }))));
+          const then = await new Promise(next => ex.choose(who ? people[who][1] : '', [text], [...deedReply(next, [kind, ...a]), ...replies.map(([label, steps]) => ({ label, next: () => next(steps) }))]));
           hold(true); if (!await run(then)) return false;
         } else if (kind === 'act') { skipping = false; hold(true); const hit = await prompt(a[0]); if (!on() || !await run(hit ? a[1] : a[2])) return false; }
         else if (kind === 'fight') { close(); o.fight(a[0], a[1] || [], edge, told); return false; }

@@ -1,3 +1,9 @@
+Latest request (2026-12-26, class deeds)
+- **Implementation** — 55 quest scenes gained a reply that only one or two classes can give (`js/class_deeds.js`). Anybody in the party counts. A deed pays a gift once, catches foes off guard or settles the matter without a fight (five scenes), and earns the class a title at its first and fourth deed. Without the class the reply shows locked, so the player knows whom to bring. The Quests tab lists the deeds.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — A deed joins the first question of its scene. Every class needs at least five. `S.deeds` is optional, so the save version is unchanged.
+- **Godot impact** — Deeds and titles are data and pure functions, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, the quiet town stops and the universe quests)
 - **Review** — The 27 universe quests have 122 steps. The 32 conversations were already interactive; 59 stops only showed a text, and 31 fights opened on a menu without a lead-in.
 - **Implementation** — 90 scenes in the new `js/rift_scenes.js` and nine for the town stops in `js/site_scenes.js`. A stop that asks a question asks it after its scene. People who live on the map play themselves and go home afterwards. The camera stays wide when the hero isn't alone, and people stand where a wall doesn't hide them. Clever replies and quick taps start the first round of a fight with 25% less enemy HP.

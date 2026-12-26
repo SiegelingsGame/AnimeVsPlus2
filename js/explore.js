@@ -1412,10 +1412,12 @@
     }
     showReplies(choices) {
       const replies = this.$('.xreplies');
-      for (const { label, detail, icon, next } of choices) {
+      for (const { label, detail, icon, next, deed, locked } of choices) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = label;
+        if (deed) button.className = 'is-deed';
+        if (locked) button.disabled = true; // a hint, not a choice
         if (icon) {
           const art = document.createElement('span');
           art.className = 'xreply-icon';
