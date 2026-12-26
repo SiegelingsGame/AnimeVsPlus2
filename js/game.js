@@ -3272,12 +3272,12 @@
   }
   const foundLine = found => found?.length ? `Found ${esc(found.join(' and '))}.` : '';
   /** Act out the scene of a stop, if it has one. `ri` sets the battle's region. */
-  function playSite(exp, id, index, ri) {
-    const scene = siteScene(id, index), point = sitePoint(id, index), state = S.quests[id];
+  function playSite(exp, id, index, ri, riftDone) {
+    const scene = siteScene(id, index), state = S.quests[id], rift = typeof id === 'string' && WQ.quests[id].universe, point = rift ? WQS.resolve(WQ.quests[id].objectives[index], state) : sitePoint(id, index);
     if (!scene || exp.dialog || exp.paused || exp.sceneFocus) return !!scene;
     window.AVScenePlayer.play(exp, scene, {
-      label: point.label, lore: point.lore || '', brief: state.met?.includes(index), alive: () => VIEW === exp && !$modal.firstChild,
-      done: gifts => { const found = finishSite(id, index, gifts); showQuestChange(exp); toast([foundLine(found), siteNext(id)].filter(Boolean).join('<br>')); },
+      label: point.label, lore: point.lore || '', brief: state.met?.includes(index), told: !!point.ask, cast: rift && point.rounds ? Object.fromEntries(point.rounds[0].map((foe, i) => ['f' + i, [spriteForUnit(foe.card ? { ...E.findCard(foe.card), ...foe } : foe), foe.name || foe.card]])) : null, alive: () => VIEW === exp && !$modal.firstChild,
+      done: gifts => { if (riftDone) return riftDone(gifts); const found = finishSite(id, index, gifts); showQuestChange(exp); toast([foundLine(found), siteNext(id)].filter(Boolean).join('<br>')); },
       fight: (foes, after, edge, told) => {
         if (!state.met?.includes(index)) { (state.met ??= []).push(index); save(); } // lost or walked away: next time it starts at the choice
         const biome = exp.map.biomeAt(exp.p.x, exp.p.y);
@@ -3464,28 +3464,36 @@
     if (!site) return false;
     const { id, index } = site, quest = WQ.quests[id];
     const point = index === -1 ? quest.start : quest.universe ? WQS.resolve(quest.objectives[index], S.quests[id]) : quest.objectives[index];
-    if (index >= 0 && !quest.universe && siteScene(id, index)) return playSite(exp, id, index, WQ.givers[quest.giver].region || 0);
+    const ri = index >= 0 && WQ.givers[quest.giver].region || 0, scene = index >= 0 && siteScene(id, index);
+    if (scene && !quest.universe) return playSite(exp, id, index, ri);
+    // a universe quest's fight: later rounds follow without the scene, which has been seen
+    if (scene && point.kind === 'fight' && !WQS.roundsWon(S.quests[id], index)) return playSite(exp, id, index, ri);
     if (point.kind === 'fight') {
       preBattle({ type: 'willowmere', id, index, ri: WQ.givers[quest.giver].region || 0, biome: exp.map.biomeAt(x, y) });
       return true;
     }
-    if (combatOnly) return false;
+    if (combatOnly && !scene) return false;
     if (index === -1) {
       S.quests[id] = { visited: [], done: false };
       save(); showQuestChange(exp);
       exp.say(point.label, [point.lore], () => toast(`Quest discovered · ${esc(quest.name)}`));
       return true;
     }
-    const finish = choice => {
+    const finish = (choice, gifts) => { // gifts: set once a scene has already told the lore
       if (!completeWillowmereObjective(id, index, choice?.pick)) return;
-      const lines = [choice?.reply || point.lore];
-      if (point.kind === 'cache') lines.push(`Found ${grantItem(point.item, point.count)}.`);
+      const lines = gifts ? [] : [choice?.reply || point.lore];
+      const found = [...(point.kind === 'cache' ? [[point.item, point.count]] : []), ...(gifts || [])].map(([item, count]) => grantItem(item, count));
+      if (found.length && !gifts) lines.push(`Found ${found.join(' and ')}.`);
       closeOwnQuest(id, quest, lines);
       save(); showQuestChange(exp);
-      exp.say(point.label, lines, () => toast([learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>')));
+      if (!lines.length) toast([foundLine(found), learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>'));
+      else exp.say(point.label, lines, () => toast([learnedLine(id, index), questNext(id)].filter(Boolean).join('<br>')));
     };
     if (quest.universe) {
-      if (point.ask) askPlayer(exp, point.label, point.ask.lines, point.ask.choices, finish); else finish();
+      const wonder = () => askPlayer(exp, point.label, point.ask.lines, point.ask.choices, finish), state = S.quests[id];
+      if (!scene) { if (point.ask) wonder(); else finish(); }
+      else if (point.ask && state.met?.includes(index)) wonder(); // thought about it and came back: only the question is left
+      else playSite(exp, id, index, ri, gifts => { if (!point.ask) return finish(null, gifts); (state.met ??= []).push(index); save(); wonder(); });
       return true;
     }
     if (!completeWillowmereObjective(id, index)) {
@@ -5435,10 +5443,11 @@
       if (quest.universe) {
         const state = S.quests[spec.id], round = WQS.round(quest, state, spec.index, E), { step } = round;
         const level = zoneLv(step.level, false), enemies = WQS.units(step, round.foes, level, conscious().length, E, D.BATTLE_FORMATS);
+        if (spec.edge) enemies.forEach(foe => E.applyFormat(foe, { hp: SITE.EDGE }));
         const mechanics = round.last ? step.mechanics || [] : [];
         return {
           title: `${step.label}${round.total > 1 ? ` · Round ${round.number + 1} of ${round.total}` : ''}`, enemies, level, mechanics, flee: true, intro: round.text, only: step.format,
-          tip: [...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
+          tip: [spec.edge && EDGE_TIP, ...WQS.known(quest, state, round.foes).map(weakLine), step.format !== 'duel' && conscious().length < MAX_PARTY && window.AVWorldQuestData.shortParty].filter(Boolean).join(' ') || null,
         };
       }
       const scene = siteScene(spec.id, spec.index); // the foe of the scene in front of the fight is the one in the battle

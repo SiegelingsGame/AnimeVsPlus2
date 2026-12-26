@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #NNN · The universe quests come alive
+**Shipped:**
+- All 90 text and fight stops of the 27 universe quests now have a scene: people walk up, you choose, tap in time, and see the foe before the fight.
+- The nine quiet stops inside the towns have scenes too.
+- People who live nearby join in themselves, and the camera shows everyone.
+- Two quest foes that were invisible (Number Two and the Apologetic Skeletons) can be seen.
+
+**Compatibility:** save v23, no migration. Tags `sites2`. Clever replies and quick taps can start a universe quest fight, or the first of its rounds, with 25% less enemy HP; no other balance change.
+**Checks:** the preflight result is in PR #NNN. No physical phone.
+**Reflect:**
+- Asking the renderer about every foe found a bug that had been live since the quests shipped.
+- Watch: whether scenes feel long on a second character, and the shorter fights after a clever reply.
+
+**Next time:** replies that only certain classes can give, with rewards of their own (asked for, next up).
+
 ## 2026-12-25 · PR #139 · Quest markers you play, and a new sprite builder
 **Shipped:**
 - Walking onto a quest marker outside town starts a scene: 70 of them, with fights, choices and tap-in-time buttons.

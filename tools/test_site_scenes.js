@@ -3,7 +3,7 @@
  * --table prints how often a plain party wins each fight. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 globalThis.window = globalThis;
-for (const f of ['data', 'vs_data', 'traits', 'engine', 'universe_progression', 'adventure_maps', 'willowmere_quests', 'town_quests', 'town_life', 'town_layouts', 'world', 'site_scenes']) require(`../js/${f}.js`);
+require('./portal_tiles.js').load(['site_scenes', 'rift_scenes']); // every universe, then the scenes
 const S = AVSiteScenes, D = AVData, E = AVEngine, WQ = AVWillowmere;
 const atlas = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/sprites.json'), 'utf8')), art = atlas.frames || atlas;
 const sounds = fs.readFileSync(path.join(__dirname, '../js/audio.js'), 'utf8'), items = AVWorld.ITEMS;
@@ -12,27 +12,39 @@ const VERBS = { enter: 1, leave: 1, say: 2, note: 1, jolt: 1, clue: 0, ask: 4, a
 // every stop has a scene, and every scene has a stop
 const points = new Map();
 AVWorld.overworld().sideQuests.forEach((q, i) => q.points.forEach((p, k) => points.set(`scout:${i}:${k}`, p)));
-for (const [id, q] of WQ.entries) if (!q.universe) q.objectives.forEach((o, k) => points.set(`${id}:${k}`, o));
+for (const [id, q] of WQ.entries) q.objectives.forEach((o, k) => points.set(`${id}:${k}`, o));
 for (const key of Object.keys(S.scenes)) assert(points.has(key), `${key} belongs to a quest stop`);
-const quiet = [...points].filter(([key, o]) => !S.scenes[key] && !['talk', 'shop'].includes(o.kind)).map(([key]) => key);
-for (const key of quiet) assert(points.get(key).x != null && !key.startsWith('scout') && points.get(key).distance == null || points.get(key).at, `${key}: a stop out in the world needs a scene`);
+const quiet = // conversations and shops are played with their owner
+  [...points].filter(([key, o]) => !S.scenes[key] && !['talk', 'shop'].includes(o.kind)).map(([key]) => key);
+assert.deepEqual(quiet, [], 'every stop needs a scene');
+const ours = new Set(AVWorldQuestData.worlds.flatMap(w => [w.giver, ...Object.values(w.people || {})]).filter(Boolean).map(p => p.name)), ART = key => art[key] || /^(mon_|w_|en_)/.test(key); // drawn in code: the browser test asks the renderer
 assert.equal(S.SCOUT_LEVEL.length, AVWorld.overworld().sideQuests.length);
 
 let fights = 0, prompts = 0, choices = 0;
 const seen = new Set();
 for (const [key, scene] of Object.entries(S.scenes)) {
-  const point = points.get(key), own = point.kind === 'fight', lists = S.lists(scene);
-  for (const [id, [sprite, name]] of Object.entries(scene.cast)) assert(art[sprite], `${key}: ${name} (${id}) has art: ${sprite}`);
+  const universe = WQ.quests[key.split(':')[0]]?.universe, point = points.get(key), own = point.kind === 'fight', lists = S.lists(scene);
+  for (const [id, [sprite, name]] of Object.entries(scene.cast)) {
+    assert(ART(sprite), `${key}: ${name} (${id}) has art: ${sprite}`);
+    assert(JSON.stringify(scene.steps).includes(`"${id}"`), `${key}: ${name} does something`);
+    const there = universe && AVWorld.getMap(point.map).npcs.some(n => n.name === name);
+    assert(!there || ours.has(name), `${key}: ${name} is not ours to give lines to`);
+  }
+  // a quest's own foes join the cast as f0, f1, f2, in every version the player's answers can make
+  const versions = universe && own ? [point, ...(point.variants || [])].filter(v => v.rounds).map(v => v.rounds[0].length) : [], cast = { ...scene.cast };
+  for (let i = 0; i < Math.min(...versions, 3) && versions.length; i++) cast['f' + i] = true;
+  if (versions.length) for (let i = 0; i < Math.max(...versions); i++) assert(JSON.stringify(scene.steps).includes(`"f${i}"`), `${key}: foe ${i} is on the stage before the fight`);
+  if (point.ask) assert(!lists.flat().some(s => s[0] === 'clue'), `${key}: the answer is told after the question`);
   const has = lists.flat().map(s => s[0]);
   assert(has.some(k => ['ask', 'act', 'fight', 'enter'].includes(k)), `${key}: something happens`);
   if (has.includes('fight')) fights++; if (has.includes('act')) prompts++; if (has.includes('ask')) choices++;
   for (const steps of lists) steps.forEach((s, i) => {
     const [kind, ...a] = s, at = `${key} ${kind}`;
     assert(kind in VERBS && a.length >= VERBS[kind], `${at}: known step with its parts`);
-    if (kind === 'enter' || kind === 'leave') a.forEach(id => assert(scene.cast[id], `${at}: ${id} is in the cast`));
-    if (kind === 'say') assert(scene.cast[a[0]], `${at}: ${a[0]} is in the cast`);
+    if (kind === 'enter' || kind === 'leave') a.forEach(id => assert(cast[id], `${at}: ${id} is in the cast`));
+    if (kind === 'say') assert(cast[a[0]], `${at}: ${a[0]} is in the cast`);
     if (['say', 'note', 'ask'].includes(kind)) { const text = kind === 'note' ? a[0] : a[1]; assert(text.length <= 190, `${at}: fits the dialog: ${text}`); assert(!/['"]/.test(text), `${at}: curly quotes: ${text}`); seen.add(text); }
-    if (kind === 'ask') { assert(!a[0] || scene.cast[a[0]]); assert(a.length >= 4); a.slice(2).forEach(([label, then]) => { assert(label.length <= 40, `${at}: ${label}`); assert(Array.isArray(then)); }); }
+    if (kind === 'ask') { assert(!a[0] || cast[a[0]]); assert(a.length >= 4); a.slice(2).forEach(([label, then]) => { assert(label.length <= 40, `${at}: ${label}`); assert(Array.isArray(then)); }); }
     if (kind === 'act') assert(a[0].length <= 22 && a[1].length && a[2].length, `${at}: both outcomes`);
     if (kind === 'jolt') assert(new RegExp(`\\b${a[0]}\\b`).test(sounds), `${at}: sound ${a[0]}`);
     if (kind === 'gift') assert(items[a[0]], `${at}: item ${a[0]}`);
@@ -43,7 +55,7 @@ for (const [key, scene] of Object.entries(S.scenes)) {
     }
   });
   if (has.includes('fight')) assert(!lists.flat().some(s => s[0] === 'gift'), `${key}: gifts are paid at the end of a scene, so not in one that can fight`);
-  if (own) for (const foe of point.enemies) assert(S.spriteOf(scene, foe.name), `${key}: ${foe.name} is on the stage before the fight`);
+  if (own && !universe) for (const foe of point.enemies) assert(S.spriteOf(scene, foe.name), `${key}: ${foe.name} is on the stage before the fight`);
   const last = steps => { const s = steps.at(-1); return s && (s[0] === 'fight' || s[0] === 'ask' && s.slice(3).every(r => last(r[1]))); };
   if (own) assert(last(scene.steps), `${key}: every way through ends in the fight`);
 }
@@ -83,4 +95,4 @@ for (const [key, scene] of Object.entries(S.scenes)) {
 }
 if (process.argv.includes('--table')) for (const [key, l, n, r] of rows) console.log(`${key.padEnd(30)} level ${l}, party of ${n}: ${Math.round(r * 100)}%`);
 for (const [key, l, n, r] of rows) assert(r >= 0.6, `${key}: a level ${l} party of ${n} wins ${Math.round(r * 100)}%`);
-console.log(`site scenes OK: ${Object.keys(S.scenes).length} scenes, ${fights} with a fight, ${prompts} with a prompt, ${choices} with a choice; ${quiet.length} quiet town stops`);
+console.log(`site scenes OK: ${Object.keys(S.scenes).length} scenes, ${fights} with a fight, ${prompts} with a prompt, ${choices} with a choice`);

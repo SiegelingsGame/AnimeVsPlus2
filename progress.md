@@ -1,3 +1,11 @@
+Latest request (2026-12-26, the quiet town stops and the universe quests)
+- **Review** — The 27 universe quests have 122 steps. The 32 conversations were already interactive; 59 stops only showed a text, and 31 fights opened on a menu without a lead-in.
+- **Implementation** — 90 scenes in the new `js/rift_scenes.js` and nine for the town stops in `js/site_scenes.js`. A stop that asks a question asks it after its scene. People who live on the map play themselves and go home afterwards. The camera stays wide when the hero isn't alone, and people stand where a wall doesn't hide them. Clever replies and quick taps start the first round of a fight with 25% less enemy HP.
+- **Fix** — Number Two and the Apologetic Skeletons were invisible, because their sprites didn't exist.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — In `js/rift_scenes.js` f0, f1 and f2 are the foes of the fight. Their lines must suit every version the player's answers can make. Later rounds follow without a scene.
+- **Godot impact** — Scenes are data. The player is the same presentation file as before, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, quest markers that do something, and a better sprite builder)
 - **Implementation** — Quest stops outside town play a scene from `js/site_scenes.js` through `js/scene_player.js`. A won fight ticks the stop off in `endBattle` and `siteAftermath` plays the rest of the scene; a lost or cancelled one is kept in `quests[id].met`. The sprite builder has ten steps with picture options (`AVLpcCustom.still`). The kit gained headwear, hair, clothes, ready-coloured `pieces`, two-weapon sets and `grips` (combo or cyclone).
 - **Verification** — New `test_site_scenes.js`, `test_site_scenes_browser.cjs` and `test_sprite_builder_browser.cjs`, plus the style, menu, LPC, place chip, town and world quest tests and the simulator. The preflight result is in PR #139. No physical phone test.
