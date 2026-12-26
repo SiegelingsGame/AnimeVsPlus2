@@ -7,11 +7,12 @@ const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.
   const browser = await chromium.launch({ headless: true, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     for (const [width, height, hasTouch] of [[390, 844, true], [844, 390, true], [1280, 800, false]]) {
+      if (process.env.ONLY && process.env.ONLY !== `${width}x${height}`) continue;
       const size = `${width}x${height}`, page = await (await browser.newContext({ viewport: { width, height }, isMobile: hasTouch, hasTouch })).newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
       await page.route('**/js/game.js*', route => {
         const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.handTest = { start(map, o) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = o.view; S.settings.cutscenes = 'off'; S.world = { map, x: o.x, y: o.y, dir: 'down' }; window.AVMapMemory.see(S, WD.overworld(), 275, 275, 999); save(); enterWorld(true); } }; titleScreen();\n})();`);
+        const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.handTest = { start(map, o) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = o.view; S.settings.graphics = 'retro'; S.settings.cutscenes = 'off'; S.world = { map, x: o.x, y: o.y, dir: 'down' }; window.AVMapMemory.see(S, WD.overworld(), 275, 275, 999); save(); enterWorld(true); } }; titleScreen();\n})();`);
         assert.notEqual(body, source); return route.fulfill({ contentType: 'text/javascript', body });
       });
       await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.handTest);
@@ -25,6 +26,11 @@ const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
         for (let i = 1; i <= steps; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / steps) });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(120);
+      };
+      /** Two taps 120 ms apart by the finger's own clock: waiting for a frame in between makes them two single taps when 3D is drawn in software. */
+      const doubleTap = async (x, y) => {
+        const t0 = Date.now() / 1000, touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x, y, id: 0 }] : [], timestamp: t0 + at });
+        await Promise.all([touch('touchStart', 0), touch('touchEnd', 0.04), touch('touchStart', 0.12), touch('touchEnd', 0.16)]);
       };
       const open = async () => { await page.locator('.xmini').click(); await page.locator('.xmap-close').waitFor(); };
       /** A pin's middle is where the camera says its tile is (pins may step a little aside for a name). */
@@ -52,7 +58,7 @@ const URL = process.env.GAME_URL || process.env.ANIME_VS_URL || 'http://127.0.0.
       await page.waitForTimeout(500); assert.deepEqual(await cam(), b, 'it stays where it was put'); { const q = await box(); for (let i = 0; i < 15; i++) await drag(q.width * 0.4, q.height * 0.4); } b = await cam(); assert(b.x === 0 && b.y === 0, `${size}: held at the corner ${JSON.stringify(b)}`); await shot('3-corner');
 
       // double-tap goes closer; + and − work; ◎ goes back to the player
-      const before = (await cam()).w; if (hasTouch) { await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); } else await page.mouse.dblclick(x, y); await page.waitForTimeout(120); assert(Math.abs((await cam()).w - before / 2) < 1, `${size}: double-tap doubles`);
+      const before = (await cam()).w; if (hasTouch) await doubleTap(x, y); else await page.mouse.dblclick(x, y); await page.waitForTimeout(120); assert(Math.abs((await cam()).w - before / 2) < 1, `${size}: double-tap doubles`);
       await page.locator('[data-map-zoom="out"]').click(); assert((await cam()).w > before / 2 * 1.5); await page.locator('[data-map-zoom="me"]').click(); assert.equal(await cam(), null); await page.locator('[data-map-zoom="in"]').click(); assert(await cam());
       // all the way in is the Local map, all the way out the World map
       for (let i = 0; i < 9; i++) await page.locator('[data-map-zoom="in"]').click(); b = await cam(); assert.equal(b.mode, 'local'); assert.equal(Math.round(b.w), 16); await page.waitForTimeout(120); await fits('closest'); await shot('4-closest');
