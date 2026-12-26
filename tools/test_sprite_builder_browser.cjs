@@ -123,6 +123,35 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     if (r.fists !== 'hands') problems.push(`bare fists fight with ${r.fists}`);
     if (r.shield !== 'heater') problems.push(`the knight's shield is ${r.shield}`);
     if (r.old.headwear !== 'hood' || r.old.weapon !== 'katana' || r.old.hair !== 'spiked') problems.push('an older saved look changed');
+    // builds and heights reshape the fighter with everything on, and an average one is drawn exactly as before
+    const fig = await page.evaluate(async () => {
+      const CU = AVLpcCustom, base = { ...AVLpcKit.defaults, weapon: 'none' }, out = {};
+      const box = async more => { const { canvas, record } = await CU.compose({ ...base, ...more }), c = record.clips.idle.right, d = canvas.getContext('2d').getImageData(0, c.y, c.f, c.f).data; let l = c.f, r = 0, t = c.f, b = 0; const wide = new Set();
+        for (let i = 3; i < d.length; i += 4) if (d[i]) { const x = (i >> 2) % c.f, y = Math.floor((i >> 2) / c.f); t = Math.min(t, y); b = Math.max(b, y); if (y - c.feet > -22 && y - c.feet < -12) { l = Math.min(l, x); r = Math.max(r, x); } }
+        return { w: r - l, h: b - t, soles: b - c.feet, f: c.f }; };
+      for (const b of AVLpcKit.builds) out[b.id] = await box({ build: b.id }); for (const h of AVLpcKit.heights) out['h-' + h.id] = await box({ height: h.id });
+      out.old = CU.normalize({ body: 'male', hair: 'bob' });
+      // no weapon, hat or limb may touch the edge of its frame, whatever the figure
+      out.cut = []; for (const [build, height, weapon, grip] of [['hulking', 'giant', 'longsword'], ['round', 'tiny', 'scythe'], ['chubby', 'short', 'dualkatana', 'forward'], ['buff', 'giant', 'none']]) {
+        const { canvas, record } = await CU.compose({ ...base, build, height, weapon, grip, headwear: 'wizard' }); if (!AVLpcKit.options.weapon.some(o => o.id === weapon)) out.cut.push('no ' + weapon);
+        const c = record.clips.move.right, d = canvas.getContext('2d').getImageData(0, c.y, c.f * c.n, c.f).data; for (let i = 0; i < c.n; i++) for (let k = 0; k < c.f; k++) if (d[(i * c.f + k) * 4 + 3]) { out.cut.push(`${build} ${height} ${weapon}`); i = c.n; break; }
+      }
+      return out;
+    });
+    if (!(fig.lean.w < fig.average.w && fig.average.w < fig.chubby.w && fig.buff.w > fig.average.w && fig.round.w > fig.chubby.w)) problems.push('builds: ' + JSON.stringify(fig));
+    if (!['tiny', 'short', 'average', 'tall', 'giant'].every((h, i, l) => !i || fig['h-' + h].h > fig['h-' + l[i - 1]].h)) problems.push('heights: ' + JSON.stringify(fig));
+    if (Object.values(fig).some(v => v.soles !== undefined && v.soles !== fig.average.soles)) problems.push('a figure does not stand on the ground');
+    if (fig.average.f !== 64 || fig.old.build !== 'average' || fig.old.height !== 'average') problems.push('older looks changed figure');
+    if (fig.cut.length) problems.push('cut off: ' + fig.cut);
+    // picking them: a build with its shape, a height, and a zombie's skin that goes away with the zombie
+    await page.locator('[data-tab="body"]').click(); await page.locator('.sb-thumb[data-build="buff"][data-val="female"]').click();
+    if (await page.locator('#sb-label').textContent() !== 'Buff B') problems.push('Buff B was not picked');
+    await page.locator('.sb-swatch[data-color="skin"][data-val="brown"]').click(); await drawn('buff');
+    await page.locator('[data-tab="height"]').click(); await page.locator('.sb-thumb[data-val="giant"]').click(); await page.waitForTimeout(700); await drawn('giant');
+    await page.locator('[data-tab="head"]').click(); await page.locator('.sb-thumb[data-val="zombie"]').click(); await page.locator('.sb-thumb[data-val="robot"]').click(); await page.waitForTimeout(900); await drawn('robot');
+    if (!await selected('.sb-thumb[data-val="robot"]')) problems.push('the robot was not picked');
+    await page.locator('.sb-thumb[data-val="elf"]').click(); await page.locator('[data-tab="body"]').click();
+    if (!await selected('.sb-swatch[data-color="skin"][data-val="brown"]')) problems.push('the skin colour did not come back after the robot');
     // and it carries into the class studio
     await page.locator('#sb-done').click();
     await page.waitForSelector('.custom-studio', { timeout: 8000 }).catch(() => problems.push('Finish did not open the studio'));

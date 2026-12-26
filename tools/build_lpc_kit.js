@@ -271,6 +271,72 @@ function checker(buf, F) {
     if (buf[i + 3] === 255 && v > 40 && ((x >> 2) + (y >> 2)) % 2) { const c = 14 + Math.round(v / 9); buf[i] = c; buf[i + 1] = c + 2; buf[i + 2] = c + 6; }
   }
 }
+/**
+ * Faces LPC has no openly licensed art for, painted over one frame of a human head in the skin and eye base ramps, so the
+ * player's colours still apply. Everything is placed from the head's own box and eyes, because the head moves in every frame.
+ */
+const FACES = ['tidy', 'young', 'zombie', 'android', 'robot'];
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function face(kind, buf, F, dir, front, skin, iris) {
+  const S = skin.map(rgbOf), I = iris.map(rgbOf), at = (x, y) => (y * F + x) * 4, src = buf.slice();
+  const solid = (x, y) => x >= 0 && y >= 0 && x < F && y < F && src[at(x, y) + 3] === 255;
+  const is = (x, y, c) => solid(x, y) && src[at(x, y)] === c[0] && src[at(x, y) + 1] === c[1] && src[at(x, y) + 2] === c[2];
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < F && y < F) { const i = at(x, y), k = typeof c === 'string' ? rgbOf(c) : c; buf[i] = k[0]; buf[i + 1] = k[1]; buf[i + 2] = k[2]; buf[i + 3] = 255; } };
+  let l = F, r = -1, t = F, b = -1; const eyes = [];
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (solid(x, y)) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); if (I.some(c => is(x, y, c))) eyes.push([x, y]); }
+  if (r < 0) return;
+  const seen = eyes.length > 0, ey = seen ? Math.min(...eyes.map(e => e[1])) : 0, eb = seen ? Math.max(...eyes.map(e => e[1])) : 0, mid = (l + r) / 2, side = !front && dir !== 'back';
+  const fx = (n, wide = r - l) => (dir === 'left' && side ? l + n : l + wide - n); // n pixels in from the front of the face
+  // the source has a stray dot beside the head in some frames
+  if (kind === 'tidy') for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (solid(x, y) && ![[-1, 0], [1, 0], [0, -1], [0, 1]].some(([a, c]) => solid(x + a, y + c))) buf[at(x, y) + 3] = 0;
+  if (kind === 'young') { // big eyes and pink cheeks
+    if (!seen) return;
+    for (const [x, y] of eyes) if (y === ey) for (const u of [1, 2]) for (let k = 0; k < 4; k++) buf[at(x, y - u) + k] = src[at(x, y) + k];
+    for (let x = l; x <= r; x++) if (solid(x, ey) && src[at(x, ey)] > 235 && src[at(x, ey) + 2] > 235) { put(x, ey - 1, [255, 255, 255]); put(x, ey - 2, [255, 255, 255]); }
+    for (const x of front ? [Math.round(mid) - 5, Math.round(mid) - 4, Math.round(mid) + 4, Math.round(mid) + 5] : [fx(4), fx(5)]) if (solid(x, eb + 1)) put(x, eb + 1, '#f08a86');
+  }
+  if (kind === 'zombie') { // sunken eyes, one of them blind, a torn cheek and bare teeth
+    const wound = (x, y) => { [[0, 0], [1, 0], [2, 1], [1, 1], [0, 1]].forEach(([a, c], i) => { if (solid(x + a, y + c)) put(x + a, y + c, i === 3 ? '#d0606a' : '#7d2233'); }); };
+    if (dir !== 'back') wound(front ? l + 3 : fx(8), t + 5); else wound(l + 6, t + 7);
+    if (!seen) return;
+    for (const [x, y] of eyes) for (const [a, c] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) if (solid(x + a, y + c)) put(x + a, y + c, a || c ? S[1] : '#160c18');
+    const left = eyes.filter(([x]) => !front || x < mid), right = front ? eyes.filter(([x]) => x > mid) : [];
+    for (const [set, c] of [[left, '#eaf6a8'], [right, '#d8483a']]) if (set.length) { const e = set[set.length >> 1]; put(e[0], e[1], c); }
+    const my = Math.min(b - 2, eb + 3);
+    for (let k = -3; k <= 3; k++) { const x = front ? Math.round(mid) + k : fx(3 + k + 1); if (solid(x, my)) { put(x, my, k % 2 ? '#e9e0bd' : '#2a1018'); if (solid(x, my + 1)) put(x, my + 1, '#2a1018'); } }
+  }
+  if (kind === 'android') { // half the face is steel, with a red lens
+    const M = ['#1b2230', '#465066', '#6d7a92', '#98a6ba', '#c3cfdc', '#eef4f8'];
+    for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) {
+      const k = S.findIndex(c => is(x, y, c)); if (k < 0) continue;
+      const edge = Math.round(mid) - 1, back = dir === 'left' && side ? x - l : r - x, plate = front ? x < edge : dir === 'back' ? x > mid : y < b - 3 && back > 1 && back < 12 && y > t + 4;
+      if (plate) put(x, y, M[k]);
+      if (plate && (front ? x === edge - 1 : back === 11 || y === t + 5)) put(x, y, M[1]);
+    }
+    if (!seen) return;
+    const lens = eyes.filter(([x]) => !front || x < mid), cx = Math.round(lens.reduce((a, e) => a + e[0], 0) / (lens.length || 1));
+    if (lens.length) { for (let y = ey - 1; y <= eb + 1; y++) for (let x = cx - 2; x <= cx + 1; x++) if (solid(x, y)) put(x, y, '#160c18'); for (let y = ey; y <= eb; y++) for (let x = cx - 1; x <= cx; x++) put(x, y, y === ey ? '#ffb09a' : '#ff3b30'); }
+  }
+  if (kind === 'robot') { // a steel box with a visor, a grille, ear bolts and an antenna
+    for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) buf[at(x, y) + 3] = 0;
+    const T = t + 1, w = r - l, h = b - T;
+    for (let y = T; y <= b; y++) for (let x = l; x <= r; x++) {
+      const dx = Math.min(x - l, r - x), dy = Math.min(y - T, b - y); if (dx + dy < 2) continue;
+      put(x, y, !dx || !dy || dx + dy === 2 ? S[0] : y === T + 1 || (x === l + 1 && y < T + h * 0.6) ? S[5] : y >= b - 2 || x >= r - 1 ? S[2] : x >= r - 3 ? S[3] : S[4]);
+    }
+    if (!seen && !front) { for (const y of [T + 6, T + 9, T + 12]) for (let x = l + 4; x <= r - 4; x++) put(x, y, S[1]); }
+    const m = Math.round(mid);
+    for (let y = T - 2; y < T; y++) put(m, y, S[1]);
+    for (const [x, y, c] of [[0, -4, '#ff7a5c'], [1, -4, '#d8322c'], [0, -3, '#d8322c'], [1, -3, '#9c1c22']]) put(m + x, T + y, c);
+    if (!seen) return;
+    for (let x = l + 2; x <= r - 2; x++) put(x, ey - 3, S[2]); // the seam of the brow plate
+    const v0 = front ? l + 2 : dir === 'left' ? l + 1 : l + Math.round(w * 0.45), v1 = front ? r - 2 : dir === 'left' ? l + Math.round(w * 0.55) : r - 1;
+    for (let y = ey - 1; y <= eb + 1; y++) for (let x = v0; x <= v1; x++) put(x, y, '#0e1420');
+    for (const x of front ? [m - 5, m - 4, m + 4, m + 5] : dir === 'left' ? [v0 + 2, v0 + 3] : [v1 - 3, v1 - 2]) for (let y = ey; y <= eb; y++) put(x, y, y === ey ? I[2] : I[1]);
+    for (let y = eb + 3; y <= Math.min(b - 1, eb + 5); y++) for (let x = front ? m - 4 : dir === 'left' ? l + 2 : r - 7; x <= (front ? m + 4 : dir === 'left' ? l + 7 : r - 2); x++) put(x, y, (x - l) % 2 ? S[1] : S[4]);
+    for (const x of front ? [l - 1, r + 1] : [dir === 'left' ? r - 5 : l + 4]) for (let y = ey - 1; y <= eb + 1; y++) { put(x, y, S[2]); if (!front) { put(x + 1, y, S[1]); put(x - 1, y, S[5]); } }
+  }
+}
 /** Repaint one frame of the kettle helm: straw crown and brim, and a ribbon (cloth base ramp) where they meet. */
 const STRAW = ['#3a2412', '#8a5a1e', '#b98230', '#dba845', '#f0ca68', '#fbe59a'];
 function strawHat(buf, F, ribbon) {
@@ -403,7 +469,7 @@ function compose(layer, motion, dir, only, grip) {
   let any = false;
   const frames = cs.map((cell, i) => {
     const buf = new Uint8ClampedArray(F * F * 4);
-    const row = cell.row == null ? DIRS[dir] : cell.row, face = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face === 'front';
+    const row = cell.row == null ? DIRS[dir] : cell.row, face_ = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face_ === 'front';
     if (layer.hand) {
       const set = COMBOS[motion] || (grip === 'forward' ? WHIRL : DUAL), step = COMBOS[motion] ? set.attack[at[i]] : null;
       if (step && step.facing) { any = true; drawSpin(buf, F, layer, step); return dir === 'right' ? buf : mirrored(buf, F); }
@@ -419,15 +485,16 @@ function compose(layer, motion, dir, only, grip) {
       if (rel) { const src = load(rel), sy = src.h <= 64 ? 0 : row, off = (F - 64) / 2, col = Math.min(cell.index, Math.floor(src.w / 64) - 1); blit(buf, F, src, col * 64, sy * 64, 64, 64, off, off); any = true; }
     }
     if (layer.art === 'straw') strawHat(buf, F, layer.channels[0].from);
-    if (layer.art === 'ninja' && face !== 'back') ninjaPlate(buf, F, face, front);
-    if (layer.art === 'goggles' && face !== 'back') goggles(buf, F, face, front);
-    if (layer.art === 'cap') cap(buf, F, face, front);
+    if (layer.art === 'ninja' && face_ !== 'back') ninjaPlate(buf, F, face_, front);
+    if (layer.art === 'goggles' && face_ !== 'back') goggles(buf, F, face_, front);
+    if (layer.art === 'cap') cap(buf, F, face_, front);
     if (layer.art === 'scythe' && any) {
       const whole = new Uint8ClampedArray(F * F * 4);
       for (const l of layerPlan) if (l.body === layer.body && l.part === layer.part && l.option === layer.option && l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
       scythe(buf, F, whole, dir, layer.z > 100);
     }
     if (layer.art === 'checker') checker(buf, F);
+    if (FACES.includes(layer.art) && any) face(layer.art, buf, F, face_, front, layer.channels[0].from, palettes('eye').base);
     return buf;
   });
   return { F, frames, any };
@@ -480,12 +547,12 @@ for (const L of layerPlan) {
   ((catalog[L.body] = catalog[L.body] || {})[L.part] = catalog[L.body][L.part] || {})[L.option] = (catalog[L.body][L.part][L.option] || []).concat([rec]);
 }
 const swatches = {};
-for (const [m, names] of Object.entries(KIT.swatches)) { const P = palettes(m); swatches[m] = Object.fromEntries(names.map(n => [n, P.all[n]])); }
-const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label, ...(o.fit && { fit: o.fit }), ...(o.style && { style: o.style }), ...(o.tint && { tint: o.tint }), ...(o.shield && { shield: o.shield }), ...(o.offhand && { dual: true }) }))]));
+for (const [m, names] of Object.entries(KIT.swatches)) { const P = palettes(m); swatches[m] = Object.fromEntries(names.map(n => [n, P.all[n] || KIT.extra[m][n]])); }
+const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label, ...(o.skin && { skin: o.skin }), ...(o.fit && { fit: o.fit }), ...(o.style && { style: o.style }), ...(o.tint && { tint: o.tint }), ...(o.shield && { shield: o.shield }), ...(o.offhand && { dual: true }) }))]));
 // which colour pickers each part offers (the material of its first recolourable layer)
 const materials = {};
 for (const L of layerPlan) for (const c of L.channels) if (c.use === L.part) materials[L.part] = materials[L.part] || {}, materials[L.part][L.option] = c.material;
-const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, grips: KIT.grips, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
+const data = { bodies: KIT.bodies, builds: KIT.builds, heights: KIT.heights, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, grips: KIT.grips, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
 fs.writeFileSync(path.join(ROOT, 'js/lpc_kit_data.js'), '/* Generated by tools/build_lpc_kit.js from tools/lpc_kit.js (LPC art, see assets/lpc/kit/CREDITS.csv). Do not edit by hand. */\n' +
   `(function (root) { root.AVLpcKit = ${JSON.stringify(data)}; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 const csv = ['file,definition,licence_used,all_licences,authors,urls'];

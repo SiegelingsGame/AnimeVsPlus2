@@ -10,6 +10,12 @@ Latest request (2026-12-26, turn the 2D view off): it lags too much. Everything 
 - **Verification** — New `test_view_modes_browser.cjs`: old and new saves, every way to switch, 3D takes all 452 maps, and no WebGL. Tests of the 2D painter turn the switch on themselves. No physical phone test.
 - **Godot impact** — One view less to port, see [the port notes](docs/GODOT_PORT.md).
 
+Latest request (2026-12-26, more builds and faces)
+- **Implementation** — The sprite builder has six builds, five heights (a new step) and 20 faces, up from four. `bend()` in `js/lpc_custom.js` reshapes every layer from the tables in `tools/lpc_kit.js`. The zombie, robot, half-machine and young faces are drawn by `tools/build_lpc_kit.js`; the others are openly licensed LPC heads. Faces can bring a skin colour.
+- **Verification** — See the pull request. No physical phone test.
+- **Notes for next change** — Rows in the tables are rows of the 64 px frame. Check a new build in the bow, spear and cyclone attacks and when falling over.
+- **Godot impact** — Tables are data; the reshaping is presentation, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, something of the sister in every universe)
 - **Implementation** — `js/sister_scenes.js` has a scene for each of the 27 universes. `js/unbound.js` says which are open and points the goal at the one in the world you're in. `js/scene_player.js` gained `wake` and `fade` for a memory, drawn see-through. The reunion still needs only the four postmarks.
 - **Verification** — New `test_sister_scenes.js` (rules) and `test_sister_scenes_browser.cjs` (every scene twice, with lost and won fights). No physical phone test.

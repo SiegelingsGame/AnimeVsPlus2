@@ -7,19 +7,35 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
-## 2026-12-26 · PR #151 · 3D and first person only
+## 2026-12-26 · PR #151 · A livelier 3D world, and no more 2D
 **Shipped:**
 - The laggy 2D map is off. The world opens in 3D, and the view button goes between 3D and first person.
 - Near something only first person shows, an eye floats over the spot, the view button glows and a card takes you to look at it.
+- Weather in 3D: snow, embers, night rain, leaves and wisps. Pickups throw sparks.
+- People, shops, caves and fights show their names up close; shopkeepers and rivals have a `!`.
 
-**Compatibility:** save v23, no migration; a save that says 2D opens in 3D. Tags `view3d1`. No balance change. Devices without WebGL still get the 2D map.
+**Compatibility:** save v23, no migration; a save that says 2D opens in 3D. Tags `air2`. No balance change. Devices without WebGL still get the 2D map.
 **Checks:** the preflight with every browser test; its result is in PR #151. No physical phone.
 **Reflect:**
 - One data switch did it, because the 3D view already took all 452 maps.
 - Watch: 3D speed on older phones, whose owners can no longer pick 2D. Graphics → Retro is the lighter choice.
-- 3D has no weather, sparkles, names over people or `!` over a rival yet.
+- Watch: whether names crowd a busy town.
 
-**Next time:** those four things in 3D, already asked for.
+**Next time:** weather sounds, and lightning over Stormspire.
+
+## 2026-12-26 · PR #150 · Fighters of every shape
+**Shipped:**
+- The sprite builder has six builds (average, lean, buff, chubby, round, hulking) and a Height step from tiny to giant. Everything a fighter wears fits all of them.
+- 20 faces instead of four: young, old, elf, dwarf, zombie, robot and more. Some bring a skin colour.
+- Seven more skin colours, including steel, gold and crimson.
+
+**Compatibility:** save v23, no migration; new optional `look.build` and `look.height`, average when missing. Tags `figures1`. Looks only, no balance change.
+**Checks:** the preflight result is in PR #150. No physical phone.
+**Reflect:**
+- Reshaping the finished layers in the browser meant no extra art for the clothes, which only exist for slim bodies.
+- Watch: the time to build a reshaped sprite on older phones, and very wide builds with the bow.
+
+**Next time:** the same builds and faces for townsfolk and foes.
 
 ## 2026-12-26 · PR #149 · Your sister in every universe
 **Shipped:**

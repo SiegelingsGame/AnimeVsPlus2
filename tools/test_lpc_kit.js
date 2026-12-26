@@ -22,6 +22,13 @@ for (const body of K.bodies.map(b => b.id)) for (const [part, opts] of Object.en
     ok(recs.some(r => r.sheets.common), `${body} ${part}/${o.id}: common clips`);
   }
 }
+// builds and heights: an average one that changes nothing, whole numbers in order, and room in the frame (8 pixels all round)
+for (const list of [K.builds, K.heights]) ok(list.some(x => x.id === 'average' && !x.wide?.length && !x.grow && !x.shrink) && new Set(list.map(x => x.id)).size === list.length, 'an average figure');
+for (const b of K.builds) ok(b.wide.every((w, i) => w.length === 3 && w.every(Number.isInteger) && Math.max(w[1], w[2]) <= 8 && (!i || w[0] > b.wide[i - 1][0])), `build ${b.id}`);
+for (const h of K.heights) ok([h.grow || [], h.shrink || []].every(r => r.length <= 8 && new Set(r).size === r.length && r.every(y => y > 34 && y < 60)), `height ${h.id}: only rows below the shoulders and above the soles`);
+for (const id of ['lean', 'buff', 'chubby']) ok(K.builds.some(b => b.id === id), `build ${id}`);
+for (const id of ['young', 'elder', 'zombie', 'elf', 'dwarf', 'robot']) ok(K.options.head.some(h => h.id === id), `face ${id}`);
+for (const h of K.options.head) ok(!h.skin || K.swatches.body[h.skin], `${h.id}: skin ${h.skin}`);
 // two weapons: one in the far hand (behind the body) and one in the near hand (in front), walking and in the combo
 const { decodePNG } = require(path.join(ROOT, 'pixelforge/cli.js'));
 const duals = K.options.weapon.filter(o => o.dual);
@@ -81,7 +88,7 @@ for (const s of SETS) for (const [part, v] of Object.entries(s.look)) {
   } else ok(K.options[part].some(o => o.id === v), `${s.label}: ${part}=${v}`);
 }
 for (const [m, sw] of Object.entries(K.swatches)) for (const [name, ramp] of Object.entries(sw)) ok(Array.isArray(ramp) && ramp.length >= 3 && ramp.every(h => /^#[0-9a-f]{6}$/i.test(h)), `${m}/${name} ramp`);
-for (const [p, v] of Object.entries(K.defaults)) if (p !== 'colors' && p !== 'body') ok(K.options[p].some(o => o.id === v), `default ${p}=${v}`);
+for (const [p, v] of Object.entries(K.defaults)) if (!['colors', 'body', 'build', 'height'].includes(p)) ok(K.options[p].some(o => o.id === v), `default ${p}=${v}`);
 ok(fs.existsSync(path.join(ROOT, 'assets/lpc/kit/CREDITS.csv')), 'kit credits');
 console.log(fails ? `${fails} of ${n} kit checks failed` : `all ${n} kit checks passed`);
 process.exit(fails ? 1 : 0);

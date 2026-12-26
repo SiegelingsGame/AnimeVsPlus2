@@ -132,7 +132,7 @@ const roundAt = (width, height) => { // low landscape screens draw the cluster a
       assert.deepEqual((await says()).slice(0, 4), [l.climb === 'down' ? '↓' : '↑', l.name, `Ladder ${l.climb}`, 'Climb']); await shot('ladder');
       await chip.click(); await page.waitForFunction(() => __AVX.map.id !== 'cave:inn_cellar' && !__AVX.paused);
       await start('world', { ...goal, ...hatch }); await page.waitForTimeout(3500); assert(!/hatch/.test((await says()).join()), 'a hidden hatch is not given away');
-      assert.deepEqual((await says()).slice(0, 4), ['👁', 'Something is hidden', 'Look in 1st person', 'Look'], 'but the way to see it is'); await fits(`${size} hidden`); await shot('hidden');
+      assert.deepEqual((await says()).slice(0, 4), ['👁', 'Hidden here', 'Look in 1st person', 'Look'], 'but the way to see it is'); await fits(`${size} hidden`); await shot('hidden');
       await start('world', { ...goal, view: 'first', ...hatch }); await shown(); await fits(`${size} hatch`);
       assert.deepEqual((await says()).slice(0, 4), ['?', 'Survey hatch', 'Something is under it', 'Inspect']); await shot('hatch');
       await start('town:1', goal); const stone = await page.evaluate(() => __AVX.map.waystone.arrive); await stand(stone.x, stone.y); await shown(); await fits(`${size} waystone`);

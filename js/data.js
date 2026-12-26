@@ -1345,7 +1345,7 @@
     // Names over things in 3D: how near in tiles each kind shows its name. A shopkeeper's mark shows from `mark` tiles off.
     names: { person: 2.5, rival: 6, cave: 6, landmark: 9, building: 5, stage: 7, mark: 13 },
     rival: 'Rival · {name}', stageLevel: 'Lv {n}',
-    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Something is hidden', note: 'Look in 1st person', verb: 'Look' },
+    peek: { see: 7, near: 3, label: 'Look in 1st person', name: 'Hidden here', note: 'Look in 1st person', verb: 'Look' },
     quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
     rows: {
       music: ['Music Player', 'Pick any song in the game'], help: ['How to Play', 'The basics, and a practice fight'],

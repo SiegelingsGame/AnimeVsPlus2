@@ -18,15 +18,55 @@
 'use strict';
 module.exports = {
   bodies: [{ id: 'male', label: 'Build A' }, { id: 'female', label: 'Build B' }],
+  /*
+   * Builds and heights reshape the finished fighter, clothes and all, so every outfit fits every figure (js/lpc_custom.js).
+   * Numbers are pixels of the 64px frame, where shoulders are at row 34, hips at 47 and soles at 61.
+   * `wide`: rows [y, front, back] = how far the outline moves out on each side of the middle, blended in between.
+   * `rows`: rows drawn twice (grow) or left out (shrink), from thighs, shins and belly, where nothing gets lost.
+   */
+  builds: [
+    { id: 'average', label: 'Average', wide: [] },
+    { id: 'lean', label: 'Lean', wide: [[31, 0, 0], [34, -1, -1], [50, -1, -1], [52, 0, 0]] },
+    { id: 'buff', label: 'Buff', wide: [[31, 0, 0], [33, 2, 2], [35, 3, 3], [40, 3, 3], [43, 1, 2], [47, 1, 1], [55, 1, 1], [59, 0, 0]] },
+    { id: 'chubby', label: 'Chubby', wide: [[32, 0, 0], [35, 1, 1], [39, 2, 2], [42, 4, 2], [47, 4, 3], [51, 2, 2], [56, 1, 1], [60, 0, 0]] },
+    { id: 'round', label: 'Round', wide: [[31, 0, 0], [34, 2, 2], [38, 4, 3], [42, 5, 4], [47, 5, 4], [51, 3, 3], [56, 2, 2], [60, 0, 0]] },
+    { id: 'hulking', label: 'Hulking', wide: [[29, 0, 0], [32, 3, 3], [35, 5, 5], [41, 5, 5], [45, 3, 3], [49, 2, 2], [56, 2, 2], [60, 1, 1]] },
+  ],
+  heights: [
+    { id: 'tiny', label: 'Tiny', shrink: [39, 44, 50, 52, 54, 56, 58] },
+    { id: 'short', label: 'Short', shrink: [42, 51, 54, 57] },
+    { id: 'average', label: 'Average' },
+    { id: 'tall', label: 'Tall', grow: [41, 50, 53, 56] },
+    { id: 'giant', label: 'Giant', grow: [37, 41, 44, 49, 51, 53, 55, 57] },
+  ],
+  // skin colours LPC has no palette for, as six-step ramps from outline to highlight
+  extra: { body: { steel: ['#1b2230', '#465066', '#6d7a92', '#98a6ba', '#c3cfdc', '#eef4f8'], gold: ['#2b1a0c', '#7a4a12', '#ad761f', '#d9a637', '#f2cf65', '#fdf0b5'], crimson: ['#22090f', '#641422', '#8f2230', '#b93a3c', '#dc5f52', '#f39a80'] } },
   // Each option: [sheet definition basename, ...]; '' = none. Basenames resolve anywhere under sheet_definitions.
   parts: {
     // the bare body every look starts from (skin colour)
     base: [{ id: 'body', label: 'Body', items: ['body'] }],
+    // `skin`: the skin colour a face starts in; the one picked before comes back with a face that has none
     head: [
       { id: 'human', label: 'Human', items: { male: ['heads_human_male'], female: ['heads_human_female'] } },
-      { id: 'orc', label: 'Orc', items: { male: ['heads_orc_male'], female: ['heads_orc_female'] } },
+      { id: 'young', label: 'Young', items: { male: ['heads_human_male'], female: ['heads_human_female'] }, art: { heads_human_male: 'young', heads_human_female: 'young' } },
+      { id: 'elder', label: 'Old', items: { male: ['heads_human_male_elderly', 'head_wrinkles', 'eyebrows_thick:>hair.white'], female: ['heads_human_female_elderly', 'head_wrinkles', 'eyebrows_thin:>hair.white'] } },
+      { id: 'sage', label: 'Old, long beard', items: ['heads_human_male_elderly', 'head_wrinkles', 'eyebrows_thick:>hair.white', 'beards_winter:>hair.white'] },
       { id: 'bearded', label: 'Bearded', items: { male: ['heads_human_male', 'beards_medium'], female: ['heads_human_female', 'beards_medium'] } },
+      { id: 'elf', label: 'Elf', items: { male: ['heads_human_male', 'head_ears_medium'], female: ['heads_human_female', 'head_ears_medium'] } },
+      { id: 'dwarf', label: 'Dwarf', items: { male: ['heads_human_male', 'head_nose_large', 'eyebrows_thick', 'beards_winter'], female: ['heads_human_female', 'head_nose_large', 'eyebrows_thick', 'beards_winter'] } },
+      { id: 'orc', label: 'Orc', items: { male: ['heads_orc_male'], female: ['heads_orc_female'] } },
+      { id: 'goblin', label: 'Goblin', items: ['heads_goblin'], skin: 'green' },
+      { id: 'troll', label: 'Troll', items: ['heads_troll'], skin: 'pale_green' },
+      { id: 'zombie', label: 'Zombie', items: ['heads_human_male_gaunt'], art: { heads_human_male_gaunt: 'zombie' }, skin: 'zombie_green' },
+      { id: 'vampire', label: 'Vampire', items: ['heads_vampire'], skin: 'fur_white' },
+      { id: 'stitched', label: 'Stitched giant', items: ['heads_frankenstein'], skin: 'pale_green' },
       { id: 'skull', label: 'Skull', items: ['heads_skeleton'] },
+      { id: 'robot', label: 'Robot', items: ['heads_human_male'], art: { heads_human_male: 'robot' }, skin: 'steel' },
+      { id: 'android', label: 'Half machine', items: { male: ['heads_human_male'], female: ['heads_human_female'] }, art: { heads_human_male: 'android', heads_human_female: 'android' } },
+      { id: 'alien', label: 'Alien', items: ['heads_alien'], art: { heads_alien: 'tidy' }, skin: 'lavender' },
+      { id: 'lizard', label: 'Lizard', items: { male: ['heads_lizard_male'], female: ['heads_lizard_female'] }, skin: 'green' },
+      { id: 'rabbit', label: 'Rabbit', items: ['heads_rabbit'], skin: 'fur_white' },
+      { id: 'boar', label: 'Boar', items: ['heads_boarman'], skin: 'fur_brown' },
     ],
     hair: [
       { id: 'none', label: 'Bald', items: [] },
@@ -185,7 +225,7 @@ module.exports = {
   },
   // Colour swatches offered per material (palette ramp names in the LPC palette_definitions).
   swatches: {
-    body: ['light', 'amber', 'olive', 'taupe', 'bronze', 'brown', 'black', 'green', 'blue', 'lavender', 'zombie_green', 'fur_white'],
+    body: ['light', 'amber', 'olive', 'taupe', 'bronze', 'brown', 'black', 'green', 'blue', 'lavender', 'zombie_green', 'pale_green', 'fur_white', 'fur_grey', 'fur_tan', 'fur_brown', 'steel', 'gold', 'crimson'],
     eye: ['blue', 'brown', 'green', 'gray', 'orange', 'purple', 'red', 'yellow'],
     hair: ['black', 'dark_brown', 'chestnut', 'ginger', 'redhead', 'blonde', 'platinum', 'white', 'gray', 'blue', 'green', 'pink', 'purple', 'violet'],
     cloth: ['white', 'gray', 'charcoal', 'black', 'red', 'maroon', 'orange', 'yellow', 'green', 'forest', 'teal', 'blue', 'navy', 'purple', 'lavender', 'pink', 'brown', 'tan'],
@@ -302,6 +342,6 @@ module.exports = {
     { universe: 'The Eminence in Shadow', label: 'Cid Kagenou', look: { hair: 'none', headwear: 'hood', torso: 'longcloak', cape: 'cape', hands: 'gloves', legs: 'pants', feet: 'boots', weapon: 'longsword', colors: { headwear: 'black', torso: 'black', cape: 'black', hands: 'black', legs: 'black', feet: 'black' } } },
     { universe: 'YuYu Hakusho', label: 'Yusuke Urameshi', look: { hair: 'sidebangs', torso: 'jacket', legs: 'pants', feet: 'shoes', weapon: 'none', colors: { hair: 'black', torso: 'forest', legs: 'forest', feet: 'brown' } } },
   ],
-  defaults: { body: 'male', head: 'human', hair: 'spiked', headwear: 'none', torso: 'leather', cape: 'none', hands: 'none', legs: 'pants', feet: 'boots', weapon: 'longsword',
+  defaults: { body: 'male', build: 'average', height: 'average', head: 'human', hair: 'spiked', headwear: 'none', torso: 'leather', cape: 'none', hands: 'none', legs: 'pants', feet: 'boots', weapon: 'longsword',
     colors: { skin: 'light', eye: 'blue', hair: 'chestnut', headwear: 'red', torso: 'red', cape: 'navy', hands: 'white', legs: 'charcoal', feet: 'brown' } },
 };
