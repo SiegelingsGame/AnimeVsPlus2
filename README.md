@@ -1,5 +1,9 @@
 # AnimeVs Adventure
 
+### Mobile sessions
+
+Opening How to Play, the map or a menu freezes the covered world. Back resumes exploration at the same spot. Victory rewards and progression save before the optional film. A move you still need to choose remains available in Moves. A failed battle save shows a storage warning. If the browser loses graphics access, exploration temporarily uses the flat view and a restored battle may run at a lower resolution until the next fight. Your saved graphics choice stays unchanged.
+
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
 ### Seoul Crossing and the Gate survey

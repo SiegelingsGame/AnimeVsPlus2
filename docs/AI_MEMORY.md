@@ -1,5 +1,7 @@
 # Shared AI memory
 
+Mobile stability — Pass a distinct owner to pause for each covering layer. Never call endBattle again from a film callback. The report follows the save. Release the parked world renderer before allocating a different WebGL view and keep previewStrike accessible to both the studio and reward panel. Run tools/test_mobile_stability_browser.cjs on port 8765 with WebGL enabled. Its browser hooks use disposable saves only.
+
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
 
 Seoul Crossing replaces the native Gatewatch plaza. Preserve all ten internal keys and beacon IDs for existing saves. Native names and field notes come from tools/gatewatch_districts.json. The offline prototype keeps the old labels. Use the native browser test for the actual city. See docs/CODEX_HANDOFF.md for story sources.

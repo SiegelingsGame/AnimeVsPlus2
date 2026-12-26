@@ -110,8 +110,14 @@
     const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg;
     $toast.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
+  let disposePager = null;
+  function clearPager() {
+    disposePager?.(); disposePager = null;
+    if (TIP.panel?.classList.contains('guide-modal')) TIP.panel = null;
+  }
   function modal(html, onMount) {
-    if (VIEW && VIEW.pause) VIEW.pause(true);
+    clearPager();
+    if (VIEW && VIEW.pause) VIEW.pause(true, 'modal');
     $modal.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
     const bg = $modal.firstChild;
     bg.addEventListener('click', e => { if (e.target === bg && bg.dataset.dismiss !== 'no') closeModal(); });
@@ -146,14 +152,20 @@
   }
   function closeModal() {
     if ($modal.querySelector('.menu-panel')) guardDoubleTap();
-    $modal.innerHTML = ''; if (VIEW && VIEW.pause && !BT) VIEW.pause(false);
+    clearPager();
+    $modal.innerHTML = ''; VIEW?.pause?.(false, 'modal');
     const opener = modalOpener; modalOpener = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
   let modalOpener = null; // the menu button a panel was opened from; it gets the focus back
   // Active canvas view (world map / battle scene) — destroyed when the screen changes.
   let VIEW = null;
-  function setView(v) { if (VIEW && VIEW !== v) VIEW.destroy(); VIEW = v; if (v) window.scrollTo(0, 0); }
+  function setView(v) {
+    if (VIEW !== v && $modal.querySelector('.guide-modal')) closeModal();
+    if (VIEW && VIEW !== v) VIEW.destroy();
+    VIEW = v;
+    if (v) window.scrollTo(0, 0);
+  }
   // One-tap mute on the menu screens (title, fighter start, create, settings): turns music and effects
   // off outright. The world and battle views have their own HUD, so the chip only shows while no view is up.
   function muteChip(show) {
@@ -1553,6 +1565,37 @@
     arrive('#sb-tabs .sel');
   }
 
+  function previewStrike(scene, element, actor, target, now, options = {}) {
+    if (element === 'DRACONIC' && options.comboElements) {
+      options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
+      return now + (options.delay || 0) + 1200;
+    }
+    const effect = scene.elFx(element);
+    const start = now + (options.delay || 0);
+    // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
+    // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
+    const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
+    const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
+    const { melee, hit, projStart } = W;
+    if (effect) {
+      if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
+      // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
+      if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
+        const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
+        for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
+      }
+      const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
+      if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
+      if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
+      if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
+    } else {
+      if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
+      scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
+    }
+    // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
+    scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
+    return hit;
+  }
   function previewEnhancer(scene, type, actor, target, now) {
     const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
     if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
@@ -1703,42 +1746,6 @@
       else if (st.step === 'style') st.fight = next;
       else st.sprite = next;
       keepingFocus(renderCustom);
-    }
-    function previewStrike(scene, element, actor, target, now, options = {}) {
-      if (element === 'DRACONIC' && options.comboElements) {
-        options.comboElements.forEach((source, i) => previewStrike(scene, source, actor, target, now, { delay: (options.delay || 0) + i * 120, special: i === 1 }));
-        return now + (options.delay || 0) + 1200;
-      }
-      const effect = scene.elFx(element);
-      const start = now + (options.delay || 0);
-      // The fighter's own weapon plays the attack exactly as in battle (js/attack_styles.js): the bow draws and
-      // fires, a mace is hurled, a GUN move draws a pistol, a staff flares as the element's catalyst.
-      const type = options.ultimate ? 'ultimate' : options.special ? 'special' : 'basic';
-      const W = scene.weaponAttack(actor, target, element, type, start + 250, 900);
-      const { melee, hit, projStart } = W;
-      if (effect) {
-        if (effect.cast) scene.fxSheet((options.ultimate && effect.castUlt) || effect.cast, { mode: 'cast', from: actor, to: target, t0: projStart - 70 });
-        // the element's own projectile, unless the weapon itself is the missile (arrow, thrown blade, bullet)
-        if (effect.proj && !melee && !W.ownMissile && !W.noElementProj) {
-          const count = W.volley || (options.ultimate ? effect.volley || 1 : 1);
-          for (let i = 0; i < count; i++) scene.fxSheet(effect.proj, { mode: 'travel', from: actor, to: target, t0: projStart + i * 85, dur: Math.max(140, hit - projStart - i * 85), size: W.volley ? 0.75 : options.ultimate ? 1.15 : 1, origin: W.origin, trail: element === 'GUN' ? null : element, trailColor: W.style && W.style.aura });
-        }
-        const impact = (options.ultimate && effect.ult) || (options.special && effect.special) || effect.hit;
-        if (impact) scene.fxSheet(impact, { at: target, from: actor, t0: hit, align: 'hit', size: options.ultimate ? 1.25 : 1 });
-        if (effect.after) scene.fxSheet(effect.after, { mode: 'status', at: target, t0: hit + 260, y: 0.7 });
-        if (options.double) scene.fxSheet(effect.hit, { at: target, from: actor, t0: hit + 320, align: 'hit', size: 0.85 });
-      } else {
-        if (!melee && !W.ownMissile && !W.noElementProj) scene.addFx({ kind: 'proj', key: `fx_${element}`, from: actor, to: target, t0: projStart, dur: Math.max(140, hit - projStart), size: 1.25 });
-        scene.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: hit, dur: 620, size: 2 });
-      }
-      // the target reacts as in battle (crushed, frozen, jolted, launched, ... — or an uppercut / shield bash)
-      scene.motion.set(target, scene.hitMotion(element, hit, false, W.reaction, target));
-      return hit;
-    }
-    function previewEnhancer(scene, type, actor, target, now) {
-      const id = scene.enhFx(type, scene.units.get(actor) && scene.units.get(actor).u.cls);
-      if (id && scene.fxSheet(id, { mode: target === actor ? 'status' : 'impact', at: target, from: actor, t0: now + 550, y: target === actor ? 0.75 : undefined, size: 1.1 })) return;
-      scene.fxSheet(scene.evFx(target === actor ? 'buff' : 'debuff'), { at: target, t0: now + 550 });
     }
     function mountStudioPreview(info) {
       const canvas = document.getElementById('studio-arena');
@@ -2142,7 +2149,13 @@
   const tabParts = l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; };
 
   function hub(tab) {
-    setView(null);
+    // Godot: keep one suspended exploration node for a quick trip through the menu.
+    // A preview, battle or other scene replacement still destroys it via setView.
+    if (VIEW instanceof window.AVExplore.Explorer && !walking && !VIEW.paused && !VIEW.dialog && !VIEW.switchingView) {
+      const world = VIEW;
+      world.pause(true, 'hub');
+      VIEW = { world, party: S.party.join(','), destroy: () => world.destroy() };
+    } else if (!VIEW?.world) setView(null);
     if (tab && tab !== S.tab) window.scrollTo(0, 0);
     if (tab) S.tab = tab;
     if (S.tab === 'dojo' && !S.inDojo) S.tab = 'party';
@@ -2483,10 +2496,13 @@
       const shown = E.loadoutMove(c, slot, arm);
       return shown ? [{ slot, name: shown.move.name, element: shown.move.element, type: shown.move.type, arm: shown.arm }] : [];
     });
+    setView(null);
+    window.AVWorld3D?.releaseParked();
     const room = window.AVTrainingRoom.mount(el, { key: spriteForChar(c), draw: R.drawSprite,
       accent: ELEMENTS[c.element]?.color, cls: c.cls, fightStyle: c.fightStyle, moves });
     if (!room) return el.remove();
-    setView({ destroy: room.destroy });
+    setView(room);
+    if ($modal.firstChild) room.pause(true);
   }
   /** Fighting style for one fighter: how elements use the weapon, the Ultimate finisher and the aura colour. */
   function styleModal(c) {
@@ -2694,6 +2710,9 @@
 
   // ---------------- Moves ----------------
   function mountLevelChoice(section, fighter, onConfirm, confirmButton = null) {
+    // The reward preview owns its own canvas. Retire the arena before creating it.
+    if (BT?.ended && BT.scene === VIEW) BT.scene = null;
+    setView(null);
     const slot = fighter.pendingChoices[0];
     const unlocked = PROFILE.enhMastery.unlocked;
     const choices = E.standardChoices(fighter, slot, unlocked);
@@ -3963,6 +3982,16 @@
     muteChip(false);
     if (!S.ws.tools.music && AU.jukeboxSong && AU.jukeboxSong()) AU.jukebox(null);  // the fighter-select jukebox stays behind
     BT = null;
+    const suspended = VIEW?.world;
+    if (suspended && !tutorial && !stage && VIEW.party === S.party.join(',') &&
+        suspended.map.id === S.world.map && suspended.p.x === S.world.x && suspended.p.y === S.world.y) {
+      VIEW = suspended;
+      $app.replaceChildren(suspended.host);
+      suspended.updateHud(); suspended.updateGoal();
+      suspended.pause(false, 'hub');
+      return;
+    }
+    setView(null);
     $app.innerHTML = '<div id="world-host"></div>';
     const host = document.getElementById('world-host');
     WQS.refresh(S);
@@ -5545,6 +5574,7 @@
     let rz = 0;
     const onResize = () => { if (!m.isConnected) { removeEventListener('resize', onResize); return; } clearTimeout(rz); rz = setTimeout(() => { const anchor = box.querySelector('.gd-page.on')?.firstElementChild; layout(); show(anchor ? pageOf(anchor) : 0); }, 150); };
     addEventListener('resize', onResize);
+    disposePager = () => { clearTimeout(rz); removeEventListener('resize', onResize); };
     return {
       go: d => show(cur + d), show,
       toggle(head) {
@@ -5916,7 +5946,21 @@
   const cutsceneMode = () => (S && S.settings.cutscenes) || 'all';
   function playCutscene(spec, label, then) {
     if (cutsceneMode() === 'off' || !CUT || !CUTP) return then();
-    CUTP.play(spec, { speed: S.settings.speed, label, onDone: then });
+    const scene = BT?.scene;
+    scene?.pause?.(true, 'film');
+    let finished = false;
+    const done = () => {
+      if (finished || (scene && BT?.scene !== scene)) return;
+      finished = true;
+      scene?.pause?.(false, 'film');
+      then();
+    };
+    try { CUTP.play(spec, { speed: S.settings.speed, label, onDone: done }); }
+    catch (error) {
+      if (finished) throw error;
+      console.warn('Skipping unavailable cinematic', error);
+      done();
+    }
   }
   // Runs `then` (the real action) after an Ultimate or Summon cut-in, or straight away otherwise.
   function actionCutscene(u, action, then) {
@@ -6433,6 +6477,7 @@
     return `<aside class="ah-practice" id="ah-tip"><small>${esc(T.small)}</small><strong>${esc(T.title)}</strong><p>${esc(T.text)}</p><p>${esc(T.tip)}</p>${guards ? `<p>${esc(guards)}</p>` : ''}</aside>`;
   }
   function buildBattleLayout() {
+    setView(null);
     const B = BT.B;
     const spec = BT.spec;
     const biome = spec ? (R.BIOMES[spec.biome] ? spec.biome : D.REGIONS[spec.ri]?.id || 'outskirts') : 'outskirts';
@@ -6479,7 +6524,15 @@
     </div>`;
     // Full-screen 3D stadium with a cinematic camera; the 2D diorama is the fallback without WebGL.
     let scene = null;
-    if (R.Battle3D && R.Battle3D.supported()) { try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); } catch (e) { console.warn('3D battle unavailable', e); scene = null; } }
+    if (R.Battle3D && R.Battle3D.supported()) {
+      try { scene = new R.Battle3D(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, summonSpriteFor, onPick: pickUnit, renderHeight: battleRenderHeight() }); }
+      catch (e) {
+        console.warn('3D battle unavailable', e);
+        // A canvas that acquired WebGL cannot be reused by the 2D fallback.
+        const failed = document.getElementById('arena');
+        failed.replaceWith(failed.cloneNode(false));
+      }
+    }
     if (!scene) scene = new R.BattleScene(document.getElementById('arena'), B, { biome, site, place, spriteFor: spriteForUnit, onPick: pickUnit });
     BT.scene = scene;
     setView(scene);
@@ -6789,11 +6842,8 @@
   function endBattle() {
     if (!BT || BT.ended) return;
     if (BT.practice) return finishPractice(BT.B.winner === 'party');
-    if (BT.B.winner === 'party' && !BT.victoryShown && cutsceneMode() !== 'off' && CUT) {
-      BT.victoryShown = true;
-      const sprites = BT.B.units.filter(x => x.side === 'party').map(spriteForUnit);
-      return playCutscene(CUT.victory({ sprites }), 'Victory', endBattle);
-    }
+    const settled = BT;
+    BT.scene?.pause?.(true, 'results');
     BT.ended = true; clearTimeout(BT.timer);
     // Enhancer mastery: off-class enhancers used in this battle count toward unlocking them for the class.
     const mastery = { unlocked: [], progress: [] };
@@ -7015,7 +7065,8 @@
     const chickAward = unlockChick(S);
     const memories = UB.battleMemories(S, B.units), found = win && spec.type === 'sister';
     if (found) { UB.remember(S, 'home'); if (S.follow === UB.id) S.follow = S.followIn = null; } // saved before the last film: a reload never costs the win
-    save();
+    const checkpoint = save();
+    if (!checkpoint) toast('Could not save the battle. Check available storage before leaving.');
 
     const mvp = B.units.filter(u => u.side === 'party').sort((a, b) => b.stats.dealt - a.stats.dealt)[0];
     const armsFound = rivalArm ? [rivalArm, ...drops] : drops;
@@ -7126,7 +7177,7 @@
     const nextRound = missionResult && !missionResult.completed ? { ...missionSpec(mission, spec.round + 1), ...(spec.area && { area: spec.area }) }
       : areaMore ? { ...spec } : moreRounds ? { type: spec.type, id: spec.id, index: spec.index, ri: spec.ri, biome: spec.biome } : null;
     const continueToWorld = () => { BT = null; closeModal(); if (found) return comeHome(); enterWorld(!wiped); siteAftermath(); };
-    showBattleResults({
+    const report = {
       win, title: enc.title, turns: B.turn, enemies: enc.enemies.length, mvp, gold: money(goldChange),
       lost: !win && partyTop() <= D.TUTORIAL.lost.until ? D.TUTORIAL.lost.text.replace('{n}', partyTop()) : null,
       xpRows, encounterXp, baseXp, xp, levelRewards, spoils, notes, story: found ? RU.fight.won : story || memories.at(-1), storyNote,
@@ -7138,7 +7189,13 @@
       openMenu: found ? null : nextTower || nextRound ? continueToWorld : levelUps.length || levelRewards.length || itemDrops.length || armsFound.length || gearGot.length || traitAward
         ? () => { BT = null; closeModal(); if (armsFound.length) UI.gear = 'arms'; hub(gearGot.length || chickAward || traitAward || armsFound.length ? 'gear' : levelRewards.some(reward => reward.slot) ? 'moves' : levelUps.length ? 'party' : 'bag'); }
         : null,
-    });
+    };
+    const present = () => { if (BT === settled) showBattleResults(report); };
+    if (checkpoint && win && cutsceneMode() !== 'off' && CUT) {
+      const sprites = B.units.filter(x => x.side === 'party').map(spriteForUnit);
+      return playCutscene(CUT.victory({ sprites }), 'Victory', present);
+    }
+    present();
   }
 
   function animateBattleXp(panel, rows) {
@@ -7346,8 +7403,9 @@
         }, panel);
         on('#result-next', 'click', () => reward ? nextReward() : render(stages[index + 1]), footer);
         on('#result-back', 'click', () => render(stages[index - 1]), footer);
-        on('#x', 'click', report.onContinue, footer);
-        if (report.openMenu) on('#menu2', 'click', report.openMenu, footer);
+        const leave = action => () => { if (footer.isConnected) action(); };
+        on('#x', 'click', leave(report.onContinue), footer);
+        if (report.openMenu) on('#menu2', 'click', leave(report.openMenu), footer);
         if (report.story && stage === 'Battle results') { const early = [...$toast.children].map(t => t.innerHTML); $toast.innerHTML = ''; early.forEach(toast); }
         (panel.querySelector('h2') || panel.querySelector('h3'))?.focus({ preventScroll: true });
       };

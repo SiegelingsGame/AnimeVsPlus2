@@ -80,6 +80,14 @@
   function nearest(t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
   function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); return nearest(new THREE.CanvasTexture(c)); }
   const sprCache = new Map();
+  function rememberSprite(k, t) {
+    if (sprCache.size >= 512) {
+      const oldest = sprCache.keys().next().value;
+      sprCache.get(oldest).dispose(); sprCache.delete(oldest);
+    }
+    sprCache.set(k, t);
+    return t;
+  }
   /** Sprite texture (optionally flipped) from the atlas. */
   // LPC characters (class sprites and the cast): one texture per LPC frame canvas, nearest-filtered
   const lpcTexCache = new WeakMap();
@@ -97,7 +105,7 @@
       const t = nearest(new THREE.CanvasTexture(c)); t.isSharedSprite = true;
       let tries = 0;
       const draw = () => { const L = window.AVLpc, fr = L.frame(lpcId, 'idle', 'down', 0, 0), src = L.canvas(fr); if (!src) { L.preload(key); if (tries++ < 60) setTimeout(draw, 120); return; } const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.drawImage(src, 0, 0); t.needsUpdate = true; };
-      draw(); sprCache.set(k, t); return t;
+      draw(); return rememberSprite(k, t);
     }
     const C0 = window.AVCustom, cust0 = C0 && C0.has(key) && !C0.baseOf(key) ? C0.source(key) : null, N = cust0 ? cust0.width : 16;
     const c = document.createElement('canvas'); c.width = c.height = N;
@@ -110,11 +118,11 @@
       const sw = cust ? cust.width : 16, g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, N, N);
       if (flip) { g.translate(N, 0); g.scale(-1, 1); } g.drawImage(cust || SHEET, f[0], f[1], sw, sw, 0, 0, N, N); t.needsUpdate = true;
     };
-    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; sprCache.set(k, t); return t; }
+    if (key.startsWith('modern_rug_') || key.startsWith('modern_shop_')) { const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, 16, 16); t.needsUpdate = true; }; im.src = key.startsWith('modern_rug_') ? `assets/expansion/rug_${key.slice(-1)}.png` : `assets/expansion/shop_${key.slice('modern_shop_'.length)}.png`; return rememberSprite(k, t); }
     if (sheetReady) draw(); else waiters.push(draw);
     t.redraw = draw;
     if (window.AVCustom && window.AVCustom.baseOf(key) && !window.AVCustom.isReady()) window.AVCustom.whenReady(draw);
-    sprCache.set(k, t); return t;
+    return rememberSprite(k, t);
   }
   const pick = (r, a) => a[Math.floor(r() * a.length)];
   /** Irregular cobblestones (voronoi cells with mortar), like a hand-laid plaza. */
@@ -348,9 +356,7 @@
     return canDraw;
   }
 
-  /* One renderer is kept when a view closes and handed to the next. A new one has to compile every shader again, which froze
-   * the first frame after the title, each menu and each battle. `usedTimes` is three.js' own count of who needs a program:
-   * one extra keeps it from being thrown away with the last material. Godot: not needed, shaders are cached by the engine. */
+  // Reuse one idle world context between maps. Never pin private shader refcounts.
   let parked = null;
   function takeRenderer() {
     const kept = parked; parked = null;
@@ -358,12 +364,10 @@
     if (kept) kept.dispose();
     return new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: false, powerPreference: 'high-performance' });
   }
-  const held = new WeakSet();
   function giveBack(renderer) {
     if (parked || renderer.getContext().isContextLost()) { renderer.dispose(); renderer.forceContextLoss(); return; } // dispose() alone keeps the context alive
     renderer.setRenderTarget(null); renderer.renderLists.dispose(); parked = renderer;
   }
-  const holdPrograms = renderer => { for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; } };
 
   const LAMP_LEVELS = [1, 3, 8, 14, 18]; // the wilds, rooms, small towns, large towns
   const SHADOW_EVERY = 2; // frames per redraw of the sun's shadow map
@@ -373,6 +377,14 @@
     constructor(ex) {
       this.ex = ex; this.active = false;
       this.renderer = takeRenderer();
+      try { this.initialize(ex); }
+      catch (error) { this.destroy(); World3D.releaseParked(); throw error; }
+    }
+    static releaseParked() {
+      const old = parked; parked = null;
+      if (old) { old.dispose(); old.forceContextLoss(); }
+    }
+    initialize(ex) {
       this.canvas = this.renderer.domElement; this.canvas.className = 'x3d'; this.canvas.style.display = '';
       this.listening = new AbortController(); // the canvas outlives this view, its listeners must not
       ex.canvas.parentNode.insertBefore(this.canvas, ex.canvas.nextSibling);
@@ -380,7 +392,30 @@
       // Phones may take the WebGL context away (app switch, low memory). The canvas is then black until the browser
       // gives it back, so whoever owns the view is told. `destroy()` stops listening before it lets the context go.
       // Godot: web only, no counterpart.
-      this.onLost = () => ex.o.onGraphics?.('lost'); this.onRestored = () => ex.o.onGraphics?.('restored');
+      this.onLost = event => {
+        event.preventDefault();
+        if (!ex.o.demo && ex.v3 === this) {
+          // Detach Three's old disposal callbacks before the restored context
+          // creates new handles. Rebuild from the current map, never from a save.
+          ex.graphicsLost = true;
+          if (ex.switchingView) {
+            this.endViewMove(); ex.switchingView = false; ex.viewTarget = null;
+            ex.$('.xview').disabled = false;
+          }
+          ex.sync3D();
+          this.dispose(); this.mapId = null;
+          this.disposeObjects(this.postScene); this.rt.dispose();
+          for (const texture of sprCache.values()) texture.dispose();
+        }
+        ex.o.onGraphics?.('lost');
+      };
+      this.onRestored = () => {
+        if (ex.graphicsLost && ex.v3 === this) {
+          ex.graphicsLost = false; this.shadowFor = null;
+          ex.sync3D();
+        }
+        ex.o.onGraphics?.('restored');
+      };
       this.canvas.addEventListener('webglcontextlost', this.onLost); this.canvas.addEventListener('webglcontextrestored', this.onRestored);
       this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
       // The sun's shadow map is drawn again every other frame (render()), not every frame: the scene's static shadows read
@@ -1971,8 +2006,8 @@
     get drawing() { return !this.renderer.getContext().isContextLost(); }
     destroy() {
       this.canvas.removeEventListener('webglcontextlost', this.onLost); this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
-      this.listening.abort(); holdPrograms(this.renderer);
-      this.dispose(); this.disposeObjects(this.postScene); this.rt.dispose();
+      this.listening.abort();
+      this.dispose(); if (this.postScene) this.disposeObjects(this.postScene); this.rt?.dispose();
       this.canvas.remove(); giveBack(this.renderer);
     }
   }
