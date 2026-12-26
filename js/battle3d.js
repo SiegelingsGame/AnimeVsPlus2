@@ -44,7 +44,7 @@
   // Where drawn pistols sit, as [across the screen, height] in fighter heights, measured on the empty-handed aim frames
   // (AVAttackStyle.gunPose): the fist is about 0.35 out and 0.55 up; a pistol's centre sits a little ahead of its grip.
   // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held at the chest.
-  const GUN_ANCHOR = { aim: [0.45, 0.53], muzzle: [0.6, 0.55], aim2: [0.22, 0.45], muzzle2: [0.36, 0.47] };
+  const GUN_ANCHOR = { aim: [0.4, 0.57], muzzle: [0.56, 0.6], aim2: [0.2, 0.5], muzzle2: [0.34, 0.53] };
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
@@ -1819,7 +1819,7 @@
         let rot = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect), flip = false;
         if (Math.abs(rot) > Math.PI / 2) { flip = true; rot = rot > 0 ? rot - Math.PI : rot + Math.PI; }
         // the arm is drawn level, so the pistol only tips toward a foe up or down the screen
-        rot = clamp(rot, -0.35, 0.35);
+        rot = clamp(rot, -0.22, 0.22);
         m.material.rotation = rot + (flip ? -1 : 1) * 0.55 * kick;
         const s = f.size * Math.min(1, (now - f.t0) / 160);
         m.scale.set(flip ? -s : s, s, 1);
