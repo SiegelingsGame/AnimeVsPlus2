@@ -1,7 +1,7 @@
-/* The Abyss screens: lobby, random build, walkable room, shop, rest, recruit and loot.
+/* The Abyss screens: lobby, random build, floor point map, shop, rest, recruit and loot.
  * Reads AVAbyss and draws. Rules stay in js/abyss.js. The host in js/game.js starts battles
  * and keeps the adventure save aside.
- * Godot: one Abyss scene with a TileMap room, a build card and loot buttons.
+ * Godot: one Abyss scene with a floor point map, a build card and loot buttons.
  */
 (function (root) {
   'use strict';
@@ -95,28 +95,70 @@
     return 'ahead';
   }
 
+  function floorSpot(i, n, wide) {
+    const t = n < 2 ? 0 : i / (n - 1);
+    if (wide) return { x: +(10 + t * 80).toFixed(2), y: i % 2 ? 68 : 32 };
+    return { x: i % 2 ? 72 : 28, y: +(11 + t * 76).toFixed(2) };
+  }
+
+  function trailSvg(wide) {
+    const n = run.rooms.length;
+    const pts = run.rooms.map((_, i) => {
+      const p = floorSpot(i, n, wide);
+      return `${p.x},${p.y}`;
+    });
+    const hitUntil = run.room.resolved ? run.depth : run.depth - 1;
+    const hit = pts.slice(0, Math.max(0, hitUntil + 1));
+    return `<svg class="abyss-trail ${wide ? 'is-wide' : 'is-tall'}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polyline class="abyss-trail-line" points="${pts.join(' ')}"></polyline>
+      ${hit.length > 1 ? `<polyline class="abyss-trail-hit" points="${hit.join(' ')}"></polyline>` : ''}
+    </svg>`;
+  }
+
   function pointMap() {
-    return `<ol class="abyss-points" id="abyss-map" aria-label="Floor map">${run.rooms.map((kind, i) => {
+    const n = run.rooms.length;
+    const hero = X().partyOf(run)[0];
+    const face = hero ? host.icon(spriteOf(hero), 28) : '';
+    const stand = run.room.resolved && run.depth < n - 1 ? run.depth + 1 : run.depth;
+    const points = run.rooms.map((kind, i) => {
       const info = A().kinds[kind], state = floorState(i);
       const open = state === 'now' || state === 'next';
-      return `<li><button type="button" class="abyss-point is-${state}" data-floor="${i}" ${open ? '' : 'disabled'} aria-current="${state === 'now' ? 'step' : 'false'}">
-        <i aria-hidden="true">${state === 'hit' ? '✓' : info.icon}</i>
-        <span><b>Floor ${i + 1}</b><small>${state === 'ahead' ? 'Not hit yet' : esc(info.name)}</small></span>
-      </button></li>`;
-    }).reverse().join('')}</ol>`;
+      const tall = floorSpot(i, n, false), wide = floorSpot(i, n, true);
+      const mark = i === stand && face ? face : (state === 'hit' ? '✓' : info.icon);
+      const call = i === stand
+        ? `<em>${esc(state === 'next' ? A().words.go : A().words.here)} · ${esc(info.name)}</em>`
+        : (kind === 'boss' ? `<em>${esc(A().words.bottom)}</em>` : '');
+      const name = `<small>${esc(info.name)}</small>`;
+      return `<button type="button" class="abyss-point is-${state}${kind === 'boss' ? ' is-boss' : ''}${tall.x < 50 ? ' is-left' : ''}${wide.y < 50 ? ' is-high' : ''}" data-floor="${i}" data-kind="${esc(kind)}"
+        style="--px:${tall.x};--py:${tall.y};--lx:${wide.x};--ly:${wide.y}"
+        ${open ? '' : 'disabled'} aria-current="${i === stand ? 'step' : 'false'}"
+        aria-label="Floor ${i + 1}, ${state === 'ahead' ? 'not hit yet' : esc(info.name)}">
+        <i aria-hidden="true">${mark}</i>
+        <b>${i + 1}</b>
+        ${name}
+        ${call}
+      </button>`;
+    }).join('');
+    return `<div class="abyss-map" id="abyss-map" aria-label="Floor map">
+      ${trailSvg(false)}${trailSvg(true)}
+      <p class="abyss-mouth">${esc(A().words.mouth)}</p>
+      <p class="abyss-pit">${esc(A().words.bottom)}</p>
+      ${points}
+    </div>`;
   }
 
   function roomScreen() {
     const party = X().partyOf(run);
-    const k = kindOf();
     const ready = run.room.resolved;
-    shell(`Floor ${run.depth + 1} / ${run.rooms.length}`, `
+    const at = ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth;
+    const k = A().kinds[run.rooms[at]];
+    shell(`Floor ${at + 1} / ${run.rooms.length}`, `
       <div class="abyss-hud">
         <span>${esc(k.icon)} ${esc(k.name)}</span>
         <span>🪙 ${run.gold}</span>
         <span>${party.map(c => `${esc(c.name.split(' ')[0])} ${hpLine(c)}`).join(' · ')}</span>
       </div>
-      <p class="abyss-line">${ready ? 'This floor is hit. Tap the next point to go on.' : `Hit this floor. ${esc(k.line)}`}</p>
+      <p class="abyss-line">${ready ? `Floor ${run.depth + 1} is hit. Tap floor ${at + 1}.` : `Hit this floor. ${esc(k.line)}`}</p>
       ${pointMap()}`,
       `<button type="button" class="arc-go" id="abyss-act">${ready ? 'Next floor' : 'Hit floor'}</button>
        <button type="button" class="arc-back" id="abyss-quit">${esc(A().words.abandon)}</button>`);
@@ -131,8 +173,6 @@
     app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
     app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
     app().querySelector('#abyss-quit').onclick = () => leave(true);
-    const current = app().querySelector('.abyss-point.is-now, .abyss-point.is-next');
-    current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function useFeature() {

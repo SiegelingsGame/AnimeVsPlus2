@@ -1,3 +1,9 @@
+Latest request (2026-12-25, Abyss map a second grader would play)
+- **Implementation** — The floor list is now a winding cave path of points. Floor 1 starts at the top and the Boss is at the bottom. Each point shows its room picture and name. The current point glows and says who is there. A hit floor is checked, and the header moves to the next floor.
+- **Verification** — A second-grader grader scored the map across four rounds: fun 4, 6, 7, then 8, and tapping 6, 8, 8, then 9. Abyss rule and browser checks passed on iPhone 13, iPhone SE and landscape. No physical phone test.
+- **Notes for next change** — On iPhone SE the "you are here" tag is hidden, because it covered the next floor. Room names stay. Recruit uses 🙋 so the point is easier to read than a handshake.
+- **Godot impact** — The zigzag point map is presentation. Run rules are unchanged.
+
 Latest request (2026-12-25, Abyss floor map as points)
 - **Implementation** — Each floor is a point on the Abyss map. Hit the current point to play that floor. A hit floor is marked, and the next point opens. The tile room is no longer walked.
 - **Verification** — Abyss browser check and phone screenshots of the point map. No physical phone test.
