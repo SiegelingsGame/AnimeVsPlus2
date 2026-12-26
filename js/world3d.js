@@ -66,7 +66,7 @@
   LOOK.beach = { ...LOOK.coast };
   // Out in the open the painted ground carries the colour, so every look keeps enough light to read it by.
   const OPEN_AIR = { ember: { sky: '#f2d9b2', sun: '#fff6ff', sunI: 0.72, hemiS: '#dfe6ff' }, frost: { sunI: 0.6, hemiI: 0.62 }, outskirts: { sky: '#a9d8f0', fog: '#c6dfd6', night: 0.12 }, abyss: { sky: '#3a2850', sunI: 0.72, hemiS: '#a58bc8', hemiI: 0.72, night: 0.62 }, crypt: { sky: '#6d6385', sunI: 0.75, hemiS: '#b3a9cc', hemiI: 0.7, night: 0.5 }, rift: { sky: '#3a3787', sunI: 0.8, hemiI: 0.8, night: 0.45 }, storm: { sky: '#2a2652', sunI: 0.62, hemiI: 0.75, night: 0.75 }, volcanic: { sky: '#d08a68', sunI: 0.95, hemiI: 0.62, night: 0.25 }, ruins: { sunI: 0.85, hemiI: 0.6, night: 0.25 }, cave: { sunI: 0.75, hemiI: 0.6 } };
-  const Land = root.AVWorld3DLand;
+  const Land = root.AVWorld3DLand, Air = root.AVWorld3DAir;
 
   // the expansion areas' own grounds keep the light of the look they stand in for
   Object.assign(LOOK, { terrace: LOOK.meadow || LOOK.outskirts, stair: LOOK.highlands || LOOK.outskirts, moth: LOOK.moor || LOOK.outskirts, salt: LOOK.crypt || LOOK.outskirts });
@@ -461,7 +461,7 @@
     setMap(m) {
       this.active = true; this.canvas.style.display = '';
       if (this.mapId === m.id) return;
-      this.build(m); this.levelLamps(); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
+      this.build(m); this.airborne = Air && !this.ex.o.demo ? new Air.Air(this.scene, Math.max(...Object.values(root.AVData.WORLD_WEATHER).map(w => w.count))) : null; this.levelLamps(); this.mapId = m.id; this.camPos = null; this.resetFirstAim();
       this.resize();
     }
 
@@ -1644,6 +1644,9 @@
       }
     }
 
+    /** A pickup's sparks, from the ground of tile (x, y). */
+    sparkle(x, y, color) { this.airborne?.sparkle(x + 0.5, this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y)), y + 0.6, color); }
+
     // ------------------------------------------------------------ picking
     projectMarker(x, y, lift) {
       const height = this.ex.map.kind === 'town' ? 0 : this.terrainTop(this.ex.map, Math.round(x), Math.round(y));
@@ -1912,6 +1915,7 @@
         glow.position.y = y + flicker * 0.18;
         if (light) light.intensity = strength * (1 + flicker);
       }
+      this.airborne?.update(ex.reducedMotion?.matches ? null : Air.weatherFor(ex.map, ex.look), this.quality().weather ?? 1, tgt, this.rt.height, this.camera.fov);
       if (this.motes) {
         const mp = this.motes.geometry.attributes.position;
         for (let i = 0; i < mp.count; i++) { let y = mp.getY(i) + 0.003 + Math.sin(now / 700 + i) * 0.002; if (y > 3.9) y = 0.3; mp.setY(i, y); }
@@ -1961,7 +1965,7 @@
       this.explorationLight = this.haloTex = this.terrainMaterials = this.propMaterials = this.terrainBox = this.propPlane = this.floorProp = null;
       this.chunks = this.chunkIndex = this.rocks = null; this.treeData = null;
       this.sun?.shadow.map?.dispose();
-      this.scene = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
+      this.scene = null; this.airborne = null; this.spray = null; this.water = null; this.club = null; this.flames = null; this.orbits = null; this.townWater = null;
     }
     /** False while the browser has taken the context away and the canvas shows nothing. */
     get drawing() { return !this.renderer.getContext().isContextLost(); }

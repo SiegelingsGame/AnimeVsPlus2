@@ -1,8 +1,13 @@
+Latest request (2026-12-26, weather, sparkles and names in 3D): what only the 2D map drew.
+- **Implementation** — `js/world3d_air.js` draws weather and pickup sparks in the shader; `WORLD_WEATHER` (`js/data.js`) tunes it. `nameTags()` in `js/explore.js` puts names and marks over people, shops, rivals, caves and fights.
+- **Verification** — New `test_world_air_browser.cjs`: weather by region, none indoors or with reduced motion, sparks, names that stay on screen. No physical phone test.
+- **Notes for next change** — A new land look needs a `WORLD_WEATHER` entry to have weather.
+- **Godot impact** — Particles and labels to rebuild, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, turn the 2D view off): it lags too much. Everything is 3D by default, with first person.
 - **Implementation** — One switch, `flatView: false` in `WORLD_HUD` (`js/data.js`). The view button, `V` and Options offer 3D and first person. Saves that say 2D open in 3D and are not rewritten. The 2D painter stays as the fallback without WebGL.
 - **First-person hint** — Near the survey hatch an eye floats over the spot, the view button glows, and the place card switches the view and looks at it (`WORLD_HUD.peek`, `hiddenNearby`, `peekAt`). It works for any ladder with a `discovery`.
 - **Verification** — New `test_view_modes_browser.cjs`: old and new saves, every way to switch, 3D takes all 452 maps, and no WebGL. Tests of the 2D painter turn the switch on themselves. No physical phone test.
-- **Notes for next change** — Weather, sparkles, names over people and the `!` over a rival are only drawn in 2D.
 - **Godot impact** — One view less to port, see [the port notes](docs/GODOT_PORT.md).
 
 Latest request (2026-12-26, something of the sister in every universe)
