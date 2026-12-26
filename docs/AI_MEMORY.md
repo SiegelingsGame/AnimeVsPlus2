@@ -183,7 +183,7 @@ Last updated: 2026-12-26 (PR #147, finding your sister).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-26 The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
+- 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
 - 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
 - 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
 - 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
