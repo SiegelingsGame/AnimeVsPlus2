@@ -31,7 +31,11 @@ jobs:
       - name: Browser tests
         env:
           PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+          STILLS_ONLY: '1'
         run: |
+          cd "$GITHUB_WORKSPACE/repo"; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
+          mkdir -p output; REPO_DIR="$GITHUB_WORKSPACE/repo" OUT_DIR="$GITHUB_WORKSPACE/repo/output" timeout 600 node "$GITHUB_WORKSPACE/scratch/gunshots.cjs" > output/gunshots.log 2>&1 || echo "gunshots failed"
+          if [ -n "$STILLS_ONLY" ]; then exit 0; fi
           for d in repo main; do
             cd "$GITHUB_WORKSPACE/$d" && git log -1 --oneline
             pkill -f "http.server 8765" || true; (python3 -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
@@ -46,6 +50,6 @@ jobs:
         run: |
           cd scratch
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p shots/main && cp "$GITHUB_WORKSPACE"/repo/output/results.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*.png shots/ || true
+          mkdir -p shots/main && rm -rf shots; mkdir -p shots/main && cp "$GITHUB_WORKSPACE"/repo/output/*.txt "$GITHUB_WORKSPACE"/repo/output/*.log "$GITHUB_WORKSPACE"/repo/output/*.png shots/ || true
           cp "$GITHUB_WORKSPACE"/main/output/results.txt "$GITHUB_WORKSPACE"/main/output/*.log shots/main/ || true
           git add shots && git commit -qm "Browser test results" && git push -q || true
