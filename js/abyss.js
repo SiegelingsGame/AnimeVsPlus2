@@ -465,6 +465,35 @@
     return { kind, level: foes[0].level, foes, hpMult, title: `${A().kinds[kind].icon} ${A().kinds[kind].name} · Room ${run.depth + 1}` };
   }
 
+  function zoneOf(depth) {
+    const zones = A().zones || [];
+    return zones.find(z => depth >= z.from && depth <= z.to) || zones[zones.length - 1] || { id: 'ruin', name: 'The Abyss', from: 0, to: 11 };
+  }
+
+  /** Pure preview of any floor so the point map can show real foes, allies and boss sprites. */
+  function floorPreview(run, depth) {
+    const kind = run.rooms[depth];
+    const level = foeLevel(depth, kind);
+    const zone = zoneOf(depth);
+    let foes = [], lead = null;
+    if (kind === 'fight' || kind === 'elite' || kind === 'boss') {
+      foes = roomFoes({ seed: run.seed, rooms: run.rooms, depth });
+      const card = foes[0] && E.findCard(foes[0].card);
+      if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
+    } else if (kind === 'recruit') {
+      if (depth === run.depth && run.recruit?.fighter) lead = run.recruit.fighter;
+      else {
+        const rng = rngFrom(roomSeed(run.seed, depth, 61));
+        const taken = new Set((run.fighters || []).map(c => c.card));
+        let pool = fighters().filter(c => !taken.has(c.n));
+        if (!pool.length) pool = fighters();
+        const card = pool.length ? rng.pick(pool) : null;
+        if (card) lead = { name: card.n, card: card.n, universe: card.u, cls: card.c };
+      }
+    }
+    return { depth, kind, level, zone, foes, lead };
+  }
+
   function restore(saved) {
     if (!saved || saved.v !== 1 || !Array.isArray(saved.rooms) || !saved.fighters?.length) return null;
     return saved;
@@ -474,6 +503,6 @@
     WALL, FLOOR, ROCK, newRun, reroll, begin, roomMap, roomFoes, encounter, step, walkTo, pathTo,
     nearFeature, tryExit, offerLoot, applyOffer, skipLoot, openShop, buy, leaveShop, useRest,
     offerRecruit, takeRecruit, skipRecruit, takeCache, finishFight, partyOf, living, restore,
-    planRooms, rollBuild, foeLevel, tile, open,
+    planRooms, rollBuild, foeLevel, tile, open, zoneOf, floorPreview,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

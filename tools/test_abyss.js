@@ -95,4 +95,16 @@ assert.equal(E.charStats(up.fighters[0]).atk, atk + A.upgrade.atk);
 
 assert.equal(X.restore(null), null);
 assert.equal(X.restore(a).seed, a.seed);
+
+const z0 = X.zoneOf(0), z4 = X.zoneOf(4), z11 = X.zoneOf(11);
+assert.equal(z0.id, 'ruin');
+assert.equal(z4.id, 'crystal');
+assert.equal(z11.id, 'rift');
+
+const snap = JSON.stringify(a);
+const bossPrev = X.floorPreview(a, A.rooms - 1);
+assert.equal(bossPrev.kind, 'boss');
+assert.ok(bossPrev.lead && bossPrev.lead.card && bossPrev.lead.cls);
+assert.equal(X.floorPreview(a, 0).kind, a.rooms[0]);
+assert.equal(JSON.stringify(a), snap, 'floorPreview must not mutate run');
 console.log('The Abyss rules passed.');
