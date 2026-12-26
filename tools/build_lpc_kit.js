@@ -275,6 +275,43 @@ function checker(buf, F) {
  * Faces LPC has no openly licensed art for, painted over one frame of a human head in the skin and eye base ramps, so the
  * player's colours still apply. Everything is placed from the head's own box and eyes, because the head moves in every frame.
  */
+/*
+ * A pistol, which LPC lacks. Drawn facing right with its grip (`at`) in the fist; the slingshot it stands in for says
+ * where the fist is in every frame (where its art touches the body). Shooting: in the fist, its barrel tipped per frame
+ * (PISTOL_AIM, degrees up). Walking, casting and anything else: holstered on the hip, barrel down. Twin pistols also
+ * tuck a second one into the front of the belt. The battle draws its own pistols for GUN moves (js/attack_styles.js).
+ */
+const PISTOL = { rows: ['.KKKKKKKKK.', 'KLLLLLLLLLK', 'KMMMMMMMMMK', 'KBBKDKKKKK.', 'KBBK.K.....', 'KBBK.......', '.KK........'], at: [2, 4],
+  col: { K: '#231b20', L: '#a4adb8', M: '#5d6570', D: '#3a3f48', B: '#7a4e2a' } };
+const PISTOL_AIM = [-40, -40, -30, -20, 10, 15, 15, 10, 5, 0, 0, 0, 0];
+function drawPistol(buf, F, x0, y0, deg, flip) {
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  for (let uy = -12; uy <= 12; uy++) for (let ux = -12; ux <= 12; ux++) {
+    // screen offset -> pistol pixel (rotated back; y grows downward, a positive angle tips the barrel up)
+    const vx = flip ? -ux : ux, sx = Math.round(vx * c - uy * s + PISTOL.at[0]), sy = Math.round(vx * s + uy * c + PISTOL.at[1]);
+    const ch = (PISTOL.rows[sy] || '')[sx];
+    if (!ch || ch === '.') continue;
+    const tx = x0 + ux, ty = y0 + uy; if (tx < 0 || ty < 0 || tx >= F || ty >= F) continue;
+    const [R, G, B] = rgbOf(PISTOL.col[ch]), i = (ty * F + tx) * 4; buf[i] = R; buf[i + 1] = G; buf[i + 2] = B; buf[i + 3] = 255;
+  }
+}
+/** Repaint one frame of the slingshot as a pistol. `sling` = the slingshot's own frame, `bodyA` the body's alpha in the frame. */
+function pistolArt(buf, F, sling, bodyA, dir, anim, index, twin) {
+  buf.fill(0);
+  const flip = dir === 'left', A = (x, y) => x >= 0 && y >= 0 && x < F && y < F && bodyA[y * F + x];
+  if (anim === 'hurt') return;
+  let gx = 0, gy = 0, n = 0;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (sling[(y * F + x) * 4 + 3]) {
+    let touch = false; for (let dy = -1; dy <= 1 && !touch; dy++) for (let dx = -1; dx <= 1; dx++) if (A(x + dx, y + dy)) { touch = true; break; }
+    if (touch) { gx += x; gy += y; n++; }
+  }
+  // the hips: the body's width a little above the belt
+  const off = (F - 64) / 2, hipY = off + 44, xs = []; for (let x = 0; x < F; x++) if (A(x, hipY)) xs.push(x);
+  const mid = xs.length ? Math.round((xs[0] + xs[xs.length - 1]) / 2) : F / 2, front = xs.length ? (flip ? xs[0] : xs[xs.length - 1]) : F / 2;
+  if (anim === 'shoot' && n) drawPistol(buf, F, Math.round(gx / n), Math.round(gy / n), PISTOL_AIM[index] ?? 0, flip);
+  else drawPistol(buf, F, mid + (flip ? 1 : -1), hipY - 3, -90, flip);
+  if (twin) drawPistol(buf, F, front + (flip ? 2 : -2), hipY - 3, -90, !flip);
+}
 const FACES = ['tidy', 'young', 'zombie', 'android', 'robot'];
 const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function face(kind, buf, F, dir, front, skin, iris) {
@@ -494,6 +531,15 @@ function compose(layer, motion, dir, only, grip) {
       scythe(buf, F, whole, dir, layer.z > 100);
     }
     if (layer.art === 'checker') checker(buf, F);
+    if ((layer.art === 'pistol' || layer.art === 'twinpistol') && any) {
+      // only the slingshot's front layer becomes the pistol; its back layer (the far hand) is left empty
+      if (layer.z <= 100) { buf.fill(0); any = false; }
+      else {
+        const sling = buf.slice(), body = layerPlan.find(l => l.body === layer.body && l.part === 'base'), rel = body && body.std[cell.anim], bodyA = new Uint8Array(F * F);
+        if (rel) { const tmp = new Uint8ClampedArray(F * F * 4), src = load(rel), sy = src.h <= 64 ? 0 : row, off = (F - 64) / 2; blit(tmp, F, src, Math.min(cell.index, Math.floor(src.w / 64) - 1) * 64, sy * 64, 64, 64, off, off); for (let k = 0; k < F * F; k++) bodyA[k] = tmp[k * 4 + 3] ? 1 : 0; }
+        pistolArt(buf, F, sling, bodyA, face_, cell.anim, cell.index, layer.art === 'twinpistol');
+      }
+    }
     if (FACES.includes(layer.art) && any) face(layer.art, buf, F, face_, front, layer.channels[0].from, palettes('eye').base);
     return buf;
   });
@@ -548,7 +594,7 @@ for (const L of layerPlan) {
 }
 const swatches = {};
 for (const [m, names] of Object.entries(KIT.swatches)) { const P = palettes(m); swatches[m] = Object.fromEntries(names.map(n => [n, P.all[n] || KIT.extra[m][n]])); }
-const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label, ...(o.skin && { skin: o.skin }), ...(o.fit && { fit: o.fit }), ...(o.style && { style: o.style }), ...(o.tint && { tint: o.tint }), ...(o.shield && { shield: o.shield }), ...(o.offhand && { dual: true }) }))]));
+const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label, ...(o.skin && { skin: o.skin }), ...(o.fit && { fit: o.fit }), ...(o.style && { style: o.style }), ...(o.tint && { tint: o.tint }), ...(o.shield && { shield: o.shield }), ...(o.offhand && { dual: true }), ...(o.guns && { guns: o.guns }) }))]));
 // which colour pickers each part offers (the material of its first recolourable layer)
 const materials = {};
 for (const L of layerPlan) for (const c of L.channels) if (c.use === L.part) materials[L.part] = materials[L.part] || {}, materials[L.part][L.option] = c.material;

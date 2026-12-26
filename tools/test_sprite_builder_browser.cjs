@@ -80,7 +80,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       }
       await drawn(`pieces-${part}`);
     }
-    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'dualkatana']]) {
+    for (const [tab, part, val, tint] of [['headwear', 'headwear', 'straw', 'red'], ['headwear', 'headwear', 'ninjaband', 'navy'], ['hair', 'hair', 'superspikes'], ['torso', 'torso', 'robe', 'black'], ['cape', 'cape', 'tattered', 'black'], ['weapon', 'weapon', 'knight', 'blue'], ['weapon', 'weapon', 'pistol'], ['weapon', 'weapon', 'dualpistol'], ['weapon', 'weapon', 'dualkatana']]) {
       await page.locator(`[data-tab="${tab}"]`).click();
       await page.locator(`[data-part="${part}"][data-val="${val}"]`).click();
       await drawn(`${part}-${val}`);
@@ -134,9 +134,14 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       const solo = AVAttackStyle.of(await CU.register('t_gun1', { ...D, weapon: 'katana' }, { cls: 'RANGER' }), 'GUN', 'special', 'RANGER');
       const duo = AVAttackStyle.of(await CU.register('t_gun2', { ...D, weapon: 'dualkatana' }, { cls: 'RANGER' }), 'GUN', 'special', 'RANGER');
       const pose = AVAttackStyle.gunPose(AVLpcData.sheets[AVLpc.resolve('cu_t_gun2')], 2, 0.5);
-      return { n: Object.values(rows).map(r => r && r.n).join(), same: Object.values(rows).every(r => r && r.px === rows.none.px), solo: [solo.guns, solo.shots, solo.holster].join(), duo: [duo.guns, duo.shots, duo.holster].join(), pose: pose && pose.clip };
+      // the drawn pistols among the weapons: a pistol fires its own bullet; twin pistols draw two for GUN moves, with no grip choice
+      const pk = await CU.register('t_pistol', { ...D, weapon: 'pistol' }, { cls: 'RANGER' }), tk = await CU.register('t_twin', { ...D, weapon: 'dualpistol' }, { cls: 'RANGER' });
+      const shot = AVAttackStyle.of(pk, 'RANGED', 'basic', 'RANGER'), twin = AVAttackStyle.of(tk, 'GUN', 'special', 'RANGER'), solo2 = AVAttackStyle.of(pk, 'GUN', 'special', 'RANGER');
+      const pistols = [shot.weapon, shot.projectile && shot.projectile.kind, solo2.guns, twin.guns, twin.shots, !!AVLpcData.sheets[AVLpc.resolve(tk)].dual, AVLpcKit.options.weapon.filter(o => o.style === 'pistol').map(o => o.label).join('/')].join();
+      return { pistols, n: Object.values(rows).map(r => r && r.n).join(), same: Object.values(rows).every(r => r && r.px === rows.none.px), solo: [solo.guns, solo.shots, solo.holster].join(), duo: [duo.guns, duo.shots, duo.holster].join(), pose: pose && pose.clip };
     });
     if (gun.n !== '13,13,13,13') problems.push(`gun rows: ${gun.n}`);
+    if (gun.pistols !== 'pistol,bullet,1,2,4,true,Pistol/Twin pistols') problems.push(`pistols: ${gun.pistols}`);
     if (!gun.same) problems.push('a weapon shows in the empty-handed gun row');
     if (gun.solo !== '1,2,true' || gun.duo !== '2,4,true' || gun.pose !== 'gun') problems.push(`gun attacks: one weapon ${gun.solo}, two ${gun.duo}, pose ${gun.pose}`);
     // builds and heights reshape the fighter with everything on, and an average one is drawn exactly as before
