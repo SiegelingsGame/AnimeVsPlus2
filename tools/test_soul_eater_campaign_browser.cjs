@@ -25,7 +25,8 @@ const AREAS = ['deathcity', 'witchroad', 'kishin'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.soulEater = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.soulEater = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Meister Recruit', cls: 'FIGHTER', element: 'FIRE', isHero: true, universe }));

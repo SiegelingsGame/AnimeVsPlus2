@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #152, maps you can drag and pinch).
+Last updated: 2026-12-26 (PR #151, 3D and first person only).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -144,6 +144,8 @@ Last updated: 2026-12-26 (PR #152, maps you can drag and pinch).
 - **Class training decides win rates too:** the game passes `tier: E.classTier(c)` to `makeUnit()`, and that is 1 until the player pays the Specialist. Leave it out in a tool and every fighter counts as fully trained. `tools/area_balance.js` and `tools/world_quest_balance.js` measure untrained, half trained and trained (`TRAINING`); other tools, such as `simulate.js`, still assume trained. Run any boss under 70% in the real game.
 - **STAGGER on a Swordsman boss is a wall for slow parties:** its Resolve gives guaranteed critical hits, and each one costs a fighter a turn. Two tanks and a healer hardly got to act. Prefer a tactic that is over early, or give STAGGER to a foe who dies fast.
 - **`lpc_sprites.js` sheets:** several cast records can share one picture. Work out a sheet's width over all of them, or some sprites are cut from the wrong place (that tore seven portraits).
+- **The 2D map is off** (Dec 26, the owner's choice: it lags). `flatView: false` in `WORLD_HUD` (`js/data.js`) removes it from the view button, `V` and Options, and `sync3D` opens a save that says `'2d'` in 3D without changing the save. The painter stays as the fallback without WebGL. New world art needs a 3D look first. Tests that drive the 2D view set `AVData.WORLD_HUD.flatView = true` in their fixture; `tools/test_view_modes_browser.cjs` checks what players get, and that 3D takes every map. Turning it on again also needs the `2D` pill in the guide's Views card and that test's expectations.
+- **3D air and names:** weather and sparkles are in `js/world3d_air.js`, moved by the graphics card from one clock; the numbers are `WORLD_WEATHER` in `js/data.js`, thinned by each Graphics preset's `weather`. Names and marks over people, shops, rivals, caves and fights are page elements from `nameTags()` in `js/explore.js` (distances in `WORLD_HUD.names`); anything with a quest marker keeps that one. Test: `tools/test_world_air_browser.cjs`.
 - **2D camera:** `sx`/`sy` read the camera in 64ths of a pixel. Rounding the eased value directly could put two tiles a pixel apart and draw a line down the map.
 - **Toasts never take taps** (`#toast-root { pointer-events: none }`), so don't put a button in one.
 - **Portal maps are let go of**: `AVWorld.getMap` keeps the 12 used last. Do not hold a portal map object across a warp; ask again by id.
@@ -188,6 +190,7 @@ Last updated: 2026-12-26 (PR #152, maps you can drag and pinch).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #151](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/151) (via /gamedeploy): the 2D view is off, and hidden things ask for first person. The owner wants players told when a view shows more. Weather, sparkles, names and the rival `!` came to 3D with it. The preflight runs its tests side by side.
 - 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
 - 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
 - 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.

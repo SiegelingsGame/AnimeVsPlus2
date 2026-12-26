@@ -25,7 +25,8 @@ const AREAS = ['fuyuki', 'ryuudou', 'babylon'];
       let body = source.replace(/const ex = new window\.AVExplore\.Explorer\(host, \{(\s*state: S\.world,)/, 'const ex = window.__exp = new window.AVExplore.Explorer(host, {$1');
       assert.notEqual(body, source, 'Explorer hook installed');
       const hooked = body;
-      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.fate = {
+      body = body.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.fate = {
         start(universe) {
           E.seed(1);
           S = newState(E.createCharacter({ name: 'Master', cls: 'FIGHTER', element: 'DARK', isHero: true, universe }));

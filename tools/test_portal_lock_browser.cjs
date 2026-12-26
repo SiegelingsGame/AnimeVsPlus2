@@ -13,7 +13,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765', SHOTS = process.env
     await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', route => {
       const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.lockTest = {
+      const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.lockTest = {
         start(level, world, view = '2d', tools = {}) {
           E.seed(1); S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true }));
           S.roster[0].level = level; S.settings.viewMode = view; S.settings.cutscenes = 'off'; Object.assign(S.ws.tools, tools);

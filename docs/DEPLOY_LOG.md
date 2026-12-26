@@ -7,6 +7,22 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #151 · A livelier 3D world, and no more 2D
+**Shipped:**
+- The laggy 2D map is off. The world opens in 3D, and the view button goes between 3D and first person.
+- Near something only first person shows, an eye floats over the spot, the view button glows and a card takes you to look at it.
+- Weather in 3D: snow, embers, night rain, leaves and wisps. Pickups throw sparks.
+- People, shops, caves and fights show their names up close; shopkeepers and rivals have a `!`.
+
+**Compatibility:** save v23, no migration; a save that says 2D opens in 3D. Tags `air3`. No balance change. Devices without WebGL still get the 2D map.
+**Checks:** the preflight with every browser test; its result is in PR #151. No physical phone.
+**Reflect:**
+- One data switch did it, because the 3D view already took all 452 maps.
+- Watch: 3D speed on older phones, whose owners can no longer pick 2D. Graphics → Retro is the lighter choice.
+- Watch: whether names crowd a busy town.
+
+**Next time:** weather sounds, and lightning over Stormspire.
+
 ## 2026-12-26 · PR #152 · Maps you can move
 **Shipped:**
 - Drag the big map with a finger or the mouse; pinch, double-tap, wheel or + and − to zoom. World turns into Region and Local as you go closer, and ◎ goes back to you.

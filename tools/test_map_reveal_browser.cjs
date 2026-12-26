@@ -13,7 +13,8 @@ const PLACES = [['world', 257, 320], ['journey:wall-maria'], ['pokemon:verdant']
     page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
     await page.route('**/js/game.js*', route => {
       const src = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-      const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.fogTest = { start(map, x, y) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = '2d'; S.settings.cutscenes = 'off'; for (const k of ['tall', 'ground', 'road']) D.ENCOUNTERS[k] = 0;
+      const body = src.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.fogTest = { start(map, x, y) { S = newState(E.createCharacter({ name: 'Nara', cls: 'FIGHTER', element: 'FIRE', isHero: true })); S.settings.viewMode = '2d'; S.settings.cutscenes = 'off'; for (const k of ['tall', 'ground', 'road']) D.ENCOUNTERS[k] = 0;
         const m = WD.getMap(map); S.world = { map, x: x ?? m.spawn.x, y: y ?? m.spawn.y, dir: 'down' }; save(); enterWorld(true); }, load(old) { S = migrate(old || JSON.parse(localStorage.getItem(SAVE_KEY))); enterWorld(true); }, state: () => S }; titleScreen();\n})();`);
       assert.notEqual(body, src, 'fixture installed'); return route.fulfill({ contentType: 'text/javascript', body });
     });

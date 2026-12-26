@@ -157,7 +157,7 @@
   const MARKER_STYLES = {
     main: ['◆', '#ffd05d'], boss: ['♛', '#ff819a'], side: ['⚑', '#bde8a9'],
     questClue: ['✦', '#ffe0a0'], questFight: ['⚔', '#ffa485'], questCache: ['◇', '#ffbf78'],
-    questShop: ['⌂', '#a5e4b7'], route: ['', '#eee0aa'], npc: ['', '#ffe0a0'], ladder: ['↕', '#d9b8ff'],
+    questShop: ['⌂', '#a5e4b7'], route: ['', '#eee0aa'], npc: ['', '#ffe0a0'], ladder: ['↕', '#d9b8ff'], peek: ['👁', '#ffe45c'], name: ['', '#ffffff'],
   };
   // encounter tuning lives in data (AVData.ENCOUNTERS)
   const ENC = () => root.AVData.ENCOUNTERS;
@@ -169,7 +169,7 @@
   };
 
   const HUD = root.AVData.WORLD_HUD;
-  const hudChoices = k => k === 'view' ? HUD.views : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
+  const hudChoices = k => k === 'view' ? HUD.views.filter(([v]) => v !== '2d' || HUD.flatView) : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
   // Drawn icons, so the buttons look the same on every phone (emoji don't). Godot: four SVG textures.
   const hudIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HUD_ICON = {
@@ -1183,11 +1183,44 @@
       }
     }
 
+    /** A long name slides sideways instead of running off the screen (13px type is about 7.4px a letter). */
+    keepOnScreen(el, text, x, width) {
+      const half = Math.min(106, text.length * 3.7) + 4, shift = !text ? 0 : x < half ? half - x : x > width - half ? width - half - x : 0;
+      const moved = shift ? `translateX(${Math.round(shift)}px)` : '';
+      if (el.style.transform !== moved) el.style.transform = moved;
+    }
+    /** Who and what is close by, for the 3D view (the 2D painter writes its own). `mark` is the sign over someone worth a word.
+     *  Anything that already has a quest marker keeps that one. Godot: a Label3D on each, shown by distance. */
+    nameTags(marks) {
+      const N = HUD.names, far = (x, y) => Math.hypot(this.p.px - x, this.p.py - y), taken = (x, y, r) => marks.some(m => m.kind !== 'route' && Math.hypot(m.x - x, m.y - y) <= r), tags = [];
+      const tag = (id, x, y, lift, text, more = {}) => tags.push({ x, y, lift, kind: 'name', id: `name:${id}`, label: text, tone: '', ...more });
+      for (const n of this.npcs) {
+        if (n.animal || taken(n.px, n.py, 0.6)) continue;
+        const d = far(n.px, n.py), near = d <= N.person, mark = n.secret ? '?' : n.shop ? '!' : near ? '…' : '';
+        if (near || (mark && d <= N.mark)) tag(n.id, n.px, n.py, 1.75, near && n.name || '', { mark, tone: n.secret ? 'secret' : n.shop ? 'shop' : '' });
+      }
+      for (const o of this.objs) {
+        if (o.act !== 'rival' && !o.landmark && o.key !== 'cave_door' && o.key !== 'site_marker') continue;
+        const d = far(o.x, o.y); if (d > N.mark || taken(o.x, o.y, 1.6)) continue;
+        if (o.act === 'rival') tag(o.uid || `${o.x},${o.y}`, o.x, o.y, 1.2 * (o.scale || 1) + 0.5, d <= N.rival ? HUD.rival.replace('{name}', o.rival.enemy) : '', { mark: '!', tone: 'danger' });
+        else if (o.key === 'cave_door') { if (d <= N.cave) tag(`${o.x},${o.y}`, o.x, o.y, 2.1, this.o.caveName ? this.o.caveName(o, this.map) : 'Cave', { tone: 'secret' }); }
+        else if (o.site && o.key === 'site_marker') {
+          if (d > N.stage) continue;
+          const { ri, si } = o.site, st = root.AVData.REGIONS[ri].stages[si], cleared = this.o.cleared(ri), open = this.o.regionOpen(ri);
+          tag(`${o.x},${o.y}`, o.x, o.y, 2.6, `${st.boss ? '👑 ' : ''}${st.name}${si < cleared ? ' ✓' : ''} · ${HUD.stageLevel.replace('{n}', st.level)}`, { tone: si < cleared ? 'done' : si === cleared && open ? 'shop' : 'shut' });
+        } else if (o.landmark && o.name && d <= N.landmark) tag(`${o.x},${o.y}`, o.x, o.y, 2.8, o.name, { tone: 'shop' });
+      }
+      for (const b of this.map.buildings) if (b.name && b.door && !['owhouse', 'ruin', 'tower'].includes(b.type) && far(b.door.x, b.door.y + 1) <= N.building && !taken(b.door.x, b.door.y, 1.6)) tag(`b${b.door.x},${b.door.y}`, b.door.x, b.door.y + 0.4, 2.1, b.name);
+      return tags;
+    }
     drawMapMarkers(questMarkers) {
       if (this.o.demo) return;
       const marks = this.sceneFocus ? [] : [...questMarkers, ...this.placeMarkers]; // nothing hangs over a scene
       for (const p of this.map.passages || []) marks.push({ ...p, kind: 'route' });
       for (const l of this.map.ladders) if (this.ladderVisible(l)) marks.push({ ...l, label: l.name, kind: 'ladder' });
+      const hidden = !this.sceneFocus && this.hiddenNearby(HUD.peek.see);
+      if (hidden) marks.push({ x: hidden.x, y: hidden.y, kind: 'peek', label: HUD.peek.label });
+      this.$('.xview').classList.toggle('is-hint', !!hidden);
       // Survey gates can share a platform. Label the closest one above the arriving player.
       const routes = this.map.routes || [];
       let nearest, best = Infinity;
@@ -1202,16 +1235,17 @@
       }
       for (const npc of this.npcs) {
         const mark = this.o.questNpcMark?.(npc);
-        if (mark) marks.push({ x: npc.px, y: npc.py, kind: 'npc', id: npc.id, label: mark });
+        if (mark) marks.push({ x: npc.px, y: npc.py, kind: 'npc', id: npc.id, label: mark, name: this.v3?.active && !npc.animal && Math.hypot(this.p.px - npc.px, this.p.py - npc.py) <= HUD.names.person ? npc.name : '' });
       }
+      if (this.v3?.active && !this.sceneFocus && !this.dialog) marks.push(...this.nameTags(marks));
       const visible = new Set(), layer = this.$('.xmarkers');
       const width = this.canvas.clientWidth, height = this.canvas.clientHeight, ratio = this.scale / this.dpr;
       for (const marker of marks) {
         const { x, y, kind, label, action } = marker;
         const distance = Math.hypot(this.p.px - x, this.p.py - y);
         if (distance > (kind === 'route' ? 10 : 13)) continue;
-        const themed = kind !== 'route' && kind !== 'ladder';
-        const lift = marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind.startsWith('quest')) ? 0.8 : 2.3;
+        const themed = !['route', 'ladder', 'name'].includes(kind);
+        const lift = kind === 'name' ? marker.lift : marker.surveyGate ? (this.v3?.active ? 2.75 : 3.5) : action ? 0.48 : kind === 'npc' ? 1.85 : kind === 'route' ? 1.35 : kind === 'ladder' ? 0.45 : (kind === 'side' || kind === 'peek' || kind.startsWith('quest')) ? 0.8 : 2.3;
         const pos = this.v3?.active ? this.v3.projectMarker(x, y, lift) : {
           x: (x * T + 8 - this.cam.x) * ratio,
           y: ((y + 1) * DP - this.cam.y - lift * T - this.heightAt(Math.round(x), Math.round(y)) * E) * ratio,
@@ -1246,13 +1280,16 @@
         }
         if (themed) {
           const symbol = kind === 'npc' ? label : MARKER_STYLES[kind][0];
-          const caption = kind === 'npc' || distance > 5 ? '' : label;
+          const caption = kind === 'npc' ? marker.name || '' : distance > 5 ? '' : label;
           if (node.firstChild.textContent !== symbol) node.firstChild.textContent = symbol;
           if (node.lastChild.textContent !== caption) node.lastChild.textContent = caption;
-          // A long name slides sideways instead of running off the screen (13px type is about 7.4px a letter).
-          const half = Math.min(106, caption.length * 3.7) + 4, shift = !caption ? 0 : pos.x < half ? half - pos.x : pos.x > width - half ? width - half - pos.x : 0;
-          const moved = shift ? `translateX(${Math.round(shift)}px)` : '';
-          if (node.lastChild.style.transform !== moved) node.lastChild.style.transform = moved;
+          this.keepOnScreen(node.lastChild, caption, pos.x, width);
+        } else if (kind === 'name') {
+          if (!node.firstChild) node.append(document.createElement('i'), document.createElement('b'));
+          if (node.dataset.tone !== marker.tone) node.dataset.tone = marker.tone;
+          if (node.firstChild.textContent !== (marker.mark || '')) node.firstChild.textContent = marker.mark || '';
+          if (node.lastChild.textContent !== label) node.lastChild.textContent = label;
+          this.keepOnScreen(node.lastChild, label, pos.x, width);
         } else {
           const text = kind === 'route' ? label : `${MARKER_STYLES[kind][0]}${distance <= 5 ? ` ${label}` : ''}`;
           if (node.textContent !== text) node.textContent = text;
@@ -1361,6 +1398,12 @@
     ladderAt(x, y) { return this.map.ladders.find(l => l.x === x && l.y === y); }
     ladderKnown(l) { return !l.discovery || this.o.discovered?.(l.discovery); }
     ladderVisible(l) { return this.ladderKnown(l) || this.viewMode === 'first'; }
+    /** The closest thing only first person shows, while in another view. Godot: an Area3D around each hidden thing. */
+    hiddenNearby(reach) {
+      if (this.viewMode === 'first' || this.$('.xview').hidden) return null;
+      const far = l => Math.hypot(l.x - this.p.px, l.y - this.p.py);
+      return this.map.ladders.filter(l => !this.ladderKnown(l) && far(l) <= reach).sort((a, b) => far(a) - far(b))[0] || null;
+    }
     nearbyLadder() {
       const tile = this.facingTile();
       return [this.ladderAt(tile.x, tile.y), this.ladderAt(this.p.x, this.p.y)].find(l => l && this.ladderVisible(l));
@@ -1387,6 +1430,8 @@
       if (service) return { kind: 'search', icon: '?', name: service.name, note: 'Worth a look', verb: 'Search', at: service };
       const site = still && this.nearbySite(), stage = site && root.AVData.REGIONS[site.site.ri].stages[site.site.si];
       if (stage) return { kind: 'stage', icon: '⚔', name: stage.name, note: `Battle · Lv ${stage.level}`, verb: 'Fight', at: site };
+      const hidden = this.hiddenNearby(HUD.peek.near);
+      if (hidden) return { kind: 'peek', icon: '👁', name: HUD.peek.name, note: HUD.peek.note, verb: HUD.peek.verb, at: hidden };
       if (this.nearbyTown != null) return { kind: 'town', icon: '⌂', name: W.TOWNS[this.nearbyTown].name, note: 'Town · safe', verb: 'Enter' };
       return null;
     }
@@ -1457,9 +1502,18 @@
       }
       chip.style.top = `${top}px`;
     }
+    /** Turn to a hidden thing and go to first person, so it is in the middle of the picture. */
+    peekAt({ x, y }) {
+      const dx = x - this.p.x, dy = y - this.p.y; this.path = []; this.pendingInteract = null;
+      if (dx || dy) this.p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      const far = Math.hypot(dx, dy); // look right at it, down to the ground at its feet
+      this.peekAim = { yaw: far ? Math.atan2(dx, -dy) : { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[this.p.dir], pitch: Math.max(-1, -Math.atan2(1.2, far || 0.5)) };
+      this.activate3D().firstAim = this.peekAim;
+      this.changeView('first');
+    }
     usePlace() {
       const place = this.placeHere(); if (!place) return;
-      if (place.kind === 'town') this.enterNearbyTown(); else this.interact({ x: place.at.x, y: place.at.y });
+      if (place.kind === 'town') this.enterNearbyTown(); else if (place.kind === 'peek') this.peekAt(place.at); else this.interact({ x: place.at.x, y: place.at.y });
     }
     interact(target) {
       if (this.p.mv || this.dialog || this.paused || this.switchingView) return;
@@ -1794,7 +1848,7 @@
         this.cam.x += (tx - this.cam.x) * Math.min(1, dt / lag); this.cam.y += (ty - this.cam.y) * Math.min(1, dt / lag);
         this.clampCam();
       }
-      this.updateParticles(dt);
+      if (!this.v3?.active) this.updateParticles(dt); // 3D has its own air (js/world3d_air.js)
     }
     clampCam(snap) {
       const mw = this.map.w * T, mh = this.map.h * DP;
@@ -1853,7 +1907,7 @@
       if (this.v3) this.v3.resize();
       this.refreshOptions();
     }
-    nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: '2d' }[this.viewMode]; }
+    nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: HUD.flatView ? '2d' : 'centered' }[this.viewMode]; }
 
     flatCameraFrame() {
       const width = this.canvas.width / (this.scale * T), depth = this.canvas.height / (this.scale * DP);
@@ -1866,7 +1920,7 @@
       const button = this.$('.xview');
       if (button.hidden) return;
       const next = mode || this.nextViewMode();
-      if (next === this.viewMode) return;
+      if (next === this.viewMode || (next === '2d' && !HUD.flatView)) return;
       this.viewTarget = next;
       if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.finishView(next); return; }
       try {
@@ -1897,19 +1951,21 @@
       return this.v3;
     }
 
-    /** Use the 3D renderer for this map when enabled and supported. */
+    /** Use the 3D renderer for this map. The 2D one is the fallback without WebGL, and a choice while HUD.flatView is on.
+     *  Godot: port the 3D views only. */
     sync3D() {
       const V = root.AVWorld3D;
       const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
       const previous = this.viewMode;
       this.viewMode = can ? this.o.viewMode(this.map) : '2d';
+      if (can && this.viewMode === '2d' && !HUD.flatView) this.viewMode = 'centered'; // chosen in an older save
       this.$('.xw').dataset.view = this.viewMode;
       const button = this.$('.xview');
       button.hidden = !can;
       if (this.viewMode !== '2d') {
         try {
           this.activate3D();
-          if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); this.v3.resize(); }
+          if (previous !== this.viewMode) { this.v3.camPos = null; this.v3.resetFirstAim(); if (this.peekAim) this.v3.firstAim = this.peekAim; this.peekAim = null; this.v3.resize(); }
           this.canvas.style.visibility = 'hidden';
         } catch (e) {
           console.warn('3D world unavailable', e);
@@ -2650,7 +2706,7 @@
       const row = this.rowObjs.get(o.y); if (row) row.push(o); else this.rowObjs.set(o.y, [o]);
       this.v3?.addObject(o);
     }
-    sparkle(x, y, color = '#ffe08a') { for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
+    sparkle(x, y, color = '#ffe08a') { if (this.v3?.active) { this.v3.sparkle(x, y, color); return; } for (let i = 0; i < 14; i++) this.particles.push({ x: x * T + 8 - this.cam.x, y: y * DP - this.cam.y, vx: (Math.random() - 0.5) * 0.08, vy: -Math.random() * 0.08, c: color, size: 1, life: 700, age: 0, glow: 1 }); }
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       if (this.v3) { this.v3.destroy(); this.v3 = null; }

@@ -441,6 +441,16 @@ button.xmarker-crest:disabled { pointer-events: none; }
 button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df; outline: 2px solid var(--marker-color); outline-offset: 3px; }
 .xw .xdialog { z-index: 4; }
 .xmarker[data-kind="route"] { color: #ffe5a2; }
+.xmarker[data-kind="name"] { display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; color: #fff; }
+.xmarker[data-kind="name"] > * { font-style: normal; } .xmarker[data-kind="name"] > :empty { display: none; }
+.xmarker[data-kind="name"] > i { min-width: 20px; padding: 1px 5px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 900; line-height: 1.15; box-shadow: 0 2px 0 var(--ink); }
+.xmarker[data-kind="name"] > b { font-size: 12px; line-height: 1.2; text-shadow: 1px 1px 0 #15110d, -1px -1px 0 #15110d, 1px -1px 0 #15110d, -1px 1px 0 #15110d, 0 2px 5px #050402; }
+.xmarker[data-tone="shop"] > i { background: var(--arc-yellow); } .xmarker[data-tone="shop"] > b { color: #ffe9a8; }
+.xmarker[data-tone="secret"] > i { background: #d9b8ff; } .xmarker[data-tone="secret"] > b { color: #e2c8ff; }
+.xmarker[data-tone="danger"] > i { background: var(--arc-pink); color: #fff; } .xmarker[data-tone="danger"] > b { color: #ffc4c4; }
+.xmarker[data-tone="done"] > b { color: #9ff0b5; } .xmarker[data-tone="shut"] > b { color: #d0d0d0; }
+@media (prefers-reduced-motion: no-preference) { .xmarker[data-kind="name"]:is([data-tone="shop"], [data-tone="danger"]) > i { animation: name-hop .5s ease-in-out infinite alternate; } }
+@keyframes name-hop { to { transform: translateY(-3px); } }
 .xmap-key { display: flex; gap: 8px; flex-wrap: wrap; max-width: min(420px, calc(100vw - 48px)); padding: 7px 10px; border-radius: 8px; background: #111529e8; font-size: 12px; font-weight: 700; pointer-events: none; }
 .xmap-key[hidden] { display: none; }
 .xmap-key span:first-child { color: #ffd05d; }
@@ -1406,6 +1416,14 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; width: 48px; height: 46px; padding: 0; color: var(--arc-text);
   border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 0 3px 0 var(--ink); font: 400 16px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .5px;
 }
+/* something here only shows in first person: the button asks for a tap. Godot: an AnimationPlayer on the view button */
+.xw .xview.is-hint { background: var(--arc-yellow); box-shadow: 0 0 0 4px #ffe45c99, 0 4px 0 var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .xw .xview.is-hint { animation: view-hint 1s ease-in-out infinite alternate; }
+  .xmarker[data-kind="peek"] .xmarker-emblem { animation: view-hint-eye 1s ease-in-out infinite alternate; }
+}
+@keyframes view-hint { to { transform: scale(1.12); box-shadow: 0 0 0 9px #ffe45c44, 0 4px 0 var(--ink); } }
+@keyframes view-hint-eye { to { transform: scale(1.18); } }
 .xw .xview:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .xw .xview[hidden], .xw .xmap.is-open .xview { display: none; }
 
@@ -3394,6 +3412,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .xplace:focus-visible { outline: 3px solid var(--arc-yellow); outline-offset: 2px; }
 .xplace > i { align-self: center; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 8px; background: var(--arc-mint); color: var(--ink); font-style: normal; font-weight: 900; font-size: 17px; }
 .xplace[data-kind="portal"] > i { background: #9fd8ff; }
+.xplace[data-kind="peek"] > i { background: var(--arc-yellow); }
 .xplace[data-kind="search"] > i { background: var(--paper-3); }
 .xplace-text { align-self: center; min-width: 0; display: grid; gap: 1px; }
 .xplace-text b, .xplace-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
