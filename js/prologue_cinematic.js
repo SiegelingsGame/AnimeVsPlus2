@@ -170,12 +170,13 @@
   /**
    * The last shot, in the real Willowmere the player is about to have: `ex` is its explorer, with the hero standing at arrival.from.
    * They walk to arrival.to while the camera comes down behind them, the bars open, and `ready` runs: the player has control.
+   * `words`: what the black says, then the place, if it isn't the first time (js/reunion.js walks in the same way).
    */
-  function arrive(ex, { cover, leave }, ready) {
+  function arrive(ex, { cover, leave }, ready, words2 = null) {
     const A = root.AVPrologue.SCENE.arrival, $ = s => cover.querySelector(s), black = $('.cine-black'), host = ex.$('.xw'), [tx, ty] = A.to, calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     $('.cine-stars')?.remove(); $('.cine-world').replaceChildren(); $('.cine-world').hidden = true; cover.style.background = 'none'; host.classList.add('arriving'); ex.arriving = true;
     let t = 0, last = 0, frames = 0, walked = false, over = false, said = null, skip = $('.xskip'); const skipOld = skip; skip = skip.cloneNode(true); skipOld.replaceWith(skip); // the film's own button has done its work
-    const words = [[150, A.black - 250, '', A.later], [A.black + 900, A.black + A.pan - 700, '', A.place]];
+    const [later, place] = words2 || [A.later, A.place], words = [[150, A.black - 250, '', later], [A.black + 900, A.black + A.pan - 700, '', place]];
     const end = () => {
       if (over) return; over = true; root.removeEventListener('keydown', keys, true); ex.shot = null; ex.arriving = false; if (ex._dead) { cover.remove(); return; }
       host.classList.remove('arriving'); ex.path = []; ex.keys.clear(); Object.assign(ex.p, { x: tx, y: ty, px: tx, py: ty, mv: null, dir: 'up' }); ex.o.onMove?.(ex.state()); ex.updateGoal(); black.classList.add('off'); leave(); ready();
@@ -199,5 +200,5 @@
     };
     requestAnimationFrame(step);
   }
-  root.AVPrologueCinematic = { play, arrive };
+  root.AVPrologueCinematic = { play, arrive, circleTex, columnTex };
 })(window);

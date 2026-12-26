@@ -1,6 +1,7 @@
 /* The Unbound: the player's search for the sister taken in the prologue (js/prologue.js). Pure data and rules, no drawing.
  * Story and most of the writing come from PR #135. What has happened is one flag per part in state.ws.keys (`beat:unbound:<part>`),
- * so saves need no migration: origin (the prologue), letter, pull, one per postmark, here/come (the answer), focus, resolve, summon.
+ * so saves need no migration: origin (the prologue), letter, pull, one per postmark, here/come (the answer), focus, resolve, summon,
+ * table (she has been found) and home (she came back; both js/reunion.js).
  * A postmark points at a world quest's landmark and never touches that quest.
  * Godot: a story Resource; `goal` feeds the Journal autoload. */
 (function (root) {
@@ -79,6 +80,11 @@
   };
   const closing = 'There’s a fresh postmark on the envelope: a dragon curled around six stars. One over each region on your map.';
   const answer = state => Object.keys(reply).find(k => seen(state, k));
+  /** The end of the search: she has answered, and all six regions are free. The way to her is the Orrery in Starfall Sanctum. */
+  const orrery = '5:landmark', orreryMap = 'town:5';
+  const isHome = state => seen(state, 'home');
+  const reunionDue = state => !!answer(state) && !isHome(state) && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri));
+  const orreryAt = () => root.AVWorld.getMap(orreryMap).objs.find(o => o.examine === orrery);
   const missing = state => traces.filter(t => !seen(state, t.universe));
   const hasTrace = universe => traces.some(t => t.universe === universe);
   const landmark = trace => root.AVWorldQuests.byUniverse.get(trace.universe).landmark;
@@ -88,6 +94,10 @@
 
   /** The search as a goal to follow. Null while it can't lead anywhere: between the letter and the rift the main story is the way to get strong. */
   function goal(state, local) {
+    if (reunionDue(state)) {
+      const at = orreryAt();
+      return { id, name: title, where: 'Starfall Sanctum', kind: 'main', ready: false, step: seen(state, 'table') ? 'Face your sister at the Orrery' : 'Follow the cord to the Orrery', targets: [{ map: orreryMap, x: at.x, y: at.y, label: at.name }] };
+    }
     if (answer(state) || !begun(state) || seen(state, 'letter') && !riftFormed(state)) return null;
     const left = missing(state), trace = seen(state, 'letter') && (left.find(t => t.universe === local) || left[0]);
     const site = trace ? landmark(trace) : root.AVWorld.getMap('town:0').objs.find(o => o.examine === mailbox);
@@ -98,6 +108,7 @@
 
   /** The sign over whatever the search points at on this map: the mailbox, or a landmark with a postmark. */
   function marker(state, mapId) {
+    if (mapId === orreryMap && reunionDue(state)) { const at = orreryAt(); return { x: at.x, y: at.y, kind: 'questClue', label: 'Red cord', action: 'Look' }; }
     if (!begun(state) || answer(state)) return null;
     if (mapId === 'town:0') { const g = goal(state), at = g?.targets[0]; return at?.map === mapId && at.label ? { x: at.x, y: at.y, kind: 'questClue', label: seen(state, 'letter') ? 'Red cord' : 'A letter', action: 'Look' } : null; }
     const trace = seen(state, 'letter') && missing(state).find(t => landmark(t).map === mapId);
@@ -128,16 +139,18 @@
     for (const m of memories) if (seen(state, m.part)) notes.push(m);
     for (const t of traces) if (seen(state, t.universe)) notes.push({ label: t.universe, line: t.lines.join(' ') });
     if (sent) notes.push({ label: reply[sent].label, line: [...reply[sent].lines, closing].join(' ') });
-    const status = !read ? 'A letter is waiting in Willowmere’s mailbox, west of the south road.'
-      : sent && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri)) ? 'She was at Aurelion’s table, and she answered you. She can’t be far.'
+    if (seen(state, 'table')) notes.push({ label: 'The second chair', line: 'A frightened boy in another world wished for anybody, and your sister was who came. She has answered four hundred calls since.' });
+    if (isHome(state)) notes.push({ label: 'Three tugs', line: 'The circle came for her again. This time you held on.' });
+    const status = isHome(state) ? 'She’s home. You’ll find her by the south road in Willowmere.' : !read ? 'A letter is waiting in Willowmere’s mailbox, west of the south road.'
+      : sent && root.AVData.REGIONS.every((_, ri) => clearedRegion(state, ri)) ? seen(state, 'table') ? 'She’s waiting past the Orrery in Starfall Sanctum. Get up and try again.' : 'She was at Aurelion’s table, and the cord is pulling again. Follow it to the Orrery in Starfall Sanctum.'
       : sent ? 'She answered. Whatever is behind the six regions, she’s near it.'
       : !riftFormed(state) ? `Get strong enough to follow her. A way between worlds opens at level ${root.AVUniverseProgression.PORTAL_LEVEL}.`
       : left.length ? `Follow the postmarks through the Universe Rift: ${left.map(t => t.universe).join(', ')}.` : returnLine;
-    return { notes, status, read, progress: read ? `${traces.length - left.length} / ${traces.length}` : 'Letter' };
+    return { notes, status, read, home: isHome(state), progress: isHome(state) ? 'Found' : read ? `${traces.length - left.length} / ${traces.length}` : 'Letter' };
   }
   /** Why the followed main story matters to the hero, for the goal picker. */
   const why = state => seen(state, 'letter') && !answer(state) && !riftFormed(state) ? 'Your sister said to get strong. ' : '';
 
   root.AVUnbound = { id, title, mailbox, seen, remember, begun, meeting, told, letter, plan, ready, road, roadLine, pull, pullDue, traces, hasTrace, traceAt,
-    returnLine, replyPrompt, reply, closing, answer, missing, goal, marker, battleMemories, journal, why };
+    returnLine, replyPrompt, reply, closing, answer, orrery, isHome, reunionDue, missing, goal, marker, battleMemories, journal, why };
 })(typeof window !== 'undefined' ? window : globalThis);
