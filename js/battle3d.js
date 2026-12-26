@@ -43,8 +43,8 @@
   const WEAPON_ELEMENTS = ['RANGED', 'GUN', 'PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED'];
   // Where drawn pistols sit, as [across the screen, height] in fighter heights, measured on the empty-handed aim frames
   // (AVAttackStyle.gunPose): the fist is about 0.35 out and 0.55 up; a pistol's centre sits a little ahead of its grip.
-  // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held at the chest.
-  const GUN_ANCHOR = { aim: [0.45, 0.57], muzzle: [0.62, 0.6], aim2: [0.24, 0.5], muzzle2: [0.4, 0.53] };
+  // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held just under the first so both read at a glance.
+  const GUN_ANCHOR = { aim: [0.45, 0.57], muzzle: [0.62, 0.6], aim2: [0.37, 0.44], muzzle2: [0.54, 0.47] };
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
