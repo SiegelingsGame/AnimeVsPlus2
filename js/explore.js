@@ -84,6 +84,9 @@
   PAL.hueco = { ...PAL.rift, dark: 0.22, tint: 'rgba(119,149,200,0.11)', water: ['#132139', '#1a2840', '#141b30'] };
   // What it costs a town's name to cover a small pin, which then has to step aside. Pins that are not listed are never covered.
   const SMALL_PINS = { ruin: 30, house: 30, tower: 30, cave: 45, shop: 45, inn: 45 };
+  const MAP_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], '+': [0, 0, 1.6], '=': [0, 0, 1.6], '-': [0, 0, 1 / 1.6] };
+  // How the open map changes with the width of the view, in tiles: over `region` the World map, down to `local` the Region map, then Local.
+  const MAP_ZOOM = { region: 250, local: 82, least: 16, elsewhere: 45, spare: 0.2 };
   const MARK_SIZE = { world: 5, region: 3, local: 2 };   // tiles from the middle of a story, boss or quest mark to its tip
   // What each scale of the map shows: names on Local, quest marks on World, and the lines of the key.
   const LOCAL_NAMES = new Set(['shop', 'inn', 'exit']), WORLD_MARKS = new Set(['stage', 'boss', 'main']);
@@ -192,9 +195,9 @@
               <button type="button" class="xmap-areas" hidden>Areas</button>
               <button type="button" class="xmap-close" aria-label="Close map">×</button>
             </div>
-            <div class="xmap-caption" hidden></div>
+            <div class="xmap-head"><div class="xmap-caption" hidden></div><div class="xmap-zoom" hidden role="group" aria-label="Move the map"><button type="button" data-map-zoom="me" aria-label="Back to where you are" hidden>◎</button><button type="button" data-map-zoom="in" aria-label="Closer">+</button><button type="button" data-map-zoom="out" aria-label="Further away">−</button></div></div>
             <div class="xmap-next" hidden><i></i><span><b></b><small></small></span><em></em></div>
-            <div class="xmap-stage"><div class="xmap-image"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div>
+            <div class="xmap-stage"><div class="xmap-image"><canvas class="xmap-under" aria-hidden="true" hidden></canvas><div class="xmap-pan"><canvas class="xmini" width="55" height="55" title="Open map" tabindex="0" role="button" aria-label="Open detailed map" aria-expanded="false"></canvas><div class="xmap-area-labels" aria-hidden="true"></div><div class="xmap-pois" aria-hidden="true"></div><div class="xmap-goal" aria-hidden="true" hidden><i>★</i></div><div class="xmap-player" aria-hidden="true" hidden><svg viewBox="0 0 24 24" focusable="false"><path d="M3 17 2 7l5 4 5-8 5 8 5-4-1 10H3Zm1 2h16v2H4z"/><circle cx="12" cy="12" r="1.3"/></svg></div></div></div></div>
             <button class="xview" type="button" hidden>${HUD_ICON.view}<span>3D</span></button>
             <div class="xmap-key" hidden><span>★ Your goal</span><span>◆ Next fight</span><span>♛ Boss</span><span>✦ Investigation</span></div>
           </div>
@@ -263,6 +266,7 @@
         if (this.o.demo) return; // attract mode: no player input
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
         if (e.target === this.$('.xmini') && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); this.toggleMap(); return; }
+        if (this.mapExpanded && MAP_KEYS[e.key]) { e.preventDefault(); this.nudgeMap(...MAP_KEYS[e.key]); return; }
         if (!this.$('.xsheet').hidden) { if (e.key === 'Escape') { e.preventDefault(); this.closeSheet(); } return; }
         if (this.mapExpanded && e.key === 'Escape') { e.preventDefault(); this.toggleMap(false); return; }
         if (this.mapExpanded && ['1', '2', '3'].includes(e.key)) { e.preventDefault(); this.setMapMode(['world', 'region', 'local'][+e.key - 1]); return; }
@@ -382,7 +386,17 @@
         if (ev.type === 'pointerup' && performance.now() - tapFrom < 300 && this.viewMode !== 'first') this.onClick(ev);
       };
       zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
-      this.$('.xmini').addEventListener('click', () => this.toggleMap());
+      this.$('.xmini').addEventListener('click', () => { if (!this.mapExpanded) this.toggleMap(true); }); // open, a tap is the start of a drag, so × or a tap beside closes it
+      const image = this.$('.xmap-image'), spot = (x, y) => { const r = image.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / r.height, r]; };
+      root.AVMapHand.attach(image, {
+        pan: (dx, dy) => { if (!this.grabMap()) return; const r = image.getBoundingClientRect(), c = this.mapCam; c.x -= dx / r.width * c.w; c.y -= dy / r.height * c.h; root.AVMapHand.hold(c, c.sheet); this.placeMap(); },
+        zoom: (k, x, y) => { if (!this.grabMap()) return; const [fx, fy] = spot(x, y); this.zoomMap(k, fx, fy); },
+        end: () => this.dropMap(),
+      });
+      this.$('.xmap-zoom').addEventListener('click', e => {
+        const how = e.target.closest('[data-map-zoom]')?.dataset.mapZoom; if (!how) return;
+        if (how === 'me') this.setMapMode(this.mapMode); else this.nudgeMap(0, 0, how === 'in' ? 1.6 : 1 / 1.6);
+      });
       this.$('.xmap-close').addEventListener('click', () => this.toggleMap(false));
       // a tap beside the open map closes it, like the other sheets, and does nothing else
       let beside = false;
@@ -395,7 +409,7 @@
       // Tap the map's location badges to read their names.
       this.$('.xmap-pois').addEventListener('click', e => {
         const poi = e.target.closest('.xmap-poi'); if (!poi || !this.mapExpanded) return;
-        e.stopPropagation(); this.$('.xmap-caption').textContent = `📍 ${poi.title}`;
+        e.stopPropagation(); this.mapPicked = poi.title; this.$('.xmap-caption').textContent = `📍 ${poi.title}`;
       });
       // HUD panels: tap the location plate, party chips or wallet for details.
       // Godot: each HUD Control's gui_input opens a PopupPanel scene.
@@ -499,6 +513,7 @@
     }
 
     toggleMap(open = !this.mapExpanded) {
+      this.freeMap();
       if (open && !this.$('.xsheet').hidden) this.closeSheet();
       this.mapExpanded = open;
       // Full-screen map: hold the player still while it covers the view.
@@ -507,8 +522,8 @@
       this.$('.xmap').classList.toggle('is-open', open);
       this.$('.xmini').classList.toggle('big', open);
       this.$('.xmini').setAttribute('aria-expanded', String(open));
-      this.$('.xmini').setAttribute('aria-label', open ? 'Close detailed map' : 'Open detailed map');
-      this.$('.xmap-controls').hidden = !open;
+      this.$('.xmini').setAttribute('aria-label', open ? 'Map. Drag to move it, pinch or press plus and minus to zoom, Enter to close' : 'Open detailed map');
+      this.$('.xmap-controls').hidden = this.$('.xmap-zoom').hidden = !open;
       this.$('.xmap-caption').hidden = !open;
       this.$('.xmap-key').hidden = !open;
       this.updateMapControls();
@@ -542,7 +557,7 @@
       this.toggleMap(true);
     }
     setMapMode(mode) {
-      this.mapMode = mode;
+      this.freeMap(); this.mapMode = mode;
       if (!this.mapExpanded) this.toggleMap(true);
       else { this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []); }
     }
@@ -847,6 +862,75 @@
       if (parts[0] === 'cave' && world.caveDoors[parts[1]]) return world.caveDoors[parts[1]];
       return { x: world.pois[this.map.region || 0].town[0], y: world.pois[this.map.region || 0].town[1] };
     }
+    /* The open map in the player's hands. mapCam = the part of map `sheet` in view, in tiles, or null for the usual window round the
+     * player. While a finger is down only the finished picture moves (placeMap); letting go draws it again, sharp and with the
+     * names and pins of the new scale (dropMap). Godot: a Camera2D over the map scene, with three levels of detail. */
+    mapSheet(mode = this.mapMode) {
+      const parent = mode === 'world' ? this.map.atlasParent : null;
+      return parent ? W.getMap(parent.id) : mode === 'local' || (mode === 'region' && this.map.areaLabels) ? this.map : W.overworld();
+    }
+    grabMap() {
+      if (!this.mapExpanded) return false;
+      if (!this.mapCam) {
+        const m = this.mapSheet(), parent = this.mapMode === 'world' ? this.map.atlasParent : null, view = this.mapWindow(m, this.mapMode, m === this.map ? this.p : parent || this.worldMapPosition());
+        this.mapCam = { ...view, sheet: m }; this.mapView = view;
+        this.$('.xmap').classList.add('is-free'); this.$('[data-map-zoom="me"]').hidden = false;
+        this.drawMapUnder(m);
+      }
+      this.mapPicked = null; this.mapHeld = true; return true;
+    }
+    zoomMap(factor, fx, fy) {
+      const c = this.mapCam, here = c.sheet === this.map; root.AVMapHand.zoomed(c, c.sheet, factor, fx, fy, here ? MAP_ZOOM.least : c.sheet.kind === 'world' && !this.map.areaLabels ? MAP_ZOOM.elsewhere : 110);
+      this.placeMap();
+    }
+    /** The buttons and keys: a third of the view sideways, or closer and further round the middle. */
+    nudgeMap(dx, dy, factor) {
+      if (!this.grabMap()) return; const c = this.mapCam;
+      if (factor) this.zoomMap(factor, 0.5, 0.5); else { c.x += dx * c.w / 3; c.y += dy * c.h / 3; root.AVMapHand.hold(c, c.sheet); }
+      this.dropMap();
+    }
+    dropMap() {
+      if (!this.mapCam) return;
+      const c = this.mapCam, m = c.sheet, here = m === this.map; this.mapHeld = false;
+      // as far out as it goes: the whole sheet, in its own shape
+      if (c.w > 0.97 * Math.min(m.w, m.h * c.w / c.h)) Object.assign(c, { x: 0, y: 0, w: m.w, h: m.h });
+      if (m.kind === 'world') { if (!this.map.areaLabels) this.mapMode = c.w > MAP_ZOOM.region ? 'world' : c.w > MAP_ZOOM.local || !here ? 'region' : 'local'; }
+      else if (here) this.mapMode = m.areaLabels && c.w > MAP_ZOOM.local ? 'region' : 'local';
+      this.updateMapControls(); this.drawMinimap(this.o.questMarkers?.(this.map) || []);
+    }
+    freeMap() {
+      this.mapCam = this.mapPicked = null; this.mapHeld = false; this.$('.xmap').classList.remove('is-free'); this.$('.xmap-pan').style.cssText = '';
+      this.$('.xmap-under').hidden = this.$('[data-map-zoom="me"]').hidden = true;
+    }
+    /** The part of the sheet to draw for a camera: some more all round, so that a short drag shows no edge. */
+    camWindow(c, paper) {
+      const m = c.sheet; if (!paper || this.mapMode === 'world') return { x: 0, y: 0, w: m.w, h: m.h };
+      const old = this.mapView, more = MAP_ZOOM.spare;
+      if (old && old.for === c.w && old.x <= c.x && old.y <= c.y && old.x + old.w >= c.x + c.w && old.y + old.h >= c.y + c.h) return old;
+      const x = Math.max(0, Math.floor(c.x - c.w * more)), y = Math.max(0, Math.floor(c.y - c.h * more));
+      return { x, y, w: Math.min(m.w, Math.ceil(c.x + c.w * (1 + more))) - x, h: Math.min(m.h, Math.ceil(c.y + c.h * (1 + more))) - y, for: c.w };
+    }
+    /** Put the drawn picture, its names and its pins where the camera looks. */
+    placeMap() {
+      const c = this.mapCam, v = this.mapView, put = (el, q) => { el.style.left = `${(q.x - c.x) / c.w * 100}%`; el.style.top = `${(q.y - c.y) / c.h * 100}%`; el.style.width = `${q.w / c.w * 100}%`; el.style.height = `${q.h / c.h * 100}%`; };
+      put(this.$('.xmap-pan'), v); put(this.$('.xmap-under'), { x: 0, y: 0, w: c.sheet.w, h: c.sheet.h }); this.placeGoal(this.mapGoalAt, v);
+    }
+    /** Under the sharp picture lies the whole sheet, coarse, for what a long drag brings in before it is drawn. */
+    drawMapUnder(m) {
+      const c = this.$('.xmap-under'), Art = root.AVWorldMap; if (!m.tileLook || !Art) return;
+      const seen = this.o.seen?.(m) || null, all = { x: 0, y: 0, w: m.w, h: m.h }, base = Art.base(m); c.width = base.width; c.height = base.height;
+      const g = c.getContext('2d'); g.drawImage(base, 0, 0); if (seen) g.drawImage(Art.fog(m, seen, all, c.width, c.height, 'under'), 0, 0); c.hidden = false;
+    }
+    /** The followed goal: a badge above the location icons, held at the edge of what is in view, with an arrow, when it lies outside. */
+    placeGoal(goal, view) {
+      const flag = this.$('.xmap-goal'), c = this.mapCam || view; this.mapGoalAt = goal;
+      flag.hidden = !goal; if (!goal) return;
+      const gx = (goal.x - c.x + 0.5) / c.w, gy = (goal.y - c.y + 0.5) / c.h, pad = this.mapExpanded ? 0.035 : 0.09;
+      const away = gx < 0 || gx > 1 || gy < 0 || gy > 1, clamp = v => Math.max(pad, Math.min(1 - pad, v));
+      flag.classList.toggle('is-away', away); if (away && this.mapCam) flag.style.margin = '';
+      flag.style.left = `${(clamp(gx) * c.w + c.x - view.x) / view.w * 100}%`; flag.style.top = `${(clamp(gy) * c.h + c.y - view.y) / view.h * 100}%`;
+      flag.firstElementChild.textContent = away ? ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(Math.atan2(gy - clamp(gy), gx - clamp(gx)) / (Math.PI / 4)) + 8) % 8] : '★';
+    }
     mapWindow(m, mode, anchor) {
       if (mode === 'world') return { x: 0, y: 0, w: m.w, h: m.h };
       const size = mode === 'region' ? W.AREA_TILES * 3 : W.AREA_TILES;
@@ -906,25 +990,30 @@
     /** The corner map from the frame loop: ten times a second is plenty for its dots, and redrawing it every frame cost
      *  2 to 4 ms. Opened full size, on a new map or in another mode, it draws at once. Godot: a timer on the minimap node. */
     tickMinimap(markers) {
+      if (this.mapHeld) return; // the picture moves with the finger and is drawn when it lets go
       const now = performance.now(), key = `${this.map.id}|${this.mapExpanded}|${this.mapMode}`;
       if (!this.mapExpanded && key === this._miniKey && now - (this._miniAt || 0) < MINIMAP_MS) return;
       this._miniKey = key; this._miniAt = now; this.drawMinimap(markers);
     }
     drawMinimap(markers) {
       const mode = this.mapExpanded ? this.mapMode : 'local';
-      const parent = mode === 'world' ? this.map.atlasParent : null;
-      const m = parent ? W.getMap(parent.id) : mode === 'local' || (mode === 'region' && this.map.areaLabels) ? this.map : W.overworld();
+      const parent = mode === 'world' ? this.map.atlasParent : null, m = this.mapSheet(mode);
+      if (this.mapCam && this.mapCam.sheet !== m) this.freeMap();
+      const cam = this.mapCam;
       const overview = (mode === 'region' || parent) && m.areaLabels;
       const anchor = m === this.map ? this.p : parent || this.worldMapPosition();
-      const view = this.mapWindow(m, mode, anchor), c = this.$('.xmini');
-      const paper = !!(m.tileLook && root.AVWorldMap), sheetScale = paper && this.mapExpanded ? { world: 2, region: 6, local: 16 }[mode] : 0;
+      const c = this.$('.xmini'), paper = !!(m.tileLook && root.AVWorldMap);
+      const view = this.mapView = cam ? this.camWindow(cam, paper) : this.mapWindow(m, mode, anchor);
+      let sheetScale = paper && this.mapExpanded ? { world: 2, region: 6, local: 16 }[mode] : 0;
+      if (cam && sheetScale > 2) sheetScale = Math.max(4, Math.min(sheetScale, Math.floor(1500 / Math.max(view.w, view.h)))); // a phone must be able to hold it
       const seen = this.o.seen?.(m) || null;   // what the player has walked past; null draws everything
       let pixelScale = sheetScale || paper && 2 || (overview ? m.mapSites ? 8 : 4 : mode === 'local' && view.w < 55 ? Math.ceil(55 / view.w) : 1);
       if (seen && this.mapExpanded && !sheetScale) pixelScale = Math.max(pixelScale, Math.ceil(440 / view.w));   // fine enough for a torn paper edge
       this.$('.xmap').classList.toggle('is-paper', paper);
       if (c.width !== view.w * pixelScale || c.height !== view.h * pixelScale) { c.width = view.w * pixelScale; c.height = view.h * pixelScale; }
       c.style.aspectRatio = `${view.w} / ${view.h}`;
-      this.$('.xmap-stage').style.setProperty('--map-ar', String(view.w / view.h));
+      this.$('.xmap-stage').style.setProperty('--map-ar', String(cam ? cam.w / cam.h : view.w / view.h));
+      if (cam) this.placeMap();
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       g.setTransform(1, 0, 0, 1, 0, 0);
       if (sheetScale) g.drawImage(root.AVWorldMap.sheet(m, view, sheetScale), 0, 0);
@@ -936,9 +1025,9 @@
       if (seen && root.AVWorldMap) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(root.AVWorldMap.fog(m, seen, view, c.width, c.height), 0, 0); g.setTransform(pixelScale, 0, 0, pixelScale, 0, 0); }
       const inView = (x, y) => x >= view.x && x < view.x + view.w && y >= view.y && y < view.y + view.h, visible = (x, y) => inView(x, y) && (!seen || seen.has(Math.round(x), Math.round(y)));
       const stage = this.$('.xmap-stage');
-      const mapWidth = this.mapExpanded ? Math.min(stage.clientWidth, stage.clientHeight * view.w / view.h) : c.clientWidth || 150, cssScale = mapWidth / view.w;
+      const mapWidth = cam ? this.$('.xmap-image').clientWidth * view.w / cam.w : this.mapExpanded ? Math.min(stage.clientWidth, stage.clientHeight * view.w / view.h) : c.clientWidth || 150, cssScale = mapWidth / view.w;
       const mark = (x, y, color, size = 2) => { if (!visible(x, y)) return; const s = mode === 'local' ? Math.min(size, 12 / cssScale) : size; g.fillStyle = color; g.fillRect(x - view.x - s / 2, y - view.y - s / 2, s, s); };
-      const labels = this.$('.xmap-area-labels'), labelKey = !sheetScale && (mode === 'region' || overview) ? `${m.id}:${view.x},${view.y}:${seen?.share}` : '';
+      const labels = this.$('.xmap-area-labels'), labelKey = !sheetScale && (mode === 'region' || overview) ? `${m.id}:${view.x},${view.y},${view.w}:${seen?.share}` : '';
       if (labelKey !== this.mapLabelViewKey) {
         this.mapLabelViewKey = labelKey; labels.replaceChildren();
         const addLabel = (x, y, name) => {
@@ -955,7 +1044,7 @@
       const contacts = new Map(mapMarkers.filter(p => p.kind === 'side' && visible(p.x, p.y)).map(p => [W.key(p.x, p.y), p.label]));
       // Quest flags on location badges stay above the atlas icon at any map scale.
       const goalSpot = this.mapGoal(m), named = this.mapExpanded && root.AVWorldMap, signs = !named ? [] : mapMarkers.filter(q => MARKER_STYLES[q.kind] && shown(q) && (mode !== 'world' || WORLD_MARKS.has(q.kind))).map(q => ({ x: q.x, y: q.y, size: q.mapSize ?? MARK_SIZE[mode] }));   // the open map's layout also depends on where the goal and the player are
-      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}:${seen?.share}`;
+      const poiKey = `${m.id}:${mode}:${this.mapExpanded}:${view.x},${view.y},${view.w}:${Math.round(mapWidth)}:${named ? [anchor.x, anchor.y, goalSpot?.x, goalSpot?.y, signs.map(q => [q.x, q.y])] : ''}:${JSON.stringify([...contacts])}:${seen?.share}`;
       if (poiKey !== this.mapPoiViewKey) {
         this.mapPoiViewKey = poiKey;
         const layer = this.$('.xmap-pois'); layer.replaceChildren();
@@ -1009,8 +1098,9 @@
             exits.add(exit); addPoi(x, Math.max(1, Math.min(m.h - 2, y)), 'exit', 't_signpost', m.exitNorth ? 'North Gate · World Exit' : 'World Exit');
           }
         }
-        if (named) this.placeMapNames(m, mode, view, mapWidth, goalSpot, anchor, signs, seen);
-        else { for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = ''; this.$('.xmap-player').classList.remove('is-moved'); }
+        if (named) this.placeMapNames(m, mode, view, mapWidth, cam && goalSpot && !inView(goalSpot.x, goalSpot.y) ? null : goalSpot, anchor, signs, seen);
+        else { for (const name of labels.querySelectorAll('.xmap-name')) name.remove(); // the open map's names do not belong in the corner
+          for (const badge of ['.xmap-goal', '.xmap-player']) this.$(badge).style.margin = ''; this.$('.xmap-player').classList.remove('is-moved'); }
       }
       if (m.pokemonRegion) {
         for (const n of m.npcs) if (n.encounter) {
@@ -1056,21 +1146,13 @@
           g.beginPath(); g.arc(cx, cy, size / 2, 0, Math.PI * 2); g.fill(); // a dot: a plus read as "heal here"
         }
       }
-      // The followed goal: a badge above the location icons, held at the map's edge when it is out of view.
-      const flag = this.$('.xmap-goal');
-      flag.hidden = !goalSpot;
-      if (goalSpot) {
-        const gx = (goalSpot.x - view.x + 0.5) / view.w, gy = (goalSpot.y - view.y + 0.5) / view.h, pad = this.mapExpanded ? 0.035 : 0.09;
-        const away = gx < 0 || gx > 1 || gy < 0 || gy > 1, clamp = v => Math.max(pad, Math.min(1 - pad, v));
-        flag.classList.toggle('is-away', away);
-        flag.style.left = `${clamp(gx) * 100}%`; flag.style.top = `${clamp(gy) * 100}%`;
-        flag.firstElementChild.textContent = away ? ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][(Math.round(Math.atan2(gy - clamp(gy), gx - clamp(gx)) / (Math.PI / 4)) + 8) % 8] : '★';
-      }
+      this.placeGoal(goalSpot, view);
       const player = this.$('.xmap-player'); player.hidden = false;
       player.style.left = `${(anchor.x - view.x + 0.5) / view.w * 100}%`;
       player.style.top = `${(anchor.y - view.y + 0.5) / view.h * 100}%`;
       if (this.mapExpanded) {
-        this.$('.xmap-caption').textContent = overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
+        const mid = cam && cam.sheet === m ? { x: Math.floor(cam.x + cam.w / 2), y: Math.floor(cam.y + cam.h / 2) } : null;   // a map that was moved is titled by what it shows
+        this.$('.xmap-caption').textContent = this.mapPicked ? `📍 ${this.mapPicked}` : mid && m.areaAt && mode !== 'world' && !overview ? m.areaAt(mid.x, mid.y) || m.name : overview ? m.kind === 'sanctuary' ? `${m.name} · Pokémon Region` : m.kind === 'expedition' ? `${m.name} · ${this.o.expeditionStatus()}` : m.name : mode === 'world' ? 'World Map' : mode === 'region' ? `Around ${m.areaAt(anchor.x, anchor.y) || m.name}` : this.areaName || m.name;
         const found = this.$('.xmap-key').dataset; if (seen) found.found = `${seen.share < 0.01 ? '<1' : Math.floor(seen.share * 100)}% explored`; else delete found.found;
         const legend = `${m.id}:${mode}:${view.x},${view.y}:${seen?.share}`;
         if (this.mapLegendMode !== legend) {
