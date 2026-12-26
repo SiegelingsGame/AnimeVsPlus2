@@ -54,7 +54,7 @@
   const tint = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   /** The model seen from the front, lit from the upper left, with the sprites' dark outline. js/area_props.js draws its smaller props with it too. */
   function draw(g, parts, size = SIZE, unit = UNIT, foot = 5) {
-    const c = document.createElement('canvas'); c.width = c.height = size; const q = c.getContext('2d'), ox = size / 2, oy = size - foot;
+    const c = document.createElement('canvas'); c.width = c.height = size; const q = c.getContext('2d', { willReadFrequently: true }), ox = size / 2, oy = size - foot;
     const poly = (points, fill) => { q.fillStyle = fill; q.beginPath(); points.forEach(([x, y], i) => q[i ? 'lineTo' : 'moveTo'](Math.round(x), Math.round(y))); q.closePath(); q.fill(); };
     for (const [shape, d, color, px, py, pz, o = {}] of [...parts].sort((a, b) => a[5] - b[5])) {
       const turn = -(o.rz || 0), cos = Math.cos(turn), sin = Math.sin(turn), P = (x, y) => [ox + (px + x * cos + y * sin) * unit, oy - (py - x * sin + y * cos) * unit];
