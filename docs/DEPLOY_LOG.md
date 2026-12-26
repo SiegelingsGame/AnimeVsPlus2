@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #152 · Maps you can move
+**Shipped:**
+- Drag the big map with a finger or the mouse; pinch, double-tap, wheel or + and − to zoom. World turns into Region and Local as you go closer, and ◎ goes back to you.
+- The sea chart moves the same way.
+- Names no longer pile up on the corner map after closing the big one, and a tapped pin's name stays.
+
+**Compatibility:** save v23, no migration. Tags `hands1`. No balance or data change.
+**Checks:** every browser test that opens a map passed; the preflight result is in PR #152. No physical phone.
+**Reflect:**
+- Moving the drawn picture while the finger is down and redrawing on release kept it smooth without a new renderer.
+- Watch: the redraw on older phones, and players who used to close the map by tapping it.
+
+**Next time:** ask how it feels on a real phone; perhaps a flick that glides on.
+
 ## 2026-12-26 · PR #150 · Fighters of every shape
 **Shipped:**
 - The sprite builder has six builds (average, lean, buff, chubby, round, hulking) and a Height step from tiny to giant. Everything a fighter wears fits all of them.

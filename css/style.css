@@ -3368,7 +3368,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (orientation: landscape) and (max-height: 560px) {
   .xw .xmap.is-open { display: grid; grid-template: auto auto auto 1fr / 1fr minmax(230px, 34%); column-gap: 14px; justify-items: stretch; }
   .xmap.is-open .xmap-stage { grid-column: 1; grid-row: 1 / 5; min-height: 0; }
-  .xmap.is-open > :is(.xmap-controls, .xmap-caption, .xmap-next, .xmap-key) { grid-column: 2; }
+  .xmap.is-open > :is(.xmap-controls, .xmap-head, .xmap-next, .xmap-key) { grid-column: 2; }
   .xmap.is-open .xmap-caption { justify-self: start; font-size: 20px; }
   .xmap.is-open .xmap-key { align-self: end; max-height: 100%; overflow: auto; font-size: 11px; pointer-events: auto; }
 }
@@ -3787,3 +3787,23 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .cord-again { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (max-height: 500px) { .modal.letter-modal { width: min(620px, 100%); } .letter { padding: 20px 20px 12px; } .letter h2 { font-size: 38px; margin-bottom: 4px; } .letter p { font-size: 14px; line-height: 1.4; margin-bottom: 6px; } .letter > b { margin: 0 0 8px; font-size: 14px; } .letter .btn { min-height: 44px; } .letter-marks { grid-template-columns: repeat(4, 30px); top: 24px; } }
 .cord-again .btn { min-height: 44px; background: #fff; color: var(--arc-text); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+
+/* The big map in the player's hands (js/map_hand.js, dropMap in js/explore.js). Godot: a Camera2D in a clipping SubViewport */
+.xmap:not(.is-open) .xmap-head { display: none; }
+.xmap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; } /* room for two lines, so the map keeps its size as the title changes */
+.xmap.is-open .xmap-head .xmap-caption { align-self: center; min-width: 0; font-size: 20px; line-height: 1.02; }
+.xmap-zoom { flex: none; display: flex; gap: 6px; padding-bottom: 3px; }
+.xmap-zoom[hidden], .xmap-zoom [hidden], .xmap-under[hidden] { display: none; }
+.xmap-zoom button { width: 40px; height: 40px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--ink); font: 900 22px/1 Inter, sans-serif; cursor: pointer; }
+.xmap-zoom button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.xmap-zoom [data-map-zoom="me"] { background: var(--arc-yellow); }
+.xmap.is-open .xmap-image { touch-action: none; cursor: grab; }
+.xw .xmap.is-open .xmini { cursor: inherit; }
+.xmap.is-free .xmap-image { overflow: hidden; box-sizing: border-box; border: 3px solid var(--ink); border-radius: 12px; background: #f1e2bf; box-shadow: 0 5px 0 var(--ink); }
+.xmap.is-free:active .xmap-image { cursor: grabbing; }
+.xmap.is-free :is(.xmap-pan, .xmap-under) { position: absolute; }
+.xw .xmap.is-free .xmini { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.xmap.is-free :is(.xmap-pois, .xmap-area-labels) { inset: 0; }
+.sea-water { touch-action: none; }
+.sea-zoom { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.sea-sheet [hidden] { display: none; }
