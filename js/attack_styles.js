@@ -47,6 +47,8 @@
  *   st.prop        null, or 'gun' — a weapon drawn just for this attack
  *   st.combo       null, or the signature combo id (see COMBOS) battle3d plays for this weapon + element
  *   st.hits        strikes in a melee flurry (the swing clip replays once per hit)
+ *   st.swings      times the swing clip plays (hits, except that one two-weapon swing holds two of them)
+ *   st.spins       the swing clip turns the body itself (two weapons held forward), so 'whirl' need not flip the sprite
  *   st.flavor      the class personality id (CLASS_FLAVOR), st.aura an optional aura colour override
  *   st.sfx         'swing' | 'arrow' | 'gun' | 'cast'
  *
@@ -213,7 +215,7 @@
   /** The shield in the sprite's off hand ('round' | 'heater' | 'scutum'), or null. */
   function shieldOf(key) {
     const id = sheetIdOf(key);
-    return (id && root.AVLpcShield && root.AVLpcShield[id]) || null;
+    return (id && ((root.AVLpcShield && root.AVLpcShield[id]) || (root.AVLpc.sheet(id) || {}).shield)) || null;
   }
 
   /** The descriptor for a known weapon (`name` in `family`) attacking with `el` as class `cls`. */
@@ -300,6 +302,12 @@
     if (held && type === 'ultimate' && base.melee && !base.combo && prefs.finisher && prefs.finisher !== 'auto') {
       base = Object.assign({}, base, { move: prefs.finisher, force: true, combo: prefs.finisher === 'iai' ? 'iai' : base.combo });
     }
+    // two weapons: the swing clip already holds a strike from each hand, so it lands one more hit without an extra replay
+    // (it only shows; damage is the engine's)
+    if (sh && sh.dual && base.melee && !base.bash) base = Object.assign({}, base, { swings: base.hits || 1, hits: (base.hits || 1) + 1, pace: (base.pace || 1) * 1.2 });
+    // both weapons held forward: every melee swing is a whirlwind (one clip, however many hits), rushing in unless the attack
+    // has an approach of its own
+    if (sh && sh.spins && base.melee && !base.bash) base = Object.assign({}, base, { swings: 1, spins: true }, base.force ? {} : { move: 'whirl', force: true });
     const melee = !!base.melee;
     // the sheet's designed movement style (tools/lpc_designs.js) keeps the last word when it fits the lane, unless
     // the attack has its own signature motion (spins, time warp, the gun stance)
@@ -319,6 +327,8 @@
       prop: base.prop || null,
       combo: base.combo || null,
       hits: base.hits || 1,
+      swings: base.swings || base.hits || 1,
+      spins: !!base.spins,
       bash: !!base.bash,
       // fired into the air (volleys, an Ultimate arrow rain, a meteor call): the body aims upward
       aimUp: base.combo === 'volley' || base.combo === 'meteor' || (cls === 'RANGER' && type === 'ultimate' && !!base.projectile),

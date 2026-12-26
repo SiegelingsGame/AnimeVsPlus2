@@ -1594,7 +1594,7 @@
         const tgt = m.to && this.U(m.to) ? this.U(m.to).home : null;
         if ((m.kind === 'dash' || m.kind === 'cast') && tgt) {
           const mv = moveOffset(m.kind, moveStyleOf(x, m.style), k, tgt.clone().sub(x.home));
-          off = mv.off; lift = mv.lift; spin = mv.spin; turn = mv.turn; if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
+          off = mv.off; lift = mv.lift; spin = mv.spin; turn = mv.turn && !(m.style && m.style.spins && m.style.move === 'whirl'); if (mv.alpha < 1) alpha = Math.min(alpha, mv.alpha);
           // shots into the sky (volleys, arrow rain, meteor calls): lean back and aim the weapon upward from the
           // draw to just after the release, easing in and out (pivots on the waist like a spin)
           const up = m.style && m.style.aimUp && aimUpAmount(k, m.style.release);
@@ -1686,7 +1686,7 @@
           if (win && progress < win[0] && m.kind === 'dash' && root.AVLpc.sheet(lpcId).clips.move) clip = 'move';
           else if (win) progress = clamp((progress - win[0]) / (win[1] - win[0]), 0, 1);
           // a flurry replays the swing once per strike (Fighter combos, rapier flurries, claw swipes)
-          const hits = m && m.style && m.style.hits;
+          const hits = m && m.style && m.style.swings;
           if (hits > 1 && clip !== 'move' && progress > 0) progress = progress >= 1 ? 0.999 : (progress * hits) % 1;
         }
         const fr = root.AVLpc.frame(lpcId, clip, flip ? 'left' : 'right', progress, t), fk = fr.key + (flash ? '|w' : '');
