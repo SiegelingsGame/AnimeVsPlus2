@@ -252,14 +252,21 @@
       // Godot: viewport stretch mode "viewport" with integer scaling.
       const dpr = Math.min(3, root.devicePixelRatio || 1);
       this.scale = Math.max(2, Math.round(Math.min(ch / 216, cw / 300) * dpr * (this.o.zoom || 1)));
-      this.canvas.width = Math.round(cw * dpr); this.canvas.height = Math.round(ch * dpr);
-      this.VW = Math.ceil(this.canvas.width / this.scale); this.VH = Math.ceil(this.canvas.height / this.scale);
-      for (const c of [this.low, this.dof, this.lightC]) { c.width = this.VW; c.height = this.VH; }
+      this.cw2d = Math.round(cw * dpr); this.ch2d = Math.round(ch * dpr);
+      this.VW = Math.ceil(this.cw2d / this.scale); this.VH = Math.ceil(this.ch2d / this.scale);
+      this.dpr = dpr;
+      if (this.map) this.size2D();
       if (this.v3) this.v3.resize();
       if (this.map) this.updateGoal();
-      this.lctx.imageSmoothingEnabled = false; this.ctx.imageSmoothingEnabled = false;
-      this.dpr = dpr;
       if (this.switchingView && this.v3?.viewMove?.flat) this.draw2D(this.o.questMarkers?.(this.map) || []);
+    }
+    /** Allocate the 2D backing canvases only while 2D is active or blending; shrink them to 1x1 in 3D to avoid an ~12 MB hidden buffer on phones. */
+    size2D() {
+      const need = !this.v3?.active || this.switchingView;
+      const w = need ? this.cw2d : 1, h = need ? this.ch2d : 1, vw = need ? this.VW : 1, vh = need ? this.VH : 1;
+      if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+      for (const c of [this.low, this.dof, this.lightC]) if (c.width !== vw || c.height !== vh) { c.width = vw; c.height = vh; }
+      this.lctx.imageSmoothingEnabled = false; this.ctx.imageSmoothingEnabled = false;
     }
     bindInput() {
       this._kd = e => {
@@ -1910,7 +1917,7 @@
     nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: HUD.flatView ? '2d' : 'centered' }[this.viewMode]; }
 
     flatCameraFrame() {
-      const width = this.canvas.width / (this.scale * T), depth = this.canvas.height / (this.scale * DP);
+      const width = this.cw2d / (this.scale * T), depth = this.ch2d / (this.scale * DP);
       return { x: this.cam.x / T + width / 2, z: this.cam.y / DP + depth / 2, width, depth };
     }
 
@@ -1925,9 +1932,9 @@
       if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.finishView(next); return; }
       try {
         this.activate3D().beginViewMove(this.viewMode, next);
-        if (next === '2d') this.draw2D(this.o.questMarkers?.(this.map) || []);
-        if (next === '2d' || this.viewMode === '2d') this.canvas.style.visibility = '';
         this.switchingView = true;
+        if (next === '2d' || this.viewMode === '2d') { this.size2D(); this.canvas.style.visibility = ''; }
+        if (next === '2d') this.draw2D(this.o.questMarkers?.(this.map) || []);
         button.disabled = true;
         this.$('.xreticle').hidden = true;
       } catch (error) {
@@ -1977,6 +1984,7 @@
         this.v3?.hide();
         this.canvas.style.visibility = '';
       }
+      this.size2D();
       const label = { '2d': '2D', centered: '3D', first: '1st Person' }[this.nextViewMode()];
       // like the choices in Options, it shows the view you are in; the label says where a tap goes
       button.querySelector('span').textContent = { '2d': '2D', first: '1st' }[this.viewMode] || '3D';
@@ -2710,6 +2718,8 @@
     destroy() {
       this._dead = true; cancelAnimationFrame(this._raf);
       if (this.v3) { this.v3.destroy(); this.v3 = null; }
+      for (const c of [this.canvas, this.low, this.dof, this.lightC, this.$('.xmini'), this.$('.xmap-under'), ...this.mapBases.values()]) if (c) c.width = c.height = 0;
+      this.mapBases.clear();
       root.removeEventListener('keydown', this._kd); root.removeEventListener('keyup', this._ku);
       root.removeEventListener('blur', this._blur); root.removeEventListener('resize', this._resize);
     }
