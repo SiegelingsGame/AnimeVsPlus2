@@ -2517,7 +2517,7 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .sb-anim-btn.sel { background: var(--arc-pink); color: #fff; text-shadow: 0 1px 0 var(--ink); }
 /* the steps: done ones carry a tick */
 .sb-panel { --tabc: var(--arc-yellow); flex: none; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
-.sb-tabs { flex: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.sb-tabs { flex: none; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
 .sb-tabbtn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 2px 0; border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--arc-text); font: inherit; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
 .sb-tabbtn span { font-size: 18px; line-height: 1.1; }
 .sb-tabbtn b { display: none; font-size: 11px; font-weight: 900; }
