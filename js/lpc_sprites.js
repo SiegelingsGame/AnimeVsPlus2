@@ -39,6 +39,15 @@
     const i = c.loop ? Math.floor((time || 0) / 1000 * c.fps) % n : Math.min(n - 1, Math.floor(Math.max(0, progress) * n));
     return { id, clip, dir, i, f: side.f, feet: side.feet, y: side.y, key: `${id}|${clip}|${dir}|${i}` };
   }
+  /**
+   * Whether the loaded picture holds a clip's rows. A rebuilt sheet can add rows below the old ones (the gun row), and a
+   * phone may still have the older, shorter picture cached for a while: then the new rows would draw empty.
+   */
+  function holds(id, clip) {
+    const s = DATA.sheets[id], c = s && s.clips[clip], img = s && image(id);
+    if (!c || !img) return false;
+    return ['left', 'right'].every(d => !c[d] || img.naturalHeight >= c[d].y + c[d].f);
+  }
   /** Canvas holding one frame (optionally flashed white); null until the sheet image has loaded. */
   function canvas(fr, white) {
     const k = fr.key + (white ? '|w' : '');
@@ -99,5 +108,5 @@
   // builder choices: base-class weapon sets and subclasses (specialities follow from the Lv 4 choice)
   function allKeys() { return Object.keys(DATA.sheets).filter(id => !id.startsWith('SPEC_') && !CAST.test(id)).map(id => 'lpc:' + id); }
 
-  root.AVLpc = { BODY_PX, resolve, sheet, frame, canvas, portraitCanvas, css, label, keysFor, allKeys, preload, specialityKey };
+  root.AVLpc = { BODY_PX, resolve, sheet, frame, holds, canvas, portraitCanvas, css, label, keysFor, allKeys, preload, specialityKey };
 })(typeof window !== 'undefined' ? window : globalThis);

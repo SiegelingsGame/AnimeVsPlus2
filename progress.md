@@ -1,3 +1,9 @@
+Latest request (2026-12-26, gun attacks swap the weapon): whenever a character uses a gun attack it changes its weapon sprite briefly and plays the gun animation, for single and dual wielding.
+- **Implementation** — `js/attack_styles.js`: every weapon (bows and crossbows too) is put away for a GUN move; `guns` (2 with a two-weapon set), `shots` (1/2/3 per pistol), `gunPose()` with the frame table `GUN_POSE`. `js/battle3d.js` `gunDraw`/`gunShots`: the pistols come out, kick on each shot, fire in turn and go back; the sprite aims from empty hands meanwhile. Every LPC fighter sheet got a `gun` row (the shoot motion without weapon or shield): `tools/build_lpc.js` and `tools/build_lpc_cast.py` append it below the older rows, and `js/lpc_custom.js` composes it for custom looks. The training room and the 2D fallback do the same.
+- **Verification** — New `tools/test_gun_attacks.js` (every LPC sheet); `test_attack_fx_browser.cjs` and `test_sprite_builder_browser.cjs` extended. No physical phone test.
+- **Notes for next change** — The first version aimed class sheets from their spellcast row, which the owner saw as casting; the `gun` row replaced it. Sheets were rebuilt from the LPC generator at 505d947 (Dec 23); the older rows came out pixel for pixel.
+- **Godot impact** — Presentation only, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, pay to join the guild)
 - **Implementation** — The Guild Hall stays closed until the player pays 1000 gold, once, for every town. Members keep the party, Abyss Tower and Crown Rifts, and can trade gold for gems at 40 gold a gem. A save that already climbed the Abyss or cleared a Crown Rift keeps its membership. The Menu party tab is unchanged.
 - **Verification** — `tools/test_guild.js`, `tools/test_guild_browser.cjs` on iPhone 13 and iPhone SE, and the paper-arcade style check. No physical phone test.

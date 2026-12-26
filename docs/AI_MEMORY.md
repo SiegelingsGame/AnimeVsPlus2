@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #153, guild fee and gem trade).
+Last updated: 2026-12-26 (PR #154, gun attacks swap the weapon).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -171,6 +171,7 @@ Last updated: 2026-12-26 (PR #153, guild fee and gem trade).
 - Tests that press New Game set `window.AVIntro = null` first to skip the opening music video, and `AVPrologue.due = () => false` to skip the prologue. Create Your Vs Fighter now asks for a look first (`#look-class`), and the creator has 3 steps (Class, Element, Starting trait).
 - Routes that swap in a hooked `game.js` must use `'**/js/game.js*'` (trailing `*`): `index.html` loads it with a `?v=` cache tag.
 - A GUN move fires the drawn pistol's own bullet (an fx of kind `proj` with `weapon.kind === 'bullet'`), which replaces the generic GUN travel sheet. `test_attack_fx_browser.cjs` checks the bullet.
+- **Gun swap** (owner: a gun attack must change the weapon sprite briefly and play the gun animation, single and dual): every LPC fighter puts its weapon away while the pistol is out (`st.holster`, `x.holster` in battle3d, frames from `AVAttackStyle.gunPose`). Every LPC fighter sheet has a `gun` clip, the shoot row without weapon or shield: `tools/build_lpc.js` and `tools/build_lpc_cast.py` append its rows below all older rows (old `y` values and pixels never move), and `js/lpc_custom.js` composes it for custom looks. Aim frame 11 (front arm out at the shoulder; a second pistol is drawn just under the first). A sheet without one falls back to spellcast frame 4, which reads as casting. `sheet.dual` draws two pistols that alternate; shots are 1/2/3 per pistol by slot (`GUN_SHOTS`), the main hand fires the landing one. `tools/test_gun_attacks.js` checks every sheet.
 - Headless CI renders WebGL in software and starves page timers. Sample animations at fixed points of their timeline (`scene.updateUnit(x, now, t)`), not with `setTimeout` polling.
 - 2026-12-11 (PR #82, claude/fix-browser-tests): all 23 browser tests pass. The two missing scripts (`js/sprite_atlas.js`, `js/sprite_look.js`) were removed from `index.html`.
 - Level-up choices in tests: the Moves tab shows one choice at a time in `#hub-level-choice` (options in its `data-choice-options`; pick `[data-choice=KEY]`, then `#confirm-path`). A hero picks an enhancer at Lv 2 before the subclass at Lv 3. Set `AVEngine.growthOf(c).askedLv = c.level` after `gainXp` to skip the growth popup.
@@ -191,6 +192,7 @@ Last updated: 2026-12-26 (PR #153, guild fee and gem trade).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #154](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/154) (via /gamedeploy): gun attacks put the weapon away and aim a pistol (two for dual wielders) from a new `gun` row on every LPC sheet. The owner read the spellcast pose as casting.
 - 2026-12-26 [PR #153](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/153) (via /gamedeploy): Guild Hall membership costs 1,000 gold once (`ws.keys.guild`), unlocking the hall and a gem trade (40 gold a gem, bundles in `ECONOMY`).
 - 2026-12-26 [PR #151](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/151) (via /gamedeploy): the 2D view is off, and hidden things ask for first person. The owner wants players told when a view shows more. Weather, sparkles, names and the rival `!` came to 3D with it. The preflight runs its tests side by side.
 - 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
@@ -200,7 +202,6 @@ Last updated: 2026-12-26 (PR #153, guild fee and gem trade).
 - 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.
 - 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
 - 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
-- 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
 
 ### Naruto expansion
 

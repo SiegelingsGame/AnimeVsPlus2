@@ -41,6 +41,10 @@
   const REACTION_DUR = { flatten: 950, freeze: 950, jolt: 600, launch: 900, slide: 750, levitate: 1300, slow: 1300, whiteout: 600, dim: 900, slump: 1100 };
   // Plain weapon damage: when the weapon's own missile flies, it replaces the generic streak for these.
   const WEAPON_ELEMENTS = ['RANGED', 'GUN', 'PHYSICAL', 'SWORD', 'RECKLESS', 'BLEED'];
+  // Where drawn pistols sit, as [across the screen, height] in fighter heights, measured on the empty-handed aim frames
+  // (AVAttackStyle.gunPose): the fist is about 0.35 out and 0.55 up; a pistol's centre sits a little ahead of its grip.
+  // aim/muzzle: the outstretched hand; aim2/muzzle2: the second pistol, held just under the first so both read at a glance.
+  const GUN_ANCHOR = { aim: [0.45, 0.57], muzzle: [0.62, 0.6], aim2: [0.37, 0.44], muzzle2: [0.54, 0.47] };
   const DARK = ['storm', 'abyss', 'rift', 'cave'];
   const ORBIT_RATE = 0.00018;
 
@@ -702,7 +706,8 @@
             this.play(shot, melee ? start : projStart);
           }
           this.busyUntil = Math.max(this.busyUntil, hit + (crit ? 1050 : big ? 1000 : 820));
-          sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + lead + (melee ? 0 : dur * 0.18));
+          // drawn pistols play their own shot sounds (gunDraw)
+          if (!W.shots) sfx((style && style.sfx) || (melee ? 'swing' : a.element === 'GUN' ? 'gun' : a.element === 'RANGED' ? 'arrow' : 'cast'), hold + lead + (melee ? 0 : dur * 0.18));
         } else if (a.type === 'enhancer') {
           const self = a.side !== 'enemy';
           this.motion.set(a.actor, { kind: 'cast', t0: now, dur: 420, to: a.target || a.actor });
@@ -856,15 +861,14 @@
       // the fighter's own aura colour (Character Studio) recolours glows, flares and trails, not the element's hits
       const glow = (style && style.aura) || elColor;
       const out = { style, thrown, melee, dur, hit, projStart, ownMissile: thrown && WEAPON_ELEMENTS.includes(element), noElementProj: false, volley: 0, origin: null, reaction: null };
-      if (style && style.prop) {
-        // the pistol: out of the holster at the start, kicked by the shot, put away after the hit
-        this.addFx({ kind: 'prop', canvas: root.AVAttackStyle.projectile(style.prop), at: actor, to: target, t0: start, dur: hit - start + 320, fire: projStart, size: 0.78 });
-        this.addFx({ kind: 'flare', canvas: root.AVAttackStyle.projectile('flare'), at: actor, to: target, anchor: 'muzzle', color: '#ffd27a', t0: projStart - 20, dur: 160, size: 0.55 });
-      }
+      // the pistol (two with a two-weapon set): the fighter's own weapon goes away, the gun comes out, fires and is put away
+      const gun = style && style.prop ? this.gunDraw(style, A, actor, target, start, hit, projStart) : null;
+      if (gun) out.shots = gun.times;
       // the weapon's own missile; an elemental move sets it alight and its element rides along
       // equipped arms tint a thrown weapon and give it a trail
       const arm = A && A.u.arm, armColor = arm && ARM_GLOW[arm.k];
-      if (thrown) {
+      if (thrown && gun) this.gunShots(style, gun, actor, target, element, hit, projStart, outcome);
+      else if (thrown) {
         const travel = Math.max(160, hit - projStart);
         // a shot aimed into the sky lobs high and comes down on the target
         const proj = style.aimUp ? Object.assign({}, style.projectile, { arc: 2.4 }) : style.projectile;
@@ -938,6 +942,52 @@
         }
       }
       return out;
+    }
+
+    /**
+     * A GUN move's pistols (js/attack_styles.js st.prop / guns / shots). The held weapon is put away (A.holster: the frame
+     * loop plays AVAttackStyle.gunPose's empty-handed aim instead of the weapon clips), one or two pistols come out, fire
+     * in turn and go back. The last shot leaves at `projStart` and lands on the hit; earlier ones go a beat before it.
+     * Returns { times, hands } for the shots and the bullets. Godot: a Gun scene per hand shown between draw and holster
+     * signals, the fighter's weapon layer hidden (or its 'aim' SpriteFrames) meanwhile.
+     */
+    gunDraw(style, A, actor, target, start, hit, projStart) {
+      const AS = root.AVAttackStyle, guns = Math.max(1, style.guns || 1), n = Math.max(1, style.shots || 1);
+      const gap = n > 1 ? clamp((projStart - start - 220) / (n - 1), 55, 125) : 0, away = hit + 320;
+      const times = [], hands = [], fires = [[], []];
+      for (let i = 0; i < n; i++) {
+        // two pistols alternate, and the main hand always fires the last (landing) shot
+        const t = projStart - (n - 1 - i) * gap, h = guns > 1 ? (n - 1 - i) % 2 : 0;
+        times.push(t); hands.push(h); fires[h].push(t);
+      }
+      if (A && style.holster) A.holster = { from: start, to: away, guns };
+      const now0 = performance.now();
+      for (let h = 0; h < guns; h++) {
+        const t0 = start + h * 60;
+        const prop = { kind: 'prop', canvas: AS.projectile(style.prop), at: actor, to: target, t0, dur: away - t0, fire: fires[h][0] ?? projStart, fires: fires[h], hand: h, size: h ? 0.64 : 0.7 };
+        this.addFx(prop);
+        // the second pistol sits a little behind the first, a shade darker
+        if (h && prop.mesh) { prop.mesh.renderOrder = 6; prop.mesh.material.color.set(0xc4c8d0); }
+      }
+      times.forEach((t, i) => {
+        this.addFx({ kind: 'flare', canvas: AS.projectile('flare'), at: actor, to: target, anchor: hands[i] ? 'muzzle2' : 'muzzle', color: '#ffd27a', t0: t - 20, dur: 160, size: hands[i] ? 0.5 : 0.55 });
+        sfx('gun', t - now0);
+      });
+      return { times, hands };
+    }
+    /** The bullets of a GUN move: one per shot from the hand that fired it; only the last one can miss or glance off. */
+    gunShots(style, gun, actor, target, element, hit, projStart, outcome) {
+      const travel = Math.max(160, hit - projStart), EF = this.elFx(element), last = gun.times.length - 1;
+      gun.times.forEach((t, i) => {
+        const shot = this.weaponShot(style.projectile, actor, target, t, travel, gun.hands[i] ? 'muzzle2' : 'muzzle', null, { miss: i === last && outcome === 'miss' });
+        // earlier shots chip the target just before the landing one
+        if (shot && i < last && outcome === 'hit') {
+          if (EF && EF.hit) this.fxSheet(EF.hit, { at: target, from: actor, t0: t + travel, size: 0.6 });
+          else this.addFx({ kind: 'burst', key: `fx_${element}`, at: target, t0: t + travel, dur: 260, size: 0.9 });
+        }
+      });
+      if (outcome === 'miss') this.stuck(style.projectile, actor, target, projStart + travel);
+      if (outcome === 'block') this.bounce(style.projectile, actor, target, projStart + travel);
     }
 
     // ------------------------------------------------------------ misses, blocks, shields, knockouts
@@ -1442,12 +1492,21 @@
     }
     /**
      * Where a weapon is in a fighter's hands, in world space: 'hand' (grip, chest height, toward the target),
-     * 'blade' (along the swing), 'tip' (the head of a staff thrust at the foe) or 'muzzle' (a pistol held out at arm's length).
+     * 'blade' (along the swing), 'tip' (the head of a staff thrust at the foe) or 'muzzle' (a pistol held out at arm's length;
+     * 'aim2'/'muzzle2' for the second of two pistols).
      */
     handPos(uid, toUid, anchor) {
       const x = this.U(uid); if (!x) return V3(0, 1, 0);
       const base = x.g.position.clone(), T = toUid && this.U(toUid);
       const d = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).sub(base).setY(0).normalize();
+      // the gun stance is measured on the sprite's own aim frames, so it is placed across the screen (toward the side the
+      // fighter faces), not toward the target in depth: a foe far up the screen would lift the pistol over the face
+      const gun = GUN_ANCHOR[anchor];
+      if (gun) {
+        const right = V3(1, 0, 0).applyQuaternion(this.camera.quaternion).setY(0).normalize();
+        const ahead = (T ? T.g.position.clone() : base.clone().add(V3(1, 0, 0))).project(this.camera).x >= base.clone().project(this.camera).x ? 1 : -1;
+        return base.add(right.multiplyScalar(ahead * gun[0] * x.size)).add(V3(0, x.size * gun[1], 0));
+      }
       const [reach, h] = ({ tip: [0.58, 0.5], blade: [0.5, 0.55], grip: [0.3, 0.52], muzzle: [0.5, 0.55], hand: [0.34, 0.5], body: [0, 0.5] })[anchor] || [0.34, 0.5];
       return base.add(d.multiplyScalar(reach * x.size)).add(V3(0, x.size * h, 0));
     }
@@ -1679,7 +1738,14 @@
         // Godot: swap to the unarmed SpriteFrames animation (or hide the weapon layer) between the throw and catch signals.
         const eh = x.emptyHand, emptyHanded = eh && now >= eh.from && now < eh.to && ['idle', 'attack', 'cast', 'move'].includes(clip) && root.AVLpc.sheet(lpcId).clips.cast;
         if (eh && now >= eh.to) x.emptyHand = null;
+        // a drawn pistol: the weapon is put away and the fighter aims from empty hands (AVAttackStyle.gunPose)
+        // Godot: play the 'aim' SpriteFrames (or hide the weapon layer) between the gun's draw and holster signals.
+        const hs = x.holster;
+        if (hs && now >= hs.to) x.holster = null;
+        const aim = !emptyHanded && hs && now >= hs.from && now < hs.to && ['idle', 'attack', 'cast', 'move'].includes(clip)
+          ? root.AVAttackStyle.gunPose(root.AVLpc.sheet(lpcId), hs.guns, (now - hs.from) / (hs.to - hs.from), lpcId) : null;
         if (emptyHanded) { clip = 'cast'; progress = Math.min(0.999, 0.45 + 0.55 * clamp((now - eh.from) / (eh.to - eh.from), 0, 1)); }
+        else if (aim) { clip = aim.clip; progress = aim.progress; }
         // each style walks in on the move clip and lands its swing in its own window of the motion
         else if (clip === 'attack' || clip === 'cast') {
           const win = SWING_WINDOW[moveStyleOf(x, m && m.style)];
@@ -1746,12 +1812,14 @@
         if (frame && m.material.map !== frame) m.material.map = frame;
       }
       if (f.kind === 'prop') {
-        // drawn in ~160ms, held on the target, kicked up by the shot, then put away over the last 15%
-        const hand = this.handPos(f.at, f.to, 'grip'), since = now - f.fire;
-        const kick = since >= 0 && since < 200 ? Math.sin(Math.PI * since / 200) : 0;
-        const sa = this.handPos(f.at, f.to, 'hand').project(this.camera), sb = this.chest(f.to).project(this.camera);
-        let rot = Math.atan2(sb.y - sa.y, sb.x - sa.x), flip = false;
+        // drawn in ~160ms, held on the target, kicked up by each shot, then put away over the last 15%
+        const hand = this.handPos(f.at, f.to, f.hand ? 'aim2' : 'aim');
+        const kick = Math.max(0, ...(f.fires || [f.fire]).map(t => { const since = now - t; return since >= 0 && since < 200 ? Math.sin(Math.PI * since / 200) : 0; }));
+        const sa = hand.clone().project(this.camera), sb = this.chest(f.to).project(this.camera);
+        let rot = Math.atan2(sb.y - sa.y, (sb.x - sa.x) * this.camera.aspect), flip = false;
         if (Math.abs(rot) > Math.PI / 2) { flip = true; rot = rot > 0 ? rot - Math.PI : rot + Math.PI; }
+        // the arm is drawn level, so the pistol only tips toward a foe up or down the screen
+        rot = clamp(rot, -0.22, 0.22);
         m.material.rotation = rot + (flip ? -1 : 1) * 0.55 * kick;
         const s = f.size * Math.min(1, (now - f.t0) / 160);
         m.scale.set(flip ? -s : s, s, 1);

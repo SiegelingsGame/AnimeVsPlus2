@@ -5,6 +5,8 @@
  * LPC base ramp for the chosen ramp, and packs the clips exactly like tools/build_lpc.js. The result is registered
  * as an AVLpcData sheet under the key 'cu_<id>', so every renderer animates it like any class sprite.
  * The weapon picks the attack motion (AVLpcKit.motions) and is recorded as the sheet's weapon for attack styles.
+ * Every look also gets a 'gun' clip: the shoot row without the weapon layers, so a GUN move can put the weapon away
+ * and aim a drawn pistol from empty hands (AVAttackStyle.gunPose picks its frames).
  * Godot: the same layer sheets + ramps stack into an AnimatedSprite2D (or bake one SpriteFrames per save).
  */
 (function (root) {
@@ -12,7 +14,7 @@
   const KIT = root.AVLpcKit;
   const PARTS = ['base', 'head', 'hair', 'headwear', 'torso', 'cape', 'hands', 'legs', 'feet', 'weapon'];
   const optionOf = (part, id) => KIT.options[part].find(o => o.id === id) || {};
-  const FPS = { idle: 2, move: 12, attack: 12, cast: 10, ko: 8 };
+  const FPS = { idle: 2, move: 12, attack: 12, cast: 10, ko: 8, gun: 16 };
   const images = new Map();
   const loadImage = src => {
     if (!images.has(src)) images.set(src, new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; }));
@@ -182,21 +184,25 @@
   /** Compose a look into { canvas, record } (record in the AVLpcData sheet format). */
   async function compose(rawLook, meta = {}) {
     const look = normalize(rawLook), layers = layersOf(look), grip = gripOf(look), motion = grip ? grip.motion : KIT.motions[look.weapon], walk = 'walk_' + KIT.walks[look.weapon];
-    // three stacked groups: walk (idle + move), the weapon's attack motion, and common (cast + ko)
+    // four stacked groups: walk (idle + move), the weapon's attack motion, common (cast + ko) and the empty-handed
+    // shoot row for a drawn pistol (gun: every layer but the weapon's)
     const size = clips => ({ w: Math.max(...Object.values(clips).flatMap(c => [c.left.n * c.left.f, c.right.n * c.right.f])), h: Object.values(clips).reduce((a, c) => a + c.left.f + c.right.f, 0) });
     const groups = { [walk]: KIT.layout[walk], attack: { attack: KIT.layout.attack[motion] }, common: KIT.layout.common };
-    const sheetName = { [walk]: walk, attack: motion, common: 'common' };
+    const sheetName = { [walk]: walk, attack: motion, common: 'common', gun: 'shoot' };
+    if (KIT.layout.attack.shoot) groups.gun = { gun: KIT.layout.attack.shoot };
     const canv = {};
     await Promise.all(Object.entries(groups).map(async ([g, clips]) => { const { w, h } = size(clips); 
       let y = 0; const rows = Object.entries(clips).flatMap(([clip, c]) => [[clip, c.left.f, 'left'], [clip, c.right.f, 'right']]).map(([clip, f, dir]) => { const row = [y, f, clip, dir]; y += f; return row; });
-      canv[g] = await stack(layers, sheetName[g], w, h, look, rows);
+      // Godot: the 'gun' SpriteFrames are the shoot animation with the weapon layer hidden
+      canv[g] = await stack(g === 'gun' ? layers.filter(L => L.part !== 'weapon') : layers, sheetName[g], w, h, look, rows);
     }));
     // where each clip/direction row sits inside its group canvas
     const src = {}, pad = figureOf(look) ? 2 * PAD : 0; // reshaped frames are a little larger
     for (const [g, clips] of Object.entries(groups)) { let y = 0; for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) { src[clip + dir] = { canvas: canv[g], sy: y, n: c[dir].n, f: c[dir].f + pad }; y += c[dir].f + pad; } }
-    // pack in clip order idle, move, attack, cast, ko (as tools/build_lpc.js), left row then right row
+    // pack in clip order idle, move, attack, cast, ko (as tools/build_lpc.js), then gun; left row then right row
     const rows = [];
-    for (const clip of ['idle', 'move', 'attack', 'cast', 'ko']) for (const dir of ['left', 'right']) {
+    for (const clip of ['idle', 'move', 'attack', 'cast', 'ko', 'gun']) for (const dir of ['left', 'right']) {
+      if (clip === 'gun' && !groups.gun) continue;
       const from = grip && grip.idle && clip === 'idle' ? 'attack' : clip, frames = grip && (clip === 'idle' ? grip.idle : clip === 'attack' ? grip.order : null), r = src[from + dir];
       rows.push({ clip, dir, ...r, n: frames ? frames.length : r.n, frames });
     }
