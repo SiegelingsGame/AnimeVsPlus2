@@ -1,0 +1,115 @@
+/* Acts out the scenes of js/site_scenes.js in the live world: people walk up, talk, ask, startle, attack.
+ * Presentation only. It never touches the save: the game hears `fight` and `done` and does the rest.
+ * Godot: an AnimationPlayer / Tween sequence on the overworld scene; `fight` and `done` become signals. */
+(function (root) {
+  'use strict';
+  const PLACES = [[2, 0], [-2, 0], [3, 1]], WALK_IN = 5;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /** o: { label (narrator's name), lore, steps (default: the scene's own), here (cast already standing there), brief (seen before:
+   *  straight to the first choice or fight), told (the lore has been read), alive() (is this view still the open one), fight(foes, after, edge, told), done(gifts) } */
+  function play(ex, scene, o) {
+    const S = root.AVSiteScenes, W = root.AVWorld, screen = ex.$('.xw'), cast = new Map(), gifts = [];
+    const spot = { x: ex.p.x, y: ex.p.y };
+    let skipping = !!o.brief, edge = false, told = !!o.told, over = false;
+    const on = () => !over && o.alive();
+    const hold = v => { ex.paused = v; if (v) { ex.keys.clear(); ex.path = []; ex.stick = { x: 0, y: 0 }; } };
+    const face = (a, b) => { const dx = b.px - a.px, dy = b.py - a.py; a.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; };
+
+    /** Open ground round the marker, with the way to each tile. */
+    const ground = () => {
+      const seen = new Map([[W.key(spot.x, spot.y), null]]), q = [[spot.x, spot.y]];
+      for (let i = 0; i < q.length; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = q[i][0] + dx, y = q[i][1] + dy, k = W.key(x, y);
+        if (seen.has(k) || Math.abs(x - spot.x) > WALK_IN + 3 || Math.abs(y - spot.y) > 4 || ex.blocked(x, y) || ex.map.warps[k] || ex.map.triggers?.[k]) continue;
+        seen.set(k, q[i]); q.push([x, y]);
+      }
+      return q.slice(1);
+    };
+    const nearest = (tiles, x, y) => tiles.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a));
+    function add(id, walk) {
+      if (cast.has(id)) return cast.get(id);
+      const [key, name] = scene.cast[id], [ox, oy] = PLACES[cast.size % PLACES.length], tiles = ground();
+      const stand = tiles.length ? nearest(tiles, spot.x + ox, spot.y + oy) : [spot.x, spot.y];
+      const from = walk && tiles.length ? nearest(tiles, spot.x + ox + Math.sign(ox) * WALK_IN, spot.y + oy) : stand;
+      const dressed = key.startsWith('npc_') && root.AVCustom ? root.AVCustom.npcVariant(key, name) : key;
+      const a = { id: 'scene:' + id, key: dressed, name, lines: [], wander: 0, scene: true, pace: 190, x: from[0], y: from[1], px: from[0], py: from[1], home: { x: stand[0], y: stand[1] }, dir: 'down', mv: null, next: Infinity };
+      cast.set(id, a); ex.npcs.push(a);
+      a.route = ex.findPath(from[0], from[1], stand[0], stand[1], false) || [];
+      return a;
+    }
+    const put = (a, x, y) => { Object.assign(a, { x, y, px: x, py: y, mv: null, route: [] }); };
+    async function walk(a) {
+      while (on() && (a.route.length || a.mv)) {
+        if (skipping) { const [x, y] = a.route.at(-1) || [a.mv.tx, a.mv.ty]; put(a, x, y); break; }
+        if (!a.mv) { const [x, y] = a.route.shift(); a.dir = x > a.x ? 'right' : x < a.x ? 'left' : y > a.y ? 'down' : 'up'; a.mv = { fx: a.x, fy: a.y, tx: x, ty: y, t: 0 }; }
+        await sleep(30);
+      }
+      if (on()) face(a, ex.p);
+    }
+    const drop = id => { const a = cast.get(id); if (a) { ex.npcs = ex.npcs.filter(n => n !== a); cast.delete(id); } };
+    /** One line on the screen; Skip runs on to the next choice, prompt or fight. */
+    const line = (name, text) => skipping ? null : new Promise(next => {
+      hold(false);
+      ex.say(name, [text], () => { hold(true); next(); }, null, { skip: true, onSkip: () => { skipping = true; } });
+    });
+    const tell = async () => { if (!told) { told = true; await line(o.label, o.lore); } };
+    const jolt = async sound => {
+      if (skipping) return;
+      root.AVAudio?.sfx(sound); screen.classList.remove('is-jolted'); void screen.offsetWidth; screen.classList.add('is-jolted');
+      await sleep(340);
+    };
+    /** Tap in time. A wide bar runs down on the button itself. */
+    const prompt = text => new Promise(res => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'xact'; b.style.setProperty('--ms', S.ACT_MS + 'ms');
+      b.innerHTML = '<b></b><i aria-hidden="true"></i>'; b.firstChild.textContent = text;
+      const end = hit => { clearTimeout(timer); b.remove(); if (hit) root.AVAudio?.sfx('coin'); res(hit); };
+      const timer = setTimeout(() => end(false), S.ACT_MS);
+      b.addEventListener('click', e => { e.stopPropagation(); end(true); });
+      screen.append(b); b.focus({ preventScroll: true }); root.AVAudio?.sfx('encounter');
+    });
+
+    /** Runs steps in order. False once a fight has taken over, or the view is gone. */
+    async function run(steps) {
+      for (const [kind, ...a] of steps) {
+        if (!on()) return false;
+        if (kind === 'enter') { hold(true); const who = a.map(id => add(id, !skipping)); face(ex.p, who[0].home.x >= spot.x ? { px: spot.x + 1, py: spot.y } : { px: spot.x - 1, py: spot.y }); await Promise.all(who.map(walk)); }
+        else if (kind === 'leave') await Promise.all(a.map(async id => {
+          const n = cast.get(id); if (!n) return;
+          const tiles = ground(), side = Math.sign(n.x - spot.x) || 1;
+          if (!skipping && tiles.length) { const [x, y] = nearest(tiles, n.x + side * WALK_IN, n.y); n.route = ex.findPath(n.x, n.y, x, y, false) || []; await walk(n); }
+          drop(id);
+        }));
+        else if (kind === 'say') { face(ex.p, cast.get(a[0]) || add(a[0], false)); await line(scene.cast[a[0]][1], a[1]); }
+        else if (kind === 'note') await line('', a[0]);
+        else if (kind === 'jolt') await jolt(a[0]);
+        else if (kind === 'clue') await tell();
+        else if (kind === 'edge') edge = true;
+        else if (kind === 'gift') gifts.push(a);
+        else if (kind === 'ask') {
+          const [who, text, ...replies] = a; skipping = false; hold(false);
+          const then = await new Promise(next => ex.choose(who ? scene.cast[who][1] : '', [text], replies.map(([label, steps]) => ({ label, next: () => next(steps) }))));
+          hold(true); if (!await run(then)) return false;
+        } else if (kind === 'act') { skipping = false; hold(true); const hit = await prompt(a[0]); if (!on() || !await run(hit ? a[1] : a[2])) return false; }
+        else if (kind === 'fight') { close(); o.fight(a[0], a[1] || [], edge, told); return false; }
+      }
+      return on();
+    }
+    function close() {
+      if (over) return; over = true;
+      for (const id of [...cast.keys()]) drop(id);
+      ex.sceneFocus = null; screen.classList.remove('is-scene', 'is-jolted'); hold(false); ex.updateGoal();
+    }
+
+    ex.wildWarningMs = 0; ex.sceneFocus = { px: spot.x, py: spot.y }; screen.classList.add('is-scene'); hold(true);
+    for (const id of o.here || []) add(id, false), face(cast.get(id), ex.p);
+    (async () => {
+      let whole = false;
+      try { whole = await run(o.steps || scene.steps); if (whole) await tell(); }
+      catch (e) { console.warn('Scene stopped', e); whole = true; } // a broken scene must never block a quest
+      if (!o.alive() || !whole) return;
+      close(); o.done(gifts);
+    })();
+  }
+  root.AVScenePlayer = { play };
+})(window);

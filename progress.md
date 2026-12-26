@@ -1,3 +1,9 @@
+Latest request (2026-12-25, quest markers that do something, and a better sprite builder)
+- **Implementation** — Quest stops outside town play a scene from `js/site_scenes.js` through `js/scene_player.js`. A won fight ticks the stop off in `endBattle` and `siteAftermath` plays the rest of the scene; a lost or cancelled one is kept in `quests[id].met`. The sprite builder has ten steps with picture options (`AVLpcCustom.still`). The kit gained headwear, hair, clothes, ready-coloured `pieces`, two-weapon sets and `grips` (combo or cyclone).
+- **Verification** — New `test_site_scenes.js`, `test_site_scenes_browser.cjs` and `test_sprite_builder_browser.cjs`, plus the style, menu, LPC, place chip, town and world quest tests and the simulator. The preflight result is in PR #139. No physical phone test.
+- **Notes for next change** — A new stop out in the world needs a scene or the data test fails. Gifts are paid at the end of a scene, so a scene that can fight cannot give one. After changing `tools/lpc_kit.js`, rebuild with `tools/build_lpc_kit.js` and an LPC checkout. Never name the characters behind the matching pieces in the game.
+- **Godot impact** — Scenes, parts and grips are data. The scene player, letterbox bars, shake and timed button need redoing, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-25, a cinematic for the portal that plays wherever you are)
 - **Implementation** — Reaching level 6 anywhere cuts to Willowmere: the townsfolk walk up to a light, the ground shakes and cracks, a rift in space tears open and the Universe Portal is left behind. Six camera shots, five captions, 19 seconds, once per save (`beat:rift`). It replaces the short in-town scene from PR #136.
 - **Name** — The Universe Portal is now called the Universe Rift, and the ways home Willowmere Rifts, everywhere players read it. Internal names and saves are unchanged.

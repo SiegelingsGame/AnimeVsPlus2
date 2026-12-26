@@ -13,6 +13,8 @@
  * Per part layer and body type it writes:
  *   <part>-<k>-common.png  rows: idle L/R (1 frame), move L/R (walk, 9), cast L/R (spellcast, 7), ko L/R (hurt, 6), 64px
  *   <part>-<k>-<motion>.png  the attack clip for each weapon motion (left/right rows, the motion's own frame size)
+ * LPC has no dual-wield art and no straw hat, so this build makes them: DUAL plays a two-handed
+ * combo from poses every layer has and draws a weapon in each hand, and STRAW repaints the kettle helm as a straw hat.
  * Godot: the same per-layer sheets can be stacked into an AnimatedSprite2D/SpriteFrames at runtime (or baked per save).
  */
 'use strict';
@@ -25,13 +27,60 @@ const LPC = path.resolve(process.argv[2] || '');
 const PLAN = process.argv.includes('--plan');
 if (!fs.existsSync(path.join(LPC, 'sheet_definitions'))) { console.error('usage: node tools/build_lpc_kit.js <lpc-checkout> [--plan]'); process.exit(1); }
 const SAFE = /^(CC0|OGA-BY[ -]\d(\.\d)?\+?|CC-BY( \d(\.\d)?\+?)?)$/;
-const DIRS = { left: 1, right: 3 };
+const DIRS = { left: 1, right: 3 }, DIRS_ORDER = ['n', 'w', 's', 'e'];
 const ATTACK_PRIORITY = ['slash_128', 'slash_oversize', 'thrust_oversize', 'slash_reverse_oversize', 'shoot', 'slash', 'thrust'];
 const CUSTOM = (() => {
   const src = fs.readFileSync(path.join(LPC, 'sources/custom-animations.ts'), 'utf8');
   const body = src.slice(src.indexOf('{', src.indexOf('const customAnimations')), src.indexOf('\n};', src.indexOf('const customAnimations')) + 2);
   return Function('return (' + body + ')')();
 })();
+
+/* Two weapons, one in each hand. LPC only ever puts a weapon in the far hand, so the blades are cut out of the standing
+ * pose and turned to fit both hands in every frame. The combo chains poses that every outfit, hat and hairstyle has art
+ * for: the far blade cuts upwards, both blades go up, and the near blade comes down in front.
+ * Per frame, facing right in 64px cells (facing left is the mirror image): [hand x, hand y, angle, length].
+ * Angles are degrees from the way the fighter faces, clockwise (90 = down); length < 1 foreshortens. `from` = the angle a
+ * strike swings from, drawn as a streak. */
+const DUAL = {
+  size: 128, z: { far: 9, near: 140 }, grip: [39.5, 46], // the far hand of the standing pose, where the source weapon is held
+  walk: {
+    far: [[39.5, 46, -28], [33, 47, -20], [34, 47, -22], [37, 47, -25], [39.3, 47, -28], [40.8, 46.7, -32], [38.3, 46.7, -28], [36.5, 47, -25], [34, 47, -22]],
+    near: [[25, 48, 168], [31, 48, 160], [28.7, 47.7, 163], [22.3, 48, 168], [21.3, 48, 172], [19.2, 47.5, 176], [22, 48, 172], [23.7, 48, 168], [27, 48, 163]],
+  },
+  attack: [
+    { cell: 'slash,1', far: [43.7, 48.3, 40], near: [25.3, 49, 168] },
+    { cell: 'slash,2', far: [41.5, 46.3, 115, 0.75], near: [23.2, 48, 172] },
+    { cell: 'slash,3', far: [49.3, 44.3, 45], near: [22.7, 47.5, 176] },
+    { cell: 'slash,4', far: [52.5, 33.8, -12], near: [23.3, 47.5, 180], streak: ['far', 60] },
+    { cell: 'slash,5', far: [50, 33, -55], near: [23.3, 47.5, 184], streak: ['far', 0] },
+    { cell: 'spellcast,4', far: [42.3, 37.7, -60], near: [16, 36, 210] },
+    { cell: 'spellcast,5', far: [42.3, 30.3, -78], near: [16.7, 28.7, 245] },
+    { cell: 'shoot,5', far: [48.3, 33.7, -35], near: [35, 29.7, 292] },
+    { cell: 'thrust,4', far: [44.7, 43.7, -30], near: [34.7, 43.7, 352], streak: ['near', 285] },
+    { cell: 'thrust,5', far: [48.3, 44.3, -30], near: [36.7, 45.3, 390], streak: ['near', 340] },
+    { cell: 'slash,0', far: [40, 45.5, -28], near: [25.8, 47.7, 168] },
+  ],
+};
+/* The 'forward' grip: both weapons point ahead, and the attack is a cyclone. The arms go straight out to the sides with a
+ * weapon pointing outward from each hand, and the body turns through its side, front and back art while the two weapons,
+ * opposite each other, sweep a flat circle round it. `turn` = degrees turned from straight ahead (90 = towards the viewer);
+ * hands are given per facing, for the far weapon (left hand) and the near one (right hand). */
+const WHIRL = {
+  size: 160, // wide enough for an arm and a long weapon on both sides
+  walk: { far: DUAL.walk.far, near: DUAL.walk.near.map(([x, y]) => [x, y, -6]) },
+  arm: 90, tilt: 0.38, trail: 130, centre: [32, 38],
+  hands: { e: [[42.3, 37.7], [16.5, 36.5]], s: [[54, 34.5], [9.5, 34.5]], w: [[21.7, 37.7], [47.5, 36.5]], n: [[9.5, 35], [54, 35]] },
+  attack: [
+    { cell: 'thrust-e,4', far: [44.7, 43.7, -22], near: [34.7, 43.7, -4] },
+    { cell: 'spellcast-e,4', far: [42.3, 37.7, -12], near: [16.5, 36.5, 168] },
+    ...[['e', 25], ['s', 60], ['s', 90], ['s', 125], ['w', 205], ['n', 240], ['n', 270], ['n', 315]].map(([d, turn]) => ({ cell: `spellcast-${d},4`, facing: d, turn })),
+    { cell: 'spellcast-e,4', far: [42.3, 37.7, -4], near: [16.5, 36.5, 176] },
+  ],
+};
+const COMBOS = { dual: DUAL, whirl: WHIRL };
+const FLIP = { e: 'w', w: 'e', n: 'n', s: 's' };
+CUSTOM.whirl = { frameSize: WHIRL.size, turns: true, frames: DIRS_ORDER.map(d => WHIRL.attack.map(f => (d === 'w' ? f.cell.replace(/-(.)/, (_, x) => '-' + FLIP[x]) : f.cell))) };
+CUSTOM.dual = { frameSize: DUAL.size, frames: DIRS_ORDER.map(d => DUAL.attack.map(f => f.cell.replace(',', `-${d},`))) };
 
 // ── definitions + palettes (as tools/build_lpc.js) ──────────────────────
 const defs = {};
@@ -64,6 +113,13 @@ function creditFor(def, rel) {
 // Candidate file layouts used across the LPC tree (as tools/build_lpc.js); weapons keep their first colour variant.
 function resolve(base, anim, variant) { const b = base.replace(/\/$/, ''); return [variant && `${b}/${anim}/${variant}.png`, variant && `${b}/${variant}/${anim}.png`, `${b}/${anim}.png`].filter(Boolean).find(exists) || null; }
 function resolveCustom(base, variant) { const b = base.replace(/\/$/, ''); return [variant && `${b}/${variant}.png`, `${b}.png`].filter(Boolean).find(exists) || null; }
+// Item shorthand from tools/lpc_kit.js: 'definition', ':variant', ':white@material', ':@material' or ':>material.colour'.
+function itemOf(ref) {
+  const [base, rest = ''] = ref.split(':');
+  if (rest[0] === '>') { const [mat, name] = rest.slice(1).split('.'); return { base, dye: { mat, name } }; }
+  const [variant, material] = rest.split('@');
+  return { base, variant: variant || null, material: material || null };
+}
 // Recolour channels: which look colour drives each of the item's palette ramps (base ramp -> chosen ramp at runtime).
 function channelsFor(def, part) {
   const r = def.json.recolors; if (!r) return [];
@@ -75,32 +131,228 @@ function channelsFor(def, part) {
   }).filter(Boolean);
 }
 
+// ── art made here ───────────────────────────────────────────────────────
+/** Scale a sprite up 2x keeping hard pixel edges (Scale2x), so it can be turned to any angle without breaking up. */
+function scale2x({ w, h, px }) {
+  const out = new Uint32Array(w * h * 4), at = (x, y) => px[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const e = at(x, y), b = at(x, y - 1), d = at(x - 1, y), f = at(x + 1, y), g = at(x, y + 1), o = (y * 2 * w + x) * 2, split = b !== g && d !== f;
+    out[o] = split && d === b ? d : e; out[o + 1] = split && b === f ? f : e;
+    out[o + w * 2] = split && d === g ? d : e; out[o + w * 2 + 1] = split && g === f ? f : e;
+  }
+  return { w: w * 2, h: h * 2, px: out };
+}
+/** Cut a weapon out of its standing pose: an 8x sprite, its angle, its reach from the grip and its brightest colour. */
+const blades = new Map();
+function bladeOf(layer) {
+  const id = layer.blade.map(b => b.rel).join('|'); if (blades.has(id)) return blades.get(id);
+  const S = DUAL.size, buf = new Uint8ClampedArray(S * S * 4), pad = (S - 64) / 2;
+  for (const { rel, F } of layer.blade) { const src = load(rel), off = (S - F) / 2; blit(buf, S, src, 0, DIRS.right * F, F, F, off, off); }
+  const gx = DUAL.grip[0] + pad, gy = DUAL.grip[1] + pad;
+  let reach = 0, angle = 0, bright = [0, 0, 0];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = (y * S + x) * 4; if (buf[i + 3] < 200) { buf[i + 3] = 0; continue; }
+    const d = Math.hypot(x + 0.5 - gx, y + 0.5 - gy); if (d > reach) { reach = d; angle = Math.atan2(y + 0.5 - gy, x + 0.5 - gx); }
+    if (d > 8 && buf[i] + buf[i + 1] + buf[i + 2] > bright[0] + bright[1] + bright[2]) bright = [buf[i], buf[i + 1], buf[i + 2]];
+  }
+  let big = { w: S, h: S, px: new Uint32Array(S * S) };
+  for (let i = 0; i < S * S; i++) big.px[i] = buf[i * 4 + 3] ? ((buf[i * 4] << 16) | (buf[i * 4 + 1] << 8) | buf[i * 4 + 2]) + 1 : 0;
+  for (let i = 0; i < 3; i++) big = scale2x(big);
+  const b = { big, gx, gy, reach, angle, bright }; blades.set(id, b); return b;
+}
+/** Draw a hand's weapon (and the streak of its strike) for one frame, facing right. */
+function drawBlade(buf, F, layer, [hx, hy, deg, len = 1], streakFrom) {
+  const b = bladeOf(layer), pad = (F - 64) / 2, cx = hx + pad, cy = hy + pad, rad = deg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), i = (y * F + x) * 4;
+    if (streakFrom != null && d > b.reach * 0.45 && d < b.reach) {
+      // how far along the swing this pixel is: 0 where it began, 1 at the blade; the streak narrows and fades backwards
+      const total = deg - streakFrom, turn = ((Math.atan2(dy, dx) * 180 / Math.PI - streakFrom) * Math.sign(total) % 360 + 360) % 360 / Math.abs(total);
+      if (turn <= 1 && d > b.reach * (1 - 0.5 * turn)) buf.set([...b.bright, Math.round(60 + 130 * turn)], i);
+    }
+    if (layer.hand === 'near' && d < 2.6) continue; // the fingers close over the grip
+    // back into the standing pose: along the weapon and across it, then to the 8x sprite
+    const along = (dx * ca + dy * sa) / len, across = -dx * sa + dy * ca;
+    const sx = Math.floor((b.gx + along * cb - across * sb) * 8), sy = Math.floor((b.gy + along * sb + across * cb) * 8);
+    const c = sx >= 0 && sy >= 0 && sx < b.big.w && sy < b.big.h ? b.big.px[sy * b.big.w + sx] : 0;
+    if (c) buf.set([(c - 1) >> 16, ((c - 1) >> 8) & 255, (c - 1) & 255, 255], i);
+  }
+}
+/**
+ * One frame of the cyclone, facing right. Both weapons and their trails lie on a flat circle round the body, seen from
+ * slightly above; what is on the viewer's side goes on the near layer (over the body), the rest on the far layer (behind it).
+ */
+function drawSpin(buf, F, layer, step) {
+  const pad = (F - 64) / 2, rad = d => d * Math.PI / 180, isNear = layer.hand === 'near', cx = WHIRL.centre[0] + pad, cy = WHIRL.centre[1] + pad;
+  const pair = ['far', 'near'].map((h, i) => ({ l: layerPlan.find(l => l.body === layer.body && l.option === layer.option && l.hand === h), at: WHIRL.hands[step.facing][i], turn: step.turn + (i ? 1 : -1) * WHIRL.arm }));
+  for (const { l, turn } of pair) {
+    const b = bladeOf(l), R = Math.min(F / 2 - 1, b.reach + 22);
+    for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+      const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) / WHIRL.tilt, r = Math.hypot(dx, dy); if ((dy >= 0) !== isNear || r > R) continue;
+      const lag = ((turn - Math.atan2(dy, dx) * 180 / Math.PI) % 360 + 360) % 360, k = 1 - lag / WHIRL.trail; // 1 at the blade, 0 where the trail ends
+      if (k > 0 && r > R * (1 - 0.34 * k)) buf.set([...b.bright, Math.round(50 + 130 * k)], (y * F + x) * 4);
+    }
+  }
+  for (const { l, at, turn } of pair) {
+    const c = Math.cos(rad(turn)), s = Math.sin(rad(turn)) * WHIRL.tilt; if ((s >= -1e-9) !== isNear) continue;
+    drawBlade(buf, F, { ...l, hand: layer.hand }, [...at, Math.atan2(s, c) * 180 / Math.PI, Math.hypot(c, s)]);
+  }
+}
+function mirrored(buf, F) { const out = new Uint8ClampedArray(buf.length); for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) { const i = (y * F + x) * 4; out.set(buf.subarray(i, i + 4), (y * F + F - 1 - x) * 4); } return out; }
+/** Rivet a steel plate to the front of one frame of the wide headband: the forehead end from the side, the middle from the front. */
+function ninjaPlate(buf, F, dir, front) {
+  const steel = ['#2b2838', '#726B7E', '#a7a3b4', '#dfe3ea'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const on = (x, y) => x >= 0 && y >= 0 && x < F && y < F && buf[(y * F + x) * 4 + 3] === 255;
+  let l = F, r = -1;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (on(x, y)) { l = Math.min(l, x); r = Math.max(r, x); }
+  if (r < 0) return;
+  const mid = (l + r) >> 1, [a, b] = front ? [mid - 4, mid + 5] : dir === 'right' ? [r - 7, r] : [l, l + 7];
+  for (let x = a; x <= b; x++) {
+    const ys = []; for (let y = 0; y < F; y++) if (on(x, y)) ys.push(y);
+    ys.forEach((y, k) => {
+      const edge = x === a || x === b || k === 0 || k === ys.length - 1, mark = k === ys.length >> 1 && Math.abs(x - (a + b) / 2) < 2;
+      const c = steel[edge ? 0 : mark ? 1 : k === 1 ? 3 : 2], i = (y * F + x) * 4;
+      buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2];
+    });
+  }
+}
+/** Turn one frame of the wide headband into goggles: a dark frame and blue glass (one lens from the side, two from the front). */
+function goggles(buf, F, dir, front) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rim = rgb('#2b2838'), glass = ['#3f9fd8', '#8fdcf5', '#e4fbff'].map(rgb);
+  const on = (x, y) => buf[(y * F + x) * 4 + 3] === 255;
+  let l = F, r = -1;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (on(x, y)) { l = Math.min(l, x); r = Math.max(r, x); }
+  if (r < 0) return;
+  const mid = (l + r) >> 1, lenses = front ? [[mid - 6, mid], [mid + 1, mid + 7]] : dir === 'right' ? [[r - 7, r]] : [[l, l + 7]];
+  for (const [a, b] of lenses) for (let x = a; x <= b; x++) {
+    const ys = []; for (let y = 0; y < F; y++) if (on(x, y)) ys.push(y);
+    ys.forEach((y, k) => { buf.set(x === a || x === b || k === 0 || k === ys.length - 1 ? rim : glass[k === 1 ? 2 : k === 2 ? 1 : 0], (y * F + x) * 4); });
+  }
+}
+/** Turn one frame of the pointed helm (a dome with a peak) into a cloth cap with a pale front panel. */
+function cap(buf, F, dir, front) {
+  const cloth = palettes('cloth').base.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), pale = [[222, 222, 217], [240, 240, 235]];
+  const lum = i => (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10, src = buf.slice();
+  let l = F, r = -1, t = F, b = -1;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (buf[(y * F + x) * 4 + 3] === 255) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = (y * F + x) * 4; if (buf[i + 3] !== 255) continue;
+    const v = lum(i), q = front ? 1 - Math.abs((x - l) / (r - l) - 0.5) * 2 : dir === 'right' ? (x - l) / (r - l) : (r - x) / (r - l), h = (y - t) / (b - t);
+    const panel = dir !== 'back' && v >= 30 && h > 0.2 && h < 0.6 && q > (front ? 0.5 : 0.68) && q < (front ? 2 : 0.97);
+    src.set(panel ? pale[v > 110 ? 1 : 0] : cloth[v < 30 ? 0 : h > 0.75 ? 2 : v < 85 ? 3 : 4], i); // no steel shine left on it
+  }
+  buf.set(src);
+}
+/**
+ * Turn one frame of a sword into a scythe: the blade becomes a wooden shaft and a crescent is drawn at its far end. The
+ * sword is split over a layer in front of the body and one behind, so the shaft is measured on both (`whole`).
+ */
+function scythe(buf, F, whole, dir, front) {
+  const wood = ['#2b1a12', '#5a3820', '#8a5a34'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), steel = ['#1d131e', '#8f97a8', '#e6ecf4'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  for (let i = 0; i < buf.length; i += 4) if (buf[i + 3]) { const v = (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10; buf.set(wood[v < 50 ? 0 : v < 130 ? 1 : 2], i); }
+  if (!front) return;
+  const pts = []; for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) if (whole[(y * F + x) * 4 + 3] > 200) pts.push([x, y]);
+  if (pts.length < 8) return;
+  // the two ends of the shaft: the pair of points furthest apart; the head sits on the one further from the body
+  const far = p => pts.reduce((m, q) => (Math.hypot(q[0] - p[0], q[1] - p[1]) > Math.hypot(m[0] - p[0], m[1] - p[1]) ? q : m));
+  const a = far(pts[0]), b = far(a), c = F / 2, away = p => Math.hypot(p[0] - c, p[1] - c - 6);
+  const [tip, butt] = away(a) > away(b) ? [a, b] : [b, a], len = Math.hypot(tip[0] - butt[0], tip[1] - butt[1]);
+  const ux = (tip[0] - butt[0]) / len, uy = (tip[1] - butt[1]) / len, s = dir === 'right' ? 1 : -1, nx = -uy * s, ny = ux * s; // n: the cutting side
+  const put = (x, y, col, soft) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= F || y >= F) return; const i = (y * F + x) * 4; if (soft && buf[i + 3]) return; buf.set([...col, 255], i); };
+  const R = 17, blade = [];
+  for (let t = 0; t <= 1; t += 0.02) for (let w = 0, W = 5 * (1 - t) ** 0.8; w <= W; w += 0.5) blade.push([tip[0] + nx * R * t - ux * (9 * t * t + w), tip[1] + ny * R * t - uy * (9 * t * t + w), w > W - 1.6]);
+  for (const [x, y] of blade) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + dx, y + dy, steel[0], true);
+  for (const [x, y, edge] of blade) put(x, y, steel[edge ? 2 : 1]);
+}
+/** Weave black squares into one frame of an open coat; the other squares keep the colour picker's ramp. */
+function checker(buf, F) {
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = (y * F + x) * 4, v = (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10;
+    if (buf[i + 3] === 255 && v > 40 && ((x >> 2) + (y >> 2)) % 2) { const c = 14 + Math.round(v / 9); buf[i] = c; buf[i + 1] = c + 2; buf[i + 2] = c + 6; }
+  }
+}
+/** Repaint one frame of the kettle helm: straw crown and brim, and a ribbon (cloth base ramp) where they meet. */
+const STRAW = ['#3a2412', '#8a5a1e', '#b98230', '#dba845', '#f0ca68', '#fbe59a'];
+function strawHat(buf, F, ribbon) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), straw = STRAW.map(rgb), band = ribbon.map(rgb);
+  const at = (x, y) => (y * F + x) * 4, lum = i => (buf[i] * 3 + buf[i + 1] * 6 + buf[i + 2]) / 10;
+  const solid = i => buf[i + 3] === 255, line = i => lum(i) < 30, brown = i => solid(i) && !line(i) && buf[i] > buf[i + 2] * 1.35;
+  const src = buf.slice(), low = new Map();
+  for (let x = 0; x < F; x++) for (let y = 0; y < F; y++) if (brown(at(x, y))) low.set(x, y);
+  // the helm's ribs hide the crown in some columns: carry the ribbon across them
+  const xs = [...low.keys()];
+  if (xs.length) for (let x = Math.min(...xs), last = low.get(x); x <= Math.max(...xs); x++) { if (low.has(x)) last = low.get(x); else low.set(x, last); }
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = at(x, y); if (!solid(i)) continue;
+    const l = lum(i), y0 = low.get(x), isBrown = brown(i);
+    let c;
+    if (line(i)) c = straw[0];
+    else if (y0 != null && y <= y0 && y > y0 - 3) c = band[y === y0 ? 2 : y === y0 - 1 ? 3 : 4];
+    // the crown was dark leather and the ribs bright steel: lift one and hold back the other, so it reads as woven straw
+    else if (isBrown) c = straw[(x + y) % 3 ? 3 : 4];
+    else c = straw[l < 85 ? 2 : l < 120 ? 3 : l < 200 ? 4 : 5];
+    src[i] = c[0]; src[i + 1] = c[1]; src[i + 2] = c[2];
+  }
+  buf.set(src);
+}
+
 // ── plan: every layer of every option for both bodies ───────────────────
 const problems = [], needed = new Set(), credits = new Map();
 const weaponMotion = {}, weaponWalk = {};
 for (const w of KIT.parts.weapon) {
-  const def = defs[w.items[0]], anims = (def && def.json.animations) || [];
+  if (w.offhand) { weaponMotion[w.id] = 'dual'; weaponWalk[w.id] = 'walk_128'; continue; }
+  if (!w.items.length) { weaponMotion[w.id] = w.motion; weaponWalk[w.id] = 'walk'; continue; }
+  const def = defs[itemOf(w.items[0]).base], anims = (def && def.json.animations) || [];
   weaponMotion[w.id] = ATTACK_PRIORITY.find(a => anims.includes(a)) || (anims.includes('spellcast') ? 'spellcast' : 'slash');
   // weapons with oversize walk art hold their pose in 128px walk frames (as tools/build_lpc.js clipsFor)
   weaponWalk[w.id] = anims.includes('walk_128') ? 'walk_128' : 'walk';
 }
-const MOTIONS = [...new Set(Object.values(weaponMotion))], WALKS = [...new Set(Object.values(weaponWalk))];
+const MOTIONS = [...new Set([...Object.values(weaponMotion), ...KIT.grips.map(g => g.motion)])], WALKS = [...new Set(Object.values(weaponWalk))];
 // Sheet groups: common (cast + ko), walk_<motion> (idle + move) and the attack motions.
 const GROUPS = { common: { cast: { motion: 'spellcast' }, ko: { motion: 'hurt' } } };
 for (const w of WALKS) GROUPS['walk_' + w] = { idle: { motion: w, only: [0] }, move: { motion: w } };
+/** Note a source PNG as used: it needs a credit under an allowed licence. */
+function credited(def, rel) {
+  needed.add('spritesheets/' + rel);
+  const c = creditFor(def, rel);
+  if (!c) problems.push(`${rel}: no credit entry`);
+  else if (!(c.licenses || []).some(x => SAFE.test(x))) problems.push(`${rel}: licence ${c.licenses.join('/')} not allowed`);
+  else credits.set(rel, { def, credit: c });
+}
 const layerPlan = []; // {body, part, option, k, z, def, files: {anim: rel} | custom, channels}
 for (const body of KIT.bodies.map(b => b.id)) {
   for (const [part, options] of Object.entries(KIT.parts)) for (const opt of options) {
     const items = Array.isArray(opt.items) ? opt.items : opt.items[body] || [];
     let k = 0;
-    for (const base of items) {
+    if (opt.offhand) {
+      for (const [hand, ref] of [['far', items[0]], ['near', opt.offhand[0]]]) {
+        const { base, variant } = itemOf(ref), def = defs[base];
+        if (!def) { problems.push(`${part}/${opt.id}: unknown definition ${base}`); continue; }
+        const v = variant || def.json.variants[0], blade = [];
+        for (const l of Object.keys(def.json).filter(x => /^layer_\d+$/.test(x)).map(x => def.json[x])) {
+          if (!l[body] || (l.custom_animation && l.custom_animation !== 'walk_128')) continue;
+          const rel = l.custom_animation ? resolveCustom(l[body], v) : resolve(l[body], 'walk', v);
+          if (rel) { blade.push({ rel, F: l.custom_animation ? 128 : 64 }); credited(def, rel); }
+        }
+        if (!blade.length) problems.push(`${part}/${opt.id}: ${base} has no standing pose`);
+        layerPlan.push({ body, part, option: opt.id, assetId: opt.id, k: k++, z: DUAL.z[hand], def, hand, blade, std: {}, custom: {}, channels: [] });
+      }
+      continue;
+    }
+    for (const ref of items) {
+      const { base, variant: chosen, material, dye } = itemOf(ref);
       const def = defs[base];
       if (!def) { problems.push(`${part}/${opt.id}: unknown definition ${base}`); continue; }
       const layers = Object.keys(def.json).filter(x => /^layer_\d+$/.test(x)).map(x => def.json[x]).filter(l => l[body]);
       if (!layers.length) problems.push(`${part}/${opt.id}: ${base} has no ${body} art`);
       for (const l of layers) {
-        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, std: {}, custom: {}, channels: channelsFor(def, part) };
-        const variant = def.json.variants ? def.json.variants[0] : null;
+        const entry = { body, part, option: opt.id, assetId: opt.assetId || opt.id, k: k++, z: l.zPos == null ? 100 : l.zPos, def, ref: base, art: (opt.art || {})[base], std: {}, custom: {}, channels: channelsFor(def, part) };
+        if (material) entry.channels = [{ use: part, material, from: chosen || entry.art === 'cap' ? palettes(material).base : entry.channels[0].from }];
+        if (dye) { entry.channels = entry.channels.map(c => ({ use: 'fixed', material: dye.mat, from: c.from, to: palettes(dye.mat).all[dye.name] })); if (!entry.channels.every(c => c.to)) problems.push(`${part}/${opt.id}: no colour ${dye.mat}.${dye.name}`); }
+        if ((opt.over || []).includes(base)) entry.z = 34; // over the legs, under the shirt's hem
+        if (entry.art === 'straw') entry.channels = [{ use: part, material: 'cloth', from: palettes('cloth').base }]; // the ribbon
+        if (chosen && !(def.json.variants || []).includes(chosen)) problems.push(`${part}/${opt.id}: ${base} has no variant ${chosen}`);
+        const variant = chosen || (def.json.variants ? def.json.variants[0] : null);
         if (l.custom_animation) {
           // weapon art drawn only for one oversize motion
           const rel = resolveCustom(l[body], variant); if (rel) entry.custom[l.custom_animation] = rel;
@@ -109,13 +361,7 @@ for (const body of KIT.bodies.map(b => b.id)) {
           const anims = new Set(['walk', 'spellcast', 'hurt', ...all.filter(m => !CUSTOM[m]), ...all.filter(m => CUSTOM[m]).flatMap(m => CUSTOM[m].frames.flat().map(t => t.split('-')[0].split(',')[0]))]);
           for (const a of anims) { const rel = resolve(l[body], a, variant) || ({ backslash: 1, halfslash: 1 }[a] && resolve(l[body], 'slash', variant)); if (rel) entry.std[a] = rel; }
         }
-        for (const rel of [...Object.values(entry.std), ...Object.values(entry.custom)]) {
-          needed.add('spritesheets/' + rel);
-          const c = creditFor(def, rel);
-          if (!c) problems.push(`${rel}: no credit entry`);
-          else if (!(c.licenses || []).some(x => SAFE.test(x))) problems.push(`${rel}: licence ${c.licenses.join('/')} not allowed`);
-          else credits.set(rel, { def, credit: c });
-        }
+        for (const rel of [...Object.values(entry.std), ...Object.values(entry.custom)]) credited(def, rel);
         layerPlan.push(entry);
       }
     }
@@ -145,22 +391,43 @@ function blit(dst, D, src, sx, sy, sw, sh, dx, dy) {
 // Frame count per motion and direction comes from the body art (every look has a body), so all layers line up.
 const bodyRef = Object.fromEntries(KIT.bodies.map(b => [b.id, layerPlan.find(l => l.body === b.id && l.part === 'head')]));
 function cells(motion, dir, body) {
-  if (CUSTOM[motion]) return CUSTOM[motion].frames[DIRS[dir]].map(t => { const [a, i] = t.split(','); return { anim: a.split('-')[0], index: +i }; });
+  if (CUSTOM[motion]) return CUSTOM[motion].frames[DIRS[dir]].map(t => { const [a, i] = t.split(','); return { anim: a.split('-')[0], index: +i, row: CUSTOM[motion].turns ? DIRS_ORDER.indexOf(a.split('-')[1]) : null }; });
   const any = load(bodyRef[body].std[motion]);
   return Array.from({ length: Math.floor(any.w / 64) }, (_, i) => ({ anim: motion, index: i }));
 }
-function compose(layer, motion, dir, only) {
+function compose(layer, motion, dir, only, grip) {
   const F = CUSTOM[motion] ? CUSTOM[motion].frameSize : 64;
   let cs = cells(motion, dir, layer.body);
-  if (only) cs = only.map(i => cs[i]);
+  let at = cs.map((_, i) => i);
+  if (only) { cs = only.map(i => cs[i]); at = only.map(i => at[i]); }
   let any = false;
   const frames = cs.map((cell, i) => {
     const buf = new Uint8ClampedArray(F * F * 4);
-    if (layer.custom[motion]) { const src = load(layer.custom[motion]); blit(buf, F, src, (only ? only[i] : i) * F, DIRS[dir] * F, F, F, 0, 0); any = true; }
+    const row = cell.row == null ? DIRS[dir] : cell.row, face = cell.row == null ? dir : ['back', 'left', 'front', 'right'][row], front = motion === 'hurt' || face === 'front';
+    if (layer.hand) {
+      const set = COMBOS[motion] || (grip === 'forward' ? WHIRL : DUAL), step = COMBOS[motion] ? set.attack[at[i]] : null;
+      if (step && step.facing) { any = true; drawSpin(buf, F, layer, step); return dir === 'right' ? buf : mirrored(buf, F); }
+      const pose = step ? step[layer.hand] : motion === 'walk_128' && set.walk[layer.hand][at[i]];
+      if (!pose) return buf;
+      any = true;
+      drawBlade(buf, F, layer, pose, step && step.streak && step.streak[0] === layer.hand ? step.streak[1] : null);
+      return dir === 'right' ? buf : mirrored(buf, F);
+    }
+    if (layer.custom[motion]) { const src = load(layer.custom[motion]); blit(buf, F, src, at[i] * F, DIRS[dir] * F, F, F, 0, 0); any = true; }
     else if (!Object.keys(layer.custom).length) {
       const rel = layer.std[cell.anim];
-      if (rel) { const src = load(rel), row = src.h <= 64 ? 0 : DIRS[dir], off = (F - 64) / 2, col = Math.min(cell.index, Math.floor(src.w / 64) - 1); blit(buf, F, src, col * 64, row * 64, 64, 64, off, off); any = true; }
+      if (rel) { const src = load(rel), sy = src.h <= 64 ? 0 : row, off = (F - 64) / 2, col = Math.min(cell.index, Math.floor(src.w / 64) - 1); blit(buf, F, src, col * 64, sy * 64, 64, 64, off, off); any = true; }
     }
+    if (layer.art === 'straw') strawHat(buf, F, layer.channels[0].from);
+    if (layer.art === 'ninja' && face !== 'back') ninjaPlate(buf, F, face, front);
+    if (layer.art === 'goggles' && face !== 'back') goggles(buf, F, face, front);
+    if (layer.art === 'cap') cap(buf, F, face, front);
+    if (layer.art === 'scythe' && any) {
+      const whole = new Uint8ClampedArray(F * F * 4);
+      for (const l of layerPlan) if (l.body === layer.body && l.part === layer.part && l.option === layer.option && l.custom[motion]) blit(whole, F, load(l.custom[motion]), at[i] * F, DIRS[dir] * F, F, F, 0, 0);
+      scythe(buf, F, whole, dir, layer.z > 100);
+    }
+    if (layer.art === 'checker') checker(buf, F);
     return buf;
   });
   return { F, frames, any };
@@ -179,9 +446,10 @@ const layout = { attack: {} };
 const catalog = {};
 let bytes = 0, files = 0;
 for (const L of layerPlan) {
-  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels.map(c => ({ use: c.use, material: c.material, from: c.from })), sheets: {} };
+  const name = `${L.body}-${L.part}-${L.assetId}-${L.k}`, rec = { z: L.z, channels: L.channels, sheets: {} };
   // common + walk groups (weapons only for their own walk motion)
   for (const [group, clips] of Object.entries(GROUPS)) {
+    if (L.hand && group === 'common') continue; // casting and falling are drawn empty-handed
     if (L.part === 'weapon' && group.startsWith('walk_') && group !== 'walk_' + weaponWalk[L.option]) continue;
     const rows = [];
     for (const [clip, c] of Object.entries(clips)) for (const dir of ['left', 'right']) {
@@ -192,9 +460,15 @@ for (const L of layerPlan) {
     const p = pack(rows), png = encodePNG(p.W, p.H, p.img);
     fs.writeFileSync(path.join(OUT, `${name}-${group}.png`), png); bytes += png.length; files++;
     rec.sheets[group] = `assets/lpc/kit/${name}-${group}.png`;
+    // the same walk with the weapons held the other way; the body's art is shared
+    if (L.hand) for (const grip of KIT.grips.slice(1).map(g => g.id)) {
+      const q = pack(Object.values(clips).flatMap(c => ['left', 'right'].map(dir => compose(L, c.motion, dir, c.only, grip)))), file = `assets/lpc/kit/${name}-${group}_${grip}.png`, out = encodePNG(q.W, q.H, q.img);
+      fs.writeFileSync(path.join(ROOT, file), out); bytes += out.length; files++;
+      rec.sheets[`${group}_${grip}`] = file;
+    }
   }
   // attack clips: weapons only for their own motion; everything else for every weapon motion
-  const motions = L.part === 'weapon' ? [weaponMotion[L.option]] : MOTIONS;
+  const motions = L.hand ? KIT.grips.map(g => g.motion) : L.part === 'weapon' ? [weaponMotion[L.option]] : MOTIONS;
   for (const m of motions) {
     const rr = ['left', 'right'].map(dir => ({ ...compose(L, m, dir), dir }));
     layout.attack[m] = { left: { n: rr[0].frames.length, f: rr[0].F }, right: { n: rr[1].frames.length, f: rr[1].F } };
@@ -207,11 +481,11 @@ for (const L of layerPlan) {
 }
 const swatches = {};
 for (const [m, names] of Object.entries(KIT.swatches)) { const P = palettes(m); swatches[m] = Object.fromEntries(names.map(n => [n, P.all[n]])); }
-const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label }))]));
+const options = Object.fromEntries(Object.entries(KIT.parts).map(([part, opts]) => [part, opts.map(o => ({ id: o.id, label: o.label, ...(o.fit && { fit: o.fit }), ...(o.style && { style: o.style }), ...(o.tint && { tint: o.tint }), ...(o.shield && { shield: o.shield }), ...(o.offhand && { dual: true }) }))]));
 // which colour pickers each part offers (the material of its first recolourable layer)
 const materials = {};
 for (const L of layerPlan) for (const c of L.channels) if (c.use === L.part) materials[L.part] = materials[L.part] || {}, materials[L.part][L.option] = c.material;
-const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, defaults: KIT.defaults, layers: catalog };
+const data = { bodies: KIT.bodies, options, materials, layout, motions: weaponMotion, walks: weaponWalk, swatches, grips: KIT.grips, pieces: KIT.pieces, defaults: KIT.defaults, layers: catalog };
 fs.writeFileSync(path.join(ROOT, 'js/lpc_kit_data.js'), '/* Generated by tools/build_lpc_kit.js from tools/lpc_kit.js (LPC art, see assets/lpc/kit/CREDITS.csv). Do not edit by hand. */\n' +
   `(function (root) { root.AVLpcKit = ${JSON.stringify(data)}; })(typeof window !== 'undefined' ? window : globalThis);\n`);
 const csv = ['file,definition,licence_used,all_licences,authors,urls'];
