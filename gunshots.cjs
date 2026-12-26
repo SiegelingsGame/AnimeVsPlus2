@@ -23,12 +23,12 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
         await new Promise(r => setTimeout(r, 2500));
         return key;
       };
-      window.__fire = (type, k) => {
+      window.__fire = (type, k, element) => {
         const scene = window.__scene, x = scene.units.get(window.__hero.uid);
-        window.__battle.anims.push({ type, actor: window.__hero.uid, target: window.__foe.uid, element: 'GUN', name: 'Gun ' + type });
+        window.__battle.anims.push({ type, actor: window.__hero.uid, target: window.__foe.uid, element: element || 'GUN', name: (element || 'Gun') + ' ' + type });
         scene.consume();
-        const hs = x.holster, real = performance.now.bind(performance);
-        const at = hs ? hs.from + (hs.to - hs.from) * k : real() + 600;
+        const hs = x.holster, real = performance.now.bind(performance), m = scene.motion.get(window.__hero.uid);
+        const at = hs ? hs.from + (hs.to - hs.from) * k : m ? m.t0 + m.dur * k : real() + 600;
         performance.now = () => at;
         return { hs: !!hs };
       };
@@ -41,12 +41,12 @@ const REPO = process.env.REPO_DIR, OUT = process.env.OUT_DIR;
     if (body === source) throw Error('hook not installed');
     await route.fulfill({ contentType: 'text/javascript', body });
   });
-  const cases = [['class-ranger', null, 'cls_RANGER'], ['class-assassin', null, 'cls_ASSASSIN'], ['class-mage', null, 'cls_MAGE'], ['custom-katana', { weapon: 'katana' }], ['custom-twin-katanas', { weapon: 'dualkatana' }], ['cast-gunner', null, 'en_Syndicate Gunner']];
-  for (const [name, look, sprite] of cases) {
-    for (const k of [0.1, 0.5]) {
+  const cases = [['pistol-idle', { weapon: 'pistol' }, null, 'NONE'], ['pistol-ranged', { weapon: 'pistol' }, null, 'RANGED'], ['pistol-gun', { weapon: 'pistol' }, null, 'GUN'], ['twin-idle', { weapon: 'dualpistol' }, null, 'NONE'], ['twin-gun', { weapon: 'dualpistol' }, null, 'GUN']];
+  for (const [name, look, sprite, element] of cases) {
+    for (const k of element === 'NONE' ? [0] : [0.5, 0.8]) {
       await page.goto('http://127.0.0.1:8765', { waitUntil: 'domcontentloaded' });
       await page.evaluate(([look, sprite]) => window.__gun(look, sprite), [look, sprite]);
-      await page.evaluate(([k]) => window.__fire('special', k), [k]);
+      if (element !== 'NONE') await page.evaluate(([k, element]) => window.__fire('special', k, element), [k, element]);
       await page.waitForTimeout(2500);
       const w = await page.evaluate(() => window.__where());
       fs.appendFileSync(path.join(OUT, 'gunshots-props.txt'), name + ' ' + k + ' ' + JSON.stringify(await page.evaluate(() => window.__props())) + '\n');
