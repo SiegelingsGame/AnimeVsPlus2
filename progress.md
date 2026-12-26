@@ -1,3 +1,8 @@
+Latest request (2026-12-25, bring the story into play from the entrance into Willowmere)
+- **Implementation** — `js/unbound.js` is the search for the hero's sister as data and rules, taken from PR #135 and changed to fit level 6 and the prologue. `js/game.js` adds Holt's meeting, the mailbox, the letter card, the cord, the postmarks, the answer, battle memories and the Quests row. The walking lesson now waits for Holt, and its last step can name the mailbox.
+- **Verification** — New `test_unbound.js` and `test_unbound_browser.cjs` (new game, tutorial order, level 6 to the answer both ways up, older saves). Other results are in the pull request. No physical phone test.
+- **Notes for next change:** `playPrologue(next)` is the film alone; `beginAdventure` adds the walk in. `UB.marker` puts the sign over the mailbox and landmarks.
+
 Latest request (2026-12-26, grade and improve the buttons over the world)
 - **Implementation** — The pink A button names what it will do (`verbHere()` in `js/explore.js`, words in `AVData.WORLD_HUD`). Bag, Menu and Options stand on an even arc with drawn icons; the view button moved under the minimap. Options shows every choice for sound, view and graphics with the current one lit, and any view can be picked from any other.
 - **Verification** — New `test_world_hud_browser.cjs` on five screens, the place chip, style, settings, menu, region and shop browser tests, and the simulator. `test_towns_browser.cjs` stops at "nine-wells missed 0", on unchanged main too. No physical phone test.

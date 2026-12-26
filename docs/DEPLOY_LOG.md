@@ -7,6 +7,21 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #147 · Finding your sister
+**Shipped:**
+- Guard Holt meets you on the road into Willowmere, and your first goal is your sister's letter in the mailbox.
+- Each region's boss leads to something she did there. At level 6 four postmarks lead through the Universe Rift, and you answer her.
+- Your first Focus, Resolve and Summon bring back her words. The Quests tab keeps the clues, the letter and the prologue.
+
+**Compatibility:** save v23, no migration; new keys `beat:unbound:*` in `ws.keys`. Older saves start it at the mailbox. New battle count `stats.summons`; no balance change. Tags `unbound1` / `unbound2`.
+**Checks:** the preflight, the story's own tests and the towns, world quest and quest scene tests. No physical phone.
+**Reflect:**
+- Most of the text came from PR #135; gating it at level 6 is what made it fit.
+- The tutorial test met a wandering chicken. Tests that talk to people should hold everyone still.
+- Watch: whether new players go to the mailbox first, and the longer start.
+
+**Next time:** the reunion; PR #135's illustrated scenes and companion stories; a faster preflight.
+
 ## 2026-12-26 · PR #145 · The A button says what it does
 **Shipped:**
 - A names its action from where you stand: Talk, Shop, Fight, Fish, Open, Climb.

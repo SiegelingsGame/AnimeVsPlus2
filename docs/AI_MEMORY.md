@@ -18,7 +18,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #145, world buttons and Options).
+Last updated: 2026-12-26 (PR #147, finding your sister).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -75,6 +75,7 @@ Last updated: 2026-12-26 (PR #145, world buttons and Options).
 - **Naming:** players see “Universe Rift” and “Willowmere Rift”, never “portal” (owner's choice). Code, ids, save keys and `lm_portal` keep the word portal. Celestial Rift (a region) and Crown Rifts (boss fights) are something else.
 - **Portal picture:** `js/rift_art.js` replaces the atlas art of `lm_portal` everywhere through `AVCustom.alias`. The film uses the same outline (`AVRiftArt.SIDES`), so change the shape there.
 - **Prologue** (`js/prologue.js` data, `js/prologue_cinematic.js` drawing, `js/film.js` shared player): `beginAdventure` in `js/game.js` plays it for a new game, after the practice fight if there was one, then `enterWorld(true, lesson, stage)` and `arrive()` walk the hero in. Marked `beat:unbound:origin` before it plays, the same key PR #135 uses for this story. Until control returns, `ex.arriving` holds back the lesson and Guard Holt.
+- **Finding your sister** (`js/unbound.js`, story and most text from PR #135): parts are flags `beat:unbound:<origin|letter|pull|universe|here|come|focus|resolve|summon>`. The goal is null between the letter and the rift, so level 1 is never sent to a rift that isn't there. `playOpening` uses Holt's `meeting` lines only when `origin` is seen, otherwise `arrive:0` from `js/town_life.js`. Still open: the reunion, and PR #135's illustrated scenes and companion stories (#135 has its own `js/unbound.js`; merging it means keeping this one and adding its `scenes`).
 - **Portal cinematic** (`js/portal_cinematic.js`): `watchPortal` in `js/game.js` closes the world view, plays the film as `VIEW`, then calls `enterWorld(true)`. A browser test with a level 6+ hero meets it after a second: set `S.ws.keys['beat:rift']` or turn cutscenes off. `ex.shot = { pos, look, fov }` places the 3D camera by hand. New lights compile every shader again, so take one from `v3.spareLamps`.
 - **What a save doesn't have yet** (the portal before level 6) is filtered from `ex.objs`, not `map.objs`. Draw from `ex.objs`.
 - **Title town:** the boot card in `index.html` and `titleScreen()` show the same still in the same place. If you move the demo camera (`leaderTarget` in `js/world3d.js`), capture both stills again or the change to the live town will jump.
@@ -181,6 +182,7 @@ Last updated: 2026-12-26 (PR #145, world buttons and Options).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
 - 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
 - 2026-12-25 [PR #138](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/138) (via /gamedeploy): new game prologue (story from PR #135, retold as a film): sister summoned away, universe destroyed, walk into Willowmere.
 - 2026-12-26 [PR #144](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/144) (via /gamedeploy): scenes for the 9 quiet town stops and all 90 text and fight stops of the universe quests. Two foes pointed at sprites that don’t exist and were invisible; `test_site_scenes_browser.cjs` now asks the renderer about every quest foe.

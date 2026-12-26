@@ -746,6 +746,7 @@
       guide: ['Hurt after a fight? Use a Healing Herb from your 🎒 Bag, or pay {inn} gold at the Inn. If you lose, you wake up there with a fifth of your gold gone.',
         'The Arcana sells new moves. Click or tap your gold to see what gems 💎 and essence ✨ do. The game saves as you walk.'],
       go: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Click the small map to see it all.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to your next fight. Tap the small map to see it all.' },
+      letter: { keys: '3 of 3 · Follow the arrow on the “{goal}” card to the mailbox, then press Space.', touch: '3 of 3 · Follow the arrow on the “{goal}” card to the mailbox, then tap the pink A button.' }, // instead of `go` while the letter waits
       wild: 'Wild fights can start as you walk out here. The dot by your gold warns you: yellow, then red.',
     },
   };
