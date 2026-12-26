@@ -3719,8 +3719,8 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .cine-cap.place { font-family: 'Bebas Neue', sans-serif; font-size: clamp(40px, 12vw, 72px); font-weight: 400; letter-spacing: .04em; text-shadow: 0 4px 0 var(--ink); }
 .cine .xskip { top: auto; right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; }
 
-/* The Abyss: paper rooms on the arcade stage. The shell never scrolls; the map takes the spare height.
-   Godot: an Abyss screen with a TileMap and the same paper panels. */
+/* The Abyss: a paper floor map on the arcade stage. The shell never scrolls; the map takes the spare height.
+   Godot: an Abyss screen with floor points and the same paper panels. */
 .abyss-shell { display: flex; flex-direction: column; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); overflow: hidden; }
 .abyss-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .abyss-foot { flex: none; display: flex; gap: 8px; justify-content: flex-end; }
@@ -3730,18 +3730,63 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-hud, .abyss-line { margin: 0; color: #fff; font-weight: 700; text-shadow: 1px 1px 0 var(--ink); }
 .abyss-hud { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
 .abyss-line { font-size: 14px; }
-.abyss-points { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; border: 3px solid var(--ink); border-radius: 15px; background: var(--paper); box-shadow: 0 5px 0 var(--ink); overflow: hidden; }
-.abyss-points li { position: relative; flex: 1; min-height: 0; display: flex; }
-.abyss-points li:not(:last-child)::after { content: ''; position: absolute; left: 27px; top: 50%; width: 4px; height: 100%; background: var(--ink); z-index: 0; }
-.abyss-point { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 2px 8px; border: 0; background: transparent; color: var(--arc-text); text-align: left; }
-.abyss-point i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-style: normal; font-size: 16px; box-shadow: 0 3px 0 var(--ink); }
-.abyss-point span { min-width: 0; }
-.abyss-point b, .abyss-point small { display: block; line-height: 1.1; }
-.abyss-point small { color: var(--arc-muted); font-weight: 700; }
-.abyss-point.is-now i, .abyss-point.is-next i { background: var(--arc-yellow); }
+.abyss-map { position: relative; flex: 1; min-height: 0; overflow: hidden; border: 3px solid var(--ink); border-radius: 15px; background:
+    radial-gradient(circle at 22% 18%, #fff 0 7px, transparent 8px),
+    radial-gradient(circle at 78% 30%, #ffe066 0 5px, transparent 6px),
+    radial-gradient(circle at 18% 62%, #fff 0 8px, transparent 9px),
+    radial-gradient(circle at 82% 74%, #ff4fa7 0 4px, transparent 5px),
+    radial-gradient(ellipse at 50% 46%, #fff4c8 0 46%, transparent 47%),
+    linear-gradient(180deg, #ffd978 0, #ffe9b0 22%, #f3ddff 62%, #d9b6ff 100%);
+  box-shadow: 0 5px 0 var(--ink); }
+.abyss-map::before, .abyss-map::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; background: #e4d2f7; pointer-events: none; }
+.abyss-map::before { left: 0; border-right: 3px solid var(--ink); clip-path: polygon(0 0, 100% 0, 62% 8%, 100% 16%, 48% 28%, 100% 40%, 58% 52%, 100% 64%, 42% 78%, 100% 90%, 70% 100%, 0 100%); }
+.abyss-map::after { right: 0; border-left: 3px solid var(--ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 28% 100%, 0 88%, 52% 74%, 0 62%, 46% 48%, 0 36%, 58% 22%, 0 10%); }
+.abyss-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.abyss-trail.is-wide { display: none; }
+.abyss-trail polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.abyss-trail-line { stroke: var(--ink); stroke-width: 8; }
+.abyss-trail-hit { stroke: var(--arc-yellow); stroke-width: 4; }
+.abyss-mouth, .abyss-pit { position: absolute; z-index: 1; margin: 0; padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: 800 11px/1.4 Inter, sans-serif; box-shadow: 0 2px 0 var(--ink); }
+.abyss-mouth { top: 8px; left: 8px; transform: none; background: var(--arc-yellow); }
+.abyss-pit { display: none; }
+.abyss-point { position: absolute; z-index: 2; left: calc(var(--px) * 1%); top: calc(var(--py) * 1%); width: 52px; height: 52px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); transform: translate(-50%, -50%); }
+.abyss-point i { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: #fff; font-style: normal; font-size: 24px; box-shadow: 0 4px 0 var(--ink); }
+.abyss-point i .pxi { width: 34px !important; height: 34px !important; image-rendering: pixelated; }
+.abyss-point small { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); color: var(--ink); font-size: 9px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.abyss-point.is-now small, .abyss-point.is-next small, .abyss-point.is-boss small { display: none; }
+.abyss-point u { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); padding: 0 5px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-pink); color: #fff; font: 800 9px/14px Inter, sans-serif; text-decoration: none; }
+.abyss-point b { position: absolute; right: -6px; bottom: -4px; min-width: 16px; padding: 0 3px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font-size: 10px; line-height: 14px; }
+.abyss-point em { position: absolute; left: 50%; right: auto; top: calc(100% + 3px); transform: translateX(-50%); white-space: nowrap; padding: 2px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--arc-yellow); font: 800 11px/1.3 Inter, sans-serif; font-style: normal; box-shadow: 0 2px 0 var(--ink); }
+.abyss-point.is-left em { left: calc(100% + 6px); top: 50%; transform: translateY(-50%); }
+.abyss-point.is-boss em { background: var(--arc-pink); }
+.abyss-point[data-kind="fight"] i { background: #ffb4b4; }
+.abyss-point[data-kind="elite"] i { background: #d7b6ff; }
+.abyss-point[data-kind="shop"] i { background: #ffe08a; border-radius: 12px; }
+.abyss-point[data-kind="rest"] i { background: #b7f0cf; border-radius: 16px 16px 8px 8px; }
+.abyss-point[data-kind="recruit"] i { background: #ffb6dc; border-radius: 18px; }
+.abyss-point[data-kind="loot"] i { background: #ffd0a1; border-radius: 8px; }
+.abyss-point[data-kind="boss"] i, .abyss-point.is-boss i { background: var(--arc-pink); }
+.abyss-point.is-boss { width: 58px; height: 58px; }
+.abyss-point.is-now, .abyss-point.is-next { z-index: 3; width: 64px; height: 64px; }
+.abyss-point.is-now i, .abyss-point.is-next i { font-size: 22px; }
+.abyss-point.is-now i, .abyss-point.is-next i { background: var(--arc-yellow); box-shadow: 0 3px 0 var(--ink), 0 0 0 4px #fff, 0 0 0 7px var(--arc-pink); }
 .abyss-point.is-hit i { background: var(--arc-mint); }
-.abyss-point.is-ahead { opacity: .45; }
+.abyss-point.is-ahead { opacity: .92; }
+.abyss-point:not(:disabled) { cursor: pointer; }
+.abyss-point:not(:disabled) i { box-shadow: 0 5px 0 var(--ink); }
 .abyss-point:disabled { cursor: default; }
+.abyss-point:not(:disabled):active { transform: translate(-50%, -46%); }
+@media (prefers-reduced-motion: no-preference) {
+  .abyss-point.is-now i, .abyss-point.is-next i { animation: abyssPulse 1.4s ease-in-out infinite; }
+}
+@keyframes abyssPulse { 50% { transform: translateY(-3px); } }
+@media (max-height: 700px) and (orientation: portrait) {
+  .abyss-point { width: 48px; height: 48px; }
+  .abyss-point.is-now, .abyss-point.is-next { width: 56px; height: 56px; }
+  .abyss-point.is-boss { width: 52px; height: 52px; }
+  .abyss-point small { font-size: 8px; }
+  .abyss-point em { display: none; }
+}
 .abyss-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
 .abyss-fighter, .abyss-offer { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; }
 .abyss-fighter.still { pointer-events: none; }
@@ -3749,13 +3794,23 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 .abyss-fighter small, .abyss-offer small { display: block; color: var(--arc-muted); font-weight: 700; }
 .abyss-face { flex: none; }
 @media (orientation: landscape) and (max-height: 520px) {
-  .abyss-shell { padding-block: 6px; }
-  .abyss-points { flex-direction: row-reverse; align-items: stretch; padding: 8px; }
-  .abyss-points li { flex-direction: column; justify-content: center; }
-  .abyss-points li:not(:last-child)::after { left: auto; right: 50%; top: 50%; width: 100%; height: 4px; transform: translateY(-50%); }
-  .abyss-point { flex-direction: column; justify-content: center; gap: 2px; padding: 2px; text-align: center; }
-  .abyss-point i { width: 28px; height: 28px; font-size: 13px; }
-  .abyss-point small { display: none; }
-  .abyss-point b { font-size: 11px; }
+  .abyss-shell { padding-block: 6px; gap: 4px; }
+  .abyss-body { gap: 4px; }
+  .abyss-map::before, .abyss-map::after { width: auto; height: 18%; }
+  .abyss-map::before { top: 0; bottom: auto; right: 0; border-right: 0; border-bottom: 3px solid var(--ink); clip-path: polygon(0 0, 100% 0, 100% 70%, 88% 100%, 74% 55%, 60% 100%, 46% 48%, 32% 100%, 18% 58%, 0 100%); }
+  .abyss-map::after { top: auto; bottom: 0; left: 0; border-left: 0; border-top: 3px solid var(--ink); clip-path: polygon(0 40%, 14% 0, 28% 55%, 42% 0, 56% 48%, 70% 0, 84% 52%, 100% 0, 100% 100%, 0 100%); }
+  .abyss-trail.is-tall { display: none; }
+  .abyss-trail.is-wide { display: block; }
+  .abyss-mouth { top: 50%; left: 8px; transform: translateY(-50%); }
+  .abyss-pit { display: block; top: 50%; right: 8px; bottom: auto; left: auto; transform: translateY(-50%); background: var(--arc-pink); }
+  .abyss-point { left: calc(var(--lx) * 1%); top: calc(var(--ly) * 1%); width: 48px; height: 48px; }
+  .abyss-point i { font-size: 22px; }
+  .abyss-point small, .abyss-point u { display: none; }
+  .abyss-point.is-boss, .abyss-point.is-now, .abyss-point.is-next { width: 56px; height: 56px; }
+  .abyss-point em { left: 50%; right: auto; top: calc(100% + 3px); bottom: auto; transform: translateX(-50%); }
+  .abyss-point.is-left em { left: 50%; right: auto; }
+  .abyss-point.is-high em { top: auto; bottom: calc(100% + 3px); }
+  .abyss-point[data-floor="0"] em { left: 0; transform: none; }
+  .abyss-point.is-boss em { display: none; }
   .lp-menu .lp-abyss span { font-size: clamp(14px, 2vw, 18px); }
 }

@@ -1421,7 +1421,7 @@
       elite: { name: 'Elite fight', icon: '💀', line: 'A harder pack. Better loot if you win.' },
       shop: { name: 'Shop', icon: '🛒', line: 'Spend run gold on healing, upgrades or a swap.' },
       rest: { name: 'Rest', icon: '🛏️', line: 'A quiet room. Heal the party once.' },
-      recruit: { name: 'Recruit', icon: '🤝', line: 'A fighter will join, or replace someone.' },
+      recruit: { name: 'Recruit', icon: '🙋', line: 'A fighter will join, or replace someone.' },
       loot: { name: 'Collectible', icon: '🎁', line: 'A cache. Take one piece and replace what you wear.' },
       boss: { name: 'Boss', icon: '👑', line: 'The bottom of this descent.' },
     },
@@ -1435,6 +1435,11 @@
       fresh: 'New descent',
       leave: 'Leave',
       abandon: 'Abandon run',
+      mouth: 'Start',
+      bottom: 'Boss',
+      here: 'You are here',
+      go: 'Tap here',
+      tap: 'Tap',
     },
   };
 

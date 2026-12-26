@@ -173,7 +173,7 @@ Last updated: 2026-12-25 (The Abyss roguelike, draft).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-25 The Abyss floor map is a point for each floor. Hit the current point to play it. Title start beside New Game. Adventure save stays v23. Run JSON is `animevs_abyss_run_v1`.
+- 2026-12-25 The Abyss floor map is a winding path of points, Start at the top and the Boss at the bottom. Hit the glowing point to play that floor. On a short phone the room names stay and the "you are here" tag hides so it does not cover the next point. Title start beside New Game. Adventure save stays v23. Run JSON is `animevs_abyss_run_v1`.
 - 2026-12-25 [PR #137](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/137) (via /gamedeploy): Universe Rift cinematic, picture and name. The owner loves big cinematic moments with the townsfolk in them.
 - 2026-12-25 [PR #136](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/136) (via /gamedeploy): portal at level 6 with a scene, tool hints, premades at level 5, first-play lag, full-screen sprite. The owner's family plays on a new iPhone: startup smoothness matters.
 - 2026-12-25 [PR #130](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/130) (merged via /gamedeploy): tutorial rework, blind new-player scores 60 → 91. The owner paused it below the 95 target and wants no balance changes (Poison, Rot, Reckless and the wild pool stay). Next points to fix are in `docs/DEPLOY_LOG.md`.
