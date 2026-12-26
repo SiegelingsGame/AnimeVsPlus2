@@ -18,7 +18,8 @@ async function check(browser, width, height, view) {
   await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
   await page.route('**/js/game.js*', route => {
     const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
-    const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  window.surveyTest = {
+    const body = source.replace(/  titleScreen\(\);\s*\}\)\(\);\s*$/, `  AVData.WORLD_HUD.flatView = true; // the parked 2D view
+  window.surveyTest = {
       start(map, view, position) {
         S = newState(E.createCharacter({name:'Nara', cls:'FIGHTER', element:'FIRE', isHero:true, level:1}));
         S.settings.cutscenes = 'off'; S.settings.viewMode = view;

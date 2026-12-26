@@ -1,3 +1,9 @@
+Latest request (2026-12-26, turn the 2D view off): it lags too much. Everything is 3D by default, with first person.
+- **Implementation** — One switch, `flatView: false` in `WORLD_HUD` (`js/data.js`). The view button, `V` and Options offer 3D and first person. Saves that say 2D open in 3D and are not rewritten. The 2D painter stays as the fallback without WebGL.
+- **Verification** — New `test_view_modes_browser.cjs`: old and new saves, every way to switch, 3D takes all 452 maps, and no WebGL. Tests of the 2D painter turn the switch on themselves. No physical phone test.
+- **Notes for next change** — Weather, sparkles, names over people and the `!` over a rival are only drawn in 2D.
+- **Godot impact** — One view less to port, see [the port notes](docs/GODOT_PORT.md).
+
 Latest request (2026-12-26, something of the sister in every universe)
 - **Implementation** — `js/sister_scenes.js` has a scene for each of the 27 universes. `js/unbound.js` says which are open and points the goal at the one in the world you're in. `js/scene_player.js` gained `wake` and `fade` for a memory, drawn see-through. The reunion still needs only the four postmarks.
 - **Verification** — New `test_sister_scenes.js` (rules) and `test_sister_scenes_browser.cjs` (every scene twice, with lost and won fights). No physical phone test.

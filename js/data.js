@@ -758,7 +758,7 @@
       { icon: '🕹️', name: 'Moving', desc: 'Move freely in any direction.', pills: [['👆 thumbstick: left half of the screen'], ['⌨️ WASD / arrows · Shift runs'], ['🖱️ tap to walk'], ['🅰️ Space · Enter · A: interact', 'info'], ['☰ Esc: menu', 'info']] },
       { icon: '🗺️', name: 'Map', desc: 'Tap the minimap to open it full screen.', pills: [['World · Region · Local'], ['🟡 next story fight', 'info'], ['🩷 region boss', 'down'], ['🔵 side quest', 'info'], ['👑 you']] },
       { icon: '⚠️', name: 'Encounters', desc: 'Your party aura warns you before a fight.', pills: [['⚪ → 🟡 → 🔴 = closer'], ['🔴 wild: 4 s to reach safe ground', 'down'], ['🌾 tall grass: more fights', 'down']] },
-      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['2D'], ['3D'], ['1st person'], ['V to switch', 'info']] },
+      { icon: '👁️', name: 'Views', desc: 'Some routes only show in first person.', pills: [['3D'], ['1st person'], ['V to switch', 'info']] },
       { icon: '🧭', name: 'Goal chip', desc: 'Shows what you are following, how far it is and which way. Tap it to follow the main story or any open quest.', pills: [['◆ main story'], ['♛ boss', 'down'], ['⚑ quest', 'info'], ['? ready to report', 'up']] },
       { icon: '🛤️', name: 'Open roads', desc: 'Every region can be walked to from the start. The level on the location plate tells you what you are walking into.', pills: [['no locked regions', 'up'], ['check the level', 'down']] },
       { icon: '🗿', name: 'Waystones', desc: 'Each main town has one. Touch it to travel, free, to any town you have already walked into.', pills: [['6 towns'], ['free', 'up']] },
@@ -1321,6 +1321,9 @@
     },
     // The quick choices in Options: every choice shows and the current one is lit. Sound's and Graphics' come from
     // SETTINGS_BOARD, so both menus use the same words. The values are the ones in the save.
+    // `flatView` turns the 2D map on as a choice. It is off: it lags on phones. A save that still says '2d' opens in 3D,
+    // and 2D is only drawn where 3D can't run (no WebGL). The guide's Views card lists the views too.
+    flatView: false,
     views: [['2d', '2D', '2D map'], ['centered', '3D', '3D'], ['first', '1st', '1st person']],
     quick: { sound: 'Sound', view: 'View', graphics: 'Graphics' },
     rows: {

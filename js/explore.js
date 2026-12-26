@@ -166,7 +166,7 @@
   };
 
   const HUD = root.AVData.WORLD_HUD;
-  const hudChoices = k => k === 'view' ? HUD.views : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
+  const hudChoices = k => k === 'view' ? HUD.views.filter(([v]) => v !== '2d' || HUD.flatView) : root.AVData.SETTINGS_BOARD.tiles.find(t => t.key === k).options;
   // Drawn icons, so the buttons look the same on every phone (emoji don't). Godot: four SVG textures.
   const hudIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const HUD_ICON = {
@@ -1771,7 +1771,7 @@
       if (this.v3) this.v3.resize();
       this.refreshOptions();
     }
-    nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: '2d' }[this.viewMode]; }
+    nextViewMode() { return { '2d': 'centered', centered: 'first', offset: 'first', first: HUD.flatView ? '2d' : 'centered' }[this.viewMode]; }
 
     flatCameraFrame() {
       const width = this.canvas.width / (this.scale * T), depth = this.canvas.height / (this.scale * DP);
@@ -1784,7 +1784,7 @@
       const button = this.$('.xview');
       if (button.hidden) return;
       const next = mode || this.nextViewMode();
-      if (next === this.viewMode) return;
+      if (next === this.viewMode || (next === '2d' && !HUD.flatView)) return;
       this.viewTarget = next;
       if (root.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.finishView(next); return; }
       try {
@@ -1815,12 +1815,14 @@
       return this.v3;
     }
 
-    /** Use the 3D renderer for this map when enabled and supported. */
+    /** Use the 3D renderer for this map. The 2D one is the fallback without WebGL, and a choice while HUD.flatView is on.
+     *  Godot: port the 3D views only. */
     sync3D() {
       const V = root.AVWorld3D;
       const can = !!(V && V.supported() && V.handles(this.map) && this.o.viewMode);
       const previous = this.viewMode;
       this.viewMode = can ? this.o.viewMode(this.map) : '2d';
+      if (can && this.viewMode === '2d' && !HUD.flatView) this.viewMode = 'centered'; // chosen in an older save
       this.$('.xw').dataset.view = this.viewMode;
       const button = this.$('.xview');
       button.hidden = !can;
