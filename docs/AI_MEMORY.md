@@ -24,7 +24,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #162, mobile reward recovery).
+Last updated: 2026-12-26 (PR #163, desktop Create Your Fighter layout & anchored boombox).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -200,6 +200,7 @@ Last updated: 2026-12-26 (PR #162, mobile reward recovery).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #163](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/163) (via /gamedeploy): reworked desktop (`>= 900×640`) Create Your Fighter into a wide 2-column bento (`<= 1840px`), pairing `1 · Build` and `2 · Choose` on the left with `3 · Tune` above a bottom-anchored boombox on the right; mobile and Choose Your Look unchanged.
 - 2026-12-26 [PR #162](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/162) Shared subclass previews and added map recovery after WebGL loss.
 - 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
 - 2026-12-26 [PR #160](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/160) Spread terrain builds and removals across frames during travel.
@@ -209,7 +210,6 @@ Last updated: 2026-12-26 (PR #162, mobile reward recovery).
 - 2026-12-26 [PR #151](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/151) (via /gamedeploy): the 2D view is off, and hidden things ask for first person. The owner wants players told when a view shows more. Weather, sparkles, names and the rival `!` came to 3D with it. The preflight runs its tests side by side.
 - 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
 - 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
-- 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
 
 ### Naruto expansion
 
