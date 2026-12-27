@@ -6,6 +6,8 @@ The four desktop lights in hangingLights use SVG groups at the mount origin. Kee
 
 Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
 
+The fallen OUT OF ORDER sign rests on the carpet in design space (its origin is 610,371; the floor hole's centre is 885,733). Its resting transform is the base style of `.broken > .ooo-note`, so keep the last `drop-notice` keyframe, the base style and the first `suckSign` keyframe identical. Run tools/test_arcade_sign_browser.cjs.
+
 The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
 
 AVArcade.leave is the reverse: fighterStartScreen keeps the old menu (only for the three card selectors as `from`), parks it in a `.tube-exit` layer after #app and runs the same camera backwards while the new room is already live. fitRoom skips refits while the stage has `.on-camera`. Run tools/test_arcade_pullback_browser.cjs.
@@ -44,7 +46,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #179, Back pulls out of the arcade menus).
+Last updated: 2026-12-27 (PR #180, fallen sign pulled into the Abyss).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -226,6 +228,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · [PR #180](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/180) (via /gamedeploy): the VS Turbo II OUT OF ORDER sign lands flat on the carpet and stays; `suckSign` in `floorDrop` spirals it into the hole before the camera dives (`signfall2`). Save v23 unchanged.
 - 2026-12-27 · [PR #179](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/179) (via /gamedeploy): Back from the desktop arcade menus plays the push-in in reverse (`AVArcade.leave`, `AVArcade.freeze`, `.tube-exit`, `pullback1`). The boombox finds Stop by class because the arcade strips ids from the outgoing room. Save v23 unchanged.
 - 2026-12-27 · [PR #177](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/177) (via /gamedeploy): Added brief first-load landing loading gate (`TITLE_SCREEN.gate`, `.lp-gate`, immediate preview walk, deferred `warmWorld`) and desktop Create Your Fighter background-first loading (`preloadArcadeBackdrop`/`ensureArcadeBackdrop`) with staggered classic white CRT pop-in screens (`data-crt-power`, `.crt-power-beam`, `gate1`). Save v23 unchanged.
 - 2026-12-27 · [PR #176](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/176) (via /gamedeploy): Select A Universe shows baked main-character LPC costumes (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, `uni_*`) for all 16 worlds without custom card sprites while keeping custom sprites on the 14 worlds that have them (`uniface1`). Save v23 unchanged.

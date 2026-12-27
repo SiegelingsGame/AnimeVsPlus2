@@ -5064,20 +5064,27 @@ body:has(.tube-exit) .mute-chip { visibility:hidden; }
 .has-lounge .broken:has(.abyss-switch:is(:hover,:focus-visible)) .broken-screen {
   box-shadow:0 0 0 3px #ffe59b,0 0 22px #ffac38;
 }
+/* The sign comes off the glass and lies flat on the carpet in front of VS Turbo II
+   until the floor opens (floorDrop pulls it into the Abyss). Keep every keyframe on the
+   same translate / skewX / rotate / scale list so the tumble interpolates cleanly. */
 .has-lounge .broken > .ooo-note {
   position:absolute; left:599px; top:371px; text-align:center;
-  pointer-events:none; transform-origin:12% 0; opacity:0;
+  pointer-events:none; transform-origin:12% 0;
+  transform:translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36);
+  box-shadow:0 3px 0 #1a1026,0 6px 10px #0009;
 }
 .has-lounge:not(.quiet-street) .broken[data-power=booting] > .ooo-note {
-  animation:drop-notice 1.2s ease-in forwards;
+  animation:drop-notice 1.2s ease-in both;
 }
 @keyframes drop-notice {
-  0% {opacity:1; transform:rotate(-11deg) skewX(9deg)}
-  23% {opacity:1; transform:rotate(24deg)}
-  36% {opacity:1; transform:translate(3px,8px) rotate(10deg)}
-  76% {opacity:1; transform:translate(28px,301px) rotate(119deg)}
-  91% {opacity:.84; transform:translate(11px,339px) rotate(153deg) scaleY(.42)}
-  100% {opacity:0; transform:translate(10px,354px) rotate(165deg) scaleY(.15)}
+  0% {transform:translate(0,0) skewX(9deg) rotate(-11deg) scale(1,1)}
+  20% {transform:translate(0,0) skewX(0) rotate(24deg) scale(1,1)}
+  32% {transform:translate(3px,8px) skewX(0) rotate(10deg) scale(1,1)}
+  56% {transform:translate(22px,170px) skewX(0) rotate(-26deg) scale(1,.92)}
+  74% {transform:translate(44px,318px) skewX(-8deg) rotate(14deg) scale(1,.7)}
+  84% {transform:translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36); animation-timing-function:ease-out}
+  92% {transform:translate(52px,374px) skewX(-18deg) rotate(-2deg) scale(1,.44); animation-timing-function:ease-in}
+  100% {transform:translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36)}
 }
 .abyss-marquee {
   display:grid; place-items:center; border:2px solid #ff5fbd; border-radius:5px;
