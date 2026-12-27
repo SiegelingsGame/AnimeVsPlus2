@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #179 · Pull back out of the arcade menus on Back
+**Shipped:**
+- On desktop, Back from Create, Choose or Settings now shrinks the menu back into the ANIME VS+ cabinet screen while the room pulls out, the push-in played in reverse (1.8 s, then a short fade).
+- A click, Enter, Space or Escape skips it; reduced motion keeps Back instant; phones are unchanged.
+- Back during the push-in no longer throws from the old room's boombox.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=pullback1` on `css/style.css`, `js/arcade.js` and `js/game.js`.
+**Checks:** New `test_arcade_pullback_browser.cjs`, plus `test_arcade_aisle_browser.cjs`, `test_arcade_style_browser.cjs` and `test_abyss_cabinet_browser.cjs`, passed on GitHub Actions (headless Chromium, software WebGL); `test_menu_navigation_browser.cjs` failures all also fail on main. The container that merged it has no browser, so its preflight couldn't run browser tests. Not tried on a real desktop GPU.
+**Reflect:**
+- The new room's first frames (shaders, videos) can stall the page for seconds on slow machines, which skipped the whole animation at first; time now advances in capped 120 ms steps.
+- Risk to watch: on a very slow desktop the pull-back runs longer than 1.8 s rather than jumping.
+**Next time:** The push-in (`AVArcade.enter`) still uses wall-clock time and could get the same capped steps.
+
 ## 2026-12-27 · PR #177 · Landing loading gate & desktop CRT white pop-in
 **Shipped:**
 - **Brief first-load landing gate:** Initial page load holds the menu band and location pill behind a compact paper-arcade `Opening the gates…` pill while the live 3D town renders its first frames and immediately begins walking, then smoothly raises the menu with zero hitch. Returning to Title skips the gate.

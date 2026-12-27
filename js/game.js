@@ -1020,12 +1020,16 @@
       <span class="path-art" aria-hidden="true">${art}${(card.tags || []).map((t, n) => `<span class="path-tag" style="--n:${n}">${esc(t)}</span>`).join('')}</span></button>`;
   }
   function fighterStartScreen(from) {
+    const pcLounge = arcadeRoomFits();
+    // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
+    const backFrom = pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
+      && !$app.classList.contains('tube-entry') && $app.firstElementChild;
+    const menu = backFrom && !backFrom.classList.contains('has-lounge') ? window.AVArcade.freeze(backFrom) : null;
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
     const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
     document.documentElement.dataset.homeTown = homeTown(existing);
-    const pcLounge = arcadeRoomFits();
     const cardsHtml = `<div class="fighter-cards">
       ${pathCard('create-path', 'custom-path', C.create, 0)}
       ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
@@ -1097,6 +1101,7 @@
     choose('#settings-path', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
     if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
+    if (menu) window.AVArcade.leave($app, menu);
     // Turning a phone while this screen is up swaps between the arcade room and the upright layout.
     const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
     const turn = () => {
@@ -1392,8 +1397,7 @@
         const label = song ? `${song.code} · ${song.title} · ${song.where}` : 'Press play';
         const mq = box.querySelector('.jb-marquee span'); if (mq.textContent !== label) mq.textContent = label;
         lcdFile = np && np.file; lcdPlaying = !!(np && np.playing);
-        // by class: the zoom into the arcade cabinet strips ids from the outgoing room while this still paints
-        box.querySelector('.bb-stop').disabled = !(live || (np && np.playing));
+        box.querySelector('.bb-stop').disabled = !(live || (np && np.playing));  // by class: the arcade strips ids from the outgoing room
       };
       const openPick = async d => {
         if (busy) return; busy = true; picking = d;
