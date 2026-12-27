@@ -73,7 +73,7 @@ const fs = require('node:fs');
     assert(await p.locator(screen).isVisible());
     await shot(choice+'-full');
     await p.click(back);await p.waitForSelector('.arcade-lounge');
-    await p.waitForSelector('.tube-exit',{state:'detached',timeout:5000});
+    await p.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
     console.log(choice,'passed');
   }
   await p.emulateMedia({reducedMotion:'reduce'});

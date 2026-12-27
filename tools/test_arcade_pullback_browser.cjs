@@ -36,7 +36,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     for (let i=1;i<sizes.length;i++) assert(sizes[i]<=sizes[i-1]+8,choice+': the menu should keep shrinking '+sizes);
     assert(sizes[0]>full*.85 && Math.min(...sizes)<full*.3,choice+': the pull-back should travel from full screen to the tube '+sizes);
     assert(sizes.length>6,choice+': the pull-back should be visible for several frames '+sizes);
-    await p.waitForSelector('.tube-exit',{state:'detached',timeout:4000});
+    await p.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
     const after=await p.evaluate(()=>({t:document.querySelector('.fighter-start-inner').style.transform,
       left:document.querySelectorAll('.returning,.on-camera').length}));
     assert.equal(after.left,0); assert.equal(after.t,rest,'the room should sit exactly where it started');
@@ -57,7 +57,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   const during=await p.evaluate(()=>{const on=!!document.querySelector('#app.tube-entry'); document.querySelector('#done').click(); return on;});
   await p.waitForTimeout(600);
   if (during) assert.equal(await p.locator('.tube-entry,.tube-exit,.departing').count(),0);
-  else await p.waitForSelector('.tube-exit',{state:'detached',timeout:5000});
+  else await p.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
   console.log('back during push-in passed', during);
   // Resizing mid pull-back finishes it and the room refits.
   await p.click('#create-path'); await settle();

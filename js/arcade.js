@@ -135,7 +135,7 @@ window.AVArcade = (() => {
     }
     function frame(now) {
       if (!room.isConnected) return finish();
-      elapsed += Math.min(80,Math.max(0,now-(last ?? now)));
+      elapsed += Math.min(120,Math.max(0,now-(last ?? now)));
       last = now;
       const t = Math.min(1,elapsed/PULL.zoom);
       const ease = 1-t*t*(3-2*t);
