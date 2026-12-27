@@ -281,7 +281,9 @@
   }
 
   function buildScreen() {
-    const hero = run.fighters[0];
+    const choices = Array.isArray(run.choices) && run.choices.length ? run.choices : [run.fighters[0]];
+    const pickedIdx = Math.max(0, Math.min(choices.length - 1, run.picked || 0));
+    const hero = choices[pickedIdx] || run.fighters[0];
     const st = E().charStats(hero);
     const card = E().findCard(hero.card);
     const clsInfo = D().CLASSES?.[hero.cls] || {};
@@ -303,9 +305,6 @@
       ['Enhancer', E().equippedMove(hero, 'enhancer')],
     ].filter(([, m]) => m);
 
-    const pips = Array.from({ length: A().rerolls }, (_, i) =>
-      `<i class="abyss-pip${i < run.rerolls ? ' is-on' : ''}"></i>`
-    ).join('');
     const statBar = (label, val, max, tone) => {
       const pct = Math.max(12, Math.min(100, Math.round((val / max) * 100)));
       return `<div class="abyss-stat is-${tone}">
@@ -313,11 +312,27 @@
         <span class="abyss-stat-bar"><i style="width:${pct}%"></i></span>
       </div>`;
     };
-    const defaultTip = `<b>Rolled build</b> · Tap any gear, move or trait to inspect`;
+    const defaultTip = `<b>${choices.length} champions</b> · Pick one — locked in until you win or fall`;
     const sp = A().sprites || {};
 
-    shell('Your build', `
-      <div class="abyss-build${rerollFlash ? ' is-fresh' : ''}">
+    const draftStrip = choices.length > 1 ? `<div class="abyss-draft-row" role="tablist" aria-label="Choose one of three champions">
+      ${choices.map((ch, i) => {
+        const cCard = E().findCard(ch.card);
+        const on = i === pickedIdx;
+        return `<button type="button" class="abyss-draft-btn${on ? ' is-on' : ''}" data-choice="${i}" role="tab" aria-selected="${on}">
+          <i class="abyss-draft-num">${i + 1}</i>
+          <span class="abyss-draft-ico">${host.icon(spriteOf(ch), 28)}</span>
+          <span class="abyss-draft-meta">
+            <strong>${esc(ch.name)}</strong>
+            <small>${cCard?.t ? `T${cCard.t} · ` : ''}${esc(ch.cls[0] + ch.cls.slice(1).toLowerCase())}</small>
+          </span>
+        </button>`;
+      }).join('')}
+    </div>` : '';
+
+    shell(A().words.pickTitle || 'Choose champion', `
+      <div class="abyss-build${rerollFlash ? ' is-fresh' : ''}${choices.length > 1 ? ' has-draft' : ''}">
+        ${draftStrip}
         <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(elCol)}">
           <div class="abyss-stage-view">
             <canvas class="abyss-stage-canvas" aria-hidden="true"></canvas>
@@ -325,7 +340,7 @@
               <span class="abyss-tier-badge">${card?.t ? `TIER ${card.t}` : 'ROLLED'}</span>
               <span class="abyss-uni-badge">${esc(uName)} · Lv ${hero.level}</span>
             </div>
-            <div class="abyss-stage-hero">${host.icon(spriteOf(hero), 88)}</div>
+            <div class="abyss-stage-hero">${host.icon(spriteOf(hero), 84)}</div>
             <div class="abyss-stage-id">
               <b>${esc(hero.name)}</b>
               <div class="abyss-stage-tags">
@@ -395,15 +410,12 @@
           <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
         </div>
       </div>`,
-      `<button type="button" class="arc-back abyss-reroll-btn" id="abyss-reroll" ${run.rerolls ? '' : 'disabled'}>
-        <span>${esc(A().words.reroll)}</span><em class="abyss-reroll-left">${run.rerolls}</em>
-      </button>
-      <button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`,
-      `<span class="abyss-pips" aria-label="${run.rerolls} of ${A().rerolls} rerolls left">${pips}</span>`);
+      `<button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`,
+      `<span class="abyss-lock-pill" aria-label="Option ${pickedIdx + 1} of ${choices.length}, locked in on descend">🔒 ${pickedIdx + 1}/${choices.length}</span>`);
 
     rerollFlash = 0;
     const canvas = app().querySelector('.abyss-stage-canvas');
-    if (canvas) startBuildCanvas(canvas, { seed: run.seed + (A().rerolls - run.rerolls) * 19, uCols, elCol });
+    if (canvas) startBuildCanvas(canvas, { seed: run.seed + pickedIdx * 37, uCols, elCol });
 
     const tipEl = app().querySelector('#abyss-build-tip');
     let pickedBtn = null;
@@ -422,13 +434,17 @@
       };
     });
 
-    app().querySelector('#abyss-reroll').onclick = () => {
-      X().reroll(run);
-      saveRun();
-      rerollFlash = 1;
-      buildScreen();
-    };
-    app().querySelector('#abyss-go').onclick = () => { X().begin(run); saveRun(); show(); };
+    app().querySelectorAll('[data-choice]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = +btn.dataset.choice;
+        if (idx === pickedIdx) return;
+        X().selectChoice(run, idx);
+        saveRun();
+        rerollFlash = 1;
+        buildScreen();
+      };
+    });
+    app().querySelector('#abyss-go').onclick = () => { X().begin(run, pickedIdx); saveRun(); show(); };
   }
 
   function floorState(i) {
@@ -1503,8 +1519,7 @@
       ${partyHud(party, { key: activePv.kind, info: k })}
       ${map.html}
       <p class="abyss-intel" id="abyss-intel" role="status">${intelText(shownPv, floorState(shownPv.depth), ready, at)}</p>`,
-      `<button type="button" class="arc-go" id="abyss-act">${esc(cta)}</button>
-       <button type="button" class="arc-back abyss-quit" id="abyss-quit">${esc(A().words.abandon)}</button>`);
+      `<button type="button" class="arc-go" id="abyss-act">${esc(cta)}</button>`);
 
     const canvas = app().querySelector('.abyss-canvas');
     const mapCfg = { seed: run.seed, spots: map.spots, depth: run.depth, resolved: ready, stand: at, scout };
@@ -1527,7 +1542,6 @@
     };
     app().querySelector('#abyss-act').onclick = () => hit(ready && run.depth < run.rooms.length - 1 ? run.depth + 1 : run.depth);
     app().querySelectorAll('[data-floor]').forEach(b => b.onclick = () => hit(+b.dataset.floor));
-    app().querySelector('#abyss-quit').onclick = () => leave(true);
   }
 
   function useFeature() {
@@ -1767,15 +1781,33 @@
     const offer = X().offerRecruit(run);
     saveRun();
     const full = run.party.length >= A().partyMax;
+    // Locked starter champion (heroId) stays in the party; only recruited allies can step aside.
+    const swappable = X().partyOf(run).filter(c => c.id !== run.heroId);
     shell('Recruit', `<section class="arc-press abyss-hero">${fighterCard(offer.fighter)}
-      <p class="small">${full ? 'The party is full. Choose who steps aside.' : 'They will join the party.'}</p></section>
-      ${full ? `<div class="abyss-list">${X().partyOf(run).map(c => fighterCard(c, true)).join('')}</div>` : ''}`,
+      <p class="small">${full ? 'The party is full. Choose which ally steps aside (your starter champion is locked in).' : 'They will join the party.'}</p></section>
+      ${full ? `<div class="abyss-list">${swappable.map(c => fighterCard(c, true)).join('')}</div>` : ''}`,
       `${full ? '' : '<button type="button" class="arc-go" id="abyss-join">Recruit</button>'}
        <button type="button" class="arc-back" id="abyss-skip-ally">Leave them</button>`);
     app().querySelector('#abyss-skip-ally').onclick = () => { X().skipRecruit(run); saveRun(); show(); };
     const join = app().querySelector('#abyss-join');
     if (join) join.onclick = () => { X().takeRecruit(run); saveRun(); show(); };
     app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { X().takeRecruit(run, b.dataset.pick); saveRun(); show(); });
+  }
+
+  function startFreshRun() {
+    const beginDraft = () => {
+      run = X().newRun();
+      saveRun();
+      rerollFlash = 1;
+      show();
+    };
+    if (root.AVAbyssIntro?.play) {
+      stopAnim();
+      host.stopWorld();
+      root.AVAbyssIntro.play(beginDraft, { seed: Date.now() });
+    } else {
+      beginDraft();
+    }
   }
 
   function endScreen(won) {
@@ -1788,14 +1820,14 @@
       `<button type="button" class="arc-go" id="abyss-again">${esc(A().words.fresh)}</button>
        <button type="button" class="arc-back" id="abyss-done">${esc(A().words.leave)}</button>`);
     clearRun();
-    app().querySelector('#abyss-again').onclick = () => { run = X().newRun(); saveRun(); show(); };
+    app().querySelector('#abyss-again').onclick = () => startFreshRun();
     app().querySelector('#abyss-done').onclick = () => leave(false);
     app().querySelector('#back').onclick = () => leave(false);
   }
 
   function show() {
     unbindKeys();
-    if (!run) return lobby();
+    if (!run) return startFreshRun();
     if (run.phase === 'build') return buildScreen();
     if (run.phase === 'loot') return lootScreen();
     if (run.phase === 'won') return endScreen(true);
@@ -1831,8 +1863,9 @@
     from = opts.from || 'title';
     run = null;
     const saved = loadRun();
-    if (saved) lobby();
-    else { run = X().newRun(); saveRun(); show(); }
+    // Resume locked run or unpicked 3-choice draft directly — no reroll/reset until win or loss.
+    if (saved) { run = saved; show(); }
+    else startFreshRun();
   }
 
   /** Called by the host after an Abyss battle. */
