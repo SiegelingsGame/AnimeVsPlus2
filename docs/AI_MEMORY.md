@@ -42,7 +42,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #175, hero ability previews).
+Last updated: 2026-12-27 (PR #176, Select A Universe main-character costumes).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -224,6 +224,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · [PR #176](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/176) (via /gamedeploy): Select A Universe shows baked main-character LPC costumes (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, `uni_*`) for all 16 worlds without custom card sprites while keeping custom sprites on the 14 worlds that have them (`uniface1`). Save v23 unchanged.
 - 2026-12-27 · PR #175 · Keep Sword Arm together. Draft casts use battle art without executing combat hooks.
 - 2026-12-27 · PR #174 · Night arcade and concise hero cards. Use battle moves for Arm indicators and keep defense next to the sprite.
 - 2026-12-27 [PR #170](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/170) (via /gamedeploy): The Abyss plays *Shadows in the Vents* (`MUSIC.slots.abyssDescent`) over a living animated chasm backdrop, switches to the Signature FAB dock (Left Flank Menu + 11-stop Abyss Guide + Quit Run, Middle HP-ringed slimmed-down Party FAB, Right Flank Fight/Roll Stop/Continue), shows all 3 rolled champions side by side on PC (`>= 960×600`), and uses a unified 18-stop path (6 per stratum, predetermined & live-rolling `?` mystery stops, plus Summon Shrine, Item Found, Trial Mini-Games, and Abyssal Altar; `abyssfab8`). Save v23 unchanged.
