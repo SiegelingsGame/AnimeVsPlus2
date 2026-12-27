@@ -5,13 +5,6 @@ landed {
   h: 29.185861666997276,
   opacity: 1
 }
-684,738,98 | 885,733,0 | 885,733,0 | 885,733,0 | 885,733,0
-AssertionError [ERR_ASSERTION]: then it heads into the hole
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_sign_browser.cjs:57:3 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '==',
-  diff: 'simple'
-}
+0:695,763,100 | 300:681,739,99 | 460:709,722,94 | 760:808,668,48 | 999:884,733,0
+sign fall, rest, pull-in and reduced motion passed
+exit 0
