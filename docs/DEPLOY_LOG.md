@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #182 · Early Lv 1–4 battle scaling, Lv 1 Summoner familiar & LIFE HP steal
+**Shipped:**
+- Early Level 1–4 non-boss fights now scale down while your party is still unlocking abilities (solo Lv 1 Road Ambush drops from 6–17 rounds to 1.9–4.0 rounds; all 10 classes including Reckless Monstrosity win reliably).
+- Party Summoners unlock summoning at Level 1 with an innate elemental familiar (`power: 65`, 2 free charges refilling on Focus) that strikes with their element's damage type, including `LIFE`, and can switch back to it by unequipping any pet in Gear.
+- The `LIFE` enhancer (`target: 'any'`) now always steals HP (`flat AP + 9%` of target HP) to heal the caster whether used on a foe or an ally (leaving allies with at least 1 HP).
+**Compatibility:** Save v23 unchanged (existing Lv 1–3 Summoner saves get their familiar automatically). Cache tags `?v=early2` on `js/data.js`, `js/engine.js`, `js/training_room.js`, and `js/game.js`. Added `EARLY_BATTLE` and `SUMMONER_FAMILIAR` tables and updated `ENHANCERS.LIFE` in `js/data.js`; Lv 5+ battles and bosses are unchanged in `simulate.js 1 20 1`.
+**Checks:** Passed `test_early_summoner.js`, `test_element_rules.js`, `test_ai.js`, `test_combat_tutorial.js`, `test_site_scenes.js`, all other core Node tests, `simulate.js 1 20 1`, and mobile Playwright checks on iPhone 13 & iPhone SE (battle, Party, Gear, Lv 4 summary, LIFE ally steal). Preflight results below. Not tested on a physical phone.
+**Reflect:**
+- Catching the `ELEMENTS.LIFE` vs `ENHANCERS.LIFE` key overlap prevented Level 1 `LIFE` Summoners from misrouting into an enhancer, and prompted making `ENHANCERS.LIFE` always steal HP.
+- Risk to watch: `EARLY_BATTLE` applies in `newBattle` whenever both party average and non-boss foe level are ≤ 4; future Lv 1–4 scripted fights that want raw HP should pass `{ noEarlyScale: true }`.
+**Next time:** Consider letting Summoners pick a favourite familiar look or evolve their innate familiar at subclass/speciality levels.
+
 ## 2026-12-27 · PR #180 · The OUT OF ORDER sign lands on the floor and falls into the Abyss
 **Shipped:**
 - On desktop, pressing VS Turbo II makes its taped OUT OF ORDER sign tumble off the glass and land flat on the carpet in front of the cabinet, where it stays.
