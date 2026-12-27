@@ -1,6 +1,10 @@
 # Shared AI memory
 
-The optional Party conversations from #135 use recruitId. They never queue introductions, write beat flags or attach to victory flow. Keep the current Unbound and reunion implementation. Check tools/test_companion_stories_browser.cjs.
+Keep previewStrike and previewEnhancer outside createScreen. The studio, Moves and battle rewards share them. Run tools/test_reward_recovery_browser.cjs to exercise level 3 at Boar Den, Brakk at Viper Dunes and graphics loss. A fresh level 7 fixture also triggers the Universe Rift movie.
+
+## The Unbound • companion stories
+
+Preserve the 27 sister scenes and existing reunion gate. Only grantRecruit queues new introductions. Party Talk and Journey work on reserves. First viewing in Quests consumes pending scenes. Campaign flags, last companion and last world IDs live in existing ws.keys. Preserve string values. See docs/UNBOUND_CAMPAIGN.md and docs/CAMPAIGN_REVIEW.md.
 
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
 
@@ -95,6 +99,7 @@ Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draf
 - **Battle → UI communication** goes through `B.log`, `B.events` (`{uid, amount, kind, …}`) and `B.anims`. A new `kind` with `amount: 0` needs a label in both `render.js` and `battle3d.js` (e.g. `armLearned: 'LEARNED!'`).
 
 ## Current systems (recent)
+- 3D travel uses two queues in `syncChunks`. Drain them even on stationary frames. Route removals through `dropChunk` to release rock, building and landmark references.
 
 - **Quest scenes:** every stop that isn’t a conversation or a shop needs one (tested). A cast member who lives on the map plays themselves. Never cast a famous character. `questSite` battles are clues that turn into a fight; `willowmere` battles are the quest’s own. Both take `edge` (foes at `AVSiteScenes.EDGE` HP). A scene sets `ex.sceneFocus`, which hides the HUD and markers and aims the narrator’s camera.
 - **Guild Hall:** joining costs `ECONOMY.guildFee` (1000 gold) once. Membership is `ws.keys.guild`. Members get the party shortcut, the Abyss Tower, the Crown Rifts and the gem trade (`ECONOMY.gemTradeGold` gold per gem, bundles in `ECONOMY.gemTradePacks`). A save that already has Abyss or Crown Rift progress is marked a member on load. No save version change. The Menu party tab still works before joining. Test: `tools/test_guild.js` and `tools/test_guild_browser.cjs`.
@@ -196,6 +201,9 @@ Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draf
 
 ## Session log (newest first, keep about 10 lines)
 - 2026-12-26 [PR #159](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/159) (via /gamedeploy): The Abyss gets its own 7.4 s full-screen descent intro film (`js/abyss_intro.js`), a bottom-docked **3-champion starter draft** (`AVAbyss.rollChoices` / `selectChoice`), and **lock-in until win or loss** (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit never swaps out `heroId`), alongside the upgraded **Choose Hero** summoning showcase and **Shop/Loot** real-effect + `REPLACES → NEW` comparisons (`0px` scroll on iPhone 13, SE, and 2-column landscape). Adventure save stays v23.
+- 2026-12-26 [PR #162](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/162) Shared subclass previews and added map recovery after WebGL loss.
+- 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
+- 2026-12-26 [PR #160](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/160) Spread terrain builds and removals across frames during travel.
 - 2026-12-26 [PR #140](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/140) (via /gamedeploy): The Abyss roguelike title start beside New Game — seeded random build, 12 floors on an animated 3-stratum chasm canvas (`Ruin Shaft` → `Crystal Cavern` → `Rift Core` with cosmic boss rift, alternating forked lightning storms, colossal eldritch deep-chasm shadow, stratum wildlife, pixel-art medallions via pure `AVAbyss.floorPreview`, party HP HUD, and tap-to-scout). Run save `animevs_abyss_run_v1`; adventure save stays v23.
 - 2026-12-26 [PR #154](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/154) (via /gamedeploy): gun attacks put the weapon away and aim a pistol (two for dual wielders) from a new `gun` row on every LPC sheet. The owner read the spellcast pose as casting.
 - 2026-12-26 [PR #153](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/153) (via /gamedeploy): Guild Hall membership costs 1,000 gold once (`ws.keys.guild`), unlocking the hall and a gem trade (40 gold a gem, bundles in `ECONOMY`).
@@ -203,10 +211,6 @@ Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draf
 - 2026-12-26 [PR #152](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/152) (via /gamedeploy): drag, pinch, double-tap and wheel on the big map and the sea chart. The owner noticed that players always try to move the map with their fingers.
 - 2026-12-26 [PR #150](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/150) (via /gamedeploy): builds, heights and 16 new faces in the sprite builder. The owner's son wants variety he can mix freely.
 - 2026-12-26 [PR #149](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/149) (via /gamedeploy): A memory of the hero's sister in each of the 27 universes.
-- 2026-12-26 [PR #148](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/148) (via /gamedeploy): The reunion: the Orrery, two films, the fight with the sister, and her life in Willowmere.
-- 2026-12-26 [PR #146](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/146) (via /gamedeploy): class deeds. The owner wants classes to solve quest moments in their own way, for rewards of their own. Titles that give stamina made Summoners and Tacticians lose mirror fights; check a new title with `--table`.
-- 2026-12-26 [PR #147](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/147) (via /gamedeploy): Finding your sister: Holt on the road, the letter, a trace of her after each boss, four postmarks past the rift, the answer.
-- 2026-12-26 [PR #145](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/145) (via /gamedeploy): A names its action, even button arc, view button by the minimap, Options with every choice shown. The owner asked for the bottom controls to be graded and improved. Offered next: the Menu's bottom tabs.
 
 ### Naruto expansion
 

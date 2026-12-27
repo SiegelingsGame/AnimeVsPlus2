@@ -48,3 +48,8 @@ for (const top of [33, 60]) {
 }
 assert(!/portal/i.test(JSON.stringify([R.films, R.ask, R.arrival, R.person])));
 console.log('Reunion: when it is due, both films, a fair fight and a home in Willowmere passed.');
+const player = {side:'party', charId:'h',stats:{}};
+const wonLines = [{},{focusGains:{}},{resolveGains:{}},{stats:{summons:1}}].map(action => R.victory(s,[{...player,...action}]));
+wonLines.push(R.victory(s,[player,{side:'party',charId:'ally',stats:{dealt:1}}]));
+assert.equal(new Set(wonLines).size,5);
+assert.equal(R.ask.first.lines.length,1);

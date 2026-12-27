@@ -1,5 +1,11 @@
 # AnimeVs Adventure
 
+If the browser loses 3D graphics while choosing a reward, the portrait stays available and you can confirm your choice. During exploration the map switches to 2D for that visit. Reopening the world retries your saved view.
+
+## The Unbound campaign
+
+New companions introduce themselves off the battlefield. Use **Party → Talk → Journey** for personal requests, including reserves. Reopen interludes from **Quests**, use Back or Next, or Skip to return. Check the Willowmere mailbox after coming home. See the [campaign guide](docs/UNBOUND_CAMPAIGN.md) for controls and spoilers.
+
 In Party, open a campaign recruit from the active lineup or use Bench → View. Choose Talk to hear their story. Tap a question to hear the answer and tap it again to return to the introduction. Close or Escape returns to the fighter.
 
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
@@ -39,6 +45,8 @@ The installable web app is named **AnimeVs Adventure**. Its female adventurer ap
 **Play as an app on phones:** the first time the game opens in a phone browser tab (not from the Home Screen), a one-time sheet explains how to add it to the Home Screen so it runs full screen: Share → Add to Home Screen on iPhone/iPad, the browser menu → Install app on Android (or a one-tap **Install app** button when the browser offers one). It never shows on desktop or when already launched from the Home Screen; **Settings → Play as an app** shows the steps again. Code: `js/install-guide.js` + `css/install-guide.css`, ported from Siegelings TCG.
 
 ## 3D exploration (HD-2D)
+
+During travel, the renderer loads nearby terrain first and keeps it around for quick turns. The first view of each map still loads together.
 
 Each region has its own main town, with its own street plan, buildings, paving and landmark (`js/town_layouts.js`): Willowmere's green, Sunscar's ring market round the First Well, Rimehold's boardwalks and hearth, Neon Harbor's quay and blue crane, Gloamhaven's graves and bell tower, and Starfall Sanctum's mirrored court with its orrery.
 

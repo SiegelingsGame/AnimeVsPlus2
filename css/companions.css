@@ -87,3 +87,23 @@
   .companion-card .story-art { display: none; }
   .modal.companion-card { grid-template-columns: 1fr; overflow-y: auto; }
 }
+
+.modal.memory-stage, .modal.arc-panel {
+  width: min(520px, 96vw); padding: 14px; max-height: 90dvh; overflow: auto;
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink);
+}
+.memory-stage header,.memory-stage footer { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.memory-stage h2,.arc-panel h2 { margin:0; font-size:24px }
+.memory-stage p,.arc-panel p { font-size:16px; line-height:1.4; margin:10px 0 }
+.memory-stage .btn,.arc-panel .btn { min-height:44px }
+.memory-art { margin-top:10px; overflow:hidden; background:linear-gradient(#422a65,#ed7972 60%,#ffcf85); border:2px solid var(--ink) }
+.memory-art svg { display:block; width:100% }
+.memory-art .swing { transform-origin:126px 40px }
+.arc-panel .btn { display:block; width:100%; margin:7px 0; white-space:normal; height:auto; padding:8px }
+@media(prefers-reduced-motion:no-preference){.memory-art svg,.memory-art .swing {transition:transform 1.2s ease}}
+@media(orientation:landscape) and (max-height:520px){
+.modal.memory-stage {width:min(800px,96vw);display:grid;grid-template-columns:38% 1fr;gap:6px 12px;padding:8px}
+.memory-stage header {grid-column:1/-1}
+.memory-art {grid-row:2/4;align-self:center;margin:0}
+.memory-stage p {font-size:14px;margin:2px}
+}

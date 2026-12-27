@@ -23,6 +23,32 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 **Next time:** optional Rest/Recruit/End-of-Run restyles in the same illustrated style, plus a run seed share code on the victory screen.
 
+## 2026-12-26 · PR #162 · Mobile subclass and companion rewards
+
+- Players can preview subclass attacks and confirm their choice even if only the portrait loads.
+- A lost 3D context during exploration switches the map to 2D and keeps the saved view preference.
+- The game releases the finished battle before starting a reward preview.
+
+**Compatibility** — Save v23 and balance are unchanged. Four scripts use rewardfix1.
+**Checks** — Mobile Chromium covered Boar Den, Viper Dunes and forced context loss. The enhancer and paper-arcade checks passed.
+**Reflection** — Switching choices exposed a second error because the preview reused a closed canvas. The phone screenshots alone could not establish why the terrain went black.
+**Next time** — Check repeated fights and app switching on physical iPhone Safari.
+
+## 2026-12-26 · PR #161 · The Unbound companion journeys
+
+**Shipped** — Nine personal requests, 36 paired exchanges, six Aurelion dreams and a postgame watch linked to the most recent of 27 world memories.
+
+**Compatibility** — Existing save version and battle balance retained. New flags live in ws.keys. Existing recruits stay opt-in. Cache tag camp1.
+
+**Checks** — Five focused Node suites passed after integrating Party Talk. The reviewed browser fixtures covered both orientations, text mode and a 3D retry. Watch the two late revelations on older saves. Time this route on a physical phone next.
+## 2026-12-26 · PR #160 · Smoother 3D travel
+- Load nearby terrain first and spread work across frames while walking.
+- Keep scenery ready for short reversals and discard stale requests after turns.
+- Save v23, controls and balance stay unchanged. The renderer uses `stream1`.
+- In a 390×844 Chromium camera sweep, peak builds and removals each fell from five to one per frame. The player tile stayed resident there and at 375×667. The world air test passed.
+- The existing rock and landmark cleanup handled queued removals. The wider margin retained 15 chunks at the end of the route, up from 10.
+- Next check memory, sudden turns and heavy individual chunks on a physical phone. Initial map loads remain synchronous.
+
 ## 2026-12-26 · PR #157 · Party conversations
 **Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
 
