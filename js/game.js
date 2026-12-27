@@ -886,16 +886,42 @@
     });
   }
 
+  // Desktop Create Your Fighter room backdrop: preloaded after the landing page settles and awaited before powering on the CRT screens.
+  let arcadeBackdropPromise = null, arcadeBackdropReady = false;
+  function preloadArcadeBackdrop() {
+    if (arcadeBackdropReady) return Promise.resolve(true);
+    if (arcadeBackdropPromise) return arcadeBackdropPromise;
+    const L = D.START_CARDS.lounge;
+    arcadeBackdropPromise = new Promise(resolve => {
+      const img = new Image();
+      let done = false;
+      const finish = ok => { if (done) return; done = true; if (ok) arcadeBackdropReady = true; else arcadeBackdropPromise = null; resolve(ok); };
+      img.onload = () => { if (img.decode) img.decode().then(() => finish(true), () => finish(true)); else finish(true); };
+      img.onerror = () => finish(false);
+      img.src = L.backdropSrc || 'assets/arcade-aisle.png';
+      if (img.complete && img.naturalWidth) img.onload();
+    });
+    return arcadeBackdropPromise;
+  }
+  function ensureArcadeBackdrop() {
+    if (arcadeBackdropReady) return Promise.resolve(true);
+    const ms = D.START_CARDS.lounge.backdropTimeoutMs || 4000;
+    return Promise.race([preloadArcadeBackdrop(), new Promise(resolve => setTimeout(() => resolve(false), ms))]);
+  }
+  /** The arcade room is for desktops (>= 900×640, fine pointer) and for touch screens held sideways.
+   *  Godot: pick the ArcadeRoom scene when the window is landscape, the upright menu otherwise. */
+  const arcadeRoomFits = () => matchMedia('(pointer: coarse)').matches ? innerWidth > innerHeight : innerWidth >= 900 && innerHeight >= 640;
+
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
     setView(null);
     AU.music('title');
-    warmWorld();
     const existing = load();
     const hero = existing ? (existing.roster.find(c => c.id === existing.heroId) || existing.roster[0]) : null;
     const counts = rosterCounts();
     const home = document.documentElement.dataset.homeTown = homeTown(existing); // which still (css .title-town); index.html does the same before this runs
     const T = D.TITLE_SCREEN, booted = !$app.querySelector('.boot'); // the first time, the same picture and logo are already up (index.html)
+    const firstBoot = !booted;
     const abyssSave = window.AVAbyssView?.loadRun?.();
     const small = {
       cont: () => `<small><span class="lp-hero">${esc(hero?.name || 'Hero')}</span><span class="lp-hero-short">${esc((hero?.name || 'Hero').split(' ')[0].slice(0, 12))}</span> · Lv ${hero?.level || 1}</small>`,
@@ -903,7 +929,7 @@
       sound: () => `<small id="land-snd">${esc(soundWords())}</small>`,
     };
     $app.innerHTML = `
-      <div class="landing${booted ? '' : ' from-boot'}">
+      <div class="landing${firstBoot ? ' from-boot boot-gating' : ''}">
         <div id="attract-host" class="title-town"></div>
         <div class="lp-shade"></div>
         <div class="lp-dots lp-dots-a"></div><div class="lp-dots lp-dots-b"></div>
@@ -911,6 +937,7 @@
         <header class="lp-logo">
           <img class="lp-title-logo" src="assets/animevs-title-logo.webp?v=1" width="1520" height="760" alt="Anime Vs Adventure">
         </header>
+        ${firstBoot ? `<div class="lp-gate" role="status"><span class="lp-gate-pill"><i class="lp-gate-dot" aria-hidden="true"></i><b>${esc(T.gate?.label || T.still.waiting)}</b><span class="lp-gate-bar" aria-hidden="true"><i></i></span></span></div>` : ''}
         <div class="lp-band">
           <ul class="lp-chips">${T.chips.map(c => `<li>${esc(c.replace(/\{(\w+)\}/g, (_, k) => counts[k]))}</li>`).join('')}</ul>
           <nav class="land-menu lp-menu" aria-label="Main menu">
@@ -918,8 +945,36 @@
           </nav>
         </div>
       </div>`;
+    const landing = $app.querySelector('.landing');
+    let gateDone = !firstBoot, gateTimers = [];
+    const finishGate = () => {
+      if (gateDone) return;
+      gateDone = true;
+      gateTimers.forEach(clearTimeout); gateTimers = [];
+      if (landing?.isConnected) {
+        landing.classList.remove('boot-gating');
+        landing.classList.add('boot-open');
+        const gate = landing.querySelector('.lp-gate');
+        if (gate) gateTimers.push(setTimeout(() => gate.remove(), 280));
+      }
+      warmWorld();
+      if (arcadeRoomFits()) preloadArcadeBackdrop();
+    };
+    const gateStart = performance.now(), minGate = T.gate?.minMs ?? 260, maxGate = T.gate?.maxMs ?? 1200;
+    const onTitleLive = () => {
+      if (gateDone) return;
+      const wait = Math.max(0, minGate - (performance.now() - gateStart));
+      if (wait) gateTimers.push(setTimeout(finishGate, wait)); else finishGate();
+    };
+    if (firstBoot) gateTimers.push(setTimeout(finishGate, maxGate));
+    else { warmWorld(); if (arcadeRoomFits()) preloadArcadeBackdrop(); }
     // The live town, over the still picture that is the background of #attract-host.
-    setView(startAttract(document.getElementById('attract-host'), existing));
+    const attract = startAttract(document.getElementById('attract-host'), existing, { onLive: onTitleLive, immediateWalk: true });
+    setView({
+      destroy() { gateDone = true; gateTimers.forEach(clearTimeout); gateTimers = []; attract.destroy(); },
+      pause(v) { attract.pause(v); },
+      changeTown(step) { attract.changeTown(step); },
+    });
     const items = [...$app.querySelectorAll('.land-menu button')];
     // The highlight is the focus, or the button under the mouse. There is no second idea of "selected".
     const light = b => items.forEach(x => x.classList.toggle('on', x === b));
@@ -976,14 +1031,15 @@
       ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
       ${pathCard('settings-path', 'settings-path', C.settings, 2)}
     </div>`;
-    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}">
+    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}"${pcLounge ? ` data-aisle-bg="${arcadeBackdropReady ? 'ready' : 'loading'}"` : ''}>
       <div class="fighter-start-inner">
         ${arcHead('Title', pcLounge ? 'Create your <em>fighter</em>' : 'Create your fighter')}
         ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
           <div class="arc-cab live" aria-label="Anime VS+">
-            <div class="arc-cab-screen">
+            <div class="arc-cab-screen" data-crt-power="off">
               <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
               <div class="crt-fx" aria-hidden="true"></div>
+              <span class="crt-power-beam" aria-hidden="true"></span>
               <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span><span id="cap-what">${esc(L.liveTag)}</span></span>
             </div>
             <span class="arc-p-btns"><b>1P</b><b>2P</b></span>
@@ -992,13 +1048,14 @@
           </div>
           <div class="arc-cab broken" data-power="off">
             <div class="abyss-marquee" aria-hidden="true">${esc(D.ABYSS.words.title)}</div>
-            <div class="arc-cab-screen broken-screen">
+            <div class="arc-cab-screen broken-screen" data-crt-power="off">
               <canvas class="descent-preview" width="268" height="308" aria-hidden="true"></canvas>
               <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch"></div>
               <span class="descent-prompt" aria-live="polite"></span>
               <span class="broken-nosig">${esc(L.noSignal)}</span>
               <div class="ooo-note"><b>${esc(L.outOfOrder)}</b><small>${esc(L.outSub)}</small></div>
               <div class="crt-fx" aria-hidden="true"></div>
+              <span class="crt-power-beam" aria-hidden="true"></span>
             </div>
             <button type="button" class="abyss-part turbo-stick" data-part="Joystick"><i></i></button>
             <button type="button" class="abyss-part turbo-coin left-coin" data-part="Left coin slot"><i></i></button>
@@ -1008,11 +1065,12 @@
           </div>
           ${cardsHtml}
           ${[0,1,2].map(slot=>`<div class="crt-tv ${['main','mini pvm','mini retro'][slot]}" data-crt="${slot}" aria-label="Television ${slot+1}">
-            <div class="crt-tube" data-crt-next="${slot}" title="Click to change channel">
+            <div class="crt-tube" data-crt-next="${slot}" data-crt-power="off" title="Click to change channel">
               <video class="crt-vid" muted playsinline preload="metadata"></video>
               <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
               <div class="crt-osd" aria-hidden="true"><span class="crt-ch"></span><span class="crt-clip"></span></div>
               <div class="crt-static" aria-hidden="true"></div><div class="crt-fx" aria-hidden="true"></div>
+              <span class="crt-power-beam" aria-hidden="true"></span>
             </div>
             <div class="tv-controls">
               <span class="crt-dial crt-ch-dial" data-crt-next="${slot}" title="Next Theatre clip"><i class="crt-knob sm"></i>CH</span>
@@ -1050,27 +1108,35 @@
     turned.addEventListener('change', turn);
     arrive('[data-first]', from);
   }
-  /** The arcade room is for desktops (>= 900×640, fine pointer) and for touch screens held sideways.
-   *  Godot: pick the ArcadeRoom scene when the window is landscape, the upright menu otherwise. */
-  function arcadeRoomFits() {
-    if (matchMedia('(pointer: coarse)').matches) return innerWidth > innerHeight;
-    return innerWidth >= 900 && innerHeight >= 640;
-  }
 
   /** Desktop-only retro arcade lounge: live 3D town gameplay inside the hero arcade cabinet (beside an out-of-order
-   *  second cabinet) + 3 independent CRT TVs cycling muted Theatre clips. Cleans up WebGL and all video decoders on
-   *  view exit so zero contexts or streams leak.
+   *  second cabinet) + 3 independent CRT TVs cycling muted Theatre clips. Waits for the room illustration to exist
+   *  on screen first, then powers the screens on last with a staggered classic white CRT pop-in. Cleans up WebGL,
+   *  timers and all video decoders on view exit so zero contexts or streams leak.
    *  Godot: one SubViewport arcade cabinet + three VideoStreamPlayer CRTs wearing a shared CRT scanline shader. */
   function mountArcadeLounge(host, existing) {
     if (!host) return null;
-    const attract = startAttract(host.querySelector('#fighter-attract-host'), existing);
+    const room = host.closest('.fighter-start');
     const clips = window.AVIntro?.clips || [];
     const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
     const baseIdx = clips.length ? Math.floor(Math.random() * clips.length) : 0;
     const offsets = [0.14, 0.38, 0.6], cadences = [18000, 23500, 29000];
-    let dead = false, paused = false;
+    const delays = D.START_CARDS.lounge.powerOnMs || { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 };
+    let dead = false, paused = false, attract = null, pendingPause = false, bootTimers = [], bootRafs = [];
+    const startCabinetAttract = () => {
+      if (dead || attract) return;
+      const cabScreen = host.querySelector('.arc-cab.live .arc-cab-screen');
+      if (cabScreen) cabScreen.dataset.crtPower = 'on';
+      attract = startAttract(host.querySelector('#fighter-attract-host'), existing, { immediateWalk: true });
+      if (pendingPause) attract.pause(true);
+    };
+    const attractProxy = {
+      pause(v) { pendingPause = !!v; attract?.pause(pendingPause); },
+      changeTown(step) { startCabinetAttract(); attract?.changeTown(step); },
+      destroy() { attract?.destroy?.(); attract = null; },
+    };
 
-    const cabinets = window.AVArcade.mount(host, attract, AU, R, calm, seed => {
+    const cabinets = window.AVArcade.mount(host, attractProxy, AU, R, calm, seed => {
       AU.sfx('start');
       openAbyss('arcade', seed);
     });
@@ -1079,7 +1145,7 @@
       const tube = tv.querySelector('.crt-tube'), vid = tv.querySelector('.crt-vid');
       const chEl = tv.querySelector('.crt-ch'), clipEl = tv.querySelector('.crt-clip');
       const staticEl = tv.querySelector('.crt-static'), standby = tv.querySelector('.crt-standby'), dial = tv.querySelector('.crt-knob:not(.vol)');
-      const me = { slot, idx: clips.length ? (baseIdx + slot) % clips.length : 0, zap: null, pause: null, destroy: null };
+      const me = { slot, idx: clips.length ? (baseIdx + slot) % clips.length : 0, tube, started: false, zap: null, pause: null, destroy: null };
       let zapTimer = null, cycleTimer = null, deg = 0, needSeek = false;
 
       const flashStatic = () => {
@@ -1101,6 +1167,8 @@
       };
       const tune = (nextIdx, withStatic, dir = 1) => {
         if (dead || !vid) return;
+        me.started = true;
+        if (tube) tube.dataset.crtPower = 'on';
         clearTimeout(cycleTimer);
         if (!clips.length) {
           vid.hidden = true; if (standby) standby.hidden = false;
@@ -1144,12 +1212,33 @@
         vid.addEventListener('ended', () => { if (!dead && !paused) tune(me.idx + 1, true, 1); });
         vid.addEventListener('error', () => { if (!dead && standby) { vid.hidden = true; standby.hidden = false; } });
       }
-      me.init = () => tune(me.idx, false, 1);
-      me.pause = v => { if (vid && clips.length && !calm()) { if (v) vid.pause(); else vid.play().catch(() => {}); } };
+      me.init = () => { if (!me.started) tune(me.idx, false, 1); };
+      me.pause = v => { if (vid && me.started && clips.length && !calm()) { if (v) vid.pause(); else vid.play().catch(() => {}); } };
       me.destroy = () => { clearTimeout(zapTimer); clearTimeout(cycleTimer); if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); } };
       sets.push(me);
     });
-    sets.forEach(s => s.init());
+
+    // Wait for the arcade room background to exist and paint first, then pop each CRT screen on last.
+    const schedule = (ms, fn) => {
+      if (calm() || ms <= 0) { if (!dead) fn(); return; }
+      bootTimers.push(setTimeout(() => { if (!dead) fn(); }, ms));
+    };
+    const powerOnScreens = () => {
+      if (dead) return;
+      if (room) room.dataset.aisleBg = 'ready';
+      const afterPaint = () => {
+        if (dead) return;
+        schedule(delays.cab ?? 120, startCabinetAttract);
+        sets.forEach((s, i) => schedule(delays[`tv${i}`] ?? (250 + i * 110), () => s.init()));
+        schedule(delays.broken ?? 560, () => {
+          const brokenScreen = host.querySelector('.arc-cab.broken .broken-screen');
+          if (brokenScreen) brokenScreen.dataset.crtPower = 'on';
+        });
+      };
+      // Two rAFs ensure the browser composites the background room before the CRT screens begin popping in.
+      bootRafs.push(requestAnimationFrame(() => { if (!dead) bootRafs.push(requestAnimationFrame(afterPaint)); }));
+    };
+    ensureArcadeBackdrop().then(powerOnScreens);
 
     host.querySelectorAll('[data-crt-next]').forEach(el => el.addEventListener('click', () => {
       const s = sets[+(el.dataset.crtNext || 0)]; if (s) s.zap(1);
@@ -1165,8 +1254,10 @@
     return {
       destroy() {
         dead = true;
+        bootTimers.forEach(clearTimeout); bootTimers = [];
+        bootRafs.forEach(cancelAnimationFrame); bootRafs = [];
         cabinets.destroy();
-        attract?.destroy?.();
+        attractProxy.destroy();
         sets.forEach(s => s.destroy());
       },
       pause(v) {
@@ -1587,18 +1678,23 @@
    * have really been drawn, and the still comes back if the phone takes the graphics away, so the title is never empty.
    * Godot: a TextureRect behind the SubViewport, hidden after its first drawn frame. Losing the graphics is web only.
    */
-  function startAttract(host, save) {
+  function startAttract(host, save, opts = {}) {
     const showParty = save && save.party ? save.party.map(id => save.roster.find(c => c.id === id)).filter(Boolean).map(spriteForChar) : ['rec_kaede', 'cls_MAGE', 'rec_brakk'];
     const towns = WD.TOWNS.map((t, i) => i), STILL = { town: WD.TOWNS[homeTown(save)].name, ...D.TITLE_SCREEN.still };
     let townI = homeTown(save);
     const noop = () => {};
     const narrow = window.innerWidth < 760;
-    let ex = null, dead = false, paused = false, live = false, drawn = 0, rebuilds = 0, lossTimer = null;
+    let ex = null, dead = false, paused = false, live = false, drawn = 0, rebuilds = 0, lossTimer = null, notifiedLive = false;
     const cap = (town, what) => { const a = document.getElementById('cap-town'), b = document.getElementById('cap-what'); if (a) { a.textContent = town; b.textContent = what; } };
     const setLive = on => {
       if (live === on) return;
       live = on; host.classList.toggle('live', on);
-      if (on) { clearTimeout(lossTimer); lossTimer = null; townSince = camUntil = performance.now(); /* stay on the party first: the still shows it */ cap(ex.map.name, 'Welcome to town'); }
+      if (on) {
+        clearTimeout(lossTimer); lossTimer = null; townSince = camUntil = performance.now(); /* stay on the party first: the still shows it */
+        cap(ex.map.name, 'Welcome to town');
+        if (opts.immediateWalk && !paused && ex && !ex._dead && !ex.path.length && !ex.p.mv) pick();
+        if (!notifiedLive) { notifiedLive = true; opts.onLive?.(); }
+      }
       else cap(STILL.town, STILL.waiting);
     };
     const build = () => {

@@ -1317,6 +1317,8 @@
   const TITLE_SCREEN = {
     // The tag in the corner while the still picture stands in for the moving town. It names the town of the save.
     still: { waiting: 'Opening the gates…', resting: 'All quiet tonight' },
+    // First-load loading gate: holds the menu band briefly while the live town preview builds its first frames.
+    gate: { label: 'Opening the gates…', minMs: 260, maxMs: 1200 },
     chips: ['🌌 {universes} universes', '🥊 {fighters} fighters', '🗺️ {regions} regions'], // counted from the game's own data
     menu: [
       { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
@@ -1386,6 +1388,8 @@
       crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
       rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
       signLeft: 'ARCADE', signRight: 'OPEN 24H',
+      backdropSrc: 'assets/arcade-aisle.png', backdropTimeoutMs: 4000,
+      powerOnMs: { cab: 120, tv0: 250, tv1: 360, tv2: 470, broken: 560 },
     },
   };
   const LOOK_CARDS = {
@@ -1415,40 +1419,41 @@
   };
 
   // Every world on Select A Universe. The key is the universe as cards and saves spell it: never change one.
-  // `name` only where the shown name differs. `sprite` is the face of the world: one of its own cast where we have a
-  // readable picture, else the class or enemy sprite that fits (marked `stand`). `colors` only where MISSIONS.themes has none.
+  // `name` only where the shown name differs. `sprite` is the face of the world: one of its own custom sprites where we
+  // have them, else the world's main-character LPC costume (`uni_*`, baked by tools/build_universe_faces.js from
+  // tools/lpc_kit.js), or a stand-in class sprite (marked `stand`) if no costume exists. `colors` only where MISSIONS.themes has none.
   const UNIVERSE_SELECT = {
     '7ds': { name: 'Seven Deadly Sins', sprite: 'cd_Ban' },
     'Attack On Titan': { name: 'Attack on Titan', sprite: 'cd_Captain Levi' },
     'Black Clover': { sprite: 'cd_Noelle Silva' },
     Bleach: { sprite: 'cd_Ichigo Kurosaki' },
     Chainsawman: { name: 'Chainsaw Man', sprite: 'cd_Makima' },
-    'Death Note': { sprite: 'npc_detective', stand: true },
+    'Death Note': { sprite: 'uni_death_note' },
     'Demon Slayer': { sprite: 'cd_Kyojuro Rengoku' },
     Digimon: { sprite: 'cd_Agumon', colors: ['#0d3b66', '#1c6ea4', '#ff9f1c'] },
     'Dragon Ball Z': { sprite: 'cd_Goku' },
-    'Fairy Tail': { sprite: 'sc_pyromancer', stand: true },
-    Fate: { sprite: 'sc_swordsaint', stand: true, colors: ['#1b2a5c', '#33509e', '#e3b341'] },
-    'Full Metal Alchemist': { name: 'Fullmetal Alchemist', sprite: 'en_Riot Mech', stand: true },
-    'God Of War': { name: 'God of War', sprite: 'sc_ravager', stand: true, colors: ['#3a0f12', '#7d1f22', '#e0503a'] },
-    'Jujutsu Kaisen': { sprite: 'sc_controller', stand: true },
+    'Fairy Tail': { sprite: 'uni_fairy_tail' },
+    Fate: { sprite: 'uni_fate', colors: ['#1b2a5c', '#33509e', '#e3b341'] },
+    'Full Metal Alchemist': { name: 'Fullmetal Alchemist', sprite: 'uni_full_metal_alchemist' },
+    'God Of War': { name: 'God of War', sprite: 'uni_god_of_war', colors: ['#3a0f12', '#7d1f22', '#e0503a'] },
+    'Jujutsu Kaisen': { sprite: 'uni_jujutsu_kaisen' },
     'Katekyo Hitman Reborn': { name: 'Hitman Reborn!', sprite: 'sc_hitman', stand: true, colors: ['#2b1d10', '#7a4a16', '#ff9d2e'] },
-    'League Of Legends': { name: 'League of Legends', sprite: 'sc_marksman', stand: true },
+    'League Of Legends': { name: 'League of Legends', sprite: 'uni_league_of_legends' },
     'My Hero Academia': { sprite: 'cd_All Might' },
     Naruto: { sprite: 'cd_Naruto Uzumaki' },
     'One Piece': { sprite: 'cd_Luffy' },
-    'One Punch Man': { sprite: 'sc_brawler', stand: true },
-    Overlord: { sprite: 'en_Bone Colossus', stand: true },
-    Persona: { sprite: 'sc_trapper', stand: true },
+    'One Punch Man': { sprite: 'uni_one_punch_man' },
+    Overlord: { sprite: 'uni_overlord' },
+    Persona: { sprite: 'uni_persona' },
     Pokemon: { name: 'Pokémon', sprite: 'pk_Pikachu' },
     Siegelings: { sprite: 'sg_draco', colors: ['#123c3a', '#1f7a70', '#7be0a8'] },
-    'Solo Leveling': { sprite: 'sc_shadowblade', stand: true },
-    'Soul Eater': { sprite: 'sc_nightmare', stand: true },
-    Souls: { sprite: 'en_Grave Knight', stand: true },
-    'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'mon_slime_blue' },
-    'The Eminence in Shadow': { sprite: 'sc_bloodknight', stand: true, colors: ['#120d26', '#34236b', '#a463ff'] },
+    'Solo Leveling': { sprite: 'uni_solo_leveling' },
+    'Soul Eater': { sprite: 'uni_soul_eater' },
+    Souls: { sprite: 'uni_souls' },
+    'That Time I Got Reincarnated as a Slime': { name: 'Reincarnated as a Slime', sprite: 'uni_slime' },
+    'The Eminence in Shadow': { sprite: 'uni_eminence_in_shadow', colors: ['#120d26', '#34236b', '#a463ff'] },
     Unbound: { sprite: 'rec_kaede', colors: ['#4b1140', '#a3277f', '#ff4fa7'] },
-    'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'rec_onimaru', stand: true },
+    'YuYu Hakusho': { name: 'Yu Yu Hakusho', sprite: 'uni_yuyu_hakusho' },
   };
   const universeName = key => UNIVERSE_SELECT[key]?.name || key;
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
