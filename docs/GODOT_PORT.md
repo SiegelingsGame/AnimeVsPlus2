@@ -1,5 +1,7 @@
 # Godot port plan
 
+Party conversations use dialogue resources keyed by recruitId, with two questions and a static portrait. Open a modal Control from a recruited fighter’s details and restore focus when it closes. No save fields or event triggers change.
+
 In Gear, give enhancer arms a green badge with the type and armLabel. Use the selected fighter’s moveApFor result for the star badge.
 
 The web version stays the main build for now: it's the fastest to test and share. The end goal is **Godot 4**, for

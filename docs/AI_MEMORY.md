@@ -1,5 +1,7 @@
 # Shared AI memory
 
+The optional Party conversations from #135 use recruitId. They never queue introductions, write beat flags or attach to victory flow. Keep the current Unbound and reunion implementation. Check tools/test_companion_stories_browser.cjs.
+
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
 
 Seoul Crossing replaces the native Gatewatch plaza. Preserve all ten internal keys and beacon IDs for existing saves. Native names and field notes come from tools/gatewatch_districts.json. The offline prototype keeps the old labels. Use the native browser test for the actual city. See docs/CODEX_HANDOFF.md for story sources.

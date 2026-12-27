@@ -7,6 +7,12 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #157 · Party conversations
+**Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
+
+**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tags party1 and party2.
+
+**Checks** — Companion fixture covers focus, questions and unchanged saves. Watch small landscape views on iOS. Next time include physical Safari in layout checks.
 ## 2026-12-26 · PR #140 · The Abyss roguelike descent and animated 3-stratum chasm map
 **Shipped:**
 - **The Abyss** starts from the title screen beside New Game (separate run JSON `animevs_abyss_run_v1`; your adventure save stays untouched), rolling a seeded random fighter build with up to 3 rerolls.

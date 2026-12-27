@@ -1,3 +1,5 @@
+Optional Party conversations from #135
+- Optional Party conversations for nine recruits. No automatic scenes or save changes. Run tools/test_companion_stories_browser.cjs for phone layouts.
 Latest request (2026-12-26, deep-chasm colossal eldritch creature shadow)
 - **Implementation** — Added Layer 3b in `paintAbyssCanvas` (`js/abyss_view.js`) behind the chasm cliff walls: every ~10.5s, a colossal shadowy eldritch leviathan (horned/crowned breathing mantle, 7 undulating sinuous tentacles, 5 glowing vertical-slit eyes that open, glance and blink, plus a star-dimming abyssal shadow veil) glides smoothly across the deep Crystal Cavern / Rift Core from alternating sides and gets dramatically rim-lit whenever a chasm lightning storm flashes. Disabled under `prefers-reduced-motion` / `[data-fx="calm"]`. Bumped `js/abyss_view.js?v=abyss19`.
 - **Verification** — Recorded an 8.4s live MP4 on iPhone 13 (`390×844`, 0 errors, 0px overflow), inspected 4 keyframes and verified with `videoReview`. Ran `node tools/test_abyss.js` and `node tools/test_abyss_browser.cjs`.
