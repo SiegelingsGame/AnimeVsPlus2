@@ -46,7 +46,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #180, fallen sign pulled into the Abyss).
+Last updated: 2026-12-27 (PR #178, the arcade room on sideways phones).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -208,6 +208,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - Routes that swap in a hooked `game.js` must use `'**/js/game.js*'` (trailing `*`): `index.html` loads it with a `?v=` cache tag.
 - A GUN move fires the drawn pistol's own bullet (an fx of kind `proj` with `weapon.kind === 'bullet'`), which replaces the generic GUN travel sheet. `test_attack_fx_browser.cjs` checks the bullet.
 - **Gun swap** (owner: a gun attack must change the weapon sprite briefly and play the gun animation, single and dual): every LPC fighter puts its weapon away while the pistol is out (`st.holster`, `x.holster` in battle3d, frames from `AVAttackStyle.gunPose`). Every LPC fighter sheet has a `gun` clip, the shoot row without weapon or shield: `tools/build_lpc.js` and `tools/build_lpc_cast.py` append its rows below all older rows (old `y` values and pixels never move), and `js/lpc_custom.js` composes it for custom looks. Aim frame 11 (front arm out at the shoulder; a second pistol is drawn just under the first). A sheet without one falls back to spellcast frame 4, which reads as casting. `sheet.dual` draws two pistols that alternate; shots are 1/2/3 per pistol by slot (`GUN_SHOTS`), the main hand fires the landing one. `tools/test_gun_attacks.js` checks every sheet.
+- `test_landing_settings_browser.cjs` stops at "without a save there is no Continue" (6 !== 5) on main as of PR #180.
 - Headless CI renders WebGL in software and starves page timers. Sample animations at fixed points of their timeline (`scene.updateUnit(x, now, t)`), not with `setTimeout` polling.
 - 2026-12-11 (PR #82, claude/fix-browser-tests): all 23 browser tests pass. The two missing scripts (`js/sprite_atlas.js`, `js/sprite_look.js`) were removed from `index.html`.
 - Level-up choices in tests: the Moves tab shows one choice at a time in `#hub-level-choice` (options in its `data-choice-options`; pick `[data-choice=KEY]`, then `#confirm-path`). A hero picks an enhancer at Lv 2 before the subclass at Lv 3. Set `AVEngine.growthOf(c).askedLv = c.level` after `gainXp` to skip the growth popup.
@@ -228,6 +229,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · [PR #178](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/178) (via /gamedeploy): sideways touch screens get the desktop arcade room (`arcadeRoomFits()`, replaces `isDesktopLounge()`; turning re-renders; notch inset and bigger Back on coarse pointers; `sideways2`). The owner asked what an upright version would look like: as is, a thin strip. Save v23 unchanged.
 - 2026-12-27 · [PR #180](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/180) (via /gamedeploy): the VS Turbo II OUT OF ORDER sign lands flat on the carpet and stays; `suckSign` in `floorDrop` spirals it into the hole before the camera dives (`signfall2`). Save v23 unchanged.
 - 2026-12-27 · [PR #179](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/179) (via /gamedeploy): Back from the desktop arcade menus plays the push-in in reverse (`AVArcade.leave`, `AVArcade.freeze`, `.tube-exit`, `pullback1`). The boombox finds Stop by class because the arcade strips ids from the outgoing room. Save v23 unchanged.
 - 2026-12-27 · [PR #177](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/177) (via /gamedeploy): Added brief first-load landing loading gate (`TITLE_SCREEN.gate`, `.lp-gate`, immediate preview walk, deferred `warmWorld`) and desktop Create Your Fighter background-first loading (`preloadArcadeBackdrop`/`ensureArcadeBackdrop`) with staggered classic white CRT pop-in screens (`data-crt-power`, `.crt-power-beam`, `gate1`). Save v23 unchanged.
