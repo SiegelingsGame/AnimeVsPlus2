@@ -599,6 +599,8 @@ window.AVArcade = (() => {
         return;
       }
       if (cab.dataset.power!=='off') return;
+      const screen = cab.querySelector('.broken-screen');
+      if (screen) screen.dataset.crtPower = 'on';
       if (!key.dataset.part) audio.sfx('click');
       const saved = window.AVAbyssView.loadRun();
       seed = saved?.seed ?? ((Date.now() ^ 0xA5A5) >>> 0);
@@ -641,11 +643,15 @@ window.AVArcade = (() => {
       if (!calm()) timer=setInterval(draw,50);
     }
     function fight() {
+      const screen = live.querySelector('.arc-cab-screen');
+      if (screen) screen.dataset.crtPower = 'on';
       demo.hidden=false; epoch=performance.now();
       live.classList.add('duel');
       refresh();
     }
     function tour(step) {
+      const screen = live.querySelector('.arc-cab-screen');
+      if (screen) screen.dataset.crtPower = 'on';
       demo.hidden=true; live.classList.remove('duel');
       refresh(); attract.changeTown(step);
     }
