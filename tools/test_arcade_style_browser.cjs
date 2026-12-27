@@ -204,9 +204,6 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'sprite full screen', '.sb-unzoom', { paper: true, ink: true, shadow: true });
     await page.waitForTimeout(400); await page.click('#sb-unzoom');
 
-    // 2c. Typing screen, Full details and the new-game question, on the smallest phone
-    await phoneScreens(browser, errors);
-
     // 3. Battle results (victory wizard)
     await page.evaluate(() => window.__testResult());
     await page.waitForSelector('[data-result-page="Battle results"]');
@@ -217,6 +214,12 @@ async function phoneScreens(browser, errors) {
     await expect(page, 'results', '.results-actions .btn.primary', { fill: PINK, ink: true, shadow: true });
     await page.click('#result-next'); await page.waitForSelector('[data-result-page="Party XP"]');
     await expect(page, 'results', '.result-fighter', { paper: true, ink: true, shadow: true });
+
+    // Close the first page before opening phoneScreens so the Sprite Builder WebGL loop doesn't starve SwiftShader.
+    await page.close();
+
+    // 2c. Typing screen, Full details and the new-game question, on the smallest phone
+    await phoneScreens(browser, errors);
 
     if (errors.length) problems.push(`page errors: ${errors.join('; ')}`);
     if (problems.length) { console.error('Paper-arcade style check FAILED:\n  ' + problems.join('\n  ')); process.exitCode = 1; }
