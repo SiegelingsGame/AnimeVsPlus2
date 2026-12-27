@@ -76,6 +76,8 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.equal(await p.locator('.tube-exit').count(),0);
   console.log('reduced motion passed');
   // Upright phones never mount the arcade, so Back stays as it was. Sideways phones get the room and its pull-back.
+  // Close the desktop room first: two live rooms on software WebGL starve each other's frames.
+  await p.close();
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
     const sideways=viewport.width>viewport.height;
     const m=await browser.newPage({viewport,isMobile:true,hasTouch:true});
