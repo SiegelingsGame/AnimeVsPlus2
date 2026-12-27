@@ -4843,7 +4843,8 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 @media (pointer: coarse) {
   .fighter-start.has-lounge { left:env(safe-area-inset-left); right:env(safe-area-inset-right); }
   /* The room is drawn at about 0.4x on a phone, so Back gets a bigger pill and a finger-sized tap area. */
-  .fighter-start.has-lounge .arc-head { height:84px; }
+  /* The clip keeps a tab under Back, so its tap area isn't cut at the header's edge. Nothing is painted there. */
+  .fighter-start.has-lounge .arc-head { height:84px; clip-path:polygon(0 0,100% 0,calc(100% - 65px) 100%,300px 100%,300px 150px,0 150px); }
   .fighter-start.has-lounge .arc-back { position:relative; min-height:62px; padding:0 24px; font-size:27px; }
   .fighter-start.has-lounge .arc-back::after { content:''; position:absolute; inset:-26px -18px -58px; }
 }
