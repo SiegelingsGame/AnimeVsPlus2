@@ -30,7 +30,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await p.waitForTimeout(Math.max(0,ms-(Date.now()-t0)));
     await shot('fall-'+ms+'ms');
   }
-  await p.waitForSelector('.broken[data-power=ready]');
+  await p.waitForSelector('.broken[data-power=ready]',{state:'attached'});
   const landed=await sign();
   console.log('landed',landed);
   assert(landed && landed.opacity===1,'the sign stays visible after it falls');
@@ -63,7 +63,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await q.goto(URL,{waitUntil:'domcontentloaded'});
   await q.click('[data-m=new]');
   await q.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
-  await q.waitForSelector('.quiet-street .broken[data-power=off]');
+  await q.waitForSelector('.quiet-street .broken[data-power=off]',{state:'attached'});
   await q.click('.turbo-stick'); await q.waitForTimeout(100);
   const calm=await q.evaluate(()=>{const el=document.querySelector('.broken > .ooo-note'),s=document.querySelector('.fighter-start-inner').getBoundingClientRect(),r=el.getBoundingClientRect();
     return {y:(r.top+r.height/2-s.top)*941/s.height,opacity:+getComputedStyle(el).opacity}});
