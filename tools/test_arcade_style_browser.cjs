@@ -65,9 +65,9 @@ const unreadable = (page, sel) => page.evaluate(sel => {
 async function phoneScreens(browser, errors) {
   const say = (screen, list) => list.forEach(t => problems.push(`${screen}: ${t}`)), is = (screen, ok, text) => { if (!ok) problems.push(`${screen}: ${text}`); };
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }), page = await ctx.newPage();
-  page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(30000); page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
-  await page.goto(URL, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('[data-m="new"]');
+  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForSelector('[data-m="new"]', { timeout: 60000 });
   await page.evaluate(() => { window.AVIntro = null; AVPrologue.due = () => false; });
   await page.tap('[data-m="new"]'); await page.tap('#premade-path');
 

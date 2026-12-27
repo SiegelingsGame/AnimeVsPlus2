@@ -1320,6 +1320,7 @@
     menu: [
       { id: 'cont', icon: '▶', label: 'Continue' }, // its small line names the hero and level
       { id: 'new', icon: '✦', label: 'New Game', small: 'Create a fighter' },
+      { id: 'abyss', icon: '🕳️', label: 'The Abyss', small: 'A random run instead' },
       { id: 'rules', icon: '📖', label: 'How to Play', small: 'The basics' },
       { id: 'settings', icon: '⚙️', label: 'Settings', small: 'Set it your way' },
       { id: 'theatre', icon: '🎬', label: 'Theatre', small: 'Opening films' },
@@ -1442,7 +1443,62 @@
   const universeName = key => UNIVERSE_SELECT[key]?.name || key;
   const universeColors = key => UNIVERSE_SELECT[key]?.colors || MISSIONS.themes[key]?.colors || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
 
+  // The Abyss: a separate roguelike descent. Tuning only; generation and room rules live in js/abyss.js.
+  // Godot: this table becomes an Abyss resource. The adventure save is untouched; the run has its own JSON.
+  const ABYSS = {
+    rooms: 12,                 // last room is the boss
+    startLevel: 5,             // every move slot is open, same as a premade start
+    rerolls: 3,
+    partyMax: 3,
+    startGold: 40,
+    map: { w: 11, h: 13 },
+    foeCount: [1, 3],          // foes in an ordinary fight room, scaled with depth below
+    level: { base: 4, perRoom: 1, bossBonus: 2 },
+    hpMult: { fight: 0.55, elite: 0.7, boss: 0.85 },
+    gold: { fight: 18, elite: 32, boss: 80, loot: 16 },
+    xpShare: 1,
+    restHeal: 1,               // fraction of missing HP restored; 1 is a full rest
+    shop: { heal: 25, upgrade: 45, gear: 35, recruit: 70 },
+    upgrade: { atk: 8, def: 8, hp: 80 },
+    weights: [                 // rooms 2..11. Room 1 is always a fight; the last room is the boss.
+      ['fight', 46], ['elite', 8], ['shop', 12], ['rest', 12], ['recruit', 10], ['loot', 12],
+    ],
+    layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
+    zones: [                   // 0-indexed depth ranges read by AVAbyss.zoneOf and paintAbyssCanvas
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3 },
+      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7 },
+      { id: 'rift', name: 'Rift Core', from: 8, to: 11 },
+    ],
+    sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
+    kinds: {
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this room.' },
+      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.' },
+      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.' },
+      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet room. Heal the party once.' },
+      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.' },
+      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.' },
+    },
+    words: {
+      title: 'The Abyss',
+      blurb: 'Play this instead of New Game. A random build, random rooms, and loot that replaces what you carry. Your adventure save stays as it is.',
+      replace: 'Start a new descent? The saved run will be replaced. Your adventure stays as it is.',
+      descend: 'Descend',
+      reroll: 'Reroll build',
+      continue: 'Continue descent',
+      fresh: 'New descent',
+      leave: 'Leave',
+      abandon: 'Abandon run',
+      mouth: 'Start',
+      bottom: 'Boss',
+      here: 'You are here',
+      go: 'Tap here',
+      tap: 'Tap',
+    },
+  };
+
   const NAMES = {
+    ABYSS,
     TITLE_SCREEN, WORLD_HUD, WORLD_WEATHER, MENU_PANELS, START_CARDS, LOOK_CARDS, SETTINGS_BOARD, UNIVERSE_SELECT, universeName, universeColors,
     SHINOBI: {
       signals: { 3: ['titles','Copy Ninja'], 5: ['pets','Aoda'] },
