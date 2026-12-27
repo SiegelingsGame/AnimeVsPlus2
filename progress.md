@@ -1,3 +1,8 @@
+2026-12-27 · Desktop arcade storefront
+- Added a neon street, glass door, passing silhouettes, town and sparring controls, a failed CRT boot and a master sound dial. Kept channel tuning intact.
+- Verified at 1366×768 and 900×640, including return to town, color bars, white shutdown line, channel change and navigation. Paper-arcade browser tests passed.
+- Godot impact — presentation only. See docs/GODOT_PORT.md.
+
 Latest request (2026-12-27, Abyss zoomed scrollable chasm map, stratum threshold reveal, Full map toggle & Quit Run)
 - **Implementation** — Turned The Abyss floor map (`js/abyss_view.js`, `css/style.css`, `js/abyss.js`, `js/data.js`) into a dynamic, scrollable descent camera with gated stratum reveals and a safe Quit Run flow:
   - **Pure threshold rules** (`js/abyss.js`): added `revealedZoneIdx(run)`, `revealedDepth(run)`, and `isFloorRevealed(run, depth)`. Clearing Floor 4 unveils Crystal Cavern (Floors 5–8); clearing Floor 8 unveils Rift Core (Floors 9–12). Added `ABYSS.mapView` (`zoomTall: 2.25`, `zoomWide: 2.15`) and quit/zoom strings in `js/data.js`.
