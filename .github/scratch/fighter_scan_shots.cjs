@@ -36,7 +36,7 @@ const sizes = [['iphone', 393, 852], ['small', 375, 667], ['sideways', 852, 393]
       await page.waitForSelector('#battle-inspect:not([hidden])'); await page.waitForTimeout(700);
       await page.screenshot({ path: `${OUT}/${name}-${shot}.png` });
       const m = await page.evaluate(() => { const p = document.getElementById('battle-inspect'), b = p.getBoundingClientRect(), cs = getComputedStyle(p);
-        return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), scroll: p.scrollHeight > p.clientHeight + 1, bg: cs.backgroundImage.slice(0, 80), vw: innerWidth, vh: innerHeight }; });
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), scroll: p.scrollHeight > p.clientHeight + 1, sh: p.scrollHeight, chh: p.clientHeight, bg: cs.backgroundImage.slice(0, 80), vw: innerWidth, vh: innerHeight }; });
       report.push({ name, shot, ...m });
     }
     // the term pop-up opened from the scan
