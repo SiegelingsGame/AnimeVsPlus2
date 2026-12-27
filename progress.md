@@ -3,6 +3,10 @@ The Unbound campaign • companion and memory pass
 - **Verification** — Five Node suites. Chromium mobile emulation for Party, first viewing, both postmark layouts, loss and retry, reunion and text mode. Browser fixtures seed progress and settle battles. See docs/UNBOUND_CAMPAIGN.md for commands.
 - **Next check** — Time the late-save Orrery path on physical phones. A player arriving with both reveals unread can still see fourteen pages before the council. Both scenes have Skip and an exit before continuing.
 - **Godot impact** — Story Resources, battle settlement facts and a paused CanvasLayer. Preserve the world and recruit string keys alongside boolean flags. See docs/GODOT_PORT.md.
+Latest request (2026-12-26, PR #160) — Smooth pauses while moving through the 3D world.
+- **Implementation** — Queue terrain nearest first. Build and retire at most one chunk each per travel frame. Preserve the full initial view and existing rock and landmark cleanup.
+- **Verification** — An 80-tile camera sweep and return kept the player tile resident at 390×844 and 375×667. At 390×844 peak builds fell from five to one. Checked both screenshots and the world air browser suite.
+- **Notes for next change** — Profile a physical phone for memory and frame times during sharp turns. A single heavy chunk can still stall a frame.
 
 Optional Party conversations from #135
 - Optional Party conversations for nine recruits. No automatic scenes or save changes. Run tools/test_companion_stories_browser.cjs for phone layouts.
