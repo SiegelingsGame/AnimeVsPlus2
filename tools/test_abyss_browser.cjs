@@ -34,6 +34,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.ok(stageBox && stageBox.width > 200 && stageBox.height > 90, 'build summoning stage renders');
   assert.equal(await page.locator('.abyss-gear-row').count(), 3, 'build shows title, arm and summon');
   assert.ok(await page.locator('.abyss-move-chip').count() >= 3, 'build shows rolled moves');
+  assert.equal(await page.locator('.draft-kit .abyss-move-chip.is-arm, .abyss-stage-hero .draft-effect').count(), 1, 'Arm appears on its move or on the fighter');
   const buildScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   assert.ok(buildScroll <= 1, `the build screen scrolled by ${buildScroll}px`);
   await page.locator('.abyss-gear-row.is-title').click();
