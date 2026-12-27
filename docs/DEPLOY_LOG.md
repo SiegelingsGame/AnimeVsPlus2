@@ -15,7 +15,7 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 - Loot caches, shops, rest rooms, recruits, and post-fight rewards replace worn titles, arms, or summons or boost stats for that descent.
 
 **Compatibility:** save v23, no migration (runs live in `animevs_abyss_run_v1`); cache tags bumped to `abyss18` (`css/style.css`), `abyss8` (`js/data.js`), `abyss4` (`js/game.js`), plus new `abyss2` (`js/abyss.js`) and `abyss19` (`js/abyss_view.js`). Added `ABYSS` tuning table in `js/data.js`; no adventure combat or balance change.
-**Checks:** see final preflight run on PR #140 (`tools/test_abyss.js`, `tools/simulate.js 1 20`, `tools/test_abyss_browser.cjs` across iPhone 13 / iPhone SE / landscape, and live MP4 reviews). No physical phone test.
+**Checks:** full preflight against `origin/main` passed (`READY TO MERGE`): 56/57 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (iPhone 13, iPhone SE, landscape), `tools/test_arcade_style_browser.cjs`, and `tools/test_menu_navigation_browser.cjs` (18/18 including safe areas with system Chrome) all passed, plus live MP4 reviews. No physical phone test.
 **Reflect:**
 - Keeping `AVAbyss.floorPreview` and `zoneOf` pure and data-driven let the chasm canvas go all-out on visuals while staying trivial to port to Godot.
 - Iterating with visual reviews caught cliff-path/text overlaps, Boss rift clipping on SE, and a short lightning window before release.

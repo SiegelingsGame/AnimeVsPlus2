@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--disable-webgl', '--disable-gpu'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--disable-webgl', '--disable-gpu'] });
   const failed = [];
   async function visit(name, opts, run) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, ...opts });
