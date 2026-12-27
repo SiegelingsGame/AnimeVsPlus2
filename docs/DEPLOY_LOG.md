@@ -7,6 +7,77 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #178 · The arcade room on sideways phones
+**Shipped:**
+- Phones and tablets held sideways now get the same Create Your Fighter arcade room as desktop (cabinets, three CRT TVs, boombox) in place of the stacked cards.
+- Turning the device on that screen swaps between the room and the upright layout; upright phones and desktops are unchanged.
+- On touch screens the room keeps clear of a side notch, and Back is a bigger pill with a tap area of at least 44 px.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=sideways3` on `css/style.css` and `js/game.js` (after PR #182's `early2`).
+**Checks:** On GitHub Actions (headless Chromium, software WebGL): arcade aisle, arcade style, arcade sign, Abyss cabinet and pull-back browser tests; the sideways sizes of `test_menu_navigation_browser.cjs` pass, and its 5 other failures also fail on main. `test_landing_settings_browser.cjs` fails on main at the same Continue count. Node tests 59 of 60: `test_world_areas.js` fails on main too (26 routes). The last merge of main (PR #182, battle code and docs) was checked with the Node tests only. The merging container has no browser. Not tried on a real phone.
+**Reflect:**
+- The room is drawn at about 0.4x on a phone, so the header's clip shape was quietly cutting Back's bigger tap area; the clip now keeps a tab under Back.
+- Risks to watch: phones now play the three CRT clips and the 3D town demo on this screen; the cabinet cards are about 36 px tall on the smallest phones.
+**Next time:** The owner asked what an upright version would look like; as is, the room is a thin strip on an upright phone, so it would need its own upright art.
+
+## 2026-12-27 · PR #182 · Early Lv 1–4 battle scaling, Lv 1 Summoner familiar & LIFE HP steal
+**Shipped:**
+- Early Level 1–4 non-boss fights now scale down while your party is still unlocking abilities (solo Lv 1 Road Ambush drops from 6–17 rounds to 1.9–4.0 rounds; all 10 classes including Reckless Monstrosity win reliably).
+- Party Summoners unlock summoning at Level 1 with an innate elemental familiar (`power: 65`, 2 free charges refilling on Focus) that strikes with their element's damage type, including `LIFE`, and can switch back to it by unequipping any pet in Gear.
+- The `LIFE` enhancer (`target: 'any'`) now always steals HP (`flat AP + 9%` of target HP) to heal the caster whether used on a foe or an ally (leaving allies with at least 1 HP).
+**Compatibility:** Save v23 unchanged (existing Lv 1–3 Summoner saves get their familiar automatically). Cache tags `?v=early2` on `js/data.js`, `js/engine.js`, `js/training_room.js`, and `js/game.js`. Added `EARLY_BATTLE` and `SUMMONER_FAMILIAR` tables and updated `ENHANCERS.LIFE` in `js/data.js`; Lv 5+ battles and bosses are unchanged in `simulate.js 1 20 1`.
+**Checks:** Passed `test_early_summoner.js`, `test_element_rules.js`, `test_ai.js`, `test_combat_tutorial.js`, `test_site_scenes.js`, all other core Node tests, `simulate.js 1 20 1`, and mobile Playwright checks on iPhone 13 & iPhone SE (battle, Party, Gear, Lv 4 summary, LIFE ally steal). Preflight results below. Not tested on a physical phone.
+**Reflect:**
+- Catching the `ELEMENTS.LIFE` vs `ENHANCERS.LIFE` key overlap prevented Level 1 `LIFE` Summoners from misrouting into an enhancer, and prompted making `ENHANCERS.LIFE` always steal HP.
+- Risk to watch: `EARLY_BATTLE` applies in `newBattle` whenever both party average and non-boss foe level are ≤ 4; future Lv 1–4 scripted fights that want raw HP should pass `{ noEarlyScale: true }`.
+**Next time:** Consider letting Summoners pick a favourite familiar look or evolve their innate familiar at subclass/speciality levels.
+
+## 2026-12-27 · PR #180 · The OUT OF ORDER sign lands on the floor and falls into the Abyss
+**Shipped:**
+- On desktop, pressing VS Turbo II makes its taped OUT OF ORDER sign tumble off the glass and land flat on the carpet in front of the cabinet, where it stays.
+- Starting the run lifts the sign off the floor, lets it hover while the floor cracks, then spirals it into the opening; it is gone by 1 s, just before the camera dives at 1.03 s.
+- Reduced motion shows the sign lying on the floor, with no tumble.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=signfall2` on `css/style.css` and `js/arcade.js` (after PR #179's `pullback1`).
+**Checks:** New `test_arcade_sign_browser.cjs`, plus `test_abyss_cabinet_browser.cjs`, `test_arcade_aisle_browser.cjs` and `test_arcade_style_browser.cjs`, on GitHub Actions (headless Chromium, software WebGL). The merging container has no browser. Not tried on a real desktop GPU.
+**Reflect:**
+- Seeking the sign's own animation made the test steady on a slow runner, where wall-clock samples missed the whole pull-in.
+- Risk to watch: the resting spot is in the painting's design space; new aisle art means moving it (base style, last `drop-notice` frame and first `suckSign` frame must match).
+**Next time:** A small dust puff or shadow where the sign lands could sell the impact.
+
+## 2026-12-27 · PR #179 · Pull back out of the arcade menus on Back
+**Shipped:**
+- On desktop, Back from Create, Choose or Settings now shrinks the menu back into the ANIME VS+ cabinet screen while the room pulls out, the push-in played in reverse (1.8 s, then a short fade).
+- A click, Enter, Space or Escape skips it; reduced motion keeps Back instant; phones are unchanged.
+- Back during the push-in no longer throws from the old room's boombox.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=pullback1` on `css/style.css`, `js/arcade.js` and `js/game.js`.
+**Checks:** New `test_arcade_pullback_browser.cjs`, plus `test_arcade_aisle_browser.cjs`, `test_arcade_style_browser.cjs` and `test_abyss_cabinet_browser.cjs`, passed on GitHub Actions (headless Chromium, software WebGL); `test_menu_navigation_browser.cjs` failures all also fail on main. The container that merged it has no browser, so its preflight couldn't run browser tests. Not tried on a real desktop GPU.
+**Reflect:**
+- The new room's first frames (shaders, videos) can stall the page for seconds on slow machines, which skipped the whole animation at first; time now advances in capped 120 ms steps.
+- Risk to watch: on a very slow desktop the pull-back runs longer than 1.8 s rather than jumping.
+**Next time:** The push-in (`AVArcade.enter`) still uses wall-clock time and could get the same capped steps.
+
+## 2026-12-27 · PR #177 · Landing loading gate & desktop CRT white pop-in
+**Shipped:**
+- **Brief first-load landing gate:** Initial page load holds the menu band and location pill behind a compact paper-arcade `Opening the gates…` pill while the live 3D town renders its first frames and immediately begins walking, then smoothly raises the menu with zero hitch. Returning to Title skips the gate.
+- **Desktop Create Your Fighter background-first CRT pop-in:** Preloads `assets/arcade-aisle.png` (2.2 MB) after the landing gate settles, displays the illustrated arcade room first with unlit dark CRT glass, then loads and powers on all five screens last in a staggered classic white horizontal scan-line → vertical phosphor flash cascade (instant under reduced motion).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags bumped to `?v=gate1` on `css/style.css`, `js/data.js`, `js/arcade.js`, and `js/game.js`.
+**Checks:** `simulate.js 1 20`, `test_title_never_empty_browser.cjs` (9/9), `test_arcade_aisle_browser.cjs`, `test_abyss_cabinet_browser.cjs`, `test_arcade_style_browser.cjs`, delayed-backdrop Playwright verification, and full preflight against `origin/main`. Not tested on a physical phone.
+**Reflect:**
+- Splitting background preload from the active wait timeout prevented a slow-network timeout during the title tour from prematurely marking the backdrop ready.
+- Risk to watch: on very slow connections where `arcade-aisle.png` takes longer than 4 s, the fallback cap reveals the room so players are never stuck.
+**Next time:** Consider encoding `assets/arcade-aisle.png` (2.2 MB) as WebP so cold desktop loads drop to ~250 KB.
+
+## 2026-12-27 · PR #176 · Main-character costume sprites on Select A Universe
+**Shipped:**
+- Every world on **Select A Universe** without custom card sprites (16 worlds, from Death Note and Fairy Tail to One Punch Man, Overlord, Reincarnated as a Slime, Solo Leveling, Soul Eater, Souls, and Yu Yu Hakusho) now displays its main-character LPC costume instead of a generic stand-in.
+- All 14 worlds with custom sprites (Naruto, One Piece, Digimon, Pokémon, Bleach, DBZ, 7ds, Attack on Titan, Black Clover, Chainsaw Man, Demon Slayer, My Hero Academia, Siegelings, and Unbound) keep their custom sprites; Hitman Reborn! keeps `sc_hitman`.
+- Whole outfits stay out of the sprite builder (`UNI_*` excluded from `AVLpc.allKeys()`).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Added `js/lpc_universe_data.js?v=uniface1` + `assets/lpc/universe_faces.png` (26.7 KB) and bumped `?v=uniface1` on `js/data.js` and `js/lpc_sprites.js`.
+**Checks:** `build_universe_faces.js --check`, `test_universe_select.js`, `test_lpc_kit.js` (8,256 checks), `test_gun_attacks.js`, `simulate.js 1 20`, `test_arcade_style_browser.cjs`, and full preflight against `origin/main`; desktop, iPhone 13, and iPhone SE screenshots inspected. Not tested on a physical phone.
+**Reflect:**
+- Baking the 16 costumes from `assets/lpc/kit/` into one 26.7 KB PNG avoided ~150 runtime PNG requests on phones and kept Godot import trivial.
+- Risk to watch: if a future franchise sprite batch adds `cd_*` art for one of these 16 worlds, rerun `node tools/build_universe_faces.js` and update its `UNIVERSE_SELECT` row.
+**Next time:** Consider adding a dedicated Tsuna Sawada look for Hitman Reborn! if it gains a story mode.
+
 ## 2026-12-27 · PR #175 · Try abilities before choosing a hero
 **Shipped**
 - Tap a move, summon, trait or title to preview it on the card.

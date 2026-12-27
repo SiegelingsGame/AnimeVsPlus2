@@ -12,6 +12,8 @@ const fs = require('node:fs');
   await p.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
   const shot=async name=>{if(process.env.SHOTS) {fs.mkdirSync(process.env.SHOTS,{recursive:true}); await p.screenshot({path:process.env.SHOTS+'/'+name+'.jpg',quality:87})}};
   await p.waitForSelector('.tiny-game');
+  await p.waitForSelector('.fighter-start.has-lounge[data-aisle-bg="ready"]');
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-crt-power]')].every(el => el.dataset.crtPower === 'on'), null, { timeout: 6000 });
   assert.equal(await p.locator('.night-street').count(),1);
   assert.equal(await p.locator('.fixture svg').count(),1);
   await shot('stereo');
@@ -71,6 +73,7 @@ const fs = require('node:fs');
     assert(await p.locator(screen).isVisible());
     await shot(choice+'-full');
     await p.click(back);await p.waitForSelector('.arcade-lounge');
+    await p.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
     console.log(choice,'passed');
   }
   await p.emulateMedia({reducedMotion:'reduce'});

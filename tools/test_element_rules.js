@@ -73,16 +73,29 @@ const dummy = () => { const f = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', elem
 }
 console.log('element rules: ok');
 
-// Ally enhancers: LIFE moves your HP to an ally; DRAIN takes an ally's ST and can send them into Focus.
+// Enhancers: LIFE always steals HP (from foes or allies, leaving allies at >= 1 HP); DRAIN takes an ally's ST and can send them into Focus.
 {
   const mk = (n, enh) => E.makeUnit(E.createCharacter({ name: n, level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: enh }), 'party');
-  const giver = mk('Giver', 'LIFE'), pal = mk('Pal', 'ATK'), foe = E.makeUnit(E.createCharacter({ name: 'Foe', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
-  const B = E.newBattle([giver, pal], [foe]);
-  pal.hp = 100; giver.stamina = 100; const before = giver.hp;
-  assert.equal(E.act(B, giver, 'enhancer', pal.uid).ok, true);
-  const gained = pal.hp - 100;
-  assert.ok(gained > 0, 'ally is healed');
-  assert.ok(giver.hp < before && before - giver.hp <= gained + 1, 'giver loses about what the ally gained');
+  const leech = mk('Leech', 'LIFE'), pal = mk('Pal', 'ATK'), foe = E.makeUnit(E.createCharacter({ name: 'Foe', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const B = E.newBattle([leech, pal], [foe]);
+  // Stealing from a foe hurts the foe and heals the caster.
+  leech.hp = 500; leech.stamina = 100; const foeBefore = foe.hp;
+  assert.equal(E.act(B, leech, 'enhancer', foe.uid).ok, true);
+  const fromFoe = foeBefore - foe.hp;
+  assert.ok(fromFoe > 0, 'LIFE steals HP from a foe');
+  assert.equal(leech.hp, 500 + fromFoe, 'caster heals for the HP stolen from the foe');
+  // Stealing from an ally also steals HP from the ally (leaving at least 1 HP) and heals the caster.
+  leech.hp = 500; leech.stamina = 100; const palBefore = pal.hp;
+  assert.equal(E.act(B, leech, 'enhancer', pal.uid).ok, true);
+  const fromAlly = palBefore - pal.hp;
+  assert.ok(fromAlly > 0 && pal.hp >= 1, 'LIFE steals HP from an ally while leaving at least 1 HP');
+  assert.equal(leech.hp, 500 + fromAlly, 'caster heals for the HP stolen from the ally');
+  // An ally at 1 HP cannot be KO'd by LIFE.
+  pal.hp = 1; leech.hp = 500; leech.stamina = 100;
+  assert.equal(E.act(B, leech, 'enhancer', pal.uid).ok, true);
+  assert.equal(pal.hp, 1, 'ally stays at 1 HP');
+  assert.equal(pal.dead, false, 'LIFE never KOs an ally');
+
   const drainer = mk('Drainer', 'DRAIN'), pal2 = mk('Pal2', 'ATK'), foe2 = E.makeUnit(E.createCharacter({ name: 'Foe2', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
   const B2 = E.newBattle([drainer, pal2], [foe2]);
   drainer.stamina = 40; pal2.stamina = 20;

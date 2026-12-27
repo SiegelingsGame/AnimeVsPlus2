@@ -61,8 +61,8 @@ check('DRAIN takes ally stamina to reach the Ultimate', { enhancer: 'DRAIN' }, {
 check('DRAIN is not used with no ally', { enhancer: 'DRAIN' }, {}, (B, u, t) => {
   u.stamina = 40; t.stamina = 40; t.hp = 99999;
 }, { why: 'special' });
-check('LIFE gives a healthy fighter\'s life to a hurt ally', { enhancer: 'LIFE' }, {}, (B, u, t) => {
-  const a = addAlly(B); a.hp = Math.round(a.maxHp * 0.25); t.hp = 99999;
+check('LIFE steals HP from a foe when hurt', { enhancer: 'LIFE' }, {}, (B, u, t) => {
+  u.hp = Math.round(u.maxHp * 0.4); t.hp = 99999;
 }, { action: 'enhancer', why: 'enh:LIFE' });
 check('STAM to reach 80 for the Ultimate', { enhancer: 'STAM' }, {}, (B, u, t) => {
   u.stamina = 65; t.hp = 99999; t.stamina = 20; u.moves.ultimate.ap *= 3;
