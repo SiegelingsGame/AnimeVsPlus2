@@ -1,0 +1,56 @@
+page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.abyss-switch')
+    - locator resolved to <button type="button" class="abyss-switch" title="Try powering on VS Turbo II" aria-label="Try powering on VS Turbo II"></button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <button type="button" data-part="Joystick" class="abyss-part turbo-stick" title="Joystick · Try powering on VS Turbo II" aria-label="Joystick · Try powering on VS Turbo II">…</button> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <button type="button" data-part="Joystick" class="abyss-part turbo-stick" title="Joystick · Try powering on VS Turbo II" aria-label="Joystick · Try powering on VS Turbo II">…</button> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    7 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <button type="button" data-part="Joystick" class="abyss-part turbo-stick" title="Joystick · Try powering on VS Turbo II" aria-label="Joystick · Try powering on VS Turbo II">…</button> intercepts pointer events
+    - retrying click action
+      - waiting 500ms
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_sign_browser.cjs:27:11 {
+  log: [
+    "  - waiting for locator('.abyss-switch')",
+    '    - locator resolved to <button type="button" class="abyss-switch" title="Try powering on VS Turbo II" aria-label="Try powering on VS Turbo II"></button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <button type="button" data-part="Joystick" class="abyss-part turbo-stick" title="Joystick · Try powering on VS Turbo II" aria-label="Joystick · Try powering on VS Turbo II">…</button> intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <button type="button" data-part="Joystick" class="abyss-part turbo-stick" title="Joystick · Try powering on VS Turbo II" aria-label="Joystick · Try powering on VS Turbo II">…</button> intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    7 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <button type="button" data-part="Joystick" class="abyss-part turbo-stick" title="Joystick · Try powering on VS Turbo II" aria-label="Joystick · Try powering on VS Turbo II">…</button> intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
