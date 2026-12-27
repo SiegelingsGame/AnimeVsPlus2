@@ -1,6 +1,8 @@
 # Godot port plan
 
-Party conversations use dialogue resources keyed by recruitId, with two questions and a static portrait. Open a modal Control from a recruited fighter’s details and restore focus when it closes. No save fields or event triggers change.
+## The Unbound • personal quests and interludes
+
+Port companion_stories, companion_arcs and campaign_beats as Resources with pure rules reading the existing world flags. Store recruit and universe identifiers as strings. Evaluate personal goals against the final party facts once per victory. Drive memory_stage and companion_art with a paused CanvasLayer, texture layers and focusable controls. Consume queued flags on first read from either UI. Defer until traversal, results, portal scenes and dialogue finish. Preserve the Orrery exit, retry, text fallback and late answers. See UNBOUND_CAMPAIGN.md.
 
 In Gear, give enhancer arms a green badge with the type and armLabel. Use the selected fighter’s moveApFor result for the star badge.
 

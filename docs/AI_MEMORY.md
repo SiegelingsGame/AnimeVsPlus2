@@ -1,6 +1,8 @@
 # Shared AI memory
 
-The optional Party conversations from #135 use recruitId. They never queue introductions, write beat flags or attach to victory flow. Keep the current Unbound and reunion implementation. Check tools/test_companion_stories_browser.cjs.
+## The Unbound • companion stories
+
+Preserve the 27 sister scenes and existing reunion gate. Only grantRecruit queues new introductions. Party Talk and Journey work on reserves. First viewing in Quests consumes pending scenes. Campaign flags, last companion and last world IDs live in existing ws.keys. Preserve string values. See docs/UNBOUND_CAMPAIGN.md and docs/CAMPAIGN_REVIEW.md.
 
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
 
@@ -196,6 +198,7 @@ Last updated: 2026-12-26 (PR #160, 3D travel).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
 - 2026-12-26 [PR #160](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/160) Spread terrain builds and removals across frames during travel.
 - 2026-12-26 [PR #140](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/140) (via /gamedeploy): The Abyss roguelike title start beside New Game — seeded random build, 12 floors on an animated 3-stratum chasm canvas (`Ruin Shaft` → `Crystal Cavern` → `Rift Core` with cosmic boss rift, alternating forked lightning storms, colossal eldritch deep-chasm shadow, stratum wildlife, pixel-art medallions via pure `AVAbyss.floorPreview`, party HP HUD, and tap-to-scout). Run save `animevs_abyss_run_v1`; adventure save stays v23.
 - 2026-12-26 [PR #154](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/154) (via /gamedeploy): gun attacks put the weapon away and aim a pistol (two for dual wielders) from a new `gun` row on every LPC sheet. The owner read the spellcast pose as casting.
