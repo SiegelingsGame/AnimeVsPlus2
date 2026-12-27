@@ -17,7 +17,7 @@ const path = require('node:path');
           const ri = id === 'kaede' ? 0 : 1, si = D.REGIONS[ri].stages.findIndex(s => s.recruit === id);
           const hero = E.createCharacter({ name: 'Hero', cls: 'SWORDSMAN', element: 'DEATH', level: ri ? 7 : 2, isHero: true });
           S = newState(hero);
-          if (ri) grantRecruit('kaede');
+          if (ri) { grantRecruit('kaede'); delete S.ws.keys[introKey('kaede')]; }
           else hero.xp = E.xpToNext(2) - 1;
           const [x,y] = Object.entries(WD.overworld().triggers).find(([,t]) => t.type === 'stage' && t.ri === ri && t.si === si)[0].split(',').map(Number);
           S.world = {map:'world', x, y, dir:'up'};
@@ -55,6 +55,12 @@ const path = require('node:path');
         await page.waitForSelector('.cine', {state:'detached'});
       }
       await page.waitForSelector('#world-host .x3d');
+      const intro = page.locator('.companion-card');
+      await intro.waitFor();
+      assert.match(await intro.locator('h2').innerText(), recruit === 'kaede' ? /Kaede/i : /Brakk/i);
+      await page.screenshot({ path: 'output/' + recruit + '-intro.png' });
+      await intro.locator('.story-done').click();
+      await intro.waitFor({ state: 'detached' });
       await page.waitForTimeout(600);
       const save = await page.evaluate(() => JSON.parse(localStorage.getItem('animevs_adventure_save_v1')));
       assert.equal(save.recruited.filter(id => id === recruit).length, 1);

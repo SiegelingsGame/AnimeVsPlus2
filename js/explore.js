@@ -1990,7 +1990,7 @@
       if (this.map.club) this.updateClubVisuals();
       const markers = this.o.questMarkers?.(this.map) || [];
       if (this.v3?.active) {
-        // The title manages its own recovery. In play, keep the same Explorer and save
+        // Godot uses its own rendering device. The web title manages its own recovery. In play, keep the same Explorer and save
         // while the browser has taken away the drawing surface.
         if (!this.o.onGraphics && !this.v3.drawing) {
           this.v3.endViewMove();

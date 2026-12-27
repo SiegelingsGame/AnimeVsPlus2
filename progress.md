@@ -1,3 +1,8 @@
+Latest request (2026-12-26, PR #162) — Merge and deploy mobile reward recovery.
+- Implementation — Integrated the new campaign introductions and terrain streaming. The phone test now checks each recruit’s introduction.
+- Verification — Run the deployment preflight and compare live script tags with the merge.
+- Notes for next change — Test app switching during a preview on a physical iPhone.
+
 Original prompt: Game crashed on the scene where I got my second companion it also crashed when my son picked his subclass check those
 
 2026-12-26 · Mobile battle rewards and world recovery

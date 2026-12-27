@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #162 · Mobile subclass and companion rewards
+
+- Players can preview subclass attacks and confirm their choice even if only the portrait loads.
+- A lost 3D context during exploration switches the map to 2D and keeps the saved view preference.
+- The game releases the finished battle before starting a reward preview.
+
+**Compatibility** — Save v23 and balance are unchanged. Four scripts use rewardfix1.
+**Checks** — Mobile Chromium covered Boar Den, Viper Dunes and forced context loss. The enhancer and paper-arcade checks passed.
+**Reflection** — Switching choices exposed a second error because the preview reused a closed canvas. The phone screenshots alone could not establish why the terrain went black.
+**Next time** — Check repeated fights and app switching on physical iPhone Safari.
+
 ## 2026-12-26 · PR #161 · The Unbound companion journeys
 
 **Shipped** — Nine personal requests, 36 paired exchanges, six Aurelion dreams and a postgame watch linked to the most recent of 27 world memories.
