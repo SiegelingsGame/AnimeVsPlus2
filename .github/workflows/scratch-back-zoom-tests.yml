@@ -1,4 +1,4 @@
-# Temporary: browser tests and pictures for claude/back-zoom-out (run 8, merged with main). Deleted after.
+# Temporary: browser tests and pictures for claude/back-zoom-out (run 9, merged with main). Deleted after.
 name: Scratch back zoom tests
 on:
   push:
