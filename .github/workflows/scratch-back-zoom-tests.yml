@@ -1,4 +1,4 @@
-# Temporary: browser tests and pictures for claude/back-zoom-out (run 5). Deleted after.
+# Temporary: browser tests and pictures for claude/back-zoom-out (run 6). Deleted after.
 name: Scratch back zoom tests
 on:
   push:
@@ -37,9 +37,8 @@ jobs:
           sleep 2
           R="$GITHUB_WORKSPACE/shots/back-zoom"; mkdir -p "$R"
           cd after
-          (node ../scratch/.github/scratch/debug_pullback.cjs 2>&1; echo "exit $?") | tee "$R/debug.txt"
           (SHOTS="$R/after" node tools/test_arcade_pullback_browser.cjs 2>&1; echo "exit $?") | tee "$R/pullback.txt"
-          for t in arcade_aisle; do
+          for t in arcade_aisle menu_navigation; do
             (GAME_URL=http://127.0.0.1:8765 timeout 600 node tools/test_${t}_browser.cjs 2>&1; echo "exit $?") | tail -40 > "$R/after-$t.txt"
             (GAME_URL=http://127.0.0.1:8766 timeout 600 node ../before/tools/test_${t}_browser.cjs 2>&1; echo "exit $?") | tail -40 > "$R/before-$t.txt"
           done
