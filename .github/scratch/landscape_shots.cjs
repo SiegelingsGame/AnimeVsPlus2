@@ -84,6 +84,27 @@ const url = { before: 'http://127.0.0.1:8766/', after: 'http://127.0.0.1:8765/' 
     report.push({ name: 'rotate', upright, sideways, uprightAgain: back, errors });
     await ctx.close();
   } catch (e) { report.push({ name: 'rotate', failed: e.message.split('\n')[0] }); }
+  // Mock only: what the arcade room would look like on an upright phone, by forcing the room on.
+  for (const [w, h] of [[390, 844], [430, 932]]) {
+    try {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+      const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
+      await p.route('**/js/game.js*', async r => {
+        const res = await r.fetch(), src = await res.text();
+        const body = src.replace(/const arcadeRoomFits = \(\) => [^;]+;/, 'const arcadeRoomFits = () => true;');
+        if (body === src) throw Error('no arcadeRoomFits to force');
+        return r.fulfill({ response: res, body });
+      });
+      await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+      await p.goto(url.after, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await p.waitForSelector('[data-m=new]', { timeout: 60000 }); await p.waitForTimeout(1200);
+      await p.locator('[data-m=new]').click(); await p.locator('.intro-skip').click({ timeout: 6000 }).catch(() => {});
+      await p.waitForSelector('#create-path', { timeout: 20000 }); await p.waitForTimeout(4500);
+      await p.screenshot({ path: `${out}/mock-upright-room-${w}x${h}.png` });
+      report.push({ name: `mock-upright-${w}x${h}`, ...(await measure(p)), errors });
+      await ctx.close();
+    } catch (e) { report.push({ name: `mock-upright-${w}x${h}`, failed: e.message.split('\n')[0] }); }
+  }
   fs.writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
   console.log(JSON.stringify(report, null, 1));
   await browser.close();
