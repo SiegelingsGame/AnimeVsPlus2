@@ -182,6 +182,7 @@
   function paintMuteChip(el) {
     if (!el) return;
     const off = AU.muted, text = off ? 'Sound off - tap to unmute' : 'Mute all sound';
+    document.querySelector('.sound-dial')?.classList.toggle('silent', off);
     el.textContent = AU.icon();
     el.classList.toggle('is-off', off);
     el.title = text;
@@ -980,10 +981,9 @@
           <span class="room-neon">${esc(L.signLeft)} · ${esc(L.signRight)}</span>
         </div>
         <div class="room-wall">
-          <div class="lounge-bg-cab far-left"><i></i><span></span><b></b></div>
-          <div class="lounge-bg-cab left"><i></i><span></span><b></b></div>
-          <div class="lounge-bg-cab right"><i></i><span></span><b></b></div>
-          <div class="lounge-bg-cab far-right"><i></i><span></span><b></b></div>
+          <canvas class="street"></canvas>
+          <div class="passer"><i></i><b></b></div><div class="passer returning"><i></i><b></b></div>
+          <div class="shop-glass"></div><div class="shop-door"><i>OPEN</i></div>
         </div>
         <div class="room-carpet"></div>
       </div>` : ''}
@@ -1003,12 +1003,12 @@
                     <div class="crt-fx" aria-hidden="true"></div>
                   </div>
                 </div>
-                <div class="arc-cab-deck" aria-hidden="true">
+                <div class="arc-cab-deck">
                   <span class="arc-stick"><i></i></span>
                   <span class="arc-deck-mid"><span class="arc-p-btns"><b>1P</b><b>2P</b></span></span>
                   <span class="arc-btns"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
                 </div>
-                <div class="arc-cab-base" aria-hidden="true">
+                <div class="arc-cab-base">
                   <span class="arc-vent"></span>
                   <span class="arc-coins"><span class="arc-coin">${esc(L.coin)}</span><span class="arc-coin">${esc(L.coin)}</span></span>
                   <span class="arc-vent"></span>
@@ -1021,7 +1021,7 @@
                 </div>
                 <div class="arc-cab-bezel">
                   <div class="arc-cab-screen broken-screen">
-                    <div class="broken-glitch" aria-hidden="true"></div>
+                    <div class="fault-bars"></div><div class="fault-light"></div><div class="broken-glitch" aria-hidden="true"></div>
                     <span class="broken-nosig" aria-hidden="true">${esc(L.noSignal)}</span>
                     <div class="ooo-tape" aria-hidden="true"></div>
                     <div class="ooo-note">
@@ -1031,11 +1031,11 @@
                     <div class="crt-fx" aria-hidden="true"></div>
                   </div>
                 </div>
-                <div class="arc-cab-deck" aria-hidden="true">
+                <div class="arc-cab-deck">
                   <span class="arc-stick bent"><i></i></span>
                   <span class="arc-btns dead"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
                 </div>
-                <div class="arc-cab-base" aria-hidden="true">
+                <div class="arc-cab-base">
                   <span class="arc-coins"><span class="arc-coin dead">${esc(L.coin)}</span></span>
                   <span class="arc-svc-led"></span>
                 </div>
@@ -1060,7 +1060,7 @@
                       <span class="crt-brand">${esc(L.crtBrand)}</span>
                       <div class="crt-dials">
                         <span class="crt-dial crt-ch-dial" data-crt-next="0" title="Next Theatre clip"><i class="crt-knob"></i><small>CH</small></span>
-                        <span class="crt-dial" aria-hidden="true"><i class="crt-knob vol"></i><small>VOL</small></span>
+                        <span class="crt-dial sound-dial"><i class="crt-knob vol"></i><small>VOL</small></span>
                       </div>
                       <div class="crt-grille" aria-hidden="true"></div>
                       <div class="crt-foot">
@@ -1139,6 +1139,7 @@
     const offsets = [0.14, 0.38, 0.6], cadences = [18000, 23500, 29000];
     let dead = false, paused = false;
 
+    const cabinets = window.AVArcade.mount(host, attract, AU, R, calm);
     const sets = [];
     host.querySelectorAll('.crt-tv[data-crt]').forEach((tv, slot) => {
       const tube = tv.querySelector('.crt-tube'), vid = tv.querySelector('.crt-vid');
@@ -1230,12 +1231,13 @@
     return {
       destroy() {
         dead = true;
+        cabinets.destroy();
         attract?.destroy?.();
         sets.forEach(s => s.destroy());
       },
       pause(v) {
         paused = !!v;
-        attract?.pause?.(paused);
+        cabinets.pause(paused);
         sets.forEach(s => s.pause(paused));
       },
     };
@@ -1704,6 +1706,16 @@
       }
       waitUntil = performance.now() + 800;
     };
+    const changeTown = step => {
+      if (dead) return;
+      townI = (townI + step + towns.length) % towns.length;
+      townSince = performance.now();
+      target = null; waitUntil = townSince + 1200;
+      cap(WD.TOWNS[townI].name, 'Welcome to town');
+      if (!ex || ex._dead) return;
+      ex.camFollow = null;
+      ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
+    };
     const tick = () => {
       if (!live || paused || ex._dead) return; // nobody is said to be about while nobody can be seen
       const now = performance.now();
@@ -1713,13 +1725,7 @@
         const n = ex.npcs[Math.floor(Math.random() * ex.npcs.length)];
         ex.camFollow = n; camUntil = now + 4500; cap(ex.map.name, `${n.name || 'A villager'} is out and about`);
       }
-      // tour the next town every ~50 s
-      if (now - townSince > 50000 && !ex.p.mv) {
-        townSince = now; townI = towns[(towns.indexOf(townI) + 1) % towns.length];
-        ex.camFollow = null; target = null; waitUntil = now + 1200;
-        ex.fade(() => ex.load(`town:${townI}`, undefined, undefined, 'down', true));
-        return;
-      }
+      if (now - townSince > 50000 && !ex.p.mv) { changeTown(1); return; }
       if (ex.path.length || ex.p.mv || now < waitUntil) return;
       if (target) {
         // arrived: face the door, do a little shopping, then move on
@@ -1735,6 +1741,7 @@
     requestAnimationFrame(() => setTimeout(build));
     return {
       destroy() { dead = true; clearInterval(timer); clearTimeout(restTimer); clearTimeout(lossTimer); document.removeEventListener('visibilitychange', seen); ex?.destroy(); },
+      changeTown,
       // A guide or an opening covers the title: the town stands still until it is closed.
       pause(v) { paused = !!v; ex?.halt(paused); },
     };
@@ -6891,7 +6898,7 @@
   }
 
   function inspectBattleUnit(uid) {
-    if (BT.inspectUid !== uid) hideScanTooltip();
+    if (BT.inspectUid !== uid) { hideScanTooltip(); BT.scanFull = false; BT.orbitMoves = false; }
     BT.inspectUid = uid;
     renderBattleInspection();
     // Plates re-render only on battle updates, so flip the scan/raise classes here.
@@ -7007,9 +7014,75 @@
     }
   }
 
+  // ---- Fighter bubbles: tapping a fighter floats its scan around it in the arena (name, HP, stats, effects, trait,
+  // moves), with Full scan opening the big panel. Needs the 3D arena's screenAnchor; the 2D fallback keeps the panel.
+  // Godot: a Control layer whose position follows Camera3D.unproject_position every frame.
+  const ORBIT_STATS = [['atk', '⚔️', 'ATK'], ['def', '🛡️', 'DEF'], ['spd', '💨', 'SPD'], ['st', '⚡', 'ST']];
+  function orbitHtml(u, statuses, trait) {
+    const cls = CLASSES[u.cls], el = ELEMENTS[u.element], hpPct = Math.max(0, Math.min(100, u.hp / u.maxHp * 100));
+    const bubble = (key, icon, value, label, tone = '') => `<button type="button" class="ao-b ${tone}" data-scan-key="${esc(key)}" aria-label="${esc(label)}"><i>${icon}</i>${value !== '' ? `<b>${esc(value)}</b>` : ''}<small>${esc(label)}</small></button>`;
+    const moves = Object.entries(u.moves).map(([slot, m]) => `<button type="button" class="ao-move" data-scan-key="move:${esc(slot)}"><b>${esc(m.name)}</b><small>${fmt(m.element === 'DRACONIC' ? (u.moves.basic?.ap || 0) + (u.moves.special?.ap || 0) : m.ap)} AP</small></button>`);
+    const shown = statuses.slice(0, trait ? 3 : 4);
+    let left, right;
+    if (BT.orbitMoves) { left = moves.filter((_, i) => i % 2 === 0).join(''); right = moves.filter((_, i) => i % 2).join(''); }
+    else {
+      left = ORBIT_STATS.map(([key, icon, label]) => bubble(key, icon, fmt({ atk: u.atk, def: u.def, spd: u.spd, st: u.stamina }[key]), label, key)).join('');
+      right = shown.map(s => bubble(`status:${s.id}`, s.icon, typeof s.value === 'number' ? shortNum(s.value) : '', s.label.replace(/\s*[\d,./]+$/, ''), `fx ${s.tone}`)).join('')
+        + (statuses.length > shown.length ? `<button type="button" class="ao-b more" data-orbit="full" aria-label="All active effects"><b>+${statuses.length - shown.length}</b><small>MORE</small></button>` : '')
+        + (trait ? bubble('trait', '✨', '', 'TRAIT', 'trait') : '');
+    }
+    return `<div class="ao-ring" role="group" aria-label="${esc(u.name)}">
+      <div class="ao-top"><div class="ao-name"><span class="ao-lv">LV ${u.level}</span><b>${esc(u.name)}</b>${cls ? `<button type="button" class="ao-tag" data-scan-key="class">${cls.emoji} ${esc(clsName(u.cls))}</button>` : ''}<button type="button" class="ao-tag" data-scan-key="element">${el?.emoji || ''} ${esc(u.element[0] + u.element.slice(1).toLowerCase())}</button><button type="button" class="ao-x" data-orbit="close" aria-label="Close fighter bubbles">✕</button></div>
+        <div class="ao-hp ${hpPct < 30 ? 'low' : ''}"><i style="width:${hpPct}%"></i><span>${fmt(Math.max(0, u.hp))} / ${fmt(u.maxHp)}</span></div></div>
+      <div class="ao-col l${BT.orbitMoves ? ' moves' : ''}">${left}</div><div class="ao-col r${BT.orbitMoves ? ' moves' : ''}">${right}</div>
+      <div class="ao-btns"><button type="button" class="ao-btn${BT.orbitMoves ? ' on' : ''}" data-orbit="moves" aria-pressed="${!!BT.orbitMoves}">⚔ Moves</button><button type="button" class="ao-btn pink" data-orbit="full">📋 Full scan</button></div>
+    </div>`;
+  }
+  /** Keep the bubbles on the fighter while the camera moves, inside the open arena band (never over the HUD). */
+  function placeOrbit() {
+    const box = document.getElementById('ah-orbit'), ring = box?.firstElementChild;
+    if (!box || box.hidden || !ring || !BT?.inspectUid) return;
+    const a = BT.scene?.screenAnchor?.(BT.inspectUid), band = document.querySelector('.ahud .ah-spacer')?.getBoundingClientRect(), hud = box.getBoundingClientRect();
+    if (a && band) {
+      // A party card raised over the arena (its turn, a target) ends the band early on short phones.
+      let bottom = band.bottom;
+      for (const card of document.querySelectorAll('.ahud .ah-party .bp')) {
+        const r = card.getBoundingClientRect();
+        if (r.left < band.right && r.right > band.left && r.top > band.top + 120) bottom = Math.min(bottom, r.top - 14);
+      }
+      // Too little room: the ring shrinks (to 70% at most) rather than cover the HUD.
+      const w = ring.offsetWidth, h = ring.offsetHeight, k = Math.max(0.7, Math.min(1, (bottom - band.top - 8) / h)), sw = w * k, sh = h * k, mid = (a.head + a.feet) / 2;
+      const x = Math.max(band.left + sw / 2 + 4, Math.min(band.right - sw / 2 - 4, a.x));
+      const y = Math.max(band.top + sh / 2 + 4, Math.min(bottom - sh / 2 - 4, mid));
+      ring.style.transform = `translate(${Math.round(x - hud.left - sw / 2)}px, ${Math.round(y - hud.top - sh / 2)}px) scale(${k.toFixed(3)})`;
+      ring.style.visibility = '';
+    } else ring.style.visibility = 'hidden';
+    BT.orbitFrame = requestAnimationFrame(placeOrbit);
+  }
+  function renderOrbit(u) {
+    const box = document.getElementById('ah-orbit');
+    if (!box) return false;
+    cancelAnimationFrame(BT.orbitFrame);
+    const show = !!u && !u.dead && !BT.scanFull && !!BT.scene?.screenAnchor;
+    box.hidden = !show;
+    if (BT.scene) BT.scene.quietUid = show ? u.uid : null;
+    if (!show) { box.innerHTML = ''; return false; }
+    const statuses = window.AVStatus.list(u), trait = fighterTrait(u);
+    const scanStatuses = statuses.slice().sort((a, b) => (b.id === 'focus' ? 2 : b.id === 'resolved' ? 1 : 0) - (a.id === 'focus' ? 2 : a.id === 'resolved' ? 1 : 0));
+    useTips(scanGlossary(u, statuses), null);
+    if (TIP.stack?.length && !TIP.entries.has(TIP.stack.at(-1))) hideScanTooltip();
+    const keep = box.firstElementChild?.style.transform;
+    box.innerHTML = orbitHtml(u, scanStatuses, trait);
+    if (keep) box.firstElementChild.style.transform = keep;
+    else box.firstElementChild.style.visibility = 'hidden';
+    placeOrbit();
+    return true;
+  }
+
   function renderBattleInspection() {
     const panel = document.getElementById('battle-inspect');
     const u = BT.inspectUid && E.byUid(BT.B, BT.inspectUid);
+    if (renderOrbit(u)) { panel.hidden = true; return; }
     panel.hidden = !u;
     if (!u) { hideScanTooltip(); return; }
     panel.querySelector('h3').textContent = u.name;
@@ -7056,6 +7129,7 @@
           <div class="ah-foes" id="side-enemy"></div>
         </div>
         <div class="ah-spacer">${BT.practice ? '<aside class="ah-practice" id="ah-practice" aria-live="polite"></aside>' : BT.firstTip ? firstFightTip() : ''}<div class="battle-status-ribbon" id="battle-status-ribbon" role="status" aria-live="polite" hidden></div><div class="ah-prompt" id="ah-prompt" role="status" hidden></div></div>
+        <div class="ah-orbit" id="ah-orbit" hidden></div>
         <aside id="battle-inspect" class="panel battle-inspect" aria-labelledby="fighter-inspect-name" hidden>
           <div class="inspect-kicker">✦ FIGHTER SCAN</div><div class="row inspect-head"><h3 id="fighter-inspect-name"></h3><span class="spacer"></span><button class="btn small" id="close-inspect" aria-label="Close fighter details">✕</button></div>
           <div class="inspect-content"></div>
@@ -7201,6 +7275,13 @@
       }
     });
     on('#close-inspect', 'click', () => inspectBattleUnit(null));
+    on('#ah-orbit', 'click', (_, e) => {
+      const b = e.target.closest('[data-orbit]'); if (!b) return;
+      hideScanTooltip();
+      if (b.dataset.orbit === 'close') { inspectBattleUnit(null); return; }
+      if (b.dataset.orbit === 'moves') BT.orbitMoves = !BT.orbitMoves; else BT.scanFull = true;
+      renderBattleInspection();
+    });
     document.getElementById('actions').addEventListener('click', e => {
       const b = e.target.closest('[data-act]'); if (b && !b.disabled) chooseAction(b.dataset.act);
     });
@@ -7990,6 +8071,11 @@
 
   window.render_game_to_text = () => JSON.stringify({
     screen: document.querySelector('.landing') ? 'title' : document.querySelector('.fighter-start') ? 'fighter-start' : document.querySelector('.settings-shell') ? 'settings' : document.querySelector('.create') ? 'fighter-selection' : BT ? 'battle' : VIEW instanceof window.AVExplore.Explorer ? 'world' : 'menu',
+    arcade: document.querySelector('#arcade-lounge') ? {
+      demo: document.querySelector('.arc-cab.duel') ? 'combat' : 'town',
+      town: document.getElementById('cap-town')?.textContent,
+      faultCycle: !!document.querySelector('.broken.booting'),
+    } : undefined,
     selectionStage: document.querySelector('.premade-universe') ? 'universe' : document.querySelector('.premade-studio') ? 'fighter' : null,
     studioStep: document.querySelector('.custom-studio')?.dataset.stage || null,
     studioChoice: document.querySelector('.custom-studio .studio-detail h2')?.textContent || null,
