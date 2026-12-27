@@ -485,6 +485,9 @@
   // Placeholder records in the VS+ database (no real name); never handed out as moves, renamed in old saves.
   const HIDDEN_ARMS = ['MOVE1', 'MOVE2', 'C1', 'C3', 'C4', 'MH5'];
 
+  // LIFE enhancer: drains flat AP + hpShare of the target's current HP (past shields and blocks) and heals `heal` of what it drains.
+  const LIFE_STEAL = { hpShare: 0.09, heal: 1 };
+
   // ---------- Enhancers (20 stamina) ----------
   // target: 'self' | 'ally' | 'enemy'. ap(level) returns AP for a move learned at that level.
   // armLabel is the short effect shown beside the type in Gear. Keep desc for full rules.
@@ -493,7 +496,7 @@
     DEF:      { armLabel: 'Increase Defense', emoji: '🛡️', target: 'ally',  desc: 'Increase DEF by AP%.', ap: l => 18 + Math.floor(l / 2) },
     STAM:     { armLabel: 'Restore Stamina', emoji: '🌀', target: 'ally',  desc: 'Increase ST by flat AP.', ap: l => 35 + Math.floor(l / 2) },
     HLT:      { armLabel: 'Heal', emoji: '❤️', target: 'ally',  desc: 'Heal flat AP + 16% of missing HP.', ap: l => 220 + 25 * l },
-    LIFE:     { armLabel: 'Give HP to Ally', emoji: '💗', target: 'ally',  desc: 'Give your life to an ally: heal them by flat AP + 9% of your current HP, and you lose what they gain (you keep at least 1 HP).', ap: l => 150 + 18 * l },
+    LIFE:     { armLabel: 'Steal HP', emoji: '💗', target: 'enemy', desc: 'Steal HP straight from the target: drain flat AP + 9% of their current HP past shields and blocks, and heal by what you drain.', ap: l => 150 + 18 * l },
     DRAIN:    { armLabel: 'Take Ally Stamina', emoji: '🔋', target: 'ally',  desc: 'Take flat AP stamina from an ally. An ally unable to use any move Focuses on their next turn (heal + stats).', ap: l => 25 + Math.floor(l / 2) },
     FLOG:     { armLabel: 'Steal Attack', emoji: '🩹', target: 'enemy', desc: 'Steal AP% of the target\'s ATK.', ap: l => 15 + Math.floor(l / 3) },
     WITHER:   { armLabel: 'Steal Defense', emoji: '🥀', target: 'enemy', desc: 'Steal AP% of the target\'s DEF.', ap: l => 15 + Math.floor(l / 3) },
@@ -1562,7 +1565,7 @@
         watchbell: [['titles','Anbu']], quietground: [['pets','Gamabunta']], echovault: [['titles','Hokage']] }
     },
     MUSIC, GRAPHICS, UI_LAYOUT, BATTLE_FORMATS, FOCUS_RULES, RESOLVE_RULES, HIDDEN_UNIVERSES, CARD_UNLOCKS, cardAvailable, cardFindable, cardKey, REGION_FOES, cardRoamsRegion, DEATH_REAP, BURN_END, AI, ENCOUNTERS, MAP_MEMORY, STACK_ELEMENTS, AFFINITY, COST, SIEGELING, MAX_STAMINA, FOCUS_THRESHOLD, FOCUS_RECOVERY, UNBOUND, BLITZ_MAX, RESOLVE_STAMINA, RESOLVE_UNLOCK, ENGAGEMENT, MIN_DAMAGE, LEVEL_GAP, ZONE_SCALE, WIN_SPIN,
-    PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
+    LIFE_STEAL, PREMADE_LEVEL, SLOT_UNLOCK, TRAIN_UNLOCK, SLOT_ORDER, SLOT_LABEL, SLOT_COLOR, ELEMENTS, PLAYABLE_ELEMENTS, STARTER_ELEMENTS, TALISMAN_PRICE, MOVE_ARMS, ECONOMY, WILDLIFE, FIELD, TOOLS, FIELD_ITEMS, BIOMES, GROWTH, MOVE_TREES, SUBCLASS_SPRITES, NON_MAGIC, PROTECTION_EMOJI,
     GUIDE_START, GUIDE_BATTLE_SHORT, STUDIO_EASE, TUTORIAL, enhancerWords, GUIDE_CODEX, MOVE_NAMES, CLASS_MOVE_NAMES, HIDDEN_ARMS, ENHANCERS, ENHANCER_NAMES, CLASS_ENHANCER_NAMES, COMMON_ENHANCERS, CLASS_ENHANCERS, ENHANCER_MASTERY, CLASSES, TACTICIAN_STRATEGY, classValues, tierForLevel,
     baseStats, moveAP, RECRUITS, REGIONS, MECHANICS, MISSIONS, FX, SUMMON_LOOKS,
   };

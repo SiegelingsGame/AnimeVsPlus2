@@ -73,16 +73,42 @@ const dummy = () => { const f = E.makeUnit({ name: 'Dummy', cls: 'FIGHTER', elem
 }
 console.log('element rules: ok');
 
-// Ally enhancers: LIFE moves your HP to an ally; DRAIN takes an ally's ST and can send them into Focus.
+// LIFE enhancer: steals HP straight from a foe (flat AP + 9% of their current HP) and heals the caster by what it drains.
+// DRAIN takes an ally's ST and can send them into Focus.
 {
   const mk = (n, enh) => E.makeUnit(E.createCharacter({ name: n, level: 12, cls: 'FIGHTER', element: 'FIRE', enhancer: enh }), 'party');
-  const giver = mk('Giver', 'LIFE'), pal = mk('Pal', 'ATK'), foe = E.makeUnit(E.createCharacter({ name: 'Foe', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
-  const B = E.newBattle([giver, pal], [foe]);
-  pal.hp = 100; giver.stamina = 100; const before = giver.hp;
-  assert.equal(E.act(B, giver, 'enhancer', pal.uid).ok, true);
-  const gained = pal.hp - 100;
-  assert.ok(gained > 0, 'ally is healed');
-  assert.ok(giver.hp < before && before - giver.hp <= gained + 1, 'giver loses about what the ally gained');
+  const leech = mk('Leech', 'LIFE'), foe = E.makeUnit(E.createCharacter({ name: 'Foe', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const B = E.newBattle([leech], [foe]);
+  assert.equal(E.actionList(B, leech).find(a => a.move?.type === 'LIFE')?.target, 'enemy', 'LIFE aims at a foe');
+  E.seed(11);
+  leech.hp = 200; leech.stamina = 100; foe.shield = 500; foe.def = 5000;
+  const foeHp = foe.hp, ap = leech.moves.enhancer.ap;
+  assert.equal(E.act(B, leech, 'enhancer', foe.uid).ok, true);
+  const drained = foeHp - foe.hp, healed = leech.hp - 200;
+  const plain = Math.round(ap + 0.09 * foeHp);
+  assert.ok(drained === plain || drained === Math.round(2 * ap + 0.09 * foeHp), `foe loses AP + 9% of current HP (${drained}, expected ${plain} or a crit)`);
+  assert.equal(foe.shield, 500, 'drain goes past the shield');
+  assert.equal(healed, drained, 'caster heals by exactly what was drained');
+  assert.ok(B.log.some(l => /steals .* HP from Foe/.test(l.text)), 'the steal is logged');
+  // At full HP the heal is capped, but the foe still loses the HP.
+  leech.hp = leech.maxHp; leech.stamina = 100; const hp2 = foe.hp;
+  E.act(B, leech, 'enhancer', foe.uid);
+  assert.ok(foe.hp < hp2, 'foe is drained even when the caster is full');
+  assert.equal(leech.hp, leech.maxHp, 'caster never heals past max HP');
+  // Aimed at an ally (old saves / bad input), it falls back to a foe instead of hurting the ally.
+  const pal = mk('Pal', 'ATK'), foe3 = E.makeUnit(E.createCharacter({ name: 'Foe3', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const leech2 = mk('Leech2', 'LIFE'), B3 = E.newBattle([leech2, pal], [foe3]);
+  leech2.stamina = 100; const palHp = pal.hp, foe3Hp = foe3.hp;
+  E.act(B3, leech2, 'enhancer', pal.uid);
+  assert.equal(pal.hp, palHp, 'an ally is never drained');
+  assert.ok(foe3.hp < foe3Hp, 'the foe is drained instead');
+  // A finishing drain still heals the caster.
+  const foe4 = E.makeUnit(E.createCharacter({ name: 'Foe4', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
+  const leech3 = mk('Leech3', 'LIFE'), B4 = E.newBattle([leech3], [foe4]);
+  leech3.stamina = 100; leech3.hp = 100; foe4.hp = 50;
+  E.act(B4, leech3, 'enhancer', foe4.uid);
+  assert.ok(foe4.dead, 'drain can finish a foe');
+  assert.equal(leech3.hp, 150, 'caster heals by the HP the foe actually had');
   const drainer = mk('Drainer', 'DRAIN'), pal2 = mk('Pal2', 'ATK'), foe2 = E.makeUnit(E.createCharacter({ name: 'Foe2', level: 12, cls: 'FIGHTER', element: 'FIRE' }), 'enemy');
   const B2 = E.newBattle([drainer, pal2], [foe2]);
   drainer.stamina = 40; pal2.stamina = 20;
@@ -92,7 +118,29 @@ console.log('element rules: ok');
   const hp0 = pal2.hp; pal2.hp = Math.round(pal2.maxHp / 2); B2.queue = [pal2.uid]; E.nextTurn(B2);
   assert.equal(pal2.stamina, D.FOCUS_RECOVERY, 'drained ally Focuses on their next turn'); void hp0;
 }
-console.log('ally enhancers: ok');
+console.log('life steal and drain enhancers: ok');
+
+// LIFE moves: every hit, a Double Strike's second hit included, takes HP from the foe and heals 40% of the damage dealt.
+{
+  const lifeHit = double => {
+    E.seed(3);
+    const u = E.makeUnit({ name: 'Vamp', cls: 'FIGHTER', element: 'LIFE', level: 10 }, 'party', { moves: moves('LIFE', 'LIFE') });
+    const t = dummy(); const B = E.newBattle([u], [t]);
+    u.stamina = 100; u.hp = 100; u.doubleStrikes = double ? 1 : 0;
+    const tHp = t.hp, tMax = t.maxHp;
+    E.act(B, u, 'basic', t.uid);
+    const dealt = B.events.filter(e => e.uid === t.uid && ['dmg', 'crit'].includes(e.kind)).map(e => e.amount);
+    const heals = B.events.filter(e => e.uid === u.uid && e.kind === 'heal').map(e => e.amount);
+    return { dealt, heals, lost: tHp - t.hp, maxCut: tMax - t.maxHp };
+  };
+  const one = lifeHit(false), two = lifeHit(true);
+  assert.equal(one.dealt.length, 1); assert.ok(one.lost > 0, 'a LIFE hit takes HP from the foe');
+  assert.ok(one.maxCut > 0, 'a LIFE hit steals max HP');
+  assert.deepEqual(one.heals, one.dealt.map(d => Math.round(d * 0.4)), 'heals 40% of the hit');
+  assert.equal(two.dealt.length, 2, 'Double Strike hits twice');
+  assert.deepEqual(two.heals, two.dealt.map(d => Math.round(d * 0.4)), 'each Double Strike hit heals 40% of itself');
+}
+console.log('life moves: ok');
 
 // Resolve ATK gain grows with missing HP (measured before the heal).
 {

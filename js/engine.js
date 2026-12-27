@@ -1843,11 +1843,10 @@
       case 'STAM': { const g = Math.min(ap, Math.max(0, 100 - t.stamina)); t.stamina += g; msg = `${t.name} +${g} ST`; break; }
       case 'HLT': { const h = heal(B, t, ap + 0.16 * (t.maxHp - t.hp)); msg = `${t.name} heals ${fmt(h)}`; break; }
       case 'LIFE': {
-        // Gives your own HP to an ally: only what they can take leaves you, and you keep at least 1 HP.
-        if (t === u) { msg = 'has no ally to give life to'; break; }
-        const give = Math.min(Math.round(ap + 0.09 * u.hp), u.hp - 1, t.maxHp - t.hp);
-        const h = heal(B, t, Math.max(0, give)); u.hp -= h; u.stats.taken += h; if (h) ev(B, u, h, 'drain');
-        msg = `gives ${fmt(h)} of their life to ${t.name}`; break;
+        // Steals HP straight from a foe: flat AP + 9% of their current HP, past shields and blocks, and you heal by what was drained.
+        if (t === u || t.side === u.side) { msg = 'has no foe to drain'; break; }
+        const LS = D.LIFE_STEAL, d = dealRaw(B, u, t, Math.min(ap + LS.hpShare * t.hp, Math.max(0, t.hp)), 'drain'); const h = heal(B, u, d * LS.heal); // never more than the foe has left
+        msg = `steals ${fmt(d)} HP from ${t.name} (+${fmt(h)})`; break;
       }
       case 'DRAIN': {
         // Takes an ally's stamina for yourself. Left under the Focus line, the ally Focuses on their next turn.
@@ -2022,9 +2021,9 @@
         return fullTurn || B.round <= A.earlyRounds || low.hp / low.maxHp < A.creationAllyBelow ? low.uid : null;
       }
       case 'LIFE': {
-        // Give life only from a healthier fighter to a clearly hurt ally.
-        const low = allies.filter(a => a !== u && a.hp < a.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-        return low && low.hp / low.maxHp < A.healAllyBelow && hpPct > low.hp / low.maxHp + 0.25 ? low.uid : null;
+        // Steal HP when the drain plus the HP it wins back beats the hit it replaces (only missing HP counts as won back).
+        const d = Math.min(ap + D.LIFE_STEAL.hpShare * target.hp, target.hp);
+        return u.maxHp - u.hp >= d * D.LIFE_STEAL.heal ? worth(target, d + d * D.LIFE_STEAL.heal) : null;
       }
       case 'WAVE': {
         const v = wavePower(u, m);
