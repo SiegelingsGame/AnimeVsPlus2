@@ -909,7 +909,9 @@
     const ms = D.START_CARDS.lounge.backdropTimeoutMs || 4000;
     return Promise.race([preloadArcadeBackdrop(), new Promise(resolve => setTimeout(() => resolve(false), ms))]);
   }
-  const isDesktopLounge = () => innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
+  /** The arcade room is for desktops (>= 900×640, fine pointer) and for touch screens held sideways.
+   *  Godot: pick the ArcadeRoom scene when the window is landscape, the upright menu otherwise. */
+  const arcadeRoomFits = () => matchMedia('(pointer: coarse)').matches ? innerWidth > innerHeight : innerWidth >= 900 && innerHeight >= 640;
 
   function titleScreen(from) {
     muteChip(false); // the title has its own Sound button
@@ -957,7 +959,7 @@
         if (gate) gateTimers.push(setTimeout(() => gate.remove(), 280));
       }
       warmWorld();
-      if (isDesktopLounge()) preloadArcadeBackdrop();
+      if (arcadeRoomFits()) preloadArcadeBackdrop();
     };
     const gateStart = performance.now(), minGate = T.gate?.minMs ?? 260, maxGate = T.gate?.maxMs ?? 1200;
     const onTitleLive = () => {
@@ -966,7 +968,7 @@
       if (wait) gateTimers.push(setTimeout(finishGate, wait)); else finishGate();
     };
     if (firstBoot) gateTimers.push(setTimeout(finishGate, maxGate));
-    else { warmWorld(); if (isDesktopLounge()) preloadArcadeBackdrop(); }
+    else { warmWorld(); if (arcadeRoomFits()) preloadArcadeBackdrop(); }
     // The live town, over the still picture that is the background of #attract-host.
     const attract = startAttract(document.getElementById('attract-host'), existing, { onLive: onTitleLive, immediateWalk: true });
     setView({
@@ -1019,7 +1021,7 @@
       <span class="path-art" aria-hidden="true">${art}${(card.tags || []).map((t, n) => `<span class="path-tag" style="--n:${n}">${esc(t)}</span>`).join('')}</span></button>`;
   }
   function fighterStartScreen(from) {
-    const pcLounge = isDesktopLounge();
+    const pcLounge = arcadeRoomFits();
     // Back from a menu the arcade zoomed into: keep that menu so it can shrink back into the cabinet.
     const backFrom = pcLounge && ['#create-path', '#premade-path', '#settings-path'].includes(from)
       && !$app.classList.contains('tube-entry') && $app.firstElementChild;
@@ -1101,6 +1103,15 @@
     mountBoombox(document.getElementById('bb-inline'));
     if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
     if (menu) window.AVArcade.leave($app, menu);
+    // Turning a phone while this screen is up swaps between the arcade room and the upright layout.
+    const shown = $app.firstElementChild, turned = matchMedia('(orientation: landscape)');
+    const turn = () => {
+      if ($app.firstElementChild !== shown || shown.classList.contains('departing')) return turned.removeEventListener('change', turn);
+      if (arcadeRoomFits() === pcLounge) return;
+      turned.removeEventListener('change', turn);
+      fighterStartScreen();
+    };
+    turned.addEventListener('change', turn);
     arrive('[data-first]', from);
   }
 

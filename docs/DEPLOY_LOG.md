@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #178 · The arcade room on sideways phones
+**Shipped:**
+- Phones and tablets held sideways now get the same Create Your Fighter arcade room as desktop (cabinets, three CRT TVs, boombox) in place of the stacked cards.
+- Turning the device on that screen swaps between the room and the upright layout; upright phones and desktops are unchanged.
+- On touch screens the room keeps clear of a side notch, and Back is a bigger pill with a tap area of at least 44 px.
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags `?v=sideways3` on `css/style.css` and `js/game.js` (after PR #182's `early2`).
+**Checks:** On GitHub Actions (headless Chromium, software WebGL): arcade aisle, arcade style, arcade sign, Abyss cabinet and pull-back browser tests; the sideways sizes of `test_menu_navigation_browser.cjs` pass, and its 5 other failures also fail on main. `test_landing_settings_browser.cjs` fails on main at the same Continue count. Node tests 59 of 60: `test_world_areas.js` fails on main too (26 routes). The last merge of main (PR #182, battle code and docs) was checked with the Node tests only. The merging container has no browser. Not tried on a real phone.
+**Reflect:**
+- The room is drawn at about 0.4x on a phone, so the header's clip shape was quietly cutting Back's bigger tap area; the clip now keeps a tab under Back.
+- Risks to watch: phones now play the three CRT clips and the 3D town demo on this screen; the cabinet cards are about 36 px tall on the smallest phones.
+**Next time:** The owner asked what an upright version would look like; as is, the room is a thin strip on an upright phone, so it would need its own upright art.
+
 ## 2026-12-27 · PR #182 · Early Lv 1–4 battle scaling, Lv 1 Summoner familiar & LIFE HP steal
 **Shipped:**
 - Early Level 1–4 non-boss fights now scale down while your party is still unlocking abilities (solo Lv 1 Road Ambush drops from 6–17 rounds to 1.9–4.0 rounds; all 10 classes including Reckless Monstrosity win reliably).
