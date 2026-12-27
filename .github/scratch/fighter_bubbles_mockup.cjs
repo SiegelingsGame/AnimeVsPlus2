@@ -40,7 +40,7 @@ const CSS = `
   await page.route('**/js/game.js*', async route => {
     const src = fs.readFileSync(path.join(REPO, 'js', 'game.js'), 'utf8');
     const hook = `  window.__testScan = () => {
-      S = newState(E.createCharacter({ name: 'Hero', cls: 'SWORDSMAN', element: 'DEATH', isHero: true, universe: 'Naruto' }));
+      const c = E.createCharacter({ name: 'Hero', cls: 'SWORDSMAN', element: 'DEATH', isHero: true, universe: 'Naruto' }); S = newState(c); S.roster[0].level = 6;
       S.wins = 3; S.settings.auto = false;
       const f1 = E.makeEnemy(D.REGIONS[0].enemies[0], 3), f2 = E.makeEnemy(D.REGIONS[0].enemies[1] || D.REGIONS[0].enemies[0], 3);
       startBattle({ type: 'stage', ri: 0, si: 0 }, { title: 'Wild Encounter', enemies: [f1, f2], level: 3 });
@@ -68,25 +68,25 @@ const CSS = `
   const base = sel => `
     <div class="name" style="left:${X}px;top:${Y - 150}px"><span class="lv">LV ${u.lv}</span><b>${u.name}</b><span class="tag">⚔️ ${u.cls[0] + u.cls.slice(1).toLowerCase()}</span><span class="tag">💀 ${u.el[0] + u.el.slice(1).toLowerCase()}</span></div>
     <div class="hp" style="left:${X}px;top:${Y - 112}px"><i style="width:${u.hp / u.max * 100}%"></i><span>${fmt(u.hp)} / ${fmt(u.max)}</span></div>
-    <div class="b atk ${sel === 'stat' ? 'sel' : ''}" style="left:${X - 120}px;top:${Y - 70}px"><i>⚔️</i><b>${fmt(u.atk)}</b><small>ATK</small></div>
-    <div class="b def" style="left:${X - 138}px;top:${Y - 10}px"><i>🛡️</i><b>${fmt(u.def)}</b><small>DEF</small></div>
-    <div class="b spd" style="left:${X - 132}px;top:${Y + 52}px"><i>💨</i><b>${fmt(u.spd)}</b><small>SPD</small></div>
-    <div class="b st" style="left:${X - 106}px;top:${Y + 108}px"><i>⚡</i><b>${fmt(u.st)}</b><small>ST</small></div>
-    <div class="b fx" style="left:${X + 108}px;top:${Y - 66}px"><i>🔥</i><b>40</b></div>
-    <div class="b fx ${sel === 'poison' ? 'sel' : ''}" style="left:${X + 128}px;top:${Y - 10}px"><i>🧪</i><b>100</b></div>
-    <div class="b trait" style="left:${X + 120}px;top:${Y + 48}px"><i>✨</i><small>TRAIT</small></div>`;
+    <div class="b atk ${sel === 'stat' ? 'sel' : ''}" style="left:${X - 118}px;top:${Y - 92}px"><i>⚔️</i><b>${fmt(u.atk)}</b><small>ATK</small></div>
+    <div class="b def" style="left:${X - 136}px;top:${Y - 36}px"><i>🛡️</i><b>${fmt(u.def)}</b><small>DEF</small></div>
+    <div class="b spd" style="left:${X - 136}px;top:${Y + 20}px"><i>💨</i><b>${fmt(u.spd)}</b><small>SPD</small></div>
+    <div class="b st" style="left:${X - 118}px;top:${Y + 76}px"><i>⚡</i><b>${fmt(u.st)}</b><small>ST</small></div>
+    <div class="b fx" style="left:${X + 114}px;top:${Y - 86}px"><i>🔥</i><b>40</b></div>
+    <div class="b fx ${sel === 'poison' ? 'sel' : ''}" style="left:${X + 130}px;top:${Y - 32}px"><i>🧪</i><b>100</b></div>
+    <div class="b trait" style="left:${X + 122}px;top:${Y + 22}px"><i>✨</i><small>TRAIT</small></div>`;
   const frames = [
     ['1-bubbles', base('') + `
-      <div class="btn" style="left:${X - 56}px;top:${Y + 150}px">⚔ Moves</div>
-      <div class="btn pink" style="left:${X + 62}px;top:${Y + 150}px">📋 Full scan</div>
-      <div class="cap" style="top:${Y + 196}px">MOCKUP · TAP A FIGHTER</div>`],
+      <div class="btn" style="left:${X - 56}px;top:${Y + 102}px">⚔ Moves</div>
+      <div class="btn pink" style="left:${X + 62}px;top:${Y + 102}px">📋 Full scan</div>
+      <div class="cap" style="top:${Y - 196}px">MOCKUP · TAP A FIGHTER</div>`],
     ['2-tap-a-bubble', base('poison').replace(/class="b (atk|def|spd|st|trait)/g, 'class="b $1 dim').replace('class="b fx" ', 'class="b fx dim" ') + `
-      <div class="tip" style="left:${X - 92}px;top:${Y - 40}px"><small>ACTIVE EFFECT</small><b>Poison 100</b>Takes 100 damage each time they attack.</div>
-      <div class="cap" style="top:${Y + 196}px">MOCKUP · TAP A BUBBLE</div>`],
-    ['3-moves', base('').replace(/class="b /g, 'class="b dim ') + u.moves.slice(0, 4).map(([n, ap], i) => {
-        const pos = [[-78, 150], [78, 150], [-78, 196], [78, 196]][i];
+      <div class="tip" style="left:${X - 94}px;top:${Y - 62}px"><small>ACTIVE EFFECT</small><b>Poison 100</b>Takes 100 damage each time they attack.</div>
+      <div class="cap" style="top:${Y - 196}px">MOCKUP · TAP A BUBBLE</div>`],
+    ['3-moves', base('').replace(/<div class="b [^"]*"[^>]*>.*?<\/div>/g, '') + `<div class="btn pink" style="left:${X - 56}px;top:${Y + 102}px">⚔ Moves</div><div class="btn" style="left:${X + 62}px;top:${Y + 102}px">📋 Full scan</div>` + u.moves.slice(0, 4).map(([n, ap], i) => {
+        const pos = [[-112, -70], [112, -70], [-112, -8], [112, -8]][i];
         return `<div class="move" style="left:${X + pos[0]}px;top:${Y + pos[1]}px"><b>${n}</b><small>${fmt(ap)} AP</small></div>`; }).join('') + `
-      <div class="cap" style="top:${Y + 226}px">MOCKUP · MOVES FAN OUT</div>`],
+      <div class="cap" style="top:${Y - 196}px">MOCKUP · MOVES SWAP IN</div>`],
   ];
   for (const [name, html] of frames) {
     await page.evaluate(h => { document.getElementById('mk')?.remove(); const d = document.createElement('div'); d.id = 'mk'; d.innerHTML = h; document.body.appendChild(d); }, html);
