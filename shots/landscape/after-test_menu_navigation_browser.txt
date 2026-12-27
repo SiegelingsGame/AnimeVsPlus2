@@ -14,10 +14,10 @@ ok    universes: search by shown or saved name, clear, scroll and the dice
 ok    402×817: nothing cut off, nothing small, clear of the status bar
 ok    375×667: nothing cut off, nothing small, clear of the status bar
 ok    320×568: nothing cut off, nothing small, clear of the status bar
-FAIL  874×381: nothing cut off, nothing small, clear of the status bar: fighter start: back can be tapped on 34 rows
-FAIL  667×375: nothing cut off, nothing small, clear of the status bar: fighter start: back can be tapped on 33 rows
+ok    874×381: nothing cut off, nothing small, clear of the status bar
+ok    667×375: nothing cut off, nothing small, clear of the status bar
 FAIL  1920×960: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
 FAIL  1440×820: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
 FAIL  1280×720: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
-7 failed
+5 failed
 exit 1
