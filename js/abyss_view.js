@@ -2100,9 +2100,19 @@
     run = null;
     mapZoom = 'close';
     const saved = loadRun();
-    // Resume locked run or unpicked 3-choice draft directly — no reroll/reset until win, loss, or Quit run.
-    if (saved) { run = saved; show(); }
-    else startFreshRun();
+    // Always play the Abyss descent cutscene on clicking The Abyss, then resume or start fresh.
+    if (saved) {
+      const enterSaved = () => { run = saved; show(); };
+      if (root.AVAbyssIntro?.play) {
+        stopAnim();
+        host.stopWorld();
+        root.AVAbyssIntro.play(enterSaved, { seed: saved.seed || Date.now(), resuming: saved.phase !== 'build' });
+      } else {
+        enterSaved();
+      }
+    } else {
+      startFreshRun();
+    }
   }
 
   /** Called by the host after an Abyss battle. */

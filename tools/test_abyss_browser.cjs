@@ -43,9 +43,11 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await page.locator('#abyss-map.is-zoomed').waitFor();
   assert.equal(await page.locator('#abyss-quit').count(), 1, 'active run exposes Quit run button');
   assert.match(await page.locator('.abyss-hud').innerText(), /Fight/i);
-  // Backing out to Title and re-entering The Abyss resumes the run directly without resetting
+  // Backing out to Title and re-entering The Abyss plays the cutscene again and resumes the saved run directly
   await page.locator('#back').click();
   await page.locator('[data-m="abyss"]').click();
+  await page.locator('.abyss-intro .abyss-intro-canvas').waitFor();
+  await page.locator('.abyss-intro .xskip').click();
   await page.locator('#abyss-map.is-zoomed').waitFor();
   assert.match(await page.locator('.abyss-hud').innerText(), new RegExp(secondHero.split(' ')[0]));
   assert.equal(await page.locator('.abyss-point').count(), 12, 'each floor is a point');
