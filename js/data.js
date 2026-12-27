@@ -1378,7 +1378,13 @@
     premade: { step: '2 · Choose', title: 'Select A Premade', line: '{universes} universes, {fighters} fighters. Start at Lv {level}.', trio: [{ key: 'cd_Goku', size: 64 }, { key: 'cd_Luffy', size: 64 }, { key: 'cd_Roronoa Zoro', size: 64 }] },
     settings: { step: '3 · Tune', title: 'Settings', line: 'Sound, speed and picture.', icon: '🎛️' },
     // Desktop-only retro arcade room behind Create Your Fighter (shown at >= 900x640 on non-touch screens).
-    lounge: { marquee: 'ANIME VS+', liveTag: 'LIVE DEMO', coin: '25¢', crtBrand: 'VS-TRON', crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI', signLeft: 'ARCADE', signRight: 'OPEN 24H' },
+    lounge: {
+      marquee: 'ANIME VS+', liveTag: 'LIVE DEMO', coin: '25¢',
+      brokenMarquee: 'VS TURBO II', outOfOrder: 'OUT OF ORDER', outSub: 'SORRY · TECH CALLED', noSignal: 'NO SIGNAL', serviceTag: 'SVC',
+      crtBrand: 'VS-TRON', crtBrands: ['VS-TRON', 'VS-PVM', 'TRINI-90'],
+      crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
+      signLeft: 'ARCADE', signRight: 'OPEN 24H',
+    },
   };
   const LOOK_CARDS = {
     class: { step: '1 · Class look', title: 'Use the class sprite', line: 'Your fighter’s look grows with its class.', art: [{ key: 'cls_SWORDSMAN', size: 96 }, { key: 'sc_duelist', size: 96 }, { key: 'sc_swordsaint', size: 96 }] },
