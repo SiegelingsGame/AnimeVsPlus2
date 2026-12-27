@@ -22,7 +22,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (PR #140, The Abyss roguelike with animated 3-stratum chasm map).
+Last updated: 2026-12-26 (PR #161, The Unbound companion journeys).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -197,6 +197,7 @@ Last updated: 2026-12-26 (PR #140, The Abyss roguelike with animated 3-stratum c
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-26 [PR #161](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/161) added optional companion requests, regional dreams and postgame relief. See docs/UNBOUND_CAMPAIGN.md.
 - 2026-12-26 [PR #140](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/140) (via /gamedeploy): The Abyss roguelike title start beside New Game — seeded random build, 12 floors on an animated 3-stratum chasm canvas (`Ruin Shaft` → `Crystal Cavern` → `Rift Core` with cosmic boss rift, alternating forked lightning storms, colossal eldritch deep-chasm shadow, stratum wildlife, pixel-art medallions via pure `AVAbyss.floorPreview`, party HP HUD, and tap-to-scout). Run save `animevs_abyss_run_v1`; adventure save stays v23.
 - 2026-12-26 [PR #154](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/154) (via /gamedeploy): gun attacks put the weapon away and aim a pistol (two for dual wielders) from a new `gun` row on every LPC sheet. The owner read the spellcast pose as casting.
 - 2026-12-26 [PR #153](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/153) (via /gamedeploy): Guild Hall membership costs 1,000 gold once (`ws.keys.guild`), unlocking the hall and a gem trade (40 gold a gem, bundles in `ECONOMY`).

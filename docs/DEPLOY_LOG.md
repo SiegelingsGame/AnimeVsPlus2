@@ -7,6 +7,14 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #161 · The Unbound companion journeys
+
+**Shipped** — Nine personal requests, 36 paired exchanges, six Aurelion dreams and a postgame watch linked to the most recent of 27 world memories.
+
+**Compatibility** — Existing save version and battle balance retained. New flags live in ws.keys. Existing recruits stay opt-in. Cache tag camp1.
+
+**Checks** — Five focused Node suites passed after integrating Party Talk. The reviewed browser fixtures covered both orientations, text mode and a 3D retry. Watch the two late revelations on older saves. Time this route on a physical phone next.
+
 ## 2026-12-26 · PR #157 · Party conversations
 **Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
 
