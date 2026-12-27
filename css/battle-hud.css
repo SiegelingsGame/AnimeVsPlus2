@@ -405,7 +405,7 @@ body:has(.battle.full.ahud) .scan-tooltip .scan-key:hover, body:has(.battle.full
   .ahud .ah-flank.go { padding-right: 8px; }
   .ahud .ah-foes { justify-content: start; }
   .ahud .ah-menu-card { left: auto; right: 10px; translate: none; }
-  .ahud .battle-inspect { top: 18%; bottom: auto; right: auto; width: min(300px, 50%); max-height: calc(82% - 8px); }
+  .ahud .battle-inspect { top: 56px; bottom: auto; right: auto; width: min(300px, 50%); max-height: calc(100% - 62px); }
 }
 /* Small phones sideways (iPhone SE / 8): tighter dock flanks so the cost pills fit next to Blitz and Block. */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
