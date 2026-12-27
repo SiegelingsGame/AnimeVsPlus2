@@ -6,6 +6,8 @@ The four desktop lights in hangingLights use SVG groups at the mount origin. Kee
 
 Desktop arcade controls share the same two-step Abyss entry. Keep the lamp hit areas stationary and animate their children. Back-row combos are local to the scene and never affect saves. The boombox uses projected cart coordinates and CSS casing depth.
 
+The fallen OUT OF ORDER sign rests on the carpet in design space (its origin is 610,371; the floor hole's centre is 885,733). Its resting transform is the base style of `.broken > .ooo-note`, so keep the last `drop-notice` keyframe, the base style and the first `suckSign` keyframe identical. Run tools/test_arcade_sign_browser.cjs.
+
 The hidden Abyss cabinet uses AVAbyssView.previewMap and AVAbyssIntro.paintIntro without starting a run. Only the second press calls openAbyss. Test via tools/test_abyss_cabinet_browser.cjs.
 
 AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
