@@ -7,6 +7,8 @@
   "left": 8,
   "right": 385,
   "scroll": false,
+  "sh": 273,
+  "chh": 273,
   "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
   "vw": 393,
   "vh": 852
@@ -19,6 +21,8 @@
   "left": 8,
   "right": 385,
   "scroll": false,
+  "sh": 288,
+  "chh": 288,
   "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
   "vw": 393,
   "vh": 852
@@ -35,6 +39,8 @@
   "left": 8,
   "right": 367,
   "scroll": false,
+  "sh": 273,
+  "chh": 273,
   "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
   "vw": 375,
   "vh": 667
@@ -47,6 +53,8 @@
   "left": 8,
   "right": 367,
   "scroll": false,
+  "sh": 288,
+  "chh": 288,
   "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
   "vw": 375,
   "vh": 667
@@ -63,6 +71,8 @@
   "left": 8,
   "right": 308,
   "scroll": false,
+  "sh": 247,
+  "chh": 247,
   "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
   "vw": 852,
   "vh": 393
@@ -75,6 +85,8 @@
   "left": 8,
   "right": 308,
   "scroll": false,
+  "sh": 268,
+  "chh": 268,
   "bg": "linear-gradient(160deg, rgba(44, 19, 86, 0.95), rgba(26, 11, 56, 0.95))",
   "vw": 852,
   "vh": 393
