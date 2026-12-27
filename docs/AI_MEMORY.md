@@ -1,5 +1,7 @@
 # Shared AI memory
 
+The optional Party conversations from #135 use recruitId. They never queue introductions, write beat flags or attach to victory flow. Keep the current Unbound and reunion implementation. Check tools/test_companion_stories_browser.cjs.
+
 Gear arm rows share the enhancer heading in Equip and multi-dismantle. Keep the effect visible on touch screens. Use ENHANCERS[type].armLabel for the short badge and E.moveApFor for the AP star.
 
 Seoul Crossing replaces the native Gatewatch plaza. Preserve all ten internal keys and beacon IDs for existing saves. Native names and field notes come from tools/gatewatch_districts.json. The offline prototype keeps the old labels. Use the native browser test for the actual city. See docs/CODEX_HANDOFF.md for story sources.
@@ -18,7 +20,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-26 (The Abyss build showcase, shop and loot comparisons).
+Last updated: 2026-12-26 (PR #159, The Abyss intro film, 3-champion lock-in draft, and Shop/Loot).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -193,7 +195,7 @@ Last updated: 2026-12-26 (The Abyss build showcase, shop and loot comparisons).
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
-- 2026-12-26 The Abyss gets its own 7.4 s full-screen descent intro film (`js/abyss_intro.js`), a **3-champion starter draft** (`AVAbyss.rollChoices` / `selectChoice`), and **lock-in until win or loss** (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit never swaps out `heroId`), alongside the upgraded **Your Build** summoning showcase and **Shop/Loot** real-effect + `REPLACES → NEW` comparisons (`0px` scroll on iPhone 13, SE, and 2-column landscape). Adventure save stays v23.
+- 2026-12-26 [PR #159](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/159) (via /gamedeploy): The Abyss gets its own 7.4 s full-screen descent intro film (`js/abyss_intro.js`), a bottom-docked **3-champion starter draft** (`AVAbyss.rollChoices` / `selectChoice`), and **lock-in until win or loss** (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit never swaps out `heroId`), alongside the upgraded **Choose Hero** summoning showcase and **Shop/Loot** real-effect + `REPLACES → NEW` comparisons (`0px` scroll on iPhone 13, SE, and 2-column landscape). Adventure save stays v23.
 - 2026-12-26 [PR #140](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/140) (via /gamedeploy): The Abyss roguelike title start beside New Game — seeded random build, 12 floors on an animated 3-stratum chasm canvas (`Ruin Shaft` → `Crystal Cavern` → `Rift Core` with cosmic boss rift, alternating forked lightning storms, colossal eldritch deep-chasm shadow, stratum wildlife, pixel-art medallions via pure `AVAbyss.floorPreview`, party HP HUD, and tap-to-scout). Run save `animevs_abyss_run_v1`; adventure save stays v23.
 - 2026-12-26 [PR #154](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/154) (via /gamedeploy): gun attacks put the weapon away and aim a pistol (two for dual wielders) from a new `gun` row on every LPC sheet. The owner read the spellcast pose as casting.
 - 2026-12-26 [PR #153](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/153) (via /gamedeploy): Guild Hall membership costs 1,000 gold once (`ws.keys.guild`), unlocking the hall and a gem trade (40 gold a gem, bundles in `ECONOMY`).

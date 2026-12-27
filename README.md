@@ -1,5 +1,7 @@
 # AnimeVs Adventure
 
+In Party, open a campaign recruit from the active lineup or use Bench → View. Choose Talk to hear their story. Tap a question to hear the answer and tap it again to return to the introduction. Close or Escape returns to the fighter.
+
 An open-world, HD-2D-style pixel-art RPG built on the **ANIME VS+** turn-based battle system. You create your own fighter, explore a large overworld and its towns, recruit a party, and fight through six regions. Your fighter starts with one move and picks up more as they level.
 
 ### Seoul Crossing and the Gate survey

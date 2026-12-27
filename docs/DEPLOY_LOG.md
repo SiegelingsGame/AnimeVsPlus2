@@ -7,6 +7,28 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #159 · The Abyss intro film, 3-champion lock-in draft, and detailed Shop/Loot
+**Shipped:**
+- Starting a fresh Abyss descent now opens with its own 7.4 s full-screen animated plunge (`js/abyss_intro.js`: Ruin Shaft → Crystal Cavern lightning → colossal eldritch leviathan eyes → 3 summoning portals, with SFX cues and `Skip ▸▸`).
+- **Choose Hero** deals **3 distinct rolled champions** with bottom-docked thumb-zone option cards above **Lock in & descend**, backed by an animated universe/element-tinted Abyss Summoning Altar, 4-stat gauges, interactive Starting Gear rows, 2×2 Move Deck, Universe Trait bar, and tap-to-inspect detail ticker.
+- Once locked in, you stay committed to your chosen champion until you win Floor 12 or fall in battle (no rerolls, no Abandon button, Title resumes locked runs directly, Recruit swaps protect `heroId`).
+- **Shop** and **Loot** stalls show every Title, Arm, Summon, boost, and heal's real battle effect plus a live side-by-side **`REPLACES → NEW`** comparison before buying or taking.
+
+**Compatibility:** save v23, no migration (`animevs_abyss_run_v1` `restore()` defaults active legacy runs to `locked: true`); cache tags bumped to `abyss22` (`css/style.css`), `abyss9` (`js/data.js`), `abyss3` (`js/abyss.js`), `abyss1` (`js/abyss_intro.js`), `abyss23` (`js/abyss_view.js`). No adventure combat or balance change.
+**Checks:** full preflight against `origin/main` (`READY TO MERGE`): 56/57 Node checks + `simulate.js 1 20` passed (`tools/test_world_areas.js` fails here and on `origin/main`, pre-existing); `tools/test_abyss_browser.cjs` (intro + 3-choice draft + lock-in + Shop + map across iPhone 13, SE, and landscape) and `tools/test_arcade_style_browser.cjs` passed, plus live MP4 review. No physical phone test.
+**Reflect:**
+- Moving the 3 champion cards to the bottom right above the CTA made one-handed phone browsing feel effortless while keeping 0 px overflow across all three viewports.
+- Clamping rAF elapsed time `>= 0` fixed a first-frame `arc()` negative-radius edge case on fast reloads.
+- Watch: balance of 3-option draft RNG variance and whether players ever want a confirmation before locking in.
+
+**Next time:** optional Rest/Recruit/End-of-Run restyles in the same illustrated style, plus a run seed share code on the victory screen.
+
+## 2026-12-26 · PR #157 · Party conversations
+**Shipped** — Open Talk from active or benched recruit details. Nine illustrated stories each offer two optional questions.
+
+**Compatibility** — Kept current reveals and recruitment timing. No save or balance changes. Cache tags party1 and party2.
+
+**Checks** — Companion fixture covers focus, questions and unchanged saves. Watch small landscape views on iOS. Next time include physical Safari in layout checks.
 ## 2026-12-26 · PR #140 · The Abyss roguelike descent and animated 3-stratum chasm map
 **Shipped:**
 - **The Abyss** starts from the title screen beside New Game (separate run JSON `animevs_abyss_run_v1`; your adventure save stays untouched), rolling a seeded random fighter build with up to 3 rerolls.
