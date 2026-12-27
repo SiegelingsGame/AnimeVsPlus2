@@ -203,6 +203,25 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
       await on(ready); await page.waitForTimeout(800); // the menu band has risen by now
       const bad = await page.evaluate(({ top, side }) => {
         const root = document.querySelector('#app').firstElementChild, out = [], wall = root.querySelector('.uni-wall');
+        if (root.classList.contains('has-lounge')) {
+          // Sideways phones get the arcade room, drawn at about 0.4x. Its toys are scenery, so check the menu itself:
+          // Back has a finger-sized tap area and the three cabinet cards are whole, on screen and big enough to tap.
+          const chip = document.querySelector('#mute-chip:not([hidden])')?.getBoundingClientRect();
+          const back = document.querySelector('#back').getBoundingClientRect(), x = back.left + back.width / 2;
+          let rows = 0; for (let y = 0; y < innerHeight / 3; y++) if (document.elementFromPoint(x, y)?.closest('#back')) rows++;
+          if (rows < 44) out.push(`back can be tapped on ${rows} rows`);
+          for (const id of ['back', 'create-path', 'premade-path', 'settings-path']) {
+            const r = document.getElementById(id).getBoundingClientRect();
+            if (r.top < 0 || r.left < side - 1 || r.right > innerWidth - side + 1 || r.bottom > innerHeight) out.push(`${id} is off the screen`);
+            if (id !== 'back' && (r.height < 36 || r.width < 120)) out.push(`${id} is ${r.width.toFixed()}×${r.height.toFixed()}`);
+            if (chip?.width && r.left < chip.right && r.right > chip.left && r.top < chip.bottom && r.bottom > chip.top) out.push(`${id} is under the corner button`);
+            const words = document.createRange(); words.selectNodeContents(document.querySelector(`#${id} strong`) || document.getElementById(id));
+            const w = words.getBoundingClientRect();
+            if (w.left < r.left - 1 || w.right > r.right + 1) out.push(`${id}: its words are cut off`);
+          }
+          if (document.scrollingElement.scrollHeight > innerHeight + 1) out.push('the page scrolls');
+          return out;
+        }
         for (const b of root.querySelectorAll('button, h1, input')) {
           if (b.closest('.fighter-boombox') || !b.offsetParent) continue;
           const r = b.getBoundingClientRect(), id = b.id || b.dataset.setting || b.dataset.m || b.dataset.presetUni || b.tagName;
@@ -224,9 +243,11 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.evaluate(() => { menuQa.seed(); menuQa.title(); });
     if (h !== 568) await check('title', '.lp-menu');
     await page.locator('[data-m="new"]').tap(); await check('fighter start', '#create-path');
-    await page.locator('#settings-path').tap(); await check('settings', '.setting-tile'); await page.locator('#done').tap();
-    await page.locator('#create-path').tap(); await check('look', '#look-class'); await page.locator('#back').tap();
-    await page.locator('#premade-path').tap(); await check('universes', '.uni-tile');
+    // sideways, the cards zoom into the arcade cabinet first: measure the screen once it has filled the window
+    const settle = () => page.waitForSelector('.departing', { state: 'detached', timeout: 8000 });
+    await page.locator('#settings-path').tap(); await settle(); await check('settings', '.setting-tile'); await page.locator('#done').tap();
+    await page.locator('#create-path').tap(); await settle(); await check('look', '#look-class'); await page.locator('#back').tap();
+    await page.locator('#premade-path').tap(); await settle(); await check('universes', '.uni-tile');
   });
   for (const [w, h] of [[1920, 960], [1440, 820], [1280, 720]]) await visit(`${w}×${h}: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox`, { viewport: { width: w, height: h } }, async (page, at, on) => {
     await page.locator('[data-m="new"]').click(); await on('#create-path'); await page.waitForTimeout(800);
