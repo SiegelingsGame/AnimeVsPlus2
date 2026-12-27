@@ -8,9 +8,12 @@
   const KEY = 'animevs_abyss_run_v1';
   const A = () => root.AVData.ABYSS;
   const X = () => root.AVAbyss;
+  const D = () => root.AVData;
+  const E = () => root.AVEngine;
+  const T = () => root.AVTraits;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let host = null, run = null, from = 'title', keysOn = null, rafId = 0, resizeOn = null, scout = null;
+  let host = null, run = null, from = 'title', keysOn = null, rafId = 0, resizeOn = null, scout = null, rerollFlash = 0;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -82,16 +85,349 @@
     if (cont) cont.onclick = () => { run = saved; show(); };
   }
 
+  // Concise 1-line summary + full inspect text for rolled gear so tiles stay readable on phones.
+  function formatTitleSummary(title) {
+    if (!title) return { short: 'No title passive', full: 'No title equipped.' };
+    const parts = (title.a || []).slice(0, 2).map(([k, v, el]) => {
+      const label = String(k || '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      if (k === 'ELEMENTAL BUFF' && el) return `${el[0] + el.slice(1).toLowerCase()} Buff`;
+      return v ? `${label} +${v}` : label;
+    });
+    const more = (title.a || []).length > 2 ? ` +${title.a.length - 2}` : '';
+    const full = T()?.titleDesc ? T().titleDesc(title) : parts.join(' · ');
+    return { short: (parts.join(' · ') || 'Passive bonus') + more, full: `${title.n} — ${full || 'Passive bonus'}` };
+  }
+  function formatArmSummary(arm) {
+    if (!arm) return { short: 'No arm equipped', full: 'No arm equipped.' };
+    const kind = String(arm.k || 'ARM').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    const el = arm.e ? arm.e[0] + arm.e.slice(1).toLowerCase() : '';
+    const short = [kind, arm.v ? `${arm.v}` : '', el].filter(Boolean).join(' · ');
+    const role = arm.k === 'BASIC' || arm.k === 'SPECIAL' || arm.k === 'ULTIMATE'
+      ? `Replaces your ${kind} move in battle with a ${arm.v || 0} AP ${el || ''} strike`
+      : `Equips a ${short} combat arm`;
+    return { short, full: `${arm.n} — ${role}${arm.u ? ` (${D().universeName(arm.u)})` : ''}.` };
+  }
+  function formatPetSummary(pet) {
+    if (!pet) return { short: 'No summon equipped', full: 'No summon equipped.' };
+    const ty = pet.ty ? pet.ty[0] + pet.ty.slice(1).toLowerCase() : '';
+    const short = [pet.an || 'Assist', pet.p ? `${pet.p}` : '', ty].filter(Boolean).join(' · ');
+    return { short, full: `${pet.n} — Summon attacks with ${pet.an || 'Assist'} (${pet.p || 0} ${ty || 'power'})${pet.u ? ` · ${D().universeName(pet.u)}` : ''}.` };
+  }
+
+  // Animated Abyss summoning altar stage behind the rolled hero (Godot: CanvasLayer + ShaderMaterial + GPUParticles2D).
+  function paintBuildCanvas(canvas, cfg, timeSec, calm) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(rect.width), h = Math.round(rect.height);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const g = canvas.getContext('2d');
+    g.save();
+    g.scale(dpr, dpr);
+
+    const [u0, u1, u2] = cfg.uCols || ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
+    const elCol = cfg.elCol || '#ffe066';
+    const seed = cfg.seed || 1;
+    const INK = '#2a0f4a';
+    const cx = w * 0.5, cy = h * 0.48;
+    const rr = Math.min(w * 0.34, h * 0.46, 86);
+
+    // 1. Deep Abyssal cosmic sky tinted by the hero's universe palette
+    const bg = g.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, u0);
+    bg.addColorStop(0.55, u1);
+    bg.addColorStop(1, '#120426');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+
+    // Comic halftone dots
+    g.fillStyle = 'rgba(255,255,255,0.075)';
+    for (let y = 7; y < h; y += 13) {
+      for (let x = (y % 26 ? 7 : 13); x < w; x += 13) {
+        g.beginPath(); g.arc(x, y, 1.25, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 2. Rotating comic sunburst aura behind the summoned hero
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(timeSec * 0.35);
+    const rayR = Math.hypot(w, h) * 0.65;
+    for (let i = 0; i < 14; i++) {
+      const a0 = (i / 14) * Math.PI * 2;
+      const a1 = ((i + 0.42) / 14) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, rayR, a0, a1);
+      g.closePath();
+      g.fillStyle = i % 2 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 224, 102, 0.11)';
+      g.fill();
+    }
+    g.restore();
+
+    // 3. Elemental radial rift glow behind hero
+    const aura = g.createRadialGradient(cx, cy, rr * 0.15, cx, cy, rr * 1.9);
+    aura.addColorStop(0, elCol + 'aa');
+    aura.addColorStop(0.45, u2 + '55');
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aura;
+    g.beginPath(); g.arc(cx, cy, rr * 1.9, 0, Math.PI * 2); g.fill();
+
+    // 4. Twinkling stars & flanking abyss crystal spires
+    for (let s = 0; s < 24; s++) {
+      const sx = hash01(seed, 100 + s) * w;
+      const sy = hash01(seed, 200 + s) * h * 0.85;
+      const tw = 0.35 + 0.65 * Math.sin(timeSec * (2 + (s % 3)) + s * 1.7);
+      g.fillStyle = s % 3 === 0 ? `rgba(255,224,102,${tw})` : `rgba(255,255,255,${tw * 0.85})`;
+      g.beginPath(); g.arc(sx, sy, 1 + (s % 3) * 0.6, 0, Math.PI * 2); g.fill();
+    }
+    for (const side of [-1, 1]) {
+      const sx = side < 0 ? 12 : w - 12;
+      const sy = h * 0.84;
+      g.save();
+      g.translate(sx, sy);
+      g.rotate(side * -0.22);
+      g.fillStyle = side < 0 ? '#4ce9ff' : '#ff5db8';
+      g.strokeStyle = INK; g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(-11, 18); g.lineTo(-7, -20); g.lineTo(0, -34); g.lineTo(9, -16); g.lineTo(11, 18); g.closePath();
+      g.fill(); g.stroke();
+      g.restore();
+    }
+
+    // 5. Perspective arcane summoning ring & obsidian rune pedestal under hero feet
+    const pedY = h * 0.72;
+    g.save();
+    g.translate(cx, pedY);
+    g.scale(1, 0.34);
+    g.rotate(timeSec * 0.7);
+    g.strokeStyle = elCol;
+    g.lineWidth = 3.2;
+    g.setLineDash([12, 8]);
+    g.beginPath(); g.arc(0, 0, rr * 1.05, 0, Math.PI * 2); g.stroke();
+    g.rotate(-timeSec * 1.5);
+    g.strokeStyle = '#ffe066';
+    g.lineWidth = 2.4;
+    g.setLineDash([5, 7]);
+    g.beginPath(); g.arc(0, 0, rr * 0.74, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(18, 6, 40, 0.78)';
+    g.strokeStyle = INK; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, rr * 0.54, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.restore();
+
+    // 6. Rising elemental & golden embers
+    for (let p = 0; p < 16; p++) {
+      const life = (timeSec * (0.28 + (p % 4) * 0.08) + hash01(seed, 300 + p)) % 1;
+      const px = cx + (hash01(seed, 400 + p) - 0.5) * w * 0.78 + Math.sin(timeSec * 2 + p) * 6;
+      const py = h * (0.94 - life * 0.88);
+      const a = Math.sin(life * Math.PI) * 0.9;
+      g.fillStyle = p % 2 ? `rgba(255, 232, 128, ${a})` : elCol;
+      g.globalAlpha = a;
+      g.beginPath(); g.arc(px, py, 1.5 + (p % 3) * 0.8, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+
+    // 7. Occasional subtle summoning lightning crackling between altar crystals & pedestal
+    if (!calm) {
+      const aCycle = 3.4;
+      const aId = Math.floor((timeSec + 0.9) / aCycle);
+      const aAge = (timeSec + 0.9) % aCycle;
+      if (aAge < 0.48) {
+        const u = aAge / 0.48;
+        const env = u < 0.22 ? u / 0.22 : u < 0.4 ? 0.35 : u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.38);
+        const side = aId % 2 ? 1 : -1;
+        const x1 = side < 0 ? 16 : w - 16, y1 = h * 0.72;
+        const x2 = cx + side * rr * 0.45, y2 = pedY;
+        const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 - 12 + (hash01(seed, 510 + aId) - 0.5) * 16;
+        g.save();
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.globalAlpha = env * 0.55; g.strokeStyle = side < 0 ? '#5ef2ff' : '#ff5db8'; g.lineWidth = 6;
+        g.beginPath(); g.moveTo(x1, y1); g.lineTo(mx, my); g.lineTo(x2, y2); g.stroke();
+        g.globalAlpha = env; g.strokeStyle = '#fff9d6'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x1, y1); g.lineTo(mx, my); g.lineTo(x2, y2); g.stroke();
+        g.restore();
+      }
+    }
+
+    // 8. Summon shockwave & flash right after rolling / rerolling
+    if (!calm && timeSec >= 0 && timeSec < 0.65) {
+      const u = timeSec / 0.65;
+      g.strokeStyle = `rgba(255, 240, 140, ${(1 - u) * 0.95})`;
+      g.lineWidth = 4 * (1 - u * 0.6);
+      g.beginPath(); g.arc(cx, cy, Math.max(1, rr * (0.35 + u * 1.45)), 0, Math.PI * 2); g.stroke();
+      g.fillStyle = `rgba(255, 255, 255, ${(1 - u) * 0.35})`;
+      g.fillRect(0, 0, w, h);
+    }
+
+    g.restore();
+  }
+
+  function startBuildCanvas(canvas, cfg) {
+    stopAnim();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const start = performance.now();
+    const frame = now => {
+      if (!canvas.isConnected) { stopAnim(); return; }
+      paintBuildCanvas(canvas, cfg, calm ? 1.2 : Math.max(0, (now - start) / 1000), calm);
+      if (!calm) rafId = requestAnimationFrame(frame);
+    };
+    resizeOn = () => { if (canvas.isConnected) paintBuildCanvas(canvas, cfg, calm ? 1.2 : Math.max(0, (performance.now() - start) / 1000), calm); };
+    window.addEventListener('resize', resizeOn);
+    frame(start);
+  }
+
   function buildScreen() {
     const hero = run.fighters[0];
+    const st = E().charStats(hero);
+    const card = E().findCard(hero.card);
+    const clsInfo = D().CLASSES?.[hero.cls] || {};
+    const elInfo = D().ELEMENTS?.[hero.element] || {};
+    const elCol = elInfo.color || '#ff4fa7';
+    const uCols = D().universeColors ? D().universeColors(hero.universe) : ['#2a0f4a', '#6a3fd6', '#ff4fa7'];
+    const uName = D().universeName(hero.universe);
+    const uTrait = T()?.TRAITS?.[hero.universe] || null;
+    const titleObj = E().findTitle(hero.gear?.title);
+    const armObj = E().findArm(hero.gear?.arm);
+    const petObj = E().findPet(hero.gear?.pet);
+    const tSum = formatTitleSummary(titleObj);
+    const aSum = formatArmSummary(armObj);
+    const pSum = formatPetSummary(petObj);
+    const moves = [
+      ['Basic', E().equippedMove(hero, 'basic')],
+      ['Special', E().equippedMove(hero, 'special')],
+      ['Ultimate', E().equippedMove(hero, 'ultimate')],
+      ['Enhancer', E().equippedMove(hero, 'enhancer')],
+    ].filter(([, m]) => m);
+
+    const pips = Array.from({ length: A().rerolls }, (_, i) =>
+      `<i class="abyss-pip${i < run.rerolls ? ' is-on' : ''}"></i>`
+    ).join('');
+    const statBar = (label, val, max, tone) => {
+      const pct = Math.max(12, Math.min(100, Math.round((val / max) * 100)));
+      return `<div class="abyss-stat is-${tone}">
+        <span class="abyss-stat-top"><em>${label}</em><strong>${val}</strong></span>
+        <span class="abyss-stat-bar"><i style="width:${pct}%"></i></span>
+      </div>`;
+    };
+    const defaultTip = `<b>Rolled build</b> · Tap any gear, move or trait to inspect`;
+    const sp = A().sprites || {};
+
     shell('Your build', `
-      <section class="arc-press abyss-hero">${fighterCard(hero)}
-        <p class="small">This fighter is rolled for the run. Loot later replaces the title, arm or summon, or upgrades a stat.</p>
-        <p class="small">Rerolls left: <b>${run.rerolls}</b></p>
-      </section>`,
-      `<button type="button" class="arc-back" id="abyss-reroll" ${run.rerolls ? '' : 'disabled'}>${esc(A().words.reroll)}</button>
-       <button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`);
-    app().querySelector('#abyss-reroll').onclick = () => { X().reroll(run); saveRun(); buildScreen(); };
+      <div class="abyss-build${rerollFlash ? ' is-fresh' : ''}">
+        <section class="abyss-stage-card abyss-fighter" style="--elc:${esc(elCol)}">
+          <div class="abyss-stage-view">
+            <canvas class="abyss-stage-canvas" aria-hidden="true"></canvas>
+            <div class="abyss-stage-badges">
+              <span class="abyss-tier-badge">${card?.t ? `TIER ${card.t}` : 'ROLLED'}</span>
+              <span class="abyss-uni-badge">${esc(uName)} · Lv ${hero.level}</span>
+            </div>
+            <div class="abyss-stage-hero">${host.icon(spriteOf(hero), 88)}</div>
+            <div class="abyss-stage-id">
+              <b>${esc(hero.name)}</b>
+              <div class="abyss-stage-tags">
+                <span class="abyss-pill is-cls">${esc(clsInfo.emoji || '⚔️')} ${esc(hero.cls)}</span>
+                <span class="abyss-pill is-el" style="--elc:${esc(elCol)}">${esc(elInfo.emoji || '✦')} ${esc(hero.element)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="abyss-stats" aria-label="Fighter stats">
+            ${statBar('HP', st.maxHp, 3600, 'hp')}
+            ${statBar('ATK', st.atk, 280, 'atk')}
+            ${statBar('DEF', st.def, 280, 'def')}
+            ${statBar('SPD', st.spd, 110, 'spd')}
+          </div>
+        </section>
+
+        <div class="abyss-build-panels">
+          <section class="abyss-panel abyss-gear-card" aria-label="Starting gear">
+            <div class="abyss-panel-head">
+              <h2>Starting gear</h2>
+              <span>Loot replaces these</span>
+            </div>
+            <div class="abyss-gear-list">
+              <button type="button" class="abyss-gear-row is-title" data-tip="${esc(tSum.full)}">
+                <span class="abyss-gear-ico">${host.icon(sp.crown || 'ui_crown', 20)}</span>
+                <span class="abyss-gear-meta"><small>TITLE</small><strong>${esc(hero.gear?.title || 'None')}</strong></span>
+                <em class="abyss-gear-fx">${esc(tSum.short)}</em>
+              </button>
+              <button type="button" class="abyss-gear-row is-arm" data-tip="${esc(aSum.full)}">
+                <span class="abyss-gear-ico">${host.icon('cls_SWORDSMAN', 20)}</span>
+                <span class="abyss-gear-meta"><small>ARM</small><strong>${esc(hero.gear?.arm || 'None')}</strong></span>
+                <em class="abyss-gear-fx">${esc(aSum.short)}</em>
+              </button>
+              <button type="button" class="abyss-gear-row is-pet" data-tip="${esc(pSum.full)}">
+                <span class="abyss-gear-ico">${host.icon(sp.flag || 'ui_flag', 20)}</span>
+                <span class="abyss-gear-meta"><small>SUMMON</small><strong>${esc(hero.gear?.pet || 'None')}</strong></span>
+                <em class="abyss-gear-fx">${esc(pSum.short)}</em>
+              </button>
+            </div>
+          </section>
+
+          <section class="abyss-panel abyss-kit-card" aria-label="Moves and trait">
+            <div class="abyss-panel-head">
+              <h2>Move deck</h2>
+              <span>Lv ${hero.level} unlocked</span>
+            </div>
+            <div class="abyss-moves-grid">
+              ${moves.map(([slot, m]) => {
+                const mEl = m.element ? D().ELEMENTS?.[m.element] : null;
+                const dot = mEl?.color || '#7be0a8';
+                const badge = m.slot === 'enhancer' ? `${m.type || 'BUFF'} +${m.ap}` : `${m.ap} AP`;
+                const tip = m.slot === 'enhancer'
+                  ? `${m.name} (Enhancer) — raises ${m.type || 'stats'} by ${m.ap}.`
+                  : `${m.name} (${slot}) — ${m.ap} AP ${m.element || ''} move.`;
+                return `<button type="button" class="abyss-move-chip" data-tip="${esc(tip)}" style="--mc:${esc(dot)}">
+                  <small>${esc(slot)}</small>
+                  <strong>${esc(m.name)}</strong>
+                  <em>${esc(badge)}</em>
+                </button>`;
+              }).join('')}
+            </div>
+            ${uTrait ? `<button type="button" class="abyss-trait-bar" data-tip="${esc(`${uTrait.name} — ${uTrait.desc}`)}">
+              <span>TRAIT</span><strong>${esc(uTrait.name)}</strong>
+            </button>` : ''}
+          </section>
+
+          <p class="abyss-intel abyss-build-tip" id="abyss-build-tip" role="status">${defaultTip}</p>
+        </div>
+      </div>`,
+      `<button type="button" class="arc-back abyss-reroll-btn" id="abyss-reroll" ${run.rerolls ? '' : 'disabled'}>
+        <span>${esc(A().words.reroll)}</span><em class="abyss-reroll-left">${run.rerolls}</em>
+      </button>
+      <button type="button" class="arc-go" id="abyss-go">${esc(A().words.descend)}</button>`,
+      `<span class="abyss-pips" aria-label="${run.rerolls} of ${A().rerolls} rerolls left">${pips}</span>`);
+
+    rerollFlash = 0;
+    const canvas = app().querySelector('.abyss-stage-canvas');
+    if (canvas) startBuildCanvas(canvas, { seed: run.seed + (A().rerolls - run.rerolls) * 19, uCols, elCol });
+
+    const tipEl = app().querySelector('#abyss-build-tip');
+    let pickedBtn = null;
+    app().querySelectorAll('[data-tip]').forEach(btn => {
+      btn.onclick = () => {
+        if (pickedBtn === btn) {
+          btn.classList.remove('is-picked');
+          pickedBtn = null;
+          if (tipEl) tipEl.innerHTML = defaultTip;
+          return;
+        }
+        if (pickedBtn) pickedBtn.classList.remove('is-picked');
+        btn.classList.add('is-picked');
+        pickedBtn = btn;
+        if (tipEl) tipEl.textContent = btn.dataset.tip;
+      };
+    });
+
+    app().querySelector('#abyss-reroll').onclick = () => {
+      X().reroll(run);
+      saveRun();
+      rerollFlash = 1;
+      buildScreen();
+    };
     app().querySelector('#abyss-go').onclick = () => { X().begin(run); saveRun(); show(); };
   }
 
@@ -1075,10 +1411,10 @@
     const start = performance.now();
     const frame = now => {
       if (!canvas.isConnected) { stopAnim(); return; }
-      paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (now - start) / 1000, calm);
+      paintAbyssCanvas(canvas, cfg, calm ? 0.6 : Math.max(0, (now - start) / 1000), calm);
       if (!calm) rafId = requestAnimationFrame(frame);
     };
-    resizeOn = () => { if (canvas.isConnected) paintAbyssCanvas(canvas, cfg, calm ? 0.6 : (performance.now() - start) / 1000, calm); };
+    resizeOn = () => { if (canvas.isConnected) paintAbyssCanvas(canvas, cfg, calm ? 0.6 : Math.max(0, (performance.now() - start) / 1000), calm); };
     window.addEventListener('resize', resizeOn);
     frame(start);
   }
@@ -1213,34 +1549,208 @@
     app().querySelectorAll('[data-pick]').forEach(b => b.onclick = () => then(b.dataset.pick));
   }
 
-  function lootScreen() {
-    shell('Loot', `<p class="abyss-line">Take one piece. It replaces what that fighter already carries.</p>
-      <div class="abyss-list">${(run.offers || []).map((o, i) => `<button type="button" class="arc-press abyss-offer" data-offer="${i}">
-        <b>${o.kind === 'upgrade' ? `Upgrade · +${o.amount} ${esc(o.stat.toUpperCase())}` : `${o.kind === 'pet' ? 'Summon' : o.kind === 'arm' ? 'Arm' : 'Title'} · ${esc(o.name)}`}</b>
-        <small>${o.kind === 'upgrade' ? 'Adds to one fighter.' : 'Replaces the current one.'}</small></button>`).join('')}</div>`,
-      `<button type="button" class="arc-back" id="abyss-skip">Leave it</button>`);
-    app().querySelector('#abyss-skip').onclick = () => { X().skipLoot(run); saveRun(); show(); };
-    app().querySelectorAll('[data-offer]').forEach(b => b.onclick = () => {
-      const offer = run.offers[+b.dataset.offer];
-      pickFighter(id => { X().applyOffer(run, id, offer); saveRun(); show(); });
-    });
+  // Resolve real effect summaries + current equipped comparison for any Shop or Loot item.
+  function itemDetails(item, fighter) {
+    const sp = A().sprites || {};
+    if (item.kind === 'heal') {
+      const party = X().partyOf(run);
+      const missing = party.reduce((sum, c) => { const h = hpInfo(c); return sum + (h.max - h.hp); }, 0);
+      return {
+        tag: 'HEAL', tone: 'heal', icon: 'f_fireplace',
+        short: missing ? `Restore +${missing} HP` : 'Full party HP',
+        full: missing ? `Restores all ${party.length} party fighter${party.length > 1 ? 's' : ''} to full HP (+${missing} HP total).` : 'Restores the entire party to full HP. Everyone is already at full health.',
+        nowName: null, nowShort: null,
+      };
+    }
+    if (item.kind === 'upgrade') {
+      const st = fighter ? E().charStats(fighter) : null;
+      const key = item.stat === 'hp' ? 'maxHp' : item.stat;
+      const cur = st ? st[key] : 0;
+      const label = item.stat === 'hp' ? 'MAX HP' : item.stat.toUpperCase();
+      return {
+        tag: 'BOOST', tone: 'upgrade', icon: sp.coin || 'ui_coin',
+        short: `+${item.amount} ${label}`,
+        full: `Permanently boosts ${fighter ? fighter.name : 'one fighter'}'s ${label} by +${item.amount} for this descent${st ? ` (${cur} → ${cur + item.amount})` : ''}.`,
+        nowName: st ? `${label} ${cur}` : null,
+        nowShort: st ? `${cur} → ${cur + item.amount}` : null,
+      };
+    }
+    if (item.kind === 'title') {
+      const obj = E().findTitle(item.name);
+      const sum = formatTitleSummary(obj);
+      const curName = fighter?.gear?.title || null;
+      const curSum = curName ? formatTitleSummary(E().findTitle(curName)) : null;
+      return {
+        tag: 'TITLE', tone: 'title', icon: sp.crown || 'ui_crown',
+        short: sum.short, full: sum.full,
+        uni: obj?.u ? D().universeName(obj.u) : '',
+        nowName: curName || 'None', nowShort: curSum ? curSum.short : 'Empty slot',
+      };
+    }
+    if (item.kind === 'arm') {
+      const obj = E().findArm(item.name);
+      const sum = formatArmSummary(obj);
+      const curName = fighter?.gear?.arm || null;
+      const curSum = curName ? formatArmSummary(E().findArm(curName)) : null;
+      return {
+        tag: 'ARM', tone: 'arm', icon: 'cls_SWORDSMAN',
+        short: sum.short, full: sum.full,
+        uni: obj?.u ? D().universeName(obj.u) : '',
+        nowName: curName || 'None', nowShort: curSum ? curSum.short : 'Empty slot',
+      };
+    }
+    const obj = E().findPet(item.name);
+    const sum = formatPetSummary(obj);
+    const curName = fighter?.gear?.pet || null;
+    const curSum = curName ? formatPetSummary(E().findPet(curName)) : null;
+    return {
+      tag: 'SUMMON', tone: 'pet', icon: sp.flag || 'ui_flag',
+      short: sum.short, full: sum.full,
+      uni: obj?.u ? D().universeName(obj.u) : '',
+      nowName: curName || 'None', nowShort: curSum ? curSum.short : 'Empty slot',
+    };
   }
 
-  function shopScreen() {
+  function partyPickerRow(party, activeId) {
+    return `<div class="abyss-target-row" role="group" aria-label="Target fighter">
+      ${party.map(c => {
+        const h = hpInfo(c);
+        const on = c.id === activeId;
+        return `<button type="button" class="abyss-target-chip${on ? ' is-on' : ''}" data-target="${esc(c.id)}">
+          ${host.icon(spriteOf(c), 22)}
+          <span><b>${esc(c.name.split(' ')[0])}</b><small>${h.hp}/${h.max}</small></span>
+        </button>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function compareBoxHtml(item, info, fighter) {
+    if (!item || !info) return `<section class="abyss-compare"><p class="abyss-compare-full">Tap any item above to inspect its full effect.</p></section>`;
+    const isGear = item.kind === 'title' || item.kind === 'arm' || item.kind === 'pet';
+    const isBoost = item.kind === 'upgrade';
+    return `<section class="abyss-compare" id="abyss-compare" role="status">
+      <div class="abyss-compare-head">
+        <span class="abyss-tag is-${esc(info.tone)}">${esc(info.tag)}</span>
+        <strong>${esc(item.name || info.short)}</strong>
+        ${info.uni ? `<em class="abyss-compare-uni">${esc(info.uni)}</em>` : ''}
+      </div>
+      <p class="abyss-compare-full">${esc(info.full)}</p>
+      ${isGear && fighter ? `<div class="abyss-swap-grid">
+        <div class="abyss-swap-col is-old"><small>REPLACES (${esc(fighter.name.split(' ')[0])})</small><b>${esc(info.nowName)}</b><span>${esc(info.nowShort)}</span></div>
+        <i class="abyss-swap-arrow" aria-hidden="true">→</i>
+        <div class="abyss-swap-col is-new"><small>NEW ${esc(info.tag)}</small><b>${esc(item.name)}</b><span>${esc(info.short)}</span></div>
+      </div>` : isBoost && info.nowShort ? `<div class="abyss-boost-line"><span>${esc(fighter.name)}</span><b>${esc(info.nowShort)}</b></div>` : ''}
+    </section>`;
+  }
+
+  function lootScreen(selIdx, targetId) {
+    const party = X().partyOf(run);
+    const offers = run.offers || [];
+    const who = party.find(c => c.id === targetId) || party[0];
+    const idx = Math.max(0, Math.min(offers.length - 1, selIdx || 0));
+    const chosen = offers[idx] || null;
+    const chosenInfo = chosen ? itemDetails(chosen, who) : null;
+    const sp = A().sprites || {};
+
+    shell('Loot', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-loot">
+          <span class="abyss-stall-npc">${host.icon('o_chest_open', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>Abyssal Cache</strong>
+            <small>Pick one reward. Gear replaces what the chosen fighter wears.</small>
+          </div>
+          ${partyPickerRow(party, who.id)}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Loot choices">
+            ${offers.map((o, i) => {
+              const info = itemDetails(o, who);
+              const title = o.kind === 'upgrade' ? `+${o.amount} ${o.stat.toUpperCase()}` : o.name;
+              const on = i === idx;
+              return `<button type="button" class="abyss-stock-row is-${esc(info.tone)}${on ? ' is-sel' : ''}" data-offer="${i}" aria-selected="${on}">
+                <span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+                <span class="abyss-stock-meta">
+                  <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(title)}</strong></span>
+                  <em class="abyss-stock-desc">${esc(info.short)}</em>
+                </span>
+                <span class="abyss-price-pill is-free">FREE</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${compareBoxHtml(chosen ? { ...chosen, name: chosen.kind === 'upgrade' ? `+${chosen.amount} ${chosen.stat.toUpperCase()}` : chosen.name } : null, chosenInfo, who)}
+        </div>
+      </div>`,
+      `<button type="button" class="arc-back abyss-quit" id="abyss-skip">Leave it</button>
+       <button type="button" class="arc-go" id="abyss-take-loot" ${chosen ? '' : 'disabled'}>Take ${chosen ? (chosen.kind === 'upgrade' ? 'boost' : chosenInfo.tag.toLowerCase()) : 'loot'}</button>`,
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
+    app().querySelector('#abyss-skip').onclick = () => { X().skipLoot(run); saveRun(); show(); };
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => lootScreen(idx, b.dataset.target));
+    app().querySelectorAll('[data-offer]').forEach(b => b.onclick = () => lootScreen(+b.dataset.offer, who.id));
+    app().querySelector('#abyss-take-loot').onclick = () => {
+      if (!chosen) return;
+      X().applyOffer(run, who.id, chosen);
+      saveRun();
+      show();
+    };
+  }
+
+  function shopScreen(selId, targetId) {
     const stock = X().openShop(run);
     saveRun();
-    shell('Shop', `<p class="abyss-line">🪙 ${run.gold} gold. Buying gear replaces what a fighter wears.</p>
-      <div class="abyss-list">${stock.map(item => `<button type="button" class="arc-press abyss-offer" data-buy="${esc(item.id)}" ${item.sold || run.gold < item.price ? 'disabled' : ''}>
-        <b>${esc(item.kind === 'heal' || item.kind === 'upgrade' ? item.name : item.name)}</b>
-        <small>${esc(item.line)} · ${item.price} gold${item.sold ? ' · sold' : ''}</small></button>`).join('')}</div>`,
-      `<button type="button" class="arc-go" id="abyss-leave-shop">Leave shop</button>`);
+    const party = X().partyOf(run);
+    const who = party.find(c => c.id === targetId) || party[0];
+    const picked = stock.find(x => x.id === selId) || stock.find(x => !x.sold) || stock[0] || null;
+    const pickedInfo = picked ? itemDetails(picked, who) : null;
+    const canBuy = !!(picked && !picked.sold && run.gold >= picked.price);
+    const sp = A().sprites || {};
+    const coinSm = host.icon(sp.coin || 'ui_coin', 14);
+
+    shell('Shop', `
+      <div class="abyss-stall">
+        <section class="abyss-stall-banner is-shop">
+          <s class="abyss-stall-awning" aria-hidden="true"></s>
+          <span class="abyss-stall-npc">${host.icon('npc_merchant', 42)}</span>
+          <div class="abyss-stall-copy">
+            <strong>Abyss Merchant</strong>
+            <small>Tap any item to see its effect &amp; compare before buying.</small>
+          </div>
+          ${partyPickerRow(party, who.id)}
+        </section>
+        <div class="abyss-stall-main">
+          <div class="abyss-stock-list" role="listbox" aria-label="Shop inventory">
+            ${stock.map(item => {
+              const info = itemDetails(item, who);
+              const on = picked && picked.id === item.id;
+              const poor = !item.sold && run.gold < item.price;
+              return `<button type="button" class="abyss-stock-row is-${esc(info.tone)}${on ? ' is-sel' : ''}${item.sold ? ' is-sold' : ''}${poor ? ' is-poor' : ''}" data-select="${esc(item.id)}" aria-selected="${on}">
+                <span class="abyss-gear-ico">${host.icon(info.icon, 22)}</span>
+                <span class="abyss-stock-meta">
+                  <span class="abyss-stock-top"><small>${esc(info.tag)}</small><strong>${esc(item.name)}</strong></span>
+                  <em class="abyss-stock-desc">${esc(info.short)}</em>
+                </span>
+                <span class="abyss-price-pill${item.sold ? ' is-sold' : poor ? ' is-poor' : ''}">${item.sold ? 'SOLD' : `${coinSm}<b>${item.price}</b>`}</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${compareBoxHtml(picked, pickedInfo, who)}
+        </div>
+      </div>`,
+      `<button type="button" class="arc-back abyss-quit" id="abyss-leave-shop">Leave shop</button>
+       <button type="button" class="arc-go" id="abyss-buy-sel" ${canBuy ? '' : 'disabled'}>${!picked || picked.sold ? 'Sold out' : run.gold < picked.price ? `Need ${picked.price}g` : `Buy · ${picked.price}g`}</button>`,
+      `<span class="abyss-gold" aria-label="${run.gold} gold">${host.icon(sp.coin || 'ui_coin', 18)}<b>${run.gold}</b></span>`);
+
     app().querySelector('#abyss-leave-shop').onclick = () => { X().leaveShop(run); saveRun(); show(); };
-    app().querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-      const item = stock.find(x => x.id === b.dataset.buy);
-      const pay = id => { const r = X().buy(run, item.id, id); if (!r.ok) host.toast(r.why); saveRun(); shopScreen(); };
-      if (item.kind === 'heal') pay(run.heroId);
-      else pickFighter(pay);
-    });
+    app().querySelectorAll('[data-target]').forEach(b => b.onclick = () => shopScreen(picked?.id, b.dataset.target));
+    app().querySelectorAll('[data-select]').forEach(b => b.onclick = () => shopScreen(b.dataset.select, who.id));
+    app().querySelector('#abyss-buy-sel').onclick = () => {
+      if (!canBuy) return;
+      const r = X().buy(run, picked.id, picked.kind === 'heal' ? run.heroId : who.id);
+      if (!r.ok) host.toast(r.why);
+      saveRun();
+      shopScreen(picked.id, who.id);
+    };
   }
 
   function restScreen() {
