@@ -8,6 +8,8 @@ Use a ceiling plate behind four hanging scenes. Rotate each cable, housing and e
 
 Keep fixed input areas around the swinging lights and cabinet controls. Use transient pixel sprites for rapid taps and stagger the neon glow. Place the interactive stereo face on a solid cart-mounted case.
 
+The fallen sign stays on the floor as a Sprite2D; on the second press tween it up, then spiral it into the floor opening before the camera dive.
+
 Godot impact — Use a falling sign animation and a scrolling map texture alternating with the descent preview. The second press enters the same Abyss scene as the title and sets the return screen to the arcade.
 
 Back from those menus plays the same cabinet camera tween backwards over a still of the old menu, then fades it into the cabinet viewport.
