@@ -1,4 +1,5 @@
 # Godot port plan
+Draw the draft from the battle loadout with Arm slot highlights, a separate protection badge and shield around the sprite.
 
 Clip aircraft, pedestrians and animated windows behind the glass. Attach the cat to the lamp pivot during its perch. Center the camera on the cracked floor and dissolve into the initial descent frame.
 

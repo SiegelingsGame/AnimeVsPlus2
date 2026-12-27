@@ -1,3 +1,7 @@
+Latest request (2026-12-27, hero build cards)
+- Implementation: One colored panel with combat AP, highlighted Arm slots, summon and trait. Defensive Arms add a shield to the sprite.
+- Verification: Inspected 1366, 390, 375 and 320 pixel layouts and added a browser assertion for the Arm indicator.
+
 Latest request (2026-12-27, Unified 18-stop Abyss path with predetermined & "?" mystery stops, 4 new specialty stops, PC 3-champion Choose Hero, living chasm backdrop & FAB dock)
 - **Implementation** — Reworked The Abyss (`js/data.js`, pure `js/abyss.js`, `js/abyss_view.js`, `css/style.css`, `js/game.js`) into a clean **18-stop unified path** (6 equal stops per stratum) integrated with PR #168's zoomed scrollable map, stratum mist veil, Quit Run confirmation modal, always-play intro cutscene, and PR #173's hidden arcade cabinet entry (`previewSeed`, `← Arcade` header return):
   - **Music & Living Abyss backdrop**: added `MUSIC.slots.abyssDescent` (`assets/music/shadows_in_the_vents.mp3`) started on Abyss open and resumed after Abyss battles; added `paintAbyssBackdrop`/`startAbyssBackdrop` painting a low-glare animated Abyss chasm backdrop behind every `.abyss-shell` screen (obsidian cliffs, pulsing cyan/pink crystals, floating shards, drifting nebula plumes, twinkling stars, rising embers, blinking cavern eyes, soft rim lightning; ~30fps, calm-safe).
