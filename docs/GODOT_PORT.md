@@ -10,6 +10,8 @@ Keep fixed input areas around the swinging lights and cabinet controls. Use tran
 
 Godot impact — Use a falling sign animation and a scrolling map texture alternating with the descent preview. The second press enters the same Abyss scene as the title and sets the return screen to the arcade.
 
+Back from those menus plays the same cabinet camera tween backwards over a still of the old menu, then fades it into the cabinet viewport.
+
 Godot impact — Tween the cabinet camera into the real destination viewport, then remove the glass overlay. Animate the cat and room lighting on separate tracks. Respect reduced motion.
 
 Godot impact — Recreate the illustrated desktop aisle with a background TextureRect and projected SubViewport textures. Map clicks through each panel’s inverse transform.
