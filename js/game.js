@@ -2150,7 +2150,7 @@
     function studioInfo(key) {
       if (st.step === 'cls') return { name: CLASS_PREVIEW[key], desc: CLASSES[key].desc, color: '#ffcf4a' };
       if (st.step === 'el') return { name: E.classMoveName(st.cls, 'basic', key) || D.MOVE_NAMES[key]?.[1]?.[0] || `${key} Strike`, desc: ELEMENTS[key].desc, color: ELEMENTS[key].color };
-      if (st.step === 'enh') return { name: D.CLASS_ENHANCER_NAMES?.[st.cls]?.[key] || D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ENHANCERS[key].target === 'enemy' ? '#ff779e' : '#69e3be' };
+      if (st.step === 'enh') return { name: D.CLASS_ENHANCER_NAMES?.[st.cls]?.[key] || D.ENHANCER_NAMES[key]?.[0] || key, desc: `${ENHANCERS[key].desc} ${masteredEnh(st.cls, key) ? `★ Mastered by ${st.cls}s.` : `Starting enhancer for ${st.cls}s.`} Learn more enhancers by travelling, questing and in stories, then use one ${D.ENHANCER_MASTERY} times with this class to unlock it here forever.`, color: ['enemy', 'any'].includes(ENHANCERS[key].target) ? '#ff779e' : '#69e3be' };
       if (st.step === 'uni') { const t = traitOf(key); return { name: t?.name || `${key} attunement`, desc: t?.desc || 'This universe has no unique battle trait.', color: '#c58cff' }; }
       if (st.step === 'style') return { name: `${FIGHT_STYLES[key][1]} · ${ELEMENTS[st.element].emoji} ${st.element}`, desc: `${FIGHT_STYLES[key][2](st.cls)} Ultimate finisher and aura colour are below. Specials with a signature weapon + element pairing play their own combo.`, color: st.aura || ELEMENTS[st.element].color };
       return { name: spriteLabel(key), desc: 'This is how your fighter will appear in the world and in battle.', color: ELEMENTS[st.element].color };
@@ -2403,8 +2403,8 @@
           if (a.kind === 'attack') { strike(a.element, now, hero.uid, { special: a.label === 'SPECIAL', ultimate: a.label === 'ULTIMATE', comboElements: a.element === 'DRACONIC' ? [c.m[0][2], c.m[1][2]] : null }); return; }
           if (a.kind === 'enhancer') {
             const type = ENHANCERS[c.e[1]] || ENHANCERS.ATK;
-            scene.motion.set(hero.uid, { kind: 'cast', t0: now + 220, dur: 750, to: type.target === 'enemy' ? foe.uid : hero.uid });
-            previewEnhancer(scene, c.e[1], hero.uid, type.target === 'enemy' ? foe.uid : hero.uid, now);
+            scene.motion.set(hero.uid, { kind: 'cast', t0: now + 220, dur: 750, to: ['enemy', 'any'].includes(type.target) ? foe.uid : hero.uid });
+            previewEnhancer(scene, c.e[1], hero.uid, ['enemy', 'any'].includes(type.target) ? foe.uid : hero.uid, now);
             return;
           }
           if (a.kind === 'class') {
@@ -3280,7 +3280,7 @@
     const keyOf = choice => choice.type || choice.element;
     section.dataset.choiceOptions = JSON.stringify(choices.map(keyOf));
     const infoOf = choice => choice.type ? ENHANCERS[choice.type] : ELEMENTS[choice.element];
-    const colorOf = choice => choice.type ? (infoOf(choice).target === 'enemy' ? '#ff779e' : '#69e3be') : infoOf(choice).color;
+    const colorOf = choice => choice.type ? (['enemy', 'any'].includes(infoOf(choice).target) ? '#ff779e' : '#69e3be') : infoOf(choice).color;
     const spriteOf = choice => {
       const current = spriteForChar(fighter);
       if (fighter.spriteMode === 'custom') return current;
@@ -3351,7 +3351,7 @@
           const comboElements = selected.element === 'DRACONIC' ? [E.equippedMove(fighter, 'basic')?.element, E.equippedMove(fighter, 'special')?.element].filter(Boolean) : null;
           const now = performance.now();
           if (selected.type) {
-            const target = ENHANCERS[selected.type].target === 'enemy' ? foe : hero;
+            const target = ['enemy', 'any'].includes(ENHANCERS[selected.type].target) ? foe : hero;
             preview.motion.set(hero.uid, { kind: 'cast', t0: now + 250, dur: 700, to: target.uid });
             previewEnhancer(preview, selected.type, hero.uid, target.uid, now);
             if (target === foe) preview.motion.set(foe.uid, { kind: 'hit', t0: now + 550, dur: 390 });
@@ -5964,7 +5964,7 @@
       ].join(''));
     } else if (sub === 'enh') {
       intro = `Enhancers cost ${COST.enhancer} ST and buff you or an ally, or weaken a foe. At Lv ${D.SLOT_UNLOCK.enhancer} you pick one of your class's two. Use one ${D.ENHANCER_MASTERY} times with a class to master it, and every future fighter of that class can pick it (★).`;
-      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', e.target === 'enemy' ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
+      cards = Object.entries(ENHANCERS).map(([k, e]) => { const who = starters(k); return gCard(e.emoji, tipName(`enh:${k}`, k), '', [gPill(e.target === 'enemy' ? '🎯 foe' : e.target === 'any' ? '🎯 foe / ally' : e.target === 'ally' ? '🤝 you / ally' : '🙋 self', ['enemy', 'any'].includes(e.target) ? 'down' : 'up'), who.length ? gPill(`Lv ${D.SLOT_UNLOCK.enhancer} pick: ${who.map(c => tipName(`class:${c}`, CLASSES[c].emoji)).join('')}`, 'info') : gPill('learn on the road', 'info')], scanRich(e.desc)); }).join('');
     } else if (sub === 'uni') {
       intro = `Created fighters start Unbound. From level ${P.PORTAL_LEVEL}, Willowmere’s rift leads to universe trials where you earn traits.`;
       cards = gSec('🌀 Earning traits', [
@@ -6189,7 +6189,7 @@
       rules: [['battle', '⚔️ Battle guide', 'Stamina, Focus, Blitz, Resolve, Block, the d20 roll and matchups.'], ['engage', '⚖️ Engagement', 'How ATK vs DEF turns move AP into damage.'], ['vs', '📘 Vs Guide', 'Every class, element, enhancer, trait and style.'], ['codex', '📚 Codex', 'World, towns, quests, items, gear, bosses and progress.']].map(([k, t2, d]) => `<button class="cx cx-link" data-guide="${k}"><b>${t2}</b><small>${d}</small><i>▸</i></button>`),
       classes: Object.entries(CLASSES).map(([k, c]) => row(`${c.emoji} ${k}`, allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? '★' : ''}`).join(' '), `${scanRich(c.desc)}<p class="muted small">Starting enhancers: ${allowedEnh(k).map(e => `${ENHANCERS[e].emoji} ${e}${masteredEnh(k, e) ? ' ★ mastered' : ''}`).join(', ')}.</p>`)),
       elements: Object.entries(ELEMENTS).map(([k, e]) => row(`${e.emoji} ${k}`, e.weak.length ? `weak: ${e.weak.map(w => ELEMENTS[w].emoji).join('')}` : '', `${scanRich(e.desc)}<p class="muted small">Weak to: ${e.weak.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'} · Resists: ${e.resist.map(w => `${ELEMENTS[w].emoji} ${w}`).join(', ') || 'nothing'}</p>`)),
-      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
+      enhancers: Object.entries(ENHANCERS).map(([k, e]) => row(`${e.emoji} ${k}`, e.target === 'enemy' ? 'foe' : e.target === 'any' ? 'foe / ally' : e.target === 'ally' ? 'ally' : 'self', `${scanRich(e.desc)}<p class="muted small">Costs 20 ST. A 1 in 20 chance to critically double its AP.</p>`)),
       traits: Object.entries(TR.TRAITS).filter(([u]) => !DISABLED_UNIVERSES.has(u)).map(([u, T]) => row(`✴️ ${esc(u)}`, esc(T.name), scanRich(T.desc))),
       gear: [
         row('🎖️ Titles', '', scanRich('Tick every turn (raise ATK, heal, steal stamina…) or add a rule (Elemental Buff, Pierce, Sharpshooter…).')),
@@ -6749,8 +6749,8 @@
     if (entry.sealed) return toast('Strategy sealed this Summon for this battle.');
     if (entry.requiresLevel) return toast(`${action === 'blitz' ? 'Blitz' : 'Resolve'} unlocks at Lv ${D.RESOLVE_UNLOCK}.`);
     if (!entry.enabled) return toast(action === 'focus' ? `Focus requires ${D.UNBOUND.staminaThreshold} ST or less.` : action === 'blitz' ? (entry.requiresFocus ? 'Blitz unlocks after your first Focus this battle. Assassins can Blitz from the start.' : `You can only Blitz at ${D.BLITZ_MAX} ST or lower.`) : action === 'resolve' ? 'Resolve unlocks after you focus once (and only once per battle).' : action === 'summon' ? (entry.requiresResolve ? 'Use Resolve to unlock your summon.' : 'Your summon returns after your next Focus.') : 'Not enough stamina!');
-    if (entry.target === 'enemy' || entry.target === 'ally') {
-      const cands = entry.target === 'enemy' ? E.foesOf(B, u) : E.alliesOf(B, u);
+    if (entry.target === 'enemy' || entry.target === 'ally' || entry.target === 'any') {
+      const cands = entry.target === 'enemy' ? E.foesOf(B, u) : entry.target === 'ally' ? E.alliesOf(B, u) : E.alive(B).filter(x => x !== u);
       if (cands.length === 1) return doAct(action, cands[0].uid);
       BT.pending = BT.pending === action ? null : action;
       return renderBattle();
@@ -6833,7 +6833,7 @@
     if (BT.pending && !u.dead) {
       const cu = E.byUid(B, B.current);
       const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
-      targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : u.side === cu.side);
+      targetable = entry && (entry.target === 'enemy' ? u.side !== cu.side : entry.target === 'ally' ? u.side === cu.side : entry.target === 'any' ? u !== cu : false);
       const strikeMove = entry?.move?.element ? entry.move : (entry?.summon && ELEMENTS[entry.summon.type] && (entry.summon.attack || !ENHANCERS[entry.summon.type])) ? { element: entry.summon.type } : null;
       if (targetable && entry.target === 'enemy' && strikeMove) {
         const matchup = E.moveMatchup(cu, u, strikeMove).affinity;
@@ -6913,7 +6913,7 @@
   function promptHtml(B) {
     if (!BT.pending || !BT.waiting || B.over) return '';
     const cu = E.byUid(B, B.current), entry = cu && E.actionList(B, cu).find(a => a.action === BT.pending);
-    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
+    return `<span>🎯 Tap a glowing ${entry?.target === 'ally' ? 'ally' : entry?.target === 'any' ? 'fighter' : 'foe'}</span><button type="button" class="ah-cancel" data-cancel>Cancel</button>`;
   }
 
   function targetUids() {
@@ -6921,7 +6921,7 @@
     const B = BT.B, cu = E.byUid(B, B.current);
     const entry = E.actionList(B, cu).find(a => a.action === BT.pending);
     if (!entry) return [];
-    return (entry.target === 'enemy' ? E.foesOf(B, cu) : E.alliesOf(B, cu)).map(u => u.uid);
+    return (entry.target === 'enemy' ? E.foesOf(B, cu) : entry.target === 'ally' ? E.alliesOf(B, cu) : E.alive(B).filter(x => x !== cu)).map(u => u.uid);
   }
   function pickUnit(uid) {
     if (!BT) return;
@@ -7002,7 +7002,7 @@
     const cap = k => k[0] + k.slice(1).toLowerCase();
     for (const [k, c] of Object.entries(CLASSES)) add(`class:${k}`, cap(k), 'Class', `${c.desc} Stats: HP ×${c.hp}, ATK ×${c.atk}, DEF ×${c.def}, SPD ${c.spd}. Starts with ${allowedEnh(k).join(' and ')}.`, [...allowedEnh(k).map(e => `enh:${e}`), 'trait-rule']);
     for (const [k, e] of Object.entries(ELEMENTS)) add(`element:${k}`, cap(k), 'Element', `${e.desc}${e.weak.length ? ` Weak to ${e.weak.map(cap).join(', ')}.` : ''}${e.resist.length ? ` Resists ${e.resist.map(cap).join(', ')}.` : ''}`, [...e.weak.map(w => `element:${w}`), ...e.resist.map(w => `element:${w}`), 'affinity']);
-    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'enemy' ? 'Foe' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
+    for (const [k, e] of Object.entries(ENHANCERS)) { const who = Object.keys(CLASSES).filter(c => allowedEnh(c).includes(k)); add(`enh:${k}`, k, `${e.target === 'enemy' ? 'Foe' : e.target === 'any' ? 'Foe or ally' : 'Self / ally'} enhancer`, `${e.desc} Costs ${COST.enhancer} ST.${who.length ? ` Starting enhancer for ${who.map(cap).join(' and ')}.` : ' Learn it on the road.'}`, ['enhancer-rule', ...who.map(c => `class:${c}`)]); }
     const hookLinks = { focus: 'focus', oppFocus: 'focus', resolve: 'resolve', blitz: 'blitz', block: 'block', summon: 'summon-rule' };
     for (const [u, T] of Object.entries(TR.TRAITS)) if (!DISABLED_UNIVERSES.has(u)) add(`trait:${u}`, T.name, `${u} trait`, T.desc, ['trait-rule', ...new Set(Object.keys(hookLinks).filter(h => typeof T[h] === 'function').map(h => hookLinks[h]))]);
     for (const [k, m] of Object.entries(D.MECHANICS)) add(`mech:${k}`, m.name, 'Boss tactic', m.desc, []);

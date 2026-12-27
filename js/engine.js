@@ -1331,10 +1331,11 @@
     let target = targetUid ? byUid(B, targetUid) : null;
     if (entry.target === 'enemy' && (!target || target.dead || target.side === u.side)) target = foesOf(B, u)[0];
     if (entry.target === 'ally' && (!target || target.dead || target.side !== u.side)) target = u;
+    if (entry.target === 'any' && (!target || target.dead || target === u)) target = foesOf(B, u)[0];
     if (entry.target === 'self') target = u;
 
     const mv = u.moves[action];
-    if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, arm: !!mv && u.arm?.move?.id === mv.id, side: entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
+    if (action !== 'summon') anim(B, { type: mv?.slot || action, actor: u.uid, target: target ? target.uid : null, element: mv ? (mv.element || null) : null, comboElements: mv?.element === 'DRACONIC' ? draconicSources(u).map(m => m.element) : null, enh: mv && mv.type ? mv.type : null, arm: !!mv && u.arm?.move?.id === mv.id, side: entry.target === 'any' ? 'enemy' : entry.target, name: mv ? mv.name : action === 'resolve' ? 'Resolve' : action === 'blitz' ? 'Blitz' : action === 'block' ? 'Block' : null });
     if (mv?.type) enhance(B, u, target, mv, entry.cost);
     else if (mv) attack(B, u, action, target, entry.cost);
     else if (action === 'block') block(B, u);
@@ -1394,7 +1395,8 @@
     if (!free) u.summonUses--;
     const boost = (u.cls === 'SUMMONER' ? 1.5 : 1) * (s.universe === 'Soul Eater' && u.universe === 'Soul Eater' ? 2 : 1);
     const sc = gearScale(u);
-    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: summonTarget(s), name: s.ability || s.name });
+    const side = summonTarget(s);
+    anim(B, { type: 'summon', actor: u.uid, target: t ? t.uid : null, element: ELEMENTS[s.type] ? s.type : null, side: side === 'any' ? 'enemy' : side, name: s.ability || s.name });
     if (PROT.includes(s.type)) {
       if (s.type === 'SHIELD') { const v = Math.round(s.power * sc * 2 * boost); u.shield += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${fmt(v)} Shield for ${u.name}.`, 'summon'); }
       if (s.type === 'BARRIER') { const v = u.cls === 'SUMMONER' ? 2 : 1; u.barrier += v; log(B, `🧬 ${s.name} uses ${s.ability}: +${v} Barrier.`, 'summon'); }
@@ -1897,11 +1899,19 @@
       case 'STAM': { const g = Math.min(ap, Math.max(0, 100 - t.stamina)); t.stamina += g; msg = `${t.name} +${g} ST`; break; }
       case 'HLT': { const h = heal(B, t, ap + 0.16 * (t.maxHp - t.hp)); msg = `${t.name} heals ${fmt(h)}`; break; }
       case 'LIFE': {
-        // Gives your own HP to an ally: only what they can take leaves you, and you keep at least 1 HP.
-        if (t === u) { msg = 'has no ally to give life to'; break; }
-        const give = Math.min(Math.round(ap + 0.09 * u.hp), u.hp - 1, t.maxHp - t.hp);
-        const h = heal(B, t, Math.max(0, give)); u.hp -= h; u.stats.taken += h; if (h) ev(B, u, h, 'drain');
-        msg = `gives ${fmt(h)} of their life to ${t.name}`; break;
+        // Steals HP from the target (foe or ally) and heals the caster. Allies keep at least 1 HP.
+        if (!t || t === u) { msg = 'has no target to steal life from'; break; }
+        const want = Math.round(ap + 0.09 * t.hp);
+        let stolen;
+        if (t.side === u.side) {
+          stolen = Math.min(want, Math.max(0, t.hp - 1));
+          t.hp -= stolen; t.stats.taken += stolen;
+          if (stolen) ev(B, t, stolen, 'drain');
+        } else {
+          stolen = dealRaw(B, u, t, want, 'drain');
+        }
+        const h = heal(B, u, stolen);
+        msg = `steals ${fmt(stolen)} HP from ${t.name}${h ? ` and heals ${fmt(h)}` : ''}`; break;
       }
       case 'DRAIN': {
         // Takes an ally's stamina for yourself. Left under the Focus line, the ally Focuses on their next turn.
@@ -2076,9 +2086,10 @@
         return fullTurn || B.round <= A.earlyRounds || low.hp / low.maxHp < A.creationAllyBelow ? low.uid : null;
       }
       case 'LIFE': {
-        // Give life only from a healthier fighter to a clearly hurt ally.
-        const low = allies.filter(a => a !== u && a.hp < a.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-        return low && low.hp / low.maxHp < A.healAllyBelow && hpPct > low.hp / low.maxHp + 0.25 ? low.uid : null;
+        // Steal HP from a foe when hurt or when the drain value beats an ordinary attack.
+        const drain = Math.min(target.hp, Math.round(ap + 0.09 * target.hp));
+        const healVal = Math.min(drain, u.maxHp - u.hp);
+        return hpPct < A.healAllyBelow ? target.uid : worth(target, drain + healVal);
       }
       case 'WAVE': {
         const v = wavePower(u, m);
@@ -2137,7 +2148,7 @@
       const side = summonTarget(u.summon);
       const recipient = side === 'ally'
         ? alliesOf(B, u).filter(ally => ally.hp < ally.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]
-        : side === 'enemy' ? target : u;
+        : side === 'enemy' || side === 'any' ? target : u;
       if (recipient) return choose('summon', recipient, 'summon');
     }
     // 2. Boss Death Blow: be blocking when it lands (it hits on every 6th round, warned a round early).
