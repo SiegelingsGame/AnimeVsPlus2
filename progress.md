@@ -1,3 +1,7 @@
+Latest request (2026-12-26, PR #166) — Merge and deploy mobile battle stability.
+- Implementation — Integrated #159 and #163 and preserved the updated stylesheet cache tag.
+- Verification — Check saved wins, level 4 Summary, cave recovery and live script tags. Physical iPhone testing remains open.
+
 Original prompt: I unlocked resolved and the game crashed at the summary screen are these necessary branches to fix the recent crashes?
 
 2026-12-26 · Consolidate mobile stability changes from #155 and #156 after #162
