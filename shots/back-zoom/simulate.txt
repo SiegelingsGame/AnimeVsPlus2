@@ -1,6 +1,6 @@
-Celestial Rift     1. Shattered Stairway             win 100%  avg rounds 2.6
-Celestial Rift     2. Clockless Garden               win 100%  avg rounds 4.4
-Celestial Rift     3. Event Horizon                  win 100%  avg rounds 5.4
-Celestial Rift     4. Dragon's Nest                  win 100%  avg rounds 5.2
-Celestial Rift     5. Aurelion, Dragon of Eternity   win  80%  avg rounds 11.0
+Celestial Rift     1. Shattered Stairway             win 100%  avg rounds 3.0
+Celestial Rift     2. Clockless Garden               win 100%  avg rounds 3.6
+Celestial Rift     3. Event Horizon                  win 100%  avg rounds 5.2
+Celestial Rift     4. Dragon's Nest                  win 100%  avg rounds 6.2
+Celestial Rift     5. Aurelion, Dragon of Eternity   win 100%  avg rounds 10.8
 exit 0

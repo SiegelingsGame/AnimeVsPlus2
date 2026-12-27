@@ -5,12 +5,12 @@ node:internal/process/promises:394
 page.waitForSelector: Timeout 5000ms exceeded.
 Call log:
   - waiting for locator('.tube-exit') to be detached
-    9 × locator resolved to visible <div inert="" class="tube-exit" aria-hidden="true">…</div>
+    8 × locator resolved to visible <div inert="" class="tube-exit" aria-hidden="true">…</div>
 
     at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_aisle_browser.cjs:74:13 {
   log: [
     "  - waiting for locator('.tube-exit') to be detached",
-    '    9 × locator resolved to visible <div inert="" class="tube-exit" aria-hidden="true">…</div>'
+    '    8 × locator resolved to visible <div inert="" class="tube-exit" aria-hidden="true">…</div>'
   ],
   name: 'TimeoutError'
 }
