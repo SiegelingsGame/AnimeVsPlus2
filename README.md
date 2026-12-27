@@ -82,7 +82,7 @@ Towns are drawn in real 3D (`js/world3d.js`, three.js), inspired by HD-2D games.
 
 ## Title screen
 
-The title screen shows a live preview of the game (`startAttract` in `js/game.js`), drawn by the real explorer in demo mode in the 3D town. A still picture of the town your save rests in shows from the first moment, and again if the phone drops the 3D graphics, so the title is never empty:
+The title screen shows a live preview of the game (`startAttract` in `js/game.js`), drawn by the real explorer in demo mode in the 3D town. A still picture of the town your save rests in shows from the first moment, and again if the phone drops the 3D graphics, so the title is never empty. On initial page load, a brief loading gate pill holds the menu band while the 3D town builds its first live frames and starts walking; on desktop, Create Your Fighter loads the painted arcade aisle background first and pops its five CRT screens on last with a classic white CRT flash (skipped under reduced motion):
 - Your party (or a showcase party on a new install) walks between shop doors and stops to shop.
 - The camera sometimes cuts away to follow a villager, and every ~50 seconds it moves on to the next of the six towns.
 - On top sits a bold ANIME VS+ poster layout:

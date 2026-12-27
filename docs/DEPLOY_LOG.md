@@ -7,6 +7,29 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #177 · Landing loading gate & desktop CRT white pop-in
+**Shipped:**
+- **Brief first-load landing gate:** Initial page load holds the menu band and location pill behind a compact paper-arcade `Opening the gates…` pill while the live 3D town renders its first frames and immediately begins walking, then smoothly raises the menu with zero hitch. Returning to Title skips the gate.
+- **Desktop Create Your Fighter background-first CRT pop-in:** Preloads `assets/arcade-aisle.png` (2.2 MB) after the landing gate settles, displays the illustrated arcade room first with unlit dark CRT glass, then loads and powers on all five screens last in a staggered classic white horizontal scan-line → vertical phosphor flash cascade (instant under reduced motion).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Cache tags bumped to `?v=gate1` on `css/style.css`, `js/data.js`, `js/arcade.js`, and `js/game.js`.
+**Checks:** `simulate.js 1 20`, `test_title_never_empty_browser.cjs` (9/9), `test_arcade_aisle_browser.cjs`, `test_abyss_cabinet_browser.cjs`, `test_arcade_style_browser.cjs`, delayed-backdrop Playwright verification, and full preflight against `origin/main`. Not tested on a physical phone.
+**Reflect:**
+- Splitting background preload from the active wait timeout prevented a slow-network timeout during the title tour from prematurely marking the backdrop ready.
+- Risk to watch: on very slow connections where `arcade-aisle.png` takes longer than 4 s, the fallback cap reveals the room so players are never stuck.
+**Next time:** Consider encoding `assets/arcade-aisle.png` (2.2 MB) as WebP so cold desktop loads drop to ~250 KB.
+
+## 2026-12-27 · PR #176 · Main-character costume sprites on Select A Universe
+**Shipped:**
+- Every world on **Select A Universe** without custom card sprites (16 worlds, from Death Note and Fairy Tail to One Punch Man, Overlord, Reincarnated as a Slime, Solo Leveling, Soul Eater, Souls, and Yu Yu Hakusho) now displays its main-character LPC costume instead of a generic stand-in.
+- All 14 worlds with custom sprites (Naruto, One Piece, Digimon, Pokémon, Bleach, DBZ, 7ds, Attack on Titan, Black Clover, Chainsaw Man, Demon Slayer, My Hero Academia, Siegelings, and Unbound) keep their custom sprites; Hitman Reborn! keeps `sc_hitman`.
+- Whole outfits stay out of the sprite builder (`UNI_*` excluded from `AVLpc.allKeys()`).
+**Compatibility:** Save v23 unchanged; no combat or balance changes. Added `js/lpc_universe_data.js?v=uniface1` + `assets/lpc/universe_faces.png` (26.7 KB) and bumped `?v=uniface1` on `js/data.js` and `js/lpc_sprites.js`.
+**Checks:** `build_universe_faces.js --check`, `test_universe_select.js`, `test_lpc_kit.js` (8,256 checks), `test_gun_attacks.js`, `simulate.js 1 20`, `test_arcade_style_browser.cjs`, and full preflight against `origin/main`; desktop, iPhone 13, and iPhone SE screenshots inspected. Not tested on a physical phone.
+**Reflect:**
+- Baking the 16 costumes from `assets/lpc/kit/` into one 26.7 KB PNG avoided ~150 runtime PNG requests on phones and kept Godot import trivial.
+- Risk to watch: if a future franchise sprite batch adds `cd_*` art for one of these 16 worlds, rerun `node tools/build_universe_faces.js` and update its `UNIVERSE_SELECT` row.
+**Next time:** Consider adding a dedicated Tsuna Sawada look for Hitman Reborn! if it gains a story mode.
+
 ## 2026-12-27 · PR #175 · Try abilities before choosing a hero
 **Shipped**
 - Tap a move, summon, trait or title to preview it on the card.

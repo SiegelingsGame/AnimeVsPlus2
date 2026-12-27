@@ -12,7 +12,7 @@ AVArcade.leave is the reverse: fighterStartScreen keeps the old menu (only for t
 
 AVArcade.enter leaves the destination in #app and reuses the outgoing room as inert scenery. Keep the stage and menu aligned with the same projection. Run tools/test_arcade_aisle_browser.cjs for the three desktop choices and reduced motion.
 
-The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art.
+The desktop fighter menu uses assets/arcade-aisle.png. Keep the four corners in js/arcade.js fitRoom aligned to its 1672 × 941 design grid when changing the art. Preload `assets/arcade-aisle.png` (`preloadArcadeBackdrop`) after the landing page's first-load gate opens, wait for `ensureArcadeBackdrop` (`data-aisle-bg="ready"`) so the room paints first, and keep all five CRT screens off (`data-crt-power="off"`) until they pop on last with the staggered white CRT beam (`START_CARDS.lounge.powerOnMs`). On the landing page's initial boot only (`TITLE_SCREEN.gate`), hold `.lp-band` / `.lp-loc` behind `.boot-gating` / `.lp-gate` until the town preview draws its first live frames (capped at `maxMs`) and starts its walk, then kick off `warmWorld()`.
 
 
 
@@ -44,7 +44,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #175, hero ability previews).
+Last updated: 2026-12-27 (PR #177, landing loading gate & desktop CRT pop-in).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -112,7 +112,7 @@ Last updated: 2026-12-27 (PR #175, hero ability previews).
 - **Portal cinematic** (`js/portal_cinematic.js`): `watchPortal` in `js/game.js` closes the world view, plays the film as `VIEW`, then calls `enterWorld(true)`. A browser test with a level 6+ hero meets it after a second: set `S.ws.keys['beat:rift']` or turn cutscenes off. `ex.shot = { pos, look, fov }` places the 3D camera by hand. New lights compile every shader again, so take one from `v3.spareLamps`.
 - **What a save doesn't have yet** (the portal before level 6) is filtered from `ex.objs`, not `map.objs`. Draw from `ex.objs`.
 - **Title town:** the boot card in `index.html` and `titleScreen()` show the same still in the same place. If you move the demo camera (`leaderTarget` in `js/world3d.js`), capture both stills again or the change to the live town will jump.
-- **Universe names:** saves and cards keep the raw key (`7ds`, `Chainsawman`). Show `D.universeName(key)`. A new playable universe needs a row in `UNIVERSE_SELECT`.
+- **Universe names and faces:** saves and cards keep the raw key (`7ds`, `Chainsawman`). Show `D.universeName(key)`. A new playable universe needs a row in `UNIVERSE_SELECT`. Worlds with custom card/creature sprites (`cd_*`, `pk_*`, `sg_*`) keep them on Select A Universe; worlds without custom sprites that have a main-character costume in `tools/lpc_kit.js` (`sets`) use baked `uni_*` LPC portraits (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, rebuilt with `node tools/build_universe_faces.js` and verified with `--check` and `tools/test_universe_select.js`). `UNI_` IDs are excluded from `AVLpc.allKeys()` so whole outfits stay out of the sprite builder.
 - **Menu keys:** one listener in `js/game.js` handles arrows and Esc for all `.setup-shell` screens. A new screen only needs a `#back` button and real `<button>`s.
 - **Modal focus:** never `.focus()` a `<select>` when a modal opens: iOS pops the native picker unasked (Universe Portal bug). Focus the title (`tabindex="-1"`) or a button instead.
 - **Transient UI state** lives in `UI.*` (e.g. `UI.armView`, `UI.armPick`, `UI.armKind`) and is not saved. Saved state lives in `S.*`.
@@ -226,6 +226,8 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 · [PR #177](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/177) (via /gamedeploy): Added brief first-load landing loading gate (`TITLE_SCREEN.gate`, `.lp-gate`, immediate preview walk, deferred `warmWorld`) and desktop Create Your Fighter background-first loading (`preloadArcadeBackdrop`/`ensureArcadeBackdrop`) with staggered classic white CRT pop-in screens (`data-crt-power`, `.crt-power-beam`, `gate1`). Save v23 unchanged.
+- 2026-12-27 · [PR #176](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/176) (via /gamedeploy): Select A Universe shows baked main-character LPC costumes (`assets/lpc/universe_faces.png` + `js/lpc_universe_data.js`, `uni_*`) for all 16 worlds without custom card sprites while keeping custom sprites on the 14 worlds that have them (`uniface1`). Save v23 unchanged.
 - 2026-12-27 · PR #175 · Keep Sword Arm together. Draft casts use battle art without executing combat hooks.
 - 2026-12-27 · PR #174 · Night arcade and concise hero cards. Use battle moves for Arm indicators and keep defense next to the sprite.
 - 2026-12-27 [PR #170](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/170) (via /gamedeploy): The Abyss plays *Shadows in the Vents* (`MUSIC.slots.abyssDescent`) over a living animated chasm backdrop, switches to the Signature FAB dock (Left Flank Menu + 11-stop Abyss Guide + Quit Run, Middle HP-ringed slimmed-down Party FAB, Right Flank Fight/Roll Stop/Continue), shows all 3 rolled champions side by side on PC (`>= 960×600`), and uses a unified 18-stop path (6 per stratum, predetermined & live-rolling `?` mystery stops, plus Summon Shrine, Item Found, Trial Mini-Games, and Abyssal Altar; `abyssfab8`). Save v23 unchanged.

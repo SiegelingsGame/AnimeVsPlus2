@@ -996,6 +996,22 @@ button.xmarker-crest:is(:hover, :focus-visible) .xmarker-emblem { color: #fff7df
 .lp-title-logo { display: block; width: min(76vw, 760px); height: auto; max-height: 40vh; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 12px 20px rgba(25,0,75,.65)); }
 .landing:not(.boot, .from-boot) .lp-title-logo { animation: lpPop .5s cubic-bezier(.2,1.5,.4,1) both; }
 .lp-boot { position: absolute; inset: auto 0 max(9vh, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: #fff; font: 400 26px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .08em; text-shadow: 2px 2px 0 var(--ink); animation: lpFade .2s .4s both; }
+/* Brief first-load gate: keeps the town still and logo visible while the 3D preview builds, then reveals the menu cleanly. */
+.lp-gate { position: absolute; inset: auto 0 max(9vh, env(safe-area-inset-bottom)); z-index: 4; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
+.lp-gate-pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; border: 3px solid var(--ink); background: var(--paper, #fff8ee); color: var(--ink, #2a0f4a); box-shadow: 0 5px 0 var(--ink, #2a0f4a), 0 12px 26px rgba(10,4,24,.45); }
+.lp-gate-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--arc-pink, #ff4fa7); border: 2px solid var(--ink, #2a0f4a); animation: lpGatePulse .9s ease-in-out infinite alternate; }
+.lp-gate-pill b { font: 400 22px/1 'Bebas Neue', Impact, sans-serif; letter-spacing: .06em; }
+.lp-gate-bar { width: 92px; height: 10px; border-radius: 999px; border: 2px solid var(--ink, #2a0f4a); background: #efe4ff; overflow: hidden; }
+.lp-gate-bar i { display: block; width: 46%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--arc-yellow, #ffe066), var(--arc-pink, #ff4fa7)); animation: lpGateSweep 1.05s ease-in-out infinite; }
+.landing.boot-gating .lp-band { opacity: 0; transform: translateY(30px); pointer-events: none; animation: none; }
+.landing.boot-gating .lp-loc { opacity: 0; transform: translateY(-12px); pointer-events: none; animation: none; }
+.landing.boot-open .lp-gate { opacity: 0; transform: translateY(10px) scale(.96); }
+.landing.boot-open .lp-band { animation: lpRise .45s cubic-bezier(.2,1.05,.35,1) both; }
+.landing.boot-open .lp-loc { animation: lpDrop .45s .06s cubic-bezier(.2,1.25,.4,1) both; }
+@keyframes lpGatePulse { from { transform: scale(.85); background: var(--arc-yellow, #ffe066); } to { transform: scale(1.15); background: var(--arc-pink, #ff4fa7); } }
+@keyframes lpGateSweep { 0% { transform: translateX(-85%); } 50% { transform: translateX(135%); } 100% { transform: translateX(-85%); } }
+[data-fx="calm"] :is(.lp-gate-dot, .lp-gate-bar i, .landing.boot-open .lp-band, .landing.boot-open .lp-loc) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :is(.lp-gate-dot, .lp-gate-bar i, .landing.boot-open .lp-band, .landing.boot-open .lp-loc) { animation: none !important; transition: none !important; } }
 /* bottom band with chips + slanted menu buttons */
 .lp-band { position: absolute; left: 0; right: 0; bottom: 0; padding: clamp(40px, 7vh, 64px) max(clamp(16px, 4vw, 48px), env(safe-area-inset-right)) max(clamp(20px, 4vh, 34px), calc(env(safe-area-inset-bottom) + 8px)) max(clamp(16px, 4vw, 48px), env(safe-area-inset-left)); background: linear-gradient(100deg, rgba(255,61,127,.92), rgba(122,92,255,.9)); clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 100%); animation: lpRise .6s .1s ease-out both; }
 .lp-band::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(100deg, rgba(255,255,255,.07) 0 2px, transparent 2px 22px); }
@@ -4838,6 +4854,70 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
   margin:0; padding:0; display:block; transform-origin:center;
   background:#11091f url(../assets/arcade-aisle.png) center/100% 100% no-repeat;
   box-shadow:0 0 90px #63115188;
+  transition:opacity .18s ease-out;
+}
+.fighter-start.has-lounge[data-aisle-bg="loading"] .fighter-start-inner { opacity:0; }
+.fighter-start.has-lounge[data-aisle-bg="ready"] .fighter-start-inner { opacity:1; }
+/* Screens load in last with a classic CRT white dot -> horizontal scan line -> vertical flash pop-in after the room background exists.
+   Godot: play a CanvasItem shader / AnimationPlayer scale-Y + white flash track on each SubViewport screen after the room TextureRect is ready. */
+.crt-power-beam {
+  position:absolute; inset:0; z-index:6; pointer-events:none; border-radius:inherit; opacity:0;
+  overflow:hidden; will-change:opacity,background-color;
+}
+.crt-power-beam::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; background:#fff;
+  transform-origin:50% 50%; opacity:0; will-change:transform,opacity;
+}
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"] {
+  background:#06040d !important; box-shadow:inset 0 0 26px #000 !important;
+}
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"]::after {
+  opacity:0 !important; animation:none !important;
+}
+.has-lounge :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="off"] > :not(.crt-fx):not(.crt-power-beam) {
+  visibility:hidden;
+}
+.has-lounge .broken-screen[data-crt-power="off"] > :is(.broken-glitch, .broken-nosig, .fault-bars, .fault-light) {
+  visibility:hidden;
+}
+.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="on"] > .crt-power-beam {
+  animation:crtPowerVeil .52s cubic-bezier(.16,1,.3,1) both;
+}
+.has-lounge:not(.quiet-street) :is(.arc-cab.live .arc-cab-screen, .crt-tube)[data-crt-power="on"] > .crt-power-beam::before {
+  animation:crtWhitePop .52s cubic-bezier(.16,1,.3,1) both;
+}
+.has-lounge:not(.quiet-street) .broken-screen[data-crt-power="on"] > .crt-power-beam {
+  animation:crtPowerVeilBroken .46s cubic-bezier(.16,1,.3,1) both;
+}
+.has-lounge:not(.quiet-street) .broken-screen[data-crt-power="on"] > .crt-power-beam::before {
+  animation:crtWhitePopBroken .46s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes crtPowerVeil {
+  0%, 22% { opacity:1; background:#06040d; }
+  48% { opacity:.92; background:#ffffff; }
+  100% { opacity:0; background:#ffffff; }
+}
+@keyframes crtWhitePop {
+  0% { opacity:1; transform:scale(.07,.035); box-shadow:0 0 24px 10px #fff,0 0 56px 18px #b6f5ff; }
+  22% { opacity:1; transform:scale(1.02,.04); box-shadow:0 0 32px 12px #fff,0 0 64px 20px #b6f5ff; }
+  48% { opacity:1; transform:scale(1,1); box-shadow:inset 0 0 30px #fff,0 0 28px #fff; }
+  100% { opacity:0; transform:scale(1,1); box-shadow:none; }
+}
+@keyframes crtPowerVeilBroken {
+  0%, 24% { opacity:.9; background:#06040d; }
+  52% { opacity:.55; background:#fff3e0; }
+  100% { opacity:0; background:#fff3e0; }
+}
+@keyframes crtWhitePopBroken {
+  0% { opacity:.85; transform:scale(.07,.035); background:#fff; }
+  24% { opacity:.95; transform:scale(1,.045); background:#ffe9c7; }
+  52% { opacity:.55; transform:scale(1,1); background:#fff3e0; }
+  100% { opacity:0; transform:scale(1,1); background:#fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fighter-start.has-lounge .fighter-start-inner { transition:none; }
+  .has-lounge [data-crt-power="on"] > .crt-power-beam,
+  .has-lounge [data-crt-power="on"] > .crt-power-beam::before { animation:none !important; }
 }
 .has-lounge .arcade-lounge { position:absolute; inset:0; }
 .has-lounge .arc-head {
