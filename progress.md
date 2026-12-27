@@ -1,3 +1,9 @@
+Latest request (2026-12-26, PC Create Your Fighter screen margins and boombox placement)
+- **Implementation** — Reworked the desktop (`>= 900×640`) `.fighter-start:not(.look-choice)` grid in `css/style.css` so it expands up to `1840px` wide (replacing the `1180px` cap that left ~370px empty side margins on 1920px monitors) and pairs `1 · BUILD` and `2 · CHOOSE` as equal full-height hero cards on the left with `3 · TUNE` (Settings) above a bottom-anchored `.fighter-boombox` on the right (`bb-skin-list` scrolls cleanly at `>= 40px` rows). Scaled large desktop `.path-card` typography and art panels via container queries scoped to `.fighter-start:not(.look-choice)`. Mobile portrait, mobile landscape, and `Choose your look` are unchanged. Bumped `css/style.css?v=pcstart1`.
+- **Verification** — Verified with Playwright screenshots and layout metrics across `2560×1320`, `1920×960`, `1440×820`, `1280×720`, `1000×700`, `1440×620`, `390×844`, `375×667`, and `874×381`, plus boombox song-picker and skin-picker views. Ran `node tools/test_menu_navigation_browser.cjs` (20/20, including new `1920×960` and `1280×720` desktop layout checks), `node tools/test_arcade_style_browser.cjs`, and `node tools/simulate.js 1 20`.
+- **Notes for next change** — On desktop (`>= 900×640`), `#settings-path` sits in column 2 row 2 above `.fighter-boombox` in column 2 row 3, so keyboard arrow order from `#premade-path` to `#settings-path` is `ArrowUp` then `ArrowRight`.
+- **Godot impact** — Presentation-only (`css/style.css`); maps to a 2-column `GridContainer` on desktop viewports with the boombox anchored in the bottom-right cell. Pure rules, data and saves untouched.
+
 Latest request (2026-12-26, PR #162) — Merge and deploy mobile reward recovery.
 - Implementation — Integrated the new campaign introductions and terrain streaming. The phone test now checks each recruit’s introduction.
 - Verification — Run the deployment preflight and compare live script tags with the merge.

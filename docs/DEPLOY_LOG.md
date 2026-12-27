@@ -7,6 +7,20 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-26 · PR #163 · Desktop Create Your Fighter bento layout & anchored boombox
+**Shipped:**
+- Expanded the PC Create Your Fighter screen (`>= 900×640`) up to `1840px` wide so widescreen monitors no longer waste wide empty side margins.
+- Paired `1 · Build` and `2 · Choose` as equal hero cards in the left column and placed `3 · Tune` (Settings) directly above a bottom-right anchored boombox whose bottom edge aligns cleanly with `2 · Choose`.
+- Scaled desktop card art/typography via container queries and made boombox skin rows scrollable at `40px` so the picker stays legible on `1280×720`.
+- Left phone portrait, phone landscape, short wide windows (`< 640px` tall), and `Choose your look` unchanged.
+
+**Compatibility:** Save v23 and battle balance unchanged (`simulate.js 1 20` passed). Cache tag `css/style.css?v=pcstart1`.
+**Checks:** `tools/test_menu_navigation_browser.cjs` (20/20, including new `1920×960` and `1280×720` desktop layout checks), `tools/test_arcade_style_browser.cjs`, and `tools/simulate.js 1 20` passed. Checked Playwright screenshots across 9 viewports (`2560×1320` down to `375×667`). Not tested on a physical phone.
+**Reflect:**
+- Sizing the right column from viewport height (`calc((100dvh - 160px) * 0.80)`) kept the boombox's natural height aligned to the exact pixel with `2 · Choose` across 5 desktop resolutions.
+- Running multiple Chromium suites in parallel starved software WebGL; running them sequentially resolved it cleanly. Watch very short desktop windows (`< 640px` tall) if boombox padding changes.
+**Next time:** Build the PC retro arcade backdrop the owner requested — CRT TVs and arcade cabinets behind the hub showing live gameplay (like the title demo) and muted Theatre opening clips in CRT scanlines.
+
 ## 2026-12-26 · PR #162 · Mobile subclass and companion rewards
 
 - Players can preview subclass attacks and confirm their choice even if only the portrait loads.
