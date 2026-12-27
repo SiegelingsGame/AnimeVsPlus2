@@ -1,0 +1,45 @@
+# Temporary: phone pictures of the battle Fighter Scan for claude/fighter-scan-paper. Deleted after.
+name: Scratch Fighter Scan pictures
+on:
+  push:
+    branches: [claude/scratch-fighter-scan-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scratch
+      - uses: actions/checkout@v4
+        with:
+          path: after
+          ref: claude/fighter-scan-paper
+      - uses: actions/checkout@v4
+        with:
+          path: before
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          mkdir -p "$HOME/pw" && cd "$HOME/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Pictures and style check
+        env:
+          PLAYWRIGHT_MODULE: /home/runner/pw/node_modules/playwright
+          NODE_PATH: /home/runner/pw/node_modules
+        run: |
+          (cd before && python3 -m http.server 8766 >/dev/null 2>&1 &)
+          (cd after && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          node scratch/.github/scratch/fighter_scan_shots.cjs "$PWD/before" "$PWD/shots/before" 8766 || echo "before failed"
+          node scratch/.github/scratch/fighter_scan_shots.cjs "$PWD/after" "$PWD/shots/after" 8765
+          cd after && GAME_URL=http://127.0.0.1:8765 node tools/test_arcade_style_browser.cjs 2>&1 | tee ../shots/arcade-style.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fighter-scan-shots
+          path: shots
