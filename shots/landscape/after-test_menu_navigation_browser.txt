@@ -1,0 +1,22 @@
+ok    Enter and Space act on the button in focus, not on Continue
+ok    arrows walk the title and wrap round
+FAIL  Escape goes back one step from every screen and the focus follows: locator.waitFor: Timeout 6000ms exceeded. Call log: - waiting for locator('.uni-tile').first() to be visible 
+FAIL  a designed sprite survives Back from the studio: Expected values to be strictly deep-equal: + actual - expected + [ + "Cannot set properties of null (setting 'disabled')" + ] - [] 
+FAIL  panels keep the keyboard: Tab stays in, Escape closes, the focus goes back: locator.waitFor: Timeout 6000ms exceeded. Call log: - waiting for locator('.custom-studio').first() to be visible 
+ok    a double tap opens one screen, two real taps both count
+ok    reduced motion on the phone: the menus arrive without moving
+FAIL  667×375: Choose Your Look shows its three fighters and both arrows whole: no room for the arrows: 0.8456878662109375,0.771759033203125
+ok    360×640: Choose Your Look shows its three fighters and both arrows whole
+ok    320×568: Choose Your Look shows its three fighters and both arrows whole
+ok    the title shows the town of the save, and a broken save shows the first one
+ok    settings: tap, step, save, stay in step with the corner button
+FAIL  universes: search by shown or saved name, clear, scroll and the dice: Expected values to be strictly deep-equal: + actual - expected + [ + "Cannot set properties of null (setting 'disabled')" + ] - [] 
+ok    402×817: nothing cut off, nothing small, clear of the status bar
+ok    375×667: nothing cut off, nothing small, clear of the status bar
+ok    320×568: nothing cut off, nothing small, clear of the status bar
+FAIL  874×381: nothing cut off, nothing small, clear of the status bar: fighter start: back is 46×17; BUTTON is 24×25; BUTTON is 18×21; BUTTON is 15×18; BUTTON is 11×12; BUTTON is 14×11; BUTTON is 16×18; BUTTON is 19×22; BUTTON is 24×24; BUTTON is 24×22; BUTTON is 51×12; BUTTON is 48×43; BUTTON is 81×19; BUTTON is off the screen {"x":712.3312377929688,"y":-6.102861404418945,"width":72.404541015625,"height":46.621238708496094,"top":-6.102861404418945,"right":784.7357788085938,"bottom":40.51837730407715,"left":712.3312377929688}; BUTTON is under the corner button; BUTTON is 19×18; BUTTON is 10×17; BUTTON is 10×17; BUTTON is 9×13; BUTTON is 9×13; BUTTON is 9×13; create-path is 164×38; premade-path is 164×41; settings-path is 164×43
+FAIL  667×375: nothing cut off, nothing small, clear of the status bar: fighter start: back is 37×17; BUTTON is 21×25; BUTTON is 16×21; BUTTON is 13×18; BUTTON is 9×12; BUTTON is 12×11; BUTTON is 14×18; BUTTON is 17×22; BUTTON is 21×24; BUTTON is 22×22; BUTTON is 45×12; BUTTON is 42×43; BUTTON is 72×18; BUTTON is off the screen {"x":576.4179077148438,"y":-6.006753444671631,"width":63.8807373046875,"height":45.88704299926758,"top":-6.006753444671631,"right":640.2986450195312,"bottom":39.88028955459595,"left":576.4179077148438}; BUTTON is under the corner button; BUTTON is 17×18; BUTTON is 9×17; BUTTON is 9×17; BUTTON is 8×13; BUTTON is 8×13; BUTTON is 8×13; create-path is 144×38; premade-path is 144×40; settings-path is 144×42
+FAIL  1920×960: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+FAIL  1440×820: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+FAIL  1280×720: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+10 failed

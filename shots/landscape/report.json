@@ -1,0 +1,359 @@
+[
+ {
+  "name": "after-iphone-se-667x375",
+  "lounge": true,
+  "coarse": true,
+  "back": [
+   10,
+   4,
+   37,
+   17
+  ],
+  "create": [
+   100,
+   239,
+   144,
+   38
+  ],
+  "premade": [
+   100,
+   270,
+   144,
+   40
+  ],
+  "settings": [
+   100,
+   300,
+   144,
+   42
+  ],
+  "mute": [
+   611,
+   6,
+   44,
+   44
+  ],
+  "stage": [
+   0,
+   0,
+   667,
+   375
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-iphone-14-844x390",
+  "lounge": true,
+  "coarse": true,
+  "back": [
+   29,
+   4,
+   49,
+   17
+  ],
+  "create": [
+   138,
+   248,
+   176,
+   39
+  ],
+  "premade": [
+   138,
+   280,
+   176,
+   42
+  ],
+  "settings": [
+   138,
+   312,
+   176,
+   44
+  ],
+  "mute": [
+   788,
+   6,
+   44,
+   44
+  ],
+  "stage": [
+   17,
+   0,
+   811,
+   390
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-iphone-pro-max-932x430",
+  "lounge": true,
+  "coarse": true,
+  "back": [
+   33,
+   5,
+   55,
+   19
+  ],
+  "create": [
+   153,
+   274,
+   194,
+   43
+  ],
+  "premade": [
+   153,
+   309,
+   194,
+   46
+  ],
+  "settings": [
+   153,
+   344,
+   194,
+   49
+  ],
+  "mute": [
+   876,
+   6,
+   44,
+   44
+  ],
+  "stage": [
+   19,
+   0,
+   894,
+   430
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-android-800x360",
+  "lounge": true,
+  "coarse": true,
+  "back": [
+   37,
+   4,
+   46,
+   16
+  ],
+  "create": [
+   138,
+   229,
+   162,
+   36
+  ],
+  "premade": [
+   138,
+   259,
+   162,
+   39
+  ],
+  "settings": [
+   138,
+   288,
+   162,
+   41
+  ],
+  "mute": [
+   744,
+   6,
+   44,
+   44
+  ],
+  "stage": [
+   26,
+   0,
+   748,
+   360
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-ipad-1180x820",
+  "lounge": true,
+  "coarse": true,
+  "back": [
+   18,
+   9,
+   72,
+   37
+  ],
+  "create": [
+   177,
+   522,
+   255,
+   83
+  ],
+  "premade": [
+   177,
+   589,
+   255,
+   88
+  ],
+  "settings": [
+   177,
+   657,
+   255,
+   93
+  ],
+  "mute": [
+   1120,
+   10,
+   48,
+   48
+  ],
+  "stage": [
+   0,
+   0,
+   1180,
+   820
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-upright-390x844",
+  "lounge": false,
+  "coarse": true,
+  "back": [
+   12,
+   10,
+   83,
+   44
+  ],
+  "create": [
+   12,
+   70,
+   366,
+   143
+  ],
+  "premade": [
+   12,
+   226,
+   366,
+   143
+  ],
+  "settings": [
+   12,
+   383,
+   366,
+   143
+  ],
+  "mute": [
+   336,
+   12,
+   42,
+   42
+  ],
+  "stage": [
+   12,
+   8,
+   366,
+   824
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "after-desktop-1366x768",
+  "lounge": true,
+  "coarse": false,
+  "back": [
+   21,
+   9,
+   83,
+   34
+  ],
+  "create": [
+   205,
+   489,
+   296,
+   77
+  ],
+  "premade": [
+   205,
+   552,
+   296,
+   82
+  ],
+  "settings": [
+   205,
+   615,
+   296,
+   87
+  ],
+  "mute": [
+   1306,
+   10,
+   48,
+   48
+  ],
+  "stage": [
+   0,
+   0,
+   1366,
+   768
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "before-iphone-14-844x390",
+  "lounge": false,
+  "coarse": true,
+  "back": [
+   25,
+   8,
+   89,
+   44
+  ],
+  "create": [
+   25,
+   60,
+   364,
+   98
+  ],
+  "premade": [
+   25,
+   166,
+   364,
+   98
+  ],
+  "settings": [
+   25,
+   272,
+   364,
+   98
+  ],
+  "mute": [
+   788,
+   6,
+   44,
+   44
+  ],
+  "stage": [
+   25,
+   8,
+   793,
+   370
+  ],
+  "scrolls": false,
+  "errors": []
+ },
+ {
+  "name": "tap-create-and-back",
+  "look": 1,
+  "backToRoom": true,
+  "errors": []
+ },
+ {
+  "name": "rotate",
+  "upright": 0,
+  "sideways": 1,
+  "uprightAgain": 0,
+  "errors": []
+ }
+]
