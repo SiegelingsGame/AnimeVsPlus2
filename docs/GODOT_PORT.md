@@ -1,5 +1,7 @@
 # Godot port plan
 
+Godot impact — Predict the next strip from camera movement. Build terrain in small batches, then publish each finished mesh and its rock entries together. Discard unfinished work on map changes. After a teleport prioritize filling the new view.
+
 Godot impact — Save adventure rewards once before starting a victory animation. Suspend covered viewports until all covering menus or films close. Free the arena before Summary and keep the map position when resuming. The save format stays unchanged.
 
 Godot impact — Release the finished battle viewport before starting a level reward preview. Keep confirmation independent of the preview. WebGL context loss and the emergency 2D map are browser-specific. No save changes.

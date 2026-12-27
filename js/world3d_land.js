@@ -70,14 +70,21 @@
   }
   /** Meshes for one chunk. rocks: every rock tile on show, by tile, so that rock cut in one chunk meets the rock in the next;
    *  the caller owns it and calls `forget` with `blocks` when it drops the chunk. walls: rock tall enough to hide the player. */
-  function terrain(m, cx, cy, rocks) {
+  // Yield only while the partially painted canvas and vertex lists are private.
+  // The final step publishes complete meshes and their rock entries together.
+  function* terrainSteps(m, cx, cy, rocks) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = Math.min(m.w, x0 + CHUNK), y1 = Math.min(m.h, y0 + CHUNK), span = CHUNK * PX;
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = span; const g = canvas.getContext('2d');
     const flat = { p: [], u: [], n: [] }, stone = { p: [], u: [], c: [], k: [] }, walls = new Map(), color = new THREE.Color();
     const quad = (o, a, b, c, d, ua, ub, uc, ud) => { for (const [v, t] of [[a, ua], [b, ub], [c, uc], [b, ub], [d, ud], [c, uc]]) { o.p.push(v[0], v[1], v[2]); o.u.push(t[0], t[1]); } };
     let wet = false; const blocks = [];
-    art.prepare(m, x0, y0, x1 - 1, y1 - 1);
+    // Finish writes to the shared border atlas before reading it for the texture.
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x += 4) {
+      art.prepare(m, x, y, Math.min(x + 3, x1 - 1), y);
+      yield;
+    }
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if ((x - x0) % 8 === 0) yield;
       const i = y * m.w + x, t = m.tiles[i]; if (t === K.VOID) continue;
       const px = (x - x0) * PX, py = (y - y0) * PX, look = m.lookAt(x, y), shade = Ground.COLORS[look].rock;
       if (t === K.PLAZA || t === K.BLDG || t === K.WALL || t === K.FLOOR) { paving(g, px, py, look, (x * 7 + y * 13) % 5); art.wear(g, m, x, y, px, py); } else art.tile(g, m, x, y, px, py, 0);
@@ -134,6 +141,7 @@
         quad(flat, [x + ax, 0, y + ay], [x + ax, SEA - 0.1, y + ay], [x + bx, 0, y + by], [x + bx, SEA - 0.1, y + by], uv, uv, ub, ub);   // a little below the water's floor: no crack
       }
     }
+    yield;
     const meshes = [], add = (o, material) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (o.c) geo.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3));
       if (o === flat) geo.setAttribute('normal', new THREE.Float32BufferAttribute(o.p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); else geo.computeVertexNormals();
@@ -257,5 +265,5 @@
     return { group, update(target, sky) { for (const { l, mesh, mat } of marks) { const dx = l.x - target.x, dz = l.y - target.z, d = Math.hypot(dx, dz); mesh.visible = d > NEAR && d < FAR; if (!mesh.visible) continue; const k = Math.min(1, AT / d); mesh.position.set(target.x + dx * k, 0, target.z + dz * k); mesh.scale.setScalar(GROWN * 1.7 * Math.max(0.55, k)); mat.color.copy(sky).multiplyScalar(0.72); mat.opacity = 0.75 * Math.min(1, (d - NEAR) / 12) * Math.min(1, (FAR - d) / 40); } } };
   }
 
-  root.AVWorld3DLand = { landmark, skyline, terrain, settleAll, forget, trees, TREES, place, shadows, glints, rockTop, SEA };
+  root.AVWorld3DLand = { landmark, skyline, terrainSteps, settleAll, forget, trees, TREES, place, shadows, glints, rockTop, SEA };
 })(window);

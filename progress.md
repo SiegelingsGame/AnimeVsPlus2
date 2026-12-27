@@ -1,3 +1,11 @@
+Original prompt: Review the load between sections it still stutters on mobile load more sections around or research gaming techniques
+
+2026-12-27 · Stream terrain ahead of the camera
+- Implementation — Extend the six-tile margin by eight tiles along the dominant movement axis. Give terrain painting a 3 ms target per travel frame. Keep unfinished meshes private and use the original catch-up rate after long jumps.
+- Verification — Compared 635378c with this branch using test_world_streaming_browser.cjs. On the same 256-tile route at 390×844 and 375×667, p95 CPU time for active terrain preparation fell from 31.5 ms on both to 3.6 and 3.7 ms. Steps over 5 ms fell from 48 to 12 each. Peak resident sections changed from 15 to 18 and 19 to 19. The player tile stayed loaded. The rock test passed both orientations and the arcade style check passed. The landscape map reopen timing check failed under concurrent load. The unchanged world map suite passed all three layouts in isolation.
+- Limits — This measures syncChunks in Chromium, excluding GPU time. Worst steps were 23.9 and 21.7 ms. Profile sharp turns and shoreline travel on physical iPhone Safari. Initial views still load synchronously.
+- Godot impact — Prepare batches before publishing terrain and rock data together. No changes to saves or game balance.
+
 Latest request (2026-12-26, PR #166) — Merge and deploy mobile battle stability.
 - Implementation — Integrated #159 and #163 and preserved the updated stylesheet cache tag.
 - Verification — Check saved wins, level 4 Summary, cave recovery and live script tags. Physical iPhone testing remains open.
