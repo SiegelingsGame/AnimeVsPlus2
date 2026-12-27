@@ -75,8 +75,9 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   await p.click('#settings-path'); await p.click('#done');
   assert.equal(await p.locator('.tube-exit').count(),0);
   console.log('reduced motion passed');
-  // Phones never mount the arcade, so Back stays as it was.
+  // Upright phones never mount the arcade, so Back stays as it was. Sideways phones get the room and its pull-back.
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
+    const sideways=viewport.width>viewport.height;
     const m=await browser.newPage({viewport,isMobile:true,hasTouch:true});
     m.on('pageerror',e=>errors.push(e.message));
     await m.addInitScript(()=>localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
@@ -85,8 +86,13 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await m.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
     await m.waitForSelector('#settings-path');
     await m.click('#settings-path'); await m.waitForSelector('.settings-shell');
+    if (sideways) await m.waitForSelector('.departing',{state:'detached',timeout:8000});
     await m.click('#done'); await m.waitForSelector('#settings-path');
-    assert.equal(await m.locator('.tube-exit,.arcade-lounge').count(),0);
+    if (sideways) {
+      assert.equal(await m.locator('#app .arcade-lounge').count(),1,'sideways phones show the arcade room');
+      await m.waitForSelector('.tube-exit',{state:'detached',timeout:20000});
+      assert.equal(await m.locator('.returning,.on-camera').count(),0);
+    } else assert.equal(await m.locator('.tube-exit,.arcade-lounge').count(),0);
     await m.close();
   }
   console.log('phones passed');
