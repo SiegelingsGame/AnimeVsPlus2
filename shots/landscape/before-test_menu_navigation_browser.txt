@@ -1,0 +1,23 @@
+ok    Enter and Space act on the button in focus, not on Continue
+ok    arrows walk the title and wrap round
+FAIL  Escape goes back one step from every screen and the focus follows: locator.waitFor: Timeout 6000ms exceeded. Call log: - waiting for locator('.uni-tile').first() to be visible 
+FAIL  a designed sprite survives Back from the studio: Expected values to be strictly deep-equal: + actual - expected + [ + "Cannot set properties of null (setting 'disabled')" + ] - [] 
+FAIL  panels keep the keyboard: Tab stays in, Escape closes, the focus goes back: locator.waitFor: Timeout 6000ms exceeded. Call log: - waiting for locator('.custom-studio').first() to be visible 
+ok    a double tap opens one screen, two real taps both count
+ok    reduced motion on the phone: the menus arrive without moving
+ok    667×375: Choose Your Look shows its three fighters and both arrows whole
+ok    360×640: Choose Your Look shows its three fighters and both arrows whole
+ok    320×568: Choose Your Look shows its three fighters and both arrows whole
+ok    the title shows the town of the save, and a broken save shows the first one
+ok    settings: tap, step, save, stay in step with the corner button
+FAIL  universes: search by shown or saved name, clear, scroll and the dice: Expected values to be strictly deep-equal: + actual - expected + [ + "Cannot set properties of null (setting 'disabled')" + ] - [] 
+ok    402×817: nothing cut off, nothing small, clear of the status bar
+ok    375×667: nothing cut off, nothing small, clear of the status bar
+ok    320×568: nothing cut off, nothing small, clear of the status bar
+ok    874×381: nothing cut off, nothing small, clear of the status bar
+ok    667×375: nothing cut off, nothing small, clear of the status bar
+FAIL  1920×960: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+FAIL  1440×820: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+FAIL  1280×720: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox: arcade room, cabinets, CRT TVs or AV rack missing
+7 failed
+exit 1

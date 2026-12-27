@@ -1,0 +1,16 @@
+AssertionError [ERR_ASSERTION]: without a save there is no Continue
+
+6 !== 5
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_landing_settings_browser.cjs:84:12
+    at runNextTicks (node:internal/process/task_queues:64:5)
+    at process.processImmediate (node:internal/timers:452:9)
+    at process.callbackTrampoline (node:internal/async_hooks:130:17) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 6,
+  expected: 5,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+exit 1
