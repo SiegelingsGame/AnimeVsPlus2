@@ -921,6 +921,11 @@
     const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
     document.documentElement.dataset.homeTown = homeTown(existing);
     const pcLounge = innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
+    const cardsHtml = `<div class="fighter-cards">
+      ${pathCard('create-path', 'custom-path', C.create, 0)}
+      ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
+      ${pathCard('settings-path', 'settings-path', C.settings, 2)}
+    </div>`;
     $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}">
       ${pcLounge ? `<div class="arcade-room" aria-hidden="true">
         <div class="room-ceiling">
@@ -934,12 +939,11 @@
           <div class="lounge-bg-cab far-right"><i></i><span></span><b></b></div>
         </div>
         <div class="room-carpet"></div>
-        <div class="room-counter"><i class="counter-lip"></i></div>
       </div>` : ''}
       <div class="fighter-start-inner">
         ${arcHead('Title', 'Create your fighter')}
         ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade room">
-          <div class="lounge-stage">
+          <div class="lounge-left">
             <div class="arcade-pair" aria-label="Arcade cabinets">
               <div class="arc-cab live" aria-label="Live gameplay arcade cabinet">
                 <div class="arc-cab-marquee">
@@ -990,6 +994,9 @@
                 </div>
               </div>
             </div>
+            <div class="fighter-start-grid">${cardsHtml}</div>
+          </div>
+          <div class="arcade-av-rack" aria-label="Retro CRT TV and stereo rack">
             <div class="crt-bank" aria-label="Retro CRT television wall">
               <div class="crt-stack">
                 <div class="crt-tv main" data-crt="0" aria-label="Retro CRT television 1 playing Theatre clips">
@@ -1047,16 +1054,20 @@
                 </div>`).join('')}
               </div>
             </div>
+            <div class="av-shelf" aria-hidden="true">
+              <span class="av-shelf-tag">${esc(L.rackTag)}</span>
+              <span class="av-cables"><i class="rca-r"></i><i class="rca-w"></i><i class="rca-y"></i></span>
+              <span class="av-shelf-led"></span>
+            </div>
+            <div class="av-stereo-bay">
+              <div class="av-tapes" aria-hidden="true">${(L.tapes || []).map((t, i) => `<span class="av-tape t${i}"><b>${esc(t)}</b></span>`).join('')}</div>
+              <div class="fighter-boombox in-room" id="bb-inline"></div>
+            </div>
           </div>
-        </section>` : ''}
-        <div class="fighter-start-grid">
-          <div class="fighter-cards">
-            ${pathCard('create-path', 'custom-path', C.create, 0)}
-            ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
-            ${pathCard('settings-path', 'settings-path', C.settings, 2)}
-          </div>
+        </section>` : `<div class="fighter-start-grid">
+          ${cardsHtml}
           <div class="fighter-boombox" id="bb-inline"></div>
-        </div>
+        </div>`}
       </div>
     </main>`;
     on('#back', 'click', () => titleScreen('.lp-new'));

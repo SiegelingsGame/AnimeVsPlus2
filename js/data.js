@@ -1383,6 +1383,7 @@
       brokenMarquee: 'VS TURBO II', outOfOrder: 'OUT OF ORDER', outSub: 'SORRY · TECH CALLED', noSignal: 'NO SIGNAL', serviceTag: 'SVC',
       crtBrand: 'VS-TRON', crtBrands: ['VS-TRON', 'VS-PVM', 'TRINI-90'],
       crtWait: 'THEATRE CRT · STANDBY', theatreBtn: 'Theatre', vcrLabel: 'VHS HI-FI',
+      rackTag: 'AV RACK · AUX IN', tapes: ['ARCADE MIX', 'BOSS VHS', 'OST 94'],
       signLeft: 'ARCADE', signRight: 'OPEN 24H',
     },
   };
