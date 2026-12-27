@@ -42,6 +42,21 @@ const url = { before: 'http://127.0.0.1:8766/', after: 'http://127.0.0.1:8765/' 
       await ctx.close();
     } catch (e) { report.push({ name, failed: e.message.split('\n')[0] }); }
   }
+  // A notched iPhone held sideways: the room keeps clear of the notch, and Back is bigger.
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
+    const cdp = await ctx.newCDPSession(p);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 21, left: 47, right: 47 } });
+    await p.addInitScript(() => localStorage.setItem('animevsInstallGuideDismissed.v1', '1'));
+    await p.goto(url.after, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await p.waitForSelector('[data-m=new]', { timeout: 60000 }); await p.waitForTimeout(1200);
+    await p.locator('[data-m=new]').click(); await p.locator('.intro-skip').click({ timeout: 6000 }).catch(() => {});
+    await p.waitForSelector('#create-path', { timeout: 20000 }); await p.waitForTimeout(4500);
+    await p.screenshot({ path: `${out}/after-iphone-14-with-notch.png` });
+    report.push({ name: 'after-iphone-14-with-notch', ...(await measure(p)), errors });
+    await ctx.close();
+  } catch (e) { report.push({ name: 'notch', failed: e.message.split('\n')[0] }); }
   // Tap Create on a sideways phone: the zoom into the cabinet screen still plays and lands on Choose Your Look.
   try {
     const { ctx, p, errors } = await open('after', 844, 390, true);
