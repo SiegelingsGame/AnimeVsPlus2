@@ -28,7 +28,7 @@ Read it at the start of a session, after [`CLAUDE.md`](../CLAUDE.md), which hold
 
 If you learn something here is wrong, fix it in your change.
 
-Last updated: 2026-12-27 (PR #168, Abyss zoomed scrollable chasm map, stratum threshold mist reveal, Full map toggle & Quit Run confirmation).
+Last updated: 2026-12-27 (PR #171, fighter bubbles around the tapped fighter in battle).
 
 ## What this is
 - ANIME VS+ Adventure is a mobile-first browser RPG: an overworld, towns, turn-based battles, cards from the ANIME VS+ database, and Pokémon / Digital World side modes.
@@ -208,6 +208,7 @@ Adventure victories save before optional films. Covered scenes resume when their
 - **Don't make The Rehearsed Horror easier; The Night Porter stays as it is too** (decided after PR #125). They are hard for untrained parties at level 40 on purpose. This is about those two quest fights only, not a rule for new worlds.
 
 ## Session log (newest first, keep about 10 lines)
+- 2026-12-27 [PR #171](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/171) (via /gamedeploy): tapping a fighter floats its scan as bubbles around it (`orbitHtml`/`placeOrbit`, `Battle3D.screenAnchor`); Full scan opens the panel (`bubbles1`). The owner chose it from a mockup on the real battle screen.
 - 2026-12-27 [PR #168](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/168) (via /gamedeploy): The Abyss floor map opens zoomed in (`2.25×` portrait / `2.15×` landscape, scrollable/draggable with smooth downward camera descent) with a **Full map / Zoom in** toggle, pure stratum threshold reveals (`AVAbyss.revealedZoneIdx`/`revealedDepth`/`isFloorRevealed`) behind an animated Abyssal Mist Veil (Floor 4 unveils Crystal Cavern, Floor 8 unveils Rift Core), a centered **Quit run** confirmation overlay, and always-play `AVAbyssIntro.play` on clicking The Abyss (`abyss24`/`abyss25`). Adventure save stays v23.
 - 2026-12-27 [PR #164](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/164) (via /gamedeploy): the battle Fighter Scan is an opaque paper card in the HUD style; the term pop-up matches only in battle (`scan1`). The owner wants to explore fighter details as floating bubbles by the fighter.
 - 2026-12-27 [PR #165](https://github.com/SiegelingsGame/AnimeVsPlus2/pull/165) (via /gamedeploy): turned desktop (`>= 900×640`, fine pointer) Create Your Fighter into a full-bleed retro arcade room with 2 upright arcade cabinets (live `ANIME VS+` town demo + weathered `OUT OF ORDER` `VS TURBO II`) beside a full-height right-hand AV rack holding 3 independent retro CRT TVs (`VS-TRON` + VCR, `VS-PVM`, `TRINI-90`) playing distinct muted Theatre clips above the boombox recessed inside the dark stereo bay (`crt4`, mobile untouched).

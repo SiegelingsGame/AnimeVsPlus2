@@ -7,6 +7,18 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #171 · Fighter bubbles around the tapped fighter
+**Shipped:**
+- Tapping a fighter floats its scan around it in the arena: name, class, element and HP above; ATK, DEF, SPD, ST on the left; effects and trait on the right.
+- Each bubble opens its explanation; Moves swaps in the fighter's moves; Full scan opens the paper panel; ✕ or a second tap closes.
+- The bubbles follow the camera, stay in the open arena and shrink a little on short phones.
+**Compatibility:** save v23 unchanged; cache tags `bubbles1` on battle-hud.css, battle3d.js and game.js; no data or balance change.
+**Checks:** new `tools/test_fighter_bubbles_browser.cjs` and the paper-arcade style test passed in GitHub Actions (no browser in the cloud container); node tests in the preflight.
+**Reflect:**
+- The owner picked this from a mockup drawn on the real battle screen; building it took one fit fix (raised party cards on short phones).
+- Risk: fighters at the screen edge or big bosses may crowd the bubbles; untested on a real iPhone.
+**Next time:** foes could show learned affinities as bubbles; the test fighter has one move, so a many-move fighter should be checked on a phone.
+
 ## 2026-12-27 · PR #168 · The Abyss zoomed scrollable map, stratum mist reveal, Quit run & always-play cutscene
 **Shipped:**
 - **Zoomed scrollable chasm camera**: The Abyss floor map now opens zoomed in (`2.25×` portrait / `2.15×` landscape) centered on your active stratum, with touch scrolling, mouse drag-to-pan, and smooth cubic-eased downward camera tracking as you clear floors.
