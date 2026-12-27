@@ -918,14 +918,70 @@
     muteChip(true);
     AU.music('create');  // leaving the landing page: fade the title song into the character-select song
     setView(null);
-    const C = D.START_CARDS, counts = rosterCounts();
-    $app.innerHTML = `<main class="setup-shell fighter-start">
+    const C = D.START_CARDS, L = C.lounge, counts = rosterCounts(), existing = load();
+    document.documentElement.dataset.homeTown = homeTown(existing);
+    const pcLounge = innerWidth >= 900 && innerHeight >= 640 && !matchMedia('(pointer: coarse)').matches;
+    $app.innerHTML = `<main class="setup-shell fighter-start${pcLounge ? ' has-lounge' : ''}">
       <div class="fighter-start-inner">
         ${arcHead('Title', 'Create your fighter')}
+        ${pcLounge ? `<section class="arcade-lounge" id="arcade-lounge" aria-label="Retro arcade showcase">
+          <div class="lounge-wall" aria-hidden="true">
+            <div class="lounge-bg-cab left"><i></i><span></span></div>
+            <div class="lounge-bg-cab far-left"><i></i><span></span></div>
+            <div class="lounge-bg-cab right"><i></i><span></span></div>
+            <div class="lounge-bg-cab far-right"><i></i><span></span></div>
+            <div class="lounge-floor"></div>
+          </div>
+          <div class="lounge-stage">
+            <div class="arc-cab" aria-label="Live gameplay arcade cabinet">
+              <div class="arc-cab-marquee">
+                <b class="arc-cab-logo">${esc(L.marquee)}</b>
+                <span class="arc-cab-live-pill"><i></i><span id="cap-town">${esc(WD.TOWNS[homeTown(existing)].name)}</span> · <span id="cap-what">${esc(L.liveTag)}</span></span>
+              </div>
+              <div class="arc-cab-bezel">
+                <div class="arc-cab-screen">
+                  <div class="arc-cab-host title-town" id="fighter-attract-host"></div>
+                  <div class="crt-fx" aria-hidden="true"></div>
+                </div>
+              </div>
+              <div class="arc-cab-deck" aria-hidden="true">
+                <span class="arc-stick"><i></i></span>
+                <span class="arc-deck-mid"><span class="arc-p-btns"><b>1P</b><b>2P</b></span><span class="arc-coin">${esc(L.coin)}</span></span>
+                <span class="arc-btns"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i><i class="b6"></i></span>
+              </div>
+            </div>
+            <div class="crt-tv" aria-label="Retro CRT television playing Theatre clips">
+              <div class="crt-ears" aria-hidden="true"><i></i><i></i></div>
+              <div class="crt-body">
+                <div class="crt-tube" data-crt-next title="Click to change channel">
+                  <video class="crt-vid" muted playsinline preload="metadata"></video>
+                  <div class="crt-standby" hidden><b>${esc(L.crtWait)}</b></div>
+                  <div class="crt-osd" aria-hidden="true"><span class="crt-ch">CH 01</span><span class="crt-clip"></span></div>
+                  <div class="crt-static" aria-hidden="true"></div>
+                  <div class="crt-fx" aria-hidden="true"></div>
+                </div>
+                <div class="crt-panel">
+                  <span class="crt-brand">${esc(L.crtBrand)}</span>
+                  <div class="crt-dials">
+                    <span class="crt-dial crt-ch-dial" data-crt-next title="Next Theatre clip"><i class="crt-knob"></i><small>CH</small></span>
+                    <span class="crt-dial" aria-hidden="true"><i class="crt-knob vol"></i><small>VOL</small></span>
+                  </div>
+                  <div class="crt-grille" aria-hidden="true"></div>
+                  <div class="crt-foot">
+                    <span class="crt-led" aria-hidden="true"></span>
+                    <span class="crt-theatre-btn" data-crt-theatre title="Open Theatre">${esc(L.theatreBtn)} ▸</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>` : ''}
         <div class="fighter-start-grid">
-          ${pathCard('create-path', 'custom-path', C.create, 0)}
-          ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
-          ${pathCard('settings-path', 'settings-path', C.settings, 2)}
+          <div class="fighter-cards">
+            ${pathCard('create-path', 'custom-path', C.create, 0)}
+            ${pathCard('premade-path', 'premade-path', C.premade, 1, counts)}
+            ${pathCard('settings-path', 'settings-path', C.settings, 2)}
+          </div>
           <div class="fighter-boombox" id="bb-inline"></div>
         </div>
       </div>
@@ -935,7 +991,84 @@
     on('#premade-path', 'click', () => createScreen('card'));
     on('#settings-path', 'click', () => settingsScreen(() => fighterStartScreen('#settings-path')));
     mountBoombox(document.getElementById('bb-inline'));
+    if (pcLounge) setView(mountArcadeLounge(document.getElementById('arcade-lounge'), existing));
     arrive('[data-first]', from);
+  }
+
+  /** Desktop-only retro arcade lounge: live 3D town gameplay inside the arcade cabinet + muted Theatre clips inside
+   *  the CRT TV. Cleans up both WebGL and video decoding on view exit so zero contexts or streams leak.
+   *  Godot: two SubViewport/VideoStreamPlayer screens wearing a shared CRT scanline CanvasItem shader. */
+  function mountArcadeLounge(host, existing) {
+    if (!host) return null;
+    const attract = startAttract(host.querySelector('#fighter-attract-host'), existing);
+    const clips = window.AVIntro?.clips || [];
+    const vid = host.querySelector('.crt-vid'), chEl = host.querySelector('.crt-ch'), clipEl = host.querySelector('.crt-clip');
+    const staticEl = host.querySelector('.crt-static'), standby = host.querySelector('.crt-standby'), dial = host.querySelector('.crt-ch-dial .crt-knob');
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    let idx = clips.length ? Math.floor(Math.random() * clips.length) : 0, dead = false, paused = false, zapTimer = null, cycleTimer = null, deg = 0;
+
+    const flashStatic = () => {
+      if (calm() || !staticEl) return;
+      staticEl.classList.add('on');
+      clearTimeout(zapTimer);
+      zapTimer = setTimeout(() => staticEl.classList.remove('on'), 210);
+    };
+    const tune = (nextIdx, withStatic) => {
+      if (dead || !vid) return;
+      clearTimeout(cycleTimer);
+      if (!clips.length) {
+        vid.hidden = true; if (standby) standby.hidden = false;
+        if (chEl) chEl.textContent = 'AUX'; if (clipEl) clipEl.textContent = 'THEATRE';
+        return;
+      }
+      idx = ((nextIdx % clips.length) + clips.length) % clips.length;
+      const clip = clips[idx];
+      if (withStatic) flashStatic();
+      if (chEl) chEl.textContent = `CH 0${idx + 1}`;
+      if (clipEl) clipEl.textContent = clip.title.toUpperCase();
+      vid.hidden = false; if (standby) standby.hidden = true;
+      vid.poster = `assets/video/${clip.id}.webp`;
+      if (calm()) {
+        vid.pause(); vid.removeAttribute('src'); vid.load();
+        return;
+      }
+      vid.src = `assets/video/${clip.id}.mp4`;
+      vid.muted = true;
+      vid.play().catch(() => {});
+      cycleTimer = setTimeout(() => { if (!dead && !paused) tune(idx + 1, true); }, 18000);
+    };
+    const zap = () => {
+      if (!clips.length) return;
+      deg += 45; if (dial) dial.style.transform = `rotate(${deg}deg)`;
+      AU.sfx('click');
+      tune(idx + 1, true);
+    };
+    if (vid) {
+      vid.addEventListener('loadedmetadata', () => {
+        if (!dead && vid.duration > 12) try { vid.currentTime = Math.min(6, vid.duration * 0.15); } catch {}
+      });
+      vid.addEventListener('ended', () => { if (!dead && !paused) tune(idx + 1, true); });
+      vid.addEventListener('error', () => { if (!dead && standby) { vid.hidden = true; standby.hidden = false; } });
+    }
+    host.querySelectorAll('[data-crt-next]').forEach(el => el.addEventListener('click', zap));
+    const thBtn = host.querySelector('[data-crt-theatre]');
+    if (thBtn) {
+      if (!window.AVIntro) thBtn.hidden = true;
+      else thBtn.addEventListener('click', () => openTheatre(document.getElementById('settings-path')));
+    }
+    tune(idx, false);
+    return {
+      destroy() {
+        dead = true; clearTimeout(zapTimer); clearTimeout(cycleTimer);
+        attract?.destroy?.();
+        if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+      },
+      pause(v) {
+        paused = !!v;
+        attract?.pause?.(paused);
+        if (vid && clips.length && !calm()) { if (paused) vid.pause(); else vid.play().catch(() => {}); }
+      },
+    };
   }
 
   // ---------------- Boombox (music player) ----------------

@@ -61,7 +61,7 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await key(page, 'Enter'); await on('.premade-studio');
     await key(page, 'Escape'); await on('.uni-tile'); assert.equal(await at(), 'Bleach', 'back on the world that was picked');
     await key(page, 'Escape'); await on('#create-path'); assert.equal(await at(), 'premade-path');
-    await key(page, 'ArrowUp', 'ArrowRight', 'Enter'); await on('.setting-tile'); assert.equal(await at(), 'auto');
+    await key(page, 'ArrowDown', 'Enter'); await on('.setting-tile'); assert.equal(await at(), 'auto');
     await key(page, 'Escape'); await on('#create-path'); assert.equal(await at(), 'settings-path');
     await page.locator('#create-path').focus(); await key(page, 'Enter'); await on('#look-class'); assert.equal(await at(), 'look-class');
     await key(page, 'Enter'); await on('.custom-studio');
@@ -228,19 +228,25 @@ const url = process.env.GAME_URL || 'http://127.0.0.1:8765';
     await page.locator('#create-path').tap(); await check('look', '#look-class'); await page.locator('#back').tap();
     await page.locator('#premade-path').tap(); await check('universes', '.uni-tile');
   });
-  for (const [w, h] of [[1920, 960], [1280, 720]]) await visit(`${w}×${h}: desktop Create Your Fighter uses the width and anchors the boombox`, { viewport: { width: w, height: h } }, async (page, at, on) => {
+  for (const [w, h] of [[1920, 960], [1440, 820], [1280, 720]]) await visit(`${w}×${h}: desktop Create Your Fighter shows the retro arcade lounge and aligns the boombox`, { viewport: { width: w, height: h } }, async (page, at, on) => {
     await page.locator('[data-m="new"]').click(); await on('#create-path'); await page.waitForTimeout(450);
     const m = await page.evaluate(() => {
-      const box = s => document.querySelector(s).getBoundingClientRect();
-      const inner = box('.fighter-start-inner'), c1 = box('#create-path'), c2 = box('#premade-path'), c3 = box('#settings-path'), bb = box('.bb-body');
-      return { vw: innerWidth, vh: innerHeight, scroll: document.scrollingElement.scrollHeight > innerHeight + 1, innerW: inner.width, c1, c2, c3, bb };
+      const box = s => document.querySelector(s)?.getBoundingClientRect();
+      const inner = box('.fighter-start-inner'), lounge = box('.arcade-lounge'), cab = box('.arc-cab'), tv = box('.crt-tv');
+      const c1 = box('#create-path'), c2 = box('#premade-path'), c3 = box('#settings-path'), bb = box('.bb-body');
+      const chBefore = document.querySelector('.crt-ch')?.textContent;
+      return { vw: innerWidth, vh: innerHeight, scroll: document.scrollingElement.scrollHeight > innerHeight + 1, innerW: inner.width, lounge, cab, tv, c1, c2, c3, bb, chBefore };
     });
     assert.equal(m.scroll, false, 'desktop page scrolls');
     assert.ok(m.innerW / m.vw >= 0.9, `too much outer margin (${m.innerW} of ${m.vw})`);
-    assert.ok(m.c3.left >= m.c1.right && m.bb.left >= m.c2.right, 'Settings and boombox are not in the right column');
-    assert.ok(m.bb.top >= m.c3.bottom, 'boombox is not anchored below Settings');
+    assert.ok(m.lounge && m.lounge.height >= 260 && m.cab && m.tv, 'arcade lounge, cabinet or CRT TV missing');
+    assert.ok(m.c1.top >= m.lounge.bottom && m.bb.top >= m.lounge.bottom, 'controls deck overlaps arcade lounge');
+    assert.ok(m.bb.left >= m.c3.right, 'boombox is not beside the stacked cards');
     assert.ok(m.bb.bottom <= m.vh - 4, `boombox overflows bottom (${m.bb.bottom} > ${m.vh})`);
-    assert.ok(Math.abs((m.bb.bottom + 8) - (m.c2.bottom + 5)) <= 6, `boombox bottom misaligned with Premade (${m.bb.bottom} vs ${m.c2.bottom})`);
+    assert.ok(Math.abs((m.bb.bottom + 8) - (m.c3.bottom + 5)) <= 6, `boombox bottom misaligned with Settings (${m.bb.bottom} vs ${m.c3.bottom})`);
+    await page.locator('.crt-ch-dial').click();
+    const chAfter = await page.locator('.crt-ch').textContent();
+    assert.notEqual(chAfter, m.chBefore, 'clicking the CRT channel dial did not switch clips');
   });
   await browser.close();
   if (failed.length) { console.error(`${failed.length} failed`); process.exit(1); }
