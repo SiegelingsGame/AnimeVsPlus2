@@ -7,6 +7,17 @@ The detailed implementation notes for each request live in [`progress.md`](../pr
 
 <!-- New entries go below this line. -->
 
+## 2026-12-27 · PR #173 · Arcade aisle and secret descent
+**Shipped**
+- Choose a menu on the cabinet and zoom into its screen.
+- Wake the broken cabinet to preview The Abyss, then press again to play.
+- Tap the background machines for combos and try the stereo on the TV cart.
+
+**Compatibility** — Save v23 and balance unchanged. Cache tags arcplay2 and riftcab1.
+**Checks** — Desktop aisle, reduced motion, Abyss resume and paper arcade checks passed.
+**Reflect** — Stable lamp targets solved missed clicks. Watch small controls on narrow desktops.
+**Next time** — Suspend complete fixtures so the casing moves with the bulbs.
+
 ## 2026-12-27 · PR #172 · A neon street behind the arcade
 **Shipped**
 - Switch between a town tour and sparring on the live cabinet.

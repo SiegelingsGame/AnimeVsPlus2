@@ -1,6 +1,7 @@
 
 Latest request (2026-12-27, arcade controls and back row)
-- Added individual Abyss controls, recessed the stereo into the cart and added repeatable screen combos, lamp swings and a wall neon ripple. Kept lamp targets stationary while their tubes move.
+- Verification: Desktop aisle, reduced motion, stereo, Abyss and paper arcade browser checks passed.
+- Implementation: Added individual Abyss controls, recessed the stereo into the cart and added repeatable screen combos, lamp swings and a wall neon ripple. Kept lamp targets stationary while their tubes move.
 
 Latest request (2026-12-27, hidden Abyss cabinet)
 - First press drops the sign, relights the marquee and previews the floor map and descent. The next press starts or resumes The Abyss. Back returns to fighter selection.
