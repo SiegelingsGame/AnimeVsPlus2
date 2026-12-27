@@ -1,4 +1,4 @@
-# Temporary (run 5): sideways phone pictures and browser tests for claude/landscape-arcade. Deleted after.
+# Temporary (run 6, after merging main): sideways phone pictures and browser tests for claude/landscape-arcade. Deleted after.
 name: Scratch landscape arcade pictures
 on:
   push:
