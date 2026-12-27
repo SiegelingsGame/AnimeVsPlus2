@@ -379,6 +379,22 @@ window.AVArcade = (() => {
   }
 
 
+  // The fallen OUT OF ORDER sign lifts off the carpet, hovers while the floor cracks,
+  // then spirals into the opening and is gone just before the camera falls (t=1.03 s).
+  // Its origin sits at 610,371 in room space, so 275,362 is the centre of the hole.
+  // Godot: a Tween on the sign's Sprite2D position, rotation and scale.
+  function suckSign(sign) {
+    if (!sign) return;
+    sign.style.zIndex='15';
+    sign.animate([
+      {transform:'translate(53px,383px) skewX(-20deg) rotate(-4deg) scale(1,.36)',filter:'none',easing:'ease-out'},
+      {offset:.3,transform:'translate(46px,336px) skewX(-6deg) rotate(9deg) scale(.96,.86)',filter:'drop-shadow(0 0 6px #bd27ff)',easing:'ease-in-out'},
+      {offset:.46,transform:'translate(62px,326px) skewX(2deg) rotate(-7deg) scale(.94,.92)',filter:'drop-shadow(0 0 10px #d750ff)',easing:'ease-in'},
+      {offset:.76,transform:'translate(196px,318px) skewX(12deg) rotate(250deg) scale(.5,.42)',filter:'drop-shadow(0 0 14px #ff6ce0)',opacity:1,easing:'ease-in'},
+      {transform:'translate(275px,362px) skewX(0) rotate(640deg) scale(0,0)',filter:'drop-shadow(0 0 4px #bd27ff)',opacity:.2}
+    ],{duration:1000,fill:'forwards'});
+  }
+
   // Godot: crack the floor in room coordinates, then drive the camera through
   // the opening. Keep the existing intro responsible for the actual descent.
   function floorDrop(cab,seed,launch,audio) {
@@ -394,6 +410,7 @@ window.AVArcade = (() => {
     floor.style.cssText='position:absolute;inset:0;z-index:14;pointer-events:none;clip-path:polygon(750px 480px,1014px 480px,1014px 854px,992px 941px,650px 941px,650px 731px,750px 713px)';
     room.querySelector('.cat-lane')?.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});
     stage.append(floor);
+    suckSign(cab.querySelector(':scope > .ooo-note'));
     const g=floor.getContext('2d'),start=performance.now();
     const bounds=stage.getBoundingClientRect();
     const focusX=bounds.left+885*bounds.width/1672,focusY=bounds.top+733*bounds.height/941;
