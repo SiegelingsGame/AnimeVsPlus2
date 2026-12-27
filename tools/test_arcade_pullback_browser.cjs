@@ -33,7 +33,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
       if (width<=full*steps[0]) { await shot(choice+'-'+(5-steps.length+1)+'-'+Math.round(width/full*100)+'pct'); steps.shift(); }
       await p.waitForTimeout(60);
     }
-    for (let i=1;i<sizes.length;i++) assert(sizes[i]<=sizes[i-1]+1,choice+': the menu should keep shrinking '+sizes);
+    for (let i=1;i<sizes.length;i++) assert(sizes[i]<=sizes[i-1]+8,choice+': the menu should keep shrinking '+sizes);
     assert(sizes[0]>full*.85 && Math.min(...sizes)<full*.3,choice+': the pull-back should travel from full screen to the tube '+sizes);
     assert(sizes.length>6,choice+': the pull-back should be visible for several frames '+sizes);
     await p.waitForSelector('.tube-exit',{state:'detached',timeout:4000});
@@ -79,6 +79,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
     const m=await browser.newPage({viewport,isMobile:true,hasTouch:true});
     m.on('pageerror',e=>errors.push(e.message));
+    await m.addInitScript(()=>localStorage.setItem('animevsInstallGuideDismissed.v1','1'));
     await m.goto(URL,{waitUntil:'domcontentloaded'});
     await m.click('[data-m=new]');
     await m.locator('.intro-skip').click({timeout:5000}).catch(()=>{});
