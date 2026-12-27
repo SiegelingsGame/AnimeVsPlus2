@@ -1,12 +1,17 @@
-page.waitForSelector: Timeout 30000ms exceeded.
-Call log:
-  - waiting for locator('.broken[data-power=ready]') to be visible
-    36 × locator resolved to hidden <div data-power="ready" class="arc-cab broken">…</div>
-
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_sign_browser.cjs:33:11 {
-  log: [
-    "  - waiting for locator('.broken[data-power=ready]') to be visible",
-    '    36 × locator resolved to hidden <div data-power="ready" class="arc-cab broken">…</div>'
-  ],
-  name: 'TimeoutError'
+landed {
+  x: 694.9360492756565,
+  y: 763.0068066517513,
+  w: 99.8040951998307,
+  h: 29.185861666997276,
+  opacity: 1
+}
+684,738,98 | 885,733,0 | 885,733,0 | 885,733,0 | 885,733,0
+AssertionError [ERR_ASSERTION]: then it heads into the hole
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_sign_browser.cjs:57:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
 }
