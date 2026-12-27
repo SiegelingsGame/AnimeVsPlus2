@@ -1,0 +1,6 @@
+CONSOLE [.WebGL-0x3d34033e8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+CONSOLE [.WebGL-0x3d34033e8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+CONSOLE [.WebGL-0x3d34033e8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+CONSOLE [.WebGL-0x3d34033e8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+{"log":[["pointerdown","unlock",25286,true],["pointerdown","listener",25287,true]],"t":[[0,-1,""],[2080,1366,"matrix3d(3.80253, -0.194953, 0, -0.00032"]]}
+exit 0
