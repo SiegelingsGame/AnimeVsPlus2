@@ -66,6 +66,19 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:8765';
   assert.match(await page.locator('#abyss-opt-sound').innerText(), /SFX only/i);
   await page.locator('#abyss-opt-sound').click();
   await page.locator('#abyss-opt-sound').click();
+  // Abyss Guide inside Left Flank Menu explains all 7 possible stops and how the descent works
+  await page.locator('#abyss-opt-guide').click();
+  await page.locator('.abyss-tray-card.is-guide').waitFor();
+  assert.equal(await page.locator('.abyss-g-stop').count(), 7, 'Abyss Guide lists all 7 possible stops');
+  const stopsText = await page.locator('.abyss-g-stops').innerText();
+  for (const label of ['Fight', 'Elite', 'Shop', 'Rest', 'Recruit', 'Collectible', 'Boss']) {
+    assert.ok(stopsText.includes(label), `Abyss Guide describes ${label} stop`);
+  }
+  await page.locator('[data-guide-tab="rules"]').click();
+  assert.equal(await page.locator('.abyss-g-rule').count(), 4, 'Abyss Guide shows core descent rules');
+  assert.equal(await page.locator('.abyss-g-zone').count(), 3, 'Abyss Guide shows all 3 strata');
+  await page.locator('#abyss-guide-back').click();
+  await page.locator('.abyss-tray-card.is-menu').waitFor();
   await page.locator('#abyss-quit-title').click();
   await page.locator('[data-m="abyss"]').click();
   await page.locator('#abyss-map').waitFor();

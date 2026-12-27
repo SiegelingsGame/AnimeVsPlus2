@@ -1476,19 +1476,28 @@
     ],
     layouts: ['hall', 'pillars', 'alcoves', 'split', 'rubble'],
     zones: [                   // 0-indexed depth ranges read by AVAbyss.zoneOf and paintAbyssCanvas
-      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3 },
-      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7 },
-      { id: 'rift', name: 'Rift Core', from: 8, to: 11 },
+      { id: 'ruin', name: 'Ruin Shaft', from: 0, to: 3, desc: 'Warm-up fights and early builds.' },
+      { id: 'crystal', name: 'Crystal Cavern', from: 4, to: 7, desc: 'Tougher packs, Elites, and key gear upgrades.' },
+      { id: 'rift', name: 'Rift Core', from: 8, to: 11, desc: 'High-level encounters leading to the Floor 12 Boss.' },
     ],
     sprites: { coin: 'ui_coin', skull: 'ui_skull', crown: 'ui_crown', flag: 'ui_flag', portal: 'lm_portal', chestOpen: 'o_chest_open' }, // atlas keys read by js/abyss_view.js
     kinds: {
-      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this room.' },
-      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.' },
-      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.' },
-      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet room. Heal the party once.' },
-      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.' },
-      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.' },
-      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.' },
+      fight: { name: 'Fight', short: 'Fight', cta: 'Fight floor', icon: '⚔️', sprite: 'cls_SWORDSMAN', line: 'Random fighters hold this room.', guide: '1–3 foes at floor level. Win for gold, XP, and a 3-choice loot pick.' },
+      elite: { name: 'Elite fight', short: 'Elite', cta: 'Elite fight', icon: '💀', sprite: 'ui_skull', line: 'A harder pack. Better loot if you win.', guide: 'Harder foes with higher HP and bigger gold & loot payouts.' },
+      shop: { name: 'Shop', short: 'Shop', cta: 'Open shop', icon: '🛒', sprite: 'npc_merchant', line: 'Spend run gold on healing, upgrades or a swap.', guide: 'Spend run gold on full-party healing, permanent stat boosts, or replacement gear.' },
+      rest: { name: 'Rest', short: 'Rest', cta: 'Rest at camp', icon: '🛏️', sprite: 'f_fireplace', line: 'A quiet room. Heal the party once.', guide: 'Safe campfire that restores your whole party to full HP once.' },
+      recruit: { name: 'Recruit', short: 'Ally', cta: 'Meet ally', icon: '🙋', sprite: 'rec_kaede', line: 'A fighter will join, or replace someone.', guide: 'Add a rolled ally (up to 3 active). If full, swap out a recruited ally; your ★ starter stays locked.' },
+      loot: { name: 'Collectible', short: 'Chest', cta: 'Open chest', icon: '🎁', sprite: 'o_chest', line: 'A cache. Take one piece and replace what you wear.', guide: 'Free Abyssal Cache: pick 1 of 3 rewards (Title, Arm, Summon, or stat boost) with no fight.' },
+      boss: { name: 'Boss', short: 'Boss', cta: 'Face boss', icon: '👑', sprite: 'ui_crown', line: 'The bottom of this descent.', guide: 'Floor 12 showdown at the Rift Core. Defeat the Boss to clear the descent!' },
+    },
+    guide: {
+      stopsOrder: ['fight', 'elite', 'shop', 'rest', 'recruit', 'loot', 'boss'],
+      rules: [
+        { icon: '🗺️', title: '12-Floor Descent', text: 'Floor 1 is always a Fight and Floor 12 is the Boss. Floors 2–11 mix stops — every run guarantees at least one Shop, Rest, Ally, and Chest.' },
+        { icon: '🔒', title: 'Draft & Lock-In', text: 'Pick 1 of 3 rolled Lv 5 champions. Once you descend, you are locked in until you win or fall. Quit to Title saves your spot.' },
+        { icon: '🎁', title: 'Gear Swaps & Carryover HP', text: 'Winning fights and opening chests lets you pick 1 of 3 rewards. New Titles, Arms, and Summons replace what that fighter wears, and HP carries between floors.' },
+        { icon: '🔭', title: 'Scout Ahead & Party Check', text: 'Tap any floor ahead on the map to scout its stop and foes. Tap the center PARTY button anytime to check stats, gear, and moves. Your main adventure save is untouched.' },
+      ],
     },
     words: {
       title: 'The Abyss',

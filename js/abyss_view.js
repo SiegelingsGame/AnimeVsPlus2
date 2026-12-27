@@ -13,7 +13,7 @@
   const T = () => root.AVTraits;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, resizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null;
+  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, resizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -103,11 +103,61 @@
       </div>
       <div class="abyss-menu-foot">
         <button type="button" class="abyss-mbtn" id="abyss-opt-guide">
-          <i aria-hidden="true">📖</i><b>Guide</b><small>Battle rules</small>
+          <i aria-hidden="true">📖</i><b>Abyss Guide</b><small>Stops &amp; rules</small>
         </button>
         <button type="button" class="abyss-mbtn danger" id="abyss-quit-title">
           <i aria-hidden="true">🚪</i><b>Quit to Title</b><small>Saves your run</small>
         </button>
+      </div>`;
+  }
+
+  function guideTrayHtml() {
+    const G = A().guide || {};
+    const order = G.stopsOrder || Object.keys(A().kinds || {});
+    const rules = G.rules || [];
+    const zones = A().zones || [];
+    const stopsBody = `<div class="abyss-g-stops" role="list" aria-label="Possible Abyss stops">
+      ${order.map(key => {
+        const k = A().kinds[key];
+        if (!k) return '';
+        return `<div class="abyss-g-stop" data-kind="${esc(key)}" role="listitem">
+          <span class="abyss-g-ico">${host.icon(k.sprite || 'cls_SWORDSMAN', 26)}</span>
+          <div class="abyss-g-copy">
+            <div class="abyss-g-top">
+              <strong>${esc(k.name)}</strong>
+              ${k.short && k.short !== k.name ? `<span class="abyss-g-tag">${esc(k.short)}</span>` : ''}
+            </div>
+            <p>${esc(k.guide || k.line)}</p>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+    const rulesBody = `<div class="abyss-g-rules">
+      ${rules.map(r => `<div class="abyss-g-rule">
+        <i aria-hidden="true">${esc(r.icon)}</i>
+        <div><strong>${esc(r.title)}</strong><p>${esc(r.text)}</p></div>
+      </div>`).join('')}
+      <div class="abyss-g-zones" aria-label="Abyss strata">
+        ${zones.map(z => `<div class="abyss-g-zone is-${esc(z.id)}">
+          <small>FLOORS ${z.from + 1}–${z.to + 1}</small>
+          <b>${esc(z.name)}</b>
+          <span>${esc(z.desc || '')}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+    return `
+      <div class="abyss-tray-head">
+        <button type="button" class="abyss-g-back" id="abyss-guide-back">← Menu</button>
+        <h3>Abyss Guide</h3>
+        <button type="button" class="abyss-tray-x" data-tray-close aria-label="Close guide">✕</button>
+      </div>
+      <div class="abyss-g-tabs" role="tablist" aria-label="Guide sections">
+        <button type="button" class="abyss-g-tab${guideTab === 'stops' ? ' is-on' : ''}" data-guide-tab="stops" role="tab" aria-selected="${guideTab === 'stops'}">🗺️ Possible Stops</button>
+        <button type="button" class="abyss-g-tab${guideTab === 'rules' ? ' is-on' : ''}" data-guide-tab="rules" role="tab" aria-selected="${guideTab === 'rules'}">📜 How It Works</button>
+      </div>
+      <div class="abyss-g-body">${guideTab === 'rules' ? rulesBody : stopsBody}</div>
+      <div class="abyss-g-foot">
+        <button type="button" class="abyss-g-battle" id="abyss-battle-rules">⚔️ Battle Rules</button>
       </div>`;
   }
 
@@ -218,15 +268,16 @@
     const menuBtn = app().querySelector('#abyss-menu-btn');
     const partyBtn = app().querySelector('#abyss-party-btn');
     if (!tray || !card) return;
-    const isMenu = openTray === 'menu', isParty = openTray === 'party';
+    const isMenu = openTray === 'menu', isParty = openTray === 'party', isGuide = openTray === 'guide';
     tray.hidden = !openTray;
-    menuBtn?.setAttribute('aria-expanded', String(isMenu));
+    menuBtn?.setAttribute('aria-expanded', String(isMenu || isGuide));
     partyBtn?.setAttribute('aria-expanded', String(isParty));
     card.classList.toggle('is-party', isParty);
     card.classList.toggle('is-menu', isMenu);
+    card.classList.toggle('is-guide', isGuide);
     if (!openTray) { card.innerHTML = ''; return; }
-    card.setAttribute('aria-label', isMenu ? 'Abyss menu' : 'Your Abyss party');
-    card.innerHTML = isMenu ? menuTrayHtml() : partyTrayHtml();
+    card.setAttribute('aria-label', isGuide ? 'Abyss guide' : isMenu ? 'Abyss menu' : 'Your Abyss party');
+    card.innerHTML = isGuide ? guideTrayHtml() : isMenu ? menuTrayHtml() : partyTrayHtml();
 
     card.querySelectorAll('[data-tray-close]').forEach(b => { b.onclick = () => setTray(null); });
     if (isMenu) {
@@ -264,9 +315,17 @@
         renderTray();
       };
       const guideBtn = card.querySelector('#abyss-opt-guide');
-      if (guideBtn) guideBtn.onclick = () => { setTray(null); host.openGuide?.(); };
+      if (guideBtn) guideBtn.onclick = () => { guideTab = 'stops'; openTray = 'guide'; renderTray(); };
       const quitBtn = card.querySelector('#abyss-quit-title');
       if (quitBtn) quitBtn.onclick = () => leave(false);
+    } else if (isGuide) {
+      const backBtn = card.querySelector('#abyss-guide-back');
+      if (backBtn) backBtn.onclick = () => { openTray = 'menu'; renderTray(); };
+      card.querySelectorAll('[data-guide-tab]').forEach(b => {
+        b.onclick = () => { guideTab = b.dataset.guideTab; renderTray(); };
+      });
+      const brBtn = card.querySelector('#abyss-battle-rules');
+      if (brBtn) brBtn.onclick = () => { setTray(null); host.openGuide?.(); };
     } else if (isParty) {
       card.querySelectorAll('[data-party-id]').forEach(b => {
         b.onclick = () => { partySel = b.dataset.partyId; renderTray(); };
@@ -276,7 +335,8 @@
 
   function setTray(which, focusCharId) {
     if (focusCharId) partySel = focusCharId;
-    openTray = (openTray === which && !focusCharId) ? null : which;
+    const same = openTray === which || (which === 'menu' && openTray === 'guide');
+    openTray = (same && !focusCharId) ? null : which;
     renderTray();
   }
 
@@ -325,7 +385,8 @@
       if (document.querySelector('#modal-root')?.firstChild) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (openTray) setTray(null);
+      if (openTray === 'guide') { openTray = 'menu'; renderTray(); }
+      else if (openTray) setTray(null);
       else setTray('menu');
     };
     window.addEventListener('keydown', escOn, true);
