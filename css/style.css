@@ -4435,7 +4435,10 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
 
 /* The Abyss: illustrated 3-stratum chasm map on the arcade stage. The shell never scrolls; the map takes the spare height.
    Godot: an Abyss scene with a CanvasLayer chasm backdrop, floor medallion buttons, and the same paper-arcade HUD. */
-.abyss-shell { --abyss-dock-h: 74px; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); overflow: hidden; }
+.abyss-shell { --abyss-dock-h: 74px; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); background: #0c041e; overflow: hidden; }
+.abyss-shell::before { display: none; }
+.abyss-bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
+.abyss-shell > .arc-head, .abyss-shell > .abyss-body { position: relative; z-index: 1; }
 .abyss-shell .arc-head { gap: 8px; padding-right: 0; }
 .abyss-shell .arc-head h1 { white-space: nowrap; }
 .abyss-head-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
@@ -5148,7 +5151,6 @@ body:has(.menu-panel, .modal.theatre) #mute-chip { visibility: hidden; }
    Godot: HBoxContainer of 3 ChampionDraftCard scenes centered with a max width. */
 @media (min-width: 960px) and (min-height: 600px) {
   .abyss-shell:has(.abyss-build.is-trio) {
-    background: radial-gradient(circle at 50% 0%, #3d216e 0%, #241345 55%, #160a2d 100%);
     padding: 12px 24px 12px;
     gap: 10px;
   }

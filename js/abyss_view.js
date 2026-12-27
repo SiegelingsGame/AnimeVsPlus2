@@ -13,13 +13,17 @@
   const T = () => root.AVTraits;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, resizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
+  let host = null, run = null, from = 'title', keysOn = null, escOn = null, rafId = 0, bgRafId = 0, resizeOn = null, bgResizeOn = null, scout = null, rerollFlash = 0, openTray = null, partySel = null, guideTab = 'stops';
   let mapZoom = 'close', lastCamSpot = null, lastCamSeed = null, lastRevealedZone = null, scrollRaf = 0;
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
     if (resizeOn) { window.removeEventListener('resize', resizeOn); resizeOn = null; }
+  }
+  function stopBgAnim() {
+    if (bgRafId) { cancelAnimationFrame(bgRafId); bgRafId = 0; }
+    if (bgResizeOn) { window.removeEventListener('resize', bgResizeOn); bgResizeOn = null; }
   }
   function unbindEsc() { if (escOn) { window.removeEventListener('keydown', escOn, true); escOn = null; } }
 
@@ -370,12 +374,236 @@
     </nav>`;
   }
 
+  /** Living, low-glare Abyssal chasm backdrop behind all Abyss screens (Godot: shared Parallax2D + GPUParticles2D CanvasLayer). */
+  function paintAbyssBackdrop(canvas, timeSec, calm, seed) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const w = Math.round(rect.width), h = Math.round(rect.height);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1, 2200 / Math.max(1, w, h));
+    const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    const g = canvas.getContext('2d');
+    g.save();
+    g.scale(dpr, dpr);
+
+    // 1. Deep velvety Abyssal void sky (low glare, rich depth)
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#1e0b3d');
+    sky.addColorStop(0.45, '#13062b');
+    sky.addColorStop(1, '#080215');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+
+    // 2. Slow-drifting abyssal nebula plumes
+    const plumes = [
+      [0.18, 0.24, 0.36, 'rgba(130, 62, 230, 0.22)', 0.14],
+      [0.82, 0.30, 0.38, 'rgba(76, 233, 255, 0.13)', -0.11],
+      [0.50, 0.62, 0.44, 'rgba(255, 79, 167, 0.14)', 0.09],
+      [0.24, 0.80, 0.34, 'rgba(110, 82, 255, 0.18)', -0.13],
+    ];
+    for (let i = 0; i < plumes.length; i++) {
+      const [bx, by, rad, col, spd] = plumes[i];
+      const px = w * bx + Math.sin(timeSec * spd + i * 2.1) * Math.min(w * 0.06, 48);
+      const py = h * by + Math.cos(timeSec * spd * 0.8 + i * 1.6) * Math.min(h * 0.05, 36);
+      const r = Math.min(w, h) * rad;
+      const ng = g.createRadialGradient(px, py, 4, px, py, r);
+      ng.addColorStop(0, col);
+      ng.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = ng;
+      g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 3. Soft swirling cosmic rift glow low in the deep void
+    {
+      const rx = w * 0.5, ry = h * 0.54;
+      const rr = Math.min(w, h) * 0.38;
+      g.save();
+      g.translate(rx, ry);
+      g.rotate(timeSec * 0.08);
+      g.strokeStyle = 'rgba(165, 110, 255, 0.12)';
+      g.lineWidth = 2;
+      g.setLineDash([14, 18]);
+      g.beginPath(); g.arc(0, 0, rr, 0, Math.PI * 2); g.stroke();
+      g.rotate(-timeSec * 0.15);
+      g.strokeStyle = 'rgba(94, 242, 255, 0.1)';
+      g.setLineDash([6, 14]);
+      g.beginPath(); g.arc(0, 0, rr * 0.72, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    // 4. Twinkling deep-void starfield
+    const starN = w >= 960 ? 70 : 38;
+    for (let s = 0; s < starN; s++) {
+      const sx = hash01(seed, 1100 + s) * w;
+      const sy = hash01(seed, 1200 + s) * h;
+      const tw = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(timeSec * (1.1 + (s % 4) * 0.45) + s * 1.9));
+      const r = 0.9 + (s % 3) * 0.55;
+      g.fillStyle = s % 5 === 0 ? `rgba(255, 224, 102, ${tw * 0.85})`
+        : s % 3 === 0 ? `rgba(110, 245, 255, ${tw * 0.75})`
+        : `rgba(240, 215, 255, ${tw * 0.7})`;
+      g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 5. Distant inked obsidian cliff walls & softly glowing crystal spires along left & right edges
+    const wallW = Math.min(w * 0.11, 145);
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      const xEdge = side < 0 ? 0 : w;
+      g.moveTo(xEdge, 0);
+      const segs = 12;
+      for (let i = 0; i <= segs; i++) {
+        const y = (i / segs) * h;
+        const jag = wallW * (0.35 + hash01(seed, 1400 + side * 50 + i) * 0.65);
+        g.lineTo(side < 0 ? jag : w - jag, y);
+      }
+      g.lineTo(xEdge, h);
+      g.closePath();
+      g.fillStyle = 'rgba(10, 3, 24, 0.72)';
+      g.fill();
+      g.strokeStyle = 'rgba(120, 68, 200, 0.24)';
+      g.lineWidth = 2;
+      g.stroke();
+
+      // Glowing crystal clusters jutting subtly from the chasm walls
+      const cCount = w >= 960 ? 5 : 3;
+      for (let k = 0; k < cCount; k++) {
+        const cy = h * (0.14 + (k / Math.max(1, cCount - 1)) * 0.72);
+        const cx = side < 0 ? wallW * 0.42 : w - wallW * 0.42;
+        const pink = (k + (side > 0 ? 1 : 0)) % 2 === 1;
+        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 1.8 + k * 1.9 + side);
+        const glow = g.createRadialGradient(cx, cy, 2, cx, cy, 38 * pulse);
+        glow.addColorStop(0, pink ? `rgba(255, 93, 184, ${0.32 * pulse})` : `rgba(76, 233, 255, ${0.3 * pulse})`);
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = glow;
+        g.beginPath(); g.arc(cx, cy, 38 * pulse, 0, Math.PI * 2); g.fill();
+
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(side < 0 ? Math.PI * 0.42 : -Math.PI * 0.42);
+        const len = w >= 960 ? 24 : 16;
+        g.fillStyle = pink ? 'rgba(255, 110, 198, 0.65)' : 'rgba(94, 242, 255, 0.62)';
+        g.strokeStyle = '#1b0734'; g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(-len * 0.25, 0); g.lineTo(-len * 0.14, -len * 0.72); g.lineTo(0, -len);
+        g.lineTo(len * 0.18, -len * 0.65); g.lineTo(len * 0.24, 0); g.closePath();
+        g.fill(); g.stroke();
+        g.restore();
+      }
+    }
+
+    // 6. Floating obsidian shards bobbing gently in the outer margins (most visible on desktop)
+    const shardN = w >= 960 ? 8 : 4;
+    for (let m = 0; m < shardN; m++) {
+      const left = m % 2 === 0;
+      const sx = left ? w * (0.04 + hash01(seed, 1600 + m) * 0.08) : w * (0.88 + hash01(seed, 1600 + m) * 0.08);
+      const sy = h * (0.12 + (m / shardN) * 0.78) + Math.sin(timeSec * (0.9 + (m % 3) * 0.25) + m * 2.3) * 9;
+      g.save();
+      g.translate(sx, sy);
+      g.rotate(Math.sin(timeSec * 0.4 + m) * 0.22 + m * 0.5);
+      g.fillStyle = 'rgba(34, 14, 68, 0.85)';
+      g.strokeStyle = 'rgba(168, 112, 255, 0.35)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(-9, -5); g.lineTo(6, -9); g.lineTo(10, 4); g.lineTo(-5, 8); g.closePath();
+      g.fill(); g.stroke();
+      g.fillStyle = m % 3 === 0 ? 'rgba(255, 224, 102, 0.5)' : 'rgba(255, 107, 200, 0.45)';
+      g.fillRect(-2, -2, 4, 4);
+      g.restore();
+    }
+
+    // 7. Rising Abyssal fireflies & golden/cyan embers
+    const moteN = w >= 960 ? 34 : 18;
+    for (let p = 0; p < moteN; p++) {
+      const life = (timeSec * (0.045 + (p % 4) * 0.015) + hash01(seed, 1700 + p)) % 1;
+      const mx = hash01(seed, 1800 + p) * w + Math.sin(timeSec * 1.2 + p * 1.7) * 14;
+      const my = h * (1.02 - life * 1.06);
+      const alpha = Math.sin(life * Math.PI) * 0.68;
+      const r = 1.4 + (p % 3) * 0.7;
+      g.fillStyle = p % 3 === 0 ? `rgba(255, 224, 102, ${alpha})`
+        : p % 3 === 1 ? `rgba(94, 242, 255, ${alpha})`
+        : `rgba(255, 118, 206, ${alpha})`;
+      g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.fill();
+    }
+
+    // 8. Occasional eerie blinking cavern eyes in the dark cliff edges
+    {
+      const eyeCycle = 6.5;
+      const eId = Math.floor((timeSec + 1.3) / eyeCycle);
+      const eAge = ((timeSec + 1.3) % eyeCycle) / 3.2;
+      if (eAge < 1) {
+        const side = eId % 2 ? 1 : -1;
+        const ex = side < 0 ? Math.max(18, wallW * 0.28) : w - Math.max(18, wallW * 0.28);
+        const ey = h * (0.2 + hash01(seed, 1900 + eId) * 0.6);
+        const blink = (eAge > 0.44 && eAge < 0.52) ? 0.14 : 1;
+        const fade = Math.min(1, Math.sin(eAge * Math.PI) * 3.2) * 0.85;
+        g.fillStyle = eId % 2 ? `rgba(255, 224, 102, ${fade})` : `rgba(103, 243, 255, ${fade})`;
+        g.beginPath(); g.ellipse(ex - 5, ey, 3, 1.8 * blink, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(ex + 5, ey, 3, 1.8 * blink, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // 9. Soft distant chasm lightning shimmer along the far rim (skipped in calm / reduced-motion)
+    if (!calm) {
+      const lCycle = 7.2;
+      const lId = Math.floor((timeSec + 2.4) / lCycle);
+      const lAge = (timeSec + 2.4) % lCycle;
+      if (lAge < 0.52) {
+        const u = lAge / 0.52;
+        const env = (u < 0.2 ? u / 0.2 : u < 0.36 ? 0.3 : u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45)) * 0.42;
+        const left = lId % 2 === 0;
+        const x0 = left ? wallW * 0.35 : w - wallW * 0.35;
+        const y0 = h * (0.14 + hash01(seed, 1950 + lId) * 0.25);
+        const x1 = left ? wallW * 0.85 : w - wallW * 0.85;
+        const y1 = y0 + h * 0.26;
+        g.save();
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.globalAlpha = env;
+        g.strokeStyle = left ? '#5ef2ff' : '#ff6bc8';
+        g.lineWidth = 4.5;
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo((x0 + x1) * 0.5 + (left ? 14 : -14), y0 + (y1 - y0) * 0.42);
+        g.lineTo((x0 + x1) * 0.5 + (left ? -8 : 8), y0 + (y1 - y0) * 0.68);
+        g.lineTo(x1, y1);
+        g.stroke();
+        g.globalAlpha = env * 1.4;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 1.6;
+        g.stroke();
+        g.restore();
+      }
+    }
+
+    g.restore();
+  }
+
+  function startAbyssBackdrop(canvas) {
+    stopBgAnim();
+    if (!canvas) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.fx === 'calm';
+    const seed = (run?.seed || 42) >>> 0;
+    const start = performance.now();
+    let lastDraw = 0;
+    const frame = now => {
+      if (!canvas.isConnected) { stopBgAnim(); return; }
+      if (!lastDraw || now - lastDraw >= 32) {
+        lastDraw = now;
+        paintAbyssBackdrop(canvas, calm ? 1.8 : Math.max(0, (now - start) / 1000), calm, seed);
+      }
+      if (!calm) bgRafId = requestAnimationFrame(frame);
+    };
+    bgResizeOn = () => { if (canvas.isConnected) paintAbyssBackdrop(canvas, calm ? 1.8 : Math.max(0, (performance.now() - start) / 1000), calm, seed); };
+    window.addEventListener('resize', bgResizeOn);
+    frame(start);
+  }
+
   function shell(title, body, right, extraHead) {
     stopAnim();
+    stopBgAnim();
     unbindEsc();
     openTray = null;
     host.stopWorld();
     app().innerHTML = `<main class="setup-shell abyss-shell">
+      <canvas class="abyss-bg-canvas" aria-hidden="true"></canvas>
       <header class="arc-head abyss-head"><h1>${esc(title)}</h1>${extraHead || ''}</header>
       <div class="abyss-body">${body}</div>
       ${dockHtml(right)}
@@ -384,6 +612,7 @@
         <div class="abyss-tray-card" role="dialog" aria-modal="true" aria-label=""></div>
       </div>
     </main>`;
+    startAbyssBackdrop(app().querySelector('.abyss-bg-canvas'));
     app().querySelector('#abyss-menu-btn')?.addEventListener('click', () => setTray('menu'));
     app().querySelector('#abyss-party-btn')?.addEventListener('click', () => setTray('party'));
     app().querySelector('.abyss-tray-scrim')?.addEventListener('click', () => setTray(null));
@@ -3044,6 +3273,7 @@
 
   function leave(abandon) {
     stopAnim();
+    stopBgAnim();
     unbindKeys();
     unbindEsc();
     openTray = null;
