@@ -1,9 +1,92 @@
-AssertionError [ERR_ASSERTION]: create: the pull-back should travel from full screen to the tube 
-    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_pullback_browser.cjs:36:5 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '==',
-  diff: 'simple'
+create pull-back passed
+premade pull-back passed
+settings pull-back passed
+skip passed
+Cannot set properties of null (setting 'disabled')
+back during push-in passed true
+resize passed
+reduced motion passed
+page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('[data-m=new]')
+    - locator resolved to <button data-m="new" type="button" data-first="" class="lp-new on lead xsound">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <p class="ig-foot">You can keep playing in this tab. Find these step…</p> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <button type="button" data-ig-dismiss="" class="ig-btn ig-btn-primary">Got it</button> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - <button type="button" data-ig-dismiss="" class="ig-btn ig-btn-primary">Got it</button> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events
+  - retrying click action
+    - waiting 500ms
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - <p class="ig-foot">You can keep playing in this tab. Find these step…</p> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events
+  - retrying click action
+    - waiting 500ms
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - <button type="button" data-ig-dismiss="" class="ig-btn ig-btn-primary">Got it</button> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events
+  - retrying click action
+    - waiting 500ms
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/after/tools/test_arcade_pullback_browser.cjs:83:13 {
+  log: [
+    "  - waiting for locator('[data-m=new]')",
+    '    - locator resolved to <button data-m="new" type="button" data-first="" class="lp-new on lead xsound">…</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <p class="ig-foot">You can keep playing in this tab. Find these step…</p> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <button type="button" data-ig-dismiss="" class="ig-btn ig-btn-primary">Got it</button> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    - waiting for element to be visible, enabled and stable',
+    '    - element is visible, enabled and stable',
+    '    - scrolling into view if needed',
+    '    - done scrolling',
+    '    - <button type="button" data-ig-dismiss="" class="ig-btn ig-btn-primary">Got it</button> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events',
+    '  - retrying click action',
+    '    - waiting 500ms',
+    '    - waiting for element to be visible, enabled and stable',
+    '    - element is visible, enabled and stable',
+    '    - scrolling into view if needed',
+    '    - done scrolling',
+    '    - <p class="ig-foot">You can keep playing in this tab. Find these step…</p> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events',
+    '  - retrying click action',
+    '    - waiting 500ms',
+    '    - waiting for element to be visible, enabled and stable',
+    '    - element is visible, enabled and stable',
+    '    - scrolling into view if needed',
+    '    - done scrolling',
+    '    - <button type="button" data-ig-dismiss="" class="ig-btn ig-btn-primary">Got it</button> from <div id="installGuide" class="ig-root ig-open">…</div> subtree intercepts pointer events',
+    '  - retrying click action',
+    '    - waiting 500ms'
+  ],
+  name: 'TimeoutError'
 }

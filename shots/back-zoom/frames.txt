@@ -1,0 +1,12 @@
+page.waitForSelector: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('.departing') to be detached
+    19 × locator resolved to visible <main inert="" class="setup-shell fighter-start has-lounge arrive departing">…</main>
+
+    at /home/runner/work/AnimeVsPlus2/AnimeVsPlus2/scratch/.github/scratch/slowmo_frames.cjs:32:15 {
+  log: [
+    "  - waiting for locator('.departing') to be detached",
+    '    19 × locator resolved to visible <main inert="" class="setup-shell fighter-start has-lounge arrive departing">…</main>'
+  ],
+  name: 'TimeoutError'
+}
